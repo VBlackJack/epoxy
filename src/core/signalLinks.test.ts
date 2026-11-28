@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { isCompiledLevelShape, stripInvalidTextFields, TerrainTileLookup } from '../config/ConfigValidation';
-import { SIGNAL_PORT_MAX_LENGTH } from './coreConstants';
+import { SIGNAL_LINKS_PER_CELL_MAX, SIGNAL_PORT_MAX_LENGTH } from './coreConstants';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { makeLevel } from '../test/packFixtures';
 import { compileSignalSpec, normalizeSignalLinks } from './signalLinks';
@@ -256,12 +256,12 @@ describe('signal links on a stored level', () => {
     expect('signalLinks' in stripInvalidTextFields(lynx)).toBe(false);
   });
 
-  it('refuses a level holding more wires than four per cell in a strict shape check', () => {
+  it('refuses a level holding more wires than SIGNAL_LINKS_PER_CELL_MAX per cell in a strict shape check', () => {
     const level = wiredLevel();
     const bounds = ConfigRegistry.getLevelSizeBounds();
     expect(isCompiledLevelShape(level, bounds, true)).toBe(true);
     const cells = level.terrain.length * level.terrain[0].length;
-    const flood = { ...level, signalLinks: Array.from({ length: cells * 4 + 1 }, () => level.signalLinks[0]) };
+    const flood = { ...level, signalLinks: Array.from({ length: cells * SIGNAL_LINKS_PER_CELL_MAX + 1 }, () => level.signalLinks[0]) };
     expect(isCompiledLevelShape(flood, bounds, true)).toBe(false);
   });
 });

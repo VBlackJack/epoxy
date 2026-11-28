@@ -230,8 +230,12 @@ export const PULSE_WIRED_ACTION: ButtonAction = 'pulse_wired_area';
 /** Button action of a shot trigger: every launcher linked to the button fires one shot. */
 export const FIRE_LAUNCHERS_ACTION: ButtonAction = 'fire_launchers';
 
-/** Signal links a level may hold per cell at most (a shape check on stored levels, not a design limit). */
-export const SIGNAL_LINKS_PER_CELL_MAX = 4;
+/**
+ * Signal links a level may hold per cell at most (a shape check on stored levels, not a design limit). The densest known
+ * case is a community CC2 level whose bolt-charged wire floors are all drivers: 5748 links on 32x32, 5.61 per cell. A
+ * larger bolt net could still exceed this cap, and the level would then be dropped on import.
+ */
+export const SIGNAL_LINKS_PER_CELL_MAX = 6;
 
 /** Most players a level may place beyond the first (a level with several players): a stored list longer than this is cut. */
 export const EXTRA_PLAYERS_MAX = 7;
