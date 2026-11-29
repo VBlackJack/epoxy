@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.48.1] - 2026-11-29
+
 ### Fixed
 
 - A community CC2 level with a very large charged wire network (CC2LP1 level 141) is no longer silently dropped on import.
