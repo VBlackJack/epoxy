@@ -8,6 +8,7 @@ versions follow Semantic Versioning.
 ### Fixed
 
 - A community CC2 level with a very large charged wire network (CC2LP1 level 141) is no longer silently dropped on import.
+- Importing a JSON pack file now says how many levels were skipped because they cannot be played, in the pack manager and in the editor, instead of dropping them without a word. The count reuses the existing "skipped" messages; a pack kept only for the session still shows the shorter message.
 
 ## [2.48.0] - 2026-11-28
 

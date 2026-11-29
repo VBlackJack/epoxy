@@ -7456,6 +7456,7 @@ export class LevelEditor {
         if (pack.ok) {
           levels = pack.levels;
           packName = pack.name;
+          skipped = pack.dropped ?? 0;
         } else {
           levels = [ConfigRegistry.compileBlueprint(JSON.parse(text) as LevelBlueprint)];
         }

@@ -98,7 +98,7 @@ export class PackFlows {
   public async tryImportPackFile(text: string): Promise<boolean> {
     const result = await ConfigRegistry.importPackJson(text);
     if (result.ok) {
-      this.host.announceImportedPack(result.pack, result.persisted, 0, SKIPPED_TOAST_KEY);
+      this.host.announceImportedPack(result.pack, result.persisted, result.dropped ?? 0, SKIPPED_TOAST_KEY);
       return true;
     }
     if (result.error === 'format' || result.error === 'malformed') return false;
@@ -113,7 +113,7 @@ export class PackFlows {
   public async importLevelsAsPack(name: string, levels: CompiledLevel[], skipped: number): Promise<void> {
     const result = await ConfigRegistry.importPackJson(serializePack(name, levels));
     if (result.ok) {
-      this.host.announceImportedPack(result.pack, result.persisted, skipped, SKIPPED_TOAST_KEY);
+      this.host.announceImportedPack(result.pack, result.persisted, skipped + (result.dropped ?? 0), SKIPPED_TOAST_KEY);
       return;
     }
     this.host.showStatus(this.host.importErrorMessage());

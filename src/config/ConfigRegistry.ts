@@ -245,7 +245,7 @@ async function storeCc2Sources(sources: Readonly<Record<string, string>>): Promi
 }
 
 export type ImportPackJsonResult =
-  | { ok: true; pack: LevelPack; persisted: boolean }
+  | { ok: true; pack: LevelPack; persisted: boolean; dropped?: number }
   | { ok: false; error: PackJsonError };
 
 const FAILED: PackOperationResult = { ok: false, persisted: false };
@@ -1616,7 +1616,7 @@ class ConfigRegistryService {
     });
     // A share link never brings raw sources, even a forged one that carries the field.
     if (parsed.cc2Sources && options.sourceHash === undefined) await storeCc2Sources(parsed.cc2Sources);
-    return { ok: true, pack, persisted };
+    return { ok: true, pack, persisted, ...(parsed.dropped ? { dropped: parsed.dropped } : {}) };
   }
 
   public getStorageKey(suffix: string): string {
