@@ -30,6 +30,8 @@ import { ConfigRegistry } from './ConfigRegistry';
 
 const DEFAULT_MAX_BFS_STATES = 5000;
 const MIN_SOLUTION_STEPS = 30;
+// Runs the solver over every level; on a loaded Windows machine it can exceed the 5 s default.
+const SOLVER_PROOF_TIMEOUT_MS = 30_000;
 
 function isLevelWinnable(level: CompiledLevel, maxStates = DEFAULT_MAX_BFS_STATES): boolean {
   const engine = new GameEngine();
@@ -211,7 +213,7 @@ describe('excavation campaign pack ("Buried Sanctuaries")', () => {
     expect(isLevelWinnable(withoutPull), `${id} should be unsolvable without boots_pull`).toBe(false);
   });
 
-  it('proves puzzle entities cannot be bypassed', () => {
+  it('proves puzzle entities cannot be bypassed', { timeout: SOLVER_PROOF_TIMEOUT_MS }, () => {
     loadTestConfigs();
     const levels = ConfigRegistry.getExcavationLevels();
     for (const level of levels) {
