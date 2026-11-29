@@ -49,6 +49,8 @@ const encyclopedia = encyclopediaJson as unknown as ExcavationEncyclopedia;
 const MAX_BFS_STATES = 6000;
 const FORBIDDEN_TEXT = /[\u2010-\u2015\u2212\u2018-\u201f\u00ab\u00bb\u2026\u00a0\u202f\u2009\u200b\ufeff\u0152\u0153\u00c6\u00e6]|diggy/i;
 const PUZZLE_ITEMS = ['boots_pull', 'boots_fire', 'charge', 'ward', 'hurl_stone', 'pocket_gate'] as const;
+// Runs the solver over every orientation of the piece; on a loaded Windows machine it can exceed the 5 s default.
+const SOLVER_PROOF_TIMEOUT_MS = 30_000;
 
 function candidateActionsFor(level: CompiledLevel): SolverAction[] {
   const actions: SolverAction[] = [...ORDERED_DIRECTIONS];
@@ -311,6 +313,7 @@ describe('excavation-encyclopedia.json', () => {
 
   it.each(SANCTUARY_PIECE_IDS)(
     'sanctuary procedural piece %s wins in all 8 orientations with 0 block escapes and cannot bypass its entities',
+    { timeout: SOLVER_PROOF_TIMEOUT_MS },
     (pieceId) => {
       const def = ConfigRegistry.getMotifs().pieces.find((p) => p.id === pieceId)!;
       const annotations = ConfigRegistry.getMotifAnnotations();
