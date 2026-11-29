@@ -52,7 +52,7 @@ const PACK_JSON_INDENT = 2;
 export type PackJsonError = 'malformed' | 'format' | 'version' | 'name' | 'no_levels';
 
 export type PackJsonResult =
-  | ({ ok: true; name: string; levels: CompiledLevel[]; cc2Sources?: Record<string, string> } & PackMetadata)
+  | ({ ok: true; name: string; levels: CompiledLevel[]; cc2Sources?: Record<string, string>; dropped?: number } & PackMetadata)
   | { ok: false; error: PackJsonError };
 
 /** The pack file: a format marker, a version, the pack name and its levels as stored. */
@@ -140,6 +140,7 @@ function readCc2Sources(value: unknown, levels: readonly CompiledLevel[]): Recor
  * re-issued for the ones the library already holds (`takenLevelIds`). The
  * optional author and description are clamped to `limits`; without limits they
  * are not read. With `textLimits`, the text of the levels is cut to them.
+ * The count of dropped levels is reported as `dropped`, only when it is above zero.
  */
 export function parsePackJson(
   text: string,
@@ -165,6 +166,7 @@ export function parsePackJson(
   if (!Array.isArray(parsed.levels)) return { ok: false, error: 'malformed' };
   const valid = sanitizeStoredLevels(parsed.levels, bounds, textLimits);
   if (valid.length === 0) return { ok: false, error: 'no_levels' };
+  const dropped = parsed.levels.length - valid.length;
 
   const unique = ensureUniqueLevelIds(valid, name);
   // A new id must avoid the library and the other ids of this file.
@@ -181,6 +183,7 @@ export function parsePackJson(
     name,
     levels: renumberLevels(levels),
     ...(cc2Sources ? { cc2Sources } : {}),
+    ...(dropped > 0 ? { dropped } : {}),
     ...(limits ? clampPackMetadata(parsed, limits) : {})
   };
 }
