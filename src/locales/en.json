@@ -6845,6 +6845,10 @@
       "level_42": {
         "title": "Roller Coaster",
         "hint": "Ride the ice track in one go: its bends carry you over all five chips. The track crosses itself, and whichever end you start from, you pick them all up."
+      },
+      "level_43": {
+        "title": "Backfire",
+        "hint": "Never race the bug for the chip: the corridor is a dead end and it always catches you there. Drown it first. Push the ice onto the ring and wait on the gravel. When the bug bounces off the ice and walks away, push the ice into the fire: you have about two seconds, and if you miss it the bug comes back round. If the fire is out and the bug still circles, restart."
       }
     },
     "chapter": {

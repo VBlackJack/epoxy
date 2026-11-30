@@ -2152,6 +2152,82 @@
       "trapLinks": [],
       "cloneLinks": [],
       "solution": "WWWWWWWWNNEENN"
+    },
+    {
+      "id": "epoxy_p_43",
+      "theme": "cyber_neon",
+      "number": 43,
+      "titleKey": "pilot.levels.level_43.title",
+      "hintKey": "pilot.levels.level_43.hint",
+      "password": "BACK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 1,
+      "playerStart": {
+        "x": 12,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#######################",
+        "###.......#.H##########",
+        "###......S#.###########",
+        "#######W#g#g###########",
+        "######..#....##########",
+        "#######...#F..........#",
+        "#########....##########",
+        "#########F#############",
+        "#########R#############",
+        "#########S#############",
+        "#########E#############",
+        "#######################"
+      ],
+      "items": [
+        {
+          "x": 21,
+          "y": 5,
+          "id": "chip"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "key_red"
+        }
+      ],
+      "entities": [
+        {
+          "type": "bug",
+          "x": 12,
+          "y": 6,
+          "dir": "W"
+        },
+        {
+          "type": "ice_block",
+          "x": 11,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSS.........SESEEEEEEEEEWWWWWWWWWNWWWNNNWWWWSEEENESSSSSNNNNNWWWWWWSEEENESSSWESEWNNNNEESSSSSSSSS"
     }
   ]
 }

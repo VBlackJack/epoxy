@@ -6845,6 +6845,10 @@
       "level_42": {
         "title": "Grand huit",
         "hint": "Glisse sur la piste de glace d'une seule traite : ses virages t'emportent sur les cinq puces. La piste se croise elle-même, et quel que soit le bout par lequel tu commences, tu les ramasses toutes."
+      },
+      "level_43": {
+        "title": "Contre-feu",
+        "hint": "Ne fais pas la course au scarabée pour la puce : le couloir est un cul-de-sac, il t'y rattrape toujours. Noie-le d'abord. Pousse la glace sur l'anneau et attends sur le gravier. Quand le scarabée rebondit sur la glace et repart, pousse la glace dans le feu : tu as environ deux secondes, et sinon il refait le tour. Si le feu est éteint et que le scarabée tourne encore, recommence."
       }
     },
     "chapter": {
