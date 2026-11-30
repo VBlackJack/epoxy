@@ -459,6 +459,22 @@
         "WWWWWWWWNNE",
         "ENN"
       ]
+    },
+    "epoxy_p_43": {
+      "segments": [
+        "WSS.........",
+        "SESEEEEEEEE",
+        "EWWWWWWWWWN",
+        "WWWNNNWWWWS",
+        "EEENESSSSSN",
+        "NNNNWWWWWWS",
+        "EEENESSSWES",
+        "EWNNNNEESSS",
+        "SSSSSS"
+      ],
+      "requires": [
+        "key_red"
+      ]
     }
   }
 }

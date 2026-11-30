@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Pilot campaign level 43 "Backfire" joins chapter 3: steer the bug round a ring of fire with an ice block, then melt the fire under it at the right moment. Its hint is shown from the first step. Timed levels now start at level 45.
+
 ## [2.48.1] - 2026-11-29
 
 ### Fixed
