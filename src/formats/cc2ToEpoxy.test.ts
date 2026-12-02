@@ -1129,3 +1129,23 @@ describe('coverage truth', () => {
     expect(free.report.exact).not.toContain('wired_track');
   });
 });
+
+describe('map size guard', () => {
+  const BOUNDS = { minSize: 1, maxSize: 128 };
+  const MAX_SIDE = 128;
+
+  it('refuses a side of 0 cells', () => {
+    expect(() => convertCc2Map(makeMap(0, 3), OPTIONS)).toThrow(/empty map/);
+    expect(() => convertCc2Map(makeMap(3, 0), OPTIONS)).toThrow(/empty map/);
+  });
+
+  it('accepts a single cell', () => {
+    expect(() => convertCc2Map(makeMap(1, 1, [player(0, 0)]), OPTIONS)).not.toThrow();
+  });
+
+  it('refuses a side over the given bounds and accepts the largest one', () => {
+    expect(() => convertCc2Map(makeMap(MAX_SIDE, 1, [player(0, 0)]), { ...OPTIONS, bounds: BOUNDS })).not.toThrow();
+    expect(() => convertCc2Map(makeMap(MAX_SIDE + 1, 1, [player(0, 0)]), { ...OPTIONS, bounds: BOUNDS })).toThrow(/out of bounds/);
+    expect(() => convertCc2Map(makeMap(1, MAX_SIDE + 1, [player(0, 0)]), { ...OPTIONS, bounds: BOUNDS })).toThrow(/out of bounds/);
+  });
+});

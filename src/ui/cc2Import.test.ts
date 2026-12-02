@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PACK_JSON_VERSION_V12 } from '../config/constants';
 import { c2mFileBytes, makeMap, modTile, player, put } from '../formats/cc2TestMaps';
@@ -222,5 +224,55 @@ describe('building the pack', () => {
       warningCount: 1,
       lostKeys: ['rover']
     });
+  });
+});
+
+const LANE_DIR = new URL('../core/epoxy/__fixtures__/cc2-lanes/', import.meta.url);
+const LANE_WITH_SIZE = 'w28_lbo_dirt_block.c2m';
+const VALID_LANE = 'w20_cnt_mid.c2m';
+/** Offsets of the width and the height in the packed map section of the w28 lane (a literal run, so patchable in place). */
+const LANE_WIDTH_BYTE = 90;
+const LANE_HEIGHT_BYTE = 91;
+/** The size the lane with a known map size is expected to import at. */
+const LANE_WIDTH = 14;
+const LANE_HEIGHT = 10;
+const BOUNDS = { minSize: 1, maxSize: 128 };
+const OVERSIZE_SIDE = 200;
+
+function laneFile(name: string, patch: Record<number, number> = {}): Cc2ImportFile {
+  const bytes = new Uint8Array(readFileSync(fileURLToPath(new URL(name, LANE_DIR))));
+  for (const [at, value] of Object.entries(patch)) bytes[Number(at)] = value;
+  return fileOf(name, bytes);
+}
+
+describe('a map with an empty or out-of-bounds side', () => {
+  it('reads the width and height of the lane at the patched bytes', async () => {
+    const level = (await importCc2Selection([laneFile(LANE_WITH_SIZE)], MAX_BYTES, FORMAT)).levels[0];
+    expect(level.terrain[0].length).toBe(LANE_WIDTH);
+    expect(level.terrain.length).toBe(LANE_HEIGHT);
+  });
+
+  it('skips a map of height 0 and imports the valid one', async () => {
+    const result = await importCc2Selection([laneFile(LANE_WITH_SIZE, { [LANE_HEIGHT_BYTE]: 0 }), laneFile(VALID_LANE)], MAX_BYTES, FORMAT);
+    expect(result.summary.levelCount).toBe(1);
+    expect(result.summary.skipped).toBe(1);
+    expect(result.firstError?.key).toBe('cc2.import.error.unreadable');
+  });
+
+  it('skips a map of width 0', async () => {
+    const result = await importCc2Selection([laneFile(LANE_WITH_SIZE, { [LANE_WIDTH_BYTE]: 0 }), laneFile(VALID_LANE)], MAX_BYTES, FORMAT);
+    expect(result.summary.levelCount).toBe(1);
+    expect(result.summary.skipped).toBe(1);
+    expect(result.firstError?.key).toBe('cc2.import.error.unreadable');
+  });
+
+  it('skips a map with a side over the bounds when bounds are passed, and keeps it without bounds', async () => {
+    const wide = fileOf('wide.c2m', c2mFileBytes(makeMap(OVERSIZE_SIDE, 3, [player(0, 0)]), 'wide'));
+    const bounded = await importCc2Selection([wide, laneFile(VALID_LANE)], MAX_BYTES, FORMAT, BOUNDS);
+    expect(bounded.summary.levelCount).toBe(1);
+    expect(bounded.summary.skipped).toBe(1);
+    expect(bounded.firstError?.key).toBe('cc2.import.error.unreadable');
+    const free = await importCc2Selection([wide], MAX_BYTES, FORMAT);
+    expect(free.summary.levelCount).toBe(1);
   });
 });
