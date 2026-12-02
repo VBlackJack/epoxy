@@ -11,6 +11,8 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- Click-to-move and the next-objective marker now route through thin walls that dynamite has blasted away, instead of treating them as still standing.
+- If deleting a pack fails to reach the browser storage, the pack comes back at the next start with its Chip's Challenge 2 sources and Tile World solutions, instead of losing them.
 - Walking into a wall once the undo history is full (300 steps) no longer erases the oldest undo step.
 - A CC2 `.c2m` file whose map is empty or larger than 128 cells on a side is now refused at import as unreadable, instead of being accepted and crashing the game on the first move.
 - On levels played with the CC3D rules, the bump sound after an undo now plays exactly as on a fresh play, instead of sometimes being skipped or played twice.

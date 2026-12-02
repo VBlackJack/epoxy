@@ -181,6 +181,24 @@ Les nouvelles pièces d'énigme se placent dans `public/configs/motifs.json` ; l
 
 Salles Sokoban : `npm run forge:sokoban` en fabrique d'originales en partant de leur solution (des blocs sur des boutons bruns qui maintiennent ouverts les pièges de sortie). `npm run import:sokoban` adapte une collection au format standard `.xsb` (renseignez `EPOXY_SOKOBAN_FILE` et `EPOXY_SOKOBAN_CREDIT`) ; n'utilisez que des collections dont la licence autorise la réutilisation, et conservez le crédit. Les tunnels d'entrée et de sortie sont creusés sur n'importe quel côté de la salle, la sortie s'ouvrant là où le joueur peut se tenir une fois toutes les caisses en place, et le rapport d'import indique pourquoi chaque niveau rejeté n'a pas été retenu. Les deux écrivent des candidates dans `local/` pour le tri. `npm test` vérifie que chacune est solvable dans toutes les orientations, qu'aucun bloc ne peut sortir par ses ports et que rien n'y est décoratif ; `npm run report:pieces` écrit la solution de chaque pièce dans `local/piece-probe.txt`.
 
+### Autres scripts
+
+Scripts de typage et d'audit :
+
+- `npm run typecheck` : vérifie les types du jeu et des outils (`tsc --noEmit` sur les deux configurations) sans construire.
+- `npm run test:watch` : lance la suite de tests en mode surveillance.
+- `npm run audit:gate` : lance `npm audit` et échoue sur toute alerte de sévérité modérée ou supérieure qui ne figure pas dans `audit-allowlist.json`.
+
+Outils d'import et de rapport, en local uniquement (ils écrivent dans `local/`, jamais versionné) :
+
+- `npm run import:cc3d` : régénère les packs communautaires CC3D à partir de leurs sources XML (`CC3D_GAME_DIR` obligatoire ; `CC3D_OUT_DIR` et `CC3D_META_DIR` facultatifs).
+- `npm run import:cc2` : convertit un dossier de niveaux de Chip's Challenge 2 en un fichier de pack Epoxy et un rapport (`CC2_GAME_DIR` obligatoire ; `CC2_OUT_DIR` facultatif).
+- `npm run report:cc2replay` : joue sur le moteur Epoxy (par défaut) la solution gagnante stockée dans chaque niveau de Chip's Challenge 2 et rapporte le résultat (`CC2_GAME_DIR` obligatoire ; `CC2_OUT_DIR` et `CC2_REPLAY_ENGINE` facultatifs).
+- `npm run report:cc1fidelity` : compare la façon dont le moteur Epoxy et le moteur Lynx jouent les solutions gagnantes stockées des niveaux de Chip's Challenge 1 (`CC1_STEAM_DIR` obligatoire ; `CC1_DAT_DIR`, `CC1_STEAM_DAT` et `CC1_OUT_DIR` facultatifs).
+- `npm run import:diggy` : convertit des fichiers d'étage extraits de Diggy's Adventure en un pack Epoxy importable et un rapport (`EPOXY_DIGGY_DIR` et `EPOXY_DIGGY_PACK_NAME` facultatifs).
+- `npm run report:lexy-diff` : test différentiel du moteur Lynx face à une implémentation externe compatible Lynx (`EPOXY_LEXY_DIR` obligatoire).
+- `npm run report:fuzz` : niveau profond du fuzz du moteur sur toutes les familles de niveaux, les parcours en échec étant réduits puis listés (variables `ENGINE_FUZZ_*` facultatives, voir l'en-tête de `tools/engineFuzz.report.ts`).
+
 ## Tests
 
 ```bash

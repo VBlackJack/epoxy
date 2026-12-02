@@ -181,6 +181,24 @@ New puzzle pieces go in `public/configs/motifs.json`; run `npm run annotate:piec
 
 Sokoban rooms: `npm run forge:sokoban` builds original ones backwards from their solution (blocks onto brown buttons that hold the exit traps open). `npm run import:sokoban` adapts a collection in the standard `.xsb` format (set `EPOXY_SOKOBAN_FILE` and `EPOXY_SOKOBAN_CREDIT`); only use collections whose licence allows reuse, and keep the credit. The entry and exit tunnels are carved on any side of the room, the exit opening where the player can stand once every box is home, and the import report lists why each rejected level was not kept. Both write candidates to `local/` for curation. `npm test` checks that each one is solvable in every orientation, that no block can escape through its ports, and that nothing in it is decorative; `npm run report:pieces` writes each piece's solution to `local/piece-probe.txt`.
 
+### Other scripts
+
+Type-check and audit scripts:
+
+- `npm run typecheck`: type-checks the game and the tools (`tsc --noEmit` on both configurations) without building.
+- `npm run test:watch`: runs the test suite in watch mode.
+- `npm run audit:gate`: runs `npm audit` and fails on any advisory of moderate severity or above that is not listed in `audit-allowlist.json`.
+
+Local-only import and report tools (they write to `local/`, which is never committed):
+
+- `npm run import:cc3d`: regenerates the CC3D community packs from their XML sources (`CC3D_GAME_DIR` required; `CC3D_OUT_DIR` and `CC3D_META_DIR` optional).
+- `npm run import:cc2`: converts a folder of Chip's Challenge 2 levels into one Epoxy pack file and a report (`CC2_GAME_DIR` required; `CC2_OUT_DIR` optional).
+- `npm run report:cc2replay`: plays the winning replay stored in each Chip's Challenge 2 level on the Epoxy engine (by default) and reports the result (`CC2_GAME_DIR` required; `CC2_OUT_DIR` and `CC2_REPLAY_ENGINE` optional).
+- `npm run report:cc1fidelity`: compares how the Epoxy engine and the Lynx engine play the stored winning replays of Chip's Challenge 1 levels (`CC1_STEAM_DIR` required; `CC1_DAT_DIR`, `CC1_STEAM_DAT` and `CC1_OUT_DIR` optional).
+- `npm run import:diggy`: converts extracted Diggy's Adventure floor files into an importable Epoxy pack and a report (`EPOXY_DIGGY_DIR` and `EPOXY_DIGGY_PACK_NAME` optional).
+- `npm run report:lexy-diff`: differential test of the Lynx engine against an external Lynx-compatible implementation (`EPOXY_LEXY_DIR` required).
+- `npm run report:fuzz`: deep tier of the engine fuzz over every level family, with failing walks shrunk and listed (`ENGINE_FUZZ_*` variables optional, see the header of `tools/engineFuzz.report.ts`).
+
 ## Tests
 
 ```bash
