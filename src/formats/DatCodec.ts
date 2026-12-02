@@ -207,6 +207,17 @@ export function datRefusalReason(level: CompiledLevel): DatRefusalReason | null 
   return null;
 }
 
+/** What readLevelStructure reads from a level record before its optional fields. */
+interface LevelStructure {
+  levelNumber: number;
+  timeLimitSeconds: number;
+  chipsRequired: number;
+  layer1: Uint8Array;
+  layer2: Uint8Array;
+  optionalBytesLen: number;
+  cursor: number;
+}
+
 export class DatCodec {
   /**
    * Decodes a .DAT / .CCL pack. The header must be valid, but a malformed
@@ -271,19 +282,17 @@ export class DatCodec {
     return { levels, diagnostics };
   }
 
-  /** Decodes one level record in [start, end). Returns null when the record is malformed. */
-  private static decodeLevel(
+  /**
+   * Reads the structural part of a level record in [start, end): the level number, the header words and both
+   * decompressed layers. Returns null in every case decodeLevel gives up on the record. The cursor is left on
+   * the optional fields, after their length word.
+   */
+  private static readLevelStructure(
     buffer: ArrayBuffer,
     start: number,
     end: number,
-    idx: number,
-    packPrefix: string,
-    datCfg: DatFormatConfig,
-    ruleset: Ruleset,
-    diagnostics: DatDiagnostic[]
-  ): CompiledLevel | null {
-    const lynx = ruleset === LYNX_RULESET;
-    const { mapWidth, mapHeight } = ConfigRegistry.getGame().grid;
+    datCfg: DatFormatConfig
+  ): LevelStructure | null {
     const view = new DataView(buffer);
     const bytes = new Uint8Array(buffer);
 
@@ -315,6 +324,76 @@ export class DatCodec {
     if (cursor + UINT16_BYTES > end) return null;
     const optionalBytesLen = view.getUint16(cursor, true);
     cursor += UINT16_BYTES;
+    return { levelNumber, timeLimitSeconds, chipsRequired, layer1, layer2, optionalBytesLen, cursor };
+  }
+
+  /**
+   * The ids decodeBuffer would give the levels of a pack, without building terrain, items or entities.
+   * Walks the records exactly like decodeBufferWithDiagnostics (same header errors, same skipped records).
+   */
+  public static indexBuffer(buffer: ArrayBuffer, packPrefix: string): string[] {
+    const datCfg = ConfigRegistry.getDatFormat();
+    const view = new DataView(buffer);
+
+    if (buffer.byteLength < PACK_HEADER_BYTES) {
+      throw new Error('Buffer too small for .DAT/.CCL header');
+    }
+
+    const magic = view.getUint32(0, true);
+    if (!datCfg.magicHeaders.includes(magic)) {
+      throw new Error(`Invalid .DAT/.CCL magic header: 0x${magic.toString(16)}`);
+    }
+
+    const maxLevelCount = datCfg.maxLevelCount ?? DEFAULT_MAX_LEVEL_COUNT;
+    const levelCount = Math.min(view.getUint16(PACK_LEVEL_COUNT_OFFSET, true), maxLevelCount);
+    const ids: string[] = [];
+    const usedIds = new Set<string>();
+    let offset = PACK_HEADER_BYTES;
+
+    for (let idx = 0; idx < levelCount; idx++) {
+      if (offset + UINT16_BYTES > buffer.byteLength) break;
+      const levelByteLength = view.getUint16(offset, true);
+      offset += UINT16_BYTES;
+      const levelEndOffset = offset + levelByteLength;
+      if (levelEndOffset > buffer.byteLength) break;
+
+      if (levelByteLength >= MIN_LEVEL_RECORD_BYTES) {
+        const structure = this.readLevelStructure(buffer, offset, levelEndOffset, datCfg);
+        if (structure) {
+          let id = `${packPrefix}_level_${structure.levelNumber || idx + 1}`;
+          while (usedIds.has(id)) {
+            id = `${id}_${idx + 1}`;
+          }
+          usedIds.add(id);
+          ids.push(id);
+        }
+      }
+
+      offset = levelEndOffset;
+    }
+
+    return ids;
+  }
+
+  /** Decodes one level record in [start, end). Returns null when the record is malformed. */
+  private static decodeLevel(
+    buffer: ArrayBuffer,
+    start: number,
+    end: number,
+    idx: number,
+    packPrefix: string,
+    datCfg: DatFormatConfig,
+    ruleset: Ruleset,
+    diagnostics: DatDiagnostic[]
+  ): CompiledLevel | null {
+    const lynx = ruleset === LYNX_RULESET;
+    const { mapWidth, mapHeight } = ConfigRegistry.getGame().grid;
+    const bytes = new Uint8Array(buffer);
+
+    const structure = this.readLevelStructure(buffer, start, end, datCfg);
+    if (!structure) return null;
+    const { levelNumber, timeLimitSeconds, chipsRequired, layer1, layer2, optionalBytesLen } = structure;
+    let cursor = structure.cursor;
     const optionalEnd = Math.min(end, cursor + optionalBytesLen);
 
     let customTitle = `Level ${levelNumber}`;

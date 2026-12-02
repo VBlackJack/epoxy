@@ -128,6 +128,7 @@ import { MotifAnnotations, MotifsConfig, PieceLegendEntry } from '../generator/P
 import { clampPackMetadata, PackMetadata, PackMetadataLimits, withPackMetadata } from '../packs/packMetadata';
 import { PackJsonError, parsePackJson, serializePack } from '../packs/packJson';
 import { readSharedPack, SharedPackResult } from '../packs/shareLink';
+import { createLazyLevels, decodeLazyLevels, isLazyLevelsDecoded } from '../packs/lazyLevels';
 import { dedupeLevelIdsAcrossPacks, scopedLevelId, scopeLevelIds } from '../packs/levelIds';
 import { withContentSeed } from '../core/levelSeed';
 import * as userPacks from '../packs/userPacks';
@@ -306,6 +307,8 @@ class ConfigRegistryService {
   private cclpMoveReport: CclpMoveReport | null = null;
   /** The bytes of the bundled .DAT packs, kept for the load-time move of stored packs (read both ways on demand). */
   private bundledDatPacks: FetchedPack[] = [];
+  /** The level ids of each lazily decoded bundled pack, known from its index before any decode. */
+  private readonly indexedLevelIds = new WeakMap<LevelPack, readonly string[]>();
   /** True when a bundled .DAT pack the move needs as a reference was not fetched or could not be read this start. */
   private bundledDatMissing = false;
   private cclpReferencesIncomplete = false;
@@ -379,6 +382,7 @@ class ConfigRegistryService {
       // A playtest-only pack is gone from this page (Playtest mode is off): forget it as the saved pack.
       this.resetActivePack();
     }
+    this.warmBundledPacksWhenIdle();
   }
 
   /**
@@ -684,16 +688,23 @@ class ConfigRegistryService {
 
     for (const { descriptor, buffer } of fetched) {
       try {
-        const decoded = DatCodec.decodeBuffer(buffer, descriptor.prefix, descriptor.ruleset ?? DEFAULT_RULESET);
-        applyRulesProfile(decoded, descriptor.rulesProfile);
-        if (decoded.length > 0) {
-          loaded.push({
+        const ruleset = descriptor.ruleset ?? DEFAULT_RULESET;
+        // The index walks the records without building levels: the pack decodes when its levels are first read
+        const ids = DatCodec.indexBuffer(buffer, descriptor.prefix);
+        if (ids.length > 0) {
+          const pack: LevelPack = {
             id: descriptor.id,
             name: descriptor.name,
             i18nKey: descriptor.i18nKey,
             builtIn: true,
-            levels: decoded
-          });
+            levels: createLazyLevels(ids.length, () => {
+              const decoded = DatCodec.decodeBuffer(buffer, descriptor.prefix, ruleset);
+              applyRulesProfile(decoded, descriptor.rulesProfile);
+              return decoded;
+            })
+          };
+          this.indexedLevelIds.set(pack, ids);
+          loaded.push(pack);
         }
       } catch {
         // A corrupt bundled pack is skipped, the others stay playable
@@ -1086,7 +1097,9 @@ class ConfigRegistryService {
   public getLevels(): CompiledLevel[] {
     const pack = this.getAllPacks().find((p) => p.id === this.activePackId);
     if (pack && pack.levels.length > 0) {
-      return pack.levels;
+      // A bundled pack that turns out empty once decoded falls back like a missing one
+      decodeLazyLevels(pack.levels);
+      if (pack.levels.length > 0) return pack.levels;
     }
     return this.builtInLevels;
   }
@@ -1244,7 +1257,7 @@ class ConfigRegistryService {
    */
   private async dedupeStoredLevelIds(): Promise<void> {
     const builtIn = this.getAllPacks().filter((p) => p.builtIn === true);
-    const { packs, changed } = dedupeLevelIdsAcrossPacks(builtIn, this.storedPacks);
+    const { packs, changed } = dedupeLevelIdsAcrossPacks(builtIn, this.storedPacks, (p) => this.packLevelIds(p));
     if (changed.length === 0) return;
     this.storedPacks = packs;
     // A refused write is not reported: the next start finds the same duplicates and renames them again.
@@ -1411,7 +1424,7 @@ class ConfigRegistryService {
     const library = this.storedPacks.some((p) => p.id === converted.id)
       ? this.storedPacks.map((p) => (p.id === converted.id ? converted : p))
       : [...this.storedPacks, converted];
-    return dedupeLevelIdsAcrossPacks(builtIn, library).packs.find((p) => p.id === converted.id) ?? converted;
+    return dedupeLevelIdsAcrossPacks(builtIn, library, (p) => this.packLevelIds(p)).packs.find((p) => p.id === converted.id) ?? converted;
   }
 
   private beginPackWrite(packId: string): void {
@@ -1464,7 +1477,29 @@ class ConfigRegistryService {
   }
 
   private takenLevelIds(): Set<string> {
-    return new Set(this.getAllPacks().flatMap((p) => p.levels.map((l) => l.id)));
+    return new Set(this.getAllPacks().flatMap((p) => this.packLevelIds(p)));
+  }
+
+  /** The ids of a pack's levels; a bundled pack answers from its index without decoding. */
+  private packLevelIds(pack: LevelPack): readonly string[] {
+    return this.indexedLevelIds.get(pack) ?? pack.levels.map((l) => l.id);
+  }
+
+  /**
+   * Decodes the bundled packs still undecoded, one per idle callback, so opening the pack manager later does not stall.
+   * Does nothing where requestIdleCallback does not exist (tests, old browsers).
+   */
+  public warmBundledPacksWhenIdle(): void {
+    if (typeof requestIdleCallback !== 'function') return;
+    const pending = this.ultimatePacks.filter((p) => !isLazyLevelsDecoded(p.levels));
+    const step = (): void => {
+      const next = pending.shift();
+      if (!next) return;
+      // applyConfigs may have replaced the packs since this was queued: never decode a stale one
+      if (this.ultimatePacks.includes(next)) decodeLazyLevels(next.levels);
+      requestIdleCallback(step);
+    };
+    requestIdleCallback(step);
   }
 
   /** Ids of every level of every pack. */
