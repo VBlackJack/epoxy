@@ -55,9 +55,13 @@ export function withCellHint(map: EditorMap & Partial<Pick<EditorDocument, 'rule
 }
 
 export class CellHintPanel implements CellPanel {
+  /** The text box on screen and the cell it edits; null while no hint tile is picked. */
+  private live: { area: HTMLTextAreaElement; x: number; y: number } | null = null;
+
   constructor(private readonly host: CellPanelHost, private readonly getDoc: () => EditorDocument) {}
 
   public render(doc: EditorDocument, x: number, y: number): HTMLElement | null {
+    this.live = null;
     const topId = doc.terrain[y]?.[x];
     if (doc.cc3d || !isEpoxyRuleset(doc.ruleset) || topId === undefined || !ConfigRegistry.isTerrainTile(topId) || ConfigRegistry.getTile(topId).showsHint !== true) return null;
     const text = cellHintAt(doc, x, y) ?? '';
@@ -80,6 +84,7 @@ export class CellHintPanel implements CellPanel {
     area.setAttribute(CELL_FOCUS_FALLBACK_ATTRIBUTE, '');
     // The text is committed when the box loses the focus or the value is confirmed, not at every key.
     area.addEventListener('change', () => this.apply(x, y, area.value));
+    this.live = { area, x, y };
     label.appendChild(area);
     root.appendChild(label);
 
@@ -100,6 +105,21 @@ export class CellHintPanel implements CellPanel {
     clear.addEventListener('click', () => this.apply(x, y, ''));
     root.appendChild(clear);
     return root;
+  }
+
+  /** True when the text box holds text the level does not have yet (typed, not committed). Free of side effects. */
+  public hasPendingText(): boolean {
+    const live = this.live;
+    if (!live || !live.area.isConnected) return false;
+    return withCellHint(this.getDoc(), live.x, live.y, live.area.value) !== null;
+  }
+
+  /** Commits the pending text through the same path as the change event; false when nothing was pending. */
+  public flush(): boolean {
+    const live = this.live;
+    if (!live || !this.hasPendingText()) return false;
+    this.apply(live.x, live.y, live.area.value);
+    return true;
   }
 
   private apply(x: number, y: number, text: string): void {

@@ -425,6 +425,9 @@ const STAGE_CENTRE_DIVISOR = 2;
 const CELL_CENTRE = 0.5;
 const EDITOR_PLAYER_BRUSH_ID = 'player_start';
 const CC3D_ATTRS_ID = 'editor-cc3d-attrs';
+/** Data attributes that name a rebuilt palette tab or CC3D attribute button, so the focus can return to it. */
+const PALETTE_TAB_KEY_ATTRIBUTE = 'data-tab-key';
+const CC3D_ATTRIBUTE_KEY_ATTRIBUTE = 'data-attr-key';
 const LAYERS_SECTION_ID = 'editor-layers-section';
 const LAYERS_LIST_ID = 'editor-layers-list';
 const LAYERS_CELL_ID = 'editor-layers-cell';
@@ -808,6 +811,8 @@ export class LevelEditor {
   private connectionsPointerInside = false;
   /** The Cell section of the inspector: the settings of the picked cell that the palette cannot carry. */
   private cellSection: CellSection | null = null;
+  /** The hint panel of the Cell section: its text box commits on blur, so a save or a leave must flush it. */
+  private cellHintPanel: CellHintPanel | null = null;
   /** CC3D palette state: the selected entry, its category and the attributes the choosers hold. */
   private cc3dEntryId: string = 'layer:wall';
   private cc3dCategory: Cc3dCategoryId = 'blockers';
@@ -977,7 +982,7 @@ export class LevelEditor {
 
   /** True when the map or its metadata changed since the last load or save. */
   public hasUnsavedChanges(): boolean {
-    return this.isDirty;
+    return this.isDirty || (this.cellHintPanel?.hasPendingText() ?? false);
   }
 
   /** Width of the level being edited, in cells; a level sets its own size. */
@@ -1387,9 +1392,27 @@ export class LevelEditor {
   // Palette
   // ---------------------------------------------------------------------------
 
+  /**
+   * Runs a rebuild of `container` and gives the focus back to the rebuilt control that carries the same `attribute`
+   * value as the focused one, so a rebuild on activation does not drop the focus on the body (WCAG 2.4.3).
+   */
+  private rebuildKeepingFocus(container: HTMLElement, attribute: string, rebuild: () => void): void {
+    const focused = document.activeElement;
+    const key = focused instanceof HTMLElement && container.contains(focused) ? focused.getAttribute(attribute) : null;
+    rebuild();
+    if (key === null) return;
+    Array.from(container.querySelectorAll<HTMLElement>(`[${attribute}]`))
+      .find((el) => el.getAttribute(attribute) === key)
+      ?.focus();
+  }
+
   private renderCategoryTabs(): void {
     const container = byId('editor-category-tabs');
     if (!container) return;
+    this.rebuildKeepingFocus(container, PALETTE_TAB_KEY_ATTRIBUTE, () => this.buildCategoryTabs(container));
+  }
+
+  private buildCategoryTabs(container: HTMLElement): void {
     container.innerHTML = '';
     if (this.isCc3d()) {
       this.renderCc3dCategoryTabs(container);
@@ -1409,6 +1432,7 @@ export class LevelEditor {
       btn.className = `editor-tab-btn ${shown ? 'active' : ''}`;
       if (searching) btn.classList.add(PALETTE_TAB_DIMMED_CLASS);
       btn.textContent = t(cat.i18nKey);
+      btn.setAttribute(PALETTE_TAB_KEY_ATTRIBUTE, cat.id);
       btn.addEventListener('click', () => {
         this.clearPaletteSearch();
         this.activeCategory = cat.id;
@@ -1431,6 +1455,7 @@ export class LevelEditor {
       btn.className = `editor-tab-btn ${shown ? 'active' : ''}`;
       if (searching) btn.classList.add(PALETTE_TAB_DIMMED_CLASS);
       btn.textContent = t(cat.labelKey);
+      btn.setAttribute(PALETTE_TAB_KEY_ATTRIBUTE, cat.id);
       btn.addEventListener('click', () => {
         this.clearPaletteSearch();
         this.cc3dCategory = cat.id;
@@ -1553,9 +1578,10 @@ export class LevelEditor {
   }
 
   /** A small button of the attribute choosers: an icon, a swatch or a word, pressed when it is the choice. */
-  private attributeButton(label: string, title: string, pressed: boolean, onClick: () => void, iconUrl = '', swatch = ''): HTMLButtonElement {
+  private attributeButton(key: string, label: string, title: string, pressed: boolean, onClick: () => void, iconUrl = '', swatch = ''): HTMLButtonElement {
     const btn = document.createElement('button');
     btn.type = 'button';
+    btn.setAttribute(CC3D_ATTRIBUTE_KEY_ATTRIBUTE, key);
     btn.className = 'hud-btn small editor-cc3d-choice';
     btn.setAttribute('aria-pressed', String(pressed));
     btn.title = title;
@@ -1582,6 +1608,10 @@ export class LevelEditor {
   private renderCc3dAttributes(): void {
     const host = byId(CC3D_ATTRS_ID);
     if (!host) return;
+    this.rebuildKeepingFocus(host, CC3D_ATTRIBUTE_KEY_ATTRIBUTE, () => this.buildCc3dAttributes(host));
+  }
+
+  private buildCc3dAttributes(host: HTMLElement): void {
     host.innerHTML = '';
     const entry = this.cc3dEntry();
     const needed = (['color', 'corner', 'mirror'] as const).filter((attribute) => entry !== null && needsAttribute(entry, attribute));
@@ -1601,7 +1631,7 @@ export class LevelEditor {
         for (const color of Object.keys(CC3D_COLOR_LABEL_KEYS) as Array<Cc3dBrushAttributes['color']>) {
           const name = t(CC3D_COLOR_LABEL_KEYS[color]);
           group.appendChild(
-            this.attributeButton(name, name, this.cc3dAttrs.color === color, () => this.setCc3dAttribute({ color }), '', EDITOR_CC3D_SWATCH_COLORS[color])
+            this.attributeButton(`color:${color}`, name, name, this.cc3dAttrs.color === color, () => this.setCc3dAttribute({ color }), '', EDITOR_CC3D_SWATCH_COLORS[color])
           );
         }
       } else if (attribute === 'corner') {
@@ -1609,14 +1639,14 @@ export class LevelEditor {
           const display = entryDisplay(entry, { ...this.cc3dAttrs, corner }, this.activeDir);
           const name = this.cc3dEntryLabel(entry, display);
           const pressed = this.cc3dAttrs.corner[0] === corner[0] && this.cc3dAttrs.corner[1] === corner[1];
-          group.appendChild(this.attributeButton('', name, pressed, () => this.setCc3dAttribute({ corner }), this.cachedIcon(display.kind, display.id)));
+          group.appendChild(this.attributeButton(`corner:${corner[0]},${corner[1]}`, '', name, pressed, () => this.setCc3dAttribute({ corner }), this.cachedIcon(display.kind, display.id)));
         }
       } else {
         for (const mirror of CC3D_MIRRORS) {
           const display = entryDisplay(entry, { ...this.cc3dAttrs, mirror }, this.activeDir);
           const name = this.cc3dEntryLabel(entry, display);
           group.appendChild(
-            this.attributeButton('', name, this.cc3dAttrs.mirror === mirror, () => this.setCc3dAttribute({ mirror }), this.cachedIcon(display.kind, display.id))
+            this.attributeButton(`mirror:${String(mirror)}`, '', name, this.cc3dAttrs.mirror === mirror, () => this.setCc3dAttribute({ mirror }), this.cachedIcon(display.kind, display.id))
           );
         }
       }
@@ -2123,7 +2153,8 @@ export class LevelEditor {
     const body = byId(CELL_BODY_ID);
     if (!section || !body) return;
     const host = { commit: (map: EditorMap, messages?: ToolMessage[]): boolean => this.commitCellEdit(map, messages) };
-    const panels = [new RailTrackPanel(host, () => this.doc), new CellHintPanel(host, () => this.doc), new ExtraPlayerPanel(host, () => this.doc)];
+    this.cellHintPanel = new CellHintPanel(host, () => this.doc);
+    const panels = [new RailTrackPanel(host, () => this.doc), this.cellHintPanel, new ExtraPlayerPanel(host, () => this.doc)];
     this.cellSection = new CellSection(section, body, panels, () => {
       if (!this.disposed) this.render();
     });
@@ -3789,6 +3820,8 @@ export class LevelEditor {
 
   /** Writes a pending draft now, when the page is hidden or the editor is left. */
   private flushDraft(): void {
+    // Text typed in the cell hint box is committed on blur only: a hidden page may never see that blur.
+    this.cellHintPanel?.flush();
     if (this.draftTimer === null) return;
     this.writeDraftNow();
   }
@@ -4386,6 +4419,17 @@ export class LevelEditor {
     this.settleTouchStroke(true);
   }
 
+  /** True while a mouse or pen stroke or selection gesture runs (a finger's stroke has a pointer id and settles through the touch path). */
+  private pointerStrokeActive(): boolean {
+    return (this.stroke !== null || this.selectionGesture !== null) && this.strokePointerId === null;
+  }
+
+  /** Ends the stroke and the selection gesture of a released mouse or pen, as a pointerup does. */
+  private stopPainting(): void {
+    this.endStroke();
+    this.endSelectionGesture(true);
+  }
+
   /** Forgets every finger: settles a touch stroke, then clears the gesture and the finger table (a lost lift must not leave touch dead). */
   private resetTouch(): void {
     this.settleTouchStroke();
@@ -4681,17 +4725,20 @@ export class LevelEditor {
       { signal: stageSignal }
     );
 
-    const stopPainting = (): void => {
-      this.endStroke();
-      this.endSelectionGesture(true);
-    };
     window.addEventListener('pointerup', (ev) => {
       if (ev.pointerType === POINTER_TYPE_TOUCH) this.onTouchEnd(ev, false);
-      else stopPainting();
+      else this.stopPainting();
     });
     // A lift that never arrives (the window lost focus, the page was hidden, the capture was taken) must not leave touch dead.
     const signal = this.draftListeners.signal;
-    window.addEventListener('blur', () => this.resetTouch(), { signal });
+    window.addEventListener(
+      'blur',
+      () => {
+        this.resetTouch();
+        if (this.pointerStrokeActive()) this.stopPainting();
+      },
+      { signal }
+    );
     document.addEventListener(
       'visibilitychange',
       () => {
@@ -7211,11 +7258,13 @@ export class LevelEditor {
 
   /** Save: updates the level in its pack when that pack is editable, else asks where it goes. */
   public save(): Promise<void> {
+    this.cellHintPanel?.flush();
     return this.runSave(false);
   }
 
   /** "Save a copy": always asks where, and stores the level under a new id. */
   public saveCopy(): Promise<void> {
+    this.cellHintPanel?.flush();
     return this.runSave(true);
   }
 
