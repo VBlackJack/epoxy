@@ -21,7 +21,6 @@ import { i18n, t } from '../i18n/I18nManager';
 import { nameWithDescription, paletteDescription } from './paletteDescriptions';
 import { choiceDialog } from '../ui/choiceDialog';
 import { confirmDialog } from '../ui/confirmDialog';
-import { askSaveInto } from '../ui/saveIntoDialog';
 import { PixelRenderer } from '../render/PixelRenderer';
 import { DatCodec } from '../formats/DatCodec';
 import { CC3D_XML_EXTENSION } from '../formats/Cc3dXmlCodec';
@@ -119,6 +118,7 @@ import {
 import { dirtyCc3dCells, hasHiddenLayers } from './cc3dLayerDiff';
 import { CC3D_ROOM_CHOICE_ID, emptyCc3dRoom } from './cc3dRoom';
 import { applyCc3dTool, cc3dContinuesOnDrag, nearestSide, pickCc3dCell } from './cc3dTools';
+import { SaveFlow } from './editorSaveFlow';
 import { EditorFileImport, EXPORT_FALLBACK_FILE_NAME } from './editorFileImport';
 import { EditorHistory } from './editorHistory';
 import { EditorKeyAction, getCanvasKeyAction, moveCursor, rotateClockwise, SelectionKeyAction } from './editorKeyboard';
@@ -248,16 +248,10 @@ import { arrangeMechanismSections, entityMechanismGroup, tileMechanismGroup, typ
 import { searchPalette, type SearchableEntry } from './paletteSearch';
 import { describeResize, RESIZE_DONE_KEY, RESIZE_UNCHANGED_KEY } from './resizeReport';
 import {
-  decideSave,
   LoadedTexts,
-  mayRebindAfterSave,
-  needsImportedConfirmation,
   NO_SOURCE,
-  IMPORTED_MODIFY_CHOICE,
   nextEditableIndex,
-  pickSaveDestination,
   levelMapChanged,
-  prepareLevelForSave,
   reconcileSource,
   resolveSavedPassword,
   SaveSource
@@ -374,8 +368,6 @@ const LYNX_RULESET = 'lynx' as const;
 const DEEP_CHECK_OPTIONS: ValidateOptions = { doorOrderSearch: 'deep' };
 /** Value of the context pack select while the editor content belongs to no pack. */
 const NO_PACK_OPTION_VALUE = '';
-/** Answer of the imported-pack question. */
-const IMPORTED_COPY_CHOICE = 'copy';
 const SEPARATOR_BETWEEN_MESSAGES = ' ';
 const SEPARATOR_BETWEEN_PARTS = ', ';
 /** Status keys of a selection fill that cannot go ahead (their texts live in the locale files). */
@@ -528,13 +520,6 @@ const CHECK_TEXT_KEYS: Record<CheckState, string> = {
   interrupted: 'editor.layout.check.interrupted.label',
   error: 'editor.layout.check.error.label'
 };
-
-/** Where a save puts the level: an existing pack or a pack to create, and whether it is stored as a new level. */
-interface SaveDestination {
-  packId: string | null;
-  newPackName: string | null;
-  asCopy: boolean;
-}
 
 /** One piece of the off-screen CC3D map: a block of cells drawn into its own canvas. */
 interface StaticChunk {
@@ -694,9 +679,6 @@ export class LevelEditor {
   private originalLevel: CompiledLevel | null = null;
   /** Title and hint texts shown when `originalLevel` was opened, to tell whether the player changed them. */
   private loadedTexts: LoadedTexts | null = null;
-  /** Imported packs the player agreed to modify during this session. */
-  private confirmedImportedPackIds = new Set<string>();
-  private saving = false;
   /** True while the New button is asking its questions, so a second click does not open a second dialog. */
   private newLevelPending = false;
   private blockRunner: BlockCheckRunner | null = null;
@@ -856,6 +838,8 @@ export class LevelEditor {
 
   /** The autosaved draft of unsaved work. */
   private readonly draft: DraftSession;
+  /** Saving the level into a pack. */
+  private readonly saveFlow: SaveFlow;
   /** Random id of this page; it names the page's draft key and its Web Lock. */
   private readonly draftTabId: string = newDraftTabId();
   /** Aborts the page-level listeners (the draft's and the editor's own) when the editor is disposed. */
@@ -911,6 +895,41 @@ export class LevelEditor {
       this.draftTabId,
       options.liveKeys ?? (() => heldLockNames())
     );
+
+    this.saveFlow = new SaveFlow({
+      isCc3d: () => this.isCc3d(),
+      exportCompiledLevel: () => this.exportCompiledLevel(),
+      formatIssues: (issues) => this.formatIssues(issues),
+      setStatusText: (text) => this.setStatusText(text),
+      loadGeneration: () => this.loadGeneration,
+      source: () => this.source,
+      password: () => this.doc.password,
+      originalLevel: () => this.originalLevel,
+      loadedTexts: () => this.loadedTexts,
+      packLabel: (pack) => this.packLabel(pack),
+      rebindAfterSave: (packId, saved, persisted, revision) => {
+        this.source = { packId, levelId: saved.id };
+        this.currentLevelId = saved.id;
+        this.originalLevel = structuredClone(saved);
+        this.loadedTexts = {
+          title: this.resolveLevelTitle(saved),
+          hint: saved.customHint || (saved.hintKey ? t(saved.hintKey) : '')
+        };
+        // A refused write keeps the level in memory but leaves the editor dirty,
+        // so leaving the editor still asks before discarding it. An edit made
+        // while the save was in flight is not in the saved level: it stays dirty.
+        if (this.editRevision === revision) {
+          this.cleanDoc = persisted ? cloneDocument(this.doc) : null;
+          this.isDirty = !persisted;
+        }
+        // An edit made while the save was in flight, or a write the browser refused, keeps the draft: it
+        // is rewritten against the level that was just saved.
+        if (this.isDirty) this.draft.sync();
+      },
+      editRevision: () => this.editRevision,
+      refreshContext: () => this.refreshContext(),
+      onLevelSaved: (info) => this.hooks.onLevelSaved(info)
+    });
 
     this.initBlankMap();
     this.bindCanvasEvents();
@@ -6881,202 +6900,13 @@ export class LevelEditor {
   /** Save: updates the level in its pack when that pack is editable, else asks where it goes. */
   public save(): Promise<void> {
     this.cellHintPanel?.flush();
-    return this.runSave(false);
+    return this.saveFlow.run(false);
   }
 
   /** "Save a copy": always asks where, and stores the level under a new id. */
   public saveCopy(): Promise<void> {
     this.cellHintPanel?.flush();
-    return this.runSave(true);
-  }
-
-  private async runSave(forceCopy: boolean): Promise<void> {
-    if (this.saving) return;
-    this.saving = true;
-    try {
-      await this.performSave(forceCopy);
-    } finally {
-      this.saving = false;
-    }
-  }
-
-  /**
-   * A CC3D level with validator errors is saved only when the player confirms, as a level that
-   * fails the check is tested: the errors are listed, and cancelling keeps the editor as it is.
-   */
-  private async confirmSaveDespiteErrors(): Promise<boolean> {
-    if (!this.isCc3d()) return true;
-    const report = LevelValidator.validate(this.exportCompiledLevel(), storedSolutionWins);
-    if (report.valid) return true;
-    const issuesText = this.formatIssues(report.issues.filter((issue) => issue.severity === 'error'));
-    this.setStatusText(issuesText);
-    return confirmDialog({
-      title: t('app.confirm.title.label'),
-      message: t('editor.toolbar.confirm_save_invalid.label', { issues: issuesText }),
-      confirmLabel: t('editor.pack.save_anyway.action'),
-      cancelLabel: t('app.confirm.cancel.action')
-    });
-  }
-
-  private async performSave(forceCopy: boolean): Promise<void> {
-    if (!(await this.confirmSaveDespiteErrors())) return;
-    const generation = this.loadGeneration;
-    const decision = decideSave({
-      source: this.source,
-      editablePacks: ConfigRegistry.getEditablePacks(),
-      confirmedImportedPackIds: this.confirmedImportedPackIds,
-      forceCopy
-    });
-
-    let destination: SaveDestination | null;
-    if (decision.kind === 'in_place') {
-      destination = { packId: decision.packId, newPackName: null, asCopy: false };
-    } else if (decision.kind === 'confirm_imported') {
-      const answer = await this.askModifyImported(decision.packId, true);
-      if (answer === null) return;
-      if (answer === IMPORTED_MODIFY_CHOICE) this.confirmedImportedPackIds.add(decision.packId);
-      destination =
-        answer === IMPORTED_MODIFY_CHOICE
-          ? { packId: decision.packId, newPackName: null, asCopy: false }
-          : await this.chooseDestination();
-    } else {
-      destination = await this.chooseDestination();
-    }
-    if (!destination) return;
-
-    const revision = this.editRevision;
-    let persisted = true;
-    let packId = destination.packId;
-    if (destination.newPackName !== null) {
-      const created = await ConfigRegistry.createUserPack(destination.newPackName);
-      if (!created.ok || !created.pack) {
-        this.setStatusText(t('editor.pack.save_failed.label'));
-        return;
-      }
-      persisted = created.persisted;
-      packId = created.pack.id;
-    }
-    const targetPack = ConfigRegistry.getAllPacks().find((p) => p.id === packId);
-    if (!packId || !targetPack) {
-      this.setStatusText(t('editor.pack.save_failed.label'));
-      return;
-    }
-
-    const keepsId = !destination.asCopy && this.source.levelId !== null;
-    const draft = {
-      ...this.exportCompiledLevel(),
-      id: keepsId ? (this.source.levelId as string) : ConfigRegistry.newLevelId(),
-      password: resolveSavedPassword(this.doc.password, targetPack.levels)
-    };
-    const { level, mapChanged } = prepareLevelForSave(draft, this.originalLevel, this.loadedTexts);
-    const result = await ConfigRegistry.saveLevelToPack(packId, level);
-    if (!result.ok) {
-      this.setStatusText(t('editor.pack.save_failed.label'));
-      return;
-    }
-    persisted = persisted && result.persisted;
-
-    const stored = ConfigRegistry.getAllPacks().find((p) => p.id === packId);
-    const saved = stored?.levels[result.index] ?? level;
-    this.rememberDestination(packId);
-    // Another level may have been loaded while the save was in flight: its source, texts and
-    // original must stay its own, so the saved level is not bound to the editor then.
-    const rebind = mayRebindAfterSave(generation, this.loadGeneration);
-    if (rebind) {
-      this.source = { packId, levelId: saved.id };
-      this.currentLevelId = saved.id;
-      this.originalLevel = structuredClone(saved);
-      this.loadedTexts = {
-        title: this.resolveLevelTitle(saved),
-        hint: saved.customHint || (saved.hintKey ? t(saved.hintKey) : '')
-      };
-      // A refused write keeps the level in memory but leaves the editor dirty,
-      // so leaving the editor still asks before discarding it. An edit made
-      // while the save was in flight is not in the saved level: it stays dirty.
-      if (this.editRevision === revision) {
-        this.cleanDoc = persisted ? cloneDocument(this.doc) : null;
-        this.isDirty = !persisted;
-      }
-    }
-    // An edit made while the save was in flight, or a write the browser refused, keeps the draft: it
-    // is rewritten against the level that was just saved.
-    if (rebind && this.isDirty) this.draft.sync();
-    const packName = stored ? this.packLabel(stored) : packId;
-    this.setStatusText(
-      t(persisted ? 'editor.pack.saved.label' : 'editor.pack.saved_session_only.label', {
-        pack: packName,
-        number: result.index + 1
-      })
-    );
-    this.refreshContext();
-    this.hooks.onLevelSaved({
-      packId,
-      packName,
-      levelId: saved.id,
-      index: result.index,
-      persisted,
-      recordsInvalidated: keepsId && mapChanged
-    });
-  }
-
-  /**
-   * Asks whether to modify an imported pack. Cancel (or Escape) answers null and
-   * does nothing. With `offerCopy` the alternative "Save a copy instead" is its
-   * own button; without it Cancel reads "Choose another pack".
-   */
-  private async askModifyImported(packId: string, offerCopy: boolean): Promise<string | null> {
-    const pack = ConfigRegistry.getEditablePacks().find((p) => p.id === packId);
-    const name = pack ? this.packLabel(pack) : packId;
-    return choiceDialog({
-      title: t('app.confirm.title.label'),
-      message: t('editor.pack.confirm_imported.message.label', { name }),
-      cancelLabel: offerCopy ? t('app.confirm.cancel.action') : t('editor.pack.confirm_imported.again.action'),
-      options: [
-        { id: IMPORTED_MODIFY_CHOICE, label: t('editor.pack.confirm_imported.modify.action', { name }), primary: true },
-        ...(offerCopy ? [{ id: IMPORTED_COPY_CHOICE, label: t('editor.pack.confirm_imported.copy.action') }] : [])
-      ]
-    });
-  }
-
-  /** The "Save into" dialog, then the imported-pack question when the pack asks for it; null on cancel. */
-  private async chooseDestination(): Promise<SaveDestination | null> {
-    for (;;) {
-      const editable = ConfigRegistry.getEditablePacks();
-      const choice = await askSaveInto({
-        packs: editable.map((pack) => ({ id: pack.id, label: this.packLabel(pack), levelCount: pack.levels.length })),
-        preselectId: pickSaveDestination(editable, this.readRememberedDestination()),
-        defaultNewName: t('editor.pack.save_into.default_name.label')
-      });
-      if (!choice) return null;
-      if (choice.kind === 'new') return { packId: null, newPackName: choice.name, asCopy: true };
-      const pack = editable.find((p) => p.id === choice.packId);
-      if (needsImportedConfirmation(pack, this.confirmedImportedPackIds)) {
-        if ((await this.askModifyImported(choice.packId, false)) !== IMPORTED_MODIFY_CHOICE) continue;
-        this.confirmedImportedPackIds.add(choice.packId);
-      }
-      return { packId: choice.packId, newPackName: null, asCopy: true };
-    }
-  }
-
-  private destinationStorageKey(): string {
-    return ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.lastSaveDestinationKey);
-  }
-
-  private readRememberedDestination(): string | null {
-    try {
-      return localStorage.getItem(this.destinationStorageKey());
-    } catch {
-      // Storage blocked: no destination is preselected.
-      return null;
-    }
-  }
-
-  private rememberDestination(packId: string): void {
-    try {
-      localStorage.setItem(this.destinationStorageKey(), packId);
-    } catch {
-      // Storage blocked: the choice is not remembered.
-    }
+    return this.saveFlow.run(true);
   }
 
   private setCoordsText(msg: string): void {
