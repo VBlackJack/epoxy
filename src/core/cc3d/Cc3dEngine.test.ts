@@ -279,3 +279,24 @@ describe('panel and hidden layer views', () => {
     expect([...rig.engine.getHiddenLayerCells()]).toEqual([index(2, 0, width)]);
   });
 });
+
+describe('atomic level load', () => {
+  it('throws on an unknown terrain kind and keeps playing the level loaded before', () => {
+    const rig = new Cc3dRig(cc3dLevel(['#@....#']));
+    rig.hold('E');
+    rig.tick(STEP_TICKS.normal + 1);
+    const xBefore = rig.player.x;
+    const terrainBefore = rig.engine.getTerrain();
+    const good = cc3dLevel(['#@...#'], { id: 'cc3d_broken' });
+    const data = good.cc3d!;
+    const cells = data.cells.map((cell, i) =>
+      i === 3 ? { ...cell, terrain: [{ kind: 'no_such_kind' } as never] } : cell
+    );
+    const broken = { ...good, cc3d: { ...data, cells } };
+    expect(() => rig.engine.loadLevel(broken)).toThrow();
+    expect(rig.engine.getTerrain()).toBe(terrainBefore);
+    expect(rig.engine.getLevel().id).toBe(rig.level.id);
+    rig.tick(STEP_TICKS.normal);
+    expect(rig.player.x).toBeGreaterThan(xBefore);
+  });
+});

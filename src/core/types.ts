@@ -2885,6 +2885,8 @@ export interface UndoSnapshot {
   mirrorMove?: Cc2MirrorMove;
   /** The input stored for the player's turn (CC2 actor order): written only while one is stored, absent otherwise. */
   cc2PendingDecision?: Cc2PendingDecision;
+  /** The uids whose bomb removal was applied and whose queued button press has not run yet (CC2 engine): written only while one waits, absent otherwise. */
+  bombRemovalsApplied?: number[];
   /** The thin wall edge mask after dynamite blasts removed some of its sides (CC2 engine); written only after a blast changed it, absent otherwise. */
   blastedEdgeMask?: number[];
   /** The cells that still bar ghosts (CC2 engine custom floors and walls); written only once a blast removed one, absent otherwise. */

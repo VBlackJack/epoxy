@@ -155,6 +155,17 @@ export function applyGreenFrameToggles(ctx: EpoxyContext, frame: 0 | 1, kind?: '
 /** The uids whose bomb removal was applied and whose queued button press (afterRemoval) has not run yet, per world (never serialized). */
 const bombRemovalsApplied = new WeakMap<EpoxyWorld, Set<number>>();
 
+/** The uids whose bomb removal was applied and whose queued press has not run yet, for an undo snapshot (empty when none). */
+export function snapshotBombRemovals(w: EpoxyWorld): number[] {
+  return [...(bombRemovalsApplied.get(w) ?? [])];
+}
+
+/** Puts back the uids of a snapshot (or clears them with none): the set is game state, since it decides whether a queued press fires. */
+export function restoreBombRemovals(w: EpoxyWorld, uids: readonly number[] | undefined): void {
+  if (uids === undefined || uids.length === 0) bombRemovalsApplied.delete(w);
+  else bombRemovalsApplied.set(w, new Set(uids));
+}
+
 /**
  * CC2 engine: applies the hazard removals that are due in the pass about to run (water, slime and fire killed a monster at the end of
  * its step), ahead of the wire phase and the clone release of that pass, so a dead monster no longer blocks them.

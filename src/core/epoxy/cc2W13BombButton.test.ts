@@ -28,7 +28,7 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { ROOM_ROW, room, type RoomMode } from '../../test/cc2Room';
 import { GameEngine } from '../GameEngine';
-import { applyDueHazardRemovals } from './epoxyMonsters';
+import { applyDueHazardRemovals, restoreBombRemovals, snapshotBombRemovals } from './epoxyMonsters';
 import type { EpoxyContext, EpoxyWorld } from './epoxyWorld';
 
 beforeEach(() => {
@@ -186,5 +186,61 @@ describe('a monster killed by a bomb on a button', () => {
     const removal = w.ccArrivals.find((a) => a.removal === 'bomb');
     expect(removal).toBeDefined();
     expect('afterRemoval' in (removal as object)).toBe(false);
+  });
+  // The applied-removal set is game state: an undo that lands while the press is still queued must put the entry back with it.
+  it('puts the applied-removal record back with an undo snapshot taken while the press is queued', () => {
+    const engine = load('cc2', CHANNEL_BUTTON, CHANNEL_WALL);
+    const w = world(engine);
+    let ticks = 0;
+    while (!w.ccArrivals.some((a) => a.afterRemoval === true) && ticks < SETTLE_TICKS) {
+      engine.tick();
+      ticks++;
+    }
+    for (const arrival of w.ccArrivals) arrival.due = w.ccMonsterClock;
+    applyDueHazardRemovals((engine as unknown as { ctx: EpoxyContext }).ctx);
+    expect(snapshotBombRemovals(w)).toHaveLength(1);
+    const snap = engine.captureState();
+    expect(snap.bombRemovalsApplied).toHaveLength(1);
+    engine.tick();
+    expect(wallState(engine)).toBe(CHANNEL_WALL_OPEN);
+    expect(snapshotBombRemovals(w)).toHaveLength(0);
+    engine.restoreState(snap);
+    expect(wallState(engine)).toBe(CHANNEL_WALL);
+    expect(snapshotBombRemovals(w)).toHaveLength(1);
+    // The replayed press fires again instead of being silently lost.
+    engine.tick();
+    expect(wallState(engine)).toBe(CHANNEL_WALL_OPEN);
+  });
+
+  it('round-trips the record and clears it when a snapshot has none', () => {
+    const engine = load('cc2', CHANNEL_BUTTON, CHANNEL_WALL);
+    const w = world(engine);
+    expect('bombRemovalsApplied' in engine.captureState()).toBe(false);
+    restoreBombRemovals(w, [3, 5]);
+    const snap = engine.captureState();
+    expect(snap.bombRemovalsApplied).toEqual([3, 5]);
+    restoreBombRemovals(w, undefined);
+    engine.restoreState(snap);
+    expect(snapshotBombRemovals(w)).toEqual([3, 5]);
+    engine.restoreState({ ...snap, bombRemovalsApplied: undefined });
+    expect(snapshotBombRemovals(w)).toEqual([]);
+  });
+
+  it('clears the record when a level is loaded', () => {
+    const engine = load('cc2', CHANNEL_BUTTON, CHANNEL_WALL);
+    restoreBombRemovals(world(engine), [1]);
+    engine.loadLevel(room({ mode: 'cc2', startX: 1 }));
+    expect(snapshotBombRemovals(world(engine))).toEqual([]);
+  });
+
+  it('drops the stored undo snapshot when the clock runs out', () => {
+    const engine = load('cc2', CHANNEL_BUTTON, CHANNEL_WALL);
+    const internals = engine as unknown as { deferredUndo: unknown; ticksElapsed: number };
+    world(engine).level = { ...world(engine).level, timeLimitSeconds: 1 };
+    internals.deferredUndo = engine.captureState();
+    expect(engine.canUndo()).toBe(true);
+    internals.ticksElapsed = SETTLE_TICKS * SETTLE_TICKS;
+    engine.tick();
+    expect(engine.canUndo()).toBe(false);
   });
 });
