@@ -1545,8 +1545,11 @@ class ConfigRegistryService {
     this.storedPacks = this.storedPacks.filter((p) => p.id !== packId);
     if (this.activePackId === packId) this.resetActivePack();
     const persisted = await this.persistDeletion(packId);
-    await this.releaseCc2Sources(removed);
-    await TwsFiles.forget(packId);
+    // A pack whose deletion was not stored comes back at the next start: it keeps its sidecars.
+    if (persisted) {
+      await this.releaseCc2Sources(removed);
+      await TwsFiles.forget(packId);
+    }
     return { ok: true, persisted };
   }
 
