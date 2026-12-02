@@ -634,6 +634,11 @@ export class GameEngine {
     return revealedTerrain(this.w, x, y) ?? undefined;
   }
 
+  /** The live thin-wall mask of the level: a CC2 blast replaces the memoized one. */
+  public getEdgeMask(): Uint8Array | null {
+    return this.w.edgeMask;
+  }
+
   public getChipsRemaining(): number {
     return Math.max(0, this.w.chipsRemaining);
   }
@@ -752,12 +757,7 @@ export class GameEngine {
 
     this.saveUndoSnapshot();
     if (COUNTED_COLLECTIBLES.has(def.collectible ?? '')) {
-      const left = (this.w.player.keys[itemId] || 0) - 1;
-      if (left > 0) {
-        this.w.player.keys[itemId] = left;
-      } else {
-        delete this.w.player.keys[itemId];
-      }
+      this.spendHeldItem(itemId);
     } else if (!(usesToolBelt(this.w) && takeExtraBootCopy(this.w.player, itemId))) {
       // On a belt level an extra pair of the boots goes down first, the worn pair stays.
       this.w.player.boots.delete(itemId);
@@ -782,6 +782,16 @@ export class GameEngine {
     return true;
   }
 
+  /** Takes one of a counted held item out of the pocket, removing the entry when the last one goes. */
+  private spendHeldItem(itemId: string): void {
+    const left = (this.w.player.keys[itemId] || 0) - 1;
+    if (left > 0) {
+      this.w.player.keys[itemId] = left;
+    } else {
+      delete this.w.player.keys[itemId];
+    }
+  }
+
   /**
    * CC2 engine: sets the bowling ball down on the player's cell, where it becomes a rolling ball that leaves at once toward the
    * way faced. Refused, with no tick and the ball kept, while the player is in the cooldown of a step and when the cell holds an
@@ -800,12 +810,7 @@ export class GameEngine {
       return false;
     }
     this.saveUndoSnapshot();
-    const left = (this.w.player.keys[itemId] || 0) - 1;
-    if (left > 0) {
-      this.w.player.keys[itemId] = left;
-    } else {
-      delete this.w.player.keys[itemId];
-    }
+    this.spendHeldItem(itemId);
     launchRollingBall(this.ctx, x, y, dir, itemId, true);
     this.w.beamDirty = true;
     this.w.statusBannerKey = null;
@@ -832,12 +837,7 @@ export class GameEngine {
       return false;
     }
     this.saveUndoSnapshot();
-    const left = (this.w.player.keys[itemId] || 0) - 1;
-    if (left > 0) {
-      this.w.player.keys[itemId] = left;
-    } else {
-      delete this.w.player.keys[itemId];
-    }
+    this.spendHeldItem(itemId);
     throwStone(this.ctx);
     // A bomb or a block gone from a beam path changes the beams.
     this.w.beamDirty = true;
@@ -2000,7 +2000,6 @@ export class GameEngine {
     const keys = dirs.filter((d, i) => dirs.indexOf(d) === i);
     if (!usesCc2Engine(this.w.level) || this.w.cc3dPace || keys.length === 1) return this.attemptPlayerMove(dirs[0]);
     if (keys.length > CC2_MAX_HELD_KEYS || hasOpposingPair(keys)) return false;
-    if (this.paused || !this.w.player.alive || this.w.levelCompleted) return false;
     const player = this.w.player;
     // A soft pad (red, yellow) leaves the exit to the player's own decision: a held pair is a move from the pad.
     const softOverride = softPadOverrideDue(this.w);

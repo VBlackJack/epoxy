@@ -271,3 +271,32 @@ describe('Pathfinder.isNextStepSafe (auto-move guard)', () => {
     expect(Pathfinder.isNextStepSafe(engine, 'E', false)).toBe(false);
   });
 });
+
+describe('Pathfinder with a live edge mask', () => {
+  beforeEach(() => {
+    loadTestConfigs();
+  });
+
+  /** A corridor whose cell at (4, 2) carries a thin wall on its east side. */
+  function walledCorridor(): CompiledLevel {
+    const level = corridor({ 8: 'exit' });
+    level.cellEdges = [{ x: 4, y: 2, sides: ['E'] }];
+    return level;
+  }
+
+  it('is stopped by the level thin wall while the live mask still holds it', () => {
+    const engine = engineFor(walledCorridor());
+    expect(engine.getEdgeMask()).not.toBeNull();
+    expect(Pathfinder.findPath(engine, 8, 2).moves).toEqual([]);
+    expect(Pathfinder.findNextObjective(engine)).toBeNull();
+  });
+
+  it('routes through a wall the live mask no longer holds, as after a blast', () => {
+    const engine = engineFor(walledCorridor());
+    const live = engine.getEdgeMask();
+    // A blast replaces the world mask with a fresh copy; the level's own memoized mask stays as it was.
+    (engine as unknown as { w: { edgeMask: Uint8Array | null } }).w.edgeMask = new Uint8Array(live?.length ?? 0);
+    expect(Pathfinder.findPath(engine, 8, 2).moves).toHaveLength(6);
+    expect(Pathfinder.findNextObjective(engine)).toEqual({ x: 8, y: 2 });
+  });
+});
