@@ -1206,7 +1206,7 @@ class EpoxyApplication {
   private async handleCc2Files(files: readonly File[]): Promise<void> {
     try {
       const maxBytes = ConfigRegistry.getGame().import.maxFileBytes;
-      const result = await importCc2Selection(files, maxBytes, formatMegabytes);
+      const result = await importCc2Selection(files, maxBytes, formatMegabytes, ConfigRegistry.getLevelSizeBounds());
       if (result.levels.length === 0) {
         this.showTransientStatus(
           result.firstError ? t(result.firstError.key, result.firstError.params) : t(CC2_ERROR_NO_LEVELS_KEY)

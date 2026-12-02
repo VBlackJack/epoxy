@@ -901,13 +901,17 @@ export class GameEngine {
     return !this.w.levelCompleted && (this.undoStack.length > 0 || this.deferredUndo !== undefined);
   }
 
-  public saveUndoSnapshot(): void {
+  /**
+   * Takes an undo step. Returns the oldest step the cap pushed out to make room, so that a step that is then refused can put it back
+   * (see dropLastUndoSnapshot); undefined when nothing was pushed out, or when the turn of a stored input only counts the request.
+   */
+  public saveUndoSnapshot(): UndoSnapshot | undefined {
     // The turn of a stored input keeps the snapshot taken when the input was stored, pushed once at its end (see playStoredInput).
     if (this.turnUndoRequests !== undefined) {
       this.turnUndoRequests++;
-      return;
+      return undefined;
     }
-    this.pushUndoSnapshot(this.captureState());
+    return this.pushUndoSnapshot(this.captureState());
   }
 
   /** Ends the collection of the undo requests of the turn; whether a step of it still asks for a snapshot. */
@@ -917,10 +921,17 @@ export class GameEngine {
     return requested;
   }
 
-  /** Gives back the snapshot the last step asked for (a refused step): the one it pushed, or the request the turn counts. */
-  private dropLastUndoSnapshot(): void {
-    if (this.turnUndoRequests !== undefined) this.turnUndoRequests = Math.max(0, this.turnUndoRequests - 1);
-    else this.undoStack.pop();
+  /**
+   * Gives back the snapshot the last step asked for (a refused step): the one it pushed, or the request the turn counts.
+   * `evicted` is the oldest step that push made room by removing: it goes back to the bottom, so a refused step costs no history.
+   */
+  private dropLastUndoSnapshot(evicted?: UndoSnapshot): void {
+    if (this.turnUndoRequests !== undefined) {
+      this.turnUndoRequests = Math.max(0, this.turnUndoRequests - 1);
+      return;
+    }
+    this.undoStack.pop();
+    if (evicted !== undefined) this.undoStack.unshift(evicted);
   }
 
   /** The undo steps as they stand, with the requests of a turn in progress, to put back after a try that may not be kept. */
@@ -932,10 +943,12 @@ export class GameEngine {
     this.undoStack = [...state.stack];
     this.turnUndoRequests = state.requests;
   }
-  private pushUndoSnapshot(snap: UndoSnapshot): void {
+  /** Pushes a step, removing the oldest one when the stack is at the cap; returns the one removed, if any. */
+  private pushUndoSnapshot(snap: UndoSnapshot): UndoSnapshot | undefined {
     const maxSnapshots = ConfigRegistry.getGame().timing.maxUndoSnapshots;
-    if (this.undoStack.length >= maxSnapshots) this.undoStack.shift();
+    const evicted = this.undoStack.length >= maxSnapshots ? this.undoStack.shift() : undefined;
     this.undoStack.push(snap);
+    return evicted;
   }
 
   /**
@@ -2097,7 +2110,7 @@ export class GameEngine {
       return false;
     }
 
-    this.saveUndoSnapshot();
+    const evictedSnapshot = this.saveUndoSnapshot();
     if (softOverride) takeSoftPadOverride(this.w);
     // CC2 engine: the teeth of the coming tick aim at where he stands now, not at the cell this move takes him to.
     if (usesCc2Engine(this.w.level) && this.w.cc2PlayerView === undefined) this.w.cc2PlayerView = cc2PlayerViewOf(this.w);
@@ -2157,7 +2170,7 @@ export class GameEngine {
       // snapshot; the bump is not in moveHistory, only the timed history records it (below).
       // A chain push that stopped partway moved blocks: its snapshot stays so that undo puts them back.
       // A refused move on a soft pad still ended the forced exit: it keeps its undo step.
-      if (!this.w.rejectedPushMovedBlocks && !softOverride) this.dropLastUndoSnapshot();
+      if (!this.w.rejectedPushMovedBlocks && !softOverride) this.dropLastUndoSnapshot(evictedSnapshot);
       if (this.w.gridMutatedByMove || this.w.rejectedPushMovedBlocks || softOverride || this.w.player.dir !== dirBefore || mover.forcePermission !== permissionBefore) {
         this.timedMoveHistory.push({ tick: tickAtMove, dir });
       }

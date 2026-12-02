@@ -7432,7 +7432,7 @@ export class LevelEditor {
       if (lower.endsWith('.dat') || lower.endsWith('.ccl')) {
         levels = await decodeImportedDat(await file.arrayBuffer(), baseName);
       } else if (lower.endsWith(CC2_LEVEL_EXTENSION)) {
-        const converted = await convertC2mBytes(new Uint8Array(await file.arrayBuffer()), { file: file.name, order: 1 });
+        const converted = await convertC2mBytes(new Uint8Array(await file.arrayBuffer()), { file: file.name, order: 1, bounds: ConfigRegistry.getLevelSizeBounds() });
         if (!(await Cc2SourceStorage.putAll([converted.source]))) {
           const notKept = t('cc2.import.sources_not_kept.label');
           this.setStatusText(notKept);

@@ -15,6 +15,8 @@
  */
 
 import { DEFAULT_LEVEL_PASSWORD } from '../config/constants';
+import { isSizeWithinBounds } from '../config/ConfigValidation';
+import type { LevelSizeBounds } from '../config/ConfigValidation';
 import {
   CC2_COVERAGE,
   KEY_BUTTON_ORANGE_SHARED,
@@ -175,6 +177,8 @@ const GATE_IDS: Readonly<Record<string, string>> = {
 /** Tags of the note that start a block; only a [CLUE] block is a hint. */
 const NOTE_TAG_PATTERN = /\[(CLUE|JETLIFE|COM)\]/;
 const CLUE_TAG = 'CLUE';
+/** Smallest width or height a converted map may have, in cells. */
+const MIN_MAP_SIDE = 1;
 
 /** What the caller knows about the source file. */
 export interface Cc2ConvertOptions {
@@ -200,6 +204,8 @@ export interface Cc2ConvertOptions {
   blobBehavior?: number;
   /** The use_cc1_boots byte of the options section as a flag; absent when the file has none. */
   useCc1Boots?: boolean;
+  /** When given, a map with a side outside these bounds is refused. A side under one cell is always refused. */
+  bounds?: LevelSizeBounds;
 }
 
 /** One element of a verdict list in the report. */
@@ -436,6 +442,12 @@ function directionalBlock(tile: Cc2Tile): { type: string; dir: Direction; key?: 
 /** Converts a decoded map; see the module comment. */
 export function convertCc2Map(map: Cc2Map, options: Cc2ConvertOptions): Cc2ConversionResult {
   const { width, height } = map;
+  if (!(width >= MIN_MAP_SIDE) || !(height >= MIN_MAP_SIDE)) {
+    throw new Error(`CC2 converter: ${options.file} has an empty map (${width}x${height})`);
+  }
+  if (options.bounds !== undefined && !isSizeWithinBounds({ width, height }, options.bounds)) {
+    throw new Error(`CC2 converter: ${options.file} has a map size out of bounds (${width}x${height})`);
+  }
   const keys = new Set<string>();
   const warnings: string[] = [];
   const terrain: string[][] = [];
