@@ -38,14 +38,15 @@ import {
   needsAttribute
 } from './cc3dPalette';
 import { entityHasFacing } from './entityFacing';
-import { CANOPY_BRUSH_ID, CELL_EDGE_BRUSH_ID, EXTRA_PLAYER_BRUSH_ID, type Brush } from './editorTools';
+import { CANOPY_BRUSH_ID, CELL_EDGE_BRUSH_ID, EDITOR_PLAYER_BRUSH_ID, EXTRA_PLAYER_BRUSH_ID, type Brush } from './editorTools';
 import { nameWithDescription, paletteDescription } from './paletteDescriptions';
 import {
   type Availability,
   cellEdgeAvailability,
-  type EditableRuleset,
+  editableRulesetOf,
   entityAvailability,
   extraPlayerAvailability,
+  LYNX_RULESET,
   tileAvailability
 } from './paletteAvailability';
 import { arrangeMechanismSections, entityMechanismGroup, tileMechanismGroup, type MechanismGroupId } from './paletteGroups';
@@ -94,8 +95,6 @@ const TERRAIN_CATEGORY = 'terrain';
 /** Tile whose icon stands for the thin wall entry: a floor with a wall on its north side. */
 const CELL_EDGE_ICON_TILE = 'thin_wall_n';
 export const ENTITIES_CATEGORY = 'entities';
-export const LYNX_RULESET = 'lynx' as const;
-export const EDITOR_PLAYER_BRUSH_ID = 'player_start';
 
 /** What the palette gets from the editor. Every member reads the editor's current state when called. */
 export interface PaletteViewHost {
@@ -151,10 +150,6 @@ function rebuildKeepingFocus(container: HTMLElement, attribute: string, rebuild:
 
 function byId<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
-}
-
-export function editableRulesetOf(ruleset: Ruleset | undefined): EditableRuleset {
-  return ruleset === LYNX_RULESET ? LYNX_RULESET : 'epoxy';
 }
 
 /** An Epoxy or Lynx palette entry before its button exists: what the search reads, and what building the button needs. */
@@ -246,7 +241,7 @@ export class PaletteView {
     this.bindPaletteGrid(signal);
   }
 
-
+  /** Redraws the category tab strip for the current ruleset. */
   public renderCategoryTabs(): void {
     const container = byId('editor-category-tabs');
     if (!container) return;
@@ -366,7 +361,7 @@ export class PaletteView {
   }
 
   /** Gives the focus back to the entry that held it before the grid was rebuilt. */
-  public restoreGridFocus(container: HTMLElement, kind: string | undefined, id: string | undefined): void {
+  private restoreGridFocus(container: HTMLElement, kind: string | undefined, id: string | undefined): void {
     if (kind === undefined || id === undefined) return;
     const again = Array.from(container.querySelectorAll<HTMLButtonElement>('button')).find(
       (btn) => btn.dataset.brushKind === kind && btn.dataset.brushId === id
@@ -477,6 +472,7 @@ export class PaletteView {
     return this.host.brush().kind === brush.kind && this.host.brush().id === brush.id;
   }
 
+  /** Redraws the palette entries of the active category, or the search results. */
   public renderPaletteItems(): void {
     const container = byId(PALETTE_GRID_ID);
     if (!container) return;
@@ -548,7 +544,7 @@ export class PaletteView {
   private bindPaletteGrid(signal: AbortSignal): void {
     const grid = byId(PALETTE_GRID_ID);
     if (!grid) return;
-        grid.addEventListener(
+    grid.addEventListener(
       'focusin',
       (ev) => {
         const button = ev.target instanceof HTMLElement ? ev.target.closest('button') : null;

@@ -38,10 +38,9 @@ import { formatMegabytes, isImportSizeAllowed } from '../ui/importLimits';
 import { EDITOR_GENERATOR_MAX_LEVEL, EDITOR_GENERATOR_MIN_LEVEL } from '../ui/uiConstants';
 import { isEditableRuleset } from './metadataFields';
 import type { LoadOptions } from './LevelEditor';
+import { EXPORT_FALLBACK_FILE_NAME } from './editorLevelIo';
 import { NO_SOURCE } from './saveTarget';
 
-/** Base name of an exported file when the level has no id. */
-export const EXPORT_FALLBACK_FILE_NAME = 'epoxy_level';
 /** Answers of the multi-level-file question. */
 const IMPORT_AS_PACK_CHOICE = 'pack';
 const IMPORT_FIRST_CHOICE = 'first';

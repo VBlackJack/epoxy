@@ -69,7 +69,7 @@ import { CheckState, CheckSummary, summarizeValidation } from './checkSummary';
 import { issueCell, issueRows, issuesAtCell, stripSeverityPrefix } from './issueList';
 import { cloneDocument, displayLayersOf, EditorDocument, EditorMap, EditorMetadata, sameDocument, withCc3d, withEditedMap } from './editorDocument';
 import { DraftSession, heldLockNames, newDraftTabId } from './editorDraftSession';
-import { CC3D_RULESET, documentFromLevel, levelFromDocument, metadataForDocument } from './editorLevelIo';
+import { CC3D_RULESET, documentFromLevel, EXPORT_FALLBACK_FILE_NAME, levelFromDocument, metadataForDocument } from './editorLevelIo';
 import { removeLayerAt, removeMob, setItem, setPanelSide } from './cc3dEdits';
 import {
   type Cc3dAreaResult,
@@ -112,8 +112,8 @@ import { dirtyCc3dCells, hasHiddenLayers } from './cc3dLayerDiff';
 import { CC3D_ROOM_CHOICE_ID, emptyCc3dRoom } from './cc3dRoom';
 import { applyCc3dTool, cc3dContinuesOnDrag, nearestSide, pickCc3dCell } from './cc3dTools';
 import { SaveFlow } from './editorSaveFlow';
-import { editableRulesetOf, EDITOR_PLAYER_BRUSH_ID, ENTITIES_CATEGORY, LYNX_RULESET, PaletteView } from './editorPaletteView';
-import { EditorFileImport, EXPORT_FALLBACK_FILE_NAME } from './editorFileImport';
+import { ENTITIES_CATEGORY, PaletteView } from './editorPaletteView';
+import { EditorFileImport } from './editorFileImport';
 import { EditorHistory } from './editorHistory';
 import { EditorKeyAction, getCanvasKeyAction, moveCursor, rotateClockwise, SelectionKeyAction } from './editorKeyboard';
 import { layoutModeForSize } from './editorLayout';
@@ -123,6 +123,7 @@ import {
   CELL_EDGE_BRUSH_ID,
   continuesOnDrag,
   isCanopyBrush,
+  EDITOR_PLAYER_BRUSH_ID,
   EDITOR_TOOLS,
   EditorTool,
   MESSAGE_LINKS_REMOVED,
@@ -223,8 +224,10 @@ import {
 import { MetadataEditCoalescer } from './metadataCoalescer';
 import { isEditableRuleset, parseChipsRequired, parseCharacter, parseRuleset, parseTimeLimit, parseWinRule, requiresEpoxyRules } from './metadataFields';
 import {
+  editableRulesetOf,
   EPOXY_ONLY_REASON_KEY,
   linkAvailability,
+  LYNX_RULESET,
   majorityRuleset,
   tileAvailability,
   winRuleAvailability
