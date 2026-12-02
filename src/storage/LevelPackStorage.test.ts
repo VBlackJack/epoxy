@@ -72,6 +72,16 @@ describe('LevelPackStorage', () => {
     expect(fake.opens).toBe(1);
   });
 
+  it('updatePack transforms the stored pack in one transaction', async () => {
+    await LevelPackStorage.savePack(pack('gamma'));
+    const written = await LevelPackStorage.updatePack('gamma', (stored) => ({ ...(stored ?? pack('gamma')), name: 'Renamed' }));
+    expect(written?.name).toBe('Renamed');
+    expect(((await LevelPackStorage.loadAllPacks()) ?? [])[0].name).toBe('Renamed');
+    expect(await LevelPackStorage.updatePack('missing', (stored) => (stored === undefined ? pack('missing') : stored))).not.toBeNull();
+    fake.abortWrites = true;
+    expect(await LevelPackStorage.updatePack('gamma', (stored) => stored ?? pack('gamma'))).toBeNull();
+  });
+
   it('reports an aborted write as a failure', async () => {
     fake.abortWrites = true;
     expect(await LevelPackStorage.savePack(pack('beta'))).toBe(false);
