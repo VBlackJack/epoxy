@@ -27,6 +27,11 @@ export type StoredHighScore = LevelHighScore & {
   replaySignature?: string;
 };
 
+/** An empty high score table with no prototype, so level ids such as "__proto__" or "constructor" are plain keys. */
+export function emptyHighScores(): Record<string, StoredHighScore> {
+  return Object.create(null) as Record<string, StoredHighScore>;
+}
+
 /**
  * Validates the high score table read from storage. A record that is not an
  * object with finite numeric scores is dropped on its own; the others are
@@ -34,7 +39,7 @@ export type StoredHighScore = LevelHighScore & {
  * keeps its scores and loses only the replay.
  */
 export function sanitizeHighScores(value: unknown): Record<string, StoredHighScore> {
-  const result: Record<string, StoredHighScore> = {};
+  const result = emptyHighScores();
   if (!isRecord(value)) return result;
   for (const [levelId, rec] of Object.entries(value)) {
     if (

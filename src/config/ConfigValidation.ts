@@ -282,6 +282,16 @@ export function findGameTunableErrors(game: GameConfig): string[] {
       errors.push(`share.${key}: expected a whole number of at least ${MIN_POSITIVE_STEP}`);
     }
   }
+  const minLevelSize = game.grid?.minLevelSize;
+  const maxLevelSize = game.grid?.maxLevelSize;
+  if (!isIntegerAtLeast(minLevelSize, MIN_POSITIVE_STEP)) {
+    errors.push(`grid.minLevelSize: expected a whole number of at least ${MIN_POSITIVE_STEP}`);
+  }
+  if (!isIntegerAtLeast(maxLevelSize, MIN_POSITIVE_STEP)) {
+    errors.push(`grid.maxLevelSize: expected a whole number of at least ${MIN_POSITIVE_STEP}`);
+  } else if (isIntegerAtLeast(minLevelSize, MIN_POSITIVE_STEP) && maxLevelSize < (minLevelSize as number)) {
+    errors.push('grid.maxLevelSize: expected a whole number at least minLevelSize');
+  }
   if (game.procedural) {
     const proc = game.procedural;
     if (!isIntegerAtLeast(proc.scoring?.fallbackCandidates, MIN_FALLBACK_CANDIDATES)) {
@@ -371,6 +381,23 @@ function isGrid(value: unknown, width: number, height: number): boolean {
     Array.isArray(value) &&
     value.length === height &&
     value.every((row) => Array.isArray(row) && row.length === width)
+  );
+}
+
+/** A rectangular grid whose every cell is a string, or null where `allowNull` is set. Ids are not checked against a known set. */
+export function isCellGrid(value: unknown, width: number, height: number, allowNull: boolean): boolean {
+  return (
+    isGrid(value, width, height) &&
+    (value as unknown[][]).every((row) => row.every((cell) => typeof cell === 'string' || (allowNull && cell === null)))
+  );
+}
+
+/** An entity placement inside the grid: whole coordinates, a type name and, when present, a known direction. */
+function isEntityPlacementShape(entity: Record<string, unknown>, size: GridSize): boolean {
+  return (
+    typeof entity.type === 'string' &&
+    isInBounds(entity.x, entity.y, size.width, size.height) &&
+    (entity.dir === undefined || isDirection(entity.dir))
   );
 }
 
@@ -508,7 +535,9 @@ export function isCompiledLevelShape(value: unknown, bounds: LevelSizeBounds, st
     isRecord(start) &&
     isInBounds(start.x, start.y, size.width, size.height) &&
     isGrid(value.items, size.width, size.height) &&
-    isRecordList(value.entities, size, strict, (entity) => typeof entity.type === 'string') &&
+    // Strict mode (shared links, imported packs) also checks the cells a renderer reads as strings; stored levels keep the loose check.
+    (!strict || (isCellGrid(value.terrain, size.width, size.height, false) && isCellGrid(value.items, size.width, size.height, true))) &&
+    isRecordList(value.entities, size, strict, (entity) => (strict ? isEntityPlacementShape(entity, size) : typeof entity.type === 'string')) &&
     isRecordList(value.trapLinks, size, strict) &&
     isRecordList(value.cloneLinks, size, strict) &&
     // The other players hold a handful of entries at most, by the same rule.
