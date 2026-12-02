@@ -15,7 +15,7 @@
  */
 
 import type { BeamCell, Direction } from '../types';
-import { BOT_BEAM_LENGTH } from './cc3dConstants';
+import { BOT_BEAM_LENGTH, CARDINAL_DIRECTIONS } from './cc3dConstants';
 import { nearestPoint } from './cc3dLinks';
 import { terrainAdmits } from './cc3dTerrainRules';
 import {
@@ -153,7 +153,7 @@ export function resolveShotStep(ctx: RuleContext, shot: MobState): ShotStep {
   if (occupant.kind === 'block_ice') {
     meltIceBlock(world, occupant);
     ctx.emitVisual('splash', to.x, to.y);
-  } else if (BOTS.includes(occupant.kind) || isMonsterKind(occupant.kind)) {
+  } else if (isBot(occupant.kind) || isMonsterKind(occupant.kind)) {
     killMob(ctx, occupant);
   }
   // A shooter and any other block stop the shot and are unharmed.
@@ -192,11 +192,8 @@ export function onShotArrival(shot: MobState): void {
 
 // ------------------------------------------------------------------ bots
 
-const BOT_KINDS: readonly Cc3dMobKind[] = ['bot_static', 'bot_cw', 'bot_ccw', 'bot_multi'];
-const ALL_DIRECTIONS: readonly Direction[] = ['N', 'E', 'S', 'W'];
-
 function isBot(kind: Cc3dMobKind): boolean {
-  return BOT_KINDS.includes(kind);
+  return BOTS.includes(kind);
 }
 
 /** The rotating bots (73 clockwise, 190 counter-clockwise) turn a quarter turn. */
@@ -220,7 +217,7 @@ export function rotateBots(world: World, periodTicks: number): void {
 }
 
 function beamDirections(bot: MobState): readonly Direction[] {
-  return bot.kind === 'bot_multi' ? ALL_DIRECTIONS : [bot.dir];
+  return bot.kind === 'bot_multi' ? CARDINAL_DIRECTIONS : [bot.dir];
 }
 
 /**
