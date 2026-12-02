@@ -39,8 +39,10 @@ const SWIVEL_DOORS: readonly string[] = [
 /** The side clockwise of each side. */
 const CLOCKWISE_SIDE: Readonly<Record<Direction, Direction>> = { N: 'E', E: 'S', S: 'W', W: 'N' };
 
+const NO_SIDES: readonly Direction[] = [];
+
 function closedSides(tileId: string): readonly Direction[] {
-  return (ConfigRegistry.getTile(tileId).blockedEdges ?? []) as Direction[];
+  return ConfigRegistry.getTile(tileId).blockedEdges ?? NO_SIDES;
 }
 
 const swivelDoor: TileRule = {

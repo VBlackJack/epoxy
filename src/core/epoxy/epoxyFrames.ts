@@ -352,6 +352,14 @@ function runPrePass(ctx: EpoxyContext): 0 | 1 | undefined {
   return arrivalFrame;
 }
 
+/** Multiplier that packs a row into a position key; larger than any grid width. */
+const POSITION_KEY_ROW_STRIDE = 100000;
+
+/** A scalar key of a cell position, equal for equal positions only. */
+function positionKey(x: number, y: number): number {
+  return x * POSITION_KEY_ROW_STRIDE + y;
+}
+
 /**
  * The controlled player's pending red-button press (a decision step that ends in frame 1) acts at his slot in frame 1, after
  * the actors listed after him have moved in that frame (Lexy step_on_cell in his own action). It keeps the release timing of the
@@ -361,7 +369,7 @@ function firePlayerPress(ctx: EpoxyContext, frame: 0 | 1, firedNow: Set<number>)
   const w = ctx.world;
   if (frame !== 1 || !pendingPlayerPress(w)) return w.player.alive;
   const skipBefore = new Set(w.cc2SkipTurn ?? []);
-  const before = new Map(w.entities.map((e) => [e.uid, e.x * 100000 + e.y]));
+  const before = new Map(w.entities.map((e) => [e.uid, positionKey(e.x, e.y)]));
   w.cc2PrePassFire = true;
   w.cc2PressOrdinal = w.player.listOrdinal;
   w.cc2BeforePass = true;
@@ -380,7 +388,7 @@ function firePlayerPress(ctx: EpoxyContext, frame: 0 | 1, firedNow: Set<number>)
     w.inTick = inTick;
   }
   for (const uid of w.cc2SkipTurn ?? []) if (!skipBefore.has(uid)) w.cc2SkipTurn?.delete(uid);
-  for (const e of w.entities) if (before.get(e.uid) !== e.x * 100000 + e.y) firedNow.add(e.uid);
+  for (const e of w.entities) if (before.get(e.uid) !== positionKey(e.x, e.y)) firedNow.add(e.uid);
   if (w.player.cc3dArrival === undefined) recordCc2PlayerView(w);
   return ok && w.player.alive && !w.levelCompleted;
 }

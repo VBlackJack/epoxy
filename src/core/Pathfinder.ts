@@ -49,6 +49,8 @@ export interface PathEngine {
   getPlayerCharacter(): PlayerCharacter;
   getRailState(): readonly (readonly [number, number, Direction])[] | undefined;
   getRevealedTerrain?(x: number, y: number): string | undefined;
+  /** The live thin-wall mask (a CC2 blast replaces the level's memoized one); absent means the level's own. */
+  getEdgeMask?(): Uint8Array | null;
   canPlayerStepOn(tile: TileDefinition, itemId?: string | null): boolean;
 }
 
@@ -228,7 +230,7 @@ export class Pathfinder {
 
     // A cell a laser beam crosses kills whoever steps in: never planned, not even as the final cell.
     const level = engine.getLevel();
-    const edgeMask = cellEdgeMask(level);
+    const edgeMask = engine.getEdgeMask?.() ?? cellEdgeMask(level);
     const beamCells = new Set<string>();
     for (const cell of engine.getBeamCells()) beamCells.add(`${cell.x},${cell.y}`);
 
@@ -500,7 +502,7 @@ export class Pathfinder {
     }
 
     const objectiveLevel = engine.getLevel();
-    const objectiveEdgeMask = cellEdgeMask(objectiveLevel);
+    const objectiveEdgeMask = engine.getEdgeMask?.() ?? cellEdgeMask(objectiveLevel);
     const visited = Array.from({ length: height }, () => new Array<boolean>(width).fill(false));
     const queue: GridPoint[] = [{ x: player.x, y: player.y }];
     visited[player.y][player.x] = true;

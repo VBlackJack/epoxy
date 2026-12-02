@@ -1265,7 +1265,7 @@ export function resolveMonsterArrival(
       const endFrame = !tagged
         ? undefined
         : preFrame !== undefined
-          ? (((preFrame + 2) % 3) as 0 | 1 | 2)
+          ? (((preFrame + PRE_PASS_END_FRAME_SHIFT) % CC2_FRAMES_PER_TICK) as 0 | 1 | 2)
           : cloneRelease
             ? ((w.cc2BeforePass === true && w.cc2ReleaseFrame === undefined ? 0 : (entity.cc2Frame ?? CC2_DEFAULT_FRAME)) as 0 | 1 | 2)
             : 1;
@@ -1288,7 +1288,7 @@ export function resolveMonsterArrival(
     // (which draws its destination) goes through at the frame point its step ends in; blocks keep the jump at the start of the step.
     if (destTile.teleportJumpsAtStepStartCc2 === true) {
       const pre = w.cc2PrePassMonsterFrame;
-      const endFrame = (pre !== undefined ? (pre + 2) % 3 : cloneRelease ? (entity.cc2Frame ?? CC2_DEFAULT_FRAME) : 1) as 0 | 1 | 2;
+      const endFrame = (pre !== undefined ? (pre + PRE_PASS_END_FRAME_SHIFT) % CC2_FRAMES_PER_TICK : cloneRelease ? (entity.cc2Frame ?? CC2_DEFAULT_FRAME) : 1) as 0 | 1 | 2;
       w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, teleport: true, greenPad: true, cc2EndFrame: endFrame, due: (w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1) + entity.cooldownTicks });
       return true;
     }

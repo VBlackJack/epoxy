@@ -148,6 +148,7 @@ export class WalkDetour {
 /** The level as the path search reads it, with no monster in it. */
 function withoutMonsters(view: PathEngine): PathEngine {
   const revealed = view.getRevealedTerrain;
+  const liveEdgeMask = view.getEdgeMask;
   return {
     getLevel: () => view.getLevel(),
     getTerrain: () => view.getTerrain(),
@@ -161,6 +162,7 @@ function withoutMonsters(view: PathEngine): PathEngine {
     getPlayerCharacter: () => view.getPlayerCharacter(),
     getRailState: () => view.getRailState(),
     ...(revealed ? { getRevealedTerrain: (x: number, y: number) => revealed.call(view, x, y) } : {}),
+    ...(liveEdgeMask ? { getEdgeMask: () => liveEdgeMask.call(view) } : {}),
     canPlayerStepOn: (tile, itemId) => view.canPlayerStepOn(tile, itemId)
   };
 }

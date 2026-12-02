@@ -22,7 +22,7 @@ import { onStartEntering, updateDevices } from './cc3dDevices';
 import { killMob, resolveShotStep, rotateBots, startBots, updateBeams } from './cc3dLasers';
 import { chooseMonsterDirection } from './cc3dMonsters';
 import { MONSTER_TRAITS, isSupportedMonster } from './cc3dMonsterTraits';
-import { BOT_ROTATION_SECONDS, DEATH_KEY, DeathCause, FALLBACK_TICKS_PER_SECOND, SFX, STEP_TICKS, VISUAL_COLOR } from './cc3dConstants';
+import { BOT_ROTATION_SECONDS, CARDINAL_DIRECTIONS, DEATH_KEY, DeathCause, FALLBACK_TICKS_PER_SECOND, SFX, STEP_TICKS, VISUAL_COLOR } from './cc3dConstants';
 import { StepPlan, planStep } from './cc3dMovement';
 import { ForcedMove, entersFast, forcedMoveOf, inputAllowed, onLeave } from './cc3dTerrainRules';
 import {
@@ -144,7 +144,7 @@ export class Cc3dSimulation implements RuleContext {
 
   public randomDirection(): Direction {
     const rng = new SeededRandom(this.world.rngState);
-    const dir = (['N', 'E', 'S', 'W'] as const)[rng.nextInt(0, 3)];
+    const dir = CARDINAL_DIRECTIONS[rng.nextInt(0, CARDINAL_DIRECTIONS.length - 1)];
     this.world.rngState = rng.getState();
     return dir;
   }
