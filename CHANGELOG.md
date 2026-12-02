@@ -15,6 +15,16 @@ versions follow Semantic Versioning.
 - A CC2 `.c2m` file whose map is empty or larger than 128 cells on a side is now refused at import as unreadable, instead of being accepted and crashing the game on the first move.
 - On levels played with the CC3D rules, the bump sound after an undo now plays exactly as on a fresh play, instead of sometimes being skipped or played twice.
 - A level imported from a `.dat`, `.c2m`, CC3D or Diggy file now keeps the same randomness (random monsters, random force floors) when the same file is imported again or on another device, so a solution recorded on it keeps winning. The editor and the CC3D conversion keep it too. Levels imported before this change keep their current behaviour.
+- A pack file or share link whose level grid holds something other than tile names (a number, for example), or whose monsters stand outside the map or face an unknown direction, is now refused at import instead of crashing the game on every frame.
+- A level that cannot be loaded (a damaged stored level, or a CC3D level with an unknown tile) is now skipped with a message, and the game moves to the next playable level. If no level of the pack loads, the game falls back to the campaign instead of staying broken. The level is kept in storage.
+- A level whose id is `constructor` or `__proto__` no longer shows as completed before it is played, and its score is now saved.
+- A Sokoban `.xsb` file with huge run-length counts is refused as too large without first filling the browser's memory.
+- On CC2 levels with several players, undoing a move no longer loses a button press that a bomb removal had queued. After a time-out, the undo button no longer stays enabled while doing nothing.
+- Editor: a cell hint still being typed is now saved by Ctrl+S, counts as unsaved work, and is kept when the page is left. With the keyboard, activating a palette category or a CC3D colour, ice corner or mirror choice keeps the focus on it. A mouse stroke whose release was missed ends when the window loses focus.
+- Editor: two tabs editing the same pack no longer erase each other's levels. A save, removal, move or duplicate now builds on the stored pack, so a level added in the other tab is kept.
+- Dialogs taller than the screen (the help with every section open, or any dialog on a phone in landscape) now scroll, so their Close button stays reachable.
+- During a replay, screen readers announce the start and the end instead of every step. The CC2 note banner now opens and closes with Enter and Space.
+- Switching between the Runeward and Runeward Parchment styles with the G key now redraws the monsters in the new style.
 
 ### Changed
 
