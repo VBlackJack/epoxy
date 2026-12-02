@@ -47,6 +47,8 @@ export const EXTRA_PLAYER_BRUSH_ID = 'extra_player_start';
 /** Id of the canopy entry of the Epoxy palette: a cell_edge brush that edits the roof flag instead of a side. */
 export const CANOPY_BRUSH_ID = 'canopy';
 
+export const EDITOR_PLAYER_BRUSH_ID = 'player_start';
+
 /** What the brush tool places: a palette entry. */
 export interface Brush {
   kind: BrushKind;

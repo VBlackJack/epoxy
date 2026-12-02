@@ -23,6 +23,12 @@ import { EPOXY_ONLY_WIN_RULES } from './metadataFields';
 /** Rulesets the editor can open: every ruleset the game plays. */
 export type EditableRuleset = Ruleset;
 
+export const LYNX_RULESET = 'lynx' as const;
+
+export function editableRulesetOf(ruleset: Ruleset | undefined): EditableRuleset {
+  return ruleset === LYNX_RULESET ? LYNX_RULESET : 'epoxy';
+}
+
 /** i18n key of the reason given for anything only the Epoxy rules play. */
 export const EPOXY_ONLY_REASON_KEY = 'editor.palette.unavailable.epoxy_only.label';
 

@@ -35,6 +35,9 @@ import { cloneMap, displayLayersOf, type EditorDocument, type EditorMetadata } f
 /** The ruleset whose levels are held as cc3d data. */
 export const CC3D_RULESET = 'cc3d';
 
+/** Base name of an exported file when the level has no id. */
+export const EXPORT_FALLBACK_FILE_NAME = 'epoxy_level';
+
 export interface DocumentTexts {
   title: string;
   hint: string;

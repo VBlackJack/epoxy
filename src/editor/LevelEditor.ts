@@ -17,32 +17,24 @@
 import { storedSolutionWins } from '../generator/SolutionReplay';
 import { ConfigBundle, ConfigRegistry } from '../config/ConfigRegistry';
 import { isForeignAuthoringEnabled } from '../config/featureFlags';
-import { CC2_LEVEL_EXTENSION } from '../config/constants';
-import { decodeImportedDat } from '../packs/datProfiles';
-import { InvalidLevelError, isPlayerCharacter, isRuleset, isWinRule, sanitizeStoredLevels } from '../config/ConfigValidation';
 import { i18n, t } from '../i18n/I18nManager';
 import { nameWithDescription, paletteDescription } from './paletteDescriptions';
-import { parsePackJson } from '../packs/packJson';
 import { choiceDialog } from '../ui/choiceDialog';
 import { confirmDialog } from '../ui/confirmDialog';
-import { askSaveInto } from '../ui/saveIntoDialog';
 import { PixelRenderer } from '../render/PixelRenderer';
 import { DatCodec } from '../formats/DatCodec';
-import { CC3D_XML_EXTENSION, decodeCc3dFiles } from '../formats/Cc3dXmlCodec';
+import { CC3D_XML_EXTENSION } from '../formats/Cc3dXmlCodec';
 import { encodeCc3dLevel } from '../formats/Cc3dXmlEncoder';
-import { decodeXsbCollection, XSB_EXTENSIONS } from '../formats/XsbCodec';
 import { LevelValidator, type ValidateOptions } from '../core/LevelValidator';
 import { hasEpoxyOnlyContent } from '../core/RulesetFeatures';
 import { cc3dLinks, type Cc3dLinks } from '../core/cc3d/cc3dLinks';
 import { deriveDisplayLayers } from '../core/cc3d/cc3dLayers';
 import { displayItemId, displayMobId, displayShowsPanels, displayTerrainId } from '../core/cc3d/display';
 import { type Cc3dCell, type Cc3dLevel, type Cc3dTerrain, cellAt as cc3dCellAt } from '../core/cc3d/model';
-import { ProceduralGenerationError, ProceduralGenerator } from '../core/ProceduralGenerator';
 import {
   CloneLink,
   CompiledLevel,
   Direction,
-  LevelBlueprint,
   LevelPack,
   Ruleset,
   LevelValidationReport,
@@ -76,17 +68,8 @@ import {
 import { CheckState, CheckSummary, summarizeValidation } from './checkSummary';
 import { issueCell, issueRows, issuesAtCell, stripSeverityPrefix } from './issueList';
 import { cloneDocument, displayLayersOf, EditorDocument, EditorMap, EditorMetadata, sameDocument, withCc3d, withEditedMap } from './editorDocument';
-import {
-  DRAFT_VERSION,
-  type DraftOffer,
-  type EditorDraft,
-  draftLevelOf,
-  draftOffer,
-  hydrateDraftLevel,
-  levelFingerprint
-} from './editorDraft';
-import { type DraftWrite, EditorDraftStore } from './editorDraftStore';
-import { CC3D_RULESET, documentFromLevel, levelFromDocument, metadataForDocument } from './editorLevelIo';
+import { DraftSession, heldLockNames, newDraftTabId } from './editorDraftSession';
+import { CC3D_RULESET, documentFromLevel, EXPORT_FALLBACK_FILE_NAME, levelFromDocument, metadataForDocument } from './editorLevelIo';
 import { removeLayerAt, removeMob, setItem, setPanelSide } from './cc3dEdits';
 import {
   type Cc3dAreaResult,
@@ -116,36 +99,31 @@ import {
   type OverlayArrowKind
 } from './cc3dLinkOverlay';
 import {
-  CC3D_CATEGORIES,
-  CC3D_CORNERS,
-  CC3D_MIRRORS,
-  type Cc3dAttribute,
   type Cc3dBrushAttributes,
-  type Cc3dCategoryId,
   type Cc3dPaletteEntry,
-  cc3dEntriesOf,
   DEFAULT_CC3D_ATTRIBUTES,
   entryDisplay,
   findCc3dEntry,
   itemOf,
   layerOf,
   mobOf,
-  needsAttribute
 } from './cc3dPalette';
 import { dirtyCc3dCells, hasHiddenLayers } from './cc3dLayerDiff';
 import { CC3D_ROOM_CHOICE_ID, emptyCc3dRoom } from './cc3dRoom';
 import { applyCc3dTool, cc3dContinuesOnDrag, nearestSide, pickCc3dCell } from './cc3dTools';
+import { SaveFlow } from './editorSaveFlow';
+import { ENTITIES_CATEGORY, PaletteView } from './editorPaletteView';
+import { EditorFileImport } from './editorFileImport';
 import { EditorHistory } from './editorHistory';
 import { EditorKeyAction, getCanvasKeyAction, moveCursor, rotateClockwise, SelectionKeyAction } from './editorKeyboard';
 import { layoutModeForSize } from './editorLayout';
 import {
   applyTool,
   Brush,
-  CANOPY_BRUSH_ID,
   CELL_EDGE_BRUSH_ID,
   continuesOnDrag,
-  EXTRA_PLAYER_BRUSH_ID,
   isCanopyBrush,
+  EDITOR_PLAYER_BRUSH_ID,
   EDITOR_TOOLS,
   EditorTool,
   MESSAGE_LINKS_REMOVED,
@@ -163,7 +141,6 @@ import {
 } from './inspectorSections';
 import { CanopyMode, hasCanopyAt, hasCellEdges } from './editorCellEdges';
 import { nextBrushTile } from './brushCycle';
-import { familyKey, paletteTilesOf, variantFamilyOf } from './paletteVariants';
 import { CellSection } from './cellPanel';
 import { RailTrackPanel } from './railTrackPanel';
 import { CellHintPanel } from './cellHintPanel';
@@ -247,45 +224,29 @@ import {
 import { MetadataEditCoalescer } from './metadataCoalescer';
 import { isEditableRuleset, parseChipsRequired, parseCharacter, parseRuleset, parseTimeLimit, parseWinRule, requiresEpoxyRules } from './metadataFields';
 import {
-  Availability,
-  cellEdgeAvailability,
-  EditableRuleset,
-  entityAvailability,
+  editableRulesetOf,
   EPOXY_ONLY_REASON_KEY,
-  extraPlayerAvailability,
   linkAvailability,
+  LYNX_RULESET,
   majorityRuleset,
   tileAvailability,
   winRuleAvailability
 } from './paletteAvailability';
 import { JUNCTION_NO_SWITCH } from '../render/railArt';
-import { arrangeMechanismSections, entityMechanismGroup, tileMechanismGroup, type MechanismGroupId } from './paletteGroups';
-import { searchPalette, type SearchableEntry } from './paletteSearch';
 import { describeResize, RESIZE_DONE_KEY, RESIZE_UNCHANGED_KEY } from './resizeReport';
 import {
-  decideSave,
   LoadedTexts,
-  mayRebindAfterSave,
-  needsImportedConfirmation,
   NO_SOURCE,
-  IMPORTED_MODIFY_CHOICE,
   nextEditableIndex,
-  pickSaveDestination,
   levelMapChanged,
-  prepareLevelForSave,
   reconcileSource,
   resolveSavedPassword,
   SaveSource
 } from './saveTarget';
-import { packNameFromFile } from '../ui/cc3dImport';
-import { convertC2mBytes } from '../ui/cc2Import';
-import { Cc2SourceStorage } from '../storage/Cc2SourceStorage';
-import { formatMegabytes, isImportSizeAllowed } from '../ui/importLimits';
 import {
   EDITOR_AUTO_CHECK_TIMEOUT_MS,
   EDITOR_BLOCK_CHECK_TIMEOUT_MS,
   EDITOR_CELL_ANNOUNCE_DELAY_MS,
-  EDITOR_PALETTE_SEARCH_COUNT_DELAY_MS,
   EDITOR_BEAM_DIM_ALPHA,
   EDITOR_BEAM_GATE_COLOR,
   EDITOR_BEAM_GATE_INSET_TILE,
@@ -334,7 +295,6 @@ import {
   EDITOR_CC3D_ROOM_HEIGHT,
   EDITOR_CC3D_SIDE_HINT_LINE_WIDTH,
   EDITOR_CC3D_ROOM_WIDTH,
-  EDITOR_CC3D_SWATCH_COLORS,
   EDITOR_STATIC_LAYER_MAX_PIXELS,
   EDITOR_STATIC_LAYER_REDRAW_SHARE,
   EDITOR_CLONE_LINK_COLOR,
@@ -365,21 +325,10 @@ import {
   EDITOR_TRAP_LINK_COLOR,
   EDITOR_CONNECTIONS_HOVER_DWELL_MS,
   EDITOR_WHEEL_ZOOM_STEP_PX,
-  EDITOR_DRAFT_MAX_CHARS,
-  EDITOR_DRAFT_STORAGE_PREFIX,
-  EDITOR_DRAFT_WRITE_DELAY_MS,
   EDITOR_WIRE_SOURCE_COLOR,
   TIMING_DEFAULTS
 } from '../ui/uiConstants';
 
-const EXPORT_FALLBACK_FILE_NAME = 'epoxy_level';
-
-/** Dialog answers of the draft offer. */
-const DRAFT_RESTORE_CHOICE = 'restore';
-const DRAFT_DISCARD_CHOICE = 'discard';
-/** Base and skipped characters of the fallback tab id, for a browser without crypto.randomUUID. */
-const DRAFT_TAB_ID_RADIX = 36;
-const DRAFT_TAB_ID_SKIP = 2;
 const METADATA_INPUT_IDS = [
   'editor-meta-title',
   'editor-meta-hint',
@@ -399,15 +348,10 @@ const CHARACTER_INPUT_ID = 'editor-meta-character';
 const PLAYERS_FIELD_ID = 'editor-field-players';
 const PLAYERS_OUTPUT_ID = 'editor-meta-players';
 const TITLE_INPUT_ID = 'editor-meta-title';
-const LYNX_RULESET = 'lynx' as const;
 /** The explicit Check and the Test pre-check search door orders more thoroughly than the automatic check. */
 const DEEP_CHECK_OPTIONS: ValidateOptions = { doorOrderSearch: 'deep' };
 /** Value of the context pack select while the editor content belongs to no pack. */
 const NO_PACK_OPTION_VALUE = '';
-/** Answers of the imported-pack and multi-level-file questions. */
-const IMPORTED_COPY_CHOICE = 'copy';
-const IMPORT_AS_PACK_CHOICE = 'pack';
-const IMPORT_FIRST_CHOICE = 'first';
 const SEPARATOR_BETWEEN_MESSAGES = ' ';
 const SEPARATOR_BETWEEN_PARTS = ', ';
 /** Status keys of a selection fill that cannot go ahead (their texts live in the locale files). */
@@ -423,11 +367,6 @@ const WHEEL_DELTA_LINE = 1;
 const WHEEL_DELTA_PAGE = 2;
 const STAGE_CENTRE_DIVISOR = 2;
 const CELL_CENTRE = 0.5;
-const EDITOR_PLAYER_BRUSH_ID = 'player_start';
-const CC3D_ATTRS_ID = 'editor-cc3d-attrs';
-/** Data attributes that name a rebuilt palette tab or CC3D attribute button, so the focus can return to it. */
-const PALETTE_TAB_KEY_ATTRIBUTE = 'data-tab-key';
-const CC3D_ATTRIBUTE_KEY_ATTRIBUTE = 'data-attr-key';
 const LAYERS_SECTION_ID = 'editor-layers-section';
 const LAYERS_LIST_ID = 'editor-layers-list';
 const LAYERS_CELL_ID = 'editor-layers-cell';
@@ -477,64 +416,20 @@ const HIDDEN_TERRAIN_UNAVAILABLE_ID = 'editor-hidden-terrain-unavailable';
 /** Value of the "None" option of the hidden terrain select: no terrain is hidden under the cell. */
 const HIDDEN_TERRAIN_NONE = '';
 const CELL_LIVE_ID = 'editor-cell-live';
-const PALETTE_GRID_ID = 'editor-palette-grid';
-const PALETTE_SEARCH_INPUT_ID = 'editor-palette-search';
-const PALETTE_SEARCH_COUNT_ID = 'editor-palette-search-count';
-const PALETTE_SEARCH_EMPTY_CLASS = 'palette-search-empty';
-const PALETTE_TAB_DIMMED_CLASS = 'is-dimmed';
-/** Class of a palette entry the level's engine cannot use. */
-const PALETTE_UNAVAILABLE_CLASS = 'is-unavailable';
-/** The palette is one Tab stop: the entry in it has this tabindex, every other entry has the other one. */
-const PALETTE_TAB_STOP_INDEX = 0;
-const PALETTE_OFF_TAB_INDEX = -1;
-const PALETTE_UP_KEY = 'ArrowUp';
-/** How far each key moves the focus along the entries; Home and End jump to an end instead. */
-const PALETTE_ARROW_STEPS: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-const PALETTE_HOME_KEY = 'Home';
-const PALETTE_END_KEY = 'End';
-/** keyCode some browsers report for a key press that belongs to an input method composition. */
-const IME_COMPOSITION_KEY_CODE = 229;
-const PALETTE_SEARCH_RESULTS_KEY = 'editor.palette.search.results.label';
-const PALETTE_SEARCH_NO_MATCH_KEY = 'editor.palette.search.no_match.label';
-const PALETTE_SEARCH_COUNT_KEY = 'editor.palette.search.count.label';
-/** Data attribute value of the CC3D entries, whose id is the palette entry id. */
-const CC3D_BRUSH_KIND = 'cc3d';
 
-/** An Epoxy or Lynx palette entry before its button exists: what the search reads, and what building the button needs. */
-interface EpoxyPaletteItem extends SearchableEntry {
-  brush: Brush;
-  group: MechanismGroupId | null;
-  icon: () => string;
-}
 const ISSUES_LIST_ID = 'editor-issues-list';
 const ISSUES_NOTE_ID = 'editor-issues-note';
 const ISSUES_SECTION_ID = 'editor-issues-section';
 const SEVERITY_GLYPHS: Record<ValidationIssue['severity'], string> = { error: '✖', warning: '⚠', info: 'i' };
-const CC3D_COLOR_LABEL_KEYS: Record<Cc3dBrushAttributes['color'], string> = {
-  red: 'editor.cc3d.color.red',
-  green: 'editor.cc3d.color.green',
-  blue: 'editor.cc3d.color.blue',
-  yellow: 'editor.cc3d.color.yellow'
-};
 const SIDE_LABEL_KEYS: Record<Direction, string> = {
   N: 'editor.metadata.dir_north.label',
   E: 'editor.metadata.dir_east.label',
   S: 'editor.metadata.dir_south.label',
   W: 'editor.metadata.dir_west.label'
 };
-const CC3D_ATTRIBUTE_LABEL_KEYS: Record<Exclude<Cc3dAttribute, 'dir'>, string> = {
-  color: 'editor.cc3d.attr.color',
-  corner: 'editor.cc3d.attr.corner',
-  mirror: 'editor.cc3d.attr.mirror'
-};
 
 /** Win rules offered by the select, to mark the ones the engine cannot play. */
 const WIN_RULE_VALUES: readonly WinRule[] = ['exit', 'targets', 'receivers'];
-const ENTITIES_CATEGORY = 'entities';
-const MECHANISMS_CATEGORY = 'mechanisms';
-const TERRAIN_CATEGORY = 'terrain';
-/** Tile whose icon stands for the thin wall entry: a floor with a wall on its north side. */
-const CELL_EDGE_ICON_TILE = 'thin_wall_n';
 
 const TOOL_LABEL_KEYS: Record<EditorTool, string> = {
   brush: 'editor.layout.tool.brush.label',
@@ -560,13 +455,6 @@ const CHECK_TEXT_KEYS: Record<CheckState, string> = {
   interrupted: 'editor.layout.check.interrupted.label',
   error: 'editor.layout.check.error.label'
 };
-
-/** Where a save puts the level: an existing pack or a pack to create, and whether it is stored as a new level. */
-interface SaveDestination {
-  packId: string | null;
-  newPackName: string | null;
-  asCopy: boolean;
-}
 
 /** One piece of the off-screen CC3D map: a block of cells drawn into its own canvas. */
 interface StaticChunk {
@@ -632,22 +520,6 @@ interface TouchLongPress {
 export interface EditorOptions {
   /** Keys whose owner page is still alive; defaults to the Web Locks held on this origin (none without the API). */
   liveKeys?: () => Promise<Set<string>>;
-}
-
-/** A stored draft of an earlier visit, read from its key. */
-interface DraftCandidate {
-  key: string;
-  draft: EditorDraft;
-  raw: string;
-}
-
-/** What reading a draft key for the offer found. */
-type CandidateRead = ({ kind: 'draft' } & DraftCandidate) | { kind: 'invalid'; raw: string } | { kind: 'skip' };
-
-/** The level a draft started from, with the pack and level it is stored as now. */
-interface DraftSourceMatch {
-  level: CompiledLevel;
-  source: SaveSource;
 }
 
 /** A pointer gesture of the Select tool: drawing a rectangle, or dragging the selected cells. */
@@ -717,15 +589,13 @@ function byId<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }
 
-function editableRulesetOf(ruleset: Ruleset | undefined): EditableRuleset {
-  return ruleset === LYNX_RULESET ? LYNX_RULESET : 'epoxy';
-}
-
 export class LevelEditor {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private renderer: PixelRenderer;
   private hooks: EditorHooks;
+  /** Opens files and generated levels in the editor. */
+  private readonly fileImport: EditorFileImport;
 
   /** The level being edited: its map and its metadata. */
   private doc: EditorDocument = LevelEditor.emptyDocument();
@@ -740,9 +610,6 @@ export class LevelEditor {
   private originalLevel: CompiledLevel | null = null;
   /** Title and hint texts shown when `originalLevel` was opened, to tell whether the player changed them. */
   private loadedTexts: LoadedTexts | null = null;
-  /** Imported packs the player agreed to modify during this session. */
-  private confirmedImportedPackIds = new Set<string>();
-  private saving = false;
   /** True while the New button is asking its questions, so a second click does not open a second dialog. */
   private newLevelPending = false;
   private blockRunner: BlockCheckRunner | null = null;
@@ -770,17 +637,6 @@ export class LevelEditor {
   /** Bumped each time another level is loaded, so a save that outlives its level cannot rebind the editor. */
   private loadGeneration = 0;
 
-  private activeCategory: string = 'terrain';
-  /** The palette search text: while it is not empty the palette shows the matches of every tab. Session only. */
-  private paletteQuery = '';
-  /** The palette entry that last held the focus: it stays the grid's Tab stop through redraws. Session only. */
-  private paletteStop: { kind: string; id: string } | null = null;
-  /** The variant each family button shows, keyed by familyKey: the last one in hand. */
-  private readonly variantChoice = new Map<string, string>();
-  /** How many entries the last search matched, and the count a screen reader was last told. */
-  private searchMatchCount = 0;
-  private searchCountAnnounced: number | null = null;
-  private searchCountTimer: ReturnType<typeof setTimeout> | null = null;
   private tool: EditorTool = 'brush';
   private brush: Brush = { kind: 'terrain', id: 'wall' };
   private activeDir: Direction = 'S';
@@ -815,10 +671,7 @@ export class LevelEditor {
   private cellHintPanel: CellHintPanel | null = null;
   /** CC3D palette state: the selected entry, its category and the attributes the choosers hold. */
   private cc3dEntryId: string = 'layer:wall';
-  private cc3dCategory: Cc3dCategoryId = 'blockers';
   private cc3dAttrs: Cc3dBrushAttributes = { ...DEFAULT_CC3D_ATTRIBUTES };
-  /** Palette icons by display id, so a direction change does not draw them all again. */
-  private iconCache = new Map<string, string>();
   /** The animation frame a redraw is waiting for, so pointer moves redraw at most once per frame. */
   private frameRequest: number | null = null;
   /** True while render() is fitting the canvas itself, so the fit's own redraw does not fit again. */
@@ -897,34 +750,24 @@ export class LevelEditor {
     this.abortBlockCheck();
     this.cancelRunningCheck();
     this.updateDirtyBadge();
-    this.syncDraft();
+    this.draft.sync();
   }
 
-  /** The autosaved draft of unsaved work. Every page writes and deletes only its own key. */
-  private readonly draftStore = new EditorDraftStore(EDITOR_DRAFT_MAX_CHARS);
+  /** The autosaved draft of unsaved work. */
+  private readonly draft: DraftSession;
+  /** Saving the level into a pack. */
+  private readonly saveFlow: SaveFlow;
+  /** The palette: category tabs, grid, search and CC3D attribute choosers. */
+  private readonly palette: PaletteView;
   /** Random id of this page; it names the page's draft key and its Web Lock. */
-  private readonly draftTabId: string = LevelEditor.newTabId();
-  /** Keys whose Web Lock is held by a living page: those drafts are not abandoned, so they are not offered. */
-  private readonly liveKeys: () => Promise<Set<string>>;
-  /** Aborts the page-level draft listeners when the editor is disposed. */
+  private readonly draftTabId: string = newDraftTabId();
+  /** Aborts the page-level listeners (the draft's and the editor's own) when the editor is disposed. */
   private readonly draftListeners = new AbortController();
   private disposed = false;
-  private draftOffered = false;
-  private draftTimer: ReturnType<typeof setTimeout> | null = null;
   /** Pending spoken description of the keyboard cursor cell. */
   private cellSpeechTimer: ReturnType<typeof setTimeout> | null = null;
   /** Counts status bar writes, so a move or an edit can tell whether it already said something. */
   private statusWrites = 0;
-  /** True after a failed or oversized write was reported, until a write succeeds. */
-  private draftProblemReported = false;
-  /** Drafts of earlier visits found at startup and not yet answered or removed. */
-  private readonly waitingDraftKeys = new Set<string>();
-  /** A restored draft whose own copy could not be written yet: removed once a write succeeds. */
-  private adoptedDraft: { key: string; raw: string } | null = null;
-  /** Releases this page's Web Lock; null when the browser has no Web Locks or the lock is not held yet. */
-  private releaseDraftLock: (() => void) | null = null;
-  /** The fingerprint of `originalLevel`, computed once per level it is for. */
-  private baseHashCache: { level: CompiledLevel | null; hash: string } | null = null;
 
   public constructor(
     canvas: HTMLCanvasElement,
@@ -933,7 +776,6 @@ export class LevelEditor {
     options: EditorOptions = {}
   ) {
     this.canvas = canvas;
-    this.liveKeys = options.liveKeys ?? (() => LevelEditor.heldLockNames());
     const context = canvas.getContext('2d');
     if (!context) {
       throw new Error('Canvas 2D context unavailable');
@@ -944,6 +786,91 @@ export class LevelEditor {
     this.history = new EditorHistory(
       ConfigRegistry.getGame().timing.maxUndoSnapshots || TIMING_DEFAULTS.maxUndoSnapshots
     );
+    this.fileImport = new EditorFileImport({
+      setStatusText: (text) => this.setStatusText(text),
+      notify: (message) => this.hooks.onNotify(message),
+      importAsPack: (name, levels, skipped) => this.hooks.importAsPack(name, levels, skipped),
+      confirmDiscardIfDirty: () => this.confirmDiscardIfDirty(),
+      loadCompiledLevel: (level, options) => this.loadCompiledLevel(level, options)
+    });
+    this.draft = new DraftSession(
+      {
+        isDisposed: () => this.disposed,
+        isDirty: () => this.dirty,
+        isStroking: () => this.stroke !== null,
+        documentToStore: () => (this.stroke ? this.stroke.base : this.doc),
+        compileDocument: (doc) => this.compileDocument(doc),
+        source: () => this.source,
+        currentLevelId: () => this.currentLevelId,
+        originalLevel: () => this.originalLevel,
+        setStatusText: (text) => this.setStatusText(text),
+        flushCellHint: () => this.cellHintPanel?.flush(),
+        confirmDiscardIfDirty: () => this.confirmDiscardIfDirty(),
+        loadCompiledLevel: (level, loadOptions) => this.loadCompiledLevel(level, loadOptions),
+        pushHistory: () => this.history.push(this.doc),
+        restoreDocument: (doc) => this.restoreDocument(doc),
+        resolveLevelTitle: (level) => this.resolveLevelTitle(level)
+      },
+      this.draftTabId,
+      options.liveKeys ?? (() => heldLockNames())
+    );
+
+    this.saveFlow = new SaveFlow({
+      isCc3d: () => this.isCc3d(),
+      exportCompiledLevel: () => this.exportCompiledLevel(),
+      formatIssues: (issues) => this.formatIssues(issues),
+      setStatusText: (text) => this.setStatusText(text),
+      loadGeneration: () => this.loadGeneration,
+      source: () => this.source,
+      password: () => this.doc.password,
+      originalLevel: () => this.originalLevel,
+      loadedTexts: () => this.loadedTexts,
+      packLabel: (pack) => this.packLabel(pack),
+      rebindAfterSave: (packId, saved, persisted, revision) => {
+        this.source = { packId, levelId: saved.id };
+        this.currentLevelId = saved.id;
+        this.originalLevel = structuredClone(saved);
+        this.loadedTexts = {
+          title: this.resolveLevelTitle(saved),
+          hint: saved.customHint || (saved.hintKey ? t(saved.hintKey) : '')
+        };
+        // A refused write keeps the level in memory but leaves the editor dirty,
+        // so leaving the editor still asks before discarding it. An edit made
+        // while the save was in flight is not in the saved level: it stays dirty.
+        if (this.editRevision === revision) {
+          this.cleanDoc = persisted ? cloneDocument(this.doc) : null;
+          this.isDirty = !persisted;
+        }
+        // An edit made while the save was in flight, or a write the browser refused, keeps the draft: it
+        // is rewritten against the level that was just saved.
+        if (this.isDirty) this.draft.sync();
+      },
+      editRevision: () => this.editRevision,
+      refreshContext: () => this.refreshContext(),
+      onLevelSaved: (info) => this.hooks.onLevelSaved(info)
+    });
+
+    this.palette = new PaletteView({
+      isCc3d: () => this.isCc3d(),
+      ruleset: () => this.doc.ruleset,
+      brush: () => this.brush,
+      cc3dEntryId: () => this.cc3dEntryId,
+      cc3dAttrs: () => this.cc3dAttrs,
+      cc3dEntry: () => this.cc3dEntry(),
+      cc3dEntryLabel: (entry, display) => this.cc3dEntryLabel(entry, display),
+      activeDir: () => this.activeDir,
+      playerIconUrl: () => this.playerIconUrl,
+      renderer: () => this.renderer,
+      selectBrush: (brush) => this.selectBrush(brush),
+      selectCc3dEntry: (entry) => this.selectCc3dEntry(entry),
+      setCc3dAttribute: (patch) => this.setCc3dAttribute(patch),
+      setLastInput: (input) => {
+        this.lastInput = input;
+      },
+      setStatusText: (text) => this.setStatusText(text),
+      isDisposed: () => this.disposed,
+      focusCanvas: (options) => this.canvas.focus(options)
+    });
 
     this.initBlankMap();
     this.bindCanvasEvents();
@@ -957,8 +884,8 @@ export class LevelEditor {
     this.bindCellSection();
     this.renderIssues();
     this.bindLayoutEvents();
-    this.bindDraftEvents();
-    this.holdDraftLock();
+    this.draft.bind(this.draftListeners.signal);
+    this.draft.holdLock();
   }
 
   private static emptyDocument(): EditorDocument {
@@ -1339,7 +1266,7 @@ export class LevelEditor {
   }
 
   public buildUI(): void {
-    this.iconCache.clear();
+    this.palette.clearIconCache();
     this.staticLayer = null;
     this.playerIconUrl = this.renderer.renderIconToDataUrl('player', EDITOR_PLAYER_BRUSH_ID);
     this.syncCc3dChrome();
@@ -1372,11 +1299,7 @@ export class LevelEditor {
     this.renderCategoryTabs();
     this.renderPaletteItems();
     // The count a screen reader was told is in the old language: say it again in the new one.
-    const countRegion = byId(PALETTE_SEARCH_COUNT_ID);
-    if (countRegion && this.paletteQuery !== '' && this.searchCountAnnounced !== null) {
-      countRegion.textContent = t(PALETTE_SEARCH_COUNT_KEY, { count: this.searchMatchCount });
-      this.searchCountAnnounced = this.searchMatchCount;
-    }
+    this.palette.refreshSearchCountText();
     this.refreshContext();
     this.syncMetadataInputs();
     this.updateCanvasLabel();
@@ -1392,89 +1315,21 @@ export class LevelEditor {
   // Palette
   // ---------------------------------------------------------------------------
 
-  /**
-   * Runs a rebuild of `container` and gives the focus back to the rebuilt control that carries the same `attribute`
-   * value as the focused one, so a rebuild on activation does not drop the focus on the body (WCAG 2.4.3).
-   */
-  private rebuildKeepingFocus(container: HTMLElement, attribute: string, rebuild: () => void): void {
-    const focused = document.activeElement;
-    const key = focused instanceof HTMLElement && container.contains(focused) ? focused.getAttribute(attribute) : null;
-    rebuild();
-    if (key === null) return;
-    Array.from(container.querySelectorAll<HTMLElement>(`[${attribute}]`))
-      .find((el) => el.getAttribute(attribute) === key)
-      ?.focus();
-  }
-
   private renderCategoryTabs(): void {
-    const container = byId('editor-category-tabs');
-    if (!container) return;
-    this.rebuildKeepingFocus(container, PALETTE_TAB_KEY_ATTRIBUTE, () => this.buildCategoryTabs(container));
+    this.palette.renderCategoryTabs();
   }
 
-  private buildCategoryTabs(container: HTMLElement): void {
-    container.innerHTML = '';
-    if (this.isCc3d()) {
-      this.renderCc3dCategoryTabs(container);
-      return;
-    }
-
-    const categories = ConfigRegistry.getTiles().categories;
-    const active = categories.find((cat) => cat.id === this.activeCategory);
-    const searching = this.paletteQuery !== '';
-    byId(PALETTE_GRID_ID)?.setAttribute('aria-label', searching ? t(PALETTE_SEARCH_RESULTS_KEY) : active ? t(active.i18nKey) : '');
-    for (const cat of categories) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      // While a search is on, the results come from every tab: no tab is the one showing.
-      const shown = !searching && this.activeCategory === cat.id;
-      btn.setAttribute('aria-pressed', String(shown));
-      btn.className = `editor-tab-btn ${shown ? 'active' : ''}`;
-      if (searching) btn.classList.add(PALETTE_TAB_DIMMED_CLASS);
-      btn.textContent = t(cat.i18nKey);
-      btn.setAttribute(PALETTE_TAB_KEY_ATTRIBUTE, cat.id);
-      btn.addEventListener('click', () => {
-        this.clearPaletteSearch();
-        this.activeCategory = cat.id;
-        this.renderCategoryTabs();
-        this.renderPaletteItems();
-      });
-      container.appendChild(btn);
-    }
+  private renderPaletteItems(): void {
+    this.palette.renderPaletteItems();
   }
 
-  private renderCc3dCategoryTabs(container: HTMLElement): void {
-    const active = CC3D_CATEGORIES.find((cat) => cat.id === this.cc3dCategory);
-    const searching = this.paletteQuery !== '';
-    byId(PALETTE_GRID_ID)?.setAttribute('aria-label', searching ? t(PALETTE_SEARCH_RESULTS_KEY) : active ? t(active.labelKey) : '');
-    for (const cat of CC3D_CATEGORIES) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      const shown = !searching && this.cc3dCategory === cat.id;
-      btn.setAttribute('aria-pressed', String(shown));
-      btn.className = `editor-tab-btn ${shown ? 'active' : ''}`;
-      if (searching) btn.classList.add(PALETTE_TAB_DIMMED_CLASS);
-      btn.textContent = t(cat.labelKey);
-      btn.setAttribute(PALETTE_TAB_KEY_ATTRIBUTE, cat.id);
-      btn.addEventListener('click', () => {
-        this.clearPaletteSearch();
-        this.cc3dCategory = cat.id;
-        this.renderCategoryTabs();
-        this.renderPaletteItems();
-      });
-      container.appendChild(btn);
-    }
+  private clearPaletteSearch(): void {
+    this.palette.clearPaletteSearch();
   }
 
-  /** A palette icon, drawn once per display id until the graphics style changes. */
-  private cachedIcon(kind: 'tile' | 'item' | 'entity' | 'player', id: string, dir?: Direction): string {
-    const key = `${kind}|${id}|${dir ?? ''}`;
-    let url = this.iconCache.get(key);
-    if (url === undefined) {
-      url = dir === undefined ? this.renderer.renderIconToDataUrl(kind, id) : this.renderer.renderIconToDataUrl(kind, id, dir);
-      this.iconCache.set(key, url);
-    }
-    return url;
+  /** Puts the keyboard focus in the palette search field, its text selected (the "/" key). */
+  public focusPaletteSearch(): void {
+    this.palette.focusSearch();
   }
 
   /** The definition behind a display id: creatures of the shared rules first, else the tile configs (CC3D creatures live there). */
@@ -1490,62 +1345,6 @@ export class LevelEditor {
     return definition ? t(definition.i18nKey) : display.id;
   }
 
-  private renderCc3dPaletteItems(container: HTMLElement): void {
-    const build = (entry: Cc3dPaletteEntry): HTMLButtonElement => {
-      const display = entryDisplay(entry, this.cc3dAttrs, this.activeDir);
-      const button = this.createPaletteButton(
-        this.cc3dEntryLabel(entry, display),
-        this.cachedIcon(display.kind, display.id),
-        entry.id === this.cc3dEntryId,
-        { available: true },
-        () => this.selectCc3dEntry(entry)
-      );
-      button.dataset.brushKind = CC3D_BRUSH_KIND;
-      button.dataset.brushId = entry.id;
-      return button;
-    };
-    if (this.paletteQuery === '') {
-      for (const entry of cc3dEntriesOf(this.cc3dCategory)) container.appendChild(build(entry));
-    } else {
-      // A search covers every tab. CC3D entries have no description: only the name is searched.
-      const all = CC3D_CATEGORIES.flatMap((cat) => cc3dEntriesOf(cat.id)).map((entry) => ({
-        kind: CC3D_BRUSH_KIND,
-        id: entry.id,
-        name: this.cc3dEntryLabel(entry, entryDisplay(entry, this.cc3dAttrs, this.activeDir)),
-        category: entry.category,
-        entry
-      }));
-      this.appendSearchResults(container, searchPalette(all, this.paletteQuery), (match) => build(match.entry));
-    }
-    this.renderCc3dAttributes();
-  }
-
-  /** Puts the matches in the grid, or the line that says nothing matched. The count is kept for the screen reader region. */
-  private appendSearchResults<T extends SearchableEntry>(
-    container: HTMLElement,
-    matches: readonly T[],
-    build: (match: T) => HTMLButtonElement
-  ): void {
-    this.searchMatchCount = matches.length;
-    if (matches.length === 0) {
-      const none = document.createElement('p');
-      none.className = PALETTE_SEARCH_EMPTY_CLASS;
-      none.textContent = t(PALETTE_SEARCH_NO_MATCH_KEY, { query: this.paletteQuery.trim() });
-      container.appendChild(none);
-      return;
-    }
-    for (const match of matches) container.appendChild(build(match));
-  }
-
-  /** Gives the focus back to the entry that held it before the grid was rebuilt. */
-  private restoreGridFocus(container: HTMLElement, kind: string | undefined, id: string | undefined): void {
-    if (kind === undefined || id === undefined) return;
-    const again = Array.from(container.querySelectorAll<HTMLButtonElement>('button')).find(
-      (btn) => btn.dataset.brushKind === kind && btn.dataset.brushId === id
-    );
-    again?.focus();
-  }
-
   /**
    * Choosing a CC3D entry puts the brush back in hand, except for a layer entry while filling and on the Select
    * tool while a selection is there: the entry then waits for Shift+F to fill the selection with it.
@@ -1553,8 +1352,8 @@ export class LevelEditor {
   private selectCc3dEntry(entry: Cc3dPaletteEntry): void {
     const keepSelection = this.keepsSelectionOnChoice();
     this.cc3dEntryId = entry.id;
-    this.cc3dCategory = entry.category;
-    this.paletteStop = null;
+    this.palette.showCc3dCategory(entry.category);
+    this.palette.resetTabStop();
     if (!keepSelection && this.tool !== 'brush' && !(this.tool === 'fill' && entry.action === 'layer')) {
       this.tool = 'brush';
       this.resetSelectionState();
@@ -1577,361 +1376,22 @@ export class LevelEditor {
     return entry.action !== 'panel' && entry.action !== 'player';
   }
 
-  /** A small button of the attribute choosers: an icon, a swatch or a word, pressed when it is the choice. */
-  private attributeButton(key: string, label: string, title: string, pressed: boolean, onClick: () => void, iconUrl = '', swatch = ''): HTMLButtonElement {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.setAttribute(CC3D_ATTRIBUTE_KEY_ATTRIBUTE, key);
-    btn.className = 'hud-btn small editor-cc3d-choice';
-    btn.setAttribute('aria-pressed', String(pressed));
-    btn.title = title;
-    btn.setAttribute('aria-label', title);
-    if (swatch) {
-      const dot = document.createElement('span');
-      dot.className = 'editor-cc3d-swatch';
-      dot.style.backgroundColor = swatch;
-      btn.appendChild(dot);
-    }
-    if (iconUrl) {
-      const img = document.createElement('img');
-      img.src = iconUrl;
-      img.alt = '';
-      img.className = 'palette-item-icon';
-      btn.appendChild(img);
-    }
-    if (label) btn.appendChild(document.createTextNode(label));
-    btn.addEventListener('click', onClick);
-    return btn;
-  }
-
-  /** The choosers of the attributes the selected entry needs: colour, ice corner, reflector mirror. */
-  private renderCc3dAttributes(): void {
-    const host = byId(CC3D_ATTRS_ID);
-    if (!host) return;
-    this.rebuildKeepingFocus(host, CC3D_ATTRIBUTE_KEY_ATTRIBUTE, () => this.buildCc3dAttributes(host));
-  }
-
-  private buildCc3dAttributes(host: HTMLElement): void {
-    host.innerHTML = '';
-    const entry = this.cc3dEntry();
-    const needed = (['color', 'corner', 'mirror'] as const).filter((attribute) => entry !== null && needsAttribute(entry, attribute));
-    host.classList.toggle('hidden', !this.isCc3d() || entry === null || needed.length === 0);
-    if (!entry) return;
-    for (const attribute of needed) {
-      const group = document.createElement('div');
-      group.className = 'editor-cc3d-attr-group';
-      group.setAttribute('role', 'group');
-      const caption = t(CC3D_ATTRIBUTE_LABEL_KEYS[attribute]);
-      group.setAttribute('aria-label', caption);
-      const title = document.createElement('span');
-      title.className = 'editor-dir-label';
-      title.textContent = caption;
-      group.appendChild(title);
-      if (attribute === 'color') {
-        for (const color of Object.keys(CC3D_COLOR_LABEL_KEYS) as Array<Cc3dBrushAttributes['color']>) {
-          const name = t(CC3D_COLOR_LABEL_KEYS[color]);
-          group.appendChild(
-            this.attributeButton(`color:${color}`, name, name, this.cc3dAttrs.color === color, () => this.setCc3dAttribute({ color }), '', EDITOR_CC3D_SWATCH_COLORS[color])
-          );
-        }
-      } else if (attribute === 'corner') {
-        for (const corner of CC3D_CORNERS) {
-          const display = entryDisplay(entry, { ...this.cc3dAttrs, corner }, this.activeDir);
-          const name = this.cc3dEntryLabel(entry, display);
-          const pressed = this.cc3dAttrs.corner[0] === corner[0] && this.cc3dAttrs.corner[1] === corner[1];
-          group.appendChild(this.attributeButton(`corner:${corner[0]},${corner[1]}`, '', name, pressed, () => this.setCc3dAttribute({ corner }), this.cachedIcon(display.kind, display.id)));
-        }
-      } else {
-        for (const mirror of CC3D_MIRRORS) {
-          const display = entryDisplay(entry, { ...this.cc3dAttrs, mirror }, this.activeDir);
-          const name = this.cc3dEntryLabel(entry, display);
-          group.appendChild(
-            this.attributeButton(`mirror:${String(mirror)}`, '', name, this.cc3dAttrs.mirror === mirror, () => this.setCc3dAttribute({ mirror }), this.cachedIcon(display.kind, display.id))
-          );
-        }
-      }
-      host.appendChild(group);
-    }
-  }
-
   private setCc3dAttribute(patch: Partial<Cc3dBrushAttributes>): void {
     this.cc3dAttrs = { ...this.cc3dAttrs, ...patch };
     this.renderPaletteItems();
-  }
-
-  /** Whether the brush can be used in the level's engine. */
-  private brushAvailability(brush: Brush): Availability {
-    const ruleset = editableRulesetOf(this.doc.ruleset);
-    if (brush.kind === 'terrain' || brush.kind === 'item') return tileAvailability(ruleset, brush.id);
-    if (brush.kind === 'entity') return entityAvailability(ruleset, brush.id);
-    if (brush.kind === 'cell_edge') return cellEdgeAvailability(ruleset);
-    if (brush.kind === 'extra_player_start') return extraPlayerAvailability(ruleset);
-    return { available: true };
-  }
-
-  /** True when any tile or creature of the palette is unavailable in the level's engine. */
-  private hasUnavailableItems(): boolean {
-    const ruleset = editableRulesetOf(this.doc.ruleset);
-    if (ruleset !== LYNX_RULESET) return false;
-    const tiles = Object.keys(ConfigRegistry.getTiles().tiles);
-    const entities = Object.keys(ConfigRegistry.getMonsters().entities);
-    return (
-      tiles.some((id) => !tileAvailability(ruleset, id).available) ||
-      entities.some((id) => !entityAvailability(ruleset, id).available)
-    );
-  }
-
-  private isBrushSelected(brush: Brush): boolean {
-    return this.brush.kind === brush.kind && this.brush.id === brush.id;
-  }
-
-  private renderPaletteItems(): void {
-    const container = byId(PALETTE_GRID_ID);
-    if (!container) return;
-    // A click re-renders the palette: remember which entry held focus so it can get it back.
-    const focused = document.activeElement;
-    const focusedKind = focused instanceof HTMLElement && container.contains(focused) ? focused.dataset.brushKind : undefined;
-    const focusedId = focused instanceof HTMLElement && container.contains(focused) ? focused.dataset.brushId : undefined;
-    container.innerHTML = '';
-    if (this.isCc3d()) {
-      this.renderCc3dPaletteItems(container);
-      this.syncPaletteTabStop(container);
-      this.restoreGridFocus(container, focusedKind, focusedId);
-      this.updateSwitchEngineButton();
-      return;
-    }
-    byId(CC3D_ATTRS_ID)?.classList.add('hidden');
-
-    if (this.paletteQuery !== '') {
-      // A search covers every tab, in tab order then config order. The buttons are the ordinary ones: no duplicates, same gating.
-      const everything = ConfigRegistry.getTiles().categories.flatMap((cat) => this.epoxyItemsOf(cat.id, false));
-      this.appendSearchResults(container, searchPalette(everything, this.paletteQuery), (item) => this.epoxyPaletteButton(item));
-    } else if (this.activeCategory === MECHANISMS_CATEGORY) {
-      // Sub-headings only label the entries that follow them: they are not focusable and the tab order stays the button order.
-      // An entry no rule places is still offered, under an Other heading shown only when there is one.
-      const grouped = this.epoxyItemsOf(this.activeCategory).map((item) => ({ group: item.group, item: this.epoxyPaletteButton(item) }));
-      for (const section of arrangeMechanismSections(grouped)) {
-        const heading = document.createElement('h4');
-        heading.className = 'palette-group-heading';
-        heading.textContent = t(section.group.labelKey);
-        container.appendChild(heading);
-        for (const button of section.items) container.appendChild(button);
-      }
-    } else {
-      for (const item of this.epoxyItemsOf(this.activeCategory)) container.appendChild(this.epoxyPaletteButton(item));
-    }
-
-    this.syncPaletteTabStop(container);
-    this.restoreGridFocus(container, focusedKind, focusedId);
-    this.updateSwitchEngineButton();
-  }
-
-  /**
-   * Makes the grid one Tab stop: the entry that last held the focus, else the one in hand, else the first, takes
-   * the Tab stop and every other entry leaves it. The arrow keys move along the entries (see bindPaletteGrid).
-   */
-  private syncPaletteTabStop(container: HTMLElement): void {
-    const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('button'));
-    const stop = this.paletteStop;
-    const stopButton = stop === null ? undefined : buttons.find((btn) => btn.dataset.brushKind === stop.kind && btn.dataset.brushId === stop.id);
-    const target =
-      stopButton ?? buttons.find((btn) => btn.getAttribute('aria-pressed') === 'true') ?? buttons[0];
-    for (const btn of buttons) btn.tabIndex = btn === target ? PALETTE_TAB_STOP_INDEX : PALETTE_OFF_TAB_INDEX;
-  }
-
-  /** The Tab stop follows the focus: the entry that just got it takes the stop from the one that had it. */
-  private moveGridTabStop(container: HTMLElement, button: HTMLButtonElement): void {
-    for (const btn of Array.from(container.querySelectorAll<HTMLButtonElement>('button'))) {
-      btn.tabIndex = btn === button ? PALETTE_TAB_STOP_INDEX : PALETTE_OFF_TAB_INDEX;
-    }
-    const { brushKind, brushId } = button.dataset;
-    this.paletteStop = brushKind !== undefined && brushId !== undefined ? { kind: brushKind, id: brushId } : null;
-  }
-
-  /**
-   * Arrow keys, Home and End along the palette entries in reading order, no wrap, one listener on the grid. They are
-   * taken here: the map cursor keys belong to the canvas, and the window shortcuts never see these. ArrowUp on the
-   * first entry of a search goes back to the search field.
-   */
-  private bindPaletteGrid(): void {
-    const grid = byId(PALETTE_GRID_ID);
-    if (!grid) return;
-    const { signal } = this.draftListeners;
-    grid.addEventListener(
-      'focusin',
-      (ev) => {
-        const button = ev.target instanceof HTMLElement ? ev.target.closest('button') : null;
-        if (button && grid.contains(button)) this.moveGridTabStop(grid, button);
-      },
-      { signal }
-    );
-    grid.addEventListener(
-      'keydown',
-      (ev) => {
-        if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
-        const current = ev.target instanceof HTMLElement ? ev.target.closest('button') : null;
-        if (!current || !grid.contains(current)) return;
-        const step = PALETTE_ARROW_STEPS[ev.key];
-        if (step === undefined && ev.key !== PALETTE_HOME_KEY && ev.key !== PALETTE_END_KEY) return;
-        const buttons = Array.from(grid.querySelectorAll<HTMLButtonElement>('button'));
-        const index = buttons.indexOf(current);
-        ev.preventDefault();
-        ev.stopPropagation();
-        if (ev.key === PALETTE_UP_KEY && index === 0 && this.paletteQuery !== '') {
-          this.focusPaletteSearch();
-          return;
-        }
-        const last = buttons.length - 1;
-        let next: number;
-        if (ev.key === PALETTE_HOME_KEY) next = 0;
-        else if (ev.key === PALETTE_END_KEY) next = last;
-        else next = Math.min(last, Math.max(0, index + (step ?? 0)));
-        buttons[next]?.focus();
-      },
-      { signal }
-    );
-  }
-
-  /**
-   * The Epoxy and Lynx entries of one tab, in display order: tiles, creatures, then the thin wall (Terrain) and
-   * the player start (Entities). Icons are drawn only for the buttons that get built.
-   */
-  private epoxyItemsOf(category: string, collapseFamilies = true): EpoxyPaletteItem[] {
-    const mechanisms = category === MECHANISMS_CATEGORY;
-    const items: EpoxyPaletteItem[] = [];
-    const add = (brush: Brush, name: string, icon: () => string, group: MechanismGroupId | null = null): void => {
-      items.push({
-        kind: brush.kind,
-        id: brush.id,
-        name,
-        description: paletteDescription(brush.kind, brush.id, t),
-        category,
-        brush,
-        group,
-        icon
-      });
-    };
-
-    // A lit charge is what a dropped charge becomes during play, and a runtime-only tile or entity (a picked-up yellow pad, the
-    // rolling ball) is made by the engine alone: none of them is placed by hand.
-    // A variant family (the no signs, the counters) has one entry showing the variant in hand; a search still lists every variant.
-    const placeable = Object.values(ConfigRegistry.getTiles().tiles).filter((candidate) => candidate.category === category && candidate.litCharge !== true && candidate.runtimeOnly !== true);
-    const collapse = collapseFamilies && editableRulesetOf(this.doc.ruleset) !== LYNX_RULESET;
-    for (const tile of collapse ? paletteTilesOf(placeable, category, this.variantChoice) : placeable) {
-      add(
-        { kind: tile.layer === 'item' ? 'item' : 'terrain', id: tile.id },
-        t(tile.i18nKey),
-        () => this.renderer.renderIconToDataUrl(tile.layer === 'item' ? 'item' : 'tile', tile.id),
-        mechanisms ? tileMechanismGroup(tile) : null
-      );
-    }
-
-    for (const ent of Object.values(ConfigRegistry.getMonsters().entities).filter((candidate) => candidate.category === category && candidate.runtimeOnly !== true)) {
-      // A creature or turret is drawn facing the direction control, so the palette shows what a click will place.
-      add(
-        { kind: 'entity', id: ent.id },
-        t(ent.i18nKey),
-        () => (entityHasFacing(ent.id) ? this.cachedIcon('entity', ent.id, this.activeDir) : this.cachedIcon('entity', ent.id)),
-        mechanisms ? entityMechanismGroup(ent) : null
-      );
-    }
-
-    if (category === TERRAIN_CATEGORY) {
-      add({ kind: 'cell_edge', id: CANOPY_BRUSH_ID }, t('editor.palette.tools.canopy'), () =>
-        this.renderer.renderIconToDataUrl('canopy', CANOPY_BRUSH_ID)
-      );
-      add({ kind: 'cell_edge', id: CELL_EDGE_BRUSH_ID }, t('editor.palette.tools.cell_edge'), () =>
-        this.renderer.renderIconToDataUrl('tile', CELL_EDGE_ICON_TILE)
-      );
-    }
-
-    if (category === ENTITIES_CATEGORY) {
-      add({ kind: 'player_start', id: EDITOR_PLAYER_BRUSH_ID }, t('editor.palette.tools.player_start'), () => this.playerIconUrl);
-      add({ kind: 'extra_player_start', id: EXTRA_PLAYER_BRUSH_ID }, t('editor.palette.tools.extra_player_start'), () => this.playerIconUrl);
-    }
-    return items;
-  }
-
-  /** The button of an Epoxy or Lynx entry. Choosing it also opens the tab it belongs to, which a search result needs. */
-  private epoxyPaletteButton(item: EpoxyPaletteItem): HTMLButtonElement {
-    const button = this.createPaletteButton(
-      item.name,
-      item.icon(),
-      this.isBrushSelected(item.brush),
-      this.brushAvailability(item.brush),
-      () => {
-        this.activeCategory = item.category;
-        this.selectBrush(item.brush);
-      },
-      item.description
-    );
-    button.dataset.brushKind = item.brush.kind;
-    button.dataset.brushId = item.brush.id;
-    return button;
-  }
-
-  private createPaletteButton(
-    label: string,
-    iconUrl: string,
-    selected: boolean,
-    availability: Availability,
-    onClick: () => void,
-    description?: string
-  ): HTMLButtonElement {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `palette-item-btn ${selected ? 'active' : ''}`;
-    btn.setAttribute('aria-pressed', String(selected));
-    btn.title = nameWithDescription(label, description);
-    if (description !== undefined) btn.setAttribute('aria-description', description);
-    if (iconUrl) {
-      const img = document.createElement('img');
-      img.src = iconUrl;
-      img.alt = '';
-      img.className = 'palette-item-icon';
-      btn.appendChild(img);
-    }
-    const span = document.createElement('span');
-    span.className = 'palette-item-label';
-    span.textContent = label;
-    btn.appendChild(span);
-    if (availability.available) {
-      btn.addEventListener('click', (ev) => {
-        // A click with no pointer detail comes from the keyboard (Enter or Space on the button).
-        this.lastInput = ev.detail === 0 ? 'keyboard' : 'pointer';
-        onClick();
-      });
-    } else {
-      const reason = t(availability.reasonKey);
-      btn.classList.add(PALETTE_UNAVAILABLE_CLASS);
-      btn.setAttribute('aria-disabled', 'true');
-      btn.setAttribute('aria-description', reason);
-      // The reason is what the player needs to know first; the description follows it on hover.
-      btn.title = description === undefined ? `${label}: ${reason}` : `${label}: ${reason} ${description}`;
-      btn.addEventListener('click', () => this.setStatusText(reason));
-    }
-    return btn;
   }
 
   /**
    * Choosing a palette item puts the brush back in hand, except for a terrain tile while filling and on the Select
    * tool while a selection is there: the entry then waits for Shift+F to fill the selection with it.
    */
-  /** Remembers the variant in hand as the one its family button shows. */
-  private rememberVariant(brush: Brush): void {
-    if (brush.kind !== 'terrain' && brush.kind !== 'item') return;
-    const tile = ConfigRegistry.getTile(brush.id);
-    const family = tile ? variantFamilyOf(tile) : null;
-    if (tile && family !== null) this.variantChoice.set(familyKey(tile.category, family), tile.id);
-  }
-
   private selectBrush(brush: Brush): void {
     this.endLinkSession(false);
     const hintBefore = this.sideToolActive();
     const keepSelection = this.keepsSelectionOnChoice();
     this.brush = brush;
-    this.rememberVariant(brush);
-    this.paletteStop = null;
+    this.palette.rememberVariant(brush);
+    this.palette.resetTabStop();
     if (
       !keepSelection &&
       (this.tool === 'eraser' || this.tool === 'picker' || this.tool === 'select' || (this.tool === 'fill' && brush.kind !== 'terrain'))
@@ -1958,110 +1418,8 @@ export class LevelEditor {
     if (hintBefore || this.sideToolActive()) this.render();
   }
 
-  private updateSwitchEngineButton(): void {
-    byId('editor-switch-epoxy-btn')?.classList.toggle('hidden', this.isCc3d() || !this.hasUnavailableItems());
-  }
-
-  /** Puts the keyboard focus in the palette search field, its text selected (the "/" key). */
-  public focusPaletteSearch(): void {
-    const input = byId<HTMLInputElement>(PALETTE_SEARCH_INPUT_ID);
-    if (!input) return;
-    input.focus();
-    input.select();
-  }
-
-  /** Ends the search: the field and the count region are emptied. The caller redraws the tabs and the grid. */
-  private clearPaletteSearch(): void {
-    this.paletteQuery = '';
-    this.searchMatchCount = 0;
-    this.searchCountAnnounced = null;
-    this.cancelSearchCount();
-    const input = byId<HTMLInputElement>(PALETTE_SEARCH_INPUT_ID);
-    if (input) input.value = '';
-    const region = byId(PALETTE_SEARCH_COUNT_ID);
-    if (region) region.textContent = '';
-  }
-
-  private cancelSearchCount(): void {
-    if (this.searchCountTimer === null) return;
-    clearTimeout(this.searchCountTimer);
-    this.searchCountTimer = null;
-  }
-
-  /** Redraws the palette for a new query. The focus stays in the field: typing never moves it. */
-  private applyPaletteQuery(value: string): void {
-    this.paletteQuery = value.trim();
-    this.renderCategoryTabs();
-    this.renderPaletteItems();
-    this.scheduleSearchCount();
-  }
-
-  /** Tells a screen reader how many entries match once the typing has paused, and only when the number changed. */
-  private scheduleSearchCount(): void {
-    this.cancelSearchCount();
-    const region = byId(PALETTE_SEARCH_COUNT_ID);
-    if (!region) return;
-    if (this.paletteQuery === '') {
-      region.textContent = '';
-      this.searchCountAnnounced = null;
-      return;
-    }
-    this.searchCountTimer = setTimeout(() => {
-      this.searchCountTimer = null;
-      if (this.disposed || this.paletteQuery === '') return;
-      const count = this.searchMatchCount;
-      if (count === this.searchCountAnnounced) return;
-      this.searchCountAnnounced = count;
-      region.textContent = t(PALETTE_SEARCH_COUNT_KEY, { count });
-    }, EDITOR_PALETTE_SEARCH_COUNT_DELAY_MS);
-  }
-
-  /** Clicks the first match the level's engine allows, as a click on it would, then hands the keyboard back to the map. */
-  private pickFirstSearchResult(): void {
-    if (this.paletteQuery === '') return;
-    const grid = byId(PALETTE_GRID_ID);
-    const first = grid?.querySelector<HTMLButtonElement>(`button:not(.${PALETTE_UNAVAILABLE_CLASS})`);
-    if (!first) return;
-    first.click();
-    this.clearPaletteSearch();
-    this.renderCategoryTabs();
-    this.renderPaletteItems();
-    this.canvas.focus({ preventScroll: true });
-  }
-
-  private bindPaletteSearch(): void {
-    const input = byId<HTMLInputElement>(PALETTE_SEARCH_INPUT_ID);
-    if (!input) return;
-    input.addEventListener('input', () => this.applyPaletteQuery(input.value));
-    input.addEventListener('keydown', (ev) => {
-      if (ev.isComposing || ev.keyCode === IME_COMPOSITION_KEY_CODE) return;
-      if (ev.key === 'Escape') {
-        ev.preventDefault();
-        ev.stopPropagation();
-        if (input.value === '') {
-          this.canvas.focus({ preventScroll: true });
-          return;
-        }
-        this.clearPaletteSearch();
-        this.renderCategoryTabs();
-        this.renderPaletteItems();
-      } else if (ev.key === 'Enter') {
-        ev.preventDefault();
-        ev.stopPropagation();
-        this.pickFirstSearchResult();
-      } else if (ev.key === 'ArrowDown') {
-        const firstResult = byId(PALETTE_GRID_ID)?.querySelector<HTMLButtonElement>('button');
-        if (!firstResult) return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        firstResult.focus();
-      }
-    });
-  }
-
   private bindPaletteChrome(): void {
-    this.bindPaletteSearch();
-    this.bindPaletteGrid();
+    this.palette.bind(this.draftListeners.signal);
     byId('editor-switch-epoxy-btn')?.addEventListener('click', () => {
       if (this.doc.ruleset === undefined) return;
       this.recordMetadataStep();
@@ -2108,15 +1466,13 @@ export class LevelEditor {
       }
       if (step !== null && step.id === start) step = null;
       if (step !== null) {
-        const grid = byId(PALETTE_GRID_ID);
-        const focused = document.activeElement;
-        const gridHadFocus = focused instanceof HTMLElement && grid !== null && grid.contains(focused) && focused.dataset.brushId === start;
+        const gridHadFocus = this.palette.gridFocusIsOn(start);
         this.brush = { kind: tiles[step.id].layer === 'item' ? 'item' : 'terrain', id: step.id };
-        this.rememberVariant(this.brush);
+        this.palette.rememberVariant(this.brush);
         this.updateCanvasLabel();
         this.renderPaletteItems();
         // The family button now stands for the new variant: the focus follows it instead of being lost with the old one.
-        if (gridHadFocus) this.restoreGridFocus(grid, this.brush.kind, step.id);
+        if (gridHadFocus) this.palette.focusGridEntry(this.brush.kind, step.id);
         const description = paletteDescription(this.brush.kind, step.id, t);
         const label = this.brushLabel(this.brush);
         if (step.rail) this.setStatusText(description === undefined ? label : nameWithDescription(label, description));
@@ -2210,7 +1566,7 @@ export class LevelEditor {
     if (!this.isCc3d()) {
       // The icons of the creatures and turrets show the facing a click will place.
       const showsFacing = Object.values(ConfigRegistry.getMonsters().entities).some(
-        (ent) => ent.category === this.activeCategory && entityHasFacing(ent.id)
+        (ent) => ent.category === this.palette.category && entityHasFacing(ent.id)
       );
       if (showsFacing) this.renderPaletteItems();
       // The keyboard side of the thin wall tool is the direction control: its bar follows it.
@@ -2490,7 +1846,7 @@ export class LevelEditor {
       levelInput.value = String(EDITOR_GENERATOR_MIN_LEVEL);
     }
     byId('editor-generate-btn')?.addEventListener('click', () => {
-      void this.generateIntoEditor();
+      void this.fileImport.generate();
     });
 
     byId('editor-new-btn')?.addEventListener('click', () => {
@@ -2573,7 +1929,7 @@ export class LevelEditor {
     importInput?.addEventListener('change', () => {
       const file = importInput.files?.[0];
       importInput.value = '';
-      if (file) void this.importFileIntoEditor(file);
+      if (file) void this.fileImport.importFile(file);
     });
 
     this.bindContextEvents();
@@ -3246,7 +2602,7 @@ export class LevelEditor {
   /** The editor view is left: stops the check and releases the idle worker. */
   public onLeave(): void {
     this.cancelCellSpeech();
-    this.flushDraft();
+    this.draft.flush();
     this.abortBlockCheck();
     this.blockRunner?.dispose();
     const cutShort =
@@ -3740,165 +3096,6 @@ export class LevelEditor {
   // Draft autosave and recovery
   // ---------------------------------------------------------------------------
 
-  private static newTabId(): string {
-    return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `${Date.now().toString(DRAFT_TAB_ID_RADIX)}${Math.random().toString(DRAFT_TAB_ID_RADIX).slice(DRAFT_TAB_ID_SKIP)}`;
-  }
-
-  /** The names of the Web Locks held on this origin; empty when the browser has no Web Locks. */
-  private static async heldLockNames(): Promise<Set<string>> {
-    const names = new Set<string>();
-    try {
-      if (typeof navigator === 'undefined' || !navigator.locks || typeof navigator.locks.query !== 'function') return names;
-      const snapshot = await navigator.locks.query();
-      for (const info of [...(snapshot.held ?? []), ...(snapshot.pending ?? [])]) if (info.name) names.add(info.name);
-    } catch {
-      // No answer: every draft is offered.
-    }
-    return names;
-  }
-
-  private draftKeyPrefix(): string {
-    return ConfigRegistry.getStorageKey(EDITOR_DRAFT_STORAGE_PREFIX);
-  }
-
-  /** The only key this page writes or deletes. */
-  private ownDraftKey(): string {
-    return ConfigRegistry.getStorageKey(`${EDITOR_DRAFT_STORAGE_PREFIX}${this.draftTabId}`);
-  }
-
-  /**
-   * Holds a Web Lock named after the own key for the life of the page, so other pages see the draft as live.
-   * A held Web Lock may make the page ineligible for the back-forward cache (performance only; the pageshow
-   * rewrite keeps correctness).
-   */
-  private holdDraftLock(): void {
-    try {
-      if (typeof navigator === 'undefined' || !navigator.locks) return;
-      const held = new Promise<void>((resolve) => {
-        this.releaseDraftLock = resolve;
-      });
-      void navigator.locks.request(this.ownDraftKey(), () => held).catch(() => undefined);
-    } catch {
-      // Without the lock every other page offers this page's draft: nothing is lost.
-    }
-  }
-
-  /** Dirty work is written after a pause in the edits; a clean level removes this page's draft, and only that. */
-  private syncDraft(): void {
-    if (this.disposed) return;
-    if (this.dirty) {
-      this.scheduleDraftWrite();
-      return;
-    }
-    this.cancelDraftTimer();
-    this.draftStore.remove(this.ownDraftKey());
-    if (this.adoptedDraft) {
-      const adopted = this.adoptedDraft;
-      this.draftStore.removeIfRaw(adopted.key, adopted.raw);
-      this.waitingDraftKeys.delete(adopted.key);
-      this.adoptedDraft = null;
-    }
-  }
-
-  private cancelDraftTimer(): void {
-    if (this.draftTimer === null) return;
-    clearTimeout(this.draftTimer);
-    this.draftTimer = null;
-  }
-
-  private scheduleDraftWrite(): void {
-    this.cancelDraftTimer();
-    this.draftTimer = setTimeout(() => {
-      this.draftTimer = null;
-      // Never in the middle of a stroke: wait for the next pause.
-      if (this.stroke) this.scheduleDraftWrite();
-      else this.writeDraft();
-    }, EDITOR_DRAFT_WRITE_DELAY_MS);
-  }
-
-  /** Writes a pending draft now, when the page is hidden or the editor is left. */
-  private flushDraft(): void {
-    // Text typed in the cell hint box is committed on blur only: a hidden page may never see that blur.
-    this.cellHintPanel?.flush();
-    if (this.draftTimer === null) return;
-    this.writeDraftNow();
-  }
-
-  private writeDraftNow(): DraftWrite | 'skipped' {
-    this.cancelDraftTimer();
-    return this.writeDraft();
-  }
-
-  /** The page is back (or restored from the back-forward cache) while dirty: a draft cleared meanwhile is rewritten. */
-  private rewriteMissingDraft(): void {
-    if (this.disposed || !this.dirty) return;
-    if (this.draftStore.read(this.ownDraftKey()).kind === 'none') this.writeDraftNow();
-  }
-
-  private baseHash(): string {
-    const original = this.originalLevel;
-    if (original === null) return '';
-    if (this.baseHashCache?.level !== original) this.baseHashCache = { level: original, hash: levelFingerprint(original) };
-    return this.baseHashCache.hash;
-  }
-
-  private writeDraft(): DraftWrite | 'skipped' {
-    if (!this.dirty || this.disposed) return 'skipped';
-    let level: CompiledLevel;
-    try {
-      // Mid-stroke (the page is hidden while a stroke runs) the draft holds the document the stroke started from.
-      level = draftLevelOf(this.compileDocument(this.stroke ? this.stroke.base : this.doc));
-    } catch {
-      this.reportDraftProblem('editor.draft.status.export_failed.label');
-      return 'failed';
-    }
-    const outcome = this.draftStore.write(this.ownDraftKey(), {
-      v: DRAFT_VERSION,
-      tabId: this.draftTabId,
-      writtenAt: Date.now(),
-      source: { ...this.source },
-      currentLevelId: this.currentLevelId,
-      baseHash: this.baseHash(),
-      level
-    });
-    if (outcome === 'written') {
-      this.draftProblemReported = false;
-      if (this.adoptedDraft) {
-        this.draftStore.removeIfRaw(this.adoptedDraft.key, this.adoptedDraft.raw);
-        this.waitingDraftKeys.delete(this.adoptedDraft.key);
-        this.adoptedDraft = null;
-      }
-      return outcome;
-    }
-    this.reportDraftProblem(outcome === 'too_large' ? 'editor.draft.status.too_large.label' : 'editor.draft.status.write_failed.label');
-    return outcome;
-  }
-
-  /** One message per run of failures; editing goes on without a draft, and no other draft is touched. */
-  private reportDraftProblem(key: string): void {
-    if (this.draftProblemReported) return;
-    this.draftProblemReported = true;
-    const others = this.waitingDraftKeys.size > 0 ? ` ${t('editor.draft.status.others_waiting.label')}` : '';
-    this.setStatusText(`${t(key)}${others}`);
-  }
-
-  private bindDraftEvents(): void {
-    const { signal } = this.draftListeners;
-    window.addEventListener('pagehide', () => this.flushDraft(), { signal });
-    window.addEventListener('pageshow', () => this.rewriteMissingDraft(), { signal });
-    document.addEventListener(
-      'visibilitychange',
-      () => {
-        if (document.visibilityState === 'hidden') this.flushDraft();
-        else this.rewriteMissingDraft();
-      },
-      { signal }
-    );
-    window.addEventListener('storage', (event) => this.onDraftStorage(event), { signal });
-  }
-
   /** Stops the page-level draft listeners, the pending write and the Web Lock: the editor is no longer in use. */
   public dispose(): void {
     this.resetTouch();
@@ -3906,207 +3103,21 @@ export class LevelEditor {
     this.resetConnectionsPointer();
     this.cellSection?.dispose();
     this.cancelCellSpeech();
-    this.cancelSearchCount();
+    this.palette.cancelSearchCount();
     if (this.checkTimer !== null) clearTimeout(this.checkTimer);
     this.checkTimer = null;
     this.checkAbortEpoch++;
     this.levelRunner?.dispose();
     this.draftListeners.abort();
-    this.cancelDraftTimer();
-    this.releaseDraftLock?.();
-    this.releaseDraftLock = null;
-  }
-
-  /**
-   * Another tab (or the player) removed this page's draft key, or cleared the whole storage, while this page
-   * has unsaved work: the draft is rewritten at once. Other pages' keys are none of this page's business.
-   */
-  private onDraftStorage(event: StorageEvent): void {
-    if (this.disposed || !this.dirty) return;
-    const cleared = event.key === null;
-    if (!cleared && (event.key !== this.ownDraftKey() || event.newValue !== null)) return;
-    this.writeDraftNow();
+    this.draft.dispose();
   }
 
   /**
    * Offers the work earlier visits left, once per page: called the first time the editor view is shown, after
    * it took the engine's level. Each draft is Restored, Discarded, or left for later (which stops the queue).
    */
-  public async offerDraftOnce(): Promise<void> {
-    if (this.draftOffered) return;
-    this.draftOffered = true;
-    const keys = this.draftStore.listKeys(this.draftKeyPrefix()).filter((key) => key !== this.ownDraftKey());
-    if (keys.length === 0) return;
-    let live: Set<string>;
-    try {
-      live = await this.liveKeys();
-    } catch {
-      live = new Set();
-    }
-    // Everything is read before anything is removed.
-    const candidates: DraftCandidate[] = [];
-    let invalid = false;
-    for (const key of keys) {
-      if (live.has(key)) continue;
-      const read = this.readCandidate(key);
-      if (read.kind === 'draft') candidates.push(read);
-      else if (read.kind === 'invalid') {
-        this.draftStore.removeIfRaw(key, read.raw);
-        invalid = true;
-      }
-    }
-    candidates.sort((a, b) => b.draft.writtenAt - a.draft.writtenAt || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
-    this.waitingDraftKeys.clear();
-    for (const candidate of candidates) this.waitingDraftKeys.add(candidate.key);
-    const result = await this.walkDraftQueue(candidates);
-    if ((invalid || result.invalid) && !result.restored) this.setStatusText(t('editor.draft.status.invalid.label'));
-  }
-
-  /** Reads a draft key for the offer: a text that is not a draft of this key's page is unreadable; other versions are left alone. */
-  private readCandidate(key: string): CandidateRead {
-    const found = this.draftStore.read(key);
-    if (found.kind === 'invalid') return { kind: 'invalid', raw: found.raw };
-    if (found.kind !== 'draft') return { kind: 'skip' };
-    if (found.draft.tabId !== key.slice(this.draftKeyPrefix().length)) return { kind: 'invalid', raw: found.raw };
-    return { kind: 'draft', key, draft: found.draft, raw: found.raw };
-  }
-
-  /** Removes a draft the player is done with, only while its key still holds the text that was read. */
-  private dropDraft(key: string, raw: string): void {
-    this.draftStore.removeIfRaw(key, raw);
-    this.waitingDraftKeys.delete(key);
-  }
-
-  /** Walks the drafts newest first. "Later" and a restore stop the walk. */
-  private async walkDraftQueue(candidates: readonly DraftCandidate[]): Promise<{ restored: boolean; invalid: boolean }> {
-    let invalid = false;
-    for (const candidate of candidates) {
-      // The key may have gone, or changed, since it was listed (another page answered it).
-      const read = this.readCandidate(candidate.key);
-      if (read.kind === 'invalid') {
-        this.dropDraft(candidate.key, read.raw);
-        invalid = true;
-        continue;
-      }
-      if (read.kind !== 'draft') {
-        this.waitingDraftKeys.delete(candidate.key);
-        continue;
-      }
-      const { key, draft, raw } = read;
-      const level = this.validatedDraftLevel(draft);
-      if (!level) {
-        this.dropDraft(key, raw);
-        invalid = true;
-        continue;
-      }
-      const found = this.findDraftSource(draft);
-      let offer = draftOffer(draft, found?.level);
-      if (offer !== 'identical' && found && this.sameAsSource(level, found.level)) offer = 'identical';
-      if (offer === 'identical') {
-        this.dropDraft(key, raw);
-        continue;
-      }
-      const choice = await this.askAboutDraft(level, offer);
-      if (choice === DRAFT_DISCARD_CHOICE) {
-        this.dropDraft(key, raw);
-        continue;
-      }
-      if (choice !== DRAFT_RESTORE_CHOICE) return { restored: false, invalid };
-      // Work the player started before answering is not thrown away without asking; refusing is "later".
-      if (!(await this.confirmDiscardIfDirty())) return { restored: false, invalid };
-      if (!this.applyDraft(draft, level, found)) {
-        this.dropDraft(key, raw);
-        invalid = true;
-        continue;
-      }
-      this.setStatusText(t('editor.draft.status.restored.label'));
-      // Written under this page's own key at once, so a crash right after still finds it.
-      const outcome = this.writeDraftNow();
-      if (outcome === 'written' || outcome === 'skipped') this.dropDraft(key, raw);
-      else this.adoptedDraft = { key, raw };
-      return { restored: true, invalid };
-    }
-    return { restored: false, invalid };
-  }
-
-  /**
-   * The level a draft started from. The pack it names first; when that pack no longer holds the level,
-   * the level is looked up by id in every pack (ids are unique), since it may have been moved.
-   */
-  private findDraftSource(draft: EditorDraft): DraftSourceMatch | undefined {
-    const { packId, levelId } = draft.source;
-    if (levelId === null) return undefined;
-    const packs = ConfigRegistry.getAllPacks();
-    const named = packId === null ? undefined : packs.find((pack) => pack.id === packId)?.levels.find((lvl) => lvl.id === levelId);
-    if (named) return { level: named, source: { packId, levelId } };
-    for (const pack of packs) {
-      const level = pack.levels.find((lvl) => lvl.id === levelId);
-      if (level) return { level, source: { packId: pack.id, levelId } };
-    }
-    return undefined;
-  }
-
-  /** True when both levels make the same editor document (the stored form of a level can differ in layout only). */
-  private sameAsSource(level: CompiledLevel, sourceLevel: CompiledLevel): boolean {
-    return sameDocument(documentFromLevel(level, this.draftTexts(level)), documentFromLevel(sourceLevel, this.draftTexts(sourceLevel)));
-  }
-
-  /** The draft's level when it passes the checks a stored level passes and the editor can hold it. */
-  private validatedDraftLevel(draft: EditorDraft): CompiledLevel | null {
-    // An unknown rule is refused here: the sanitizer below would drop it and restore the level as Epoxy.
-    const raw = draft.level as unknown as Record<string, unknown>;
-    if (raw.ruleset !== undefined && !isRuleset(raw.ruleset)) return null;
-    if (raw.winRule !== undefined && !isWinRule(raw.winRule)) return null;
-    if (raw.character !== undefined && !isPlayerCharacter(raw.character)) return null;
-    try {
-      const [valid] = sanitizeStoredLevels(
-        [hydrateDraftLevel(draft.level)],
-        ConfigRegistry.getLevelSizeBounds(),
-        ConfigRegistry.getLevelTextLimits()
-      );
-      return valid && isEditableRuleset(valid.ruleset) ? valid : null;
-    } catch {
-      return null;
-    }
-  }
-
-  private draftOfferMessage(offer: DraftOffer, title: string): string {
-    if (offer === 'conflict') return t('editor.draft.offer.conflict.label', { title });
-    if (offer === 'orphan') return t('editor.draft.offer.orphan.label', { title });
-    return t('editor.draft.offer.restore.label', { title });
-  }
-
-  private askAboutDraft(level: CompiledLevel, offer: DraftOffer): Promise<string | null> {
-    return choiceDialog({
-      title: t('editor.draft.offer.title.label'),
-      message: this.draftOfferMessage(offer, level.customTitle || level.id),
-      cancelLabel: t('editor.draft.offer.later.action'),
-      options: [
-        { id: DRAFT_RESTORE_CHOICE, label: t('editor.draft.offer.restore.action'), primary: true },
-        { id: DRAFT_DISCARD_CHOICE, label: t('editor.draft.offer.discard.action') }
-      ]
-    });
-  }
-
-  /**
-   * Puts the draft in the editor. On top of its source, the clean source is the first undo step, so undo
-   * returns to the stored version; a level with no source opens as unsaved work in the pack it came from.
-   */
-  private applyDraft(draft: EditorDraft, level: CompiledLevel, found: DraftSourceMatch | undefined): boolean {
-    if (found && this.loadCompiledLevel(found.level, { source: found.source })) {
-      this.history.push(this.doc);
-      // Dirty only when the draft differs from the source: restoreDocument decides.
-      this.restoreDocument(documentFromLevel(level, this.draftTexts(level)));
-      return true;
-    }
-    // No source, or the source cannot be edited: the draft opens as new unsaved work.
-    const packExists = ConfigRegistry.getAllPacks().some((pack) => pack.id === draft.source.packId);
-    const source: SaveSource = packExists ? { packId: draft.source.packId, levelId: null } : NO_SOURCE;
-    return this.loadCompiledLevel(level, { source, dirty: true });
-  }
-
-  private draftTexts(level: CompiledLevel): LoadedTexts {
-    return { title: this.resolveLevelTitle(level), hint: level.customHint || (level.hintKey ? t(level.hintKey) : '') };
+  public offerDraftOnce(): Promise<void> {
+    return this.draft.offerOnce();
   }
 
   // ---------------------------------------------------------------------------
@@ -4229,7 +3240,7 @@ export class LevelEditor {
     const entry = picked ? findCc3dEntry(picked.entryId) : undefined;
     if (!picked || !entry) return;
     this.cc3dEntryId = entry.id;
-    this.cc3dCategory = entry.category;
+    this.palette.showCc3dCategory(entry.category);
     this.cc3dAttrs = { ...this.cc3dAttrs, ...picked.attrs };
     if (picked.dir) {
       this.activeDir = picked.dir;
@@ -4241,7 +3252,7 @@ export class LevelEditor {
       this.updateToolButtons();
       this.updateCanvasLabel();
     }
-    this.paletteStop = null;
+    this.palette.resetTabStop();
     this.clearPaletteSearch();
     this.renderCategoryTabs();
     this.renderPaletteItems();
@@ -4258,7 +3269,7 @@ export class LevelEditor {
     const picked = pickFromCell(this.doc, x, y, FLOOR_TILE_ID);
     this.endLinkSession(false);
     this.brush = picked.brush;
-    this.rememberVariant(picked.brush);
+    this.palette.rememberVariant(picked.brush);
     if (picked.dir) {
       this.activeDir = picked.dir;
       this.updateDirButtons();
@@ -4267,14 +3278,14 @@ export class LevelEditor {
       picked.brush.kind === 'entity'
         ? ConfigRegistry.getEntityDef(picked.brush.id)
         : ConfigRegistry.getTile(picked.brush.id);
-    this.activeCategory = definition?.category || ENTITIES_CATEGORY;
+    this.palette.showCategory(definition?.category || ENTITIES_CATEGORY);
     // The picker hands the brush back once it has taken a tile.
     if (this.tool === 'picker') {
       this.tool = 'brush';
       this.updateToolButtons();
       this.updateCanvasLabel();
     }
-    this.paletteStop = null;
+    this.palette.resetTabStop();
     this.clearPaletteSearch();
     this.renderCategoryTabs();
     this.renderPaletteItems();
@@ -5746,7 +4757,7 @@ export class LevelEditor {
     this.revalidateLinkSession();
     this.updateUndoRedoButtons();
     this.syncRulesetInput();
-    this.updateSwitchEngineButton();
+    this.palette.updateSwitchEngineButton();
     this.refreshLayersList();
     this.scheduleCheck();
   }
@@ -5786,7 +4797,7 @@ export class LevelEditor {
       this.applyCc3dAt(stroke, this.doc.cc3d, x, y, side, deferRender);
       return;
     }
-    const availability = stroke.forceErase || this.tool === 'eraser' ? { available: true as const } : this.brushAvailability(this.brush);
+    const availability = stroke.forceErase || this.tool === 'eraser' ? { available: true as const } : this.palette.brushAvailability(this.brush);
     if (!availability.available) {
       this.setStatusText(t(availability.reasonKey));
       return;
@@ -7259,319 +6270,13 @@ export class LevelEditor {
   /** Save: updates the level in its pack when that pack is editable, else asks where it goes. */
   public save(): Promise<void> {
     this.cellHintPanel?.flush();
-    return this.runSave(false);
+    return this.saveFlow.run(false);
   }
 
   /** "Save a copy": always asks where, and stores the level under a new id. */
   public saveCopy(): Promise<void> {
     this.cellHintPanel?.flush();
-    return this.runSave(true);
-  }
-
-  private async runSave(forceCopy: boolean): Promise<void> {
-    if (this.saving) return;
-    this.saving = true;
-    try {
-      await this.performSave(forceCopy);
-    } finally {
-      this.saving = false;
-    }
-  }
-
-  /**
-   * A CC3D level with validator errors is saved only when the player confirms, as a level that
-   * fails the check is tested: the errors are listed, and cancelling keeps the editor as it is.
-   */
-  private async confirmSaveDespiteErrors(): Promise<boolean> {
-    if (!this.isCc3d()) return true;
-    const report = LevelValidator.validate(this.exportCompiledLevel(), storedSolutionWins);
-    if (report.valid) return true;
-    const issuesText = this.formatIssues(report.issues.filter((issue) => issue.severity === 'error'));
-    this.setStatusText(issuesText);
-    return confirmDialog({
-      title: t('app.confirm.title.label'),
-      message: t('editor.toolbar.confirm_save_invalid.label', { issues: issuesText }),
-      confirmLabel: t('editor.pack.save_anyway.action'),
-      cancelLabel: t('app.confirm.cancel.action')
-    });
-  }
-
-  private async performSave(forceCopy: boolean): Promise<void> {
-    if (!(await this.confirmSaveDespiteErrors())) return;
-    const generation = this.loadGeneration;
-    const decision = decideSave({
-      source: this.source,
-      editablePacks: ConfigRegistry.getEditablePacks(),
-      confirmedImportedPackIds: this.confirmedImportedPackIds,
-      forceCopy
-    });
-
-    let destination: SaveDestination | null;
-    if (decision.kind === 'in_place') {
-      destination = { packId: decision.packId, newPackName: null, asCopy: false };
-    } else if (decision.kind === 'confirm_imported') {
-      const answer = await this.askModifyImported(decision.packId, true);
-      if (answer === null) return;
-      if (answer === IMPORTED_MODIFY_CHOICE) this.confirmedImportedPackIds.add(decision.packId);
-      destination =
-        answer === IMPORTED_MODIFY_CHOICE
-          ? { packId: decision.packId, newPackName: null, asCopy: false }
-          : await this.chooseDestination();
-    } else {
-      destination = await this.chooseDestination();
-    }
-    if (!destination) return;
-
-    const revision = this.editRevision;
-    let persisted = true;
-    let packId = destination.packId;
-    if (destination.newPackName !== null) {
-      const created = await ConfigRegistry.createUserPack(destination.newPackName);
-      if (!created.ok || !created.pack) {
-        this.setStatusText(t('editor.pack.save_failed.label'));
-        return;
-      }
-      persisted = created.persisted;
-      packId = created.pack.id;
-    }
-    const targetPack = ConfigRegistry.getAllPacks().find((p) => p.id === packId);
-    if (!packId || !targetPack) {
-      this.setStatusText(t('editor.pack.save_failed.label'));
-      return;
-    }
-
-    const keepsId = !destination.asCopy && this.source.levelId !== null;
-    const draft = {
-      ...this.exportCompiledLevel(),
-      id: keepsId ? (this.source.levelId as string) : ConfigRegistry.newLevelId(),
-      password: resolveSavedPassword(this.doc.password, targetPack.levels)
-    };
-    const { level, mapChanged } = prepareLevelForSave(draft, this.originalLevel, this.loadedTexts);
-    const result = await ConfigRegistry.saveLevelToPack(packId, level);
-    if (!result.ok) {
-      this.setStatusText(t('editor.pack.save_failed.label'));
-      return;
-    }
-    persisted = persisted && result.persisted;
-
-    const stored = ConfigRegistry.getAllPacks().find((p) => p.id === packId);
-    const saved = stored?.levels[result.index] ?? level;
-    this.rememberDestination(packId);
-    // Another level may have been loaded while the save was in flight: its source, texts and
-    // original must stay its own, so the saved level is not bound to the editor then.
-    const rebind = mayRebindAfterSave(generation, this.loadGeneration);
-    if (rebind) {
-      this.source = { packId, levelId: saved.id };
-      this.currentLevelId = saved.id;
-      this.originalLevel = structuredClone(saved);
-      this.loadedTexts = {
-        title: this.resolveLevelTitle(saved),
-        hint: saved.customHint || (saved.hintKey ? t(saved.hintKey) : '')
-      };
-      // A refused write keeps the level in memory but leaves the editor dirty,
-      // so leaving the editor still asks before discarding it. An edit made
-      // while the save was in flight is not in the saved level: it stays dirty.
-      if (this.editRevision === revision) {
-        this.cleanDoc = persisted ? cloneDocument(this.doc) : null;
-        this.isDirty = !persisted;
-      }
-    }
-    // An edit made while the save was in flight, or a write the browser refused, keeps the draft: it
-    // is rewritten against the level that was just saved.
-    if (rebind && this.isDirty) this.syncDraft();
-    const packName = stored ? this.packLabel(stored) : packId;
-    this.setStatusText(
-      t(persisted ? 'editor.pack.saved.label' : 'editor.pack.saved_session_only.label', {
-        pack: packName,
-        number: result.index + 1
-      })
-    );
-    this.refreshContext();
-    this.hooks.onLevelSaved({
-      packId,
-      packName,
-      levelId: saved.id,
-      index: result.index,
-      persisted,
-      recordsInvalidated: keepsId && mapChanged
-    });
-  }
-
-  /**
-   * Asks whether to modify an imported pack. Cancel (or Escape) answers null and
-   * does nothing. With `offerCopy` the alternative "Save a copy instead" is its
-   * own button; without it Cancel reads "Choose another pack".
-   */
-  private async askModifyImported(packId: string, offerCopy: boolean): Promise<string | null> {
-    const pack = ConfigRegistry.getEditablePacks().find((p) => p.id === packId);
-    const name = pack ? this.packLabel(pack) : packId;
-    return choiceDialog({
-      title: t('app.confirm.title.label'),
-      message: t('editor.pack.confirm_imported.message.label', { name }),
-      cancelLabel: offerCopy ? t('app.confirm.cancel.action') : t('editor.pack.confirm_imported.again.action'),
-      options: [
-        { id: IMPORTED_MODIFY_CHOICE, label: t('editor.pack.confirm_imported.modify.action', { name }), primary: true },
-        ...(offerCopy ? [{ id: IMPORTED_COPY_CHOICE, label: t('editor.pack.confirm_imported.copy.action') }] : [])
-      ]
-    });
-  }
-
-  /** The "Save into" dialog, then the imported-pack question when the pack asks for it; null on cancel. */
-  private async chooseDestination(): Promise<SaveDestination | null> {
-    for (;;) {
-      const editable = ConfigRegistry.getEditablePacks();
-      const choice = await askSaveInto({
-        packs: editable.map((pack) => ({ id: pack.id, label: this.packLabel(pack), levelCount: pack.levels.length })),
-        preselectId: pickSaveDestination(editable, this.readRememberedDestination()),
-        defaultNewName: t('editor.pack.save_into.default_name.label')
-      });
-      if (!choice) return null;
-      if (choice.kind === 'new') return { packId: null, newPackName: choice.name, asCopy: true };
-      const pack = editable.find((p) => p.id === choice.packId);
-      if (needsImportedConfirmation(pack, this.confirmedImportedPackIds)) {
-        if ((await this.askModifyImported(choice.packId, false)) !== IMPORTED_MODIFY_CHOICE) continue;
-        this.confirmedImportedPackIds.add(choice.packId);
-      }
-      return { packId: choice.packId, newPackName: null, asCopy: true };
-    }
-  }
-
-  private destinationStorageKey(): string {
-    return ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.lastSaveDestinationKey);
-  }
-
-  private readRememberedDestination(): string | null {
-    try {
-      return localStorage.getItem(this.destinationStorageKey());
-    } catch {
-      // Storage blocked: no destination is preselected.
-      return null;
-    }
-  }
-
-  private rememberDestination(packId: string): void {
-    try {
-      localStorage.setItem(this.destinationStorageKey(), packId);
-    } catch {
-      // Storage blocked: the choice is not remembered.
-    }
-  }
-
-  /**
-   * Opens a file in the editor. A file of several levels can be imported as a
-   * pack instead; a cc3d .xml file holds one level and opens directly. The
-   * level that opens is unsaved work and belongs to no pack.
-   */
-  private async importFileIntoEditor(file: File): Promise<void> {
-    const maxBytes = ConfigRegistry.getGame().import.maxFileBytes;
-    if (!isImportSizeAllowed(file.size, maxBytes)) {
-      this.setStatusText(t('editor.palette.status.import_too_large.label', { max: formatMegabytes(maxBytes) }));
-      return;
-    }
-    const lower = file.name.toLowerCase();
-    if (lower.endsWith(CC3D_XML_EXTENSION)) {
-      await this.importCc3dFileIntoEditor(file);
-      return;
-    }
-    const baseName = file.name.replace(/\.[^.]+$/, '');
-    let levels: CompiledLevel[];
-    let packName = baseName;
-    let skipped = 0;
-    try {
-      if (lower.endsWith('.dat') || lower.endsWith('.ccl')) {
-        levels = await decodeImportedDat(await file.arrayBuffer(), baseName);
-      } else if (lower.endsWith(CC2_LEVEL_EXTENSION)) {
-        const converted = await convertC2mBytes(new Uint8Array(await file.arrayBuffer()), { file: file.name, order: 1, bounds: ConfigRegistry.getLevelSizeBounds() });
-        if (!(await Cc2SourceStorage.putAll([converted.source]))) {
-          const notKept = t('cc2.import.sources_not_kept.label');
-          this.setStatusText(notKept);
-          this.hooks.onNotify(notKept);
-        }
-        levels = [converted.level];
-      } else if (XSB_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
-        const decoded = decodeXsbCollection(await file.text(), baseName);
-        levels = decoded.levels;
-        skipped = decoded.skipped.length;
-      } else {
-        const text = await file.text();
-        const pack = parsePackJson(
-          text,
-          ConfigRegistry.getLevelSizeBounds(),
-          ConfigRegistry.getTakenLevelIds(),
-          Date.now,
-          ConfigRegistry.getPackMetadataLimits(),
-          ConfigRegistry.getLevelTextLimits()
-        );
-        if (pack.ok) {
-          levels = pack.levels;
-          packName = pack.name;
-          skipped = pack.dropped ?? 0;
-        } else {
-          levels = [ConfigRegistry.compileBlueprint(JSON.parse(text) as LevelBlueprint)];
-        }
-      }
-    } catch (err) {
-      const message =
-        err instanceof InvalidLevelError
-          ? t('editor.palette.status.invalid_level.label', { id: err.levelId })
-          : t('editor.palette.status.import_error');
-      this.setStatusText(message);
-      if (err instanceof InvalidLevelError) this.hooks.onNotify(message);
-      return;
-    }
-    if (levels.length === 0) {
-      this.setStatusText(t('editor.palette.status.import_error'));
-      return;
-    }
-    if (levels.length > 1) {
-      const answer = await choiceDialog({
-        title: t('app.confirm.title.label'),
-        message: t('editor.pack.import_multi.message.label', { count: levels.length }),
-        cancelLabel: t('app.confirm.cancel.action'),
-        options: [
-          { id: IMPORT_AS_PACK_CHOICE, label: t('editor.pack.import_multi.pack.action'), primary: true },
-          { id: IMPORT_FIRST_CHOICE, label: t('editor.pack.import_multi.first.action') }
-        ]
-      });
-      if (answer === null) return;
-      if (answer === IMPORT_AS_PACK_CHOICE) {
-        await this.hooks.importAsPack(packName, levels, skipped);
-        return;
-      }
-    }
-    if (!isEditableRuleset(levels[0].ruleset)) {
-      this.setStatusText(t('editor.palette.status.not_editable.label'));
-      return;
-    }
-    if (!(await this.confirmDiscardIfDirty())) return;
-    this.loadCompiledLevel(levels[0], { source: NO_SOURCE, dirty: true });
-    this.setStatusText(
-      skipped > 0
-        ? t('editor.palette.status.imported_skipped.label', { skipped })
-        : t('editor.palette.status.imported')
-    );
-  }
-
-  /** Opens one cc3d .xml level; a file that does not decode is reported and the document stays as it was. */
-  private async importCc3dFileIntoEditor(file: File): Promise<void> {
-    let bytes: ArrayBuffer;
-    try {
-      bytes = await file.arrayBuffer();
-    } catch {
-      this.setStatusText(t('editor.palette.status.import_error'));
-      return;
-    }
-    // A file named only by its extension has no stem: the map id and the pack name fall back.
-    const stem = packNameFromFile(file.name) || EXPORT_FALLBACK_FILE_NAME;
-    const decoded = decodeCc3dFiles([{ name: `${stem}${CC3D_XML_EXTENSION}`, bytes }], stem);
-    const failure = decoded.failures[0];
-    if (failure) {
-      this.setStatusText(t(failure.error.key, { ...failure.error.params }));
-      return;
-    }
-    if (!(await this.confirmDiscardIfDirty())) return;
-    if (!this.loadCompiledLevel(decoded.levels[0], { source: NO_SOURCE, dirty: true })) return;
-    this.setStatusText(t('editor.palette.status.imported'));
+    return this.saveFlow.run(true);
   }
 
   private setCoordsText(msg: string): void {
@@ -7582,40 +6287,6 @@ export class LevelEditor {
     // The empty marker needs no tooltip.
     if (msg === NO_COORDS_TEXT) el.removeAttribute('title');
     else el.title = msg;
-  }
-
-  /**
-   * Fills the editor with a procedural level of the chosen difficulty. A blank
-   * seed draws a fresh one, which is written back so the level can be found
-   * again. The result is a starting point to retouch and save.
-   */
-  private async generateIntoEditor(): Promise<void> {
-    if (!(await this.confirmDiscardIfDirty())) return;
-    const levelInput = document.getElementById('editor-gen-level') as HTMLInputElement | null;
-    const seedInput = document.getElementById('editor-gen-seed') as HTMLInputElement | null;
-    const typedLevel = Number.parseInt(levelInput?.value ?? '', 10);
-    const levelNumber = Math.min(
-      EDITOR_GENERATOR_MAX_LEVEL,
-      Math.max(EDITOR_GENERATOR_MIN_LEVEL, Number.isFinite(typedLevel) ? typedLevel : EDITOR_GENERATOR_MIN_LEVEL)
-    );
-    const typedSeed = Number.parseInt(seedInput?.value ?? '', 10);
-    const seed = Number.isFinite(typedSeed) ? typedSeed >>> 0 : ProceduralGenerator.createSeed();
-    if (levelInput) levelInput.value = String(levelNumber);
-    if (seedInput) seedInput.value = String(seed);
-    try {
-      const generated = ProceduralGenerator.generateDetailed(levelNumber, seed);
-      this.loadCompiledLevel(generated.level, { source: NO_SOURCE, dirty: true });
-      this.setStatusText(
-        t('editor.generator.status.generated.label', {
-          number: levelNumber,
-          seed,
-          moves: generated.solution.length
-        })
-      );
-    } catch (err) {
-      if (!(err instanceof ProceduralGenerationError)) throw err;
-      this.setStatusText(t('editor.generator.status.failed.label'));
-    }
   }
 
   private setStatusText(msg: string): void {
