@@ -37,6 +37,7 @@ const XSB_GROUP_OPEN = '(';
 const XSB_GROUP_CLOSE = ')';
 const XSB_TITLE_PREFIX = 'title:';
 const XSB_COMMENT_PREFIX = ';';
+const XSB_SPACE = ' ';
 /** A line of a level, before run-length expansion: board characters, counts, groups and row separators. */
 const XSB_LEVEL_CHARS = /^[#$.*@+ \-_0-9|()]+$/;
 const XSB_COUNT_CHARS = /^[0-9]$/;
@@ -44,6 +45,12 @@ const XSB_COUNT_CHARS = /^[0-9]$/;
 const XSB_MAX_RUN_LENGTH = 1000;
 /** Longest line a group expansion may produce; a nested group beyond it makes the level unsupported. */
 const XSB_MAX_EXPANDED_LENGTH = 10000;
+/**
+ * Row and row-count cap of a parse made without the game config (generator, reference corpora). It sits far above
+ * any real collection (those boards are tens of cells wide) so their levels are never cut, yet it still bounds
+ * what a hostile count can allocate. Decoding for play passes the configured maximum level size instead.
+ */
+const XSB_DEFAULT_MAX_SIZE = 1000;
 
 /** File extensions of an XSB collection; .txt is deliberately left out. */
 export const XSB_EXTENSIONS: readonly string[] = ['.xsb', '.sok'];
@@ -65,6 +72,8 @@ export interface XsbLevel {
   lines: string[];
   /** True when a row used syntax that could not be expanded safely (unbalanced or oversized groups). */
   unsupported?: boolean;
+  /** True when a row or the row count went past the level size cap while expanding; the level is not read further. */
+  tooLarge?: boolean;
 }
 
 /** Why a level of a collection was not kept, in the order the checks run. */
@@ -90,10 +99,14 @@ export interface XsbDecodeResult {
   skipped: XsbSkippedLevel[];
 }
 
-/** Expands the run-length encoding of one line: "4#" is "####", "|" ends a row. */
-function expandRuns(line: string): string[] {
+/**
+ * Expands the run-length encoding of one line: "4#" is "####", "|" ends a row. Returns null as soon as a row
+ * (trailing spaces excluded, they are trimmed later) is longer than `maxSize`, so a hostile count never allocates.
+ */
+function expandRuns(line: string, maxSize: number): string[] | null {
   const rows: string[] = [];
   let row = '';
+  let pendingSpaces = 0;
   let count = '';
   for (const ch of line) {
     if (XSB_COUNT_CHARS.test(ch)) {
@@ -101,15 +114,23 @@ function expandRuns(line: string): string[] {
     } else if (ch === XSB_ROW_SEPARATOR) {
       rows.push(row);
       row = '';
+      pendingSpaces = 0;
       count = '';
     } else {
       const run = count ? Math.min(Number(count), XSB_MAX_RUN_LENGTH) : 1;
-      row += ch.repeat(run);
+      if (ch === XSB_SPACE) {
+        pendingSpaces += run;
+      } else {
+        if (row.length + pendingSpaces + run > maxSize) return null;
+        row += XSB_SPACE.repeat(pendingSpaces) + ch.repeat(run);
+        pendingSpaces = 0;
+      }
       count = '';
     }
+    if (rows.length > maxSize) return null;
   }
   rows.push(row);
-  return rows;
+  return rows.length > maxSize ? null : rows;
 }
 
 /**
@@ -153,25 +174,28 @@ function boardPart(raw: string): string | null {
  * precedes its board; a title right after a board names that board when the collection has not
  * used leading titles (the .sok convention). Other metadata lines are ignored.
  */
-export function parseXsbCollection(text: string): XsbLevel[] {
+export function parseXsbCollection(text: string, maxSize: number = XSB_DEFAULT_MAX_SIZE): XsbLevel[] {
   const levels: XsbLevel[] = [];
   let lines: string[] = [];
   let unsupported = false;
+  let tooLarge = false;
   let pendingTitle = '';
   let leadingTitles = false;
   let lastAutoTitled = false;
   // A title names the board above it only on the line right below it, before any blank line.
   let afterBoard = false;
   const flush = () => {
-    if (lines.length === 0 && !unsupported) return;
+    if (lines.length === 0 && !unsupported && !tooLarge) return;
     const level: XsbLevel = { title: pendingTitle || `#${levels.length + 1}`, lines };
     if (unsupported) level.unsupported = true;
+    if (tooLarge) level.tooLarge = true;
     levels.push(level);
     if (pendingTitle) leadingTitles = true;
     lastAutoTitled = !pendingTitle;
     pendingTitle = '';
     lines = [];
     unsupported = false;
+    tooLarge = false;
   };
   const offerTitle = (value: string) => {
     if (!value) return;
@@ -186,8 +210,18 @@ export function parseXsbCollection(text: string): XsbLevel[] {
     const board = boardPart(raw);
     if (board !== null) {
       const expanded = expandGroups(board);
-      if (expanded === null) unsupported = true;
-      else lines.push(...expandRuns(expanded).map((row) => row.replace(/\s+$/, '')));
+      if (expanded === null) {
+        unsupported = true;
+      } else if (!tooLarge) {
+        // Past the cap the level is too large whatever follows: stop expanding, never keep a truncated row.
+        const rows = expandRuns(expanded, maxSize);
+        if (rows === null || lines.length + rows.length > maxSize) {
+          tooLarge = true;
+          lines = [];
+        } else {
+          for (const row of rows) lines.push(row.replace(/\s+$/, ''));
+        }
+      }
       afterBoard = true;
       continue;
     }
@@ -205,7 +239,7 @@ export function parseXsbCollection(text: string): XsbLevel[] {
 export function decodeXsbCollection(text: string, idPrefix: string): XsbDecodeResult {
   const levels: CompiledLevel[] = [];
   const skipped: XsbSkippedLevel[] = [];
-  parseXsbCollection(text).forEach((source, i) => {
+  parseXsbCollection(text, ConfigRegistry.getGame().grid.maxLevelSize).forEach((source, i) => {
     const decoded = decodeXsbLevel(source, idPrefix, levels.length + 1);
     if (typeof decoded === 'string') skipped.push({ index: i + 1, title: source.title, reason: decoded });
     else levels.push(decoded);
@@ -215,9 +249,12 @@ export function decodeXsbCollection(text: string, idPrefix: string): XsbDecodeRe
 
 /** Decodes one level, or says why it is not playable. */
 export function decodeXsbLevel(source: XsbLevel, idPrefix: string, number: number): CompiledLevel | XsbSkipReason {
-  if (source.unsupported || source.lines.length === 0) return 'unsupported';
+  if (source.unsupported) return 'unsupported';
+  if (source.tooLarge) return 'too_large';
+  if (source.lines.length === 0) return 'unsupported';
   const height = source.lines.length;
-  const width = Math.max(...source.lines.map((l) => l.length));
+  let width = 0;
+  for (const line of source.lines) width = Math.max(width, line.length);
   const { minLevelSize, maxLevelSize } = ConfigRegistry.getGame().grid;
   if (width > maxLevelSize || height > maxLevelSize) return 'too_large';
   if (width < minLevelSize || height < minLevelSize) return 'too_small';

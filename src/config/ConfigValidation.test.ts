@@ -17,6 +17,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   findEyeBootsConfigErrors,
+  findGameTunableErrors,
   findPullBootsConfigErrors,
   findSignalConfigErrors,
   findTouchConfigErrors,
@@ -465,5 +466,63 @@ describe('withValidTeleportNets and the self link list', () => {
     const cleaned = withValidTeleportNets({ ...record, teleportNets: 'x' as unknown as number[][], selfLinks: [7] });
     expect('teleportNets' in cleaned).toBe(false);
     expect(cleaned.selfLinks).toEqual([7]);
+  });
+});
+
+describe('cell and entity checks of a strict level', () => {
+  const withField = (field: string, value: unknown) => ({ ...level(undefined, null), [field]: value });
+  const row = (v: unknown) => Array.from({ length: SIZE }, () => v);
+  const gridOf = (v: unknown, patch?: [number, number, unknown]) => {
+    const g = Array.from({ length: SIZE }, () => row(v));
+    if (patch) g[patch[1]][patch[0]] = patch[2];
+    return g;
+  };
+
+  it('accepts null items, an empty terrain id and an entity without a direction', () => {
+    const ok = { ...withField('terrain', gridOf('')), entities: [{ type: 'block', x: 1, y: 1 }] };
+    expect(isCompiledLevelShape(ok, BOUNDS, true)).toBe(true);
+  });
+
+  it('rejects a non-string terrain cell in strict mode only', () => {
+    const bad = withField('terrain', gridOf('floor', [1, 1, 1]));
+    expect(isCompiledLevelShape(bad, BOUNDS, true)).toBe(false);
+    expect(isCompiledLevelShape(bad, BOUNDS, false)).toBe(true);
+  });
+
+  it('rejects a number item cell in strict mode', () => {
+    expect(isCompiledLevelShape(withField('items', gridOf(null, [0, 0, 7])), BOUNDS, true)).toBe(false);
+  });
+
+  it.each([
+    ['out of bounds', { type: 'block', x: SIZE, y: 0 }],
+    ['fractional', { type: 'block', x: 0.5, y: 0 }],
+    ['with a bad direction', { type: 'block', x: 0, y: 0, dir: 'Q' }]
+  ])('rejects an entity %s in strict mode', (_name, entity) => {
+    expect(isCompiledLevelShape(withField('entities', [entity]), BOUNDS, true)).toBe(false);
+  });
+});
+
+describe('level size tunables', () => {
+  function gameWithGrid(grid: Record<string, unknown>) {
+    const game = structuredClone(ConfigRegistry.getGame()) as unknown as { grid: Record<string, unknown> };
+    Object.assign(game.grid, grid);
+    return game as unknown as Parameters<typeof findGameTunableErrors>[0];
+  }
+
+  beforeEach(() => {
+    loadTestConfigs();
+  });
+
+  it('accepts the shipped sizes', () => {
+    expect(findGameTunableErrors(ConfigRegistry.getGame()).filter((e) => e.startsWith('grid.'))).toEqual([]);
+  });
+
+  it.each([
+    [{ minLevelSize: 0 }, 'grid.minLevelSize'],
+    [{ minLevelSize: 2.5 }, 'grid.minLevelSize'],
+    [{ maxLevelSize: 'x' }, 'grid.maxLevelSize'],
+    [{ minLevelSize: 10, maxLevelSize: 5 }, 'grid.maxLevelSize']
+  ])('reports %j', (grid, key) => {
+    expect(findGameTunableErrors(gameWithGrid(grid)).some((e) => e.startsWith(key))).toBe(true);
   });
 });

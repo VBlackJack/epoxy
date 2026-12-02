@@ -221,3 +221,26 @@ describe('decodeXsbCollection', () => {
     expect(engine.isLevelCompleted()).toBe(true);
   });
 });
+
+describe('size cap while expanding', () => {
+  it('decodes a level made of many oversized runs as too_large, quickly', () => {
+    const text = `${Array.from({ length: 2000 }, () => '999#').join('')}\n#@$.#\n#####`;
+    const started = Date.now();
+    const result = decodeXsbCollection(text, PREFIX);
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(result.levels).toHaveLength(0);
+    expect(result.skipped.map((s) => s.reason)).toEqual(['too_large']);
+  });
+
+  it('decodes a level with more rows than the cap as too_large', () => {
+    const rows = ConfigRegistry.getGame().grid.maxLevelSize + 1;
+    const text = Array.from({ length: rows }, () => '#####').join('\n');
+    expect(decodeXsbCollection(text, PREFIX).skipped.map((s) => s.reason)).toEqual(['too_large']);
+  });
+
+  it('does not count trailing spaces toward the cap and keeps a normal level identical', () => {
+    const { levels, skipped } = decodeXsbCollection('#####\n#@$.#999 \n#####', PREFIX);
+    expect(skipped).toEqual([]);
+    expect(levels).toHaveLength(1);
+  });
+});

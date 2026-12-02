@@ -63,7 +63,7 @@ import {
   signalLinksOf
 } from './epoxy/epoxySignals';
 import { cloneSignalState, createSignalState, type SignalEdge } from './epoxy/signalNetwork';
-import { applyDueHazardRemovals, updateEntities } from './epoxy/epoxyMonsters';
+import { applyDueHazardRemovals, restoreBombRemovals, snapshotBombRemovals, updateEntities } from './epoxy/epoxyMonsters';
 import { finishFrameWirePhases, fireDeferredPlayerPress, frameModelOn, resetFrameWorld, runFramePrePass } from './epoxy/epoxyFrames';
 import { usesCc2Engine } from './epoxy/ccRules';
 import { blowUpLoadBombs } from './epoxy/epoxyLoadBombs';
@@ -316,6 +316,8 @@ export class GameEngine {
     }
 
     startLevelWorld(this.ctx, level, seed);
+    // Uids restart at 1 with the level: a bomb removal of the previous one must not fire a press here.
+    restoreBombRemovals(this.w, undefined);
     blowUpLoadBombs(this.ctx);
     this.ticksElapsed = 0;
     this.stepsCount = 0;
@@ -956,6 +958,7 @@ export class GameEngine {
    * solver, which explores moves by restoring states instead of replaying.
    */
   public captureState(): UndoSnapshot {
+    const bombRemovals = snapshotBombRemovals(this.w);
     return {
       terrain: this.w.terrain.map((r) => [...r]),
       items: this.w.items.map((r) => [...r]),
@@ -1015,6 +1018,8 @@ export class GameEngine {
       // The CC2 engine keeps its creatures in the list itself (a clone takes the template's place), so it has no slots to put back.
       ...(this.w.ccRules && !usesCc2Engine(this.w.level) ? { ccSlots: [...this.w.ccSlots] } : {}),
       ...(this.w.ccArrivals.length > 0 ? { ccArrivals: this.w.ccArrivals.map((a) => ({ ...a })) } : {}),
+      // Only a CC2-engine level with a bomb removal whose queued button press has not run yet has uids to put back.
+      ...(bombRemovals.length > 0 ? { bombRemovalsApplied: bombRemovals } : {}),
       // Only a level with a lit blast charge has a fuse to put back.
       ...(this.w.litCharges.length > 0 ? { litCharges: copyLitCharges(this.w) } : {}),
       // Only a level that revealed something has revealed cells to put back.
@@ -1168,6 +1173,7 @@ export class GameEngine {
     this.w.ccSlots = snap.ccSlots !== undefined ? [...snap.ccSlots] : [];
     this.w.ccArrivals = (snap.ccArrivals ?? []).map((a) => ({ ...a }));
     this.w.ccArrivalsRunning = false;
+    restoreBombRemovals(this.w, snap.bombRemovalsApplied);
     // The uids of what was removed since the snapshot are not those of the world put back (a uid is reused after an undo).
     this.w.removedUids.clear();
     this.w.litCharges = (snap.litCharges ?? []).map((charge) => ({ ...charge }));
@@ -1273,7 +1279,7 @@ export class GameEngine {
     }
     if (this.getTimeRemainingSeconds() <= 0 && this.w.level.timeLimitSeconds > 0) {
       killPlayer(this.ctx, 'hud.messages.death_time', 'death');
-      this.w.cc2PendingDecision = undefined;
+      this.clearActorTick();
       return;
     }
 

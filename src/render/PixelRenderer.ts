@@ -971,8 +971,7 @@ export class PixelRenderer {
   }
 
   public toggleStyle(): GraphicsStyle {
-    this.restartFrameBudget();
-    this.style = nextRenderStyle(this.style).id;
+    this.setStyle(nextRenderStyle(this.style).id);
     return this.style;
   }
 

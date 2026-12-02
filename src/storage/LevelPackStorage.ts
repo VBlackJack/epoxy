@@ -26,6 +26,8 @@ const LEVEL_PACK_DB_VERSION = 1;
 class LevelPackStorageService {
   /** One shared connection, opened on first use and dropped when the browser closes it. */
   private dbPromise: Promise<IDBDatabase> | null = null;
+  /** Tail of the queue of updatePack calls made by this tab. */
+  private updateChain: Promise<void> = Promise.resolve();
 
   private openDb(): Promise<IDBDatabase> {
     if (this.dbPromise) return this.dbPromise;
@@ -158,6 +160,52 @@ class LevelPackStorageService {
       });
     } catch {
       return 'failed';
+    }
+  }
+
+  /**
+   * Read-transform-write of one pack in a single readwrite transaction, so a change made from another tab since the
+   * caller loaded its copy is built upon instead of overwritten. `transform` gets the stored record as loadAllPacks would
+   * return it (undefined when it is gone or malformed) and must answer synchronously. Resolves to the pack written, or
+   * null when the transaction did not commit.
+   */
+  public updatePack(packId: string, transform: (stored: LevelPack | undefined) => LevelPack): Promise<LevelPack | null> {
+    // Updates of this tab run one after the other, so each one builds on the previous one's result
+    const run = this.updateChain.then(() => this.runUpdatePack(packId, transform));
+    this.updateChain = run.then(
+      () => undefined,
+      () => undefined
+    );
+    return run;
+  }
+
+  private async runUpdatePack(
+    packId: string,
+    transform: (stored: LevelPack | undefined) => LevelPack
+  ): Promise<LevelPack | null> {
+    try {
+      const db = await this.openDb();
+      const { levelPacksStoreName } = ConfigRegistry.getGame().storage;
+      return await new Promise<LevelPack | null>((resolve) => {
+        const tx = db.transaction(levelPacksStoreName, 'readwrite');
+        const store = tx.objectStore(levelPacksStoreName);
+        let written: LevelPack | null = null;
+        const read = store.get(packId);
+        read.onsuccess = () => {
+          try {
+            const next = transform(this.sanitizePacks([read.result])[0]);
+            store.put(next);
+            written = next;
+          } catch {
+            // A transform that throws writes nothing (the transaction commits unchanged); the caller sees null
+          }
+        };
+        tx.oncomplete = () => resolve(written);
+        tx.onabort = () => resolve(null);
+        tx.onerror = () => resolve(null);
+      });
+    } catch {
+      return null;
     }
   }
 

@@ -121,4 +121,10 @@ describe('nextPlayableLevelIndex', () => {
     expect(nextPlayableLevelIndex([{}, { missingStart: true }], 1, false)).toBeNull();
     expect(nextPlayableLevelIndex([{ missingStart: true }], 0, true)).toBeNull();
   });
+
+  it('skips the indexes that failed to load and ends with null once all have failed', () => {
+    expect(nextPlayableLevelIndex(levels, 0, true, new Set([0]))).toBe(3);
+    expect(nextPlayableLevelIndex(levels, 0, true, new Set([0, 3]))).toBeNull();
+    expect(nextPlayableLevelIndex(levels, 0, false, new Set([0, 3]))).toBeNull();
+  });
 });

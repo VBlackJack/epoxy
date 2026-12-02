@@ -298,6 +298,8 @@ class ConfigRegistryService {
   private storedPacks: LevelPack[] = [];
   /** True while IndexedDB cannot be read: the custom pack then lives in localStorage. */
   private legacyCustomStore = false;
+  /** Writes of a pack's levels in flight in this tab, by pack id: a merged write only refreshes memory when it is alone. */
+  private readonly pendingPackWrites = new Map<string, number>();
   /** True when the legacy list could not be backed up: it must not be overwritten. */
   private legacyWriteBlocked = false;
   private cc3dMigrationReport: Cc3dMigrationReport | null = null;
@@ -828,7 +830,10 @@ class ConfigRegistryService {
   }
 
   public getTile(id: string): TileDefinition {
-    return this.tilesConfig.tiles[id] || this.cc3dTilesConfig.tiles[id] || this.cc2Config.tiles[id] || this.tilesConfig.tiles.floor;
+    // Own-property lookups: an id such as "constructor" must not resolve to an Object.prototype member.
+    const own = (tiles: Record<string, TileDefinition>): TileDefinition | undefined =>
+      Object.hasOwn(tiles, id) ? tiles[id] : undefined;
+    return own(this.tilesConfig.tiles) || own(this.cc3dTilesConfig.tiles) || own(this.cc2Config.tiles) || this.tilesConfig.tiles.floor;
   }
 
   /** True when the id names a tile of the terrain layer in the Epoxy tile set (items and unknown ids are not). */
@@ -847,7 +852,9 @@ class ConfigRegistryService {
   }
 
   public getEntityDef(id: string): EntityDefinition | undefined {
-    return this.monstersConfig.entities[id] ?? this.cc2Config.entities[id];
+    const { entities } = this.monstersConfig;
+    if (Object.hasOwn(entities, id)) return entities[id];
+    return Object.hasOwn(this.cc2Config.entities, id) ? this.cc2Config.entities[id] : undefined;
   }
 
   public getAudio(): AudioConfig {
@@ -1325,10 +1332,15 @@ class ConfigRegistryService {
   }
 
   private async persistDeletion(packId: string): Promise<boolean> {
-    if (this.legacyCustomStore && packId === BUILTIN_PACK_IDS.CUSTOM) {
-      return this.writeLegacyCustom([]);
+    this.beginPackWrite(packId);
+    try {
+      if (this.legacyCustomStore && packId === BUILTIN_PACK_IDS.CUSTOM) {
+        return this.writeLegacyCustom([]);
+      }
+      return await LevelPackStorage.deletePack(packId);
+    } finally {
+      this.endPackWrite(packId);
     }
-    return LevelPackStorage.deletePack(packId);
   }
 
   private writeLegacyCustom(levels: readonly CompiledLevel[]): boolean {
@@ -1346,7 +1358,83 @@ class ConfigRegistryService {
   /** Keeps the pack in memory whatever happens, then writes it. Returns whether the write committed. */
   private async commitPack(pack: LevelPack): Promise<boolean> {
     this.applyPack(pack);
-    return this.persistPack(pack);
+    this.beginPackWrite(pack.id);
+    try {
+      return await this.persistPack(pack);
+    } finally {
+      this.endPackWrite(pack.id);
+    }
+  }
+
+  /**
+   * Like commitPack, for a change to the levels of a pack: the write is rebuilt from the stored pack, so a level another
+   * tab saved since this one loaded is kept, and this tab picks it up. `rebase` applies the same change to the stored pack
+   * and returns null when it cannot (the pack in memory is written as is). A failed read-transform-write falls back to
+   * writing the pack in memory. Returns the pack as it is in memory after the write.
+   */
+  private async commitPackMerged(
+    pack: LevelPack,
+    rebase: (stored: LevelPack) => LevelPack | null
+  ): Promise<{ persisted: boolean; pack: LevelPack }> {
+    this.applyPack(pack);
+    if (this.legacyCustomStore && pack.id === BUILTIN_PACK_IDS.CUSTOM) {
+      // The legacy list may have been changed by another tab: merge into what it holds now
+      const merged = this.rebaseOnLegacyStore(pack, rebase);
+      this.applyPack(merged);
+      return { persisted: await this.persistPack(merged), pack: merged };
+    }
+    this.beginPackWrite(pack.id);
+    let abandoned = false;
+    try {
+      const written = await LevelPackStorage.updatePack(pack.id, (stored) => {
+        // Deleted in this tab since the write was queued: nothing is written, so the pack is not brought back.
+        if (!this.findStoredPack(pack.id)) {
+          abandoned = true;
+          throw new Error('pack deleted');
+        }
+        return stored ? (rebase(this.normalizeStoredPack(stored)) ?? pack) : pack;
+      });
+      if (abandoned) return { persisted: true, pack };
+      if (!written) return { persisted: await this.persistPack(pack), pack };
+      // While another write of this pack is in flight, memory already holds a newer state than this snapshot.
+      if (this.pendingPackWrites.get(pack.id) === 1 && this.findStoredPack(pack.id)) this.applyPack(written);
+      return { persisted: true, pack: written };
+    } finally {
+      this.endPackWrite(pack.id);
+    }
+  }
+
+  /** A stored record with the load-time normalization applied (CC3D conversion, level ids unique across the library). */
+  private normalizeStoredPack(stored: LevelPack): LevelPack {
+    const converted = migrateCc3dPack(stored).pack;
+    const builtIn = this.getAllPacks().filter((p) => p.builtIn === true);
+    const library = this.storedPacks.some((p) => p.id === converted.id)
+      ? this.storedPacks.map((p) => (p.id === converted.id ? converted : p))
+      : [...this.storedPacks, converted];
+    return dedupeLevelIdsAcrossPacks(builtIn, library).packs.find((p) => p.id === converted.id) ?? converted;
+  }
+
+  private beginPackWrite(packId: string): void {
+    this.pendingPackWrites.set(packId, (this.pendingPackWrites.get(packId) ?? 0) + 1);
+  }
+
+  private endPackWrite(packId: string): void {
+    const left = (this.pendingPackWrites.get(packId) ?? 1) - 1;
+    if (left > 0) this.pendingPackWrites.set(packId, left);
+    else this.pendingPackWrites.delete(packId);
+  }
+
+  /** The pack with its levels re-read from the legacy localStorage list, the change applied on top; the pack as is when unreadable. */
+  private rebaseOnLegacyStore(pack: LevelPack, rebase: (stored: LevelPack) => LevelPack | null): LevelPack {
+    try {
+      const raw = localStorage.getItem(this.getStorageKey(this.gameConfig.storage.customLevelsKey));
+      if (!raw) return pack;
+      const legacy = parseLegacyCustomLevels(raw, this.getLevelSizeBounds());
+      if (legacy.dropped || legacy.levels.length === 0) return pack;
+      return rebase({ ...pack, levels: legacy.levels }) ?? pack;
+    } catch {
+      return pack;
+    }
   }
 
   /** Puts the pack in memory, and leaves the campaign if that emptied the active pack. */
@@ -1486,17 +1574,21 @@ class ConfigRegistryService {
     }
     if (!pack) return { ...FAILED, index: -1 };
     const next = userPacks.upsertLevel(pack, level);
+    const committed = await this.commitPackMerged(next, (stored) => userPacks.upsertLevel(stored, level));
     return {
       ok: true,
-      index: next.levels.findIndex((l) => l.id === level.id),
-      persisted: await this.commitPack(next)
+      index: committed.pack.levels.findIndex((l) => l.id === level.id),
+      persisted: committed.persisted
     };
   }
 
   public async removeLevelFromPack(packId: string, levelId: string): Promise<PackOperationResult> {
     const pack = this.findStoredPack(packId);
     if (!pack || !pack.levels.some((l) => l.id === levelId)) return FAILED;
-    return { ok: true, persisted: await this.commitPack(userPacks.removeLevel(pack, levelId)) };
+    const committed = await this.commitPackMerged(userPacks.removeLevel(pack, levelId), (stored) =>
+      userPacks.removeLevel(stored, levelId)
+    );
+    return { ok: true, persisted: committed.persisted };
   }
 
   /** Moves the level at index `from` so it ends up at index `to`. */
@@ -1505,7 +1597,9 @@ class ConfigRegistryService {
     if (!pack) return FAILED;
     const next = userPacks.moveLevel(pack, from, to);
     if (next === pack) return FAILED;
-    return { ok: true, persisted: await this.commitPack(next) };
+    const movedId = pack.levels[from].id;
+    const committed = await this.commitPackMerged(next, (stored) => userPacks.moveLevelTo(stored, movedId, to));
+    return { ok: true, persisted: committed.persisted };
   }
 
   /** Moves the level with this id so it ends up at `index`; a level already there is a success with nothing to store. */
@@ -1514,7 +1608,8 @@ class ConfigRegistryService {
     if (!pack) return FAILED;
     const next = userPacks.moveLevelTo(pack, levelId, index);
     if (next === pack) return pack.levels[index]?.id === levelId ? { ok: true, persisted: true } : FAILED;
-    return { ok: true, persisted: await this.commitPack(next) };
+    const committed = await this.commitPackMerged(next, (stored) => userPacks.moveLevelTo(stored, levelId, index));
+    return { ok: true, persisted: committed.persisted };
   }
 
   /** Inserts a copy of the level right after it, under a new id. */
@@ -1523,7 +1618,14 @@ class ConfigRegistryService {
     const next = pack ? userPacks.duplicateLevel(pack, levelId, this.newLevelId()) : null;
     if (!next || !pack) return FAILED;
     const index = pack.levels.findIndex((l) => l.id === levelId) + 1;
-    return { ok: true, level: next.levels[index], persisted: await this.commitPack(next) };
+    const copy = next.levels[index];
+    // The copy keeps its place after the original; when the original is gone from the stored pack it is appended.
+    const committed = await this.commitPackMerged(next, (stored) =>
+      stored.levels.some((l) => l.id === copy.id)
+        ? stored
+        : (userPacks.duplicateLevel(stored, levelId, copy.id) ?? userPacks.addLevel(stored, copy))
+    );
+    return { ok: true, level: copy, persisted: committed.persisted };
   }
 
   /** Appends a copy of a level to another pack, under a new id. */
@@ -1533,7 +1635,11 @@ class ConfigRegistryService {
     if (!source || !destination || fromPackId === toPackId) return FAILED;
     const next = userPacks.copyLevelToPack(source, levelId, destination, this.newLevelId());
     if (!next) return FAILED;
-    return { ok: true, level: next.levels[next.levels.length - 1], persisted: await this.commitPack(next) };
+    const copy = next.levels[next.levels.length - 1];
+    const committed = await this.commitPackMerged(next, (stored) =>
+      stored.levels.some((l) => l.id === copy.id) ? stored : userPacks.addLevel(stored, copy)
+    );
+    return { ok: true, level: copy, persisted: committed.persisted };
   }
 
   /** Moves a level to another pack. It keeps its id unless the destination already holds it. */
@@ -1548,8 +1654,17 @@ class ConfigRegistryService {
     // The destination is written first so a failure in between duplicates the level instead of losing it.
     this.applyPack(moved.destination);
     this.applyPack(moved.source);
-    const destinationOk = await this.persistLatest(toPackId);
-    const sourceOk = await this.persistLatest(fromPackId);
+    this.beginPackWrite(toPackId);
+    this.beginPackWrite(fromPackId);
+    let destinationOk: boolean;
+    let sourceOk: boolean;
+    try {
+      destinationOk = await this.persistLatest(toPackId);
+      sourceOk = await this.persistLatest(fromPackId);
+    } finally {
+      this.endPackWrite(toPackId);
+      this.endPackWrite(fromPackId);
+    }
     return {
       ok: true,
       level: moved.destination.levels[moved.destination.levels.length - 1],

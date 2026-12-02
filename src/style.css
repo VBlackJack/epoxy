@@ -1839,6 +1839,9 @@ button.editor-issue-row:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  /* Never taller than the backdrop's content box (its 1rem padding plus the safe areas): the dialog scrolls, its Close button stays reachable. */
+  max-height: calc(100dvh - 2rem - var(--safe-top) - var(--safe-bottom));
+  overflow-y: auto;
 }
 
 .modal-dialog.wide-dialog {

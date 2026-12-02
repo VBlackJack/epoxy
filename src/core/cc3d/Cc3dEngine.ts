@@ -99,6 +99,40 @@ function unsupportedKinds(world: World): string[] {
   return [...found].sort();
 }
 
+interface CellViews {
+  terrainView: string[][];
+  itemView: (string | null)[][];
+  panelView: Map<number, readonly Direction[]>;
+  hiddenLayerView: Set<number>;
+}
+
+/** Writes the view entries of one cell: its terrain and item display ids, its panels and its hidden layers. */
+function writeCellViews(views: CellViews, world: World, index: number): void {
+  const x = index % world.width;
+  const y = Math.floor(index / world.width);
+  const cell = world.cells[index];
+  views.terrainView[y][x] = displayTerrainId(cell);
+  views.itemView[y][x] = displayItemId(cell.item);
+  // Panels the display id already shows (plain floor) are not repeated here, so nothing draws twice.
+  if (cell.panels.length > 0 && !displayShowsPanels(cell)) views.panelView.set(index, cell.panels);
+  else views.panelView.delete(index);
+  if (cell.terrain.length > 1) views.hiddenLayerView.add(index);
+  else views.hiddenLayerView.delete(index);
+}
+
+/** The full views of a freshly built world; throws on malformed cells, before any engine state is touched. */
+function buildViews(world: World): { terrain: string[][]; item: (string | null)[][]; panel: Map<number, readonly Direction[]>; hidden: Set<number> } {
+  const views: CellViews = {
+    terrainView: Array.from({ length: world.height }, () => new Array<string>(world.width)),
+    itemView: Array.from({ length: world.height }, () => new Array<string | null>(world.width).fill(null)),
+    panelView: new Map<number, readonly Direction[]>(),
+    hiddenLayerView: new Set<number>()
+  };
+  for (let i = 0; i < world.cells.length; i++) writeCellViews(views, world, i);
+  world.changed = [];
+  return { terrain: views.terrainView, item: views.itemView, panel: views.panelView, hidden: views.hiddenLayerView };
+}
+
 /**
  * The play engine of the 'cc3d' ruleset (written from a prose rules spec). It reads only
  * CompiledLevel.cc3d. This class is the contract with the page (scores, undo,
@@ -144,14 +178,11 @@ export class Cc3dEngine implements PlayEngine {
   public loadLevel(level: CompiledLevel, seed?: number): void {
     const data = level.cc3d;
     if (!data) throw new Error(`CC3D engine: level ${level.id} carries no cc3d data`);
-    if (this.level !== null && this.level.id === level.id) this.totalScore = this.totalScoreAtLevelStart;
-    else this.totalScoreAtLevelStart = this.totalScore;
-
+    // Everything that can throw on malformed data is built into locals first: a failed load leaves the engine as it was.
     const world = buildWorld(data, seed ?? defaultLevelSeed(level));
-    this.level = level;
-    this.unsupported = unsupportedKinds(world);
+    const unsupported = unsupportedKinds(world);
     const ticksPerSecond = ConfigRegistry.getGame().timing.ticksPerSecond;
-    this.sim = new Cc3dSimulation(
+    const sim = new Cc3dSimulation(
       world,
       {
         visual: (kind, x, y, color) => this.onVisual?.(kind, x, y, color),
@@ -161,12 +192,22 @@ export class Cc3dEngine implements PlayEngine {
       level.timeLimitSeconds * ticksPerSecond,
       BOT_ROTATION_SECONDS * ticksPerSecond
     );
+    const views = buildViews(world);
+
+    if (this.level !== null && this.level.id === level.id) this.totalScore = this.totalScoreAtLevelStart;
+    else this.totalScoreAtLevelStart = this.totalScore;
+    this.level = level;
+    this.unsupported = unsupported;
+    this.sim = sim;
+    this.terrainView = views.terrain;
+    this.itemView = views.item;
+    this.panelView = views.panel;
+    this.hiddenLayerView = views.hidden;
     this.undoStack = [];
     this.paused = false;
     this.winReported = false;
     this.lastLevelScore = 0;
     this.lastTimeBonus = 0;
-    this.rebuildViews();
   }
 
   private playStep(x: number, y: number): void {
@@ -250,17 +291,6 @@ export class Cc3dEngine implements PlayEngine {
 
   // ------------------------------------------------------------------ views
 
-  private rebuildViews(): void {
-    const world = this.sim?.world;
-    if (!world) return;
-    this.terrainView = Array.from({ length: world.height }, () => new Array<string>(world.width));
-    this.itemView = Array.from({ length: world.height }, () => new Array<string | null>(world.width).fill(null));
-    this.panelView.clear();
-    this.hiddenLayerView.clear();
-    for (let i = 0; i < world.cells.length; i++) this.refreshCell(world, i);
-    world.changed = [];
-  }
-
   private refreshViews(): void {
     const world = this.sim?.world;
     if (!world) return;
@@ -269,16 +299,11 @@ export class Cc3dEngine implements PlayEngine {
   }
 
   private refreshCell(world: World, index: number): void {
-    const x = index % world.width;
-    const y = Math.floor(index / world.width);
-    const cell = world.cells[index];
-    this.terrainView[y][x] = displayTerrainId(cell);
-    this.itemView[y][x] = displayItemId(cell.item);
-    // Panels the display id already shows (plain floor) are not repeated here, so nothing draws twice.
-    if (cell.panels.length > 0 && !displayShowsPanels(cell)) this.panelView.set(index, cell.panels);
-    else this.panelView.delete(index);
-    if (cell.terrain.length > 1) this.hiddenLayerView.add(index);
-    else this.hiddenLayerView.delete(index);
+    writeCellViews(
+      { terrainView: this.terrainView, itemView: this.itemView, panelView: this.panelView, hiddenLayerView: this.hiddenLayerView },
+      world,
+      index
+    );
   }
 
   public getTerrain(): string[][] {

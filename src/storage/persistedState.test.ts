@@ -16,7 +16,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { RENDER_STYLES } from '../render/styles/renderStyles';
-import { parseGraphicsStyle, resolveSavedLevel, resolveSavedLevelIndex, sanitizeHighScores } from './persistedState';
+import { emptyHighScores, parseGraphicsStyle, resolveSavedLevel, resolveSavedLevelIndex, sanitizeHighScores } from './persistedState';
 import { formatMegabytes, isImportSizeAllowed } from '../ui/importLimits';
 
 const GOOD = { bestTimeRemaining: 50, minSteps: 12, bestScore: 900 };
@@ -136,5 +136,22 @@ describe('import size check', () => {
   it('formats the limit in megabytes', () => {
     expect(formatMegabytes(4 * 1024 * 1024)).toBe('4');
     expect(formatMegabytes(1.5 * 1024 * 1024)).toBe('1.5');
+  });
+});
+
+describe('high score table without a prototype', () => {
+  const RECORD = { bestTimeRemaining: 1, minSteps: 2, bestScore: 3 };
+
+  it('keeps "__proto__" and "constructor" level ids as ordinary own keys', () => {
+    const parsed = JSON.parse('{"__proto__":' + JSON.stringify(RECORD) + ',"constructor":' + JSON.stringify(RECORD) + '}');
+    const result = sanitizeHighScores(parsed);
+    expect(Object.keys(result).sort()).toEqual(['__proto__', 'constructor']);
+    expect(Object.getPrototypeOf(result)).toBeNull();
+    expect(JSON.parse(JSON.stringify(result))).toMatchObject({ constructor: RECORD });
+  });
+
+  it('reads no inherited key from an empty table', () => {
+    expect('constructor' in emptyHighScores()).toBe(false);
+    expect('constructor' in sanitizeHighScores({})).toBe(false);
   });
 });

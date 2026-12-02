@@ -1557,6 +1557,9 @@
       "all_levels_won": {
         "label": "CONGRATULATIONS! You completed {name}!"
       },
+      "level_load_failed": {
+        "label": "This level could not be loaded and was skipped."
+      },
       "pack_wrapped": {
         "label": "End of pack reached: back to level 1."
       }

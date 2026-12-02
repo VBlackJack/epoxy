@@ -89,16 +89,24 @@ export function nextLevelGoesToEditor(testPlaying: boolean, completed: boolean):
   return testPlaying && completed;
 }
 
+const NO_FAILED_INDEXES: ReadonlySet<number> = new Set<number>();
+
 /**
  * The index of the first level from `index` on that has a player start, walking forward (wrapping unless `wrap` is
- * false), or null when none can be played. An imported level without a start is never entered.
+ * false), or null when none can be played. An imported level without a start is never entered, nor is one whose
+ * index is in `failed` (a level that already failed to load in this walk, so the walk cannot loop).
  */
-export function nextPlayableLevelIndex(levels: ReadonlyArray<{ missingStart?: boolean }>, index: number, wrap: boolean): number | null {
+export function nextPlayableLevelIndex(
+  levels: ReadonlyArray<{ missingStart?: boolean }>,
+  index: number,
+  wrap: boolean,
+  failed: ReadonlySet<number> = NO_FAILED_INDEXES
+): number | null {
   for (let step = 0; step < levels.length; step++) {
     const candidate = index + step;
     if (candidate >= levels.length && !wrap) return null;
     const at = candidate % levels.length;
-    if (!levels[at].missingStart) return at;
+    if (!levels[at].missingStart && !failed.has(at)) return at;
   }
   return null;
 }
