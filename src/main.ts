@@ -21,7 +21,7 @@ import { BUILTIN_PACK_IDS, DIRECTION_VECTORS, PLAYTEST_ONLY_PACK_IDS } from './c
 import { decodeImportedDat } from './packs/datProfiles';
 import { parseNoticedPackIds } from './packs/cclpMigration';
 import { storedPackNotice } from './packs/storedPackNotices';
-import { InvalidLevelError } from './config/ConfigValidation';
+import { InvalidLevelError, isCellGrid } from './config/ConfigValidation';
 import { i18n, t } from './i18n/I18nManager';
 import { GameEngine } from './core/GameEngine';
 import { CclpEngine } from './core/cclp/CclpEngine';
@@ -177,6 +177,7 @@ import { solutionControlState, SolutionControl, TWS_FORGET_CHOICE, TWS_RELOAD_CH
 import { TwsRun } from './ui/twsRun';
 import { loadTwsFileForPack, pickTwsFile, twsLoadMessage } from './ui/twsLoadFlow';
 import {
+  emptyHighScores,
   parseGraphicsStyle,
   resolveSavedLevel,
   sanitizeHighScores,
@@ -343,7 +344,9 @@ class EpoxyApplication {
   private stopStripObserver: (() => void) | null = null;
   /** True once the first level is loaded and frames may be drawn. */
   private renderLoopStarted = false;
-  private highScores: Record<string, StoredHighScore> = {};
+  private highScores: Record<string, StoredHighScore> = emptyHighScores();
+  /** True while the status toast shows a replay step counter, which is not announced at every step. */
+  private toastShowsStepCounter = false;
   private prevGamepadButtons: boolean[] = [];
   /** The direction the gamepad holds now; a change to a new direction is a press. */
   private gamepadDirection: Direction | null = null;
@@ -764,7 +767,14 @@ class EpoxyApplication {
         this.switchMode('play');
         this.stopAutoMoveAndReplay();
         this.lastWarnedSecond = NO_WARNED_SECOND;
-        this.loadPlayLevel(testLevel);
+        try {
+          this.loadPlayLevel(testLevel);
+        } catch (error) {
+          console.error(`Level ${testLevel.id} could not be loaded`, error);
+          this.switchMode('editor');
+          this.showTransientStatus(t('hud.messages.level_load_failed.label'));
+          return;
+        }
         AudioManager.onLevelLoaded(testLevel.id);
         this.showLevelTheme(testLevel);
         // The editor already holds its own level (the played copy may start elsewhere, as for Test from here):
@@ -2694,6 +2704,8 @@ class EpoxyApplication {
   private startLevelByIndex(index: number, announce: boolean = true, arrival: ChapterArrival = 'other'): void {
     const levels = ConfigRegistry.getLevels();
     if (levels.length === 0) return;
+    const previousIndex = this.currentLevelIndex;
+    const previousPackId = this.playedPackId;
     this.playtest.levelLeaving(ConfigRegistry.getActivePackId());
     this.stopAutoMoveAndReplay();
     this.lastWarnedSecond = NO_WARNED_SECOND;
@@ -2717,7 +2729,14 @@ class EpoxyApplication {
       if (playable === null) return;
       this.currentLevelIndex = playable;
     }
-    this.loadPlayLevel(levels[this.currentLevelIndex]);
+    const requestedIndex = this.currentLevelIndex;
+    const outcome = this.loadPlayableLevel(levels, !this.isEndlessActive());
+    if (outcome !== 'loaded') {
+      this.recoverFromFailedLoad(outcome === 'restored', previousIndex, previousPackId);
+      return;
+    }
+    // The skip notice must stay on screen.
+    if (this.currentLevelIndex !== requestedIndex) announceLevel = false;
     this.playtest.levelStarted(this.playedPackId);
     AudioManager.setEndlessTracks(this.isEndlessActive() ? ConfigRegistry.getGame().endlessUi.musicTrackIds ?? [] : null);
     AudioManager.onLevelLoaded(levels[this.currentLevelIndex].id);
@@ -2729,6 +2748,79 @@ class EpoxyApplication {
     if (announceLevel && (objective || chapterStart)) this.showTransientStatus(combineStatusMessages(chapterStart, objective));
     this.noteEndlessLevelReached(levels[this.currentLevelIndex]);
     this.prefetchNextEndlessLevel();
+  }
+
+  /**
+   * Loads the level at `currentLevelIndex`. A level that cannot load (malformed stored data) is logged, skipped with a
+   * notice and left in storage; the next playable level that loads is entered instead. Returns false when no level of
+   * the pack could be loaded: 'restored' when the level that was playing before is back in the engine, 'failed' when
+   * there was none or it did not reload.
+   */
+  private loadPlayableLevel(levels: CompiledLevel[], wrap: boolean): 'loaded' | 'restored' | 'failed' {
+    const failed = new Set<number>();
+    let previous: CompiledLevel | null = null;
+    try {
+      previous = this.engine.getLevel();
+    } catch {
+      previous = null;
+    }
+    for (;;) {
+      try {
+        this.assertLevelCellsAreStrings(levels[this.currentLevelIndex]);
+        this.loadPlayLevel(levels[this.currentLevelIndex]);
+        return 'loaded';
+      } catch (error) {
+        console.error(`Level ${levels[this.currentLevelIndex].id} could not be loaded`, error);
+        failed.add(this.currentLevelIndex);
+        this.showTransientStatus(t('hud.messages.level_load_failed.label'));
+        const next = nextPlayableLevelIndex(levels, this.currentLevelIndex, wrap, failed);
+        if (next === null) {
+          return this.restorePreviousLevel(previous) ? 'restored' : 'failed';
+        }
+        this.currentLevelIndex = next;
+      }
+    }
+  }
+
+  /** After every candidate failed, puts the level that was playing back so the active engine is consistent. */
+  private restorePreviousLevel(previous: CompiledLevel | null | undefined): boolean {
+    if (!previous) return false;
+    try {
+      this.loadPlayLevel(previous);
+      return true;
+    } catch (error) {
+      console.error(`Level ${previous.id} could not be reloaded`, error);
+      return false;
+    }
+  }
+
+  /**
+   * Stored levels keep a loose cell check, so a numeric cell loads without error and only breaks the renderer: it is
+   * refused here, before the load, so the skip path runs.
+   */
+  private assertLevelCellsAreStrings(level: CompiledLevel): void {
+    const height = level.terrain.length;
+    const width = height > 0 ? level.terrain[0].length : 0;
+    if (!isCellGrid(level.terrain, width, height, false) || !isCellGrid(level.items, width, height, true)) {
+      throw new Error(`Level ${level.id} holds cells that are not strings`);
+    }
+  }
+
+  /**
+   * Every candidate level failed. When the level that was playing is back in the same pack, its position is restored;
+   * otherwise the built-in campaign is entered so the active engine, pack and level agree.
+   */
+  private recoverFromFailedLoad(restored: boolean, previousIndex: number, previousPackId: string): void {
+    if (restored && previousPackId === ConfigRegistry.getActivePackId()) {
+      this.currentLevelIndex = previousIndex;
+      this.playedPackId = previousPackId;
+      this.updateHUD();
+      return;
+    }
+    if (ConfigRegistry.getActivePackId() === BUILTIN_PACK_IDS.CAMPAIGN) return;
+    ConfigRegistry.setActivePackId(BUILTIN_PACK_IDS.CAMPAIGN);
+    this.refreshPackSelector();
+    this.startLevelByIndex(0);
   }
 
   /** The chapter banner when the level opens a chapter of the pack being played, otherwise null. */
@@ -2895,9 +2987,16 @@ class EpoxyApplication {
     // A browser that cannot pick a folder has no use for the button.
     byId('btn-import-folder')?.classList.toggle('hidden', !packFolderInput || !('webkitdirectory' in packFolderInput));
     const cc2Banner = byId('cc2-banner');
-    cc2Banner?.addEventListener('click', () => {
+    const toggleCc2Banner = (): void => {
+      if (!cc2Banner) return;
       const expanded = cc2Banner.classList.toggle('expanded');
       cc2Banner.setAttribute('aria-expanded', String(expanded));
+    };
+    cc2Banner?.addEventListener('click', toggleCc2Banner);
+    cc2Banner?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      toggleCc2Banner();
     });
     byId('btn-import-folder')?.addEventListener('click', () => packFolderInput?.click());
     packFolderInput?.addEventListener('change', () => {
@@ -3812,6 +3911,10 @@ class EpoxyApplication {
       }
       // Let a focused button handle its own activation keys (no double action).
       if (active instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ')) {
+        return;
+      }
+      // The CC2 banner is a focusable disclosure: Enter and Space belong to it, not to the game.
+      if (active !== null && active === byId('cc2-banner') && (e.key === 'Enter' || e.key === ' ')) {
         return;
       }
       if (isDialogOpen()) {
@@ -4895,6 +4998,10 @@ class EpoxyApplication {
     } else if (bannerKey) {
       message = t(bannerKey);
     }
+    // A replay step counter changes at every step: only its first appearance and the message that replaces it are announced.
+    const showsStepCounter = twsPlayer !== null || this.isReplaying;
+    statusToast.setAttribute('aria-live', showsStepCounter && this.toastShowsStepCounter ? 'off' : 'polite');
+    this.toastShowsStepCounter = showsStepCounter;
     if (message !== null) {
       setText(statusToast, message);
     }

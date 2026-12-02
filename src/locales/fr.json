@@ -1557,6 +1557,9 @@
       "all_levels_won": {
         "label": "FÉLICITATIONS ! Vous avez terminé {name} !"
       },
+      "level_load_failed": {
+        "label": "Ce niveau n'a pas pu être chargé et a été ignoré."
+      },
       "pack_wrapped": {
         "label": "Fin du pack atteinte : retour au niveau 1."
       }
