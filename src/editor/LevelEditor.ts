@@ -99,26 +99,20 @@ import {
   type OverlayArrowKind
 } from './cc3dLinkOverlay';
 import {
-  CC3D_CATEGORIES,
-  CC3D_CORNERS,
-  CC3D_MIRRORS,
-  type Cc3dAttribute,
   type Cc3dBrushAttributes,
-  type Cc3dCategoryId,
   type Cc3dPaletteEntry,
-  cc3dEntriesOf,
   DEFAULT_CC3D_ATTRIBUTES,
   entryDisplay,
   findCc3dEntry,
   itemOf,
   layerOf,
   mobOf,
-  needsAttribute
 } from './cc3dPalette';
 import { dirtyCc3dCells, hasHiddenLayers } from './cc3dLayerDiff';
 import { CC3D_ROOM_CHOICE_ID, emptyCc3dRoom } from './cc3dRoom';
 import { applyCc3dTool, cc3dContinuesOnDrag, nearestSide, pickCc3dCell } from './cc3dTools';
 import { SaveFlow } from './editorSaveFlow';
+import { editableRulesetOf, EDITOR_PLAYER_BRUSH_ID, ENTITIES_CATEGORY, LYNX_RULESET, PaletteView } from './editorPaletteView';
 import { EditorFileImport, EXPORT_FALLBACK_FILE_NAME } from './editorFileImport';
 import { EditorHistory } from './editorHistory';
 import { EditorKeyAction, getCanvasKeyAction, moveCursor, rotateClockwise, SelectionKeyAction } from './editorKeyboard';
@@ -126,10 +120,8 @@ import { layoutModeForSize } from './editorLayout';
 import {
   applyTool,
   Brush,
-  CANOPY_BRUSH_ID,
   CELL_EDGE_BRUSH_ID,
   continuesOnDrag,
-  EXTRA_PLAYER_BRUSH_ID,
   isCanopyBrush,
   EDITOR_TOOLS,
   EditorTool,
@@ -148,7 +140,6 @@ import {
 } from './inspectorSections';
 import { CanopyMode, hasCanopyAt, hasCellEdges } from './editorCellEdges';
 import { nextBrushTile } from './brushCycle';
-import { familyKey, paletteTilesOf, variantFamilyOf } from './paletteVariants';
 import { CellSection } from './cellPanel';
 import { RailTrackPanel } from './railTrackPanel';
 import { CellHintPanel } from './cellHintPanel';
@@ -232,20 +223,13 @@ import {
 import { MetadataEditCoalescer } from './metadataCoalescer';
 import { isEditableRuleset, parseChipsRequired, parseCharacter, parseRuleset, parseTimeLimit, parseWinRule, requiresEpoxyRules } from './metadataFields';
 import {
-  Availability,
-  cellEdgeAvailability,
-  EditableRuleset,
-  entityAvailability,
   EPOXY_ONLY_REASON_KEY,
-  extraPlayerAvailability,
   linkAvailability,
   majorityRuleset,
   tileAvailability,
   winRuleAvailability
 } from './paletteAvailability';
 import { JUNCTION_NO_SWITCH } from '../render/railArt';
-import { arrangeMechanismSections, entityMechanismGroup, tileMechanismGroup, type MechanismGroupId } from './paletteGroups';
-import { searchPalette, type SearchableEntry } from './paletteSearch';
 import { describeResize, RESIZE_DONE_KEY, RESIZE_UNCHANGED_KEY } from './resizeReport';
 import {
   LoadedTexts,
@@ -260,7 +244,6 @@ import {
   EDITOR_AUTO_CHECK_TIMEOUT_MS,
   EDITOR_BLOCK_CHECK_TIMEOUT_MS,
   EDITOR_CELL_ANNOUNCE_DELAY_MS,
-  EDITOR_PALETTE_SEARCH_COUNT_DELAY_MS,
   EDITOR_BEAM_DIM_ALPHA,
   EDITOR_BEAM_GATE_COLOR,
   EDITOR_BEAM_GATE_INSET_TILE,
@@ -309,7 +292,6 @@ import {
   EDITOR_CC3D_ROOM_HEIGHT,
   EDITOR_CC3D_SIDE_HINT_LINE_WIDTH,
   EDITOR_CC3D_ROOM_WIDTH,
-  EDITOR_CC3D_SWATCH_COLORS,
   EDITOR_STATIC_LAYER_MAX_PIXELS,
   EDITOR_STATIC_LAYER_REDRAW_SHARE,
   EDITOR_CLONE_LINK_COLOR,
@@ -363,7 +345,6 @@ const CHARACTER_INPUT_ID = 'editor-meta-character';
 const PLAYERS_FIELD_ID = 'editor-field-players';
 const PLAYERS_OUTPUT_ID = 'editor-meta-players';
 const TITLE_INPUT_ID = 'editor-meta-title';
-const LYNX_RULESET = 'lynx' as const;
 /** The explicit Check and the Test pre-check search door orders more thoroughly than the automatic check. */
 const DEEP_CHECK_OPTIONS: ValidateOptions = { doorOrderSearch: 'deep' };
 /** Value of the context pack select while the editor content belongs to no pack. */
@@ -383,11 +364,6 @@ const WHEEL_DELTA_LINE = 1;
 const WHEEL_DELTA_PAGE = 2;
 const STAGE_CENTRE_DIVISOR = 2;
 const CELL_CENTRE = 0.5;
-const EDITOR_PLAYER_BRUSH_ID = 'player_start';
-const CC3D_ATTRS_ID = 'editor-cc3d-attrs';
-/** Data attributes that name a rebuilt palette tab or CC3D attribute button, so the focus can return to it. */
-const PALETTE_TAB_KEY_ATTRIBUTE = 'data-tab-key';
-const CC3D_ATTRIBUTE_KEY_ATTRIBUTE = 'data-attr-key';
 const LAYERS_SECTION_ID = 'editor-layers-section';
 const LAYERS_LIST_ID = 'editor-layers-list';
 const LAYERS_CELL_ID = 'editor-layers-cell';
@@ -437,64 +413,20 @@ const HIDDEN_TERRAIN_UNAVAILABLE_ID = 'editor-hidden-terrain-unavailable';
 /** Value of the "None" option of the hidden terrain select: no terrain is hidden under the cell. */
 const HIDDEN_TERRAIN_NONE = '';
 const CELL_LIVE_ID = 'editor-cell-live';
-const PALETTE_GRID_ID = 'editor-palette-grid';
-const PALETTE_SEARCH_INPUT_ID = 'editor-palette-search';
-const PALETTE_SEARCH_COUNT_ID = 'editor-palette-search-count';
-const PALETTE_SEARCH_EMPTY_CLASS = 'palette-search-empty';
-const PALETTE_TAB_DIMMED_CLASS = 'is-dimmed';
-/** Class of a palette entry the level's engine cannot use. */
-const PALETTE_UNAVAILABLE_CLASS = 'is-unavailable';
-/** The palette is one Tab stop: the entry in it has this tabindex, every other entry has the other one. */
-const PALETTE_TAB_STOP_INDEX = 0;
-const PALETTE_OFF_TAB_INDEX = -1;
-const PALETTE_UP_KEY = 'ArrowUp';
-/** How far each key moves the focus along the entries; Home and End jump to an end instead. */
-const PALETTE_ARROW_STEPS: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-const PALETTE_HOME_KEY = 'Home';
-const PALETTE_END_KEY = 'End';
-/** keyCode some browsers report for a key press that belongs to an input method composition. */
-const IME_COMPOSITION_KEY_CODE = 229;
-const PALETTE_SEARCH_RESULTS_KEY = 'editor.palette.search.results.label';
-const PALETTE_SEARCH_NO_MATCH_KEY = 'editor.palette.search.no_match.label';
-const PALETTE_SEARCH_COUNT_KEY = 'editor.palette.search.count.label';
-/** Data attribute value of the CC3D entries, whose id is the palette entry id. */
-const CC3D_BRUSH_KIND = 'cc3d';
 
-/** An Epoxy or Lynx palette entry before its button exists: what the search reads, and what building the button needs. */
-interface EpoxyPaletteItem extends SearchableEntry {
-  brush: Brush;
-  group: MechanismGroupId | null;
-  icon: () => string;
-}
 const ISSUES_LIST_ID = 'editor-issues-list';
 const ISSUES_NOTE_ID = 'editor-issues-note';
 const ISSUES_SECTION_ID = 'editor-issues-section';
 const SEVERITY_GLYPHS: Record<ValidationIssue['severity'], string> = { error: '✖', warning: '⚠', info: 'i' };
-const CC3D_COLOR_LABEL_KEYS: Record<Cc3dBrushAttributes['color'], string> = {
-  red: 'editor.cc3d.color.red',
-  green: 'editor.cc3d.color.green',
-  blue: 'editor.cc3d.color.blue',
-  yellow: 'editor.cc3d.color.yellow'
-};
 const SIDE_LABEL_KEYS: Record<Direction, string> = {
   N: 'editor.metadata.dir_north.label',
   E: 'editor.metadata.dir_east.label',
   S: 'editor.metadata.dir_south.label',
   W: 'editor.metadata.dir_west.label'
 };
-const CC3D_ATTRIBUTE_LABEL_KEYS: Record<Exclude<Cc3dAttribute, 'dir'>, string> = {
-  color: 'editor.cc3d.attr.color',
-  corner: 'editor.cc3d.attr.corner',
-  mirror: 'editor.cc3d.attr.mirror'
-};
 
 /** Win rules offered by the select, to mark the ones the engine cannot play. */
 const WIN_RULE_VALUES: readonly WinRule[] = ['exit', 'targets', 'receivers'];
-const ENTITIES_CATEGORY = 'entities';
-const MECHANISMS_CATEGORY = 'mechanisms';
-const TERRAIN_CATEGORY = 'terrain';
-/** Tile whose icon stands for the thin wall entry: a floor with a wall on its north side. */
-const CELL_EDGE_ICON_TILE = 'thin_wall_n';
 
 const TOOL_LABEL_KEYS: Record<EditorTool, string> = {
   brush: 'editor.layout.tool.brush.label',
@@ -654,10 +586,6 @@ function byId<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;
 }
 
-function editableRulesetOf(ruleset: Ruleset | undefined): EditableRuleset {
-  return ruleset === LYNX_RULESET ? LYNX_RULESET : 'epoxy';
-}
-
 export class LevelEditor {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -706,17 +634,6 @@ export class LevelEditor {
   /** Bumped each time another level is loaded, so a save that outlives its level cannot rebind the editor. */
   private loadGeneration = 0;
 
-  private activeCategory: string = 'terrain';
-  /** The palette search text: while it is not empty the palette shows the matches of every tab. Session only. */
-  private paletteQuery = '';
-  /** The palette entry that last held the focus: it stays the grid's Tab stop through redraws. Session only. */
-  private paletteStop: { kind: string; id: string } | null = null;
-  /** The variant each family button shows, keyed by familyKey: the last one in hand. */
-  private readonly variantChoice = new Map<string, string>();
-  /** How many entries the last search matched, and the count a screen reader was last told. */
-  private searchMatchCount = 0;
-  private searchCountAnnounced: number | null = null;
-  private searchCountTimer: ReturnType<typeof setTimeout> | null = null;
   private tool: EditorTool = 'brush';
   private brush: Brush = { kind: 'terrain', id: 'wall' };
   private activeDir: Direction = 'S';
@@ -751,10 +668,7 @@ export class LevelEditor {
   private cellHintPanel: CellHintPanel | null = null;
   /** CC3D palette state: the selected entry, its category and the attributes the choosers hold. */
   private cc3dEntryId: string = 'layer:wall';
-  private cc3dCategory: Cc3dCategoryId = 'blockers';
   private cc3dAttrs: Cc3dBrushAttributes = { ...DEFAULT_CC3D_ATTRIBUTES };
-  /** Palette icons by display id, so a direction change does not draw them all again. */
-  private iconCache = new Map<string, string>();
   /** The animation frame a redraw is waiting for, so pointer moves redraw at most once per frame. */
   private frameRequest: number | null = null;
   /** True while render() is fitting the canvas itself, so the fit's own redraw does not fit again. */
@@ -840,6 +754,8 @@ export class LevelEditor {
   private readonly draft: DraftSession;
   /** Saving the level into a pack. */
   private readonly saveFlow: SaveFlow;
+  /** The palette: category tabs, grid, search and CC3D attribute choosers. */
+  private readonly palette: PaletteView;
   /** Random id of this page; it names the page's draft key and its Web Lock. */
   private readonly draftTabId: string = newDraftTabId();
   /** Aborts the page-level listeners (the draft's and the editor's own) when the editor is disposed. */
@@ -929,6 +845,28 @@ export class LevelEditor {
       editRevision: () => this.editRevision,
       refreshContext: () => this.refreshContext(),
       onLevelSaved: (info) => this.hooks.onLevelSaved(info)
+    });
+
+    this.palette = new PaletteView({
+      isCc3d: () => this.isCc3d(),
+      ruleset: () => this.doc.ruleset,
+      brush: () => this.brush,
+      cc3dEntryId: () => this.cc3dEntryId,
+      cc3dAttrs: () => this.cc3dAttrs,
+      cc3dEntry: () => this.cc3dEntry(),
+      cc3dEntryLabel: (entry, display) => this.cc3dEntryLabel(entry, display),
+      activeDir: () => this.activeDir,
+      playerIconUrl: () => this.playerIconUrl,
+      renderer: () => this.renderer,
+      selectBrush: (brush) => this.selectBrush(brush),
+      selectCc3dEntry: (entry) => this.selectCc3dEntry(entry),
+      setCc3dAttribute: (patch) => this.setCc3dAttribute(patch),
+      setLastInput: (input) => {
+        this.lastInput = input;
+      },
+      setStatusText: (text) => this.setStatusText(text),
+      isDisposed: () => this.disposed,
+      focusCanvas: (options) => this.canvas.focus(options)
     });
 
     this.initBlankMap();
@@ -1325,7 +1263,7 @@ export class LevelEditor {
   }
 
   public buildUI(): void {
-    this.iconCache.clear();
+    this.palette.clearIconCache();
     this.staticLayer = null;
     this.playerIconUrl = this.renderer.renderIconToDataUrl('player', EDITOR_PLAYER_BRUSH_ID);
     this.syncCc3dChrome();
@@ -1358,11 +1296,7 @@ export class LevelEditor {
     this.renderCategoryTabs();
     this.renderPaletteItems();
     // The count a screen reader was told is in the old language: say it again in the new one.
-    const countRegion = byId(PALETTE_SEARCH_COUNT_ID);
-    if (countRegion && this.paletteQuery !== '' && this.searchCountAnnounced !== null) {
-      countRegion.textContent = t(PALETTE_SEARCH_COUNT_KEY, { count: this.searchMatchCount });
-      this.searchCountAnnounced = this.searchMatchCount;
-    }
+    this.palette.refreshSearchCountText();
     this.refreshContext();
     this.syncMetadataInputs();
     this.updateCanvasLabel();
@@ -1378,89 +1312,21 @@ export class LevelEditor {
   // Palette
   // ---------------------------------------------------------------------------
 
-  /**
-   * Runs a rebuild of `container` and gives the focus back to the rebuilt control that carries the same `attribute`
-   * value as the focused one, so a rebuild on activation does not drop the focus on the body (WCAG 2.4.3).
-   */
-  private rebuildKeepingFocus(container: HTMLElement, attribute: string, rebuild: () => void): void {
-    const focused = document.activeElement;
-    const key = focused instanceof HTMLElement && container.contains(focused) ? focused.getAttribute(attribute) : null;
-    rebuild();
-    if (key === null) return;
-    Array.from(container.querySelectorAll<HTMLElement>(`[${attribute}]`))
-      .find((el) => el.getAttribute(attribute) === key)
-      ?.focus();
-  }
-
   private renderCategoryTabs(): void {
-    const container = byId('editor-category-tabs');
-    if (!container) return;
-    this.rebuildKeepingFocus(container, PALETTE_TAB_KEY_ATTRIBUTE, () => this.buildCategoryTabs(container));
+    this.palette.renderCategoryTabs();
   }
 
-  private buildCategoryTabs(container: HTMLElement): void {
-    container.innerHTML = '';
-    if (this.isCc3d()) {
-      this.renderCc3dCategoryTabs(container);
-      return;
-    }
-
-    const categories = ConfigRegistry.getTiles().categories;
-    const active = categories.find((cat) => cat.id === this.activeCategory);
-    const searching = this.paletteQuery !== '';
-    byId(PALETTE_GRID_ID)?.setAttribute('aria-label', searching ? t(PALETTE_SEARCH_RESULTS_KEY) : active ? t(active.i18nKey) : '');
-    for (const cat of categories) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      // While a search is on, the results come from every tab: no tab is the one showing.
-      const shown = !searching && this.activeCategory === cat.id;
-      btn.setAttribute('aria-pressed', String(shown));
-      btn.className = `editor-tab-btn ${shown ? 'active' : ''}`;
-      if (searching) btn.classList.add(PALETTE_TAB_DIMMED_CLASS);
-      btn.textContent = t(cat.i18nKey);
-      btn.setAttribute(PALETTE_TAB_KEY_ATTRIBUTE, cat.id);
-      btn.addEventListener('click', () => {
-        this.clearPaletteSearch();
-        this.activeCategory = cat.id;
-        this.renderCategoryTabs();
-        this.renderPaletteItems();
-      });
-      container.appendChild(btn);
-    }
+  private renderPaletteItems(): void {
+    this.palette.renderPaletteItems();
   }
 
-  private renderCc3dCategoryTabs(container: HTMLElement): void {
-    const active = CC3D_CATEGORIES.find((cat) => cat.id === this.cc3dCategory);
-    const searching = this.paletteQuery !== '';
-    byId(PALETTE_GRID_ID)?.setAttribute('aria-label', searching ? t(PALETTE_SEARCH_RESULTS_KEY) : active ? t(active.labelKey) : '');
-    for (const cat of CC3D_CATEGORIES) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      const shown = !searching && this.cc3dCategory === cat.id;
-      btn.setAttribute('aria-pressed', String(shown));
-      btn.className = `editor-tab-btn ${shown ? 'active' : ''}`;
-      if (searching) btn.classList.add(PALETTE_TAB_DIMMED_CLASS);
-      btn.textContent = t(cat.labelKey);
-      btn.setAttribute(PALETTE_TAB_KEY_ATTRIBUTE, cat.id);
-      btn.addEventListener('click', () => {
-        this.clearPaletteSearch();
-        this.cc3dCategory = cat.id;
-        this.renderCategoryTabs();
-        this.renderPaletteItems();
-      });
-      container.appendChild(btn);
-    }
+  private clearPaletteSearch(): void {
+    this.palette.clearPaletteSearch();
   }
 
-  /** A palette icon, drawn once per display id until the graphics style changes. */
-  private cachedIcon(kind: 'tile' | 'item' | 'entity' | 'player', id: string, dir?: Direction): string {
-    const key = `${kind}|${id}|${dir ?? ''}`;
-    let url = this.iconCache.get(key);
-    if (url === undefined) {
-      url = dir === undefined ? this.renderer.renderIconToDataUrl(kind, id) : this.renderer.renderIconToDataUrl(kind, id, dir);
-      this.iconCache.set(key, url);
-    }
-    return url;
+  /** Puts the keyboard focus in the palette search field, its text selected (the "/" key). */
+  public focusPaletteSearch(): void {
+    this.palette.focusSearch();
   }
 
   /** The definition behind a display id: creatures of the shared rules first, else the tile configs (CC3D creatures live there). */
@@ -1476,62 +1342,6 @@ export class LevelEditor {
     return definition ? t(definition.i18nKey) : display.id;
   }
 
-  private renderCc3dPaletteItems(container: HTMLElement): void {
-    const build = (entry: Cc3dPaletteEntry): HTMLButtonElement => {
-      const display = entryDisplay(entry, this.cc3dAttrs, this.activeDir);
-      const button = this.createPaletteButton(
-        this.cc3dEntryLabel(entry, display),
-        this.cachedIcon(display.kind, display.id),
-        entry.id === this.cc3dEntryId,
-        { available: true },
-        () => this.selectCc3dEntry(entry)
-      );
-      button.dataset.brushKind = CC3D_BRUSH_KIND;
-      button.dataset.brushId = entry.id;
-      return button;
-    };
-    if (this.paletteQuery === '') {
-      for (const entry of cc3dEntriesOf(this.cc3dCategory)) container.appendChild(build(entry));
-    } else {
-      // A search covers every tab. CC3D entries have no description: only the name is searched.
-      const all = CC3D_CATEGORIES.flatMap((cat) => cc3dEntriesOf(cat.id)).map((entry) => ({
-        kind: CC3D_BRUSH_KIND,
-        id: entry.id,
-        name: this.cc3dEntryLabel(entry, entryDisplay(entry, this.cc3dAttrs, this.activeDir)),
-        category: entry.category,
-        entry
-      }));
-      this.appendSearchResults(container, searchPalette(all, this.paletteQuery), (match) => build(match.entry));
-    }
-    this.renderCc3dAttributes();
-  }
-
-  /** Puts the matches in the grid, or the line that says nothing matched. The count is kept for the screen reader region. */
-  private appendSearchResults<T extends SearchableEntry>(
-    container: HTMLElement,
-    matches: readonly T[],
-    build: (match: T) => HTMLButtonElement
-  ): void {
-    this.searchMatchCount = matches.length;
-    if (matches.length === 0) {
-      const none = document.createElement('p');
-      none.className = PALETTE_SEARCH_EMPTY_CLASS;
-      none.textContent = t(PALETTE_SEARCH_NO_MATCH_KEY, { query: this.paletteQuery.trim() });
-      container.appendChild(none);
-      return;
-    }
-    for (const match of matches) container.appendChild(build(match));
-  }
-
-  /** Gives the focus back to the entry that held it before the grid was rebuilt. */
-  private restoreGridFocus(container: HTMLElement, kind: string | undefined, id: string | undefined): void {
-    if (kind === undefined || id === undefined) return;
-    const again = Array.from(container.querySelectorAll<HTMLButtonElement>('button')).find(
-      (btn) => btn.dataset.brushKind === kind && btn.dataset.brushId === id
-    );
-    again?.focus();
-  }
-
   /**
    * Choosing a CC3D entry puts the brush back in hand, except for a layer entry while filling and on the Select
    * tool while a selection is there: the entry then waits for Shift+F to fill the selection with it.
@@ -1539,8 +1349,8 @@ export class LevelEditor {
   private selectCc3dEntry(entry: Cc3dPaletteEntry): void {
     const keepSelection = this.keepsSelectionOnChoice();
     this.cc3dEntryId = entry.id;
-    this.cc3dCategory = entry.category;
-    this.paletteStop = null;
+    this.palette.showCc3dCategory(entry.category);
+    this.palette.resetTabStop();
     if (!keepSelection && this.tool !== 'brush' && !(this.tool === 'fill' && entry.action === 'layer')) {
       this.tool = 'brush';
       this.resetSelectionState();
@@ -1563,361 +1373,22 @@ export class LevelEditor {
     return entry.action !== 'panel' && entry.action !== 'player';
   }
 
-  /** A small button of the attribute choosers: an icon, a swatch or a word, pressed when it is the choice. */
-  private attributeButton(key: string, label: string, title: string, pressed: boolean, onClick: () => void, iconUrl = '', swatch = ''): HTMLButtonElement {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.setAttribute(CC3D_ATTRIBUTE_KEY_ATTRIBUTE, key);
-    btn.className = 'hud-btn small editor-cc3d-choice';
-    btn.setAttribute('aria-pressed', String(pressed));
-    btn.title = title;
-    btn.setAttribute('aria-label', title);
-    if (swatch) {
-      const dot = document.createElement('span');
-      dot.className = 'editor-cc3d-swatch';
-      dot.style.backgroundColor = swatch;
-      btn.appendChild(dot);
-    }
-    if (iconUrl) {
-      const img = document.createElement('img');
-      img.src = iconUrl;
-      img.alt = '';
-      img.className = 'palette-item-icon';
-      btn.appendChild(img);
-    }
-    if (label) btn.appendChild(document.createTextNode(label));
-    btn.addEventListener('click', onClick);
-    return btn;
-  }
-
-  /** The choosers of the attributes the selected entry needs: colour, ice corner, reflector mirror. */
-  private renderCc3dAttributes(): void {
-    const host = byId(CC3D_ATTRS_ID);
-    if (!host) return;
-    this.rebuildKeepingFocus(host, CC3D_ATTRIBUTE_KEY_ATTRIBUTE, () => this.buildCc3dAttributes(host));
-  }
-
-  private buildCc3dAttributes(host: HTMLElement): void {
-    host.innerHTML = '';
-    const entry = this.cc3dEntry();
-    const needed = (['color', 'corner', 'mirror'] as const).filter((attribute) => entry !== null && needsAttribute(entry, attribute));
-    host.classList.toggle('hidden', !this.isCc3d() || entry === null || needed.length === 0);
-    if (!entry) return;
-    for (const attribute of needed) {
-      const group = document.createElement('div');
-      group.className = 'editor-cc3d-attr-group';
-      group.setAttribute('role', 'group');
-      const caption = t(CC3D_ATTRIBUTE_LABEL_KEYS[attribute]);
-      group.setAttribute('aria-label', caption);
-      const title = document.createElement('span');
-      title.className = 'editor-dir-label';
-      title.textContent = caption;
-      group.appendChild(title);
-      if (attribute === 'color') {
-        for (const color of Object.keys(CC3D_COLOR_LABEL_KEYS) as Array<Cc3dBrushAttributes['color']>) {
-          const name = t(CC3D_COLOR_LABEL_KEYS[color]);
-          group.appendChild(
-            this.attributeButton(`color:${color}`, name, name, this.cc3dAttrs.color === color, () => this.setCc3dAttribute({ color }), '', EDITOR_CC3D_SWATCH_COLORS[color])
-          );
-        }
-      } else if (attribute === 'corner') {
-        for (const corner of CC3D_CORNERS) {
-          const display = entryDisplay(entry, { ...this.cc3dAttrs, corner }, this.activeDir);
-          const name = this.cc3dEntryLabel(entry, display);
-          const pressed = this.cc3dAttrs.corner[0] === corner[0] && this.cc3dAttrs.corner[1] === corner[1];
-          group.appendChild(this.attributeButton(`corner:${corner[0]},${corner[1]}`, '', name, pressed, () => this.setCc3dAttribute({ corner }), this.cachedIcon(display.kind, display.id)));
-        }
-      } else {
-        for (const mirror of CC3D_MIRRORS) {
-          const display = entryDisplay(entry, { ...this.cc3dAttrs, mirror }, this.activeDir);
-          const name = this.cc3dEntryLabel(entry, display);
-          group.appendChild(
-            this.attributeButton(`mirror:${String(mirror)}`, '', name, this.cc3dAttrs.mirror === mirror, () => this.setCc3dAttribute({ mirror }), this.cachedIcon(display.kind, display.id))
-          );
-        }
-      }
-      host.appendChild(group);
-    }
-  }
-
   private setCc3dAttribute(patch: Partial<Cc3dBrushAttributes>): void {
     this.cc3dAttrs = { ...this.cc3dAttrs, ...patch };
     this.renderPaletteItems();
-  }
-
-  /** Whether the brush can be used in the level's engine. */
-  private brushAvailability(brush: Brush): Availability {
-    const ruleset = editableRulesetOf(this.doc.ruleset);
-    if (brush.kind === 'terrain' || brush.kind === 'item') return tileAvailability(ruleset, brush.id);
-    if (brush.kind === 'entity') return entityAvailability(ruleset, brush.id);
-    if (brush.kind === 'cell_edge') return cellEdgeAvailability(ruleset);
-    if (brush.kind === 'extra_player_start') return extraPlayerAvailability(ruleset);
-    return { available: true };
-  }
-
-  /** True when any tile or creature of the palette is unavailable in the level's engine. */
-  private hasUnavailableItems(): boolean {
-    const ruleset = editableRulesetOf(this.doc.ruleset);
-    if (ruleset !== LYNX_RULESET) return false;
-    const tiles = Object.keys(ConfigRegistry.getTiles().tiles);
-    const entities = Object.keys(ConfigRegistry.getMonsters().entities);
-    return (
-      tiles.some((id) => !tileAvailability(ruleset, id).available) ||
-      entities.some((id) => !entityAvailability(ruleset, id).available)
-    );
-  }
-
-  private isBrushSelected(brush: Brush): boolean {
-    return this.brush.kind === brush.kind && this.brush.id === brush.id;
-  }
-
-  private renderPaletteItems(): void {
-    const container = byId(PALETTE_GRID_ID);
-    if (!container) return;
-    // A click re-renders the palette: remember which entry held focus so it can get it back.
-    const focused = document.activeElement;
-    const focusedKind = focused instanceof HTMLElement && container.contains(focused) ? focused.dataset.brushKind : undefined;
-    const focusedId = focused instanceof HTMLElement && container.contains(focused) ? focused.dataset.brushId : undefined;
-    container.innerHTML = '';
-    if (this.isCc3d()) {
-      this.renderCc3dPaletteItems(container);
-      this.syncPaletteTabStop(container);
-      this.restoreGridFocus(container, focusedKind, focusedId);
-      this.updateSwitchEngineButton();
-      return;
-    }
-    byId(CC3D_ATTRS_ID)?.classList.add('hidden');
-
-    if (this.paletteQuery !== '') {
-      // A search covers every tab, in tab order then config order. The buttons are the ordinary ones: no duplicates, same gating.
-      const everything = ConfigRegistry.getTiles().categories.flatMap((cat) => this.epoxyItemsOf(cat.id, false));
-      this.appendSearchResults(container, searchPalette(everything, this.paletteQuery), (item) => this.epoxyPaletteButton(item));
-    } else if (this.activeCategory === MECHANISMS_CATEGORY) {
-      // Sub-headings only label the entries that follow them: they are not focusable and the tab order stays the button order.
-      // An entry no rule places is still offered, under an Other heading shown only when there is one.
-      const grouped = this.epoxyItemsOf(this.activeCategory).map((item) => ({ group: item.group, item: this.epoxyPaletteButton(item) }));
-      for (const section of arrangeMechanismSections(grouped)) {
-        const heading = document.createElement('h4');
-        heading.className = 'palette-group-heading';
-        heading.textContent = t(section.group.labelKey);
-        container.appendChild(heading);
-        for (const button of section.items) container.appendChild(button);
-      }
-    } else {
-      for (const item of this.epoxyItemsOf(this.activeCategory)) container.appendChild(this.epoxyPaletteButton(item));
-    }
-
-    this.syncPaletteTabStop(container);
-    this.restoreGridFocus(container, focusedKind, focusedId);
-    this.updateSwitchEngineButton();
-  }
-
-  /**
-   * Makes the grid one Tab stop: the entry that last held the focus, else the one in hand, else the first, takes
-   * the Tab stop and every other entry leaves it. The arrow keys move along the entries (see bindPaletteGrid).
-   */
-  private syncPaletteTabStop(container: HTMLElement): void {
-    const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('button'));
-    const stop = this.paletteStop;
-    const stopButton = stop === null ? undefined : buttons.find((btn) => btn.dataset.brushKind === stop.kind && btn.dataset.brushId === stop.id);
-    const target =
-      stopButton ?? buttons.find((btn) => btn.getAttribute('aria-pressed') === 'true') ?? buttons[0];
-    for (const btn of buttons) btn.tabIndex = btn === target ? PALETTE_TAB_STOP_INDEX : PALETTE_OFF_TAB_INDEX;
-  }
-
-  /** The Tab stop follows the focus: the entry that just got it takes the stop from the one that had it. */
-  private moveGridTabStop(container: HTMLElement, button: HTMLButtonElement): void {
-    for (const btn of Array.from(container.querySelectorAll<HTMLButtonElement>('button'))) {
-      btn.tabIndex = btn === button ? PALETTE_TAB_STOP_INDEX : PALETTE_OFF_TAB_INDEX;
-    }
-    const { brushKind, brushId } = button.dataset;
-    this.paletteStop = brushKind !== undefined && brushId !== undefined ? { kind: brushKind, id: brushId } : null;
-  }
-
-  /**
-   * Arrow keys, Home and End along the palette entries in reading order, no wrap, one listener on the grid. They are
-   * taken here: the map cursor keys belong to the canvas, and the window shortcuts never see these. ArrowUp on the
-   * first entry of a search goes back to the search field.
-   */
-  private bindPaletteGrid(): void {
-    const grid = byId(PALETTE_GRID_ID);
-    if (!grid) return;
-    const { signal } = this.draftListeners;
-    grid.addEventListener(
-      'focusin',
-      (ev) => {
-        const button = ev.target instanceof HTMLElement ? ev.target.closest('button') : null;
-        if (button && grid.contains(button)) this.moveGridTabStop(grid, button);
-      },
-      { signal }
-    );
-    grid.addEventListener(
-      'keydown',
-      (ev) => {
-        if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
-        const current = ev.target instanceof HTMLElement ? ev.target.closest('button') : null;
-        if (!current || !grid.contains(current)) return;
-        const step = PALETTE_ARROW_STEPS[ev.key];
-        if (step === undefined && ev.key !== PALETTE_HOME_KEY && ev.key !== PALETTE_END_KEY) return;
-        const buttons = Array.from(grid.querySelectorAll<HTMLButtonElement>('button'));
-        const index = buttons.indexOf(current);
-        ev.preventDefault();
-        ev.stopPropagation();
-        if (ev.key === PALETTE_UP_KEY && index === 0 && this.paletteQuery !== '') {
-          this.focusPaletteSearch();
-          return;
-        }
-        const last = buttons.length - 1;
-        let next: number;
-        if (ev.key === PALETTE_HOME_KEY) next = 0;
-        else if (ev.key === PALETTE_END_KEY) next = last;
-        else next = Math.min(last, Math.max(0, index + (step ?? 0)));
-        buttons[next]?.focus();
-      },
-      { signal }
-    );
-  }
-
-  /**
-   * The Epoxy and Lynx entries of one tab, in display order: tiles, creatures, then the thin wall (Terrain) and
-   * the player start (Entities). Icons are drawn only for the buttons that get built.
-   */
-  private epoxyItemsOf(category: string, collapseFamilies = true): EpoxyPaletteItem[] {
-    const mechanisms = category === MECHANISMS_CATEGORY;
-    const items: EpoxyPaletteItem[] = [];
-    const add = (brush: Brush, name: string, icon: () => string, group: MechanismGroupId | null = null): void => {
-      items.push({
-        kind: brush.kind,
-        id: brush.id,
-        name,
-        description: paletteDescription(brush.kind, brush.id, t),
-        category,
-        brush,
-        group,
-        icon
-      });
-    };
-
-    // A lit charge is what a dropped charge becomes during play, and a runtime-only tile or entity (a picked-up yellow pad, the
-    // rolling ball) is made by the engine alone: none of them is placed by hand.
-    // A variant family (the no signs, the counters) has one entry showing the variant in hand; a search still lists every variant.
-    const placeable = Object.values(ConfigRegistry.getTiles().tiles).filter((candidate) => candidate.category === category && candidate.litCharge !== true && candidate.runtimeOnly !== true);
-    const collapse = collapseFamilies && editableRulesetOf(this.doc.ruleset) !== LYNX_RULESET;
-    for (const tile of collapse ? paletteTilesOf(placeable, category, this.variantChoice) : placeable) {
-      add(
-        { kind: tile.layer === 'item' ? 'item' : 'terrain', id: tile.id },
-        t(tile.i18nKey),
-        () => this.renderer.renderIconToDataUrl(tile.layer === 'item' ? 'item' : 'tile', tile.id),
-        mechanisms ? tileMechanismGroup(tile) : null
-      );
-    }
-
-    for (const ent of Object.values(ConfigRegistry.getMonsters().entities).filter((candidate) => candidate.category === category && candidate.runtimeOnly !== true)) {
-      // A creature or turret is drawn facing the direction control, so the palette shows what a click will place.
-      add(
-        { kind: 'entity', id: ent.id },
-        t(ent.i18nKey),
-        () => (entityHasFacing(ent.id) ? this.cachedIcon('entity', ent.id, this.activeDir) : this.cachedIcon('entity', ent.id)),
-        mechanisms ? entityMechanismGroup(ent) : null
-      );
-    }
-
-    if (category === TERRAIN_CATEGORY) {
-      add({ kind: 'cell_edge', id: CANOPY_BRUSH_ID }, t('editor.palette.tools.canopy'), () =>
-        this.renderer.renderIconToDataUrl('canopy', CANOPY_BRUSH_ID)
-      );
-      add({ kind: 'cell_edge', id: CELL_EDGE_BRUSH_ID }, t('editor.palette.tools.cell_edge'), () =>
-        this.renderer.renderIconToDataUrl('tile', CELL_EDGE_ICON_TILE)
-      );
-    }
-
-    if (category === ENTITIES_CATEGORY) {
-      add({ kind: 'player_start', id: EDITOR_PLAYER_BRUSH_ID }, t('editor.palette.tools.player_start'), () => this.playerIconUrl);
-      add({ kind: 'extra_player_start', id: EXTRA_PLAYER_BRUSH_ID }, t('editor.palette.tools.extra_player_start'), () => this.playerIconUrl);
-    }
-    return items;
-  }
-
-  /** The button of an Epoxy or Lynx entry. Choosing it also opens the tab it belongs to, which a search result needs. */
-  private epoxyPaletteButton(item: EpoxyPaletteItem): HTMLButtonElement {
-    const button = this.createPaletteButton(
-      item.name,
-      item.icon(),
-      this.isBrushSelected(item.brush),
-      this.brushAvailability(item.brush),
-      () => {
-        this.activeCategory = item.category;
-        this.selectBrush(item.brush);
-      },
-      item.description
-    );
-    button.dataset.brushKind = item.brush.kind;
-    button.dataset.brushId = item.brush.id;
-    return button;
-  }
-
-  private createPaletteButton(
-    label: string,
-    iconUrl: string,
-    selected: boolean,
-    availability: Availability,
-    onClick: () => void,
-    description?: string
-  ): HTMLButtonElement {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `palette-item-btn ${selected ? 'active' : ''}`;
-    btn.setAttribute('aria-pressed', String(selected));
-    btn.title = nameWithDescription(label, description);
-    if (description !== undefined) btn.setAttribute('aria-description', description);
-    if (iconUrl) {
-      const img = document.createElement('img');
-      img.src = iconUrl;
-      img.alt = '';
-      img.className = 'palette-item-icon';
-      btn.appendChild(img);
-    }
-    const span = document.createElement('span');
-    span.className = 'palette-item-label';
-    span.textContent = label;
-    btn.appendChild(span);
-    if (availability.available) {
-      btn.addEventListener('click', (ev) => {
-        // A click with no pointer detail comes from the keyboard (Enter or Space on the button).
-        this.lastInput = ev.detail === 0 ? 'keyboard' : 'pointer';
-        onClick();
-      });
-    } else {
-      const reason = t(availability.reasonKey);
-      btn.classList.add(PALETTE_UNAVAILABLE_CLASS);
-      btn.setAttribute('aria-disabled', 'true');
-      btn.setAttribute('aria-description', reason);
-      // The reason is what the player needs to know first; the description follows it on hover.
-      btn.title = description === undefined ? `${label}: ${reason}` : `${label}: ${reason} ${description}`;
-      btn.addEventListener('click', () => this.setStatusText(reason));
-    }
-    return btn;
   }
 
   /**
    * Choosing a palette item puts the brush back in hand, except for a terrain tile while filling and on the Select
    * tool while a selection is there: the entry then waits for Shift+F to fill the selection with it.
    */
-  /** Remembers the variant in hand as the one its family button shows. */
-  private rememberVariant(brush: Brush): void {
-    if (brush.kind !== 'terrain' && brush.kind !== 'item') return;
-    const tile = ConfigRegistry.getTile(brush.id);
-    const family = tile ? variantFamilyOf(tile) : null;
-    if (tile && family !== null) this.variantChoice.set(familyKey(tile.category, family), tile.id);
-  }
-
   private selectBrush(brush: Brush): void {
     this.endLinkSession(false);
     const hintBefore = this.sideToolActive();
     const keepSelection = this.keepsSelectionOnChoice();
     this.brush = brush;
-    this.rememberVariant(brush);
-    this.paletteStop = null;
+    this.palette.rememberVariant(brush);
+    this.palette.resetTabStop();
     if (
       !keepSelection &&
       (this.tool === 'eraser' || this.tool === 'picker' || this.tool === 'select' || (this.tool === 'fill' && brush.kind !== 'terrain'))
@@ -1944,110 +1415,8 @@ export class LevelEditor {
     if (hintBefore || this.sideToolActive()) this.render();
   }
 
-  private updateSwitchEngineButton(): void {
-    byId('editor-switch-epoxy-btn')?.classList.toggle('hidden', this.isCc3d() || !this.hasUnavailableItems());
-  }
-
-  /** Puts the keyboard focus in the palette search field, its text selected (the "/" key). */
-  public focusPaletteSearch(): void {
-    const input = byId<HTMLInputElement>(PALETTE_SEARCH_INPUT_ID);
-    if (!input) return;
-    input.focus();
-    input.select();
-  }
-
-  /** Ends the search: the field and the count region are emptied. The caller redraws the tabs and the grid. */
-  private clearPaletteSearch(): void {
-    this.paletteQuery = '';
-    this.searchMatchCount = 0;
-    this.searchCountAnnounced = null;
-    this.cancelSearchCount();
-    const input = byId<HTMLInputElement>(PALETTE_SEARCH_INPUT_ID);
-    if (input) input.value = '';
-    const region = byId(PALETTE_SEARCH_COUNT_ID);
-    if (region) region.textContent = '';
-  }
-
-  private cancelSearchCount(): void {
-    if (this.searchCountTimer === null) return;
-    clearTimeout(this.searchCountTimer);
-    this.searchCountTimer = null;
-  }
-
-  /** Redraws the palette for a new query. The focus stays in the field: typing never moves it. */
-  private applyPaletteQuery(value: string): void {
-    this.paletteQuery = value.trim();
-    this.renderCategoryTabs();
-    this.renderPaletteItems();
-    this.scheduleSearchCount();
-  }
-
-  /** Tells a screen reader how many entries match once the typing has paused, and only when the number changed. */
-  private scheduleSearchCount(): void {
-    this.cancelSearchCount();
-    const region = byId(PALETTE_SEARCH_COUNT_ID);
-    if (!region) return;
-    if (this.paletteQuery === '') {
-      region.textContent = '';
-      this.searchCountAnnounced = null;
-      return;
-    }
-    this.searchCountTimer = setTimeout(() => {
-      this.searchCountTimer = null;
-      if (this.disposed || this.paletteQuery === '') return;
-      const count = this.searchMatchCount;
-      if (count === this.searchCountAnnounced) return;
-      this.searchCountAnnounced = count;
-      region.textContent = t(PALETTE_SEARCH_COUNT_KEY, { count });
-    }, EDITOR_PALETTE_SEARCH_COUNT_DELAY_MS);
-  }
-
-  /** Clicks the first match the level's engine allows, as a click on it would, then hands the keyboard back to the map. */
-  private pickFirstSearchResult(): void {
-    if (this.paletteQuery === '') return;
-    const grid = byId(PALETTE_GRID_ID);
-    const first = grid?.querySelector<HTMLButtonElement>(`button:not(.${PALETTE_UNAVAILABLE_CLASS})`);
-    if (!first) return;
-    first.click();
-    this.clearPaletteSearch();
-    this.renderCategoryTabs();
-    this.renderPaletteItems();
-    this.canvas.focus({ preventScroll: true });
-  }
-
-  private bindPaletteSearch(): void {
-    const input = byId<HTMLInputElement>(PALETTE_SEARCH_INPUT_ID);
-    if (!input) return;
-    input.addEventListener('input', () => this.applyPaletteQuery(input.value));
-    input.addEventListener('keydown', (ev) => {
-      if (ev.isComposing || ev.keyCode === IME_COMPOSITION_KEY_CODE) return;
-      if (ev.key === 'Escape') {
-        ev.preventDefault();
-        ev.stopPropagation();
-        if (input.value === '') {
-          this.canvas.focus({ preventScroll: true });
-          return;
-        }
-        this.clearPaletteSearch();
-        this.renderCategoryTabs();
-        this.renderPaletteItems();
-      } else if (ev.key === 'Enter') {
-        ev.preventDefault();
-        ev.stopPropagation();
-        this.pickFirstSearchResult();
-      } else if (ev.key === 'ArrowDown') {
-        const firstResult = byId(PALETTE_GRID_ID)?.querySelector<HTMLButtonElement>('button');
-        if (!firstResult) return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        firstResult.focus();
-      }
-    });
-  }
-
   private bindPaletteChrome(): void {
-    this.bindPaletteSearch();
-    this.bindPaletteGrid();
+    this.palette.bind(this.draftListeners.signal);
     byId('editor-switch-epoxy-btn')?.addEventListener('click', () => {
       if (this.doc.ruleset === undefined) return;
       this.recordMetadataStep();
@@ -2094,15 +1463,13 @@ export class LevelEditor {
       }
       if (step !== null && step.id === start) step = null;
       if (step !== null) {
-        const grid = byId(PALETTE_GRID_ID);
-        const focused = document.activeElement;
-        const gridHadFocus = focused instanceof HTMLElement && grid !== null && grid.contains(focused) && focused.dataset.brushId === start;
+        const gridHadFocus = this.palette.gridFocusIsOn(start);
         this.brush = { kind: tiles[step.id].layer === 'item' ? 'item' : 'terrain', id: step.id };
-        this.rememberVariant(this.brush);
+        this.palette.rememberVariant(this.brush);
         this.updateCanvasLabel();
         this.renderPaletteItems();
         // The family button now stands for the new variant: the focus follows it instead of being lost with the old one.
-        if (gridHadFocus) this.restoreGridFocus(grid, this.brush.kind, step.id);
+        if (gridHadFocus) this.palette.focusGridEntry(this.brush.kind, step.id);
         const description = paletteDescription(this.brush.kind, step.id, t);
         const label = this.brushLabel(this.brush);
         if (step.rail) this.setStatusText(description === undefined ? label : nameWithDescription(label, description));
@@ -2196,7 +1563,7 @@ export class LevelEditor {
     if (!this.isCc3d()) {
       // The icons of the creatures and turrets show the facing a click will place.
       const showsFacing = Object.values(ConfigRegistry.getMonsters().entities).some(
-        (ent) => ent.category === this.activeCategory && entityHasFacing(ent.id)
+        (ent) => ent.category === this.palette.category && entityHasFacing(ent.id)
       );
       if (showsFacing) this.renderPaletteItems();
       // The keyboard side of the thin wall tool is the direction control: its bar follows it.
@@ -3733,7 +3100,7 @@ export class LevelEditor {
     this.resetConnectionsPointer();
     this.cellSection?.dispose();
     this.cancelCellSpeech();
-    this.cancelSearchCount();
+    this.palette.cancelSearchCount();
     if (this.checkTimer !== null) clearTimeout(this.checkTimer);
     this.checkTimer = null;
     this.checkAbortEpoch++;
@@ -3870,7 +3237,7 @@ export class LevelEditor {
     const entry = picked ? findCc3dEntry(picked.entryId) : undefined;
     if (!picked || !entry) return;
     this.cc3dEntryId = entry.id;
-    this.cc3dCategory = entry.category;
+    this.palette.showCc3dCategory(entry.category);
     this.cc3dAttrs = { ...this.cc3dAttrs, ...picked.attrs };
     if (picked.dir) {
       this.activeDir = picked.dir;
@@ -3882,7 +3249,7 @@ export class LevelEditor {
       this.updateToolButtons();
       this.updateCanvasLabel();
     }
-    this.paletteStop = null;
+    this.palette.resetTabStop();
     this.clearPaletteSearch();
     this.renderCategoryTabs();
     this.renderPaletteItems();
@@ -3899,7 +3266,7 @@ export class LevelEditor {
     const picked = pickFromCell(this.doc, x, y, FLOOR_TILE_ID);
     this.endLinkSession(false);
     this.brush = picked.brush;
-    this.rememberVariant(picked.brush);
+    this.palette.rememberVariant(picked.brush);
     if (picked.dir) {
       this.activeDir = picked.dir;
       this.updateDirButtons();
@@ -3908,14 +3275,14 @@ export class LevelEditor {
       picked.brush.kind === 'entity'
         ? ConfigRegistry.getEntityDef(picked.brush.id)
         : ConfigRegistry.getTile(picked.brush.id);
-    this.activeCategory = definition?.category || ENTITIES_CATEGORY;
+    this.palette.showCategory(definition?.category || ENTITIES_CATEGORY);
     // The picker hands the brush back once it has taken a tile.
     if (this.tool === 'picker') {
       this.tool = 'brush';
       this.updateToolButtons();
       this.updateCanvasLabel();
     }
-    this.paletteStop = null;
+    this.palette.resetTabStop();
     this.clearPaletteSearch();
     this.renderCategoryTabs();
     this.renderPaletteItems();
@@ -5387,7 +4754,7 @@ export class LevelEditor {
     this.revalidateLinkSession();
     this.updateUndoRedoButtons();
     this.syncRulesetInput();
-    this.updateSwitchEngineButton();
+    this.palette.updateSwitchEngineButton();
     this.refreshLayersList();
     this.scheduleCheck();
   }
@@ -5427,7 +4794,7 @@ export class LevelEditor {
       this.applyCc3dAt(stroke, this.doc.cc3d, x, y, side, deferRender);
       return;
     }
-    const availability = stroke.forceErase || this.tool === 'eraser' ? { available: true as const } : this.brushAvailability(this.brush);
+    const availability = stroke.forceErase || this.tool === 'eraser' ? { available: true as const } : this.palette.brushAvailability(this.brush);
     if (!availability.available) {
       this.setStatusText(t(availability.reasonKey));
       return;
