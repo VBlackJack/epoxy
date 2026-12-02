@@ -17,32 +17,26 @@
 import { storedSolutionWins } from '../generator/SolutionReplay';
 import { ConfigBundle, ConfigRegistry } from '../config/ConfigRegistry';
 import { isForeignAuthoringEnabled } from '../config/featureFlags';
-import { CC2_LEVEL_EXTENSION } from '../config/constants';
-import { decodeImportedDat } from '../packs/datProfiles';
-import { InvalidLevelError, isPlayerCharacter, isRuleset, isWinRule, sanitizeStoredLevels } from '../config/ConfigValidation';
+import { isPlayerCharacter, isRuleset, isWinRule, sanitizeStoredLevels } from '../config/ConfigValidation';
 import { i18n, t } from '../i18n/I18nManager';
 import { nameWithDescription, paletteDescription } from './paletteDescriptions';
-import { parsePackJson } from '../packs/packJson';
 import { choiceDialog } from '../ui/choiceDialog';
 import { confirmDialog } from '../ui/confirmDialog';
 import { askSaveInto } from '../ui/saveIntoDialog';
 import { PixelRenderer } from '../render/PixelRenderer';
 import { DatCodec } from '../formats/DatCodec';
-import { CC3D_XML_EXTENSION, decodeCc3dFiles } from '../formats/Cc3dXmlCodec';
+import { CC3D_XML_EXTENSION } from '../formats/Cc3dXmlCodec';
 import { encodeCc3dLevel } from '../formats/Cc3dXmlEncoder';
-import { decodeXsbCollection, XSB_EXTENSIONS } from '../formats/XsbCodec';
 import { LevelValidator, type ValidateOptions } from '../core/LevelValidator';
 import { hasEpoxyOnlyContent } from '../core/RulesetFeatures';
 import { cc3dLinks, type Cc3dLinks } from '../core/cc3d/cc3dLinks';
 import { deriveDisplayLayers } from '../core/cc3d/cc3dLayers';
 import { displayItemId, displayMobId, displayShowsPanels, displayTerrainId } from '../core/cc3d/display';
 import { type Cc3dCell, type Cc3dLevel, type Cc3dTerrain, cellAt as cc3dCellAt } from '../core/cc3d/model';
-import { ProceduralGenerationError, ProceduralGenerator } from '../core/ProceduralGenerator';
 import {
   CloneLink,
   CompiledLevel,
   Direction,
-  LevelBlueprint,
   LevelPack,
   Ruleset,
   LevelValidationReport,
@@ -135,6 +129,7 @@ import {
 import { dirtyCc3dCells, hasHiddenLayers } from './cc3dLayerDiff';
 import { CC3D_ROOM_CHOICE_ID, emptyCc3dRoom } from './cc3dRoom';
 import { applyCc3dTool, cc3dContinuesOnDrag, nearestSide, pickCc3dCell } from './cc3dTools';
+import { EditorFileImport, EXPORT_FALLBACK_FILE_NAME } from './editorFileImport';
 import { EditorHistory } from './editorHistory';
 import { EditorKeyAction, getCanvasKeyAction, moveCursor, rotateClockwise, SelectionKeyAction } from './editorKeyboard';
 import { layoutModeForSize } from './editorLayout';
@@ -277,10 +272,6 @@ import {
   resolveSavedPassword,
   SaveSource
 } from './saveTarget';
-import { packNameFromFile } from '../ui/cc3dImport';
-import { convertC2mBytes } from '../ui/cc2Import';
-import { Cc2SourceStorage } from '../storage/Cc2SourceStorage';
-import { formatMegabytes, isImportSizeAllowed } from '../ui/importLimits';
 import {
   EDITOR_AUTO_CHECK_TIMEOUT_MS,
   EDITOR_BLOCK_CHECK_TIMEOUT_MS,
@@ -372,8 +363,6 @@ import {
   TIMING_DEFAULTS
 } from '../ui/uiConstants';
 
-const EXPORT_FALLBACK_FILE_NAME = 'epoxy_level';
-
 /** Dialog answers of the draft offer. */
 const DRAFT_RESTORE_CHOICE = 'restore';
 const DRAFT_DISCARD_CHOICE = 'discard';
@@ -404,10 +393,8 @@ const LYNX_RULESET = 'lynx' as const;
 const DEEP_CHECK_OPTIONS: ValidateOptions = { doorOrderSearch: 'deep' };
 /** Value of the context pack select while the editor content belongs to no pack. */
 const NO_PACK_OPTION_VALUE = '';
-/** Answers of the imported-pack and multi-level-file questions. */
+/** Answer of the imported-pack question. */
 const IMPORTED_COPY_CHOICE = 'copy';
-const IMPORT_AS_PACK_CHOICE = 'pack';
-const IMPORT_FIRST_CHOICE = 'first';
 const SEPARATOR_BETWEEN_MESSAGES = ' ';
 const SEPARATOR_BETWEEN_PARTS = ', ';
 /** Status keys of a selection fill that cannot go ahead (their texts live in the locale files). */
@@ -726,6 +713,8 @@ export class LevelEditor {
   private ctx: CanvasRenderingContext2D;
   private renderer: PixelRenderer;
   private hooks: EditorHooks;
+  /** Opens files and generated levels in the editor. */
+  private readonly fileImport: EditorFileImport;
 
   /** The level being edited: its map and its metadata. */
   private doc: EditorDocument = LevelEditor.emptyDocument();
@@ -944,6 +933,13 @@ export class LevelEditor {
     this.history = new EditorHistory(
       ConfigRegistry.getGame().timing.maxUndoSnapshots || TIMING_DEFAULTS.maxUndoSnapshots
     );
+    this.fileImport = new EditorFileImport({
+      setStatusText: (text) => this.setStatusText(text),
+      notify: (message) => this.hooks.onNotify(message),
+      importAsPack: (name, levels, skipped) => this.hooks.importAsPack(name, levels, skipped),
+      confirmDiscardIfDirty: () => this.confirmDiscardIfDirty(),
+      loadCompiledLevel: (level, options) => this.loadCompiledLevel(level, options)
+    });
 
     this.initBlankMap();
     this.bindCanvasEvents();
@@ -2490,7 +2486,7 @@ export class LevelEditor {
       levelInput.value = String(EDITOR_GENERATOR_MIN_LEVEL);
     }
     byId('editor-generate-btn')?.addEventListener('click', () => {
-      void this.generateIntoEditor();
+      void this.fileImport.generate();
     });
 
     byId('editor-new-btn')?.addEventListener('click', () => {
@@ -2573,7 +2569,7 @@ export class LevelEditor {
     importInput?.addEventListener('change', () => {
       const file = importInput.files?.[0];
       importInput.value = '';
-      if (file) void this.importFileIntoEditor(file);
+      if (file) void this.fileImport.importFile(file);
     });
 
     this.bindContextEvents();
@@ -7457,123 +7453,6 @@ export class LevelEditor {
     }
   }
 
-  /**
-   * Opens a file in the editor. A file of several levels can be imported as a
-   * pack instead; a cc3d .xml file holds one level and opens directly. The
-   * level that opens is unsaved work and belongs to no pack.
-   */
-  private async importFileIntoEditor(file: File): Promise<void> {
-    const maxBytes = ConfigRegistry.getGame().import.maxFileBytes;
-    if (!isImportSizeAllowed(file.size, maxBytes)) {
-      this.setStatusText(t('editor.palette.status.import_too_large.label', { max: formatMegabytes(maxBytes) }));
-      return;
-    }
-    const lower = file.name.toLowerCase();
-    if (lower.endsWith(CC3D_XML_EXTENSION)) {
-      await this.importCc3dFileIntoEditor(file);
-      return;
-    }
-    const baseName = file.name.replace(/\.[^.]+$/, '');
-    let levels: CompiledLevel[];
-    let packName = baseName;
-    let skipped = 0;
-    try {
-      if (lower.endsWith('.dat') || lower.endsWith('.ccl')) {
-        levels = await decodeImportedDat(await file.arrayBuffer(), baseName);
-      } else if (lower.endsWith(CC2_LEVEL_EXTENSION)) {
-        const converted = await convertC2mBytes(new Uint8Array(await file.arrayBuffer()), { file: file.name, order: 1, bounds: ConfigRegistry.getLevelSizeBounds() });
-        if (!(await Cc2SourceStorage.putAll([converted.source]))) {
-          const notKept = t('cc2.import.sources_not_kept.label');
-          this.setStatusText(notKept);
-          this.hooks.onNotify(notKept);
-        }
-        levels = [converted.level];
-      } else if (XSB_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
-        const decoded = decodeXsbCollection(await file.text(), baseName);
-        levels = decoded.levels;
-        skipped = decoded.skipped.length;
-      } else {
-        const text = await file.text();
-        const pack = parsePackJson(
-          text,
-          ConfigRegistry.getLevelSizeBounds(),
-          ConfigRegistry.getTakenLevelIds(),
-          Date.now,
-          ConfigRegistry.getPackMetadataLimits(),
-          ConfigRegistry.getLevelTextLimits()
-        );
-        if (pack.ok) {
-          levels = pack.levels;
-          packName = pack.name;
-          skipped = pack.dropped ?? 0;
-        } else {
-          levels = [ConfigRegistry.compileBlueprint(JSON.parse(text) as LevelBlueprint)];
-        }
-      }
-    } catch (err) {
-      const message =
-        err instanceof InvalidLevelError
-          ? t('editor.palette.status.invalid_level.label', { id: err.levelId })
-          : t('editor.palette.status.import_error');
-      this.setStatusText(message);
-      if (err instanceof InvalidLevelError) this.hooks.onNotify(message);
-      return;
-    }
-    if (levels.length === 0) {
-      this.setStatusText(t('editor.palette.status.import_error'));
-      return;
-    }
-    if (levels.length > 1) {
-      const answer = await choiceDialog({
-        title: t('app.confirm.title.label'),
-        message: t('editor.pack.import_multi.message.label', { count: levels.length }),
-        cancelLabel: t('app.confirm.cancel.action'),
-        options: [
-          { id: IMPORT_AS_PACK_CHOICE, label: t('editor.pack.import_multi.pack.action'), primary: true },
-          { id: IMPORT_FIRST_CHOICE, label: t('editor.pack.import_multi.first.action') }
-        ]
-      });
-      if (answer === null) return;
-      if (answer === IMPORT_AS_PACK_CHOICE) {
-        await this.hooks.importAsPack(packName, levels, skipped);
-        return;
-      }
-    }
-    if (!isEditableRuleset(levels[0].ruleset)) {
-      this.setStatusText(t('editor.palette.status.not_editable.label'));
-      return;
-    }
-    if (!(await this.confirmDiscardIfDirty())) return;
-    this.loadCompiledLevel(levels[0], { source: NO_SOURCE, dirty: true });
-    this.setStatusText(
-      skipped > 0
-        ? t('editor.palette.status.imported_skipped.label', { skipped })
-        : t('editor.palette.status.imported')
-    );
-  }
-
-  /** Opens one cc3d .xml level; a file that does not decode is reported and the document stays as it was. */
-  private async importCc3dFileIntoEditor(file: File): Promise<void> {
-    let bytes: ArrayBuffer;
-    try {
-      bytes = await file.arrayBuffer();
-    } catch {
-      this.setStatusText(t('editor.palette.status.import_error'));
-      return;
-    }
-    // A file named only by its extension has no stem: the map id and the pack name fall back.
-    const stem = packNameFromFile(file.name) || EXPORT_FALLBACK_FILE_NAME;
-    const decoded = decodeCc3dFiles([{ name: `${stem}${CC3D_XML_EXTENSION}`, bytes }], stem);
-    const failure = decoded.failures[0];
-    if (failure) {
-      this.setStatusText(t(failure.error.key, { ...failure.error.params }));
-      return;
-    }
-    if (!(await this.confirmDiscardIfDirty())) return;
-    if (!this.loadCompiledLevel(decoded.levels[0], { source: NO_SOURCE, dirty: true })) return;
-    this.setStatusText(t('editor.palette.status.imported'));
-  }
-
   private setCoordsText(msg: string): void {
     this.hoverTextKey = '';
     const el = document.getElementById('editor-coords-badge');
@@ -7582,40 +7461,6 @@ export class LevelEditor {
     // The empty marker needs no tooltip.
     if (msg === NO_COORDS_TEXT) el.removeAttribute('title');
     else el.title = msg;
-  }
-
-  /**
-   * Fills the editor with a procedural level of the chosen difficulty. A blank
-   * seed draws a fresh one, which is written back so the level can be found
-   * again. The result is a starting point to retouch and save.
-   */
-  private async generateIntoEditor(): Promise<void> {
-    if (!(await this.confirmDiscardIfDirty())) return;
-    const levelInput = document.getElementById('editor-gen-level') as HTMLInputElement | null;
-    const seedInput = document.getElementById('editor-gen-seed') as HTMLInputElement | null;
-    const typedLevel = Number.parseInt(levelInput?.value ?? '', 10);
-    const levelNumber = Math.min(
-      EDITOR_GENERATOR_MAX_LEVEL,
-      Math.max(EDITOR_GENERATOR_MIN_LEVEL, Number.isFinite(typedLevel) ? typedLevel : EDITOR_GENERATOR_MIN_LEVEL)
-    );
-    const typedSeed = Number.parseInt(seedInput?.value ?? '', 10);
-    const seed = Number.isFinite(typedSeed) ? typedSeed >>> 0 : ProceduralGenerator.createSeed();
-    if (levelInput) levelInput.value = String(levelNumber);
-    if (seedInput) seedInput.value = String(seed);
-    try {
-      const generated = ProceduralGenerator.generateDetailed(levelNumber, seed);
-      this.loadCompiledLevel(generated.level, { source: NO_SOURCE, dirty: true });
-      this.setStatusText(
-        t('editor.generator.status.generated.label', {
-          number: levelNumber,
-          seed,
-          moves: generated.solution.length
-        })
-      );
-    } catch (err) {
-      if (!(err instanceof ProceduralGenerationError)) throw err;
-      this.setStatusText(t('editor.generator.status.failed.label'));
-    }
   }
 
   private setStatusText(msg: string): void {
