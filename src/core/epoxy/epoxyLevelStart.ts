@@ -16,6 +16,7 @@
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { followsCcCadence, DEFAULT_MONSTER_MOVE_INTERVAL_TICKS, DEFAULT_PLAYER_CHARACTER, PULSE_WIRED_ACTION } from '../coreConstants';
+import { defaultLevelSeed } from '../levelSeed';
 import { SeededRandom } from '../Random';
 import { compileSignalSpec } from '../signalLinks';
 import { buildRailCells } from './epoxyRailsCc2';
@@ -92,7 +93,7 @@ export function startLevelWorld(ctx: EpoxyContext, level: CompiledLevel, seed?: 
   w.cc2YellowPadsAreItems = yellowPadsAreItems(level);
   const ccCadence = usesCcRules(level);
   const cc3dLevel = !ccCadence && isConvertedCc3dLevel(level);
-  const levelSeed = seed ?? SeededRandom.seedFromString(level.id);
+  const levelSeed = seed ?? defaultLevelSeed(level);
   w.rng = new SeededRandom(levelSeed);
   // Every classic-rules level (a .DAT import and a CC2 import alike) draws walker and blob turns from the classic
   // generators. Calibrated against Chip's Challenge 1 and the official Chip's Challenge 2 levels.

@@ -129,6 +129,7 @@ import { clampPackMetadata, PackMetadata, PackMetadataLimits, withPackMetadata }
 import { PackJsonError, parsePackJson, serializePack } from '../packs/packJson';
 import { readSharedPack, SharedPackResult } from '../packs/shareLink';
 import { dedupeLevelIdsAcrossPacks, scopedLevelId, scopeLevelIds } from '../packs/levelIds';
+import { withContentSeed } from '../core/levelSeed';
 import * as userPacks from '../packs/userPacks';
 import { Cc3dMigrationReport, migrateCc3dPack } from '../packs/cc3dMigration';
 import { canonicalJson, CclpMoveReport, CclpReferenceSet, isKeptVerdict, parseCclpMoveRecord, planCclpPackMove } from '../packs/cclpMigration';
@@ -1418,7 +1419,7 @@ class ConfigRegistryService {
       builtIn: false,
       ...clampPackMetadata(options.metadata, this.gameConfig.packMetadata),
       ...(options.sourceHash ? { sourceHash: options.sourceHash } : {}),
-      levels: ensureUniqueLevelIds(options.scopeIds === false ? levels : scopeLevelIds(levels, cleanId), cleanId)
+      levels: ensureUniqueLevelIds(options.scopeIds === false ? levels : scopeLevelIds(levels.map(withContentSeed), cleanId), cleanId)
     };
     this.storedPacks.push(pack);
     const persisted = await this.persistPack(pack);

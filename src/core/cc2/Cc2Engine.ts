@@ -15,7 +15,8 @@
  */
 
 import { CompiledLevel } from '../types';
-import { LynxEngine, SoundPlayer } from '../lynx/LynxEngine';
+import { SeededLynxEngine } from '../SeededLynxEngine';
+import { SoundPlayer } from '../lynx/LynxEngine';
 import { LYNX_RULE_MODULES } from '../lynx/rules';
 import { CC2_RULE_MODULES } from './rules';
 import { ICE_BLOCK } from './rules/iceBlocks';
@@ -30,7 +31,7 @@ const MODULE_PLACED_ENTITIES: readonly string[] = [ICE_BLOCK];
  * builds it. Undo is refused: a rule module (the stopwatches) changes the time
  * limit of the level, which an undo snapshot of the world does not restore.
  */
-export class Cc2Engine extends LynxEngine {
+export class Cc2Engine extends SeededLynxEngine {
   constructor(sound?: SoundPlayer) {
     super(sound, [...LYNX_RULE_MODULES, ...CC2_RULE_MODULES]);
   }

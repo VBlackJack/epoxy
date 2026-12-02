@@ -2388,6 +2388,11 @@ export interface ExtraPlayerStart {
 
 export interface CompiledLevel {
   id: string;
+  /**
+   * Seed of the engine random generators, set at import from a hash of the level content so the same file plays the same on
+   * every import and device (the id is scoped per import). Absent means the seed is a hash of the id. An unsigned 32-bit integer.
+   */
+  seed?: number;
   /** Pilot design note: the blocks the level needs; see BlockBudget. */
   blockBudget?: BlockBudget;
   /** Theme shown when the player lets the level choose; see game.json themes. */

@@ -18,7 +18,7 @@ import { AudioManager } from '../../audio/AudioManager';
 import { stepTerrainOf } from '../../audio/stepTerrain';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { PlayEngine, VisualEventCallback, WinCallback } from '../PlayEngine';
-import { SeededRandom } from '../Random';
+import { defaultLevelSeed } from '../levelSeed';
 import { BeamCell, CloneLink, CompiledLevel, Direction, PlayerState, RuntimeEntity, TimedMove, TrapLink } from '../types';
 import { Cc3dSimulation, Cc3dSnapshot } from './Cc3dSimulation';
 import { BOT_ROTATION_SECONDS, PLAYER_START_FACING, SFX } from './cc3dConstants';
@@ -147,7 +147,7 @@ export class Cc3dEngine implements PlayEngine {
     if (this.level !== null && this.level.id === level.id) this.totalScore = this.totalScoreAtLevelStart;
     else this.totalScoreAtLevelStart = this.totalScore;
 
-    const world = buildWorld(data, seed ?? SeededRandom.seedFromString(level.id));
+    const world = buildWorld(data, seed ?? defaultLevelSeed(level));
     this.level = level;
     this.unsupported = unsupportedKinds(world);
     const ticksPerSecond = ConfigRegistry.getGame().timing.ticksPerSecond;
