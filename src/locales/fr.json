@@ -675,6 +675,9 @@
           "message": {
             "label": "Supprimer le pack \"{name}\" et {count, plural, one {son niveau} other {ses # niveaux}} ? Cette action est définitive."
           },
+          "message_empty": {
+            "label": "Supprimer le pack vide \"{name}\" ? Cette action est définitive."
+          },
           "export": {
             "action": "Exporter d'abord"
           },
@@ -1292,20 +1295,26 @@
       },
       "count": {
         "chips": {
-          "label": "{count} puces restantes"
+          "label": "{count, plural, one {# puce restante} other {# puces restantes}}"
         },
         "targets": {
-          "label": "{count} cibles restantes"
+          "label": "{covered, plural, one {# cible couverte} other {# cibles couvertes}} sur {total}"
         },
         "receivers": {
-          "label": "{count} récepteurs restants"
+          "label": "{lit, plural, one {# récepteur allumé} other {# récepteurs allumés}} sur {total}"
         },
         "time": {
-          "label": "{seconds} secondes restantes"
+          "label": "{seconds, plural, one {# seconde restante} other {# secondes restantes}}"
+        },
+        "time_unlimited": {
+          "label": "Pas de limite de temps"
         }
       }
     },
     "messages": {
+      "high_scores_unsaved": {
+        "label": "Votre meilleur score n'a pas pu être enregistré : le stockage du navigateur est plein ou bloqué."
+      },
       "hint_prefix": {
         "label": "CONSEIL : "
       },
@@ -1386,7 +1395,7 @@
         "label": "Prochain objectif localisé en ({x}, {y}) - Liaisons mécaniques activées"
       },
       "solution_playing": {
-        "label": "Lecture de la solution prouvée. Touchez le plateau pour reprendre la main."
+        "label": "Lecture de la solution prouvée. Appuyez sur une touche ou touchez le plateau pour reprendre la main."
       },
       "solution_confirm": {
         "label": "Voir la solution ? Le niveau recommence et se joue tout seul jusqu'à la sortie."
@@ -1404,7 +1413,7 @@
         "label": "Recherche d'un fichier de solutions enregistré. Réessayez dans un instant."
       },
       "tws_playing": {
-        "label": "Lecture de votre solution Tile World. Touchez le plateau pour reprendre la main."
+        "label": "Lecture de votre solution Tile World. Appuyez sur une touche ou touchez le plateau pour reprendre la main."
       },
       "tws_replaying_banner": {
         "label": "LECTURE DE LA SOLUTION TILE WORLD ({step}/{total}) - Cliquez ou appuyez sur une touche pour reprendre la main"

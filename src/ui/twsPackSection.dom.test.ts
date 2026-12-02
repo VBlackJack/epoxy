@@ -89,6 +89,19 @@ describe('the Tile World solutions section of the pack manager (DOM)', () => {
     }
   });
 
+  it('labels each action group with the name of its pack, with ids that are not derived from the pack id', () => {
+    section.render();
+    for (const row of rows()) {
+      const actions = row.querySelector('.packs-tws-actions') as HTMLElement;
+      const name = row.querySelector('.packs-tws-name') as HTMLElement;
+      expect(row.getAttribute('role')).toBeNull();
+      expect(actions.getAttribute('role')).toBe('group');
+      expect(name.id).toMatch(/^tws-pack-name-\d+$/);
+      expect(name.id).not.toContain(row.dataset.packId);
+      expect(actions.getAttribute('aria-labelledby')).toBe(name.id);
+    }
+  });
+
   it('is hidden when no pack can play a Tile World file', () => {
     packs = [packs[0]];
     section.render();

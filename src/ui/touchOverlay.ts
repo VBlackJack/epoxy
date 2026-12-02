@@ -126,6 +126,32 @@ export function parseHapticsEnabled(value: unknown): boolean {
   return value !== false;
 }
 
+/** The counter the touch status strip shows, by game mode. */
+export type TouchStripCount =
+  | { mode: 'chips'; left: number }
+  | { mode: 'targets'; covered: number; total: number }
+  | { mode: 'receivers'; lit: number; total: number };
+
+export type StripTranslate = (key: string, params?: Record<string, number>) => string;
+
+/** Accessible name of the strip counter. */
+export function touchStripCountLabel(count: TouchStripCount, translate: StripTranslate): string {
+  switch (count.mode) {
+    case 'chips':
+      return translate('hud.touch_overlay.count.chips.label', { count: count.left });
+    case 'targets':
+      return translate('hud.touch_overlay.count.targets.label', { covered: count.covered, total: count.total });
+    case 'receivers':
+      return translate('hud.touch_overlay.count.receivers.label', { lit: count.lit, total: count.total });
+  }
+}
+
+/** Accessible name of the strip timer; null seconds means the level has no time limit. */
+export function touchStripTimeLabel(seconds: number | null, translate: StripTranslate): string {
+  if (seconds === null) return translate('hud.touch_overlay.count.time_unlimited.label');
+  return translate('hud.touch_overlay.count.time.label', { seconds });
+}
+
 /** Reads the browser state the decision needs. */
 export function readTouchOverlayInput(win: Window, body: HTMLElement, mode: 'play' | 'editor'): TouchOverlayInput {
   const matches = (query: string): boolean => typeof win.matchMedia === 'function' && win.matchMedia(query).matches;

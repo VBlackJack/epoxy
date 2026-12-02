@@ -27,6 +27,9 @@ const LIST_ID = 'packs-tws-list';
 const HIDDEN_CLASS = 'hidden';
 const FOCUS_ATTRIBUTE = 'data-tws-focus';
 
+/** Counter for the ids that tie a row's buttons to its pack name; never derived from the pack id. */
+let nameIdCounter = 0;
+
 /** The packs a Tile World solution file can serve: those with levels played by the CCLP engine (built in or imported). */
 export function twsEligiblePacks(packs: readonly LevelPack[]): LevelPack[] {
   return packs.filter((pack) => pack.levels.some((level) => isTwsLevel(level)));
@@ -71,6 +74,8 @@ export class TwsPackSection {
     const label = document.createElement('span');
     label.className = 'packs-tws-name';
     label.textContent = name;
+    nameIdCounter += 1;
+    label.id = `tws-pack-name-${nameIdCounter}`;
     const status = document.createElement('span');
     status.className = 'hint-text packs-tws-status';
     status.textContent = this.statusText(state);
@@ -85,6 +90,8 @@ export class TwsPackSection {
 
     const actions = document.createElement('div');
     actions.className = 'packs-tws-actions';
+    actions.setAttribute('role', 'group');
+    actions.setAttribute('aria-labelledby', label.id);
     actions.append(load, forget);
     item.append(label, status, actions);
     return item;
