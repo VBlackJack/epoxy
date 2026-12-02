@@ -24,6 +24,12 @@ import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { Cc3dEngine } from './Cc3dEngine';
 import { cc3dLevel, panelled, stacked } from './cc3dTestMaps';
 import { Cc3dRig } from './cc3dTestRig';
+import { SFX, STEP_TICKS } from './cc3dConstants';
+
+/** Ticks held against a wall to bump it, and ticks held after an undo. */
+const BUMP_TICKS = 3;
+const BUMP_TICKS_AFTER_UNDO = 2;
+const BLOCKED_SOUND = SFX.blocked;
 
 beforeAll(() => {
   loadTestConfigs();
@@ -113,6 +119,34 @@ describe('undo', () => {
     expect(rig.terrainAt(3, 0)).toBe('water');
     expect(rig.entityAt(2, 0)?.type).toBe('dirt_block');
     expect(rig.player.x).toBe(1);
+  });
+
+  it('restores the bump latch as it was: a latch set before the snapshot stays set after the undo', () => {
+    const rig = new Cc3dRig(cc3dLevel(['#.@#']));
+    rig.hold('E');
+    rig.tick(BUMP_TICKS);
+    expect(rig.soundCount(BLOCKED_SOUND)).toBe(1);
+    rig.release();
+    rig.press('W');
+    rig.tick(STEP_TICKS.normal);
+    expect(rig.engine.undo()).toBe(true);
+    rig.hold('E');
+    rig.tick(BUMP_TICKS_AFTER_UNDO);
+    expect(rig.soundCount(BLOCKED_SOUND)).toBe(1);
+  });
+
+  it('restores the bump latch as it was: a latch set after the snapshot is cleared by the undo', () => {
+    const rig = new Cc3dRig(cc3dLevel(['#.@#']));
+    rig.tick();
+    rig.walk('W');
+    expect(rig.player.x).toBe(1);
+    rig.hold('W');
+    rig.tick(BUMP_TICKS);
+    expect(rig.soundCount(BLOCKED_SOUND)).toBe(1);
+    expect(rig.engine.undo()).toBe(true);
+    rig.hold('E');
+    rig.tick(BUMP_TICKS_AFTER_UNDO);
+    expect(rig.soundCount(BLOCKED_SOUND)).toBe(2);
   });
 });
 

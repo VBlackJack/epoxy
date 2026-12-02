@@ -13,6 +13,7 @@ versions follow Semantic Versioning.
 
 - Walking into a wall once the undo history is full (300 steps) no longer erases the oldest undo step.
 - A CC2 `.c2m` file whose map is empty or larger than 128 cells on a side is now refused at import as unreadable, instead of being accepted and crashing the game on the first move.
+- On levels played with the CC3D rules, the bump sound after an undo now plays exactly as on a fresh play, instead of sometimes being skipped or played twice.
 
 ## [2.48.1] - 2026-11-29
 

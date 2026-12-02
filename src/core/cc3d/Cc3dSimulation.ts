@@ -61,6 +61,8 @@ export interface Cc3dSnapshot {
   rngState: number;
   playStart: number;
   randomForceCounter: number;
+  /** The bump latch, so an undo does not leave the blocked sound missing or doubled. */
+  blockedLatch: boolean;
   player: PlayerData;
   mobs: MobState[];
   /** Pre-change copies of the cells first changed since this snapshot (copy-on-write). */
@@ -177,6 +179,7 @@ export class Cc3dSimulation implements RuleContext {
       rngState: w.rngState,
       playStart: w.playStart,
       randomForceCounter: w.randomForceCounter,
+      blockedLatch: this.blockedLatch,
       player: structuredClone(w.player),
       mobs: structuredClone(w.mobs),
       journal: new Map<number, Cc3dCell>(),
@@ -214,6 +217,9 @@ export class Cc3dSimulation implements RuleContext {
     w.rngState = snapshot.rngState;
     w.playStart = snapshot.playStart;
     w.randomForceCounter = snapshot.randomForceCounter;
+    this.blockedLatch = snapshot.blockedLatch;
+    // tickOnce always ends with attempted false, so it is false at every snapshot point.
+    this.attempted = false;
     w.player = snapshot.player;
     w.mobs = snapshot.mobs;
     reindexMobs(w);
