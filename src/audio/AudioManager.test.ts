@@ -24,6 +24,8 @@ class FakeEnvironment {
   public contexts: FakeAudioContext[] = [];
   /** State the next resume() call settles into. */
   public stateAfterResume = 'running';
+  /** Makes every resume() call reject, as Safari does without a recent gesture. */
+  public rejectResume = false;
   public readonly window = {
     addEventListener: (type: string, handler: Handler): void => {
       if (!this.listeners.has(type)) this.listeners.set(type, new Set());
@@ -131,9 +133,47 @@ class FakeAudioContext {
     return node;
   }
   constructor(private readonly env: FakeEnvironment) {}
+  public suspendCalls = 0;
+  /** When set, suspend() settles only when the test calls settleSuspend. */
+  public deferSuspend = false;
+  public settleSuspend: (() => void) | null = null;
+  /** When set, resume() settles only when the test calls settleResume. */
+  public deferResume = false;
+  public settleResume: (() => void) | null = null;
+  /** Orders suspend and resume calls: as in Web Audio, the last requested operation wins. */
+  private operationSeq = 0;
+
+  private settleOperation(seq: number, state: string): void {
+    if (seq === this.operationSeq) this.state = state;
+  }
+
   public resume(): Promise<void> {
     this.resumeCalls++;
-    this.state = this.env.stateAfterResume;
+    const seq = ++this.operationSeq;
+    if (this.env.rejectResume) return Promise.reject(new Error('resume refused'));
+    if (this.deferResume) {
+      return new Promise<void>((resolve) => {
+        this.settleResume = () => {
+          this.settleOperation(seq, this.env.stateAfterResume);
+          resolve();
+        };
+      });
+    }
+    this.settleOperation(seq, this.env.stateAfterResume);
+    return Promise.resolve();
+  }
+  public suspend(): Promise<void> {
+    this.suspendCalls++;
+    const seq = ++this.operationSeq;
+    if (this.deferSuspend) {
+      return new Promise<void>((resolve) => {
+        this.settleSuspend = () => {
+          this.settleOperation(seq, 'suspended');
+          resolve();
+        };
+      });
+    }
+    this.settleOperation(seq, 'suspended');
     return Promise.resolve();
   }
 }
@@ -474,6 +514,140 @@ describe('AudioManager file tracks', () => {
     // The resume handler does not start a second element.
     expect(elements).toHaveLength(1);
     expect(elements[0].playCalls).toBe(1);
+  });
+});
+
+describe('AudioManager background suspension', () => {
+  let env: FakeEnvironment;
+
+  beforeEach(() => {
+    env = new FakeEnvironment();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function hide(): void {
+    env.document.hidden = true;
+    fireVisibilityChange(env);
+  }
+
+  function show(): void {
+    env.document.hidden = false;
+    fireVisibilityChange(env);
+  }
+
+  it('suspends a running context when hidden and resumes it when shown', async () => {
+    await createMusicFixture(env);
+    env.fire('pointerdown');
+    await flushPromises();
+    const ctx = env.contexts[0];
+    expect(ctx.state).toBe('running');
+
+    hide();
+    expect(ctx.suspendCalls).toBe(1);
+    expect(ctx.state).toBe('suspended');
+
+    const resumesBefore = ctx.resumeCalls;
+    show();
+    await flushPromises();
+    expect(ctx.resumeCalls).toBe(resumesBefore + 1);
+    expect(ctx.state).toBe('running');
+  });
+
+  it('resumes on show even while the suspend is still pending', async () => {
+    await createMusicFixture(env);
+    env.fire('pointerdown');
+    await flushPromises();
+    const ctx = env.contexts[0];
+    ctx.deferSuspend = true;
+
+    hide();
+    expect(ctx.state).toBe('running');
+    const resumesBefore = ctx.resumeCalls;
+    show();
+    await flushPromises();
+    expect(ctx.suspendCalls).toBe(1);
+    expect(ctx.resumeCalls).toBe(resumesBefore + 1);
+    ctx.settleSuspend?.();
+    await flushPromises();
+    expect(ctx.state).toBe('running');
+  });
+
+  it('suspends again when hidden while the resume from the previous show is pending', async () => {
+    await createMusicFixture(env);
+    env.fire('pointerdown');
+    await flushPromises();
+    const ctx = env.contexts[0];
+
+    hide();
+    expect(ctx.state).toBe('suspended');
+    ctx.deferResume = true;
+    show();
+    expect(ctx.state).toBe('suspended');
+    hide();
+    expect(ctx.suspendCalls).toBe(2);
+
+    ctx.settleResume?.();
+    await flushPromises();
+    expect(ctx.state).toBe('suspended');
+  });
+
+  it('does nothing when no context exists yet', async () => {
+    await createMusicFixture(env);
+    expect(() => {
+      hide();
+      show();
+    }).not.toThrow();
+    expect(env.contexts).toHaveLength(0);
+  });
+
+  it('resumes on the next gesture when the resume on show is refused', async () => {
+    await createMusicFixture(env);
+    env.fire('pointerdown');
+    await flushPromises();
+    const ctx = env.contexts[0];
+    expect(env.listenerCount()).toBe(0);
+
+    hide();
+    env.rejectResume = true;
+    const resumesBefore = ctx.resumeCalls;
+    show();
+    await flushPromises();
+    expect(ctx.resumeCalls).toBe(resumesBefore + 1);
+    expect(env.listenerCount()).toBeGreaterThan(0);
+
+    env.rejectResume = false;
+    env.fire('keydown');
+    await flushPromises();
+    expect(ctx.resumeCalls).toBe(resumesBefore + 2);
+    expect(ctx.state).toBe('running');
+    expect(env.listenerCount()).toBe(0);
+  });
+
+  it('resumes the context exactly once on show while file music was playing', async () => {
+    const fixture = await createMusicFixture(env);
+    fixture.manager.configureMusic('default', undefined);
+    fixture.manager.setMusicEnabled(true);
+    fixture.manager.setThemeTrack('file_c');
+    env.fire('pointerdown');
+    await flushPromises();
+    const ctx = env.contexts[0];
+    const element = fixture.elements[0];
+    const resumesBefore = ctx.resumeCalls;
+    const playsBefore = element.playCalls;
+
+    hide();
+    expect(element.pauseCalls).toBe(1);
+    expect(ctx.state).toBe('suspended');
+
+    show();
+    await flushPromises();
+    expect(ctx.resumeCalls).toBe(resumesBefore + 1);
+    expect(element.playCalls).toBe(playsBefore + 1);
+    expect(fixture.elements).toHaveLength(1);
   });
 });
 

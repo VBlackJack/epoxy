@@ -28,6 +28,16 @@ export type SkinImageFactory = () => SkinImage | undefined;
 /** Draws the layers of a role into one canvas; undefined where no canvas exists. */
 export type SkinComposer = (layers: readonly CanvasImageSource[]) => CanvasImageSource | undefined;
 
+/** Developer log text for a skin image that failed to fetch or decode. */
+const SKIN_LOAD_FAILED_REPORT = 'Sokoban skin image failed to load; the skin stays off until it is enabled again:';
+
+/** Raised when no image can be created; unlike a failed fetch, retrying cannot help. */
+class ImagesUnavailableError extends Error {
+  constructor() {
+    super('images unavailable');
+  }
+}
+
 const defaultImageFactory: SkinImageFactory = () => (typeof Image === 'undefined' ? undefined : new Image());
 
 /** Stacks layers on a canvas the size of the first one. */
@@ -44,9 +54,10 @@ const defaultComposer: SkinComposer = (layers) => {
 };
 
 /**
- * Preloads the images of the Sokoban skin once and answers synchronous lookups. It never throws:
+ * Preloads the images of the Sokoban skin and answers synchronous lookups. It never throws:
  * when images are unavailable or any file fails to load, `ready` stays false and the renderer
- * keeps the current style.
+ * keeps the current style. A failed load is logged and retried the next time `load()` is called;
+ * where images do not exist at all, the loader gives up for good.
  */
 export class SokobanSkinLoader {
   private readonly terrain = new Map<string, readonly CanvasImageSource[]>();
@@ -87,10 +98,11 @@ export class SokobanSkinLoader {
     return this.isReady ? this.blockOnTargetImages : null;
   }
 
-  /** Starts loading once; resolves when done, whether or not it succeeded. */
+  /** Starts loading once, unless the previous attempt failed; resolves when done, whether or not it succeeded. */
   public async load(): Promise<void> {
     if (this.started) return;
     this.started = true;
+    let failedUrl = '';
     try {
       const files = new Set<string>();
       for (const layers of Object.values(this.config.terrain)) layers.forEach((file) => files.add(file));
@@ -101,9 +113,15 @@ export class SokobanSkinLoader {
       await Promise.all(
         [...files].map(async (file) => {
           const img = this.createImage();
-          if (!img) throw new Error('images unavailable');
-          img.src = `${this.config.baseUrl}/${file}`;
-          await img.decode();
+          if (!img) throw new ImagesUnavailableError();
+          const url = `${this.config.baseUrl}/${file}`;
+          img.src = url;
+          try {
+            await img.decode();
+          } catch (error) {
+            failedUrl = failedUrl || url;
+            throw error;
+          }
           images.set(file, img as unknown as CanvasImageSource);
         })
       );
@@ -122,9 +140,14 @@ export class SokobanSkinLoader {
       this.blockOnTargetImages = stack([this.config.blockOnTarget]);
       this.isReady = true;
       this.loadVersion += 1;
-    } catch {
+    } catch (error) {
       // A missing or undecodable file leaves the skin off; the current style keeps drawing.
       this.isReady = false;
+      // Images missing altogether is permanent; a failed fetch may be transient, so allow a retry.
+      if (!(error instanceof ImagesUnavailableError)) {
+        this.started = false;
+        console.warn(SKIN_LOAD_FAILED_REPORT, failedUrl, error);
+      }
     }
   }
 }
