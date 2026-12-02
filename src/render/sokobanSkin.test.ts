@@ -162,6 +162,39 @@ describe('SokobanSkinLoader', () => {
     expect(images.made).toHaveLength(count);
     expect(loader.version).toBe(1);
   });
+
+  it('reports the failing url and retries on the next load', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const failing = fakeImages(['crate_02.png']);
+    let attempt = 0;
+    const loader = new SokobanSkinLoader(
+      DEFAULT_SOKOBAN_SKIN,
+      () => (attempt === 0 ? failing.make() : fakeImages().make()),
+      stackComposer
+    );
+    await loader.load();
+    expect(loader.ready).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][1]).toBe(`${DEFAULT_SOKOBAN_SKIN.baseUrl}/crate_02.png`);
+    attempt = 1;
+    await loader.load();
+    expect(loader.ready).toBe(true);
+    expect(loader.version).toBe(1);
+    warn.mockRestore();
+  });
+
+  it('does not retry where images are unavailable', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const factory = vi.fn(() => undefined);
+    const loader = new SokobanSkinLoader(DEFAULT_SOKOBAN_SKIN, factory, stackComposer);
+    await loader.load();
+    const calls = factory.mock.calls.length;
+    await loader.load();
+    expect(factory.mock.calls).toHaveLength(calls);
+    expect(loader.ready).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
 });
 
 describe('Sokoban skin configuration', () => {
@@ -422,5 +455,22 @@ describe('Sokoban skin in the renderer', () => {
     await late.load();
     lateScene.frame();
     expect(skinDraws().filter((d) => d.file === 'block_05.png').length).toBeGreaterThan(0);
+  });
+
+  it('retries a skin that is not ready when the option is switched on, and leaves a ready one alone', () => {
+    const pending = new SokobanSkinLoader(DEFAULT_SOKOBAN_SKIN, fakeImages().make, stackComposer);
+    const load = vi.spyOn(pending, 'load').mockResolvedValue(undefined);
+    const s = scene({ winRule: 'targets', loader: pending });
+    s.renderer.setSokobanSkinEnabled(false);
+    expect(load).not.toHaveBeenCalled();
+    s.renderer.setSokobanSkinEnabled(true);
+    expect(load).toHaveBeenCalledTimes(1);
+
+    const ready = new SokobanSkinLoader(DEFAULT_SOKOBAN_SKIN, fakeImages().make, stackComposer);
+    vi.spyOn(ready, 'ready', 'get').mockReturnValue(true);
+    const readyLoad = vi.spyOn(ready, 'load').mockResolvedValue(undefined);
+    const r = scene({ winRule: 'targets', loader: ready });
+    r.renderer.setSokobanSkinEnabled(true);
+    expect(readyLoad).not.toHaveBeenCalled();
   });
 });

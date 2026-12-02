@@ -1002,6 +1002,8 @@ export class PixelRenderer {
 
   public setSokobanSkinEnabled(enabled: boolean): void {
     this.skinEnabled = enabled;
+    // Runs at startup and from a click handler only, never per frame: a toggle retries a failed load.
+    if (enabled && this.skinLoader && !this.skinLoader.ready) void this.skinLoader.load();
   }
 
   public getThemeId(): string {

@@ -75,6 +75,10 @@ export class AudioService {
   private fileRetryArmed: boolean = false;
   private userGestureSeen: boolean = false;
   private pausedWhileHidden: boolean = false;
+  /** The context was running when the page was hidden and we suspended it. */
+  private suspendedWhileHidden: boolean = false;
+  /** Resumes started by a show that have not settled yet; a counter, since hide and show can alternate quickly. */
+  private pendingShowResumes: number = 0;
   /** Nesting depth of runSilently calls; effects play only at zero. */
   private silenceDepth: number = 0;
   /** Audio clock time, in seconds, each effect last started; read by `minIntervalMs`. */
@@ -123,24 +127,62 @@ export class AudioService {
     }
   }
 
+  /** Listens for the next gesture, which can resume a context the browser refused to resume. */
+  private armGestureListeners(): void {
+    if (typeof window === 'undefined') return;
+    for (const type of USER_GESTURE_EVENTS) {
+      window.addEventListener(type, this.onUserGesture, { capture: true, passive: true });
+    }
+  }
+
   private readonly onVisibilityChange = (): void => {
+    let resumedContext = false;
     if (document.hidden) {
       if (this.filePlayer.isActive()) {
         this.filePlayer.pause();
         this.pausedWhileHidden = true;
       }
-    } else if (this.pausedWhileHidden) {
-      this.pausedWhileHidden = false;
-      if (!this.musicEnabled) return;
-      if (this.filePlayer.isActive()) {
-        // Re-run the context check first: iOS leaves it 'interrupted' after a spell in the background.
-        this.ensureContext();
-        this.filePlayer.resume();
-      } else {
-        this.startMusicLoop();
+      // Stop the audio clock in the background; any other state (iOS 'interrupted') is left to ensureContext.
+      // A resume from the last show may not have settled: the state can still read 'suspended', but the browser
+      // applies suspend and resume in call order, so a suspend now still wins.
+      if (this.ctx && (this.ctx.state === 'running' || this.pendingShowResumes > 0)) {
+        this.suspendedWhileHidden = true;
+        this.ctx.suspend().catch(() => {});
       }
+    } else {
+      if (this.suspendedWhileHidden && this.ctx) {
+        this.suspendedWhileHidden = false;
+        resumedContext = true;
+        this.pendingShowResumes++;
+        // No state check: a quick hide and show can still read 'running' while the suspend is pending.
+        this.ctx
+          .resume()
+          .then(() => {
+            this.pendingShowResumes--;
+            this.releaseGestureListenersWhenRunning();
+            this.startFileTrackIfWaiting();
+          })
+          .catch(() => {
+            this.pendingShowResumes = Math.max(0, this.pendingShowResumes - 1);
+            // Safari refuses without a recent gesture: let the next one resume.
+            this.armGestureListeners();
+          });
+      }
+      if (this.pausedWhileHidden) this.resumeAfterHidden(resumedContext);
     }
   };
+
+  private resumeAfterHidden(contextResumed: boolean): void {
+    this.pausedWhileHidden = false;
+    if (!this.musicEnabled) return;
+    if (this.filePlayer.isActive()) {
+      // Re-run the context check first: iOS leaves it 'interrupted' after a spell in the background.
+      if (!contextResumed) this.ensureContext();
+      this.filePlayer.resume();
+    } else {
+      this.startMusicLoop();
+    }
+  }
 
   /** @param createAudioElement Builds the element a file track plays through; tests pass a fake. */
   constructor(createAudioElement?: () => HTMLAudioElement) {
@@ -154,9 +196,7 @@ export class AudioService {
     if (typeof window === 'undefined') return;
     // Browsers only allow an AudioContext to run after a user gesture: creating it
     // earlier leaves it suspended while notes pile up at a frozen clock.
-    for (const type of USER_GESTURE_EVENTS) {
-      window.addEventListener(type, this.onUserGesture, { capture: true, passive: true });
-    }
+    this.armGestureListeners();
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.onVisibilityChange);
     }
