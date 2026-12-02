@@ -70,7 +70,7 @@ function simOf(engine: Cc3dEngine): Cc3dSimulation {
  * - devices: the index of device cells, built once by buildWorld and never written again.
  * - pending, held: the input, not the state; restoreSnapshot drops `pending` on purpose, `held` lives with the keyboard. The adapter
  *   sets them itself and puts them back around an undo (see undo()).
- * - blockedLatch, attempted: never snapshotted; they only decide whether the "blocked" sound plays (Cc3dSimulation.refuse), no rule
+ * - blockedLatch, attempted: blockedLatch is snapshotted and restored, attempted is reset by an undo; they only decide whether the "blocked" sound plays (Cc3dSimulation.refuse), no rule
  *   reads them. The sound they gate is compared by the sound differential of checkOp instead of being hashed.
  */
 function digestOfEngine(engine: Cc3dEngine): string {
@@ -415,8 +415,8 @@ export class Cc3dFuzzAdapter implements FuzzEngineAdapter {
   }
 
   /**
-   * The same state met with the same input must sound the same. The hash leaves out blockedLatch and attempted, which are never
-   * snapshotted and only gate the "blocked" sound, so this is where a latch that an undo leaves stale shows: the replay of a tick sounds
+   * The same state met with the same input must sound the same. The hash leaves out blockedLatch and attempted, which only gate
+   * the "blocked" sound, so this is where a latch that an undo leaves stale would show: the replay of a tick sounds
    * another bump than the first time.
    */
   private soundDifferential(key: string): string[] {
