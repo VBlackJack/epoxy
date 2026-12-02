@@ -50,6 +50,20 @@ const HINT_KEY_SUFFIX = '.hint';
 const CONTENT_HASH_RADIX = 16;
 const CONTENT_HASH_LENGTH = 8;
 
+/**
+ * Version of the generator code, folded into the content hash that is part of
+ * every generated level id. The hash only covers motifs and settings, so a code
+ * change alone would leave ids untouched and a stored replay or high score would
+ * then name a different level and desync.
+ *
+ * RULE: bump this number on any change to generator code that can change a
+ * generated level (layout, assembly, scoring, candidate order, random draws,
+ * anything the endless fingerprint test would notice). Old ids are orphaned on
+ * purpose. Then refresh the recorded fingerprints in EndlessFingerprint.test.ts
+ * together with its recorded version.
+ */
+export const GENERATOR_VERSION = 1;
+
 /** Raised when every attempt to build a level failed to fit or to prove. */
 export class ProceduralGenerationError extends Error {
   constructor(public readonly levelNumber: number, detail: string) {
@@ -488,7 +502,7 @@ export class ProceduralGenerator {
    */
   private static contentVersion(motifs: MotifsConfig, cfg: ProceduralConfig): string {
     const { fallbackCandidates: _fallbackCandidates, ...scoring } = cfg.scoring;
-    const hash = SeededRandom.seedFromString(JSON.stringify({ motifs, cfg: { ...cfg, scoring } }));
+    const hash = SeededRandom.seedFromString(JSON.stringify({ generatorVersion: GENERATOR_VERSION, motifs, cfg: { ...cfg, scoring } }));
     return hash.toString(CONTENT_HASH_RADIX).padStart(CONTENT_HASH_LENGTH, '0');
   }
 

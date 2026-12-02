@@ -103,7 +103,8 @@ export function documentFromLevel(level: CompiledLevel, texts: DocumentTexts): E
     ruleset: level.ruleset,
     ...(level.character !== undefined && level.character !== DEFAULT_PLAYER_CHARACTER ? { character: level.character } : {}),
     ...(level.rulesFlavor !== undefined ? { rulesFlavor: level.rulesFlavor } : {}),
-    ...(level.rulesProfile !== undefined ? { rulesProfile: level.rulesProfile } : {})
+    ...(level.rulesProfile !== undefined ? { rulesProfile: level.rulesProfile } : {}),
+    ...(level.seed !== undefined ? { seed: level.seed } : {})
   };
 }
 
@@ -135,6 +136,7 @@ export function levelFromDocument(doc: EditorDocument, context: LevelExportConte
     ...(doc.rulesFlavor !== undefined ? { rulesFlavor: doc.rulesFlavor } : {}),
     // The profile stays only while the document is still a Lynx level (the form may have changed the ruleset).
     ...(doc.rulesProfile !== undefined && doc.ruleset === 'lynx' ? { rulesProfile: doc.rulesProfile } : {}),
+    ...(doc.seed !== undefined ? { seed: doc.seed } : {}),
     number: context.number,
     customTitle: doc.title || context.fallbackTitle,
     customHint: doc.hint,

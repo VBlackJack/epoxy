@@ -19,7 +19,7 @@ import { GameEngine } from '../core/GameEngine';
 import { createCc2Engine } from '../core/cc2/Cc2Engine';
 import { resolveCc2HeldOrder } from '../core/epoxy/cc2HeldInput';
 import { usesCc2Engine } from '../core/epoxy/ccRules';
-import { LynxEngine } from '../core/lynx/LynxEngine';
+import { SeededLynxEngine } from '../core/SeededLynxEngine';
 import type { PlayEngine } from '../core/PlayEngine';
 import type { CompiledLevel, Direction } from '../core/types';
 import {
@@ -196,7 +196,7 @@ function forLynxEngines(level: CompiledLevel): CompiledLevel {
 function newEngine(level: CompiledLevel, replay: Cc2Replay, kind: Cc2ReplayEngine): PlayEngine {
   if (kind === 'lynx' || kind === 'cc2') {
     level = forLynxEngines(level);
-    const lynx = kind === 'cc2' ? createCc2Engine(SILENT_SOUND) : new LynxEngine(SILENT_SOUND);
+    const lynx = kind === 'cc2' ? createCc2Engine(SILENT_SOUND) : new SeededLynxEngine(SILENT_SOUND);
     lynx.setReplayOptions({ randomForceStart: FORCE_START_DIRECTIONS[replay.forceFloorStart & FORCE_START_MASK] });
     lynx.loadLevel(level, replay.blobSeed);
     return lynx;
@@ -385,7 +385,7 @@ function playActionKeys(engine: PlayEngine, fresh: number, consume: (bits: numbe
 
 /** Strategy `held`: offer the held keys to the engine at every tick. */
 function playHeld(engine: PlayEngine, replay: Cc2Replay, engineKind: Cc2ReplayEngine, cc2Engine: boolean): Cc2ReplayResult {
-  const lynx = engineKind === 'lynx' || engineKind === 'cc2' ? (engine as LynxEngine) : null;
+  const lynx = engineKind === 'lynx' || engineKind === 'cc2' ? (engine as SeededLynxEngine) : null;
   let lastX = -1;
   let lastY = -1;
   let lastFree = false;
@@ -525,7 +525,7 @@ export function checkCc2Replay(
 ): Cc2ReplayResult {
   const built = newEngine(level, replay, engine);
   const result = strategy === 'held' ? playHeld(built, replay, engine, usesCc2Engine(level)) : playSteps(built, replay);
-  return engine === 'epoxy' ? result : { ...result, unsupported: (built as LynxEngine).getUnsupportedTiles() };
+  return engine === 'epoxy' ? result : { ...result, unsupported: (built as SeededLynxEngine).getUnsupportedTiles() };
 }
 
 /** Plays the replay with every strategy and reports the first that wins. */

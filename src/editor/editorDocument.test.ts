@@ -17,6 +17,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { cloneDocument, EditorDocument, sameDocument, withEditedMap } from './editorDocument';
+import { documentFromLevel, levelFromDocument } from './editorLevelIo';
 import { paintPlayerStart, paintTerrain } from './mapEdits';
 
 function doc(): EditorDocument {
@@ -101,5 +102,33 @@ describe('missing player start', () => {
     const flagged: EditorDocument = { ...doc(), missingStart: true };
     const edited = withEditedMap(flagged, paintTerrain(flagged, 1, 1, 'wall').map);
     expect(edited.missingStart).toBe(true);
+  });
+});
+
+describe('level seed through the editor', () => {
+  const SEED = 987654321;
+  const EXPORT_CONTEXT = { id: 'seed-level', number: 1, password: '', fallbackTitle: 'Fallback' };
+
+  beforeEach(() => {
+    loadTestConfigs();
+  });
+
+  it('keeps the seed of an imported level through a round trip and a title edit', () => {
+    const level = levelFromDocument(doc(), EXPORT_CONTEXT);
+    const imported = { ...level, seed: SEED };
+    const document = documentFromLevel(imported, { title: 'A', hint: '' });
+    expect(document.seed).toBe(SEED);
+    expect(cloneDocument(document).seed).toBe(SEED);
+    expect(levelFromDocument(document, EXPORT_CONTEXT).seed).toBe(SEED);
+    const edited = { ...document, title: 'Renamed' };
+    expect(levelFromDocument(edited, EXPORT_CONTEXT).seed).toBe(SEED);
+    expect(sameDocument(document, { ...document, seed: undefined })).toBe(false);
+  });
+
+  it('leaves a level without a seed without one', () => {
+    const level = levelFromDocument(doc(), EXPORT_CONTEXT);
+    const document = documentFromLevel(level, { title: 'A', hint: '' });
+    expect('seed' in document).toBe(false);
+    expect('seed' in levelFromDocument(document, EXPORT_CONTEXT)).toBe(false);
   });
 });

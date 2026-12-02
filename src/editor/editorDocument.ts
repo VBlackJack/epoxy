@@ -105,6 +105,8 @@ export interface EditorMetadata {
   rulesFlavor?: RulesFlavor;
   /** The CCLP rule profile of a Lynx level, kept through editing so an edited CCLP level keeps its engine; absent otherwise. */
   rulesProfile?: RulesProfile;
+  /** The level seed of an imported level, kept through editing; the editor never creates one. */
+  seed?: number;
 }
 
 /** Everything an undo step must bring back: the map and the metadata. */
@@ -194,7 +196,8 @@ export function snapshotDocument(doc: EditorDocument): EditorDocument {
     ruleset: doc.ruleset,
     ...(doc.character !== undefined ? { character: doc.character } : {}),
     ...(doc.rulesFlavor !== undefined ? { rulesFlavor: doc.rulesFlavor } : {}),
-    ...(doc.rulesProfile !== undefined ? { rulesProfile: doc.rulesProfile } : {})
+    ...(doc.rulesProfile !== undefined ? { rulesProfile: doc.rulesProfile } : {}),
+    ...(doc.seed !== undefined ? { seed: doc.seed } : {})
   };
 }
 
@@ -232,7 +235,8 @@ export function cloneDocument(doc: EditorDocument): EditorDocument {
     ruleset: doc.ruleset,
     ...(doc.character !== undefined ? { character: doc.character } : {}),
     ...(doc.rulesFlavor !== undefined ? { rulesFlavor: doc.rulesFlavor } : {}),
-    ...(doc.rulesProfile !== undefined ? { rulesProfile: doc.rulesProfile } : {})
+    ...(doc.rulesProfile !== undefined ? { rulesProfile: doc.rulesProfile } : {}),
+    ...(doc.seed !== undefined ? { seed: doc.seed } : {})
   };
 }
 
@@ -282,7 +286,8 @@ export function sameDocument(a: EditorDocument, b: EditorDocument): boolean {
       ruleset: effectiveRuleset(doc.ruleset),
       character: doc.character ?? DEFAULT_PLAYER_CHARACTER,
       rulesFlavor: doc.rulesFlavor ?? null,
-      rulesProfile: doc.rulesProfile ?? null
+      rulesProfile: doc.rulesProfile ?? null,
+      seed: doc.seed ?? null
     });
   return normalize(a) === normalize(b);
 }

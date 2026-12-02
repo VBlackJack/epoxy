@@ -14,6 +14,11 @@ versions follow Semantic Versioning.
 - Walking into a wall once the undo history is full (300 steps) no longer erases the oldest undo step.
 - A CC2 `.c2m` file whose map is empty or larger than 128 cells on a side is now refused at import as unreadable, instead of being accepted and crashing the game on the first move.
 - On levels played with the CC3D rules, the bump sound after an undo now plays exactly as on a fresh play, instead of sometimes being skipped or played twice.
+- A level imported from a `.dat`, `.c2m`, CC3D or Diggy file now keeps the same randomness (random monsters, random force floors) when the same file is imported again or on another device, so a solution recorded on it keeps winning. The editor and the CC3D conversion keep it too. Levels imported before this change keep their current behaviour.
+
+### Changed
+
+- Endless levels now carry the generator version in their identity, so a generator update can never pair an old high-score replay with a different level. Endless records set before this change are no longer shown.
 
 ## [2.48.1] - 2026-11-29
 

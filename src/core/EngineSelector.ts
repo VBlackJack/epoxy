@@ -17,7 +17,7 @@
 import { CclpEngine } from './cclp/CclpEngine';
 import { Cc3dEngine } from './cc3d/Cc3dEngine';
 import { GameEngine } from './GameEngine';
-import { LynxEngine } from './lynx/LynxEngine';
+import { SeededLynxEngine } from './SeededLynxEngine';
 import { PlayEngine, VisualEventCallback, WinCallback } from './PlayEngine';
 import { CompiledLevel } from './types';
 
@@ -29,7 +29,7 @@ import { CompiledLevel } from './types';
  */
 export class EngineSelector {
   private readonly epoxy = new GameEngine();
-  private lynx: LynxEngine | null = null;
+  private lynx: SeededLynxEngine | null = null;
   private cclp: CclpEngine | null = null;
   private cc3d: Cc3dEngine | null = null;
   private active: PlayEngine = this.epoxy;
@@ -102,9 +102,9 @@ export class EngineSelector {
     return this.cclp;
   }
 
-  private lynxEngine(): LynxEngine {
+  private lynxEngine(): SeededLynxEngine {
     if (this.lynx === null) {
-      this.lynx = new LynxEngine();
+      this.lynx = new SeededLynxEngine();
       if (this.winCallback) this.lynx.setOnWinCallback(this.winCallback);
       if (this.visualCallback) this.lynx.setOnVisualEventCallback(this.visualCallback);
     }

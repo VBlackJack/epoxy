@@ -18,7 +18,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
 
-import { GeneratedLevel, ProceduralGenerator } from '../core/ProceduralGenerator';
+import { GENERATOR_VERSION, GeneratedLevel, ProceduralGenerator } from '../core/ProceduralGenerator';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 
 /**
@@ -26,8 +26,15 @@ import { loadTestConfigs } from '../test/loadTestConfigs';
  * (seed, level) pair must keep producing the very same level. The hashes were
  * recorded from the generator as it stood before the endless performance and
  * resilience work; a change here means existing runs no longer replay.
+ *
+ * The hashes cover the level id, which embeds GENERATOR_VERSION. They were last
+ * refreshed for RECORDED_GENERATOR_VERSION (1), when the version joined the id
+ * (the level content apart from the id was verified unchanged at that point).
  */
 const SUITE_TIMEOUT_MS = 120000;
+const RECORDED_GENERATOR_VERSION = 1;
+const BUMP_MESSAGE =
+  'Generator output changed: bump GENERATOR_VERSION in ProceduralGenerator.ts, then refresh these hashes and RECORDED_GENERATOR_VERSION.';
 
 interface Case {
   seed: number;
@@ -36,21 +43,21 @@ interface Case {
 }
 
 const ENDLESS_CASES: Case[] = [
-  { seed: 1, level: 1, hash: '67f624f996fa8' },
-  { seed: 1, level: 2, hash: '5620d0f96c7f1' },
-  { seed: 1, level: 7, hash: '59392e19b152f' },
-  { seed: 1, level: 25, hash: 'a355297fc211d' },
-  { seed: 42, level: 1, hash: 'cefd56240eaa3' },
-  { seed: 42, level: 2, hash: '104ad1d20cc690' },
-  { seed: 42, level: 7, hash: '1d489a1c615c39' },
-  { seed: 987654321, level: 1, hash: '156ba366f94747' },
-  { seed: 987654321, level: 2, hash: 'fc9234f7a088c' },
-  { seed: 987654321, level: 7, hash: 'fc9374d3b05fa' }
+  { seed: 1, level: 1, hash: '1fdc007d32c2e3' },
+  { seed: 1, level: 2, hash: '8f52d940809c6' },
+  { seed: 1, level: 7, hash: '1905ffdb7695b9' },
+  { seed: 1, level: 25, hash: '1e82f5b296c192' },
+  { seed: 42, level: 1, hash: '1d3b6b561f4767' },
+  { seed: 42, level: 2, hash: '1ad7172582462b' },
+  { seed: 42, level: 7, hash: 'b2dc2cb10a45a' },
+  { seed: 987654321, level: 1, hash: '115a0c02cdee67' },
+  { seed: 987654321, level: 2, hash: '18222a341945d9' },
+  { seed: 987654321, level: 7, hash: '91afac1296fc' }
 ];
 
 const PACK_CASES: Case[] = [
-  { seed: 5, level: 3, hash: '6d188ffb8936' },
-  { seed: 5, level: 12, hash: '129ebbca5f9d6a' }
+  { seed: 5, level: 3, hash: '844f61f051f96' },
+  { seed: 5, level: 12, hash: '1cf253fb4126cb' }
 ];
 
 /** 53-bit string hash (cyrb53), enough to tell two serialized levels apart. */
@@ -84,7 +91,7 @@ describe('endless and pack determinism fingerprint', () => {
     'endless levels keep their recorded fingerprint',
     () => {
       const actual = ENDLESS_CASES.map((c) => ({ ...c, hash: fingerprint(ProceduralGenerator.generateEndlessLevel(c.level, c.seed)) }));
-      expect(actual).toEqual(ENDLESS_CASES);
+      expect(actual, BUMP_MESSAGE).toEqual(ENDLESS_CASES);
     },
     SUITE_TIMEOUT_MS
   );
@@ -93,8 +100,15 @@ describe('endless and pack determinism fingerprint', () => {
     'pack levels built the way the editor does keep their recorded fingerprint',
     () => {
       const actual = PACK_CASES.map((c) => ({ ...c, hash: fingerprint(ProceduralGenerator.generateDetailed(c.level, c.seed)) }));
-      expect(actual).toEqual(PACK_CASES);
+      expect(actual, BUMP_MESSAGE).toEqual(PACK_CASES);
     },
     SUITE_TIMEOUT_MS
   );
+
+  it('recorded hashes belong to the current GENERATOR_VERSION', () => {
+    expect(
+      GENERATOR_VERSION,
+      'GENERATOR_VERSION was bumped: refresh the recorded hashes above and set RECORDED_GENERATOR_VERSION to match.'
+    ).toBe(RECORDED_GENERATOR_VERSION);
+  });
 });

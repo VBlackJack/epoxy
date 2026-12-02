@@ -37,6 +37,7 @@ import {
 } from '../core/coreConstants';
 import { isRemovableTop } from '../core/Underlays';
 import { normalizeSignalLinks } from '../core/signalLinks';
+import { isLevelSeed } from '../core/levelSeed';
 import { GAMEPAD_DEFAULTS, ORDERED_DIRECTIONS, TOUCH_DEFAULTS } from './constants';
 import { CC_TEETH_ACTIVE_TICKS, SIGNAL_GATE_CC2_ID_SUFFIX, CC2_SWIVEL_RULE, CELL_EDGE_CANOPY_BIT, CHANNEL_BUTTON_ACTIONS, CHANNEL_COLORS, LOCKED_ARROW_BLOCK_ID, PLAYER_CHARACTERS, PULSE_WIRED_ACTION, RAIL_DEFAULT_ENTRY, RAIL_JUNCTION_TILE_ID, RAIL_TRACK_COUNT, RAIL_TRACK_MASK_ALL, RELAY_TELEPORT_GROUP } from '../core/coreConstants';
 import { isMusicMode, MUSIC_MODES } from '../audio/musicSelection';
@@ -945,6 +946,7 @@ export function stripInvalidTextFields(level: CompiledLevel): CompiledLevel {
   const cc2Nets = 'cc2' in record && isCc2LevelData(record.cc2) ? withValidTeleportNets(record.cc2) : undefined;
   const badNets = cc2Nets !== undefined && cc2Nets !== record.cc2;
   if ('rulesFlavor' in record && record.rulesFlavor !== 'cc') bad.push('rulesFlavor');
+  if ('seed' in record && !isLevelSeed(record.seed)) bad.push('seed');
   if ('rulesProfile' in record && (record.rulesProfile !== 'cclp' || record.ruleset !== 'lynx')) bad.push('rulesProfile');
   const badPassword = typeof record.password !== 'string';
   let edges: CellEdge[] | null = null;

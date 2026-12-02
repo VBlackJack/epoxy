@@ -60,7 +60,7 @@ export function migrateCc3dPack(pack: LevelPack): Cc3dPackMigration {
       return level;
     }
     converted++;
-    return { ...result.level, id: level.id, cc3dSource: level.cc3d };
+    return { ...result.level, id: level.id, cc3dSource: level.cc3d, ...(level.seed !== undefined ? { seed: level.seed } : {}) };
   });
   return { pack: converted > 0 ? { ...pack, levels } : pack, converted, kept };
 }

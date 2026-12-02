@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { LynxEngine, SoundPlayer } from '../lynx/LynxEngine';
+import { SeededLynxEngine } from '../SeededLynxEngine';
+import { SoundPlayer } from '../lynx/LynxEngine';
 import { LYNX_RULE_MODULES } from '../lynx/rules';
 import { RuleModule } from '../lynx/ruleApi';
 import { OPPOSITE_DIRECTION } from '../coreConstants';
@@ -28,7 +29,7 @@ export const CCLP_RULE_MODULES: readonly RuleModule[] = [heldKeyRules];
  * The rules of every non-official CC1 .DAT, bundled or imported (the CCLP packs among them; levels with ruleset 'lynx' and rulesProfile 'cclp'): the frozen Lynx
  * engine with the CCLP modules added through its constructor, as Cc2Engine does. Nothing of the Lynx folder is changed here.
  */
-export class CclpEngine extends LynxEngine {
+export class CclpEngine extends SeededLynxEngine {
   /** `extraModules`: rule modules added after the CCLP ones (the monster watch's private copy taps the simulation with one). */
   constructor(sound?: SoundPlayer, extraModules: readonly RuleModule[] = []) {
     super(sound, [...LYNX_RULE_MODULES, ...CCLP_RULE_MODULES, ...extraModules]);
