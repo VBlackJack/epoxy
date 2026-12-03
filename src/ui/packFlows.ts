@@ -48,7 +48,8 @@ export function planLibraryChange(input: LibraryChangeInput): LibraryChangePlan 
 
 /** What the pack flows need from the application around them. */
 export interface PackFlowsHost {
-  editor: () => LevelEditor;
+  /** The editor when it was already built, else null (it is built lazily on first need). */
+  editor: () => LevelEditor | null;
   engineLevel: () => CompiledLevel;
   playedPackId: () => string;
   /** Tells the application the editor now holds this engine level, so showing it reloads nothing. */
@@ -72,7 +73,7 @@ export class PackFlows {
   /** The library changed in the manager: views catch up, the editor's source is reconciled, the engine stays coherent. */
   public handleLibraryChange(deletedPackIds: readonly string[]): void {
     this.host.refreshLibraryViews();
-    this.host.editor().reconcileSourceWithLibrary();
+    this.host.editor()?.reconcileSourceWithLibrary();
     const activePackId = ConfigRegistry.getActivePackId();
     const plan = planLibraryChange({
       deletedPackIds,

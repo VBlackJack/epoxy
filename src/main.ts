@@ -298,7 +298,10 @@ class EpoxyApplication {
   /** Holds the engine of each ruleset; a level is played by the one its ruleset asks for. */
   private readonly engineSelector = new EngineSelector();
   private renderer: PixelRenderer = new PixelRenderer();
-  private editor!: LevelEditor;
+  /** Built on first need (see ensureEditor): most players never open the editor. */
+  private editorInstance: LevelEditor | null = null;
+  /** Canvas of the editor view, kept until the editor is built. */
+  private editorCanvas: HTMLCanvasElement | null = null;
   private packManager!: PackManager;
   /** Fragment of the address bar (or a later one) kept until the configs are loaded. */
   private parkedShareHash = '';
@@ -448,7 +451,7 @@ class EpoxyApplication {
     this.setupLocaleSelector(gameCfg.locales.supported, initialLocale);
 
     applyLevelTextInputLimits(ConfigRegistry.getLevelTextLimits());
-    const editorCanvas = this.setupGameCanvas();
+    this.editorCanvas = this.setupGameCanvas();
     this.applyDisplaySettings(savedSettings);
     this.applyAudioSettings(savedSettings);
     this.setupMusicControls();
@@ -468,7 +471,6 @@ class EpoxyApplication {
     this.loadHighScores();
     this.playtest = this.createPlaytest();
     this.bindEngineCallbacks();
-    this.createEditor(editorCanvas);
     this.packFlows = this.createPackFlows();
     this.packManager = this.createPackManager();
     this.bindUnsavedWorkGuard();
@@ -501,7 +503,7 @@ class EpoxyApplication {
       this.updateHUD();
       this.syncTouchOverlay();
       refreshPlaytestOptions(this.playtest);
-      this.editor.refreshTranslations();
+      this.editorInstance?.refreshTranslations();
       // translateDOM resets the seed placeholder to its generic text.
       const seedInput = byId<HTMLInputElement>('procedural-seed-input');
       if (seedInput && this.lastProceduralSeed !== null) seedInput.placeholder = this.proceduralSeedPlaceholder();
@@ -555,7 +557,7 @@ class EpoxyApplication {
     if (!ConfigRegistry.setPilotPackVisible(this.playtest.isEnabled())) return;
     this.refreshPackSelector();
     if (!wasPlaytestPackActive || PLAYTEST_ONLY_PACK_IDS.includes(ConfigRegistry.getActivePackId())) return;
-    this.editor.refreshContext();
+    this.editorInstance?.refreshContext();
     // Back on the campaign: resume where the player left it, not at the first level.
     this.startLevelByIndex(this.savedLevelIndex() ?? 0);
     this.populateScoresTable();
@@ -603,7 +605,7 @@ class EpoxyApplication {
   /** Tells that a pack joined the library, without leaving the level being played. */
   private announceStoredPack(pack: LevelPack, persisted: boolean): void {
     this.refreshPackSelector();
-    this.editor.refreshContext();
+    this.editorInstance?.refreshContext();
     this.showTransientStatus(
       persisted
         ? t('app.packs.imported_toast.label', { name: pack.name, count: pack.levels.length })
@@ -768,8 +770,12 @@ class EpoxyApplication {
     });
   }
 
-  private createEditor(editorCanvas: HTMLCanvasElement): void {
-    this.editor = new LevelEditor(editorCanvas, this.renderer, {
+  /** Returns the editor, building it on first call. Every path that shows or drives the editor goes through here. */
+  private ensureEditor(): LevelEditor {
+    if (this.editorInstance) return this.editorInstance;
+    const editorCanvas = this.editorCanvas;
+    if (!editorCanvas) throw new Error('Editor canvas requested before the game canvas was set up');
+    const instance = new LevelEditor(editorCanvas, this.renderer, {
       onTestPlay: (testLevel: CompiledLevel) => {
         this.cancelEndlessPrefetch();
         this.switchMode('play');
@@ -802,7 +808,9 @@ class EpoxyApplication {
         this.packFlows.importLevelsAsPack(name, levels, skipped),
       getConfigBundle: () => this.captureConfigBundle()
     });
-    this.editor.buildUI();
+    this.editorInstance = instance;
+    instance.buildUI();
+    return instance;
   }
 
   /**
@@ -820,7 +828,7 @@ class EpoxyApplication {
   /** Warns before the page is left with unsaved editor work. */
   private bindUnsavedWorkGuard(): void {
     window.addEventListener('beforeunload', (e) => {
-      if (!this.editor.hasUnsavedChanges()) return;
+      if (!this.editorInstance?.hasUnsavedChanges()) return;
       e.preventDefault();
       // Some browsers only show their prompt when a return value is set.
       e.returnValue = '';
@@ -994,8 +1002,8 @@ class EpoxyApplication {
   private createPackManager(): PackManager {
     return new PackManager({
       playPack: (packId, levelIndex) => this.playPackFromManager(packId, levelIndex),
-      editLevel: (packId, levelId) => this.packFlows.openInEditor(() => this.editor.openLevel(packId, levelId)),
-      newLevelInPack: (packId) => this.packFlows.openInEditor(() => this.editor.newLevelInPack(packId)),
+      editLevel: (packId, levelId) => this.packFlows.openInEditor(() => this.ensureEditor().openLevel(packId, levelId)),
+      newLevelInPack: (packId) => this.packFlows.openInEditor(() => this.ensureEditor().newLevelInPack(packId)),
       importFile: () => this.openPackFilePicker(),
       deleteImportedPacks: () => this.deleteAllImportedPacks(),
       exportCcl: (pack) => this.exportPackAsCcl(pack.levels, pack.id),
@@ -1015,7 +1023,7 @@ class EpoxyApplication {
   /** Wires the flows that tie the library, the editor and the play side together. */
   private createPackFlows(): PackFlows {
     return new PackFlows({
-      editor: () => this.editor,
+      editor: () => this.editorInstance,
       engineLevel: () => this.engine.getLevel(),
       playedPackId: () => this.playedPackId,
       markEditorSynced: (level) => {
@@ -1116,7 +1124,7 @@ class EpoxyApplication {
     this.switchMode('play');
     ConfigRegistry.setActivePackId(BUILTIN_PACK_IDS.TUTORIAL);
     this.refreshPackSelector();
-    this.editor.refreshContext();
+    this.editorInstance?.refreshContext();
     this.startLevelByIndex(firstUnsolvedIndex(ConfigRegistry.getLevels(), this.highScores));
   }
 
@@ -1125,7 +1133,7 @@ class EpoxyApplication {
     this.switchMode('play');
     ConfigRegistry.setActivePackId(BUILTIN_PACK_IDS.CAMPAIGN);
     this.refreshPackSelector();
-    this.editor.refreshContext();
+    this.editorInstance?.refreshContext();
     this.startLevelByIndex(this.savedLevelIndex() ?? 0);
   }
 
@@ -1145,7 +1153,7 @@ class EpoxyApplication {
     }
     this.updateProceduralSeedBox();
     this.updateManagerButton();
-    this.editor.refreshContext();
+    this.editorInstance?.refreshContext();
     this.startLevelByIndex(0);
     this.setDrawerOpen(false);
   }
@@ -1287,7 +1295,7 @@ class EpoxyApplication {
   /** Opens the first level of a pack that was just registered and announces the result. */
   private announceImportedPack(pack: LevelPack, persisted: boolean, skippedCount: number, skippedKey: string): void {
     this.refreshPackSelector();
-    this.editor.refreshContext();
+    this.editorInstance?.refreshContext();
     this.switchMode('play');
     this.startLevelByIndex(0, false);
     const importedKey = skippedCount > 0 ? skippedKey : 'app.packs.imported_toast.label';
@@ -1566,7 +1574,7 @@ class EpoxyApplication {
     this.endlessLevels = [first];
     ConfigRegistry.setProceduralLevels(this.endlessLevels);
     this.refreshPackSelector();
-    this.editor.refreshContext();
+    this.editorInstance?.refreshContext();
     this.switchMode('play');
     this.startLevelByIndex(0);
     this.showTransientStatus(t('app.packs.procedural_toast.label', { seed, level: startLevel }));
@@ -1702,7 +1710,7 @@ class EpoxyApplication {
       await ConfigRegistry.deleteImportedPack(id);
     }
     this.refreshPackSelector();
-    this.editor.refreshContext();
+    this.editorInstance?.refreshContext();
     if (activeRemoved) this.startLevelByIndex(0);
     this.populateScoresTable();
     this.showTransientStatus(t('app.packs.delete_all_done.label', { count: ids.length }));
@@ -1723,7 +1731,7 @@ class EpoxyApplication {
 
     await ConfigRegistry.deleteImportedPack(activeId);
     this.refreshPackSelector();
-    this.editor.refreshContext();
+    this.editorInstance?.refreshContext();
     this.startLevelByIndex(0);
     this.populateScoresTable();
   }
@@ -2201,7 +2209,7 @@ class EpoxyApplication {
       this.renderer.setPlayerSkin(parsePlayerSkin(select.value));
       this.syncBoardBackdrop();
       this.saveUserSettings();
-      if (this.activeMode === 'editor') this.editor.render();
+      if (this.activeMode === 'editor') this.editorInstance?.render();
     };
   }
 
@@ -2238,8 +2246,8 @@ class EpoxyApplication {
     if (!getRenderStyle(this.renderer.getStyle()).sprite) return;
     this.rebuildHudIcons();
     if (this.activeMode === 'editor') {
-      this.editor.buildUI();
-      this.editor.render();
+      this.editorInstance?.buildUI();
+      this.editorInstance?.render();
     }
   }
 
@@ -2901,13 +2909,13 @@ class EpoxyApplication {
     for (const id of EDITOR_MODE_BUTTON_IDS) setToggleState(byId(id), !isPlay);
 
     if (isPlay) {
-      this.editor?.onLeave();
+      this.editorInstance?.onLeave();
     } else {
-      this.editor.onEnter();
+      this.ensureEditor().onEnter();
       // The draft a previous visit left is offered once, after the editor took the engine's level.
       void this.syncEditorWithEngineLevel()
-        .then(() => this.editor.refreshContext())
-        .then(() => this.editor.offerDraftOnce());
+        .then(() => this.ensureEditor().refreshContext())
+        .then(() => this.ensureEditor().offerDraftOnce());
     }
   }
 
@@ -2921,11 +2929,11 @@ class EpoxyApplication {
     this.editorSourceLevel = level;
     if (!isEditableRuleset(level.ruleset)) {
       // Refused before any question about unsaved work: the editor keeps its content and says why.
-      this.editor.loadCompiledLevel(level);
+      this.ensureEditor().loadCompiledLevel(level);
       return;
     }
     if (
-      this.editor.hasUnsavedChanges() &&
+      this.ensureEditor().hasUnsavedChanges() &&
       !(await confirmDialog({
         title: t('app.confirm.title.label'),
         message: t('editor.toolbar.confirm_reload.label'),
@@ -2935,7 +2943,7 @@ class EpoxyApplication {
     ) {
       return;
     }
-    this.editor.loadCompiledLevel(level, {
+    this.ensureEditor().loadCompiledLevel(level, {
       source: { packId: ConfigRegistry.getActivePackId(), levelId: level.id }
     });
   }
@@ -3218,8 +3226,8 @@ class EpoxyApplication {
       reasonKey ? t(reasonKey) : null
     );
     this.switchMode('editor');
-    this.editor.focusCanvas();
-    if (outcome) this.editor.showTestRunResult(t(outcome.key, outcome.params));
+    this.ensureEditor().focusCanvas();
+    if (outcome) this.ensureEditor().showTestRunResult(t(outcome.key, outcome.params));
   }
 
   private openPasswordModal(): void {
@@ -3911,7 +3919,7 @@ class EpoxyApplication {
       // Save works wherever focus is, text fields included, and the browser's own save dialog never opens.
       if (this.activeMode === 'editor' && isSaveChord(e)) {
         e.preventDefault();
-        if (!isDialogOpen()) void this.editor.save();
+        if (!isDialogOpen()) void this.ensureEditor().save();
         return;
       }
       // Escape and Tab inside dialogs are handled by the dialog helper.
@@ -4004,14 +4012,14 @@ class EpoxyApplication {
     }
     if (isPaletteSearchKey(e)) {
       e.preventDefault();
-      this.editor.focusPaletteSearch();
+      this.ensureEditor().focusPaletteSearch();
       return;
     }
     const action = getEditorChordAction(e);
     if (!action) {
       const selectionAction = getSelectionKeyAction(e);
       if (selectionAction) {
-        const taken = this.editor.handleSelectionAction(selectionAction);
+        const taken = this.ensureEditor().handleSelectionAction(selectionAction);
         // Alt+Arrow is the browser's history navigation: never let it through in the editor.
         if (taken || selectionAction.kind === 'move') e.preventDefault();
         // Shift+F with nothing to fill is still the fill tool: it falls through to the tool letters.
@@ -4020,14 +4028,14 @@ class EpoxyApplication {
       const keyAction = getEditorKeyAction(e);
       if (!keyAction) return;
       e.preventDefault();
-      this.editor.handleKeyAction(keyAction);
+      this.ensureEditor().handleKeyAction(keyAction);
       return;
     }
     e.preventDefault();
     if (action === 'redo') {
-      this.editor.redo();
+      this.ensureEditor().redo();
     } else {
-      this.editor.undo();
+      this.ensureEditor().undo();
     }
   }
 
@@ -4566,8 +4574,8 @@ class EpoxyApplication {
     this.saveUserSettings();
     this.updateHUD();
     if (this.activeMode === 'editor') {
-      this.editor.buildUI();
-      this.editor.render();
+      this.editorInstance?.buildUI();
+      this.editorInstance?.render();
     }
   }
 
