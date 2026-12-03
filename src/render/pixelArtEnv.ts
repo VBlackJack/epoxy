@@ -15,7 +15,9 @@
  */
 
 import { CHANNEL_COLORS } from '../core/coreConstants';
+import type { IceBendGeometry } from './iceBend';
 import type { RenderSettings } from './renderSettings';
+import type { TileNeighbours } from './tileNeighbours';
 
 /**
  * What the pixel art painters read from the renderer that owns them. Every member is a lazy
@@ -31,6 +33,53 @@ export interface PixelArtEnv {
   isHdVector(): boolean;
   /** True when the active style paints glows. */
   glow(): boolean;
+}
+
+/**
+ * Which part of a tile to draw: the static part goes into the terrain cache, the
+ * animated part is drawn over it every frame, 'all' draws both (editor, icons).
+ */
+export type TilePass = 'all' | 'static' | 'animated';
+
+/**
+ * What the terrain painters read from the renderer on top of the shared members. Every member is a
+ * callback evaluated when the painter asks, because the renderer changes these between and during frames.
+ */
+export interface TerrainArtEnv extends PixelArtEnv {
+  /** Animation clock in reference frames (fractional). */
+  timeTick(): number;
+  /** Animation frame counter, 0 to 59. */
+  animFrame(): number;
+  /** Id of the active render style. */
+  styleId(): string;
+  /** True when the player asked for reduced motion. */
+  reducedMotion(): boolean;
+  /** True while the scene being drawn marks hidden walls. */
+  revealsHiddenWalls(): boolean;
+  /** Tile ids that throw a floor shadow. */
+  shadowCasters(): ReadonlySet<string>;
+  /** True when the active style paints floor shadows. */
+  floorShadows(): boolean;
+  /** Number of flat colour bands a gradient is cut into; below two, gradients stay smooth. */
+  gradientBands(): number;
+  /** Whether the signal node of the cell being drawn is on. */
+  signalPowered(neighbours: Readonly<TileNeighbours>): boolean;
+  /** The live count of the counter gate being drawn, if any. */
+  counterAt(neighbours: Readonly<TileNeighbours>): number | undefined;
+  /** Bend geometry of a corner ice tile; null for plain ice. */
+  iceBend(tileId: string): IceBendGeometry | null;
+  /** The pre-rendered sprite cached under `key`, painted on first use; null without a canvas. */
+  sprite(
+    key: string,
+    width: number,
+    height: number,
+    pad: number,
+    paint: (sctx: CanvasRenderingContext2D, origin: number) => void
+  ): HTMLCanvasElement | null;
+  /** Transparent margin kept around sprites so baked glows are not clipped. */
+  glowPad(): number;
+  /** Retro shadow dithering, one pattern per dot size and colour; never cleared or reassigned. */
+  readonly ditherPatterns: Map<string, CanvasPattern>;
 }
 
 /** Traces a rounded rectangle as the current path (a plain rectangle for a zero or negative radius). */
