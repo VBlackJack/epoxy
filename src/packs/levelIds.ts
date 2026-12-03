@@ -47,14 +47,19 @@ export interface LevelIdDedupe {
  * (IndexedDB getAll sorts by pack id, so the oldest import of a same-named pack wins). Built-in packs keep theirs and
  * are never changed; among the other packs the first in order keeps its ids,
  * and a later pack gets the scoped id for each level whose id is already used.
- * Running it again on its own output changes nothing.
+ * Running it again on its own output changes nothing. `builtInIds` supplies a built-in pack's ids
+ * without reading its levels (a lazily decoded pack stays undecoded).
  */
 export function dedupeLevelIdsAcrossPacks(
   builtInPacks: readonly LevelPack[],
-  storedPacks: readonly LevelPack[]
+  storedPacks: readonly LevelPack[],
+  builtInIds?: (pack: LevelPack) => readonly string[]
 ): LevelIdDedupe {
   const taken = new Set<string>();
-  for (const pack of builtInPacks) for (const lvl of pack.levels) taken.add(lvl.id);
+  for (const pack of builtInPacks) {
+    if (builtInIds) for (const id of builtInIds(pack)) taken.add(id);
+    else for (const lvl of pack.levels) taken.add(lvl.id);
+  }
 
   const changed: LevelPack[] = [];
   const packs = storedPacks.map((pack) => {
