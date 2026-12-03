@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.50.0] - 2026-12-03
+
 ### Fixed
 
 - When the browser cannot store progress or settings (storage full or blocked), the game now says so once, instead of losing them silently on reload.
