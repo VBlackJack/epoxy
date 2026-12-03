@@ -128,17 +128,17 @@ export class LynxEngine implements PlayEngine {
   }
 
   public loadLevel(level: CompiledLevel, seed?: number): void {
-    if (this.level !== null && this.level.id === level.id) this.totalScore = this.totalScoreAtLevelStart;
-    else this.totalScoreAtLevelStart = this.totalScore;
-
+    const isRestart = this.level !== null && this.level.id === level.id;
     const book = buildRuleBook(this.modules);
-    const built = buildWorld(level, book, seed ?? SeededRandom.seedFromString(level.id), this.replayOptions);
-    this.replayOptions = {};
-    this.level = level;
-    this.book = book;
-    this.unsupported = built.unsupported;
+    let built: ReturnType<typeof buildWorld>;
+    try {
+      built = buildWorld(level, book, seed ?? SeededRandom.seedFromString(level.id), this.replayOptions);
+    } finally {
+      // The replay options apply to the next load only, whether or not it succeeds.
+      this.replayOptions = {};
+    }
     const ticksPerSecond = ConfigRegistry.getGame().timing.ticksPerSecond;
-    this.sim = new Simulation(
+    const sim = new Simulation(
       level,
       built.world,
       book,
@@ -149,12 +149,20 @@ export class LynxEngine implements PlayEngine {
       },
       ticksPerSecond
     );
+    for (const module of book.modules) module.onLoad?.(sim);
+
+    // The load succeeded: commit it. A load that threw above leaves the engine on the level it was playing.
+    if (isRestart) this.totalScore = this.totalScoreAtLevelStart;
+    else this.totalScoreAtLevelStart = this.totalScore;
+    this.level = level;
+    this.book = book;
+    this.unsupported = built.unsupported;
+    this.sim = sim;
     this.undoStack = [];
     this.paused = false;
     this.winReported = false;
     this.lastLevelScore = 0;
     this.lastTimeBonus = 0;
-    for (const module of book.modules) module.onLoad?.(this.sim);
   }
 
   // ------------------------------------------------------------------- play
