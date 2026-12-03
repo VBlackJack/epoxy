@@ -1312,6 +1312,9 @@
       }
     },
     "messages": {
+      "storage_unavailable": {
+        "label": "Your progress and settings cannot be saved: browser storage is full or blocked."
+      },
       "high_scores_unsaved": {
         "label": "Your best score could not be saved: browser storage is full or blocked."
       },

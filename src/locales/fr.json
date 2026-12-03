@@ -1312,6 +1312,9 @@
       }
     },
     "messages": {
+      "storage_unavailable": {
+        "label": "Votre progression et vos réglages ne peuvent pas être enregistrés : le stockage du navigateur est plein ou bloqué."
+      },
       "high_scores_unsaved": {
         "label": "Votre meilleur score n'a pas pu être enregistré : le stockage du navigateur est plein ou bloqué."
       },
