@@ -9,6 +9,10 @@ versions follow Semantic Versioning.
 
 - When the browser cannot store progress or settings (storage full or blocked), the game now says so once, instead of losing them silently on reload.
 
+### Changed
+
+- The published game now carries a Content Security Policy: it loads scripts, styles, workers, sounds and data only from its own site.
+
 ## [2.49.0] - 2026-12-03
 
 ### Added

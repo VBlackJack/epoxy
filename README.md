@@ -186,6 +186,7 @@ Sokoban rooms: `npm run forge:sokoban` builds original ones backwards from their
 Type-check and audit scripts:
 
 - `npm run typecheck`: type-checks the game and the tools (`tsc --noEmit` on both configurations) without building.
+- `npm run check:csp`: checks that the built `dist/index.html` carries the Content Security Policy and contains no inline script, style or event handler (run `npm run build` first).
 - `npm run test:watch`: runs the test suite in watch mode.
 - `npm run audit:gate`: runs `npm audit` and fails on any advisory of moderate severity or above that is not listed in `audit-allowlist.json`.
 

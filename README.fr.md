@@ -186,6 +186,7 @@ Salles Sokoban : `npm run forge:sokoban` en fabrique d'originales en partant de 
 Scripts de typage et d'audit :
 
 - `npm run typecheck` : vérifie les types du jeu et des outils (`tsc --noEmit` sur les deux configurations) sans construire.
+- `npm run check:csp` : vérifie que le `dist/index.html` construit porte la politique de sécurité de contenu (CSP) et ne contient aucun script, style ou gestionnaire d'événement en ligne (lancer `npm run build` avant).
 - `npm run test:watch` : lance la suite de tests en mode surveillance.
 - `npm run audit:gate` : lance `npm audit` et échoue sur toute alerte de sévérité modérée ou supérieure qui ne figure pas dans `audit-allowlist.json`.
 
