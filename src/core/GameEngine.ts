@@ -309,13 +309,13 @@ export class GameEngine {
    */
   public loadLevel(level: CompiledLevel, seed?: number): void {
     const isRestart = this.w.level !== undefined && this.w.level.id === level.id;
+    // The score is committed once the world has started: a level that fails to start leaves the score where it was.
+    startLevelWorld(this.ctx, level, seed);
     if (isRestart) {
       this.totalScore = this.scoreAtLevelStart;
     } else {
       this.scoreAtLevelStart = this.totalScore;
     }
-
-    startLevelWorld(this.ctx, level, seed);
     // Uids restart at 1 with the level: a bomb removal of the previous one must not fire a press here.
     restoreBombRemovals(this.w, undefined);
     blowUpLoadBombs(this.ctx);

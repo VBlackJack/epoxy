@@ -45,7 +45,7 @@ function digestOf(state: UndoSnapshot, alive: boolean, deathReasonKey: string | 
   return createHash('sha1').update(canonicalStringify({ state, alive, deathReasonKey, levelCompleted, extra, turretPhase })).digest('hex');
 }
 
-function digestOfEngine(engine: GameEngine): string {
+export function digestOfEngine(engine: GameEngine): string {
   const player = engine.getPlayer();
   return digestOf(engine.captureState(), player.alive, player.deathReasonKey, engine.isLevelCompleted(), engine.getRuntimeKeyExtra(), engine.getTurretPhaseKey());
 }

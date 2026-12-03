@@ -71,6 +71,12 @@ export function yellowPadsAreItems(level: Pick<CompiledLevel, 'cc2' | 'terrain'>
  */
 export function startLevelWorld(ctx: EpoxyContext, level: CompiledLevel, seed?: number): void {
   const w = ctx.world;
+  // The signal wiring can throw on a malformed level, and it depends on the level alone: build it before the first write to the
+  // world, so a failed load leaves the world, and the engine around it, on the level that was loaded.
+  const signalSpec = compileSignalSpec(level, registryTileLookup);
+  // A level with a gray area button needs a runtime even with no wire, to hold the devices the button reaches on.
+  const needsRuntime = signalSpec === undefined && level.terrain.some((row) => row.some((id) => ConfigRegistry.getTile(id).buttonAction === PULSE_WIRED_ACTION));
+  const signals = signalSpec !== undefined ? createSignalRuntime(signalSpec, usesCc2Engine(level)) : needsRuntime ? createSignalRuntime({ nodes: [], links: [] }) : undefined;
   w.level = level;
   w.terrain = level.terrain.map((row) => [...row]);
   w.items = level.items.map((row) => [...row]);
@@ -176,10 +182,7 @@ export function startLevelWorld(ctx: EpoxyContext, level: CompiledLevel, seed?: 
   w.swivelEntry.clear();
   buildRailCells(w);
   buildLevelLookups(w);
-  const signalSpec = compileSignalSpec(level, registryTileLookup);
-  // A level with a gray area button needs a runtime even with no wire, to hold the devices the button reaches on.
-  const needsRuntime = signalSpec === undefined && level.terrain.some((row) => row.some((id) => ConfigRegistry.getTile(id).buttonAction === PULSE_WIRED_ACTION));
-  w.signals = signalSpec !== undefined ? createSignalRuntime(signalSpec, usesCc2Engine(level)) : needsRuntime ? createSignalRuntime({ nodes: [], links: [] }) : undefined;
+  w.signals = signals;
   // The signals settle first, from a fresh beam trace, so a door never starts in a form its signals would undo.
   w.beamDirty = true;
   settleWorldSignals(w, true);
