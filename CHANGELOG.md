@@ -36,6 +36,7 @@ versions follow Semantic Versioning.
 
 ### Changed
 
+- On a first visit, the game now opens in the browser's language when it is English or French, instead of always in French. A language chosen in the options still wins.
 - Bundled community packs are now read only when first opened (the rest in idle time), which shortens the start of the game.
 - Endless levels now carry the generator version in their identity, so a generator update can never pair an old high-score replay with a different level. Endless records set before this change are no longer shown.
 

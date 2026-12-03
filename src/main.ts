@@ -23,6 +23,7 @@ import { parseNoticedPackIds } from './packs/cclpMigration';
 import { storedPackNotice } from './packs/storedPackNotices';
 import { InvalidLevelError, isCellGrid } from './config/ConfigValidation';
 import { i18n, t } from './i18n/I18nManager';
+import { browserLanguages, pickInitialLocale } from './i18n/initialLocale';
 import { GameEngine } from './core/GameEngine';
 import { CclpEngine } from './core/cclp/CclpEngine';
 import { padCancelsWalk, padKeysCancelWalk, pathEngineOf } from './ui/cclpAutoWalk';
@@ -444,10 +445,12 @@ class EpoxyApplication {
 
     const gameCfg = ConfigRegistry.getGame();
     const savedSettings = this.loadUserSettings();
-    const initialLocale =
-      savedSettings.locale && gameCfg.locales.supported.includes(savedSettings.locale)
-        ? savedSettings.locale
-        : gameCfg.locales.default;
+    const initialLocale = pickInitialLocale(
+      savedSettings.locale,
+      gameCfg.locales.supported,
+      gameCfg.locales.default,
+      browserLanguages()
+    );
     this.setupLocaleSelector(gameCfg.locales.supported, initialLocale);
 
     applyLevelTextInputLimits(ConfigRegistry.getLevelTextLimits());
