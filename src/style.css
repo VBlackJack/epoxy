@@ -2799,8 +2799,16 @@ body.fullscreen-mode .view-section {
   color: #ef9a9a;
 }
 
+/* Status region around the CC2 banner: no z-index and no transform, so the banner's own stacking is not trapped. */
+.cc2-banner-region {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 /* Banner of a level imported from CC2 that holds mechanics Epoxy does not play: one line, the whole text on tap. */
 .cc2-banner {
+  pointer-events: auto;
   position: absolute;
   top: 48px;
   left: 8px;

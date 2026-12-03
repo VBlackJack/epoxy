@@ -62,6 +62,22 @@ export function isUndoChord(chord: KeyChord): boolean {
   return (chord.ctrlKey || chord.metaKey) && matchesLetter(chord, UNDO_KEY, UNDO_CODE);
 }
 
+/** Keys that never stop a solution replay: modifiers, locks and keys without a character. */
+const REPLAY_PASSIVE_KEYS: ReadonlySet<string> = new Set([
+  'Tab', 'Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'Fn', 'NumLock', 'ScrollLock',
+  'Dead', 'Unidentified', 'ContextMenu'
+]);
+
+/**
+ * True when the key press must stop a running solution replay. Modifier and lock keys and
+ * browser or system chords pass through; undo still interrupts.
+ */
+export function keyInterruptsReplay(chord: KeyChord): boolean {
+  if (REPLAY_PASSIVE_KEYS.has(chord.key)) return false;
+  if (hasCommandModifier(chord)) return isUndoChord(chord);
+  return true;
+}
+
 export type EditorChordAction = 'undo' | 'redo';
 
 /**

@@ -126,6 +126,15 @@ describe('share preview dialog (DOM)', () => {
     expect(await answer).toBe('play');
   });
 
+  it('describes the dialog by the duplicate status only when the pack is already in the library', async () => {
+    void showSharePreview(request({ duplicate: true }));
+    expect(element('share-preview-modal').getAttribute('aria-describedby')).toBe('share-preview-status');
+    const second = showSharePreview(request({ duplicate: false }));
+    expect(element('share-preview-modal').hasAttribute('aria-describedby')).toBe(false);
+    element('share-preview-cancel-btn').click();
+    expect(await second).toBe('cancel');
+  });
+
   it('keeps Tab inside the dialog', async () => {
     void showSharePreview(request());
     const visible = ['share-preview-cancel-btn', 'share-preview-import-btn', 'share-preview-import-play-btn'];

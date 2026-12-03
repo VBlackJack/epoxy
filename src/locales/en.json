@@ -675,6 +675,9 @@
           "message": {
             "label": "Delete the pack \"{name}\" and its {count, plural, one {# level} other {# levels}}? This cannot be undone."
           },
+          "message_empty": {
+            "label": "Delete the empty pack \"{name}\"? This cannot be undone."
+          },
           "export": {
             "action": "Export first"
           },
@@ -1292,20 +1295,26 @@
       },
       "count": {
         "chips": {
-          "label": "{count} chips left"
+          "label": "{count, plural, one {# chip left} other {# chips left}}"
         },
         "targets": {
-          "label": "{count} targets left"
+          "label": "{covered} of {total, plural, one {# target} other {# targets}} covered"
         },
         "receivers": {
-          "label": "{count} receivers left"
+          "label": "{lit} of {total, plural, one {# receiver} other {# receivers}} lit"
         },
         "time": {
-          "label": "{seconds} seconds left"
+          "label": "{seconds, plural, one {# second left} other {# seconds left}}"
+        },
+        "time_unlimited": {
+          "label": "No time limit"
         }
       }
     },
     "messages": {
+      "high_scores_unsaved": {
+        "label": "Your best score could not be saved: browser storage is full or blocked."
+      },
       "hint_prefix": {
         "label": "HINT: "
       },
@@ -1386,7 +1395,7 @@
         "label": "Next objective located at ({x}, {y}) - Mechanism links visible"
       },
       "solution_playing": {
-        "label": "Playing the proven solution. Tap the board to take back control."
+        "label": "Playing the proven solution. Press a key or tap the board to take back control."
       },
       "solution_confirm": {
         "label": "Show the solution? The level restarts and plays itself to the exit."
@@ -1404,7 +1413,7 @@
         "label": "Looking for a stored solution file. Try again in a moment."
       },
       "tws_playing": {
-        "label": "Playing your Tile World solution. Tap the board to take back control."
+        "label": "Playing your Tile World solution. Press a key or tap the board to take back control."
       },
       "tws_replaying_banner": {
         "label": "REPLAYING TILE WORLD SOLUTION ({step}/{total}) - Click or press any key to take control"

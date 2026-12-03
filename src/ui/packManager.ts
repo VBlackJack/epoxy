@@ -1103,7 +1103,10 @@ export class PackManager {
     const name = this.host.packDisplayName(pack);
     const answer = await choiceDialog({
       title: t('app.confirm.title.label'),
-      message: t('app.packs.manager.delete_dialog.message.label', { name, count: pack.levels.length }),
+      message:
+        pack.levels.length === 0
+          ? t('app.packs.manager.delete_dialog.message_empty.label', { name })
+          : t('app.packs.manager.delete_dialog.message.label', { name, count: pack.levels.length }),
       cancelLabel: t('app.confirm.cancel.action'),
       options: [
         ...(pack.levels.length > 0

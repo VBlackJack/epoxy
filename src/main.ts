@@ -105,7 +105,7 @@ import { InventorySlotView } from './ui/inventorySlots';
 import { PendingSwap, playersState, renderPlayersHud, SWAP_DONE_KEY, SWAP_REFUSED_KEY, type SwapOutcome } from './ui/playerSwap';
 import { getMedalTier, medalIconKey, medalLabelKey, MedalTier } from './ui/medals';
 import { preferredScrollBehavior, prefersReducedMotion, replayAnimation, watchReducedMotion } from './ui/motion';
-import { getEditorChordAction, hasCommandModifier, isUndoChord } from './ui/inputGuards';
+import { getEditorChordAction, hasCommandModifier, isUndoChord, keyInterruptsReplay } from './ui/inputGuards';
 import { isEditorHelpKey, revealEditorHelp } from './ui/editorHelp';
 import {
   firstVisibleOverlayAction,
@@ -159,7 +159,10 @@ import {
   resolveTouchOverlay,
   syncHudGroup,
   syncInventoryInert,
-  syncOverlayInert
+  syncOverlayInert,
+  touchStripCountLabel,
+  touchStripTimeLabel,
+  type TouchStripCount
 } from './ui/touchOverlay';
 import { FloatingJoystick, joystickOptionsFromTouchConfig } from './ui/joystick';
 import { setupTouchDrawers } from './ui/touchDrawers';
@@ -345,6 +348,8 @@ class EpoxyApplication {
   /** True once the first level is loaded and frames may be drawn. */
   private renderLoopStarted = false;
   private highScores: Record<string, StoredHighScore> = emptyHighScores();
+  /** True when the last attempt to store the high scores failed, so the player is told. */
+  private highScoresUnsaved = false;
   /** True while the status toast shows a replay step counter, which is not announced at every step. */
   private toastShowsStepCounter = false;
   private prevGamepadButtons: boolean[] = [];
@@ -690,20 +695,21 @@ class EpoxyApplication {
   }
 
   /**
-   * Brings the sound toggles in line with the audio state: the .active class and aria-pressed
-   * through setToggleState, the on/off wording in the label, and the music mode row, which
-   * only matters while the music plays.
+   * Brings the sound toggles in line with the audio state: the .active class, the on/off wording
+   * in the label, and the music mode row, which only matters while the music plays. The label
+   * already says the state, so aria-pressed is left off these buttons: a screen reader would
+   * otherwise read "off, not pressed" for one setting.
    */
   private syncSoundControls(): void {
     const sfxBtn = byId('btn-sfx-toggle');
     const sfxOn = AudioManager.isSfxEnabled();
-    setToggleState(sfxBtn, sfxOn);
+    sfxBtn?.classList.toggle('active', sfxOn);
     if (sfxBtn) {
       sfxBtn.textContent = sfxOn ? t('app.header.audio_toggle.action_on') : t('app.header.audio_toggle.action_off');
     }
     const musicBtn = byId('btn-music-toggle');
     const musicOn = AudioManager.isMusicEnabled();
-    setToggleState(musicBtn, musicOn);
+    musicBtn?.classList.toggle('active', musicOn);
     if (musicBtn) {
       musicBtn.textContent = musicOn ? t('app.header.music_toggle.action_on') : t('app.header.music_toggle.action_off');
     }
@@ -738,6 +744,8 @@ class EpoxyApplication {
       const carriedTotal = this.twsRun.totalScoreToCarry();
       if (carriedTotal !== null) this.engine.carryTotalScore(carriedTotal);
       const tookOver = this.twsRun.seeded() && this.twsRun.player() === null && !this.isReplaying;
+      // Only a save attempted for this win may raise the unsaved note.
+      this.highScoresUnsaved = false;
       // A test play of an editor draft is not a record for the stored level that shares its id, and a run that started
       // from a Tile World solution is not one either.
       if (this.twsRun.mayRecordWin(this.isReplaying, this.isTestPlaying())) {
@@ -2331,12 +2339,13 @@ class EpoxyApplication {
   private syncCc2Banner(level: CompiledLevel): void {
     const banner = byId('cc2-banner');
     if (!banner) return;
-    const text = cc2PlayBannerText(level);
-    banner.textContent = text ?? '';
-    banner.title = text ?? '';
+    const text = cc2PlayBannerText(level) ?? '';
+    // Rewriting the same text would make the status region announce it again on a restart.
+    if (banner.textContent !== text) banner.textContent = text;
+    if (banner.title !== text) banner.title = text;
     banner.classList.remove('expanded');
     banner.setAttribute('aria-expanded', 'false');
-    banner.classList.toggle('hidden', text === null);
+    banner.classList.toggle('hidden', text === '');
   }
 
   /** A cell of the Levels table with the title and, for a level imported from CC2, its coverage badge. */
@@ -2698,7 +2707,8 @@ class EpoxyApplication {
   private scoresChaptersForcedOpen = false;
 
   /**
-   * Starts a level; `announce` is false when a replay is about to play it.
+   * Starts a level; `announce` is false when the level must not post its objective notice (a replay start, or a
+   * silent recovery after a failed load that keeps the failure notice on screen).
    * `arrival` says how the player got here, which decides whether a chapter banner shows.
    */
   private startLevelByIndex(index: number, announce: boolean = true, arrival: ChapterArrival = 'other'): void {
@@ -2808,7 +2818,8 @@ class EpoxyApplication {
 
   /**
    * Every candidate level failed. When the level that was playing is back in the same pack, its position is restored;
-   * otherwise the built-in campaign is entered so the active engine, pack and level agree.
+   * otherwise the built-in campaign is entered at the saved campaign level (the first one without a save), so the
+   * active engine, pack and level agree. The entry is silent: the "level could not load" notice stays on screen.
    */
   private recoverFromFailedLoad(restored: boolean, previousIndex: number, previousPackId: string): void {
     if (restored && previousPackId === ConfigRegistry.getActivePackId()) {
@@ -2820,7 +2831,7 @@ class EpoxyApplication {
     if (ConfigRegistry.getActivePackId() === BUILTIN_PACK_IDS.CAMPAIGN) return;
     ConfigRegistry.setActivePackId(BUILTIN_PACK_IDS.CAMPAIGN);
     this.refreshPackSelector();
-    this.startLevelByIndex(0);
+    this.startLevelByIndex(this.savedLevelIndex() ?? 0, false);
   }
 
   /** The chapter banner when the level opens a chapter of the pack being played, otherwise null. */
@@ -3929,8 +3940,11 @@ class EpoxyApplication {
       if (this.activeMode !== 'play') return;
 
       if (this.replayActive()) {
-        this.stopAutoMoveAndReplay();
-        this.updateHUD();
+        // Tab keeps its default focus move and a lone modifier does not end the replay.
+        if (keyInterruptsReplay(e)) {
+          this.stopAutoMoveAndReplay();
+          this.updateHUD();
+        }
         return;
       }
 
@@ -4201,7 +4215,7 @@ class EpoxyApplication {
   private syncHapticsControl(): void {
     const button = byId('btn-haptics-toggle');
     if (!button) return;
-    setToggleState(button, this.hapticsEnabled);
+    button.classList.toggle('active', this.hapticsEnabled);
     button.textContent = this.hapticsEnabled
       ? t('app.header.haptics_toggle.action_on')
       : t('app.header.haptics_toggle.action_off');
@@ -4310,32 +4324,32 @@ class EpoxyApplication {
   }
 
   /** Writes the level, count and time into the status strip from the values the HUD shows. */
-  private updateTouchStrip(): void {
+  private updateTouchStrip(count: TouchStripCount): void {
     if (!this.drawersActive) return;
     const lvl = this.engine.getLevel();
     const targetsMode = showsTargetsCounter(lvl.winRule);
     const receiversMode = showsReceiversCounter(lvl.winRule);
     const mode = receiversMode ? 'receivers' : targetsMode ? 'targets' : 'chips';
+    const translate = (key: string, params?: Record<string, number>): string => t(key, params);
     const countValue = byId('hud-chips-left')?.textContent ?? '';
     const timeEl = byId('hud-time-left');
     const lowTime = timeEl?.classList.contains('led-danger') ?? false;
     const seconds = lvl.timeLimitSeconds > 0 ? this.engine.getTimeRemainingSeconds() : -1;
-    const key = [lvl.id, lvl.number, mode, countValue, timeEl?.textContent ?? '', lowTime, seconds, i18n.getLocale()].join('|');
+    const countKey = count.mode === 'chips' ? count.left : count.mode === 'targets' ? `${count.covered}/${count.total}` : `${count.lit}/${count.total}`;
+    const key = [lvl.id, lvl.number, mode, countValue, countKey, timeEl?.textContent ?? '', lowTime, seconds, i18n.getLocale()].join('|');
     if (key === this.touchStripKey) return;
     this.touchStripKey = key;
     setText(byId('touch-strip-level'), t('hud.touch_overlay.level.short', { number: lvl.number }));
     setText(byId('touch-strip-count-label'), t(`hud.touch_overlay.${mode}.short`));
     setText(byId('touch-strip-count-value'), countValue);
-    byId('touch-strip-count')?.setAttribute('aria-label', t(`hud.touch_overlay.count.${mode}.label`, { count: countValue }));
+    byId('touch-strip-count')?.setAttribute('aria-label', touchStripCountLabel(count, translate));
     const timeValue = byId('touch-strip-time-value');
     setText(timeValue, timeEl?.textContent ?? '');
     timeValue?.classList.toggle('led-danger', lowTime);
     timeValue?.classList.toggle('led-amber', !lowTime);
     byId('touch-strip-time')?.setAttribute(
       'aria-label',
-      lvl.timeLimitSeconds > 0
-        ? t('hud.touch_overlay.count.time.label', { seconds })
-        : t('hud.stats.time_unlimited.label')
+      touchStripTimeLabel(lvl.timeLimitSeconds > 0 ? seconds : null, translate)
     );
   }
 
@@ -4897,7 +4911,13 @@ class EpoxyApplication {
     this.hudChipsLeft = counter;
     this.updateSolutionControls(lvl);
     this.updateTimer();
-    this.updateTouchStrip();
+    this.updateTouchStrip(
+      receivers
+        ? { mode: 'receivers', lit: receivers.lit, total: receivers.total }
+        : targetsMode
+          ? { mode: 'targets', covered: progress.covered, total: progress.total }
+          : { mode: 'chips', left: this.engine.getChipsRemaining() }
+    );
     setText(byId('hud-score'), String(this.engine.getTotalScore()));
     setText(byId('hud-steps'), String(this.engine.getStepsCount()));
 
@@ -5039,12 +5059,11 @@ class EpoxyApplication {
           ? t('hud.messages.all_levels_won.label', { name: this.activePackName() })
           : t('hud.messages.level_complete.label')
       );
-      setText(
-        ovSub,
-        isTimedLevel(lvl.timeLimitSeconds)
-          ? t('hud.messages.time_bonus.label', { bonus: this.engine.getLastTimeBonus() })
-          : ''
-      );
+      const subtitleParts = [
+        isTimedLevel(lvl.timeLimitSeconds) ? t('hud.messages.time_bonus.label', { bonus: this.engine.getLastTimeBonus() }) : '',
+        this.highScoresUnsaved ? t('hud.messages.high_scores_unsaved.label') : ''
+      ];
+      setText(ovSub, subtitleParts.filter((part) => part !== '').join(' '));
       const medalTier = this.getMedalTierFor(this.engine.getTimeRemainingSeconds(), lvl.timeLimitSeconds);
       setText(
         ovExtra,
@@ -5123,8 +5142,10 @@ class EpoxyApplication {
     try {
       const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
       localStorage.setItem(key, JSON.stringify(this.highScores));
+      this.highScoresUnsaved = false;
     } catch {
-      // Storage unavailable
+      // Storage unavailable: the level-complete overlay tells the player the score was not kept.
+      this.highScoresUnsaved = true;
     }
   }
 

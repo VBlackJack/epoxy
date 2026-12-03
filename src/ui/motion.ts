@@ -39,15 +39,30 @@ export function preferredScrollBehavior(): ScrollBehavior {
   return prefersReducedMotion() ? 'auto' : 'smooth';
 }
 
+/** The animationend listener a previous replay left pending, per element. */
+const pendingEnd = new WeakMap<HTMLElement, () => void>();
+
 /**
  * Replays a CSS animation carried by `className` on `el`, even when it is already
- * running, and removes the class once the animation ends. Reduced motion is handled
- * by the stylesheet, which gives the class no animation.
+ * running, and removes the class once the animation ends. Under reduced motion the
+ * class is removed and not added back.
  */
 export function replayAnimation(el: HTMLElement, className: string): void {
+  const pending = pendingEnd.get(el);
+  if (pending) {
+    el.removeEventListener('animationend', pending);
+    pendingEnd.delete(el);
+  }
   el.classList.remove(className);
+  // Under reduced motion the class has no animation, so animationend would never fire.
+  if (prefersReducedMotion()) return;
   // Reading layout restarts the animation when the class is added back.
   void el.offsetWidth;
   el.classList.add(className);
-  el.addEventListener('animationend', () => el.classList.remove(className), { once: true });
+  const onEnd = (): void => {
+    pendingEnd.delete(el);
+    el.classList.remove(className);
+  };
+  pendingEnd.set(el, onEnd);
+  el.addEventListener('animationend', onEnd, { once: true });
 }

@@ -130,6 +130,8 @@ export function showSharePreview(request: SharePreviewRequest): Promise<SharePre
   fillBadges(request.levels);
   fillThumbnails(request.levels);
   show(byId('share-preview-status'), request.duplicate);
+  if (request.duplicate) modal.setAttribute('aria-describedby', 'share-preview-status');
+  else modal.removeAttribute('aria-describedby');
   show(byId('share-preview-import-btn'), !request.duplicate);
   show(byId('share-preview-import-play-btn'), !request.duplicate);
   show(byId('share-preview-play-btn'), request.duplicate);
