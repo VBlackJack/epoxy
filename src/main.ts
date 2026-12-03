@@ -175,6 +175,7 @@ import { cc2CoverageBadge, cc2ImportNoticeLines, cc2PlayBannerText } from './ui/
 import { Cc2SourceStorage } from './storage/Cc2SourceStorage';
 import { choiceDialog } from './ui/choiceDialog';
 import { TwsFiles } from './storage/TwsFiles';
+import { createStorageFailureNotice } from './storage/storageNotice';
 import { TwsParseError } from './formats/TwsCodec';
 import { createTwsPlayer, isTwsLevel, isTwsLoadTarget, matchTwsRecord, TwsReplayPlayer, twsVerdict } from './core/cclp/twsReplay';
 import { solutionControlState, SolutionControl, TWS_FORGET_CHOICE, TWS_RELOAD_CHOICE, twsMatchMessageKey, twsParseRefusal } from './ui/twsSolution';
@@ -366,6 +367,8 @@ class EpoxyApplication {
   private readonly padKeyOrder = new PadKeyOrder();
   private customStatusMessage: string | null = null;
   private customStatusTimeout: number | null = null;
+  /** Tells the player once that progress or settings cannot be stored. */
+  private readonly storageNotice = createStorageFailureNotice();
   /** A swap pressed during a step of the controlled player, kept for his next decision (CC2 levels). */
   private readonly pendingSwap = new PendingSwap();
   /** The monster watch of the tapped walk. */
@@ -1430,6 +1433,7 @@ class EpoxyApplication {
       localStorage.setItem(key, JSON.stringify(progress));
     } catch {
       // Storage blocked: keep the in-memory value only.
+      this.noteStorageFailure();
     }
   }
 
@@ -1753,6 +1757,19 @@ class EpoxyApplication {
       this.updateHUD();
     }, TOAST_DURATION_MS);
     this.updateHUD();
+  }
+
+  /** Records a failed save; the notice shows after the current tick so it merges with the toasts posted in it. */
+  private noteStorageFailure(): void {
+    this.storageNotice.noteFailure();
+    queueMicrotask(() => this.flushStorageNotice());
+  }
+
+  private flushStorageNotice(): void {
+    if (!this.storageNotice.take(isDialogOpen())) return;
+    this.showTransientStatus(
+      combineStatusMessages(this.customStatusMessage, t('hud.messages.storage_unavailable.label'))
+    );
   }
 
   private triggerHaptic(): void {
@@ -3109,7 +3126,10 @@ class EpoxyApplication {
     if (isDialogOpen(drawer)) return;
     this.syncDrawerChrome(true);
     openDialog(drawer, opener ?? (document.activeElement as HTMLElement | null), {
-      onClose: () => this.syncDrawerChrome(false)
+      onClose: () => {
+        this.syncDrawerChrome(false);
+        this.flushStorageNotice();
+      }
     });
   }
 
@@ -5221,6 +5241,7 @@ class EpoxyApplication {
       );
     } catch {
       // Storage unavailable
+      this.noteStorageFailure();
     }
   }
 
@@ -5252,6 +5273,7 @@ class EpoxyApplication {
       localStorage.setItem(key, JSON.stringify(settings));
     } catch {
       // Storage unavailable
+      this.noteStorageFailure();
     }
   }
 
