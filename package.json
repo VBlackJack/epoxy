@@ -12,6 +12,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "check:csp": "node scripts/checkDistCsp.mjs",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.tools.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
