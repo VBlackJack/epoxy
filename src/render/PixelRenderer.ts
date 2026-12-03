@@ -15,12 +15,9 @@
  */
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
-import { relativeTo } from '../core/lynx/directions';
 import { usesCc2Engine } from '../core/epoxy/ccRules';
-import { BLOCK_TARGET_TILE_ID, CHANNEL_COLORS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, effectiveDynamiteFuseTicks, MELINDA_CHARACTER, PHASE_LINE_PATTERN, STONE_ITEM_ID, TOGGLE_CHANNEL_COLORS, channelOfButtonAction } from '../core/coreConstants';
+import { BLOCK_TARGET_TILE_ID, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, effectiveDynamiteFuseTicks, MELINDA_CHARACTER, PHASE_LINE_PATTERN, STONE_ITEM_ID, TOGGLE_CHANNEL_COLORS, channelOfButtonAction } from '../core/coreConstants';
 import { PlayEngine } from '../core/PlayEngine';
-import { GLOVE } from './gloveShape';
-import { WARD } from './wardShape';
 import { bootsRevealHiddenWalls, featuresFor } from '../core/RulesetFeatures';
 import { JUNCTION_NO_SWITCH, JUNCTION_SAMPLE_MASK, paintRailJunction, paintRailPiece } from './railArt';
 import { paintRelayPad, paintWiredMark } from './relayArt';
@@ -32,18 +29,12 @@ import {
   paintWiredDevice,
   type WiredColours
 } from './wiredArt';
-import { BeamCell, BlockSplash, Direction, GraphicsStyle, GridPoint, LitCharge, MirrorAxis, MirrorCorner, PlayerCharacter, RunewardArtConfig, ThemePalette, TileDefinition } from '../core/types';
+import { BlockSplash, Direction, GraphicsStyle, GridPoint, LitCharge, PlayerCharacter, RunewardArtConfig, ThemePalette, TileDefinition } from '../core/types';
 import {
-  BOOT_COLOR_KEYS,
   BLOCK_ON_TARGET_COLOR_KEY,
   BLOCK_TARGET_COLOR_KEY,
-  BUTTON_COLOR_KEYS,
-  BUTTON_GLYPH_KEYS,
-  DEFAULT_BOOT_COLOR_KEY,
   DEFAULT_COLOR_KEY,
-  DEFAULT_MONSTER_COLOR_KEY,
   FX_COLOR_KEYS,
-  MONSTER_COLOR_KEYS,
   teleporterGlyphKey
 } from './paletteKeys';
 import { blockCellsKey, collectBlockCells } from './blockCover';
@@ -133,7 +124,6 @@ import {
 import { paintColorGlyph } from './colorGlyph';
 import { paintSignalTile, SIGNAL_TILE_KINDS } from './signalTilePainter';
 import { ICE_BEND_BAND_WIDTH_TILE, ICE_BEND_RADIUS_TILE, iceBendGeometry, IceBendGeometry, paintIceBend, QUARTER_TURN } from './iceBend';
-import { armRects, BEAM_CORE_TILE, BEAM_HALO_TILE, beamArms, BeamBoard } from './laserBeams';
 import {
   cellHash,
   hasAll,
@@ -171,7 +161,7 @@ import {
   SpriteStyleSpec
 } from './retroSprites';
 import { RETRO_SPRITE } from './retroSpriteNames';
-import { getRenderStyle, nextRenderStyle, OverlayKind, RenderStyleDescriptor } from './styles/renderStyles';
+import { getRenderStyle, nextRenderStyle, RenderStyleDescriptor } from './styles/renderStyles';
 import {
   findRunewardPainter,
   RUNEWARD_PAINTERS,
@@ -186,25 +176,15 @@ import {
   findStyleFamilyErrors,
   findStylePaletteErrors
 } from './styles/retroHdPalette';
+import { type PixelArtEnv, FULL_TURN, roundRectPath, CHANNEL_PAINTER_COLORS, CC3D_COLOR_BLOCK_BASES, BLOCK_TYPES, BLOCK_RADIUS_TILE } from './pixelArtEnv';
+import { paintPocketPad, buttonColor, teleportRingColor, drawKeyGlyph, drawForbiddenItem, drawFlameJetNozzle, drawTurtle, drawButtonGlyph, drawHintGlyph, paintItem } from './pixelItemArt';
+import { paintEntity } from './pixelEntityArt';
+import { paintPlayer, drawControlledRing, drawAimChevron } from './pixelPlayerArt';
+import { paintLaserTile, drawBeamCells, type BeamCellsDraw } from './pixelLaserArt';
+import { StyleOverlayLayer } from './styleOverlayLayer';
 
-/** What PixelRenderer.drawBeamCells paints: beam cells, the receivers they light, and the board around them. */
-export interface BeamCellsDraw {
-  /** Every cell a beam crosses, emitter and turret beams together. */
-  readonly cells: readonly BeamCell[];
-  /** The cells the emitter beams cross, which the corners of a mirror follow. */
-  readonly emitterCells: readonly BeamCell[];
-  readonly litReceivers: readonly GridPoint[];
-  readonly entities: readonly { type: string; kind: string; x: number; y: number }[];
-  readonly terrain: readonly (readonly string[])[];
-  readonly originX: number;
-  readonly originY: number;
-  /** Top-left cell of the drawn region. */
-  readonly region: { x0: number; y0: number };
-  /** Size of a cell in pixels. */
-  readonly unit: number;
-  /** Styles that draw a receiver glow as a disc. */
-  readonly round: boolean;
-}
+export type { BeamCellsDraw } from './pixelLaserArt';
+export { LCD_GAP_RATIO } from './styleOverlayLayer';
 
 interface Particle {
   x: number;
@@ -253,14 +233,6 @@ interface StyleColours {
 const ICON_FACING: Direction = 'S';
 
 const STYLE_PALETTE_INVALID_REPORT = 'Render style palette rejected, drawing with the HD Neon colours:';
-/** Multiplier and increment of the generator that scatters the grain specks (Numerical Recipes LCG). */
-const GRAIN_LCG_MULTIPLIER = 1664525;
-const GRAIN_LCG_INCREMENT = 1013904223;
-const GRAIN_LCG_MODULUS = 4294967296;
-const GRAIN_SEED = 1;
-/** Width in pixels of a grid line, and shortest distance between two scanlines. */
-const OVERLAY_LINE_PX = 1;
-const MIN_SCANLINE_PERIOD_PX = 2;
 /** Quality level at which overlays are not drawn. */
 const LOWEST_QUALITY: GraphicsQuality = QUALITY_LEVELS[QUALITY_LEVELS.length - 1];
 /** A gradient needs at least this many bands to be cut; offset of the stop that closes a gradient. */
@@ -313,7 +285,6 @@ const ANY_ANIMATED_TILES: ReadonlySet<string> = new Set([
   ...RUNEWARD_PAINTERS.animatedTiles
 ]);
 
-const FULL_TURN = Math.PI * 2;
 /** Player skin the Runeward style leaves to the shared drawing. */
 const RUNEWARD_DEFERRED_PLAYER_SKIN: PlayerSkinId = 'julien';
 /** Tiles that look like floor until the player holds boots that reveal them. */
@@ -331,66 +302,6 @@ const HIDDEN_WALL_INSET_PX = 3;
 const HIDDEN_WALL_LINE_PX_MODERN = 1.5;
 /** Terrain cache key part while the player holds boots that reveal hidden walls. */
 const REVEAL_KEY = 'eye';
-/** Opacity of the pale sheen laid over the cuff of the Grappling Gloves. */
-const GLOVE_CUFF_SHEEN = 0.45;
-/** Eye drawn on the boots that reveal hidden walls: width and height of the almond, pupil radius, in tiles. */
-const EYE_MARK = { cx: 0.52, cy: 0.4, halfWidth: 0.15, halfHeight: 0.085, pupil: 0.05 } as const;
-/**
- * The faint tell of a sleeping lurker on plain floor: a dim seam, as tile fractions of its points, drawn thin
- * and see-through so it reads only to someone who looks for it.
- */
-const LURKER_TELL = {
-  seam: [[0.2, 0.58], [0.38, 0.5], [0.5, 0.6], [0.66, 0.48], [0.8, 0.55]] as ReadonlyArray<readonly [number, number]>,
-  alpha: 0.4,
-  widthTile: 0.035
-} as const;
-/**
- * Blast charge canister, as tile fractions: the body box, the cap above it, the two bands across it, and the wick
- * rising from the cap (unlit, the wick is a stub; lit, it carries the spark).
- */
-const CHARGE_ART = {
-  body: { x: 0.3, y: 0.34, w: 0.4, h: 0.46, radius: 0.08 },
-  cap: { x: 0.36, y: 0.26, w: 0.28, h: 0.1 },
-  bands: [0.45, 0.65] as readonly number[],
-  bandHeight: 0.06,
-  wickFoot: { x: 0.5, y: 0.26 },
-  wickTip: { x: 0.58, y: 0.14 },
-  wickWidthTile: 0.035,
-  sparkRadius: 0.075
-} as const;
-/** Hurl stone, as tile fractions: the outline of an irregular rock and the lit facet on its upper left. */
-const STONE_ART = {
-  outline: [[0.28, 0.5], [0.34, 0.36], [0.5, 0.3], [0.66, 0.36], [0.74, 0.52], [0.68, 0.68], [0.5, 0.74], [0.34, 0.66]] as ReadonlyArray<readonly [number, number]>,
-  facet: [[0.34, 0.4], [0.5, 0.34], [0.58, 0.4], [0.44, 0.52], [0.36, 0.52]] as ReadonlyArray<readonly [number, number]>,
-  lineWidthTile: 0.035
-} as const;
-/** Toll token, as tile fractions: a round coin with a square hole through its centre, and the width of its rim line. */
-const TOKEN_ART = {
-  centre: 0.5,
-  radius: 0.26,
-  holeHalfSide: 0.07,
-  rimInset: 0.055,
-  lineWidthTile: 0.035
-} as const;
-/**
- * Pocket gate pad, as tile fractions: a ring with a notch cut out of its top, a dot at the centre, and the width of
- * the ring line. The pad is still (no swirl), so it never reads as one of the portals. The gate item reuses the ring
- * with a heavier line, and a tab filling the notch that stands for the handle.
- */
-const POCKET_PAD_ART = {
-  radius: 0.34,
-  /** Half of the notch, in radians either side of twelve o'clock. */
-  notchHalfAngle: Math.PI / 7,
-  lineWidthPx: 2.5,
-  dotRadius: 0.07,
-  itemRadius: 0.27,
-  /** Height of the centre of the gate's ring, which sits low to leave room for the tab above it. */
-  itemCentreY: 0.56,
-  itemLineWidthTile: 0.09,
-  itemTab: { x: 0.44, y: 0.14, w: 0.12, h: 0.14 }
-} as const;
-/** Angle of twelve o'clock on a canvas arc. */
-const POCKET_PAD_TOP = -Math.PI / 2;
 /** Fuse ring of a lit charge: radius and width as tile fractions; the ring empties as the fuse burns, and the cell blinks near the end. */
 const CHARGE_FUSE_RING = { radius: 0.46, widthTile: 0.07, warnFraction: 0.34, blinkTicks: 4, flashAlpha: 0.32 } as const;
 /** Ripple a block leaves where it sank in water: ring radius and width as tile fractions, the peak opacity; the ring widens and fades over the splash life. */
@@ -445,27 +356,6 @@ const CANOPY_RAFTER_ALPHA = 0.45;
 const CANOPY_RAFTER_SPACING_TILE = 0.25;
 const CANOPY_RAFTER_LINE_TILE = 0.04;
 const CANOPY_RAFTER_MIN_LINE_PX = 1;
-const HINT_GLYPH = '?';
-const HINT_FONT_WEIGHT = 'bold';
-/** Forbidden-item barrier: the item's icon, scaled down, under a crossed ring. */
-const FORBID_ICON_SCALE = 0.66;
-const FORBID_RING_TILE = 0.4;
-const FORBID_LINE_WIDTH_TILE = 0.075;
-/** Flame jet nozzle set into the floor, as fractions of a tile. */
-const FLAME_JET_NOZZLE_TILE = 0.26;
-const FLAME_JET_RIM_TILE = 0.32;
-/** Bonus flag: pole position and flag box, as fractions of a tile. */
-const BONUS_POLE_X_TILE = 0.26;
-const BONUS_FLAG = { top: 0.16, height: 0.4, width: 0.56 } as const;
-const BONUS_FONT_SCALE = 0.26;
-const BONUS_MULTIPLIER_PREFIX = 'x';
-/** Stopwatch: dial and crown, as fractions of a tile. */
-const STOPWATCH = { cy: 0.56, radius: 0.28, crownWidth: 0.14, crownHeight: 0.12, signHalf: 0.12, signThickness: 0.07 } as const;
-/** Slow-time charm: the two bars of its pause mark, as fractions of a tile, and the palette key of its blue body. */
-const SLOW_MARK = { barOffset: 0.07, barWidth: 0.06, barHalfHeight: 0.12 } as const;
-const SLOW_TIME_BODY_KEY = 'blue';
-/** Turtle shell and head, as fractions of a tile. */
-const TURTLE = { shellRx: 0.3, shellRy: 0.24, headRadius: 0.1, headX: 0.84 } as const;
 
 /** Sprite padding around a glowing shape, as a multiple of the strongest blur radius. */
 const GLOW_PAD_FACTOR = 2;
@@ -523,38 +413,11 @@ const WALL_PANEL_EVERY = 3;
 /** Retro wall front faces show a mortar joint every this fraction of a tile. */
 const RETRO_BRICK_SPAN_TILE = 0.5;
 
-/** Rotation applied to sprites drawn facing north, so they face their direction of travel. */
-const DIRECTION_ANGLE: Readonly<Record<Direction, number>> = {
-  N: 0,
-  E: Math.PI / 2,
-  S: Math.PI,
-  W: -Math.PI / 2
-};
 /** Monsters alternate between two walk frames every this many reference frames. */
 const MONSTER_FRAME_TICKS = 10;
 const WALK_FRAMES = 2;
 /** Below this distance (in tiles) from its cell, a sprite counts as standing still. */
 const MOVING_EPSILON_TILES = 0.02;
-/** The ring drawn under the controlled player of a level with several: opacity, stroke and ellipse as fractions of the cell. */
-const CONTROLLED_RING_ALPHA = 0.75;
-const CONTROLLED_RING_WIDTH_RATIO = 0.06;
-const CONTROLLED_RING_CENTER_Y_RATIO = 0.82;
-const CONTROLLED_RING_RADIUS_X_RATIO = 0.4;
-const CONTROLLED_RING_RADIUS_Y_RATIO = 0.14;
-/** The aim chevron of a held hurl stone: opacity, stroke width, tip distance from the cell centre, arm depth and half spread (cell ratios). */
-const AIM_CHEVRON_ALPHA = 0.85;
-const AIM_CHEVRON_WIDTH_RATIO = 0.07;
-const AIM_CHEVRON_TIP_RATIO = 0.48;
-const AIM_CHEVRON_DEPTH_RATIO = 0.18;
-const AIM_CHEVRON_SPREAD_RATIO = 0.2;
-const AIM_CHEVRON_MIN_WIDTH_PX = 1;
-/** Unit step of each facing in screen space (y grows downward). */
-const AIM_FACING_STEP: Readonly<Record<Direction, { readonly x: number; readonly y: number }>> = {
-  N: { x: 0, y: -1 },
-  E: { x: 1, y: 0 },
-  S: { x: 0, y: 1 },
-  W: { x: -1, y: 0 }
-};
 
 /** Lights are gathered from terrain this many tiles beyond the view, so their glow can reach in. */
 const LIGHT_MARGIN_TILES = 2;
@@ -564,13 +427,9 @@ const PLAYER_LIGHT_ID = 'player';
 const LIGHT_FLICKER_SPEED = 0.35;
 const LIGHT_PHASE_X = 1.7;
 const LIGHT_PHASE_Y = 2.3;
-/** Width of the dark gap between LCD pixels, as a fraction of one retro dot. */
-export const LCD_GAP_RATIO = 0.25;
 /** The iris starts as a small window on the player, this many tiles wide. */
 const IRIS_MIN_RADIUS_TILE = 0.6;
 
-/** Colours of the plate, hold door, toggle and block families that Epoxy shares with the cc3d painters. */
-const CHANNEL_PAINTER_COLORS = CHANNEL_COLORS;
 /** Colours that have a colour toggle wall and button (green is the plain toggle wall). */
 const TOGGLE_PAINTER_COLORS = TOGGLE_CHANNEL_COLORS;
 
@@ -608,99 +467,11 @@ const FLOATING_BLOCK_COLORS: Readonly<Record<string, string>> = Object.fromEntri
   CHANNEL_PAINTER_COLORS.map((c) => [`floating_block_${c}`, c])
 );
 
-/** The CC3D colour blocks (format 17) and the colour block each one is drawn as. */
-const CC3D_COLOR_BLOCK_BASES: Readonly<Record<string, string>> = Object.fromEntries(
-  CHANNEL_PAINTER_COLORS.map((c) => [`color_block_3d_${c}`, `color_block_${c}`])
-);
 
-const BLOCK_TYPES:ReadonlySet<string> = new Set([
-  'dirt_block',
-  'dirt_block_3d',
-  'ice_block',
-  'ice_block_3d',
-  ...CHANNEL_PAINTER_COLORS.map((c) => `color_block_${c}`),
-  ...Object.keys(CC3D_COLOR_BLOCK_BASES)
-]);
-const GLOWING_MONSTERS: ReadonlySet<string> = new Set(['fireball', 'pink_ball', 'glider']);
-/** Monsters drawn facing their direction of travel; the others stay upright and look towards it. */
-const HEAD_FIRST_MONSTERS: ReadonlySet<string> = new Set(['bug', 'paramecium', 'glider', 'tank', 'fireball']);
-const BLOCK_INSET_TILE = 0.05;
 /** Block target mark, in tile units: ring inset from the cell edge, ring width, centre dot radius. */
 const BLOCK_TARGET_MARK = { ringInset: 0.26, ringWidth: 0.08, dotRadius: 0.1 };
 /** Outline of a block standing on a target, in tile units: inset from the block edge and width. */
 const BLOCK_ON_TARGET_OUTLINE = { inset: 0.14, width: 0.07 };
-const BLOCK_RADIUS_TILE = 0.1;
-/**
- * Arrow drawn on a face of an arrow block, in tile units, pointing away from the centre of the top face:
- * distance of its tip and of its base from that centre, half the base width, and the outline width.
- */
-const ARROW_BLOCK_ARROW = { tip: 0.25, base: 0.11, halfBase: 0.11, outlineWidth: 0.025 };
-/**
- * Laser devices, in tile units: housing inset, nozzle length and width, emitter barrel width, emitter
- * turret radius and its glowing core radius, lens radius, gate bar width, glyph radius, post size.
- */
-const LASER_DEVICE = {
-  inset: 0.06,
-  nozzleLength: 0.3,
-  nozzleWidth: 0.26,
-  barrelWidth: 0.2,
-  turretRadius: 0.2,
-  turretCoreRadius: 0.08,
-  lensRadius: 0.26,
-  barWidth: 0.1,
-  glyphRadius: 0.09,
-  postSize: 0.2,
-  openAlpha: 0.45
-};
-/** Emitter nozzle bright core, as a fraction of the nozzle width and length. */
-const LASER_NOZZLE_CORE_RATIO = 0.5;
-/** Closed gate field overlap under the posts, as a fraction of a post. */
-const LASER_GATE_FIELD_OVERLAP_RATIO = 0.5;
-/** Gate bars across a closed laser gate. */
-const LASER_GATE_BAR_COUNT = 3;
-/** Lit receiver lens, in tile units: glowing halo radius and bright core radius. */
-const LASER_LIT_LENS = { halo: 0.3, core: 0.15 };
-/** Angle a north-facing emitter nozzle is turned by, per direction the emitter fires in. */
-const LASER_EMITTER_ANGLE: Readonly<Record<Direction, number>> = {
-  N: 0,
-  E: QUARTER_TURN,
-  S: QUARTER_TURN * 2,
-  W: -QUARTER_TURN
-};
-/** Mirror, in tile units: frame inset, glass inset from the frame, width of the reflecting line. */
-const MIRROR_BODY = { inset: 0.07, glassInset: 0.1, lineWidth: 0.1, shadowOffsetFactor: 1.5 };
-/** Monster part sizes, in tile units (sprites are painted in a unit square). */
-const LIMB_WIDTH = 0.05;
-const PARAMECIUM_CILIA = 12;
-const BLOB_LOBES = 8;
-const TEETH_COUNT = 4;
-const TANK_LINK_PITCH = 0.12;
-/** Eyes shift towards where they look by this fraction of their radius; pupils further. */
-const EYE_LOOK_SHIFT = 0.6;
-const EYE_PUPIL_SHIFT = 0.4;
-const EYE_PUPIL_RATIO = 0.5;
-/** Player stride, in tile units: a lifted leg seen from the front, a swing seen from the side. */
-const PLAYER_STRIDE_LIFT = 0.05;
-const PLAYER_STRIDE_SWING = 0.06;
-const PLAYER_ARM_SWING = 0.03;
-/**
- * Vector drawing of the Julien skin, in tile units relative to the head centre: how far below
- * the top of the head the hair ends, how far below its centre the beard starts, the glasses and
- * the quiff and chest sun.
- */
-const JULIEN_HAIRLINE_DROP = 0.12;
-const JULIEN_BEARD_TOP = 0.03;
-const JULIEN_GLASSES_Y = -0.035;
-const JULIEN_LENS = { width: 0.1, height: 0.07, gap: 0.03, line: 0.016 } as const;
-const JULIEN_GLINT = { size: 0.022, inset: 0.012 } as const;
-const JULIEN_QUIFF = { x: -0.01, width: 0.1, height: 0.05, lift: 0.03 } as const;
-const JULIEN_CHEST_SUN = { y: 0.06, radius: 0.045 } as const;
-const JULIEN_MOUSTACHE = { y: 0.015, width: 0.18, height: 0.04 } as const;
-const JULIEN_CHIN = { y: 0.78, rx: 0.09, ry: 0.05, sideShift: 0.045 } as const;
-const JULIEN_SIDE_LENS_X = 0.06;
-const JULIEN_TEMPLE_START_X = -0.02;
-const JULIEN_EARBUD_RADIUS = 0.022;
-const JULIEN_BEARD_SIDE = { x: 0.15, y: 0.11, rx: 0.045, ry: 0.07 } as const;
 /** The player's shadow shrinks by this much per tile of hop height. */
 const PLAYER_SHADOW_SHRINK = 2.5;
 /** Ground shadow under floating items, as fractions of a tile; it shrinks as the item bobs up. */
@@ -859,6 +630,15 @@ export class PixelRenderer {
   private readonly ditherPatterns: Map<string, CanvasPattern> = new Map();
   /** Composed 16x16 retro sprites (tiles, items, monsters, player), keyed by theme and layer stack. */
   private readonly resolveTile = (id: string): TileDefinition => ConfigRegistry.getTile(id);
+  /** What the extracted painters read from this renderer; every member stays lazy. */
+  private readonly art: PixelArtEnv = {
+    pal: () => this.pal(),
+    settings: () => this.getSettings(),
+    isHdVector: () => this.isHdVector(),
+    glow: () => this.descriptor().glow
+  };
+  /** The LCD grid and style textures, with their canvases. */
+  private readonly overlay = new StyleOverlayLayer(this.art);
   private readonly retroCanvases: Map<string, HTMLCanvasElement> = new Map();
   private retroRampsSource: Record<string, Record<string, string[]>> | undefined;
   /** False until the palettes object has been validated once; a new object is validated again. */
@@ -867,9 +647,6 @@ export class PixelRenderer {
   /** Floor shadow extent in sprite pixels, recomputed only when the configured depth changes. */
   private retroExtentTile = Number.NaN;
   private retroExtent = { depth: 0, side: 0 };
-  /** The LCD grid is painted once per size and scale, then blitted every frame. */
-  private lcdGridCanvas: HTMLCanvasElement | null = null;
-  private lcdGridKey = '';
   private retroRampsTheme: string = '';
   private retroRampsCache: RetroRamps = {};
   /** Sprite style in use, rebuilt when the style, the 16-Bit ramps or the 32-Bit palettes change. */
@@ -909,9 +686,6 @@ export class PixelRenderer {
   } | null = null;
   /** Config objects whose invalid Retro HD palettes were already reported. */
   private readonly reportedStyleConfigs: WeakSet<object> = new WeakSet();
-  /** Texture a Retro HD style lays over the board, painted once per size and blitted every frame. */
-  private overlayCanvas: HTMLCanvasElement | null = null;
-  private overlayKey = '';
   /** Shine overlays of 32-Bit items and blocks, keyed like retroCanvases plus the sweep step. */
   private readonly retroShineCanvases: Map<string, HTMLCanvasElement> = new Map();
   /** Style id the cached shadow extent was computed for. */
@@ -1726,7 +1500,7 @@ export class PixelRenderer {
     const spritePy = lowRes ? originY + Math.round((this.visualPlayerPos.y - region.y0) * unit) : playerPy;
     this.playerCharacter = engine.getPlayerCharacter?.() ?? engine.getLevel().character ?? DEFAULT_PLAYER_CHARACTER;
     // With other players on the map, a ring under the controlled one tells which one the keys move.
-    if ((engine.getParkedPlayers?.()?.length ?? 0) > 0) this.drawControlledRing(sceneCtx, spritePx, spritePy, unit);
+    if ((engine.getParkedPlayers?.()?.length ?? 0) > 0) drawControlledRing(this.art, sceneCtx, spritePx, spritePy, unit);
     this.drawPlayer(
       sceneCtx,
       spritePx,
@@ -1862,37 +1636,17 @@ export class PixelRenderer {
     ctx.restore();
   }
 
+  /** The cached Retro HD style texture (read by tests through a cast). */
+  protected get overlayCanvas(): HTMLCanvasElement | null {
+    return this.overlay.styleTexture;
+  }
+
   /**
    * Retro LCD look: dark gaps between screen pixels, one screen pixel being one sprite pixel of
    * the scaled-up scene, so the grid lines follow the pixels of the sprites.
    */
   private drawLcdGrid(ctx: CanvasRenderingContext2D, spriteScale: number, settings: RenderSettings): void {
-    const width = ctx.canvas.width;
-    const height = ctx.canvas.height;
-    const gap = Math.max(1, Math.round(spriteScale * LCD_GAP_RATIO));
-    const colour = this.pal().lcdGrid;
-    ctx.save();
-    ctx.globalAlpha = settings.lcdGridAlpha;
-    const key = `${width}|${height}|${spriteScale}|${gap}|${colour}`;
-    if (key !== this.lcdGridKey || !this.lcdGridCanvas) {
-      this.lcdGridKey = key;
-      this.lcdGridCanvas = null;
-      if (typeof document === 'undefined') {
-        this.paintLcdGrid(ctx, width, height, spriteScale, gap, colour);
-        ctx.restore();
-        return;
-      }
-      const grid = document.createElement('canvas');
-      grid.width = width;
-      grid.height = height;
-      const gctx = grid.getContext('2d');
-      if (gctx) {
-        this.paintLcdGrid(gctx, width, height, spriteScale, gap, colour);
-        this.lcdGridCanvas = grid;
-      }
-    }
-    if (this.lcdGridCanvas) ctx.drawImage(this.lcdGridCanvas, 0, 0);
-    ctx.restore();
+    this.overlay.drawLcdGrid(ctx, spriteScale, settings);
   }
 
   /**
@@ -1903,152 +1657,7 @@ export class PixelRenderer {
   private drawStyleOverlay(ctx: CanvasRenderingContext2D, tilePixelSize: number, settings: RenderSettings): void {
     const kind = this.descriptor().finish?.overlay;
     if (!kind || this.effectiveQuality === LOWEST_QUALITY) return;
-    const width = ctx.canvas.width;
-    const height = ctx.canvas.height;
-    const colour = this.overlayColour(kind);
-    // The vignette and the grain do not depend on the zoom, the other textures follow the size of a tile.
-    const zoomKey = kind === 'vignetteGrain' ? '' : tilePixelSize;
-    const tuning = [
-      settings.lcdGridAlpha, settings.overlayGridAlpha, settings.overlayGridDivisions, settings.overlayScanlineAlpha,
-      settings.overlayScanlinesPerTile, settings.overlayVignetteAlpha, settings.overlayVignetteSteps,
-      settings.vignetteInnerRatio, settings.overlayGrainAlpha, settings.overlayGrainDensity, settings.overlayGrainSizePx
-    ].join(',');
-    const key = `${this.style}|${kind}|${width}|${height}|${zoomKey}|${colour}|${tuning}`;
-    if (key !== this.overlayKey || !this.overlayCanvas) {
-      this.overlayKey = key;
-      this.overlayCanvas = null;
-      if (typeof document === 'undefined') {
-        ctx.save();
-        this.paintOverlay(ctx, kind, width, height, tilePixelSize, settings);
-        ctx.restore();
-        return;
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const octx = canvas.getContext('2d');
-      if (octx) {
-        this.paintOverlay(octx, kind, width, height, tilePixelSize, settings);
-        this.overlayCanvas = canvas;
-      }
-    }
-    if (this.overlayCanvas) ctx.drawImage(this.overlayCanvas, 0, 0);
-  }
-
-  /** Palette colour an overlay is painted with, which also tells the cached texture when to be repainted. */
-  private overlayColour(kind: OverlayKind): string {
-    const pal = this.pal();
-    switch (kind) {
-      case 'lcdDots':
-        return pal.lcdGrid;
-      case 'gridLines':
-        return pal.overlayGridLine;
-      case 'scanlines':
-        return pal.overlayScanline;
-      case 'vignetteGrain':
-        return `${pal.vignetteShade}|${pal.overlayGrain}`;
-    }
-  }
-
-  private paintOverlay(
-    ctx: CanvasRenderingContext2D,
-    kind: OverlayKind,
-    width: number,
-    height: number,
-    tilePixelSize: number,
-    settings: RenderSettings
-  ): void {
-    const pal = this.pal();
-    switch (kind) {
-      case 'lcdDots': {
-        const spriteScale = tilePixelSize / RETRO_SPRITE_SIZE;
-        const gap = Math.max(1, Math.round(spriteScale * LCD_GAP_RATIO));
-        ctx.globalAlpha = settings.lcdGridAlpha;
-        this.paintLcdGrid(ctx, width, height, spriteScale, gap, pal.lcdGrid);
-        break;
-      }
-      case 'gridLines': {
-        const spacing = tilePixelSize / Math.max(1, settings.overlayGridDivisions);
-        ctx.globalAlpha = settings.overlayGridAlpha;
-        ctx.fillStyle = pal.overlayGridLine;
-        ctx.beginPath();
-        for (let i = 0; i * spacing < width; i++) ctx.rect(Math.round(i * spacing), 0, OVERLAY_LINE_PX, height);
-        for (let j = 0; j * spacing < height; j++) ctx.rect(0, Math.round(j * spacing), width, OVERLAY_LINE_PX);
-        ctx.fill();
-        break;
-      }
-      case 'scanlines': {
-        const period = Math.max(MIN_SCANLINE_PERIOD_PX, Math.round(tilePixelSize / Math.max(1, settings.overlayScanlinesPerTile)));
-        const thickness = Math.max(OVERLAY_LINE_PX, Math.floor(period / 2));
-        ctx.globalAlpha = settings.overlayScanlineAlpha;
-        ctx.fillStyle = pal.overlayScanline;
-        ctx.beginPath();
-        for (let y = 0; y < height; y += period) ctx.rect(0, y, width, thickness);
-        ctx.fill();
-        break;
-      }
-      case 'vignetteGrain': {
-        this.paintVignetteRings(ctx, width, height, settings);
-        this.paintGrain(ctx, width, height, settings);
-        break;
-      }
-    }
-  }
-
-  /** Darkened corners as flat concentric frames, darkest on the outside, like a banded gradient. */
-  private paintVignetteRings(ctx: CanvasRenderingContext2D, width: number, height: number, settings: RenderSettings): void {
-    const steps = Math.max(1, Math.floor(settings.overlayVignetteSteps));
-    const reach = (Math.min(width, height) / 2) * (1 - settings.vignetteInnerRatio);
-    const thickness = reach / steps;
-    ctx.fillStyle = this.pal().vignetteShade;
-    for (let i = 0; i < steps; i++) {
-      const inset = i * thickness;
-      const innerW = width - 2 * inset;
-      const innerH = height - 2 * inset;
-      ctx.globalAlpha = (settings.overlayVignetteAlpha * (steps - i)) / steps;
-      ctx.beginPath();
-      ctx.rect(inset, inset, innerW, thickness);
-      ctx.rect(inset, height - inset - thickness, innerW, thickness);
-      ctx.rect(inset, inset + thickness, thickness, innerH - 2 * thickness);
-      ctx.rect(width - inset - thickness, inset + thickness, thickness, innerH - 2 * thickness);
-      ctx.fill();
-    }
-  }
-
-  /** Light specks scattered over the view by a seeded generator, so the grain is the same every run. */
-  private paintGrain(ctx: CanvasRenderingContext2D, width: number, height: number, settings: RenderSettings): void {
-    const size = Math.max(1, settings.overlayGrainSizePx);
-    const count = Math.floor(width * height * settings.overlayGrainDensity);
-    let seed = GRAIN_SEED;
-    const next = (): number => {
-      seed = (seed * GRAIN_LCG_MULTIPLIER + GRAIN_LCG_INCREMENT) % GRAIN_LCG_MODULUS;
-      return seed / GRAIN_LCG_MODULUS;
-    };
-    ctx.globalAlpha = settings.overlayGrainAlpha;
-    ctx.fillStyle = this.pal().overlayGrain;
-    ctx.beginPath();
-    for (let i = 0; i < count; i++) ctx.rect(Math.floor(next() * width), Math.floor(next() * height), size, size);
-    ctx.fill();
-  }
-
-  /** Fills the gap lines on the right and bottom edge of every sprite pixel. */
-  private paintLcdGrid(
-    ctx: CanvasRenderingContext2D,
-    width: number,
-    height: number,
-    spriteScale: number,
-    gap: number,
-    colour: string
-  ): void {
-    ctx.fillStyle = colour;
-    ctx.beginPath();
-    for (let i = 1; i * spriteScale - gap < width; i++) {
-      ctx.rect(Math.round(i * spriteScale) - gap, 0, gap, height);
-    }
-    for (let j = 1; j * spriteScale - gap < height; j++) {
-      ctx.rect(0, Math.round(j * spriteScale) - gap, width, gap);
-    }
-    ctx.fill();
+    this.overlay.drawStyleOverlay(ctx, kind, this.style, tilePixelSize, settings);
   }
 
   /** The retro scene canvas at the given size in sprite pixels, cleared; null without a DOM. */
@@ -3253,7 +2862,7 @@ export class PixelRenderer {
       case 'flame_jet_on': {
         ctx.fillStyle = pal.fireBase;
         ctx.fillRect(x, y, size, size);
-        if (tileId === 'flame_jet_on') this.drawFlameJetNozzle(ctx, x, y, size, false);
+        if (tileId === 'flame_jet_on') drawFlameJetNozzle(this.art, ctx, x, y, size, false);
         break;
       }
 
@@ -3270,14 +2879,14 @@ export class PixelRenderer {
 
       case 'flame_jet_off': {
         this.drawRetroFloorDetail(ctx, x, y, size, neighbours.hash);
-        this.drawFlameJetNozzle(ctx, x, y, size, false);
+        drawFlameJetNozzle(this.art, ctx, x, y, size, false);
         break;
       }
 
       case 'turtle': {
         ctx.fillStyle = pal.waterDeep;
         ctx.fillRect(x, y, size, size);
-        this.drawTurtle(ctx, x, y, size, false);
+        drawTurtle(this.art, ctx, x, y, size, false);
         break;
       }
 
@@ -3369,7 +2978,7 @@ export class PixelRenderer {
       case 'hint': {
         ctx.fillStyle = pal.hintSign;
         ctx.fillRect(x + size * 0.2, y + size * 0.15, size * 0.6, size * 0.7);
-        this.drawHintGlyph(ctx, x, y, size, 0.55, this.getSettings().hintFontRetro, pal.hintGlyph);
+        drawHintGlyph(ctx, x, y, size, 0.55, this.getSettings().hintFontRetro, pal.hintGlyph);
         break;
       }
 
@@ -3386,7 +2995,7 @@ export class PixelRenderer {
         ctx.fillRect(x + size * 0.2, y + size * 0.18, size * 0.6, size * 0.68);
         ctx.fillStyle = pal.thiefMask;
         ctx.fillRect(x + size * 0.28, y + size * 0.32, size * 0.44, size * 0.14);
-        this.drawKeyGlyph(ctx, x, y, size, pal.yellow);
+        drawKeyGlyph(ctx, x, y, size, pal.yellow);
         break;
       }
 
@@ -3398,7 +3007,7 @@ export class PixelRenderer {
       case 'forbid_boots_water':
       case 'forbid_boots_fire':
       case 'forbid_boots_force': {
-        this.drawForbiddenItem(ctx, tileId, x, y, size, false);
+        drawForbiddenItem(this.art, ctx, tileId, x, y, size, false);
         break;
       }
 
@@ -3429,11 +3038,11 @@ export class PixelRenderer {
         ctx.beginPath();
         ctx.arc(x + size / 2, y + size / 2, size * 0.3, 0, FULL_TURN);
         ctx.fill();
-        ctx.fillStyle = this.buttonColor(tileId);
+        ctx.fillStyle = buttonColor(this.art, tileId);
         ctx.beginPath();
         ctx.arc(x + size / 2, y + size / 2, size * 0.22, 0, FULL_TURN);
         ctx.fill();
-        this.drawButtonGlyph(ctx, tileId, x, y, size);
+        drawButtonGlyph(this.art, ctx, tileId, x, y, size);
         break;
       }
 
@@ -3476,7 +3085,7 @@ export class PixelRenderer {
       case 'teleport_blue':
       case 'teleport_yellow':
       case 'teleport_green': {
-        ctx.strokeStyle = this.teleportRingColor(tileId, pal.teleportRing);
+        ctx.strokeStyle = teleportRingColor(this.art, tileId, pal.teleportRing);
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.arc(x + size / 2, y + size / 2, size * 0.34, 0, FULL_TURN);
@@ -3489,14 +3098,14 @@ export class PixelRenderer {
             x + size / 2,
             y + size / 2,
             size * TELEPORT_GLYPH_RADIUS_TILE,
-            this.teleportRingColor(tileId, pal.teleportRing)
+            teleportRingColor(this.art, tileId, pal.teleportRing)
           );
         }
         break;
       }
 
       case 'pocket_gate_pad':
-        this.paintPocketPad(ctx, x, y, size, pal.teleportRing, pal.teleportCore, 0);
+        paintPocketPad(ctx, x, y, size, pal.teleportRing, pal.teleportCore, 0);
         break;
 
       case 'relay_pad_lit':
@@ -3529,7 +3138,7 @@ export class PixelRenderer {
       case 'laser_gate_red_open':
       case 'laser_gate_blue_closed':
       case 'laser_gate_blue_open':
-        this.paintLaserTile(ctx, tileId, x, y, size, false);
+        paintLaserTile(this.art, ctx, tileId, x, y, size, false);
         break;
 
       case 'signal_plate':
@@ -3919,115 +3528,6 @@ export class PixelRenderer {
     if (shine) this.drawRetroShine(ctx, layers, x, y, size);
   }
 
-  /** Almond eye with a dark pupil on the shaft of the boots that reveal hidden walls. */
-  private paintEyeMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
-    const cx = x + size * EYE_MARK.cx;
-    const cy = y + size * EYE_MARK.cy;
-    ctx.fillStyle = this.pal().eyeWhite;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, size * EYE_MARK.halfWidth, size * EYE_MARK.halfHeight, 0, 0, FULL_TURN);
-    ctx.fill();
-    ctx.fillStyle = this.pal().glyphInk;
-    ctx.beginPath();
-    ctx.arc(cx, cy, size * EYE_MARK.pupil, 0, FULL_TURN);
-    ctx.fill();
-  }
-
-  /** The Ward: a round shield with an inner ring and a glowing rune, in the colour of its boots key. */
-  private paintWard(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, isModern: boolean): void {
-    const pal = this.pal();
-    const c = pal[BOOT_COLOR_KEYS.ward ?? DEFAULT_BOOT_COLOR_KEY] || pal[DEFAULT_BOOT_COLOR_KEY];
-    const { cx, cy, r } = WARD.disc;
-    ctx.save();
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    if (isModern) {
-      ctx.shadowColor = c;
-      ctx.shadowBlur = this.getSettings().glowBlurPx.soft;
-    }
-    ctx.fillStyle = c;
-    ctx.beginPath();
-    ctx.arc(x + size * cx, y + size * cy, size * r, 0, FULL_TURN);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = pal.glyphInk;
-    ctx.lineWidth = Math.max(1, size * WARD.lineWidth);
-    ctx.stroke();
-    ctx.strokeStyle = pal.eyeWhite;
-    ctx.globalAlpha = WARD.ringAlpha;
-    ctx.lineWidth = Math.max(1, size * WARD.ringWidth);
-    ctx.beginPath();
-    ctx.arc(x + size * cx, y + size * cy, size * r * WARD.ringRatio, 0, FULL_TURN);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    if (isModern) {
-      ctx.shadowColor = pal.eyeWhite;
-      ctx.shadowBlur = this.getSettings().glowBlurPx.soft;
-    }
-    ctx.lineWidth = Math.max(1, size * WARD.runeWidth);
-    ctx.beginPath();
-    for (const stroke of WARD.rune) {
-      for (let i = 0; i < stroke.length; i++) {
-        const [rx, ry] = stroke[i];
-        if (i === 0) ctx.moveTo(x + size * rx, y + size * ry);
-        else ctx.lineTo(x + size * rx, y + size * ry);
-      }
-    }
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  /** The Grappling Gloves: a gripping glove with a cuff and a small hook on a cord, in the colour of its boots key. */
-  private paintGlove(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, isModern: boolean): void {
-    const pal = this.pal();
-    const c = pal[BOOT_COLOR_KEYS.boots_pull ?? DEFAULT_BOOT_COLOR_KEY] || pal[DEFAULT_BOOT_COLOR_KEY];
-    const line = Math.max(1, size * GLOVE.lineWidth);
-    ctx.save();
-    if (isModern) {
-      ctx.shadowColor = c;
-      ctx.shadowBlur = this.getSettings().glowBlurPx.soft;
-    }
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = pal.eyeWhite;
-    ctx.lineWidth = Math.max(1, size * GLOVE.hookWidth);
-    ctx.beginPath();
-    GLOVE.hook.forEach(([hx, hy], i) => (i === 0 ? ctx.moveTo(x + size * hx, y + size * hy) : ctx.lineTo(x + size * hx, y + size * hy)));
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = c;
-    ctx.strokeStyle = pal.glyphInk;
-    ctx.lineWidth = line;
-    ctx.beginPath();
-    ctx.ellipse(x + size * GLOVE.thumb.cx, y + size * GLOVE.thumb.cy, size * GLOVE.thumb.rx, size * GLOVE.thumb.ry, GLOVE.thumb.turn, 0, FULL_TURN);
-    ctx.fill();
-    ctx.stroke();
-    const palm = GLOVE.palm;
-    this.roundRect(ctx, x + size * palm.x, y + size * palm.y, size * palm.w, size * palm.h, size * palm.r);
-    ctx.fill();
-    for (const finger of GLOVE.fingers) {
-      this.roundRect(ctx, x + size * finger.x, y + size * finger.top, size * GLOVE.fingerWidth, size * (GLOVE.fingerBottom - finger.top), size * GLOVE.fingerRadius);
-      ctx.fill();
-      ctx.stroke();
-    }
-    const cuff = GLOVE.cuff;
-    this.roundRect(ctx, x + size * cuff.x, y + size * cuff.y, size * cuff.w, size * cuff.h, size * cuff.r);
-    ctx.fillStyle = c;
-    ctx.fill();
-    ctx.globalAlpha = GLOVE_CUFF_SHEEN;
-    ctx.fillStyle = pal.eyeWhite;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.stroke();
-  }
-
-  /** Strokes a ring with a notch at twelve o'clock around (cx, cy); the caller sets the stroke style and width. */
-  private strokeNotchedRing(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number): void {
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, POCKET_PAD_TOP + POCKET_PAD_ART.notchHalfAngle, POCKET_PAD_TOP - POCKET_PAD_ART.notchHalfAngle + FULL_TURN);
-    ctx.stroke();
-  }
-
   /** A relay pad, lit or dark, in the palette of the flat or the neon style. */
   private paintRelayTile(ctx: CanvasRenderingContext2D, lit: boolean, x: number, y: number, size: number, neon: boolean): void {
     const pal = this.pal();
@@ -4057,138 +3557,6 @@ export class PixelRenderer {
   public drawWiredMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
     const pal = this.pal();
     paintWiredMark(ctx, x, y, size, { body: pal.linkSignal, edge: pal.wallShadow });
-  }
-
-  /** A pocket gate pad: a still ring with a notch and a dot at its centre. */
-  private paintPocketPad(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, ringColor: string, dotColor: string, glowPx: number): void {
-    ctx.save();
-    ctx.strokeStyle = ringColor;
-    ctx.lineWidth = POCKET_PAD_ART.lineWidthPx;
-    ctx.lineCap = 'round';
-    if (glowPx > 0) {
-      ctx.shadowColor = ringColor;
-      ctx.shadowBlur = glowPx;
-    }
-    this.strokeNotchedRing(ctx, x + size / 2, y + size / 2, size * POCKET_PAD_ART.radius);
-    ctx.fillStyle = dotColor;
-    ctx.beginPath();
-    ctx.arc(x + size / 2, y + size / 2, size * POCKET_PAD_ART.dotRadius, 0, FULL_TURN);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  /** A pocket gate: the notched ring of its pad with a handle tab in the notch. */
-  private paintPocketGate(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, isModern: boolean): void {
-    const pal = this.pal();
-    const { itemRadius, itemCentreY, itemLineWidthTile, itemTab } = POCKET_PAD_ART;
-    ctx.save();
-    ctx.strokeStyle = isModern ? pal.modernTeleportRing : pal.teleportRing;
-    ctx.lineWidth = Math.max(1, size * itemLineWidthTile);
-    ctx.lineCap = 'round';
-    if (isModern) {
-      ctx.shadowColor = ctx.strokeStyle;
-      ctx.shadowBlur = this.getSettings().glowBlurPx.soft;
-    }
-    this.strokeNotchedRing(ctx, x + size / 2, y + size * itemCentreY, size * itemRadius);
-    ctx.fillStyle = pal.bombBody;
-    ctx.fillRect(x + size * itemTab.x, y + size * itemTab.y, size * itemTab.w, size * itemTab.h);
-    ctx.fillStyle = pal.teleportCore;
-    ctx.beginPath();
-    ctx.arc(x + size / 2, y + size * itemCentreY, size * POCKET_PAD_ART.dotRadius, 0, FULL_TURN);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  /** A hurl stone: an irregular rock, lit on its upper left. */
-  private paintStone(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, isModern: boolean): void {
-    const pal = this.pal();
-    const trace = (points: ReadonlyArray<readonly [number, number]>): void => {
-      ctx.beginPath();
-      points.forEach(([px, py], index) => (index === 0 ? ctx.moveTo(x + size * px, y + size * py) : ctx.lineTo(x + size * px, y + size * py)));
-      ctx.closePath();
-    };
-    ctx.save();
-    ctx.fillStyle = pal.wallBase;
-    trace(STONE_ART.outline);
-    ctx.fill();
-    ctx.strokeStyle = pal.wallShadow;
-    ctx.lineWidth = Math.max(1, size * STONE_ART.lineWidthTile);
-    ctx.lineJoin = 'round';
-    if (isModern) {
-      ctx.shadowColor = pal.wallShadow;
-      ctx.shadowBlur = this.getSettings().glowBlurPx.soft;
-    }
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = pal.wallTop;
-    trace(STONE_ART.facet);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  /** A toll token: a gold coin with a square hole, hollowed out of the fill. */
-  private paintToken(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, isModern: boolean): void {
-    const pal = this.pal();
-    const centreX = x + size * TOKEN_ART.centre;
-    const centreY = y + size * TOKEN_ART.centre;
-    const radius = size * TOKEN_ART.radius;
-    const hole = size * TOKEN_ART.holeHalfSide;
-    const traceCoin = (): void => {
-      ctx.beginPath();
-      ctx.arc(centreX, centreY, radius, 0, FULL_TURN);
-      ctx.rect(centreX - hole, centreY - hole, hole * 2, hole * 2);
-    };
-    ctx.save();
-    traceCoin();
-    ctx.fillStyle = pal.yellow;
-    ctx.fill('evenodd');
-    ctx.strokeStyle = pal.wallShadow;
-    ctx.lineWidth = Math.max(1, size * TOKEN_ART.lineWidthTile);
-    ctx.lineJoin = 'round';
-    if (isModern) {
-      ctx.shadowColor = pal.yellow;
-      ctx.shadowBlur = this.getSettings().glowBlurPx.soft;
-    }
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.beginPath();
-    ctx.arc(centreX, centreY, radius - size * TOKEN_ART.rimInset, 0, FULL_TURN);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  /** A blast charge: a banded canister; lit, it carries a burning wick. */
-  private paintCharge(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, isModern: boolean, lit: boolean): void {
-    const pal = this.pal();
-    const glow = this.getSettings().glowBlurPx;
-    const { body, cap, bands, bandHeight, wickFoot, wickTip, wickWidthTile, sparkRadius } = CHARGE_ART;
-    ctx.save();
-    ctx.fillStyle = pal.orange;
-    this.roundRect(ctx, x + size * body.x, y + size * body.y, size * body.w, size * body.h, size * body.radius);
-    ctx.fill();
-    ctx.fillStyle = pal.bombBody;
-    ctx.fillRect(x + size * cap.x, y + size * cap.y, size * cap.w, size * cap.h);
-    for (const band of bands) {
-      ctx.fillRect(x + size * body.x, y + size * band, size * body.w, size * bandHeight);
-    }
-    ctx.strokeStyle = pal.bombBody;
-    ctx.lineWidth = Math.max(1, size * wickWidthTile);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x + size * wickFoot.x, y + size * wickFoot.y);
-    ctx.lineTo(x + size * (lit ? wickTip.x : (wickFoot.x + wickTip.x) / 2), y + size * (lit ? wickTip.y : (wickFoot.y + wickTip.y) / 2));
-    ctx.stroke();
-    if (lit) {
-      ctx.fillStyle = pal.bombSpark;
-      if (isModern) {
-        ctx.shadowColor = pal.bombSpark;
-        ctx.shadowBlur = glow.medium;
-      }
-      ctx.beginPath();
-      ctx.arc(x + size * wickTip.x, y + size * wickTip.y, size * sparkRadius, 0, FULL_TURN);
-      ctx.fill();
-    }
-    ctx.restore();
   }
 
   /**
@@ -4253,23 +3621,6 @@ export class PixelRenderer {
       ctx.stroke();
       ctx.restore();
     }
-  }
-
-  /** The dim seam that gives a sleeping lurker away: a thin, see-through crack across the floor cell. */
-  private paintLurkerTell(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
-    ctx.save();
-    ctx.globalAlpha = LURKER_TELL.alpha;
-    ctx.strokeStyle = this.pal().wallShadow;
-    ctx.lineWidth = Math.max(1, size * LURKER_TELL.widthTile);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    LURKER_TELL.seam.forEach(([px, py], i) => {
-      if (i === 0) ctx.moveTo(x + size * px, y + size * py);
-      else ctx.lineTo(x + size * px, y + size * py);
-    });
-    ctx.stroke();
-    ctx.restore();
   }
 
   /** Dashed outline that marks a hidden wall to a player who can see it: in the editor, or holding the eye boots. */
@@ -4733,7 +4084,7 @@ export class PixelRenderer {
         fGrad.addColorStop(1, pal.modernFireEdge);
         ctx.fillStyle = fGrad;
         ctx.fillRect(x, y, size, size);
-        if (tileId === 'flame_jet_on') this.drawFlameJetNozzle(ctx, x, y, size, true);
+        if (tileId === 'flame_jet_on') drawFlameJetNozzle(this.art, ctx, x, y, size, true);
         break;
       }
 
@@ -4753,7 +4104,7 @@ export class PixelRenderer {
 
       case 'flame_jet_off': {
         this.drawModernFloorDetail(ctx, x, y, size, neighbours.hash);
-        this.drawFlameJetNozzle(ctx, x, y, size, true);
+        drawFlameJetNozzle(this.art, ctx, x, y, size, true);
         break;
       }
 
@@ -4763,7 +4114,7 @@ export class PixelRenderer {
         tGrad.addColorStop(1, pal.modernWaterBottom);
         ctx.fillStyle = tGrad;
         ctx.fillRect(x, y, size, size);
-        this.drawTurtle(ctx, x, y, size, true);
+        drawTurtle(this.art, ctx, x, y, size, true);
         break;
       }
 
@@ -4836,7 +4187,7 @@ export class PixelRenderer {
         break;
 
       case 'pocket_gate_pad':
-        this.paintPocketPad(ctx, x, y, size, pal.modernTeleportRing, pal.teleportCore, glow.medium);
+        paintPocketPad(ctx, x, y, size, pal.modernTeleportRing, pal.teleportCore, glow.medium);
         break;
 
       case 'relay_pad_lit':
@@ -4854,7 +4205,7 @@ export class PixelRenderer {
         ctx.shadowBlur = glow.medium;
         ctx.lineWidth = 2;
         ctx.stroke();
-        this.drawHintGlyph(ctx, x, y, size, 0.52, this.getSettings().hintFontModern, pal.hintGlyph);
+        drawHintGlyph(ctx, x, y, size, 0.52, this.getSettings().hintFontModern, pal.hintGlyph);
         ctx.restore();
         break;
       }
@@ -4877,7 +4228,7 @@ export class PixelRenderer {
         ctx.save();
         ctx.shadowColor = pal.yellow;
         ctx.shadowBlur = glow.soft;
-        this.drawKeyGlyph(ctx, x, y, size, pal.yellow);
+        drawKeyGlyph(ctx, x, y, size, pal.yellow);
         ctx.restore();
         break;
       }
@@ -4891,7 +4242,7 @@ export class PixelRenderer {
       case 'forbid_boots_fire':
       case 'forbid_boots_force': {
         this.drawModernFloorDetail(ctx, x, y, size, neighbours.hash);
-        this.drawForbiddenItem(ctx, tileId, x, y, size, true);
+        drawForbiddenItem(this.art, ctx, tileId, x, y, size, true);
         break;
       }
 
@@ -4926,7 +4277,7 @@ export class PixelRenderer {
       case 'button_red':
       case 'button_gray':
       case 'button_orange': {
-        const c = this.buttonColor(tileId);
+        const c = buttonColor(this.art, tileId);
         ctx.fillStyle = pal.modernButtonBase;
         ctx.beginPath();
         ctx.arc(x + size / 2, y + size / 2, size * 0.3, 0, FULL_TURN);
@@ -4940,7 +4291,7 @@ export class PixelRenderer {
         ctx.arc(x + size / 2, y + size / 2, size * 0.21, 0, FULL_TURN);
         ctx.fill();
         ctx.restore();
-        this.drawButtonGlyph(ctx, tileId, x, y, size);
+        drawButtonGlyph(this.art, ctx, tileId, x, y, size);
         break;
       }
 
@@ -5010,7 +4361,7 @@ export class PixelRenderer {
       case 'laser_gate_red_open':
       case 'laser_gate_blue_closed':
       case 'laser_gate_blue_open':
-        this.paintLaserTile(ctx, tileId, x, y, size, true);
+        paintLaserTile(this.art, ctx, tileId, x, y, size, true);
         break;
 
       case 'signal_plate':
@@ -5354,7 +4705,7 @@ export class PixelRenderer {
       case 'teleport_green': {
         const glow = this.getSettings().glowBlurPx;
         const pad = this.glowPad();
-        const ringColor = this.teleportRingColor(tileId, pal.modernTeleportRing);
+        const ringColor = teleportRingColor(this.art, tileId, pal.modernTeleportRing);
         const ring = this.getSprite(`teleRing|${this.style}|${tileId}|${size}`, size, size, pad, (sctx, o) => {
           sctx.strokeStyle = ringColor;
           sctx.shadowColor = ringColor;
@@ -5530,231 +4881,6 @@ export class PixelRenderer {
     ctx.restore();
   }
 
-  private buttonColor(tileId: string): string {
-    const pal = this.pal();
-    return pal[BUTTON_COLOR_KEYS[tileId] ?? DEFAULT_COLOR_KEY] || pal[DEFAULT_COLOR_KEY];
-  }
-
-  /** Ring colour of a teleporter: its colour key when it has one, else the plain ring colour. */
-  private teleportRingColor(tileId: string, plainColor: string): string {
-    const pal = this.pal();
-    const colorKey = ConfigRegistry.getTile(tileId).colorKey;
-    return (colorKey && pal[colorKey]) || plainColor;
-  }
-
-  /** A small key (bow and bit) in the lower part of a tile, the key thief's badge. */
-  private drawKeyGlyph(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string): void {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(x + size * 0.38, y + size * 0.66, size * 0.08, 0, FULL_TURN);
-    ctx.fill();
-    ctx.fillRect(x + size * 0.44, y + size * 0.64, size * 0.26, size * 0.05);
-    ctx.fillRect(x + size * 0.6, y + size * 0.69, size * 0.04, size * 0.07);
-    ctx.fillRect(x + size * 0.66, y + size * 0.69, size * 0.04, size * 0.07);
-  }
-
-  /** The forbidden item's icon under a red crossed ring, on the floor already drawn. */
-  private drawForbiddenItem(
-    ctx: CanvasRenderingContext2D,
-    tileId: string,
-    x: number,
-    y: number,
-    size: number,
-    isModern: boolean
-  ): void {
-    const pal = this.pal();
-    const itemId = ConfigRegistry.getTile(tileId).forbiddenItem;
-    const iconSize = size * FORBID_ICON_SCALE;
-    const inset = (size - iconSize) / 2;
-    if (itemId) this.paintItem(ctx, itemId, x + inset, y + inset, iconSize, isModern);
-    ctx.save();
-    ctx.strokeStyle = pal.forbidSign;
-    ctx.lineWidth = Math.max(2, size * FORBID_LINE_WIDTH_TILE);
-    if (isModern) {
-      ctx.shadowColor = pal.forbidSign;
-      ctx.shadowBlur = this.getSettings().glowBlurPx.soft;
-    }
-    const cx = x + size / 2;
-    const cy = y + size / 2;
-    const r = size * FORBID_RING_TILE;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, FULL_TURN);
-    ctx.stroke();
-    const d = r * Math.SQRT1_2;
-    ctx.beginPath();
-    ctx.moveTo(cx - d, cy - d);
-    ctx.lineTo(cx + d, cy + d);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  /** Nozzle of a flame jet: a dark disc with a lighter rim, set into the cell. */
-  private drawFlameJetNozzle(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, isModern: boolean): void {
-    const pal = this.pal();
-    const cx = x + size / 2;
-    const cy = y + size / 2;
-    ctx.strokeStyle = pal.flameJetRim;
-    ctx.lineWidth = isModern ? 2 : 1.5;
-    ctx.beginPath();
-    ctx.arc(cx, cy, size * FLAME_JET_RIM_TILE, 0, FULL_TURN);
-    ctx.stroke();
-    ctx.fillStyle = pal.flameJetNozzle;
-    ctx.beginPath();
-    ctx.arc(cx, cy, size * FLAME_JET_NOZZLE_TILE, 0, FULL_TURN);
-    ctx.fill();
-  }
-
-  /** A turtle seen from above, floating on the water drawn under it. */
-  private drawTurtle(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, isModern: boolean): void {
-    const pal = this.pal();
-    const cx = x + size * 0.46;
-    const cy = y + size / 2;
-    ctx.save();
-    if (isModern) {
-      ctx.shadowColor = pal.modernBlockShadow;
-      ctx.shadowBlur = this.getSettings().glowBlurPx.soft;
-    }
-    ctx.fillStyle = pal.turtleSkin;
-    ctx.beginPath();
-    ctx.arc(x + size * TURTLE.headX, cy, size * TURTLE.headRadius, 0, FULL_TURN);
-    ctx.fill();
-    ctx.fillStyle = pal.turtleShell;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, size * TURTLE.shellRx, size * TURTLE.shellRy, 0, 0, FULL_TURN);
-    ctx.fill();
-    ctx.restore();
-    ctx.strokeStyle = pal.turtleShellLight;
-    ctx.lineWidth = Math.max(1, size * 0.03);
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, size * TURTLE.shellRx * 0.55, size * TURTLE.shellRy * 0.55, 0, 0, FULL_TURN);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx - size * TURTLE.shellRx, cy);
-    ctx.lineTo(cx + size * TURTLE.shellRx, cy);
-    ctx.moveTo(cx, cy - size * TURTLE.shellRy);
-    ctx.lineTo(cx, cy + size * TURTLE.shellRy);
-    ctx.stroke();
-  }
-
-  /** A bonus pennant: pole, flag and the points (or multiplier) it is worth. */
-  private paintBonusFlag(
-    ctx: CanvasRenderingContext2D,
-    def: TileDefinition,
-    x: number,
-    y: number,
-    size: number,
-    isModern: boolean
-  ): void {
-    const pal = this.pal();
-    const flagColor = def.scoreMultiplier ? pal.bonusFlagMultiplier : pal.bonusFlag;
-    const label = def.scoreMultiplier ? `${BONUS_MULTIPLIER_PREFIX}${def.scoreMultiplier}` : String(def.scoreBonus ?? 0);
-    const poleX = x + size * BONUS_POLE_X_TILE;
-    const top = y + size * BONUS_FLAG.top;
-    ctx.save();
-    if (isModern) {
-      ctx.shadowColor = flagColor;
-      ctx.shadowBlur = this.getSettings().glowBlurPx.soft;
-    }
-    ctx.fillStyle = pal.bonusPole;
-    ctx.fillRect(poleX - 1, top, 2, size * 0.7);
-    ctx.fillStyle = flagColor;
-    ctx.beginPath();
-    ctx.moveTo(poleX, top);
-    ctx.lineTo(poleX + size * BONUS_FLAG.width, top + size * BONUS_FLAG.height * 0.5);
-    ctx.lineTo(poleX, top + size * BONUS_FLAG.height);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-    ctx.save();
-    ctx.fillStyle = pal.bonusText;
-    const font = isModern ? this.getSettings().hintFontModern : this.getSettings().hintFontRetro;
-    ctx.font = `${HINT_FONT_WEIGHT} ${Math.max(6, Math.floor(size * BONUS_FONT_SCALE))}px ${font}`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(label, poleX + size * 0.05, top + size * BONUS_FLAG.height * 0.5, size * BONUS_FLAG.width * 0.72);
-    ctx.restore();
-  }
-
-  /**
-   * A stopwatch, with a plus or minus sign on its dial after what it does to the time. A tile that slows
-   * the monsters gets a blue body and a pause mark (two bars) instead, so it never reads as a time bonus.
-   */
-  private paintStopwatch(
-    ctx: CanvasRenderingContext2D,
-    def: TileDefinition,
-    x: number,
-    y: number,
-    size: number,
-    isModern: boolean
-  ): void {
-    const pal = this.pal();
-    const gain = (def.timeBonusSeconds ?? 0) >= 0;
-    const slows = def.slowsMonsters !== undefined;
-    const bodyColor = slows ? pal[SLOW_TIME_BODY_KEY] : pal.stopwatchBody;
-    const signColor = slows ? bodyColor : gain ? pal.stopwatchPlus : pal.stopwatchMinus;
-    const cx = x + size / 2;
-    const cy = y + size * STOPWATCH.cy;
-    const r = size * STOPWATCH.radius;
-    ctx.save();
-    if (isModern) {
-      ctx.shadowColor = signColor;
-      ctx.shadowBlur = this.getSettings().glowBlurPx.soft;
-    }
-    ctx.fillStyle = pal.stopwatchCrown;
-    ctx.fillRect(cx - size * STOPWATCH.crownWidth / 2, cy - r - size * STOPWATCH.crownHeight, size * STOPWATCH.crownWidth, size * STOPWATCH.crownHeight);
-    ctx.fillStyle = bodyColor;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, FULL_TURN);
-    ctx.fill();
-    ctx.restore();
-    ctx.fillStyle = pal.stopwatchFace;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.78, 0, FULL_TURN);
-    ctx.fill();
-    ctx.fillStyle = signColor;
-    if (slows) {
-      const barWidth = size * SLOW_MARK.barWidth;
-      const barHalfHeight = size * SLOW_MARK.barHalfHeight;
-      const offset = size * SLOW_MARK.barOffset;
-      ctx.fillRect(cx - offset - barWidth / 2, cy - barHalfHeight, barWidth, barHalfHeight * 2);
-      ctx.fillRect(cx + offset - barWidth / 2, cy - barHalfHeight, barWidth, barHalfHeight * 2);
-      return;
-    }
-    const half = size * STOPWATCH.signHalf;
-    const thick = size * STOPWATCH.signThickness;
-    ctx.fillRect(cx - half, cy - thick / 2, half * 2, thick);
-    if (gain) ctx.fillRect(cx - thick / 2, cy - half, thick, half * 2);
-  }
-
-  private drawButtonGlyph(ctx: CanvasRenderingContext2D, tileId: string, x: number, y: number, size: number): void {
-    this.drawColorGlyph(
-      ctx,
-      BUTTON_GLYPH_KEYS[tileId] ?? DEFAULT_COLOR_KEY,
-      x + size / 2,
-      y + size / 2,
-      size * 0.09,
-      this.pal().glyphInk
-    );
-  }
-
-  private drawHintGlyph(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    size: number,
-    fontScale: number,
-    fontFamily: string,
-    color: string
-  ): void {
-    ctx.save();
-    ctx.fillStyle = color;
-    ctx.font = `${HINT_FONT_WEIGHT} ${Math.floor(size * fontScale)}px ${fontFamily}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(HINT_GLYPH, x + size / 2, y + size / 2 + 1);
-    ctx.restore();
-  }
-
   public drawItem(
     ctx: CanvasRenderingContext2D,
     itemId: string,
@@ -5803,172 +4929,12 @@ export class PixelRenderer {
     }
     const pad = this.glowPad();
     const sprite = this.getSprite(`item|${this.style}|${itemId}|${size}`, size, size, pad, (sctx, o) =>
-      this.paintItem(sctx, itemId, o, o, size, isModern)
+      paintItem(this.art, sctx, itemId, o, o, size, isModern)
     );
     if (sprite) {
       ctx.drawImage(sprite, x - pad, y + bobOffset - pad);
     } else {
-      this.paintItem(ctx, itemId, x, y + bobOffset, size, isModern);
-    }
-  }
-
-  private paintItem(
-    ctx: CanvasRenderingContext2D,
-    itemId: string,
-    x: number,
-    y: number,
-    size: number,
-    isModern: boolean
-  ): void {
-    const pal = this.pal();
-    const glow = this.getSettings().glowBlurPx;
-
-    switch (itemId) {
-      case 'chip': {
-        ctx.save();
-        if (isModern) {
-          ctx.shadowColor = pal.chipCore;
-          ctx.shadowBlur = glow.medium;
-        }
-        ctx.fillStyle = pal.chipPins;
-        for (let i = 0; i < 3; i++) {
-          const py = y + Math.floor(size * (0.28 + i * 0.18));
-          ctx.fillRect(x + Math.floor(size * 0.16), py, Math.floor(size * 0.68), 2.5);
-        }
-        ctx.fillStyle = pal.chipBody;
-        this.roundRect(
-          ctx,
-          x + size * 0.25,
-          y + size * 0.2,
-          size * 0.5,
-          size * 0.6,
-          isModern ? 4 : 0
-        );
-        ctx.fill();
-
-        ctx.fillStyle = pal.chipCore;
-        this.roundRect(
-          ctx,
-          x + size * 0.38,
-          y + size * 0.36,
-          size * 0.24,
-          size * 0.28,
-          isModern ? 3 : 0
-        );
-        ctx.fill();
-        ctx.restore();
-        break;
-      }
-
-      case 'key_red':
-      case 'key_blue':
-      case 'key_yellow':
-      case 'key_green': {
-        const def = ConfigRegistry.getTile(itemId);
-        const cKey = def.colorKey || DEFAULT_COLOR_KEY;
-        const color = pal[cKey] || pal[DEFAULT_COLOR_KEY];
-        ctx.save();
-        if (isModern) {
-          ctx.shadowColor = color;
-          ctx.shadowBlur = glow.medium;
-        }
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(x + size * 0.34, y + size * 0.5, size * 0.16, 0, FULL_TURN);
-        ctx.fill();
-        ctx.fillRect(x + size * 0.45, y + size * 0.45, size * 0.36, size * 0.1);
-        ctx.fillRect(x + size * 0.64, y + size * 0.55, size * 0.07, size * 0.14);
-        ctx.fillRect(x + size * 0.74, y + size * 0.55, size * 0.07, size * 0.14);
-        this.drawColorGlyph(ctx, cKey, x + size * 0.34, y + size * 0.5, size * 0.075, pal.glyphInk);
-        ctx.restore();
-        break;
-      }
-
-      case 'boots_water':
-      case 'boots_fire':
-      case 'boots_ice':
-      case 'boots_force':
-      case 'boots_speed':
-      case 'boots_eye': {
-        const c = pal[BOOT_COLOR_KEYS[itemId] ?? DEFAULT_BOOT_COLOR_KEY] || pal[DEFAULT_BOOT_COLOR_KEY];
-        ctx.save();
-        if (isModern) {
-          ctx.shadowColor = c;
-          ctx.shadowBlur = glow.soft;
-        }
-        ctx.fillStyle = c;
-        this.roundRect(ctx, x + size * 0.25, y + size * 0.22, size * 0.26, size * 0.5, 3);
-        ctx.fill();
-        this.roundRect(ctx, x + size * 0.25, y + size * 0.54, size * 0.52, size * 0.24, 4);
-        ctx.fill();
-        if (ConfigRegistry.getTile(itemId).revealsHiddenWalls) this.paintEyeMark(ctx, x, y, size);
-        ctx.restore();
-        break;
-      }
-
-      case 'boots_pull': {
-        this.paintGlove(ctx, x, y, size, isModern);
-        break;
-      }
-
-      case 'ward': {
-        this.paintWard(ctx, x, y, size, isModern);
-        break;
-      }
-
-      case 'score_10':
-      case 'score_100':
-      case 'score_1000':
-      case 'score_2x': {
-        this.paintBonusFlag(ctx, ConfigRegistry.getTile(itemId), x, y, size, isModern);
-        break;
-      }
-
-      case 'stopwatch_bonus':
-      case 'stopwatch_penalty':
-      case 'slow_time': {
-        this.paintStopwatch(ctx, ConfigRegistry.getTile(itemId), x, y, size, isModern);
-        break;
-      }
-
-      case 'pocket_gate': {
-        this.paintPocketGate(ctx, x, y, size, isModern);
-        break;
-      }
-
-      case 'hurl_stone': {
-        this.paintStone(ctx, x, y, size, isModern);
-        break;
-      }
-
-      case 'toll_token': {
-        this.paintToken(ctx, x, y, size, isModern);
-        break;
-      }
-
-      case 'charge':
-      case 'charge_lit': {
-        this.paintCharge(ctx, x, y, size, isModern, ConfigRegistry.getTile(itemId).litCharge === true);
-        break;
-      }
-
-      case 'bomb': {
-        ctx.save();
-        ctx.fillStyle = pal.bombBody;
-        ctx.beginPath();
-        ctx.arc(x + size * 0.5, y + size * 0.56, size * 0.27, 0, FULL_TURN);
-        ctx.fill();
-        ctx.fillStyle = pal.bombSpark;
-        if (isModern) {
-          ctx.shadowColor = pal.bombSpark;
-          ctx.shadowBlur = glow.medium;
-        }
-        ctx.beginPath();
-        ctx.arc(x + size * 0.52, y + size * 0.24, size * 0.08, 0, FULL_TURN);
-        ctx.fill();
-        ctx.restore();
-        break;
-      }
+      paintItem(this.art, ctx, itemId, x, y + bobOffset, size, isModern);
     }
   }
 
@@ -6062,12 +5028,12 @@ export class PixelRenderer {
     }
     const pad = this.glowPad();
     const sprite = this.getSprite(`entity|${this.style}|${type}|${dir}|${frame}|${size}`, size, size, pad, (sctx, o) =>
-      this.paintEntity(sctx, type, dir, o, o, size, frame)
+      paintEntity(this.art, sctx, type, dir, o, o, size, frame)
     );
     if (sprite) {
       ctx.drawImage(sprite, x - pad, y - pad);
     } else {
-      this.paintEntity(ctx, type, dir, x, y, size, frame);
+      paintEntity(this.art, ctx, type, dir, x, y, size, frame);
     }
   }
 
@@ -6099,165 +5065,6 @@ export class PixelRenderer {
       size - inset * 2,
       this.isHdVector() ? size * BLOCK_RADIUS_TILE : 0
     );
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  /**
-   * A laser device from vector shapes (HD Neon, the Retro HD styles, the editor and the icons): an
-   * emitter with its nozzle turned to the way it fires, a receiver with a lens in its group colour,
-   * or a gate of the group colour, barred when closed and reduced to its posts when open.
-   */
-  private paintLaserTile(
-    ctx: CanvasRenderingContext2D,
-    tileId: string,
-    x: number,
-    y: number,
-    size: number,
-    isModern: boolean
-  ): void {
-    const pal = this.pal();
-    const def = ConfigRegistry.getTile(tileId);
-    const glow = this.getSettings().glowBlurPx;
-    const inset = size * LASER_DEVICE.inset;
-    const cx = x + size / 2;
-    const cy = y + size / 2;
-    const radius = isModern ? size * BLOCK_RADIUS_TILE : 0;
-    const group = def.laserReceiverGroup ?? def.laserGateGroup;
-    const groupKey = group && pal[group] ? group : DEFAULT_COLOR_KEY;
-    const groupColor = pal[groupKey];
-
-    const housing = (): void => {
-      ctx.fillStyle = pal.wallShadow;
-      ctx.beginPath();
-      ctx.roundRect(x + inset, y + inset, size - inset * 2, size - inset * 2, radius);
-      ctx.fill();
-      ctx.strokeStyle = pal.wallTop;
-      ctx.lineWidth = Math.max(1, size * LASER_DEVICE.inset);
-      ctx.stroke();
-    };
-
-    if (def.laserEmitter) {
-      housing();
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(LASER_EMITTER_ANGLE[def.laserEmitter]);
-      const length = size * LASER_DEVICE.nozzleLength;
-      const width = size * LASER_DEVICE.nozzleWidth;
-      const top = -size / 2 + inset;
-      const barrelWidth = size * LASER_DEVICE.barrelWidth;
-      ctx.fillStyle = pal.wallTop;
-      ctx.fillRect(-barrelWidth / 2, top, barrelWidth, size / 2 - top);
-      ctx.strokeStyle = pal.wallBase;
-      ctx.lineWidth = Math.max(1, size * LASER_DEVICE.inset);
-      ctx.strokeRect(-barrelWidth / 2, top, barrelWidth, size / 2 - top);
-      ctx.fillStyle = pal.laserBeam;
-      if (isModern) {
-        ctx.shadowColor = pal.laserBeam;
-        ctx.shadowBlur = glow.medium;
-      }
-      ctx.fillRect(-width / 2, top, width, length);
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = pal.laserBeamCore;
-      const coreWidth = width * LASER_NOZZLE_CORE_RATIO;
-      ctx.fillRect(-coreWidth / 2, top, coreWidth, length * LASER_NOZZLE_CORE_RATIO);
-      ctx.restore();
-      ctx.fillStyle = pal.wallBase;
-      ctx.beginPath();
-      ctx.arc(cx, cy, size * LASER_DEVICE.turretRadius, 0, FULL_TURN);
-      ctx.fill();
-      ctx.strokeStyle = pal.wallTop;
-      ctx.stroke();
-      ctx.fillStyle = pal.laserBeam;
-      ctx.beginPath();
-      ctx.arc(cx, cy, size * LASER_DEVICE.turretCoreRadius, 0, FULL_TURN);
-      ctx.fill();
-      return;
-    }
-
-    if (def.laserReceiverGroup !== undefined) {
-      housing();
-      ctx.fillStyle = groupColor;
-      ctx.beginPath();
-      ctx.arc(cx, cy, size * LASER_DEVICE.lensRadius, 0, FULL_TURN);
-      ctx.fill();
-      this.drawColorGlyph(ctx, groupKey, cx, cy, size * LASER_DEVICE.glyphRadius, pal.wallShadow);
-      return;
-    }
-
-    // Gate: a barred field between two posts when closed, only the posts and faint guides when open.
-    const post = size * LASER_DEVICE.postSize;
-    ctx.fillStyle = pal.wallTop;
-    for (const [px, py] of [
-      [x, y],
-      [x + size - post, y],
-      [x, y + size - post],
-      [x + size - post, y + size - post]
-    ]) {
-      ctx.fillRect(px, py, post, post);
-    }
-    const barWidth = size * LASER_DEVICE.barWidth;
-    const barSpan = size - post * 2;
-    ctx.save();
-    if (def.laserGateOpen) {
-      ctx.globalAlpha = LASER_DEVICE.openAlpha;
-    } else {
-      ctx.fillStyle = pal.wallShadow;
-      const overlap = post * LASER_GATE_FIELD_OVERLAP_RATIO;
-      ctx.fillRect(x + overlap, y + overlap, size - post, size - post);
-      if (isModern) {
-        ctx.shadowColor = groupColor;
-        ctx.shadowBlur = glow.soft;
-      }
-    }
-    ctx.fillStyle = groupColor;
-    for (let i = 0; i < LASER_GATE_BAR_COUNT; i++) {
-      const bx = x + post + (barSpan * (i + 1)) / (LASER_GATE_BAR_COUNT + 1) - barWidth / 2;
-      ctx.fillRect(bx, y + post, barWidth, barSpan);
-    }
-    ctx.restore();
-    if (!def.laserGateOpen) {
-      this.drawColorGlyph(ctx, groupKey, cx, cy, size * LASER_DEVICE.glyphRadius, pal.laserBeamCore);
-    }
-  }
-
-  /** A mirror block: a frame around a pane with the reflecting diagonal drawn across it. */
-  private paintMirror(
-    ctx: CanvasRenderingContext2D,
-    axis: MirrorAxis,
-    x: number,
-    y: number,
-    size: number
-  ): void {
-    const pal = this.pal();
-    const isModern = this.isHdVector();
-    const inset = size * MIRROR_BODY.inset;
-    const pane = inset + size * MIRROR_BODY.glassInset;
-    const radius = isModern ? size * BLOCK_RADIUS_TILE : 0;
-    ctx.save();
-    if (isModern) {
-      ctx.fillStyle = pal.modernBlockShadow;
-      ctx.beginPath();
-      const shadowOffset = inset * MIRROR_BODY.shadowOffsetFactor;
-      ctx.roundRect(x + shadowOffset, y + shadowOffset, size - inset * 2, size - inset * 2, radius);
-      ctx.fill();
-    }
-    ctx.fillStyle = pal.mirrorFrame;
-    ctx.beginPath();
-    ctx.roundRect(x + inset, y + inset, size - inset * 2, size - inset * 2, radius);
-    ctx.fill();
-    ctx.fillStyle = pal.mirrorGlass;
-    ctx.fillRect(x + pane, y + pane, size - pane * 2, size - pane * 2);
-    ctx.strokeStyle = pal.mirrorSheen;
-    ctx.lineWidth = Math.max(1, size * MIRROR_BODY.lineWidth);
-    ctx.beginPath();
-    if (axis === 'slash') {
-      ctx.moveTo(x + pane, y + size - pane);
-      ctx.lineTo(x + size - pane, y + pane);
-    } else {
-      ctx.moveTo(x + pane, y + pane);
-      ctx.lineTo(x + size - pane, y + size - pane);
-    }
     ctx.stroke();
     ctx.restore();
   }
@@ -6299,469 +5106,7 @@ export class PixelRenderer {
    * mirror follow them only, a turret beam being drawn as plain lines.
    */
   public drawBeamCells(ctx: CanvasRenderingContext2D, draw: BeamCellsDraw): void {
-    const { cells, emitterCells, litReceivers: lit, entities, terrain, originX, originY, region, unit, round } = draw;
-    if (cells.length === 0 && lit.length === 0) return;
-    const pal = this.pal();
-    const glow = this.descriptor().glow ? this.getSettings().glowBlurPx : null;
-    const cellAt = (cx: number, cy: number): { px: number; py: number } => ({
-      px: originX + Math.floor((cx - region.x0) * unit),
-      py: originY + Math.floor((cy - region.y0) * unit)
-    });
-
-    if (cells.length > 0) {
-      const byCell = new Map<number, BeamCell>();
-      const width = terrain[0]?.length ?? 0;
-      // The corners of a mirror follow the emitter beams only: a turret beam never feeds a mirror, and
-      // its cells are drawn as plain lines.
-      for (const cell of emitterCells) byCell.set(cell.y * width + cell.x, cell);
-      const mirrors = new Map<number, MirrorAxis>();
-      const mirrorFronts = new Map<number, MirrorCorner>();
-      for (const ent of entities) {
-        const def = ent.kind === 'block' ? ConfigRegistry.getEntityDef(ent.type) : undefined;
-        if (!def?.mirrorAxis) continue;
-        mirrors.set(ent.y * width + ent.x, def.mirrorAxis);
-        if (def.mirrorFrontCorner) mirrorFronts.set(ent.y * width + ent.x, def.mirrorFrontCorner);
-      }
-      const board: BeamBoard = {
-        beamAt: (bx, by) => byCell.get(by * width + bx),
-        mirrorAt: (bx, by) => mirrors.get(by * width + bx),
-        mirrorFrontAt: (bx, by) => mirrorFronts.get(by * width + bx),
-        emitterAt: (bx, by) => ConfigRegistry.getTile(terrain[by]?.[bx] ?? '').laserEmitter
-      };
-      const paintLayer = (thickness: number, color: string, blur: number): void => {
-        ctx.save();
-        ctx.fillStyle = color;
-        if (blur > 0) {
-          ctx.shadowColor = color;
-          ctx.shadowBlur = blur;
-        }
-        for (const cell of cells) {
-          const { px, py } = cellAt(cell.x, cell.y);
-          for (const r of armRects(beamArms(cell, board), thickness)) {
-            ctx.fillRect(
-              px + Math.round(r.x * unit),
-              py + Math.round(r.y * unit),
-              Math.max(1, Math.round(r.w * unit)),
-              Math.max(1, Math.round(r.h * unit))
-            );
-          }
-        }
-        ctx.restore();
-      };
-      paintLayer(BEAM_HALO_TILE, pal.laserBeam, glow ? glow.medium : 0);
-      paintLayer(BEAM_CORE_TILE, pal.laserBeamCore, 0);
-    }
-
-    for (const receiver of lit) {
-      const { px, py } = cellAt(receiver.x, receiver.y);
-      const centreX = px + unit / 2;
-      const centreY = py + unit / 2;
-      ctx.save();
-      ctx.fillStyle = pal.laserBeam;
-      if (glow) {
-        ctx.shadowColor = pal.laserBeam;
-        ctx.shadowBlur = glow.medium;
-      }
-      const halo = unit * LASER_LIT_LENS.halo;
-      const core = unit * LASER_LIT_LENS.core;
-      if (round) {
-        ctx.beginPath();
-        ctx.arc(centreX, centreY, halo, 0, FULL_TURN);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = pal.laserBeamCore;
-        ctx.beginPath();
-        ctx.arc(centreX, centreY, core, 0, FULL_TURN);
-        ctx.fill();
-      } else {
-        ctx.fillRect(Math.round(centreX - halo), Math.round(centreY - halo), Math.round(halo * 2), Math.round(halo * 2));
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = pal.laserBeamCore;
-        ctx.fillRect(Math.round(centreX - core), Math.round(centreY - core), Math.round(core * 2), Math.round(core * 2));
-      }
-      ctx.restore();
-    }
-  }
-
-  /** A pushable block, with a top face and a darker front face like the walls. */
-  private paintBlock(ctx: CanvasRenderingContext2D, type: string, x: number, y: number, size: number, dir: Direction): void {
-    const pal = this.pal();
-    const isModern = this.isHdVector();
-    const isIce = type === 'ice_block' || type === 'ice_block_3d';
-    const inset = Math.max(1, Math.round(size * BLOCK_INSET_TILE));
-    const front = Math.round(size * this.getSettings().wallFrontDepthTile);
-    const radius = isModern ? size * BLOCK_RADIUS_TILE : 0;
-    const width = size - inset * 2;
-    const topHeight = size - inset * 2 - front;
-    const border = isIce ? pal.iceBlockBorder : pal.blockBorder;
-    const face = isIce ? pal.iceBlockBase : pal.blockBase;
-
-    ctx.save();
-    if (isModern) {
-      ctx.fillStyle = pal.modernBlockShadow;
-      ctx.beginPath();
-      ctx.roundRect(x + inset * 2, y + inset * 2, width, size - inset * 2, radius);
-      ctx.fill();
-    }
-    // Front face.
-    ctx.fillStyle = border;
-    ctx.beginPath();
-    ctx.roundRect(x + inset, y + inset, width, size - inset * 2, radius);
-    ctx.fill();
-    ctx.fillStyle = pal.modernWallFrontShade;
-    ctx.fillRect(x + inset, y + inset + topHeight, width, front);
-    // Top face with its rim.
-    ctx.fillStyle = face;
-    ctx.beginPath();
-    ctx.roundRect(x + inset * 2, y + inset * 2, width - inset * 2, topHeight - inset * 2, radius);
-    ctx.fill();
-    ctx.fillStyle = pal.monsterHighlight;
-    ctx.fillRect(x + inset * 2, y + inset * 2, width - inset * 2, inset);
-    const pushArrows = ConfigRegistry.getEntityDef(type)?.pushArrows;
-    if (pushArrows) {
-      const topCentreX = x + inset * 2 + (width - inset * 2) / 2;
-      const topCentreY = y + inset * 2 + (topHeight - inset * 2) / 2;
-      for (const turn of pushArrows) this.paintArrowBlockArrow(ctx, topCentreX, topCentreY, relativeTo(dir, turn), size);
-    }
-    ctx.restore();
-  }
-
-  /** One arrow of an arrow block, a filled triangle on the top face pointing toward the side it lets the block move. */
-  private paintArrowBlockArrow(ctx: CanvasRenderingContext2D, cx: number, cy: number, side: Direction, size: number): void {
-    const pal = this.pal();
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(DIRECTION_ANGLE[side]);
-    ctx.beginPath();
-    ctx.moveTo(0, -size * ARROW_BLOCK_ARROW.tip);
-    ctx.lineTo(size * ARROW_BLOCK_ARROW.halfBase, -size * ARROW_BLOCK_ARROW.base);
-    ctx.lineTo(-size * ARROW_BLOCK_ARROW.halfBase, -size * ARROW_BLOCK_ARROW.base);
-    ctx.closePath();
-    ctx.fillStyle = pal.yellow;
-    ctx.fill();
-    ctx.strokeStyle = pal.blockBorder;
-    ctx.lineWidth = Math.max(1, size * ARROW_BLOCK_ARROW.outlineWidth);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  /**
-   * Monsters are drawn in a unit square centred on the tile: x and y run from -0.5 to
-   * 0.5 and "forward" is -y. Monsters that travel head first are rotated to face their
-   * direction; the others stay upright and look towards it.
-   */
-  private paintEntity(
-    ctx: CanvasRenderingContext2D,
-    type: string,
-    dir: Direction,
-    x: number,
-    y: number,
-    size: number,
-    frame: number = 0
-  ): void {
-    if (BLOCK_TYPES.has(type) || ConfigRegistry.getEntityDef(type)?.pushArrows !== undefined) {
-      this.paintBlock(ctx, type, x, y, size, dir);
-      return;
-    }
-    if (ConfigRegistry.getEntityDef(type)?.wakesTo !== undefined) {
-      this.paintLurkerTell(ctx, x, y, size);
-      return;
-    }
-    const mirrorDef = ConfigRegistry.getEntityDef(type);
-    const mirrorAxis = mirrorDef?.mirrorAxis;
-    if (mirrorAxis) {
-      this.paintMirror(ctx, mirrorAxis, x, y, size);
-      return;
-    }
-
-    const pal = this.pal();
-    const isModern = this.isHdVector();
-    const bodyColor = pal[MONSTER_COLOR_KEYS[type] ?? DEFAULT_MONSTER_COLOR_KEY] || pal[DEFAULT_MONSTER_COLOR_KEY];
-    const cx = x + size / 2;
-    const cy = y + size / 2;
-
-    ctx.save();
-    if (isModern) {
-      ctx.fillStyle = pal.modernEntityShadow;
-      ctx.beginPath();
-      ctx.ellipse(cx, y + size * 0.84, size * 0.3, size * 0.1, 0, 0, FULL_TURN);
-      ctx.fill();
-      if (GLOWING_MONSTERS.has(type)) {
-        ctx.shadowColor = bodyColor;
-        ctx.shadowBlur = this.getSettings().glowBlurPx.strong;
-      }
-    }
-
-    ctx.translate(cx, cy);
-    ctx.scale(size, size);
-    if (HEAD_FIRST_MONSTERS.has(type)) ctx.rotate(DIRECTION_ANGLE[dir]);
-    const radius = isModern ? 1 : 0;
-    ctx.lineCap = isModern ? 'round' : 'butt';
-    ctx.lineWidth = LIMB_WIDTH;
-    // Dark limbs read on the light retro floor; on the dark modern floor they take the body colour.
-    const limbColor = isModern ? bodyColor : pal.monsterLimb;
-    ctx.strokeStyle = limbColor;
-    const swing = frame === 0 ? 1 : -1;
-
-    switch (type) {
-      case 'bug': {
-        // Alternating tripods of legs, body, head and antennae.
-        ctx.beginPath();
-        for (let i = 0; i < 3; i++) {
-          const ly = -0.08 + i * 0.14;
-          const s = (i % 2 === 0 ? swing : -swing) * 0.06;
-          ctx.moveTo(-0.12, ly);
-          ctx.lineTo(-0.33, ly + s);
-          ctx.moveTo(0.12, ly);
-          ctx.lineTo(0.33, ly - s);
-        }
-        ctx.moveTo(-0.05, -0.3);
-        ctx.lineTo(-0.14, -0.44 + swing * 0.02);
-        ctx.moveTo(0.05, -0.3);
-        ctx.lineTo(0.14, -0.44 - swing * 0.02);
-        ctx.stroke();
-        ctx.fillStyle = bodyColor;
-        ctx.beginPath();
-        ctx.ellipse(0, 0.08, 0.2, 0.27, 0, 0, FULL_TURN);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(0, -0.22, 0.12, 0, FULL_TURN);
-        ctx.fill();
-        ctx.fillStyle = pal.monsterLimb;
-        ctx.fillRect(-0.01, -0.12, 0.02, 0.44);
-        ctx.fillStyle = pal.monsterHighlight;
-        ctx.beginPath();
-        ctx.ellipse(-0.09, 0.02, 0.05, 0.1, 0, 0, FULL_TURN);
-        ctx.fill();
-        this.paintEyePair(ctx, 0, -0.25, 0.055, 0.035, null);
-        break;
-      }
-
-      case 'paramecium': {
-        // Cilia beating in two phases around an elongated cell.
-        ctx.beginPath();
-        for (let i = 0; i < PARAMECIUM_CILIA; i++) {
-          const a = (FULL_TURN * i) / PARAMECIUM_CILIA;
-          const bend = (i % 2 === frame ? 1 : -1) * 0.2;
-          const ex = Math.cos(a) * 0.17;
-          const ey = Math.sin(a) * 0.36;
-          ctx.moveTo(ex, ey);
-          ctx.lineTo(ex * 1.45 + Math.cos(a + bend) * 0.02, ey * 1.18 + Math.sin(a + bend) * 0.02);
-        }
-        ctx.stroke();
-        ctx.fillStyle = bodyColor;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 0.18, 0.37, 0, 0, FULL_TURN);
-        ctx.fill();
-        ctx.fillStyle = pal.monsterHighlight;
-        ctx.beginPath();
-        ctx.ellipse(0, 0.06, 0.07, 0.11, 0, 0, FULL_TURN);
-        ctx.fill();
-        this.paintEyePair(ctx, 0, -0.2, 0.06, 0.035, null);
-        break;
-      }
-
-      case 'glider': {
-        // Delta wing, the tips flexing between frames.
-        const tip = frame === 0 ? 0.3 : 0.25;
-        ctx.fillStyle = bodyColor;
-        ctx.beginPath();
-        ctx.moveTo(0, -0.4);
-        ctx.lineTo(0.38, tip);
-        ctx.lineTo(0, 0.15);
-        ctx.lineTo(-0.38, tip);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = pal.monsterHighlight;
-        ctx.beginPath();
-        ctx.moveTo(0, -0.4);
-        ctx.lineTo(0, 0.15);
-        ctx.lineTo(-0.38, tip);
-        ctx.closePath();
-        ctx.fill();
-        this.paintEyePair(ctx, 0, -0.08, 0.06, 0.04, null);
-        break;
-      }
-
-      case 'tank': {
-        // Treads whose links scroll between frames, hull, turret and barrel.
-        ctx.fillStyle = pal.tankHull;
-        ctx.beginPath();
-        ctx.roundRect(-0.38, -0.34, 0.17, 0.68, 0.04 * radius);
-        ctx.roundRect(0.21, -0.34, 0.17, 0.68, 0.04 * radius);
-        ctx.fill();
-        ctx.fillStyle = pal.monsterHighlight;
-        for (let ty = -0.3 + (frame * TANK_LINK_PITCH) / 2; ty < 0.32; ty += TANK_LINK_PITCH) {
-          ctx.fillRect(-0.37, ty, 0.15, 0.025);
-          ctx.fillRect(0.22, ty, 0.15, 0.025);
-        }
-        ctx.fillStyle = bodyColor;
-        ctx.beginPath();
-        ctx.roundRect(-0.22, -0.28, 0.44, 0.58, 0.08 * radius);
-        ctx.fill();
-        ctx.fillStyle = pal.tankHull;
-        ctx.fillRect(-0.045, -0.46, 0.09, 0.4);
-        ctx.beginPath();
-        ctx.arc(0, 0.04, 0.15, 0, FULL_TURN);
-        ctx.fill();
-        ctx.fillStyle = pal.monsterHighlight;
-        ctx.beginPath();
-        ctx.arc(-0.04, 0, 0.05, 0, FULL_TURN);
-        ctx.fill();
-        break;
-      }
-
-      case 'fireball': {
-        // Flame tail streaming behind, flickering between frames.
-        const tail = frame === 0 ? 0.48 : 0.4;
-        ctx.fillStyle = bodyColor;
-        ctx.beginPath();
-        ctx.moveTo(-0.24, -0.02);
-        ctx.quadraticCurveTo(-0.12, tail * 0.6, swing * 0.04, tail);
-        ctx.quadraticCurveTo(0.12, tail * 0.6, 0.24, -0.02);
-        ctx.closePath();
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(0, -0.06, 0.25, 0, FULL_TURN);
-        ctx.fill();
-        ctx.fillStyle = pal.monsterFlameCore;
-        ctx.beginPath();
-        ctx.arc(0, -0.09, 0.13, 0, FULL_TURN);
-        ctx.fill();
-        break;
-      }
-
-      case 'pink_ball': {
-        // Bouncing ball, squashed on one frame.
-        const ry = frame === 0 ? 0.31 : 0.27;
-        ctx.fillStyle = bodyColor;
-        ctx.beginPath();
-        ctx.ellipse(0, 0.31 - ry, 0.3 + (0.31 - ry), ry, 0, 0, FULL_TURN);
-        ctx.fill();
-        ctx.fillStyle = pal.monsterHighlight;
-        ctx.beginPath();
-        ctx.arc(-0.1, -0.1, 0.08, 0, FULL_TURN);
-        ctx.fill();
-        this.paintEyePair(ctx, 0, -0.02, 0.09, 0.055, dir);
-        break;
-      }
-
-      case 'teeth': {
-        // Chomping mouth below a pair of eyes.
-        ctx.fillStyle = bodyColor;
-        ctx.beginPath();
-        ctx.arc(0, 0, 0.33, 0, FULL_TURN);
-        ctx.fill();
-        const open = frame === 0 ? 0.11 : 0.05;
-        ctx.fillStyle = pal.monsterMouth;
-        ctx.beginPath();
-        ctx.ellipse(0, 0.13, 0.21, open, 0, 0, FULL_TURN);
-        ctx.fill();
-        ctx.fillStyle = pal.eyeWhite;
-        ctx.beginPath();
-        for (let i = 0; i < TEETH_COUNT; i++) {
-          const tx = -0.16 + (i * 0.32) / (TEETH_COUNT - 1);
-          ctx.moveTo(tx - 0.035, 0.13 - open);
-          ctx.lineTo(tx + 0.035, 0.13 - open);
-          ctx.lineTo(tx, 0.13 - open + 0.07);
-        }
-        ctx.fill();
-        this.paintEyePair(ctx, 0, -0.12, 0.11, 0.06, dir);
-        break;
-      }
-
-      case 'walker': {
-        // Two legs stepping in turn under a round body.
-        const lift = 0.06;
-        ctx.fillStyle = limbColor;
-        ctx.fillRect(-0.17, 0.12, 0.1, 0.3 - (frame === 0 ? lift : 0));
-        ctx.fillRect(0.07, 0.12, 0.1, 0.3 - (frame === 1 ? lift : 0));
-        ctx.fillStyle = bodyColor;
-        ctx.beginPath();
-        ctx.arc(0, -0.04, 0.27, 0, FULL_TURN);
-        ctx.fill();
-        ctx.fillStyle = pal.monsterHighlight;
-        ctx.beginPath();
-        ctx.arc(-0.1, -0.14, 0.07, 0, FULL_TURN);
-        ctx.fill();
-        this.paintEyePair(ctx, 0, -0.06, 0.1, 0.06, dir);
-        break;
-      }
-
-      case 'blob': {
-        // Wobbling outline: alternate lobes swell between frames.
-        const points: [number, number][] = [];
-        for (let i = 0; i < BLOB_LOBES; i++) {
-          const a = (FULL_TURN * i) / BLOB_LOBES;
-          const r = 0.3 + (i % 2 === frame ? 0.04 : -0.02);
-          points.push([Math.cos(a) * r, Math.sin(a) * r * 0.92 + 0.03]);
-        }
-        ctx.fillStyle = bodyColor;
-        ctx.beginPath();
-        for (let i = 0; i <= BLOB_LOBES; i++) {
-          const [px, py] = points[i % BLOB_LOBES];
-          const [nx, ny] = points[(i + 1) % BLOB_LOBES];
-          const mx = (px + nx) / 2;
-          const my = (py + ny) / 2;
-          if (i === 0) ctx.moveTo(mx, my);
-          else ctx.quadraticCurveTo(px, py, mx, my);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = pal.monsterHighlight;
-        ctx.beginPath();
-        ctx.ellipse(-0.1, -0.1, 0.08, 0.05, -0.5, 0, FULL_TURN);
-        ctx.fill();
-        this.paintEyePair(ctx, 0, 0, 0.1, 0.06, dir);
-        break;
-      }
-
-      default: {
-        ctx.fillStyle = bodyColor;
-        ctx.beginPath();
-        ctx.arc(0, 0, 0.33, 0, FULL_TURN);
-        ctx.fill();
-        this.paintEyePair(ctx, 0, 0, 0.1, 0.06, dir);
-      }
-    }
-    ctx.restore();
-  }
-
-  /**
-   * Two eyes centred on (cx, cy) in unit space, `spread` apart from the centre. With a
-   * direction, eyes and pupils shift towards it; without one they stare forward (-y).
-   */
-  private paintEyePair(
-    ctx: CanvasRenderingContext2D,
-    cx: number,
-    cy: number,
-    spread: number,
-    r: number,
-    lookDir: Direction | null
-  ): void {
-    const pal = this.pal();
-    let lx = 0;
-    let ly = -1;
-    if (lookDir) {
-      lx = lookDir === 'E' ? 1 : lookDir === 'W' ? -1 : 0;
-      ly = lookDir === 'S' ? 1 : lookDir === 'N' ? -1 : 0;
-    }
-    const shift = lookDir ? r * EYE_LOOK_SHIFT : 0;
-    ctx.save();
-    ctx.shadowBlur = 0;
-    for (const side of [-1, 1]) {
-      const ex = cx + side * spread + lx * shift;
-      const ey = cy + ly * shift;
-      ctx.fillStyle = pal.eyeWhite;
-      ctx.beginPath();
-      ctx.arc(ex, ey, r, 0, FULL_TURN);
-      ctx.fill();
-      ctx.fillStyle = pal.eyePupil;
-      ctx.beginPath();
-      ctx.arc(ex + lx * r * EYE_PUPIL_SHIFT, ey + ly * r * EYE_PUPIL_SHIFT, r * EYE_PUPIL_RATIO, 0, FULL_TURN);
-      ctx.fill();
-    }
-    ctx.restore();
+    drawBeamCells(this.art, ctx, draw);
   }
 
   /** True when the active style draws the player with the Runeward characters. */
@@ -6863,257 +5208,13 @@ export class PixelRenderer {
       size,
       size,
       pad,
-      (sctx, o) => this.paintPlayer(sctx, o, o, size, dir, inWater, alive, frame)
+      (sctx, o) => paintPlayer(this.art, sctx, o, o, size, dir, inWater, alive, this.playerSkin, frame)
     );
     if (sprite) {
       ctx.drawImage(sprite, x - pad, y - lift - pad);
     } else {
-      this.paintPlayer(ctx, x, y - lift, size, dir, inWater, alive, frame);
+      paintPlayer(this.art, ctx, x, y - lift, size, dir, inWater, alive, this.playerSkin, frame);
     }
-  }
-
-  /** The player in unit space centred on the tile, seen from the front, back or side. */
-  private paintPlayer(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    size: number,
-    dir: Direction,
-    inWater: boolean,
-    alive: boolean,
-    frame: number = 0
-  ): void {
-    const pal = this.pal();
-    const isModern = this.isHdVector();
-
-    if (!alive) {
-      ctx.fillStyle = pal.red;
-      ctx.beginPath();
-      ctx.arc(x + size / 2, y + size / 2, size * 0.36, 0, FULL_TURN);
-      ctx.fill();
-      return;
-    }
-
-    const side = dir === 'E' || dir === 'W';
-    const stride = frame === 0 ? 0 : frame === 1 ? 1 : -1;
-    const radius = isModern ? 1 : 0;
-    const visor = isModern ? pal.modernPlayerVisor : pal.playerVisor;
-    const glow = this.getSettings().glowBlurPx.soft;
-    const julien = this.playerSkin === 'julien';
-    const suitColor = julien ? pal.modernJulienShirt : pal.playerSuit;
-    const suitShade = julien ? pal.modernJulienShirtShade : pal.playerSuitShade;
-
-    ctx.save();
-    ctx.translate(x + size / 2, y + size / 2);
-    ctx.scale(size, size);
-    if (dir === 'W') ctx.scale(-1, 1);
-
-    if (!inWater) {
-      // Legs and boots: one leg lifts (front and back views) or swings forward (side view).
-      const legTop = 0.2;
-      const legLen = 0.22;
-      const legs: [number, number][] = side
-        ? [
-            [-0.1 + stride * PLAYER_STRIDE_SWING, legLen],
-            [-0.01 - stride * PLAYER_STRIDE_SWING, legLen]
-          ]
-        : [
-            [-0.15, legLen - (stride > 0 ? PLAYER_STRIDE_LIFT : 0)],
-            [0.04, legLen - (stride < 0 ? PLAYER_STRIDE_LIFT : 0)]
-          ];
-      for (const [lx, len] of legs) {
-        ctx.fillStyle = suitShade;
-        ctx.fillRect(lx, legTop, 0.11, len);
-        ctx.fillStyle = pal.playerBoot;
-        ctx.beginPath();
-        ctx.roundRect(lx - 0.01, legTop + len - 0.06, side ? 0.16 : 0.13, 0.07, 0.025 * radius);
-        ctx.fill();
-      }
-
-      // Arms swing against the legs.
-      ctx.fillStyle = suitShade;
-      if (side) {
-        ctx.beginPath();
-        ctx.roundRect(-0.06 - stride * PLAYER_STRIDE_SWING, -0.02, 0.1, 0.24, 0.04 * radius);
-        ctx.fill();
-      } else {
-        for (const s of [-1, 1]) {
-          ctx.beginPath();
-          ctx.roundRect(s > 0 ? 0.2 : -0.29, -0.02 + s * stride * PLAYER_ARM_SWING, 0.09, 0.22, 0.04 * radius);
-          ctx.fill();
-        }
-      }
-
-      // Torso, then a backpack seen from behind or the side, or a belt and chest light from the front.
-      ctx.fillStyle = suitColor;
-      ctx.beginPath();
-      if (side) ctx.roundRect(-0.15, -0.06, 0.3, 0.3, 0.08 * radius);
-      else ctx.roundRect(-0.21, -0.06, 0.42, 0.3, 0.08 * radius);
-      ctx.fill();
-      ctx.fillStyle = pal.playerHair;
-      if (julien) {
-        // No backpack or belt: a small sun on the chest seen from the front.
-        if (dir === 'S') {
-          ctx.fillStyle = pal.modernJulienSun;
-          ctx.beginPath();
-          ctx.arc(0, JULIEN_CHEST_SUN.y, JULIEN_CHEST_SUN.radius, 0, FULL_TURN);
-          ctx.fill();
-        }
-      } else if (dir === 'N') {
-        ctx.beginPath();
-        ctx.roundRect(-0.14, -0.03, 0.28, 0.22, 0.05 * radius);
-        ctx.fill();
-      } else if (side) {
-        ctx.beginPath();
-        ctx.roundRect(-0.21, -0.02, 0.08, 0.2, 0.03 * radius);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = suitShade;
-        ctx.fillRect(-0.21, 0.15, 0.42, 0.04);
-        this.fillGlowRect(ctx, -0.04, 0.01, 0.08, 0.06, 0, visor, isModern ? glow : 0);
-      }
-    }
-
-    // Head with hair seen from behind, or a cap and the visor on the side the player faces.
-    const headY = -0.22;
-    const headR = 0.19;
-    if (julien) {
-      this.paintJulienHead(ctx, pal, dir, headY, headR);
-      ctx.restore();
-      return;
-    }
-    ctx.fillStyle = dir === 'N' ? pal.playerHair : pal.playerSkin;
-    ctx.beginPath();
-    ctx.arc(0, headY, headR, 0, FULL_TURN);
-    ctx.fill();
-    if (dir !== 'N') {
-      ctx.fillStyle = pal.playerHair;
-      ctx.beginPath();
-      ctx.arc(0, headY, headR, Math.PI, FULL_TURN);
-      ctx.closePath();
-      ctx.fill();
-      if (side) {
-        ctx.fillRect(-headR, headY - 0.02, headR * 0.8, headR * 0.7);
-        this.fillGlowRect(ctx, 0, headY - 0.03, 0.19, 0.09, 0.03 * radius, visor, isModern ? glow : 0);
-      } else {
-        this.fillGlowRect(ctx, -0.14, headY - 0.03, 0.28, 0.09, 0.03 * radius, visor, isModern ? glow : 0);
-      }
-    }
-    ctx.restore();
-  }
-
-  /**
-   * Head of the Julien skin in the already translated and scaled unit space (a west facing player
-   * arrives mirrored): short dark hair with a small quiff, thin black glasses and a salt-and-pepper
-   * beard from the front and the side, only hair and a hint of beard from behind.
-   */
-  private paintJulienHead(
-    ctx: CanvasRenderingContext2D,
-    pal: Record<string, string>,
-    dir: Direction,
-    headY: number,
-    headR: number
-  ): void {
-    const side = dir === 'E' || dir === 'W';
-    const hairAngle = Math.asin(JULIEN_HAIRLINE_DROP / headR);
-    const beardAngle = Math.asin(JULIEN_BEARD_TOP / headR);
-    const fillCircle = (color: string): void => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(0, headY, headR, 0, FULL_TURN);
-      ctx.fill();
-    };
-    if (dir === 'N') {
-      fillCircle(pal.modernJulienHair);
-      ctx.fillStyle = pal.modernJulienBeard;
-      for (const s of [-1, 1]) {
-        ctx.beginPath();
-        ctx.ellipse(s * JULIEN_BEARD_SIDE.x, headY + JULIEN_BEARD_SIDE.y, JULIEN_BEARD_SIDE.rx, JULIEN_BEARD_SIDE.ry, 0, 0, FULL_TURN);
-        ctx.fill();
-      }
-    } else {
-      fillCircle(pal.playerSkin);
-      ctx.fillStyle = pal.modernJulienHair;
-      ctx.beginPath();
-      ctx.arc(0, headY, headR, Math.PI + hairAngle, FULL_TURN - hairAngle);
-      ctx.closePath();
-      ctx.fill();
-      // Beard over the lower face, lighter on the chin, with a darker moustache.
-      ctx.fillStyle = pal.modernJulienBeard;
-      ctx.beginPath();
-      ctx.arc(0, headY, headR, beardAngle, Math.PI - beardAngle);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = pal.modernJulienBeardLight;
-      ctx.beginPath();
-      ctx.ellipse(side ? JULIEN_CHIN.sideShift : 0, headY + headR * JULIEN_CHIN.y, JULIEN_CHIN.rx, JULIEN_CHIN.ry, 0, 0, FULL_TURN);
-      ctx.fill();
-      ctx.fillStyle = pal.modernJulienMoustache;
-      ctx.fillRect(side ? 0 : -JULIEN_MOUSTACHE.width / 2, headY + JULIEN_MOUSTACHE.y, side ? headR : JULIEN_MOUSTACHE.width, JULIEN_MOUSTACHE.height);
-      // Thin rectangular glasses: two lenses and a bridge from the front, one lens and a temple from the side.
-      ctx.strokeStyle = pal.modernJulienGlasses;
-      ctx.lineWidth = JULIEN_LENS.line;
-      const lensY = headY + JULIEN_GLASSES_Y;
-      if (side) {
-        ctx.strokeRect(JULIEN_SIDE_LENS_X, lensY, JULIEN_LENS.width, JULIEN_LENS.height);
-        ctx.strokeStyle = pal.modernJulienGlassesAccent;
-        ctx.beginPath();
-        ctx.moveTo(JULIEN_SIDE_LENS_X, lensY + JULIEN_LENS.height / 2);
-        ctx.lineTo(JULIEN_TEMPLE_START_X, lensY + JULIEN_LENS.height / 2);
-        ctx.stroke();
-        ctx.fillStyle = pal.modernJulienGlasses;
-        ctx.beginPath();
-        ctx.arc(JULIEN_TEMPLE_START_X, headY + JULIEN_BEARD_TOP / 2, JULIEN_EARBUD_RADIUS, 0, FULL_TURN);
-        ctx.fill();
-      } else {
-        const leftX = -JULIEN_LENS.gap / 2 - JULIEN_LENS.width;
-        const rightX = JULIEN_LENS.gap / 2;
-        ctx.strokeRect(leftX, lensY, JULIEN_LENS.width, JULIEN_LENS.height);
-        ctx.strokeRect(rightX, lensY, JULIEN_LENS.width, JULIEN_LENS.height);
-        ctx.fillStyle = pal.modernJulienGlassesAccent;
-        for (const lensX of [leftX, rightX]) {
-          ctx.fillRect(lensX + JULIEN_GLINT.inset, lensY + JULIEN_GLINT.inset, JULIEN_GLINT.size, JULIEN_GLINT.size);
-        }
-        ctx.beginPath();
-        ctx.moveTo(-JULIEN_LENS.gap / 2, lensY + JULIEN_LENS.height / 2);
-        ctx.lineTo(JULIEN_LENS.gap / 2, lensY + JULIEN_LENS.height / 2);
-        ctx.stroke();
-      }
-    }
-    // Small raised quiff on top of the head.
-    ctx.fillStyle = pal.modernJulienHair;
-    ctx.beginPath();
-    ctx.roundRect(
-      JULIEN_QUIFF.x,
-      headY - headR - JULIEN_QUIFF.lift,
-      JULIEN_QUIFF.width,
-      JULIEN_QUIFF.height,
-      JULIEN_QUIFF.height / 2
-    );
-    ctx.fill();
-  }
-
-  /** Fills a rounded rectangle with an optional glow, leaving the context state as it was. */
-  private fillGlowRect(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    r: number,
-    color: string,
-    blur: number
-  ): void {
-    ctx.save();
-    if (blur > 0) {
-      ctx.shadowColor = color;
-      ctx.shadowBlur = blur;
-    }
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
-    ctx.fill();
-    ctx.restore();
   }
 
   private getSettings(): RenderSettings {
@@ -7165,6 +5266,10 @@ export class PixelRenderer {
     paintColorGlyph(ctx, colorKey, cx, cy, r, fillColor);
   }
 
+  private drawAimChevron(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, dir: Direction, snap: boolean): void {
+    drawAimChevron(this.art, ctx, x, y, size, dir, snap);
+  }
+
   private roundRect(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -7173,70 +5278,7 @@ export class PixelRenderer {
     h: number,
     r: number
   ): void {
-    if (r <= 0) {
-      ctx.beginPath();
-      ctx.rect(x, y, w, h);
-      return;
-    }
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-    ctx.lineTo(x, y + r);
-    ctx.quadraticCurveTo(x, y, x + r, y);
-    ctx.closePath();
-  }
-
-  /** A thin ring under the controlled player of a level with several. */
-  private drawControlledRing(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
-    ctx.save();
-    ctx.globalAlpha = CONTROLLED_RING_ALPHA;
-    ctx.strokeStyle = this.pal().objectiveHalo;
-    ctx.lineWidth = Math.max(1, size * CONTROLLED_RING_WIDTH_RATIO);
-    ctx.beginPath();
-    ctx.ellipse(
-      x + size / 2,
-      y + size * CONTROLLED_RING_CENTER_Y_RATIO,
-      size * CONTROLLED_RING_RADIUS_X_RATIO,
-      size * CONTROLLED_RING_RADIUS_Y_RATIO,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  /** A small chevron on the edge of the cell the player faces (`y` already carries the sprite's hop lift); its pixels are whole numbers when `snap` (low-res and retro styles). */
-  private drawAimChevron(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, dir: Direction, snap: boolean): void {
-    const step = AIM_FACING_STEP[dir];
-    const fit = (value: number): number => (snap ? Math.round(value) : value);
-    const cx = x + size / 2;
-    const cy = y + size / 2;
-    const tipX = cx + step.x * size * AIM_CHEVRON_TIP_RATIO;
-    const tipY = cy + step.y * size * AIM_CHEVRON_TIP_RATIO;
-    const backX = tipX - step.x * size * AIM_CHEVRON_DEPTH_RATIO;
-    const backY = tipY - step.y * size * AIM_CHEVRON_DEPTH_RATIO;
-    // The perpendicular of the facing spreads the two arms.
-    const spreadX = Math.abs(step.y) * size * AIM_CHEVRON_SPREAD_RATIO;
-    const spreadY = Math.abs(step.x) * size * AIM_CHEVRON_SPREAD_RATIO;
-    ctx.save();
-    ctx.globalAlpha = AIM_CHEVRON_ALPHA;
-    ctx.strokeStyle = this.pal().objectiveHalo;
-    const width = size * AIM_CHEVRON_WIDTH_RATIO;
-    ctx.lineWidth = snap ? Math.max(AIM_CHEVRON_MIN_WIDTH_PX, Math.round(width)) : Math.max(AIM_CHEVRON_MIN_WIDTH_PX, width);
-    ctx.lineJoin = 'miter';
-    ctx.lineCap = 'butt';
-    ctx.beginPath();
-    ctx.moveTo(fit(backX - spreadX), fit(backY - spreadY));
-    ctx.lineTo(fit(tipX), fit(tipY));
-    ctx.lineTo(fit(backX + spreadX), fit(backY + spreadY));
-    ctx.stroke();
-    ctx.restore();
+    roundRectPath(ctx, x, y, w, h, r);
   }
 
   /** The picture of a player of `character` for the HUD; the renderer's own character is left as it was. */
