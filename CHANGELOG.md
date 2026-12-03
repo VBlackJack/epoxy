@@ -33,11 +33,12 @@ versions follow Semantic Versioning.
 - Screen readers: the sound, music and haptics toggles no longer announce a contradictory pressed state; the touch strip reads chip and target counts with proper plurals and says "No time limit" on untimed levels; the "Load a file" and "Forget" buttons of the packs manager are grouped under their pack name.
 - Deleting an empty pack no longer speaks of "its 0 levels".
 - During a solution replay, Tab and lone modifier keys no longer stop the replay, and the hint now tells keyboard players to press a key.
+- Editor: a theme, skin or style chosen while playing, before the editor is first opened, now shows in its palette icons.
 
 ### Changed
 
 - On a first visit, the game now opens in the browser's language when it is English or French, instead of always in French. A language chosen in the options still wins.
-- Bundled community packs are now read only when first opened (the rest in idle time), which shortens the start of the game.
+- The game starts faster: bundled community packs are read only when first opened (the rest in idle time), and the level editor is built the first time it is opened.
 - Endless levels now carry the generator version in their identity, so a generator update can never pair an old high-score replay with a different level. Endless records set before this change are no longer shown.
 
 ## [2.48.1] - 2026-11-29
