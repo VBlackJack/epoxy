@@ -1748,6 +1748,21 @@
       "kb_levels": {
         "label": "[ et ] : Niveau précédent / suivant"
       },
+      "kb_pause": {
+        "label": "P / Espace : Pause ou reprise"
+      },
+      "kb_sound": {
+        "label": "M : Activer / couper les effets sonores"
+      },
+      "kb_fullscreen": {
+        "label": "F : Plein écran activé / désactivé"
+      },
+      "kb_help": {
+        "label": "? : Ouvrir cette aide"
+      },
+      "kb_next_after_win": {
+        "label": "Entrée : Niveau suivant, une fois le niveau gagné"
+      },
       "sec_editor": {
         "label": "Éditeur de niveaux"
       },

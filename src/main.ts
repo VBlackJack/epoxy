@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-import { ConfigBundle, ConfigRegistry } from './config/ConfigRegistry';
+import { ConfigBundle, ConfigRegistry, type PackOperationResult } from './config/ConfigRegistry';
 import { isRemovablePack, removablePackIds } from './ui/importedPacks';
+import { deletionToastKey } from './ui/packManagerModel';
 import { BUILTIN_PACK_IDS, DIRECTION_VECTORS, PLAYTEST_ONLY_PACK_IDS } from './config/constants';
 import { parseNoticedPackIds } from './packs/cclpMigration';
 import { storedPackNotice } from './packs/storedPackNotices';
@@ -1537,14 +1538,16 @@ class EpoxyApplication {
 
     // deleteImportedPack falls back to the campaign pack when it removes the active one.
     const activeRemoved = ids.includes(ConfigRegistry.getActivePackId());
+    const results: PackOperationResult[] = [];
     for (const id of ids) {
-      await ConfigRegistry.deleteImportedPack(id);
+      results.push(await ConfigRegistry.deleteImportedPack(id));
     }
     this.refreshPackSelector();
     this.editorInstance?.refreshContext();
     if (activeRemoved) this.startLevelByIndex(0);
     this.populateScoresTable();
-    this.showTransientStatus(t('app.packs.delete_all_done.label', { count: ids.length }));
+    const toastKey = deletionToastKey(results, 'app.packs.delete_all_done.label');
+    this.showTransientStatus(t(toastKey, { count: ids.length }));
   }
 
   private async deleteActivePack(): Promise<void> {
@@ -1560,11 +1563,14 @@ class EpoxyApplication {
     });
     if (!confirmed) return;
 
-    await ConfigRegistry.deleteImportedPack(activeId);
+    const result = await ConfigRegistry.deleteImportedPack(activeId);
     this.refreshPackSelector();
     this.editorInstance?.refreshContext();
     this.startLevelByIndex(0);
     this.populateScoresTable();
+    // Silent on success, as before: only a deletion that failed or was not stored is reported.
+    const toastKey = deletionToastKey([result], '');
+    if (toastKey !== '') this.showTransientStatus(t(toastKey));
   }
 
   // ---------------------------------------------------------------------------

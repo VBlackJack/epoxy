@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import type { PackOperationResult } from '../config/ConfigRegistry';
 import { CompiledLevel, LevelPack } from '../core/types';
 import { isEditableRuleset } from '../editor/metadataFields';
 import { isUserOwnedPack } from '../editor/saveTarget';
@@ -234,4 +235,17 @@ export function dropSlotAt(pointerY: number, rowMidpoints: readonly number[]): n
 /** Index the dragged row ends up at when dropped in `slot`; the row's own removal shifts later slots by one. */
 export function dropTargetIndex(fromIndex: number, slot: number): number {
   return slot > fromIndex ? slot - 1 : slot;
+}
+
+/**
+ * Translation key of the toast that reports a batch of pack deletions: the failure key when any
+ * deletion changed nothing, the session-only key when any was not stored, else `doneKey`.
+ */
+export function deletionToastKey(
+  results: ReadonlyArray<Pick<PackOperationResult, 'ok' | 'persisted'>>,
+  doneKey: string
+): string {
+  if (results.some((result) => !result.ok)) return 'app.packs.manager.toast.failed.label';
+  if (results.some((result) => !result.persisted)) return 'app.packs.manager.toast.session_only.label';
+  return doneKey;
 }
