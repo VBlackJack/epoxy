@@ -3220,9 +3220,14 @@ export class PixelRenderer {
     const cached = this.sprites.get(key);
     if (cached) return cached;
     if (typeof document === 'undefined') return null;
-    if (this.sprites.size >= this.getSettings().spriteCacheMaxEntries) {
-      // Sizes change continuously while zooming; start over rather than grow without bound.
-      this.sprites.clear();
+    const maxEntries = this.getSettings().spriteCacheMaxEntries;
+    while (this.sprites.size >= maxEntries && this.sprites.size > 0) {
+      // Sizes change continuously while zooming. Evict the oldest inserted entry (FIFO):
+      // memory stays bounded without the repaint burst of a full wipe, and a cache hit
+      // stays free because it does not reorder the Map.
+      const oldest = this.sprites.keys().next().value;
+      if (oldest === undefined) break;
+      this.sprites.delete(oldest);
     }
     const canvas = document.createElement('canvas');
     canvas.width = Math.ceil(width) + pad * 2;
