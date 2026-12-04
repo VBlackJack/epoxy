@@ -22,6 +22,7 @@
  * door, a shot launcher or a clone machine is a sink (only a `to` end). A cell no link touches is not a node.
  */
 
+import { compareCodeUnits } from './compareCodeUnits';
 import { PACK_JSON_ID_SET_VERSIONS, PACK_JSON_VERSION_V7_IDS } from '../config/constants';
 import {
   TerrainTileLookup,
@@ -189,7 +190,7 @@ export function normalizeSignalLinks(
   }
   if (kept.size === 0) return null;
   return [...kept.values()].sort(
-    (a, b) => a.fromY - b.fromY || a.fromX - b.fromX || a.toY - b.toY || a.toX - b.toX || (a.port ?? '').localeCompare(b.port ?? '')
+    (a, b) => a.fromY - b.fromY || a.fromX - b.fromX || a.toY - b.toY || a.toX - b.toX || compareCodeUnits(a.port ?? '', b.port ?? '')
   );
 }
 

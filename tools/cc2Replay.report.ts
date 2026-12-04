@@ -31,6 +31,7 @@
  *   CC2_GAME_DIR=<folder> npm run report:cc2replay
  */
 
+import { compareCodeUnits } from '../src/core/compareCodeUnits';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -118,7 +119,7 @@ function unsupportedLines(withReplay: readonly Row[]): string[] {
   for (const row of withReplay) for (const id of row.check?.unsupported ?? []) byId.set(id, [...(byId.get(id) ?? []), row]);
   const rows = [...byId.entries()]
     .map(([id, list]) => [id, list.length, list.filter((r) => r.verdict === EXACT).length] as const)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    .sort((a, b) => b[1] - a[1] || compareCodeUnits(a[0], b[0]));
   return ['## Unsupported ids on levels with a replay', '', ...table(['id', 'levels', 'of which exact'], rows), ''];
 }
 

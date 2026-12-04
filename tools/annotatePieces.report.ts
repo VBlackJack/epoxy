@@ -24,6 +24,7 @@
  * Run with: npm run annotate:pieces
  */
 
+import { compareCodeUnits } from '../src/core/compareCodeUnits';
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,7 +49,7 @@ it('annotates every piece', () => {
   const legend = ConfigRegistry.getPieceLegend();
   const annotations: MotifAnnotations = {};
   const failures: string[] = [];
-  const definitions = [...ConfigRegistry.getMotifs().pieces].sort((a, b) => a.id.localeCompare(b.id));
+  const definitions = [...ConfigRegistry.getMotifs().pieces].sort((a, b) => compareCodeUnits(a.id, b.id));
   for (const def of definitions) {
     const piece = compilePiece(def, legend);
     const solved = PieceSolver.solve(piece, { maxStates: MAX_STATES });

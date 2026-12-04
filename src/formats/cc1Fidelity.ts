@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { compareCodeUnits } from '../core/compareCodeUnits';
 import type { Cc2Divergence } from './cc2ReplayCheck';
 
 /** Pure helpers of the CC1 fidelity report: grouping and ranking of divergence causes. */
@@ -62,7 +63,7 @@ export function rankBuckets(gaps: readonly FidelityGap[]): BucketCount[] {
   }
   return [...byBucket.entries()]
     .map(([bucket, paths]) => ({ bucket, levels: paths.length, paths }))
-    .sort((a, b) => b.levels - a.levels || a.bucket.localeCompare(b.bucket));
+    .sort((a, b) => b.levels - a.levels || compareCodeUnits(a.bucket, b.bucket));
 }
 
 /** Whether Epoxy wins at least as many levels as Lynx. */

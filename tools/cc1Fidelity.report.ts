@@ -39,6 +39,7 @@
  *   CC1_STEAM_DIR=<folder> [CC1_DAT_DIR=<folder>] npx vitest run --config vitest.report.config.ts tools/cc1Fidelity.report.ts
  */
 
+import { compareCodeUnits } from '../src/core/compareCodeUnits';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -374,7 +375,7 @@ function lintLines(rows: readonly LintRow[]): string[] {
   const total = new Map<string, number>();
   for (const row of rows) for (const [key, n] of row.byKey) total.set(key, (total.get(key) ?? 0) + n);
   lines.push('Levels per error key (a level counts once per key):', '');
-  lines.push(...table(['error key', 'levels', ...rows.map((r) => r.pack)], [...total.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([key, n]) => [key, n, ...rows.map((r) => r.byKey.get(key) ?? 0)])), '');
+  lines.push(...table(['error key', 'levels', ...rows.map((r) => r.pack)], [...total.entries()].sort((a, b) => b[1] - a[1] || compareCodeUnits(a[0], b[0])).map(([key, n]) => [key, n, ...rows.map((r) => r.byKey.get(key) ?? 0)])), '');
   return lines;
 }
 

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { compareCodeUnits } from '../core/compareCodeUnits';
 import { FLOOR_TILE_ID } from '../core/coreConstants';
 import { CellEdge, CellHint, CellUnderlay, CloneLink, Direction, ExtraPlayerStart, LauncherLink, PlayerCharacter, RailTrackCell, SignalLink, TrapLink } from '../core/types';
 import { canonicalEdges, removeEdgesWhere, replaceEdges } from './editorCellEdges';
@@ -215,7 +216,7 @@ function sameMapLayers(a: EditorMap, b: EditorMap): boolean {
     JSON.stringify({
       terrain: map.terrain,
       items: map.items,
-      entities: [...map.entities].sort((l, m) => l.y - m.y || l.x - m.x || l.type.localeCompare(m.type)),
+      entities: [...map.entities].sort((l, m) => l.y - m.y || l.x - m.x || compareCodeUnits(l.type, m.type)),
       trapLinks: map.trapLinks,
       cloneLinks: map.cloneLinks,
       playerStart: map.playerStart,

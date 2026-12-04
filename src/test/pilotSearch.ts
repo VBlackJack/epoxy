@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { compareCodeUnits } from '../core/compareCodeUnits';
 import { ORDERED_DIRECTIONS } from '../config/constants';
 import { GameEngine } from '../core/GameEngine';
 import { Direction, UndoSnapshot } from '../core/types';
@@ -66,7 +67,7 @@ export function searchStateKey(engine: GameEngine): string {
   const state: UndoSnapshot = engine.captureState();
   const keys = Object.entries(state.player.keys)
     .filter(([, count]) => count > 0)
-    .sort(([a], [b]) => a.localeCompare(b));
+    .sort(([a], [b]) => compareCodeUnits(a, b));
   // A turret's facing and the turret clock tell states apart; both are absent (and the key unchanged) elsewhere.
   const entities = state.entities.map((e) => [e.type, e.x, e.y, e.dir, e.cooldownTicks, e.isSliding, ...(e.facing ? [e.facing] : [])]);
   const phase = engine.getTurretPhaseKey();
