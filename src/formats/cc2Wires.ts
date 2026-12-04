@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { compareCodeUnits } from '../core/compareCodeUnits';
 import { formatSignalPort } from '../core/signalPorts';
 import { SELF_LOOP_KINDS } from '../core/epoxy/signalNetwork';
 import type { SignalLink } from '../core/types';
@@ -619,7 +620,7 @@ export function buildCc2Wires(map: Cc2Map, options: Cc2WireOptions = {}): Cc2Wir
   }
 
   links.sort((a, b) => a.fromY - b.fromY || a.fromX - b.fromX || a.toY - b.toY || a.toX - b.toX);
-  unsupported.sort((a, b) => a.y - b.y || a.x - b.x || a.end.localeCompare(b.end));
+  unsupported.sort((a, b) => a.y - b.y || a.x - b.x || compareCodeUnits(a.end, b.end));
   result.links = links;
   return result;
 }

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { compareCodeUnits } from '../core/compareCodeUnits';
 import { DEFAULT_RULESET } from '../core/coreConstants';
 import { normalizeSignalLinks, signalSinkOf } from '../core/signalLinks';
 import { canonicalSignalPort, formatSignalPort, parseSignalPort } from '../core/signalPorts';
@@ -87,7 +88,7 @@ export function setSignalLinks(map: SignalLinkHolder, links: readonly SignalLink
     if (previous === undefined || (l.port ?? '') < (previous.port ?? '')) unique.set(pairKey(l), copyLink(l));
   }
   map.signalLinks = [...unique.values()].sort(
-    (a, b) => a.fromY - b.fromY || a.fromX - b.fromX || a.toY - b.toY || a.toX - b.toX || (a.port ?? '').localeCompare(b.port ?? '')
+    (a, b) => a.fromY - b.fromY || a.fromX - b.fromX || a.toY - b.toY || a.toX - b.toX || compareCodeUnits(a.port ?? '', b.port ?? '')
   );
 }
 

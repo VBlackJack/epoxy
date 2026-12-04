@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { compareCodeUnits } from '../core/compareCodeUnits';
 import { SeededRandom } from '../core/Random';
 import { ProceduralConfig } from '../core/types';
 import { HubPlanner } from './HubPlanner';
@@ -215,7 +216,7 @@ export function avoidPiecesFor(
     list.push(piece.id);
     exchangeGroups.set(tag, list);
   }
-  for (const [tag, ids] of [...exchangeGroups.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [tag, ids] of [...exchangeGroups.entries()].sort(([a], [b]) => compareCodeUnits(a, b))) {
     rotateCohort(`exchange:${tag}`, ids, 1);
   }
 

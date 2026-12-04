@@ -122,9 +122,17 @@ export class HubAssembler {
     for (const k of this.grid.hubFloor) this.grid.open(this.grid.point(k), HUB_SEGMENT);
     this.grid.bounds = this.grid.cellsBox([...this.grid.hubFloor].map((k) => this.grid.point(k)));
     const centre = { x: (this.hub.x0 + this.hub.x1) / 2, y: (this.hub.y0 + this.hub.y1) / 2 };
-    const start = [...this.grid.hubFloor]
-      .map((k) => this.grid.point(k))
-      .sort((a, b) => Math.hypot(a.x - centre.x, a.y - centre.y) - Math.hypot(b.x - centre.x, b.y - centre.y))[0];
+    // Nearest hub floor point to the centre; the first one wins a tie, like a stable sort.
+    const hubFloorPoints = [...this.grid.hubFloor].map((k) => this.grid.point(k));
+    let start = hubFloorPoints[0];
+    let bestDistance = Infinity;
+    for (const p of hubFloorPoints) {
+      const distance = (p.x - centre.x) * (p.x - centre.x) + (p.y - centre.y) * (p.y - centre.y);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        start = p;
+      }
+    }
 
     // Place the most constrained wings first (a wing with a block lane, then the largest);
     // the visit order stays the plan's.

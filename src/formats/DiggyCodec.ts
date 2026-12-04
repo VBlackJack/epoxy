@@ -23,6 +23,7 @@
  * pairs into native Epoxy levels proven solvable end-to-end.
  */
 
+import { compareCodeUnits } from '../core/compareCodeUnits';
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { DEFAULT_LEVEL_PASSWORD, DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../config/constants';
 import {
@@ -45,6 +46,9 @@ import type {
   EntityPlacement,
   GridPoint
 } from '../core/types';
+
+/** A fixed locale, so the order does not follow the user's. */
+const DIGGY_SORT_LOCALE = 'en';
 
 /** File pattern matching multi-file selections of Diggy floor JSON or HAR files. */
 const DIGGY_FLOOR_FILE_PATTERN = /^(?:floors_\d+.*|.*\.diggy)\.json$|\.har$/i;
@@ -1869,7 +1873,9 @@ export function decodeDiggyFiles(
   files: ReadonlyArray<{ readonly name: string; readonly text: string }>,
   packName: string
 ): DiggyDecodeResult {
-  const sorted = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const sorted = [...files].sort((a, b) =>
+    a.name.localeCompare(b.name, DIGGY_SORT_LOCALE, { numeric: true }) || compareCodeUnits(a.name, b.name)
+  );
   const levels: CompiledLevel[] = [];
   const skipped: DiggySkippedFloor[] = [];
 

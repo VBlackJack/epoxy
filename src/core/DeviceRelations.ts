@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { compareCodeUnits } from './compareCodeUnits';
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { CompiledLevel, TileDefinition } from './types';
 import { BOMB_ITEM_ID, CHIP_ITEM_ID, GRAY_BUTTON_RADIUS, STEER_MONSTERS_ACTION, channelOfButtonAction } from './coreConstants';
@@ -413,11 +414,11 @@ function compareRelations(a: Relation, b: Relation): number {
   return (
     a.y - b.y ||
     a.x - b.x ||
-    a.kind.localeCompare(b.kind) ||
-    a.system.localeCompare(b.system) ||
-    (a.channel ?? '').localeCompare(b.channel ?? '') ||
+    compareCodeUnits(a.kind, b.kind) ||
+    compareCodeUnits(a.system, b.system) ||
+    compareCodeUnits(a.channel ?? '', b.channel ?? '') ||
     Number(a.fallback === true) - Number(b.fallback === true) ||
-    (a.port ?? '').localeCompare(b.port ?? '')
+    compareCodeUnits(a.port ?? '', b.port ?? '')
   );
 }
 
