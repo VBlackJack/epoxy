@@ -7,6 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- French labels of the win overlay and the levels table no longer mix in English or title case ("Revoir la solution", "Niveau suivant", "Revoir").
 - Deleting imported packs now warns when the deletion could not be stored, instead of always reporting success.
 - The help now lists the pause, sound, full screen and help keys.
 - The editor's check no longer stays on "checking" when a worker reply cannot be read.

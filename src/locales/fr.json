@@ -1458,11 +1458,11 @@
         "label": " + "
       },
       "next_action": {
-        "action": "Niveau Suivant",
+        "action": "Niveau suivant",
         "hint": "Niveau suivant (Entrée)"
       },
       "replay_action": {
-        "action": "Revoir la Solution (Replay)"
+        "action": "Revoir la solution"
       },
       "swap_done": {
         "label": "Vous jouez maintenant {name} ({remaining} sur la carte)"
@@ -1655,9 +1655,9 @@
         "action": "Jouer"
       },
       "replay_btn": {
-        "action": "Replay",
+        "action": "Revoir",
         "unavailable": {
-          "label": "Replay indisponible : les règles ou le moteur du niveau ont changé depuis cette partie"
+          "label": "Impossible de revoir cette partie : les règles ou le moteur du niveau ont changé depuis"
         }
       },
       "best_time_cell": {
