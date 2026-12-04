@@ -26,6 +26,7 @@ import { isTimedLevel } from './levelFeedback';
 import { medalIconKey, MedalTier } from './medals';
 import { preferredScrollBehavior } from './motion';
 import { packUsesPasswords } from './packPasswords';
+import { foldForSearch } from './searchFold';
 
 /** The Levels modal: the table of levels with their records, its search and filter, and the play and replay buttons. */
 
@@ -75,6 +76,8 @@ export class ScoresModal {
   private searchQuery: string = '';
   /** Chapters stay open while a search or filter is active, so no match hides in a closed one. */
   private chaptersForcedOpen = false;
+  /** How many levels the last populate left visible. */
+  private shownCount = 0;
 
   constructor(private readonly host: ScoresModalHost) {}
 
@@ -89,8 +92,9 @@ export class ScoresModal {
 
     const scoresSearchInput = byId<HTMLInputElement>('scores-search-input');
     scoresSearchInput?.addEventListener('input', () => {
-      this.searchQuery = scoresSearchInput.value.trim().toLowerCase();
+      this.searchQuery = foldForSearch(scoresSearchInput.value);
       this.populate(false);
+      this.announceShown();
     });
 
     const filterBtns = document.querySelectorAll<HTMLButtonElement>('.scores-filter-pills button');
@@ -104,6 +108,7 @@ export class ScoresModal {
           b.setAttribute('aria-pressed', String(b === btn));
         });
         this.populate(false);
+        this.announceShown();
       });
     });
   }
@@ -149,9 +154,14 @@ export class ScoresModal {
       if (this.filterMode === 'unsolved' && rec) return false;
       if (this.filterMode === 'completed' && !rec) return false;
       if (!this.searchQuery) return true;
-      const hay = `${lvl.number} ${this.host.resolveLevelTitle(lvl)} ${showCodes ? lvl.password : ''}`.toLowerCase();
+      const hay = foldForSearch(`${lvl.number} ${this.host.resolveLevelTitle(lvl)} ${showCodes ? lvl.password : ''}`);
       return hay.includes(this.searchQuery);
     };
+
+    this.shownCount = levels.filter((lvl) => isShown(lvl)).length;
+    const filtering = this.filterMode !== 'all' || this.searchQuery !== '';
+    byId('scores-empty')?.classList.toggle('hidden', !(filtering && this.shownCount === 0));
+    if (scrollToActive) this.clearAnnouncement();
 
     const buildRow = (lvl: CompiledLevel, idx: number): HTMLTableRowElement => {
       const rec = this.host.records()[lvl.id];
@@ -245,7 +255,6 @@ export class ScoresModal {
     chapterHost?.classList.toggle('hidden', !chapterMode);
     chapterStrip?.classList.toggle('hidden', !chapterMode);
     if (chapterMode && chapterHost && chapterStrip) {
-      const filtering = this.filterMode !== 'all' || this.searchQuery !== '';
       const wasForcedOpen = this.chaptersForcedOpen;
       this.chaptersForcedOpen = filtering;
       renderChapterView({
@@ -272,6 +281,17 @@ export class ScoresModal {
         });
       });
     }
+  }
+
+  /** Tells a screen reader how many levels a search or filter change left; the modal opening says nothing. */
+  private announceShown(): void {
+    const live = byId('scores-live');
+    if (live) live.textContent = t('hud.scores_modal.shown_count.label', { count: this.shownCount });
+  }
+
+  private clearAnnouncement(): void {
+    const live = byId('scores-live');
+    if (live) live.textContent = '';
   }
 
   private createScoresButton(className: string, labelKey: string, onClick: () => void): HTMLButtonElement {

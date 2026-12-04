@@ -1898,6 +1898,13 @@ button.editor-issue-row:focus-visible {
   border-radius: 6px;
 }
 
+.scores-empty {
+  margin: 0;
+  padding: 0.4rem 0.2rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
 .scores-chapter-strip {
   display: flex;
   flex-wrap: wrap;

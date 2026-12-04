@@ -118,7 +118,7 @@ function renderOptions(request: SaveIntoRequest): HTMLInputElement | null {
     radio.value = pack.id;
     const label = document.createElement('label');
     label.htmlFor = radio.id;
-    label.textContent = `${pack.label} (${t('app.packs.manager.library.count.label', { count: pack.levelCount })})`;
+    label.textContent = t('app.packs.manager.library_pack_with_count.label', { label: pack.label, count: pack.levelCount });
     row.append(radio, label);
     list.appendChild(row);
     if (pack.id === request.preselectId) preselected = radio;

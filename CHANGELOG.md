@@ -5,6 +5,11 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- The levels search now ignores accents (typing a letter without its accent finds the accented title), says when no level matches, and announces the number of levels shown to screen readers.
+- A Tile World solution file that cannot be read (moved, deleted or no longer allowed) now shows a message instead of doing nothing.
+
 ## [2.50.0] - 2026-12-03
 
 ### Fixed

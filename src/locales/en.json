@@ -183,6 +183,9 @@
         "no_match": {
           "label": "This file has no playable solution for the levels of this pack. Nothing was stored."
         },
+        "unreadable": {
+          "label": "This file could not be read. Check that it still exists and try again."
+        },
         "not_stored": {
           "label": "The file could not be stored in this browser: it plays until you leave the page."
         }
@@ -466,6 +469,9 @@
         },
         "open_current_btn": {
           "action": "Manage this pack"
+        },
+        "library_pack_with_count": {
+          "label": "{label} ({count, plural, one {# level} other {# levels}})"
         },
         "library": {
           "title": {
@@ -1609,6 +1615,12 @@
       "chapters_nav": {
         "label": "Chapters"
       },
+      "empty": {
+        "label": "No level matches this search or filter."
+      },
+      "shown_count": {
+        "label": "{count, plural, one {# level shown} other {# levels shown}}"
+      },
       "search_placeholder": {
         "label": "Filter by #, title, or code..."
       },
@@ -2362,6 +2374,7 @@
       "title": "Connections",
       "no_cell": "Move the cursor or hover a cell to see what it is linked to.",
       "cell": "Cell ({x}, {y}): {name}",
+      "name_with_kind": "{name} ({kind})",
       "cell_hidden": "Cell ({x}, {y}): {name}, hidden under the top tile",
       "no_device": "Cell ({x}, {y}): no mechanism here",
       "controls": "Controls",
