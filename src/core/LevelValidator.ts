@@ -16,38 +16,25 @@
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../config/constants';
-import { BlockPuzzleSolver, requestedSearchBudget, watchSearchBudget } from './BlockPuzzleSolver';
 import { isConvertedCc3dLevel } from './cc3d/cc3dConstants';
 import { cc3dValidationReport } from './cc3d/cc3dValidator';
 import {
   BLOCK_TARGET_TILE_ID,
   FLOOR_TILE_ID,
-  HINT_TILE_ID,
-  CELL_EDGE_BITS,
   OPPOSITE_DIRECTION,
   RAILROAD_SIGN_ITEM_ID,
   RAIL_DEFAULT_ENTRY,
-  RAIL_TRACK_COUNT,
-  RAIL_TRACK_SIDES,
-  WALL_TILE_ID,
   MECHANICS_PARAM,
   MECHANICS_SEPARATOR,
-  CHANNEL_COLOR_NAME_KEY_PREFIX,
   channelOfButtonAction,
-  FIRE_LAUNCHERS_ACTION,
   DEFAULT_PLAYER_CHARACTER,
   ICE_TILE_ID,
   MELINDA_CHARACTER,
-  transmogrifiedCharacter,
-  toggleWallOtherForm,
   TURTLE_TILE_ID
 } from './coreConstants';
-import { t } from '../i18n/I18nManager';
-import { DEFAULT_TELEPORT_GROUP, entityPressesPlate } from './epoxy/epoxyWorld';
-import { relativeTo } from './lynx/directions';
-import { hasTokenContent, isArrowBlockEntityType, isPhasingEntityType, isSteeredEntityType, isSteeringTileId, isTransmogrifierTileId } from './RulesetFeatures';
-import { cellEdgeMask, isEdgeBlockedAt, isEdgeBlockedBetween } from './EdgeRules';
-import { GameEngine } from './GameEngine';
+import { entityPressesPlate } from './epoxy/epoxyWorld';
+import { hasTokenContent } from './RulesetFeatures';
+import { cellEdgeMask } from './EdgeRules';
 import { registryTileLookup } from './epoxy/epoxySignals';
 import { checkSignalWiring, signalDrivenColors } from './signalChecks';
 import { compileSignalSpec } from './signalLinks';
@@ -56,13 +43,68 @@ import {
   ChannelColor,
   CompiledLevel,
   Direction,
-  EntityPlacement,
   GridPoint,
   LevelValidationReport,
   PlayerCharacter,
   TileDefinition,
   ValidationIssue
 } from './types';
+import {
+  isEdgeBlocked,
+  railTouchesSide,
+  railExitRefused,
+  simulateSlide,
+  buildBootBits,
+  characterBars,
+  possibleCharacters as possibleCharactersOf,
+  bootsOnArrival,
+  openedTerrain,
+  protectionOf,
+  clearsHazard,
+  NO_BOOTS,
+  BootCheck
+} from './validatorReach';
+import {
+  checkSteering,
+  checkLurkers,
+  checkPhasingClones,
+  checkCellHints,
+  checkRailTrackCells,
+  checkShotLaunchers,
+  checkButtonsWithoutEffect,
+  checkMechanisms,
+  checkColorChannels,
+  MIN_POCKET_PADS
+} from './mechanismChecks';
+import { BlockSearchMode, ValidateWorkMeter } from './validatorTypes';
+import {
+  checkHiddenByBlocks,
+  checkStartCell,
+  checkSharedStarts,
+  checkUnwiredTwins,
+  checkLinkEndpoints,
+  findSelfFeedingGateGroups,
+  checkTargets,
+  canReachExitWithoutSocket,
+  wiredCells,
+  isUnpoweredTwin
+} from './structureChecks';
+import {
+  searchDoorOrders,
+  rankDoors,
+  RANK_STEP_BUDGET,
+  DoorOrderSearchMode,
+  BlockUse,
+  ReachOutcome,
+  DoorDecision,
+  doorKey,
+  DeferredDoor,
+  QueuedCell
+} from './doorOrderSearch';
+
+export type { BlockSearchMode, ValidateWorkMeter };
+export { DOOR_ORDER_MAX_WALKS, doorOrderAllowance } from './doorOrderSearch';
+export type { DoorOrderSearchMode } from './doorOrderSearch';
 
 /**
  * Upper bound on reachability passes. Each pass can unlock new cells (keys,
@@ -73,170 +115,14 @@ const MAX_FIXPOINT_PASSES = 60;
 /** Rounds of the mover flood: each round may open walls the movers then cross, and a level has few such chains. */
 const MOVER_FLOOD_MAX_ROUNDS = 8;
 
-/** Pocket pads it takes to make a link: gates reached plus pads the level places. */
-const MIN_POCKET_PADS = 2;
-/** Relay pads it takes to make a pair: a group with fewer leads nowhere. */
-const MIN_RELAY_PADS = 2;
 /** Blocks assumed available from a reachable cloner button that clones a block. */
 const CLONER_BLOCK_ALLOWANCE = 10;
 
-/**
- * The boots held are part of the search state, as a bit mask over the boot
- * types of the tile config: a thief resets the mask, a boot on the floor sets
- * its bit. Boot types beyond this count are never considered owned, which can
- * only make the verdict stricter.
- */
-const MAX_TRACKED_BOOT_TYPES = 8;
-const NO_BOOTS = 0;
 /**
  * Most origin tags a walk carries on a level with several players. Each start floods under its own tag bit (above the
  * boots bits); the starts past the limit share the last tag, which can only hide a stranded player, never invent one.
  */
 const MAX_ORIGIN_TAGS = 3;
-/** A key in a door's room outweighs any number of chips when choosing which door to open first. */
-const DOOR_KEY_WEIGHT = 1000;
-/**
- * Cell expansions the whole validation may spend ranking the doors that wait for a scarce key. Once spent, the
- * doors left are ranked by the cheap flood that ignores hazards and slides. Counted in steps, never in time, so
- * the verdict stays the same on every machine.
- */
-const RANK_STEP_BUDGET = 3_000_000;
-/** Most extra reach walks the door order search may run on one level, on top of the greedy walk. */
-export const DOOR_ORDER_MAX_WALKS = 32;
-/**
- * Work the extra walks of the door order search may spend together on one level, in cell expansions: the walk's
- * own steps plus every cell its door ranking expands (the precise flood and the plain flood alike). Walk 0 is not
- * counted. A walk that outruns what is left is discarded, ranking included. Counted in steps, never in time, so
- * the verdict is the same on every machine. The allowance is DOOR_ORDER_STEP_FLOOR plus the greedy walk's own
- * steps divided by DOOR_ORDER_STEP_SHARE, capped at DOOR_ORDER_STEP_CAP: a retry is a fraction of the validation,
- * never a multiple of it. The 'deep' mode replaces the floor with the larger of DOOR_ORDER_STEP_FLOOR and
- * DOOR_ORDER_DEEP_TOTAL_WORK minus the walk's steps, and keeps the fraction and the cap (see the deep constants). Measured on the 128 by 128 comb of the timing test (the greedy walk costs 311k steps,
- * about 0.45 s; each extra walk replays every pass from the start and costs 182k steps, about 0.3 s): the old flat
- * 400k let two full walks run and doubled the time, this allowance (about 39k there) costs under 0.1 s. The door
- * order tests need under 1k steps in all.
- */
-const DOOR_ORDER_STEP_FLOOR = 20_000;
-const DOOR_ORDER_STEP_SHARE = 16;
-const DOOR_ORDER_STEP_CAP = 400_000;
-/** Most decisions the default search changes in one walk: the greedy order is wrong in a place or two, not more. */
-const DOOR_ORDER_MAX_DISCREPANCIES = 2;
-/**
- * The 'deep' search, asked for by a check that runs once (the CC3D conversion), never by the editor's per-edit
- * check: three decisions changed, 64 walks, and a small level may spend about DOOR_ORDER_DEEP_TOTAL_WORK steps on
- * the retries in all (never less than the default allowance, still capped at DOOR_ORDER_STEP_CAP). Measured on the
- * converted CC3D map 15022, whose greedy order is wrong in three places: it needs 3 discrepancies, 46 walks and
- * 161k steps (walk 0 costs 4.1k). The deep allowance equals the default one only once walk 0 reaches about 180k steps. From
- * about 103k to 180k it is above the default yet below one full retry, which replays the whole walk (example: walk 0
- * at 150k gives 59,375 against 29,375 by default). Below about 103k a full retry fits.
- */
-const DOOR_ORDER_DEEP_MAX_DISCREPANCIES = 3;
-const DOOR_ORDER_DEEP_MAX_WALKS = 64;
-const DOOR_ORDER_DEEP_TOTAL_WORK = 200_000;
-
-/** Which search the door order uses: false never retries, true is the editor-safe default, 'deep' is wider. */
-export type DoorOrderSearchMode = boolean | 'deep';
-
-/** Steps the retries of the door order search may spend, given the steps of the greedy walk (walk 0). */
-export function doorOrderAllowance(walk0Steps: number, mode: DoorOrderSearchMode = true): number {
-  const fraction = Math.floor(walk0Steps / DOOR_ORDER_STEP_SHARE);
-  if (mode === 'deep') {
-    return Math.min(
-      DOOR_ORDER_STEP_CAP,
-      Math.max(DOOR_ORDER_STEP_FLOOR, DOOR_ORDER_DEEP_TOTAL_WORK - walk0Steps) + fraction
-    );
-  }
-  return Math.min(DOOR_ORDER_STEP_CAP, DOOR_ORDER_STEP_FLOOR + fraction);
-}
-
-/** A block use the stock must cover, as tracked by the reach walk. */
-type BlockUse = 'water' | 'fire' | 'melt' | 'other';
-
-/** What one reach walk found: the chips it collected and whether it stood on an exit. */
-interface ReachOutcome {
-  collectedChips: number;
-  /** On a level with several players: every origin tag reached an exit. */
-  reachableExit: boolean;
-  /** The origin tags that reached an exit (0 on a level with one player). */
-  exitTags?: number;
-  /** The doors opened at fixpoints, in order. */
-  decisions: DoorDecision[];
-  /** Cells expanded by the walk, its door ranking included. */
-  steps: number;
-  /** The walk was cut off or its forced door was not waiting: its result means nothing. */
-  aborted: boolean;
-}
-
-/** One choice of the reach walk: the door that was opened ("x,y") and every door that waited, best first. */
-interface DoorDecision {
-  chosen: string;
-  ranked: string[];
-}
-
-/** The grid key of a deferred door, as the reach walk files it. */
-const doorKey = (door: DeferredDoor): string => `${door.x},${door.y}`;
-
-/** A closed scarce-key door the player has already reached, with how it was reached. */
-interface DeferredDoor {
-  x: number;
-  y: number;
-  keyId: string;
-  /** Boots held by the states that reached the door, combined (the ranking leans optimistic). */
-  boots: number;
-}
-
-/** What the door ranking needs to know about the reach walk at the moment it must choose. */
-interface DoorRankContext {
-  level: CompiledLevel;
-  terrain: string[][];
-  items: (string | null)[][];
-  edgeMask: Uint8Array | null;
-  bootBits: Map<string, number>;
-  hasBoot: BootCheck;
-  ownedKeys: Readonly<Record<string, number>>;
-  collectedChips: number;
-  chipsRequired: number;
-  meltedFires: ReadonlySet<string>;
-  swimProtection: string | undefined;
-  /** True when the level places a toll token, so a thief is read as taking nothing. */
-  hasToken: boolean;
-  /** Whether the block stock would still cover one more demand of this kind; spends nothing. */
-  affords: (use: BlockUse) => boolean;
-  /** Whether a block the stock holds clears this tile without being spent (the CC2 slime and its dirt and ice blocks). */
-  clears: (tile: TileDefinition) => boolean;
-  /** One flag per cell (y * width + x): cells some state of the walk has already reached. */
-  reached: Uint8Array;
-  /** Steps left to rank doors precisely, shared by every choice of one validation. */
-  budget: { left: number };
-  /** Work of the current walk, ranking included; a ranking stops once spent passes limit (the walk is then discarded). */
-  work: { spent: number; limit: number };
-  /** Observe-only work counters, see `ValidateWorkMeter`. */
-  meter?: ValidateWorkMeter;
-}
-
-interface QueuedCell extends GridPoint {
-  boots: number;
-  /** Side a CC2 track cell was entered by; absent elsewhere and for arrivals that carry no side (teleport, slide, pad). */
-  entry?: Direction;
-}
-
-interface SlideResult {
-  end: GridPoint;
-  path: GridPoint[];
-  boots: number;
-  fatal: boolean;
-  /** The door or socket the slide opened on its last step (the slide stops on that cell). */
-  opened?: { x: number; y: number; keyId?: string };
-  /** The hazard cell that made the slide fatal, when a block could deal with it (water, slime, fire, bomb). */
-  lethal?: { hazard: string; x: number; y: number };
-}
-
-/**
- * What a removable top leaves in its cell once the player has removed it: the terrain hidden under it,
- * or, for a cell that hides none, the remains the tile names.
- */
-function openedTerrain(level: CompiledLevel, terrain: string[][], x: number, y: number, top: TileDefinition): string {
-  return hiddenUnder(level, terrain, x, y) ?? (top.transformsToOnUnlock || FLOOR_TILE_ID);
-}
 
 /**
  * Whether the reach walk may step onto a cell that just revealed a hidden terrain right away: only plain
@@ -271,21 +157,6 @@ function mergeGreenItems(level: CompiledLevel): CompiledLevel {
   return changed ? { ...level, items } : level;
 }
 
-/** Whether a tile is the unpowered form of a CC2 powered device (format 15): its twin teleports or transmogrifies and it does not. */
-function isUnpoweredTwin(tile: TileDefinition): boolean {
-  if (tile.poweredTwin === undefined) return false;
-  const twin = ConfigRegistry.getTile(tile.poweredTwin);
-  return (twin.isTeleporter === true && tile.isTeleporter !== true) || (twin.transmogrifies === true && tile.transmogrifies !== true);
-}
-
-/** The cells (as `y * width + x`) a signal link ends on. */
-function wiredCells(level: CompiledLevel): Set<number> {
-  const width = level.terrain[0]?.length ?? 0;
-  const cells = new Set<number>();
-  for (const link of level.signalLinks ?? []) cells.add(link.toY * width + link.toX);
-  return cells;
-}
-
 /**
  * The level the reach walk reads, with every unpowered twin a wire ends on (format 15) read as its powered form: a wire may
  * switch it on at some point of play, so the walk counts it as a teleporter or a transmogrifier (an over-approximation that
@@ -308,65 +179,8 @@ function powerWiredTwins(level: CompiledLevel): CompiledLevel {
   return terrain ? { ...level, terrain } : level;
 }
 
-/** Tiles that stay solid for the player whatever happens: no pusher can ever stand there. */
-const PERMANENT_SOLID_TILES: ReadonlySet<string> = new Set([
-  'wall',
-  'blue_wall_real',
-  'invisible_wall',
-  'appearing_wall',
-  'clone_machine'
-]);
-
-/**
- * Tile ids that seal a swivel door side for good: a plain wall and an invisible wall. Laser emitters and receivers
- * also seal a side, but they are recognised by their tile properties, not by this set. Anything else a neighbour may
- * be (a door, a toggle wall, a clone machine, a shot launcher, another swivel) can change or be passed, so it never
- * counts as sealing.
- */
-const SWIVEL_SEALING_TILE_IDS: ReadonlySet<string> = new Set([WALL_TILE_ID, 'invisible_wall']);
-
-/** Warning for an unpowered twin of a CC2 powered device that no wire ends on (format 15). */
-const UNWIRED_TWIN_ISSUE_KEY = 'validator.issues.unwired_off_twin.label';
-
-/** Whether the boots mask holds a boot; given a list (the CC3D slime), whether it holds every boot of the list. */
-type BootCheck = (boots: number, bootId: string | readonly string[] | undefined) => boolean;
-
-/** The boots a tile asks the player to hold to be safe on it: all of `sparedByBoots` (format 15) or the one it names. */
-function protectionOf(tile: TileDefinition): string | readonly string[] | undefined {
-  return tile.sparedByBoots ?? tile.protectedByItem;
-}
-
-/**
- * Whether a block of this type clears a water or slime tile it enters. A tile that lists `clearedByBlocks` clears for those;
- * the CC3D slime lists none and swallows every block it admits (its `barsBlocks` never get that far).
- */
-function clearsHazard(tile: TileDefinition, type: string): boolean {
-  if (tile.clearedByBlocks !== undefined) return tile.clearedByBlocks.includes(type);
-  return tile.sparedByBoots !== undefined && tile.blockTransformsTo !== undefined && tile.barsBlocks?.includes(type) !== true;
-}
-
 /** Tells whether a level's stored solution wins in the real engine; supplied by callers that can replay it. */
 export type SolutionWins = (level: CompiledLevel) => boolean;
-
-/** Tile standing in for a swivel door while its own edges are ignored by the reachability checks. */
-const SWIVEL_NEUTRAL_TILE = 'floor';
-
-/** How hard the validator searches the block puzzle of a 'targets' level. */
-export type BlockSearchMode = 'watch' | 'exhaustive';
-
-/**
- * Work counters a test may hand to `validate` through `ValidateOptions.meter`. `cells` sums the cells the reach
- * walks touch (queue steps, ranking flood steps, slide path lengths, grid scans, the per-mask visited grids and the
- * per-walk grid copies), `walks` counts reach walks, `passes` counts fixpoint passes and `blockNodes` sums the block
- * layouts the `targets_unsolvable` search visited (0 when it never ran). They are observed, never read: nothing here
- * feeds a budget or a verdict.
- */
-export interface ValidateWorkMeter {
-  cells: number;
-  walks: number;
-  passes: number;
-  blockNodes: number;
-}
 
 export interface ValidateOptions {
   /**
@@ -437,7 +251,7 @@ export class LevelValidator {
     // The walk reads the green chips and bombs of a level with a green button as chips (see mergeGreenItems).
     const level = powerWiredTwins(mergeGreenItems(checkedLevel));
     // A transmogrifier lets the player be either character: every rule that depends on the character is read optimistically.
-    const characters = this.possibleCharacters(level);
+    const characters = possibleCharactersOf(level);
     const issues: ValidationIssue[] = [];
     const height = level.terrain.length;
     const width = level.terrain[0]?.length || 0;
@@ -526,7 +340,7 @@ export class LevelValidator {
     }
 
     if (coversTargets) {
-      this.checkTargets(level, targetCount, issues, options.blockSearch ?? 'watch', options.meter);
+      checkTargets(level, targetCount, issues, options.blockSearch ?? 'watch', options.meter);
     } else if (lightsReceivers) {
       if (emitterCount === 0) issues.push({ severity: 'error', i18nKey: 'validator.issues.no_emitter.label' });
       if (receiverCount === 0) issues.push({ severity: 'error', i18nKey: 'validator.issues.no_receiver.label' });
@@ -548,7 +362,7 @@ export class LevelValidator {
     }
 
     if (gateCount > 0 && emitterCount > 0) {
-      for (const group of this.findSelfFeedingGateGroups(level)) {
+      for (const group of findSelfFeedingGateGroups(level)) {
         issues.push({
           severity: 'warning',
           i18nKey: 'validator.issues.laser_gate_on_beam.label',
@@ -557,15 +371,15 @@ export class LevelValidator {
       }
     }
 
-    this.checkColorChannels(level, issues);
-    this.checkSteering(level, issues);
-    this.checkLurkers(level, issues);
-    this.checkPhasingClones(level, issues);
-    this.checkShotLaunchers(level, issues);
-    this.checkRailTrackCells(level, issues);
-    this.checkCellHints(level, issues);
-    this.checkButtonsWithoutEffect(level, issues);
-    this.checkMechanisms(level, issues);
+    checkColorChannels(level, issues);
+    checkSteering(level, issues);
+    checkLurkers(level, issues);
+    checkPhasingClones(level, issues);
+    checkShotLaunchers(level, issues);
+    checkRailTrackCells(level, issues);
+    checkCellHints(level, issues);
+    checkButtonsWithoutEffect(level, issues);
+    checkMechanisms(level, issues);
     checkSignalWiring(level, issues);
 
     // A consumed key opens one door; a kept key opens every door of its colour.
@@ -628,16 +442,16 @@ export class LevelValidator {
       };
     }
 
-    this.checkStartCell(level, issues);
-    this.checkSharedStarts(level, issues);
-    this.checkLinkEndpoints(level, issues);
-    this.checkUnwiredTwins(checkedLevel, issues);
+    checkStartCell(level, issues);
+    checkSharedStarts(level, issues);
+    checkLinkEndpoints(level, issues);
+    checkUnwiredTwins(checkedLevel, issues);
     // A Lynx level is played by the Lynx engine, not by the Epoxy block rules this reach walk approximates.
-    if (level.ruleset !== 'lynx') this.checkHiddenByBlocks(level, issues);
+    if (level.ruleset !== 'lynx') checkHiddenByBlocks(level, issues);
 
     // A level converted from CC3D is exempt: there the exit takes no chips and a socket is an optional gate.
     if (needsExit && exitCount > 0 && level.chipsRequired > 0 && !isConvertedCc3dLevel(level)) {
-      if (this.canReachExitWithoutSocket(level)) {
+      if (canReachExitWithoutSocket(level)) {
         issues.push({
           severity: 'error',
           i18nKey: 'validator.issues.socket_bypass.label'
@@ -1118,7 +932,7 @@ export class LevelValidator {
               continue;
             }
 
-            if (this.isEdgeBlocked(simTerrain, edgeMask, curr.x, curr.y, nx, ny, dir)) {
+            if (isEdgeBlocked(simTerrain, edgeMask, curr.x, curr.y, nx, ny, dir)) {
               continue;
             }
 
@@ -1126,9 +940,9 @@ export class LevelValidator {
             // entered needs a segment on the side the walker arrives by. Any segment counts, switches included.
             if (tracksBind()) {
               const leaving = railMasks.get(curr.y * width + curr.x);
-              if (leaving !== undefined && this.railExitRefused(leaving, curr.entry, dir)) continue;
+              if (leaving !== undefined && railExitRefused(leaving, curr.entry, dir)) continue;
               const entering = railMasks.get(ny * width + nx);
-              if (entering !== undefined && !this.railTouchesSide(entering, OPPOSITE_DIRECTION[dir])) continue;
+              if (entering !== undefined && !railTouchesSide(entering, OPPOSITE_DIRECTION[dir])) continue;
             }
 
             let nextTile = ConfigRegistry.getTile(simTerrain[ny][nx]);
@@ -1187,14 +1001,14 @@ export class LevelValidator {
               continue;
             }
             // A sign of the other character is a wall, and dirt or gravel asks Melinda for her boots.
-            if (this.characterBars(nextTile, characters, curr.boots, bootBits)) continue;
+            if (characterBars(nextTile, characters, curr.boots, bootBits)) continue;
 
             // A barrier against a held item is passable here: the item can be put down
             // before it and fetched later, so reachability stays optimistic about it. That covers the no-signs
             // on the item layer too (forbiddenItem on an item tile): keys are tracked as a shared count and
             // boots only when they protect, and a held item can be dropped, so blocking is not sound.
 
-            const nextBoots = this.bootsOnArrival(curr.boots, nextTile, simItems[ny][nx], bootBits, tokenLevel);
+            const nextBoots = bootsOnArrival(curr.boots, nextTile, simItems[ny][nx], bootBits, tokenLevel);
             // A fire an ice block melted is water in the engine: only flippers protect there, not fire boots.
             const meltedHere = nextTile.hazard === 'fire' && meltedFires.has(`${nx},${ny}`);
             const protectedHere = hasBoot(nextBoots, meltedHere ? swimProtection : protectionOf(nextTile));
@@ -1238,7 +1052,7 @@ export class LevelValidator {
             // Ice carries the player to where the slide really ends; a force floor ends the slide on its cell
             const landedTile = ConfigRegistry.getTile(simTerrain[ny][nx]);
             if (landedTile.slideType && !hasBoot(nextBoots, landedTile.protectedByItem)) {
-              const slide = this.simulateSlide(
+              const slide = simulateSlide(
                 simTerrain,
                 simItems,
                 nx,
@@ -1336,7 +1150,7 @@ export class LevelValidator {
             best = forcedDoor;
             ranked = [forcedKey];
           } else {
-            const order = this.rankDoors([...deferredDoors.values()], {
+            const order = rankDoors([...deferredDoors.values()], {
               level,
               terrain: simTerrain,
               items: simItems,
@@ -1436,1060 +1250,9 @@ export class LevelValidator {
     };
   }
 
-  /**
-   * Warns when a collectible item or a hint tile lies on a cell a pushable
-   * block can reach: a block covering it hides it from the player. Cheap
-   * approximation: the cells each block type can reach from its starts by
-   * pushes: a block moves from a cell to a neighbour only when that neighbour
-   * is block-passable and the cell opposite is ground the player can stand on.
-   * Other blocks and the player's route are ignored. A
-   * hazard the block type refuses (mirrors and water) is never entered; water
-   * the block may enter is reached but not crossed, since the block sinks there.
-   */
-  /**
-   * True for ground nobody can ever stand on: walls and fixtures. Doors, sockets, toggle walls
-   * and hazards are not solid here, since a key, chips, a switch, boots or a filled pool can
-   * make them standable, so a push from them is still possible.
-   */
-  private static isSolidForPusher(terrainId: string): boolean {
-    return (
-      PERMANENT_SOLID_TILES.has(terrainId) ||
-      terrainId.startsWith('laser_emitter') ||
-      terrainId.startsWith('laser_receiver')
-    );
-  }
-
-  /**
-   * The cells a block pushed from (x, y) one step in `dir` may reach: the cell
-   * it enters and, when that cell is ice and the block type slides on ice,
-   * every cell its slide passes over (another block in the lane could stop it
-   * on any of them). The slide follows the engine: an ice corner deflects the
-   * direction, the block stops on the first non-ice cell, vanishes in water or
-   * slime (or in fire when the type burns), and when blocked on ice it bounces
-   * back along the lane, except a block that stops at a wall (stopsAtWall, the CC3D blocks), which stays where it
-   * was blocked. Other blocks, the player and the exact slide timing
-   * are ignored, so the result over-approximates. Known limits: force floors
-   * after the ice are not followed, and terrain changed during play (melted or
-   * filled cells) is not modelled here. Without ice it is just the entered cell.
-   */
-  private static blockLandings(level: CompiledLevel, type: string, x: number, y: number, dir: Direction): GridPoint[] {
-    const vec = DIRECTION_VECTORS[dir];
-    const entered = { x: x + vec.dx, y: y + vec.dy };
-    const def = ConfigRegistry.getEntityDef(type);
-    const refused = def?.refusesHazards ?? [];
-    const enterTile = ConfigRegistry.getTile(level.terrain[entered.y][entered.x]);
-    if (enterTile.slideType !== 'ice' || !def?.slidesOnIce) return [entered];
-
-    const height = level.terrain.length;
-    const width = level.terrain[0]?.length ?? 0;
-    const edgeMask = cellEdgeMask(level);
-    const canEnter = (fx: number, fy: number, d: Direction): GridPoint | null => {
-      const v = DIRECTION_VECTORS[d];
-      const tx = fx + v.dx;
-      const ty = fy + v.dy;
-      if (tx < 0 || ty < 0 || tx >= width || ty >= height) return null;
-      const dest = ConfigRegistry.getTile(level.terrain[ty][tx]);
-      // A fish gate is read as open to a block (an over-approximation: it opens once the chips are in).
-      if (dest.passableByBlock !== true && dest.fishGate !== true && def?.slidesOverTiles?.includes(dest.id) !== true) return null;
-      if (dest.barsBlocks?.includes(type) === true) return null;
-      if (dest.hazard && refused.includes(dest.hazard)) return null;
-      if (this.isEdgeBlocked(level.terrain, edgeMask, fx, fy, tx, ty, d)) return null;
-      return { x: tx, y: ty };
-    };
-
-    const landings: GridPoint[] = [];
-    const visited = new Set<string>();
-    let cur = entered;
-    let heading: Direction = enterTile.deflectionMap?.[dir] ?? dir;
-    for (;;) {
-      landings.push(cur);
-      const tile = ConfigRegistry.getTile(level.terrain[cur.y][cur.x]);
-      // A block that sank or dissolved rests nowhere further on; fire only destroys the types that burn.
-      if ((tile.hazard === 'water' || tile.hazard === 'slime') && !clearsHazard(tile, type)) break;
-      if (tile.hazard === 'fire' && def?.destroyedByFire) break;
-      if (tile.slideType !== 'ice') break;
-      const key = `${cur.x},${cur.y},${heading}`;
-      if (visited.has(key)) break;
-      visited.add(key);
-      const next = canEnter(cur.x, cur.y, heading);
-      if (next) {
-        cur = next;
-        const nextTile = ConfigRegistry.getTile(level.terrain[cur.y][cur.x]);
-        if (nextTile.slideType === 'ice') heading = nextTile.deflectionMap?.[heading] ?? heading;
-        continue;
-      }
-      if (def?.stopsAtWall === true) break;
-      const bounce = tile.cc3dCornerBounce === true ? OPPOSITE_DIRECTION[heading] : tile.deflectionMap?.[OPPOSITE_DIRECTION[heading]] ?? OPPOSITE_DIRECTION[heading];
-      const back = canEnter(cur.x, cur.y, bounce);
-      if (!back) break;
-      cur = back;
-      heading = bounce;
-      const backTile = ConfigRegistry.getTile(level.terrain[cur.y][cur.x]);
-      if (backTile.slideType === 'ice') heading = backTile.deflectionMap?.[heading] ?? heading;
-    }
-    return landings;
-  }
-
-  private static checkHiddenByBlocks(level: CompiledLevel, issues: ValidationIssue[]): void {
-    const height = level.terrain.length;
-    const width = level.terrain[0]?.length ?? 0;
-    const edgeMask = cellEdgeMask(level);
-    const starts = new Map<string, GridPoint[]>();
-    for (const e of level.entities) {
-      if (ConfigRegistry.getEntityDef(e.type)?.kind !== 'block') continue;
-      if (e.x < 0 || e.y < 0 || e.x >= width || e.y >= height) continue;
-      starts.set(e.type, [...(starts.get(e.type) ?? []), { x: e.x, y: e.y }]);
-    }
-    const reached = new Uint8Array(width * height);
-    for (const [type, origins] of starts) {
-      const refused = ConfigRegistry.getEntityDef(type)?.refusesHazards ?? [];
-      const seen = new Uint8Array(width * height);
-      const queue: GridPoint[] = [];
-      for (const o of origins) {
-        seen[o.y * width + o.x] = 1;
-        queue.push(o);
-      }
-      for (let head = 0; head < queue.length; head++) {
-        const { x, y } = queue[head];
-        const here = ConfigRegistry.getTile(level.terrain[y][x]);
-        // A block that sank, dissolved or burned is gone: nothing is pushed on from there.
-        if ((here.hazard === 'water' || here.hazard === 'slime') && !clearsHazard(here, type)) continue;
-        if (here.hazard === 'fire' && ConfigRegistry.getEntityDef(type)?.destroyedByFire) continue;
-        for (const dir of ORDERED_DIRECTIONS) {
-          const vec = DIRECTION_VECTORS[dir];
-          const nx = x + vec.dx;
-          const ny = y + vec.dy;
-          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-          const dest = ConfigRegistry.getTile(level.terrain[ny][nx]);
-          // A fish gate is read as open to a block (an over-approximation: it opens once the chips are in).
-          if (dest.passableByBlock !== true && dest.fishGate !== true) continue;
-          if (dest.hazard && refused.includes(dest.hazard)) continue;
-          if (this.isEdgeBlocked(level.terrain, edgeMask, x, y, nx, ny, dir)) continue;
-          // The player must be able to stand on the cell behind the block to push it this way.
-          const px = x - vec.dx;
-          const py = y - vec.dy;
-          if (px < 0 || py < 0 || px >= width || py >= height) continue;
-          if (this.isSolidForPusher(level.terrain[py][px])) continue;
-          for (const cell of this.blockLandings(level, type, x, y, dir)) {
-            if (seen[cell.y * width + cell.x]) continue;
-            seen[cell.y * width + cell.x] = 1;
-            queue.push(cell);
-          }
-        }
-      }
-      for (let i = 0; i < seen.length; i++) if (seen[i]) reached[i] = 1;
-    }
-    let hidden = 0;
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        if (!reached[y * width + x]) continue;
-        const item = level.items[y][x];
-        const collectible = item !== null && ConfigRegistry.getTile(item).collectible !== undefined;
-        if (collectible || level.terrain[y][x] === HINT_TILE_ID) hidden++;
-      }
-    }
-    if (hidden > 0) {
-      issues.push({ severity: 'warning', i18nKey: 'validator.issues.hidden_by_block.label', params: { count: hidden } });
-    }
-  }
-
-  /** Warns when the player starts inside a wall or on a cell that holds an entity. */
-  private static checkStartCell(level: CompiledLevel, issues: ValidationIssue[]): void {
-    const { x, y } = level.playerStart;
-    if (level.terrain[y][x] === WALL_TILE_ID) {
-      issues.push({ severity: 'warning', i18nKey: 'validator.issues.start_on_wall.label' });
-    }
-    if ((level.entities ?? []).some((e) => e.x === x && e.y === y)) {
-      issues.push({ severity: 'warning', i18nKey: 'validator.issues.start_on_entity.label' });
-    }
-  }
-
-  /** Warns when two players of a level with several start on the same cell. */
-  private static checkSharedStarts(level: CompiledLevel, issues: ValidationIssue[]): void {
-    const seen = new Set<string>();
-    for (const start of [level.playerStart, ...(level.extraPlayers ?? [])]) {
-      const key = `${start.x},${start.y}`;
-      if (seen.has(key)) {
-        issues.push({ severity: 'warning', i18nKey: 'validator.issues.players_share_start.label', params: { x: start.x, y: start.y } });
-        return;
-      }
-      seen.add(key);
-    }
-  }
-
-  /** An unpowered twin (format 15) that no signal link ends on never switches on: it is dead floor, which is rarely meant. */
-  private static checkUnwiredTwins(level: CompiledLevel, issues: ValidationIssue[]): void {
-    const wired = wiredCells(level);
-    const width = level.terrain[0]?.length ?? 0;
-    for (let y = 0; y < level.terrain.length; y++) {
-      for (let x = 0; x < width; x++) {
-        if (wired.has(y * width + x)) continue;
-        if (!isUnpoweredTwin(ConfigRegistry.getTile(level.terrain[y][x]))) continue;
-        issues.push({ severity: 'warning', i18nKey: UNWIRED_TWIN_ISSUE_KEY, params: { x, y } });
-      }
-    }
-  }
-
-  /** Warns about links whose button or target cell is no longer the tile the link needs. */
-  private static checkLinkEndpoints(level: CompiledLevel, issues: ValidationIssue[]): void {
-    const tileAt = (x: number, y: number): TileDefinition | undefined => {
-      const id = level.terrain[y]?.[x];
-      return id === undefined ? undefined : ConfigRegistry.getTile(id);
-    };
-    for (const link of level.trapLinks ?? []) {
-      if (tileAt(link.buttonX, link.buttonY)?.buttonAction !== 'hold_trap') {
-        issues.push({
-          severity: 'warning',
-          i18nKey: 'validator.issues.trap_link_button.label',
-          params: { x: link.buttonX, y: link.buttonY }
-        });
-      }
-      const target = tileAt(link.trapX, link.trapY);
-      if (!target?.isTrap) {
-        issues.push({
-          severity: 'warning',
-          i18nKey: 'validator.issues.trap_link_target.label',
-          params: { x: link.trapX, y: link.trapY }
-        });
-      } else if (target.sealedTrap === true) {
-        // A sealed trap answers to nothing: the link does nothing.
-        issues.push({
-          severity: 'warning',
-          i18nKey: 'validator.issues.trap_link_sealed.label',
-          params: { x: link.trapX, y: link.trapY }
-        });
-      }
-    }
-    for (const link of level.cloneLinks ?? []) {
-      if (tileAt(link.buttonX, link.buttonY)?.buttonAction !== 'trigger_cloner') {
-        issues.push({
-          severity: 'warning',
-          i18nKey: 'validator.issues.clone_link_button.label',
-          params: { x: link.buttonX, y: link.buttonY }
-        });
-      }
-      if (!tileAt(link.clonerX, link.clonerY)?.isCloneMachine) {
-        issues.push({
-          severity: 'warning',
-          i18nKey: 'validator.issues.clone_link_target.label',
-          params: { x: link.clonerX, y: link.clonerY }
-        });
-      }
-    }
-  }
-
-  /**
-   * Groups with a laser gate standing on a beam while that beam lights a
-   * receiver that drives gates (of its own group or another): closed, the gate
-   * cuts a beam that opens gates, so it can hold itself shut or swap state with
-   * another gate forever. The beams are traced from the level as laid out,
-   * every gate taken as open.
-   */
-  private static findSelfFeedingGateGroups(level: CompiledLevel): string[] {
-    const openedLevel: CompiledLevel = {
-      ...level,
-      terrain: level.terrain.map((row) =>
-        row.map((id) => {
-          const tile = ConfigRegistry.getTile(id);
-          return tile.laserGateGroup !== undefined && !tile.laserGateOpen && tile.laserGateTogglesTo
-            ? tile.laserGateTogglesTo
-            : id;
-        })
-      )
-    };
-    const engine = new GameEngine();
-    engine.loadLevel(openedLevel);
-    const terrain = engine.getTerrain();
-    const gateGroups = new Set<string>();
-    for (const row of terrain) {
-      for (const id of row) {
-        const group = ConfigRegistry.getTile(id).laserGateGroup;
-        if (group !== undefined) gateGroups.add(group);
-      }
-    }
-    const litDrivesGates = engine.getLitReceivers().some(({ x, y }) => {
-      const group = ConfigRegistry.getTile(terrain[y][x]).laserReceiverGroup;
-      return group !== undefined && gateGroups.has(group);
-    });
-    if (!litDrivesGates) return [];
-    const flagged = new Set<string>();
-    // Emitter beams only: a turret beam lights no receiver, so a gate on its path feeds nothing.
-    for (const { x, y } of engine.getEmitterBeamCells()) {
-      const group = ConfigRegistry.getTile(terrain[y][x]).laserGateGroup;
-      if (group !== undefined) flagged.add(group);
-    }
-    return [...flagged].sort();
-  }
-
-  /**
-   * Rules of a level won by covering block targets: at least one target, at
-   * least as many blocks as targets, and, when the exact block search can
-   * prove it on a fully modelled level, a way to cover them all. An inconclusive search is silent.
-   */
-  private static checkTargets(
-    level: CompiledLevel,
-    targetCount: number,
-    issues: ValidationIssue[],
-    blockSearch: BlockSearchMode,
-    meter?: ValidateWorkMeter
-  ): void {
-    if (targetCount === 0) {
-      issues.push({ severity: 'error', i18nKey: 'validator.issues.no_targets.label' });
-      return;
-    }
-    const blockTypes = new Set(
-      Object.values(ConfigRegistry.getMonsters().entities)
-        .filter((def) => def.kind === 'block')
-        .map((def) => def.id)
-    );
-    const blocks = level.entities.filter((e) => blockTypes.has(e.type)).length;
-    const hasCloner = level.cloneLinks.some((link) => blockTypes.has(link.templateType));
-    if (blocks < targetCount && !hasCloner) {
-      issues.push({
-        severity: 'error',
-        i18nKey: 'validator.issues.fewer_blocks_than_targets.label',
-        params: { blocks, targets: targetCount }
-      });
-      return;
-    }
-    const start = level.playerStart;
-    const startInGrid =
-      Number.isInteger(start.x) &&
-      Number.isInteger(start.y) &&
-      start.y >= 0 &&
-      start.y < level.terrain.length &&
-      start.x >= 0 &&
-      start.x < (level.terrain[0]?.length ?? 0);
-    if (!startInGrid) return;
-    // The block search plays the Epoxy rules; a Lynx or CC3D level is not played by them.
-    switch (level.ruleset) {
-      case 'lynx':
-      case 'cc3d':
-        return;
-      case 'epoxy':
-      case undefined:
-        break;
-      default: {
-        const unreachable: never = level.ruleset;
-        throw new Error(`Unknown ruleset: ${String(unreachable)}`);
-      }
-    }
-    const engine = new GameEngine();
-    engine.loadLevel(level);
-    // Only a proof from the exact model counts: verdict() skips what it does not model and big maps.
-    const budget = blockSearch === 'exhaustive' ? requestedSearchBudget() : watchSearchBudget();
-    const work = meter ? { nodes: 0 } : undefined;
-    const verdict = BlockPuzzleSolver.verdict(engine, budget, work);
-    if (meter && work) meter.blockNodes += work.nodes;
-    if (verdict.kind === 'unsolvable') {
-      issues.push({ severity: 'warning', i18nKey: 'validator.issues.targets_unsolvable.label' });
-    }
-  }
-
-  /**
-   * Follows an ice slide from its first cell. The slide ends without a verdict on the first unprotected force
-   * floor (the walk then stands on it), is fatal when it runs into water, fire or a bomb without protection, and
-   * is fatal when it loops for longer than the grid has cells.
-   */
-  private static simulateSlide(
-    terrain: string[][],
-    items: (string | null)[][],
-    startX: number,
-    startY: number,
-    entryDir: Direction,
-    startBoots: number,
-    hasBoot: BootCheck,
-    bootBits: Map<string, number>,
-    edgeMask: Uint8Array | null,
-    heldKeys: Readonly<Record<string, number>>,
-    heldChips: number,
-    chipsRequired: number,
-    meltedFires: ReadonlySet<string>,
-    swimProtection: string | undefined,
-    hasToken: boolean
-  ): SlideResult {
-    const height = terrain.length;
-    const width = terrain[0]?.length || 0;
-    const maxSteps = width * height;
-
-    let x = startX;
-    let y = startY;
-    let dir = entryDir;
-    let boots = startBoots;
-    const path: GridPoint[] = [{ x, y }];
-    const fatal = (hazard?: string, hx?: number, hy?: number): SlideResult => ({
-      end: { x, y },
-      path,
-      boots,
-      fatal: true,
-      lethal: hazard !== undefined && hx !== undefined && hy !== undefined ? { hazard, x: hx, y: hy } : undefined
-    });
-
-    // Keys and chips lying on the cells the slide passes count at once, as in the engine.
-    const keys: Record<string, number> = { ...heldKeys };
-    let chips = heldChips;
-    const pickUp = (cx: number, cy: number): void => {
-      const item = items[cy][cx];
-      if (!item) return;
-      const collectible = ConfigRegistry.getTile(item).collectible;
-      if (collectible === 'key') keys[item] = (keys[item] || 0) + 1;
-      else if (collectible === 'chip' && ConfigRegistry.getTile(item).countsAsChip !== false) chips++;
-    };
-    pickUp(x, y);
-    let opening: { x: number; y: number; keyId?: string } | undefined;
-
-    const canEnter = (d: Direction): GridPoint | null => {
-      const vec = DIRECTION_VECTORS[d];
-      const nx = x + vec.dx;
-      const ny = y + vec.dy;
-      if (nx < 0 || nx >= width || ny < 0 || ny >= height) return null;
-      if (this.isEdgeBlocked(terrain, edgeMask, x, y, nx, ny, d)) return null;
-      const target = ConfigRegistry.getTile(terrain[ny][nx]);
-      let opens: { x: number; y: number; keyId?: string } | undefined;
-      if (target.requiredKey) {
-        if ((keys[target.requiredKey] || 0) <= 0) return null;
-        opens = { x: nx, y: ny, keyId: target.requiredKey };
-      }
-      if (target.requiresAllChips) {
-        if (chips < chipsRequired) return null;
-        opens = opens ?? { x: nx, y: ny };
-      }
-      if (opens) {
-        opening = opens;
-      } else if (!target.passableByPlayer) {
-        return null;
-      }
-      return { x: nx, y: ny };
-    };
-
-    for (let step = 0; step < maxSteps; step++) {
-      const tile = ConfigRegistry.getTile(terrain[y][x]);
-      if (!tile.slideType || hasBoot(boots, tile.protectedByItem)) {
-        return { end: { x, y }, path, boots, fatal: false };
-      }
-
-      if (tile.slideType === 'force') {
-        // A force floor the walk does not stand on yet ends the slide here without a verdict: the walk then stands
-        // on it and tries every exit but the one against the push (an over-approximation, never a false unreachable).
-        // This covers the turning and the random floors, whose push no static walk can know.
-        return { end: { x, y }, path, boots, fatal: false };
-      } else {
-        dir = tile.deflectionMap?.[dir] || dir;
-      }
-
-      opening = undefined;
-      let next = canEnter(dir);
-      if (!next && tile.slideType === 'ice') {
-        // Bounce back on ice
-        const bounceDir = OPPOSITE_DIRECTION[dir];
-        dir = tile.cc3dCornerBounce === true ? bounceDir : tile.deflectionMap?.[bounceDir] || bounceDir;
-        opening = undefined;
-        next = canEnter(dir);
-      }
-      if (!next) {
-        // Blocked both ways: the player stops here and walks off on foot
-        return { end: { x, y }, path, boots, fatal: false };
-      }
-
-      x = next.x;
-      y = next.y;
-      path.push({ x, y });
-
-      if (opening) {
-        // The door or socket opens under the player; the cell it leaves behind is ground, so the slide ends here.
-        return { end: { x, y }, path, boots, fatal: false, opened: opening };
-      }
-      pickUp(x, y);
-
-      const entered = ConfigRegistry.getTile(terrain[y][x]);
-      const item = items[y][x];
-      if (item && ConfigRegistry.getTile(item).hazard === 'bomb') return fatal('bomb', x, y);
-      boots = this.bootsOnArrival(boots, entered, item, bootBits, hasToken);
-      // A fire an ice block melted is water now: a swimmer survives it (the slide stops there), fire boots do not.
-      const protection =
-        entered.hazard === 'fire' && meltedFires.has(`${x},${y}`) ? swimProtection : protectionOf(entered);
-      if (
-        (entered.hazard === 'water' || entered.hazard === 'fire' || entered.hazard === 'slime') &&
-        !hasBoot(boots, protection)
-      ) {
-        return fatal(entered.hazard, x, y);
-      }
-    }
-
-    return fatal();
-  }
-
   /** One bit per boot type of the tile config, in a stable order. */
   private static buildBootBits(characters: readonly PlayerCharacter[] = [DEFAULT_PLAYER_CHARACTER]): Map<string, number> {
-    const bits = new Map<string, number>();
-    const tiles = Object.values(ConfigRegistry.getTiles().tiles);
-    // Only boots that some tile names as protection change what the player survives; the others (slow-time) would only grow the state space.
-    const protectingBootIds = new Set(tiles.map((t) => t.protectedByItem).filter((id): id is string => id !== undefined));
-    for (const tile of tiles) for (const id of tile.sparedByBoots ?? []) protectingBootIds.add(id);
-    // The boots a tile asks of these characters count too (Melinda's hiking boots); no other character tracks them.
-    for (const tile of tiles) {
-      for (const character of characters) {
-        const needed = tile.bootsForCharacter?.[character];
-        if (needed !== undefined) protectingBootIds.add(needed);
-      }
-    }
-    const bootIds = tiles
-      .filter((t) => t.collectible === 'boot' && protectingBootIds.has(t.id))
-      .map((t) => t.id)
-      .sort()
-      .slice(0, MAX_TRACKED_BOOT_TYPES);
-    bootIds.forEach((id, idx) => bits.set(id, 1 << idx));
-    return bits;
-  }
-
-  /**
-   * Whether a tile stops the character: a sign of the other character is a wall, and dirt or gravel asks Melinda for hiking
-   * boots, which count as held when the boots mask has them (the mask grows over the walk, so the answer is optimistic).
-   */
-  private static characterBars(tile: TileDefinition, characters: readonly PlayerCharacter[], boots: number, bootBits: Map<string, number>): boolean {
-    // With several possible characters the tile bars only when it bars every one of them.
-    return characters.every((character) => {
-      if (tile.characterOnly !== undefined && tile.characterOnly !== character) return true;
-      const needed = tile.bootsForCharacter?.[character];
-      if (needed === undefined) return false;
-      const bit = bootBits.get(needed);
-      return bit === undefined || (boots & bit) === 0;
-    });
-  }
-
-  /**
-   * The characters the player may be during the level: the level's character, and the other one when the level places a
-   * transmogrifier (on the terrain or hidden under a removable top), which switches the player on arrival.
-   */
-  private static possibleCharacters(level: CompiledLevel): PlayerCharacter[] {
-    const own = level.character ?? DEFAULT_PLAYER_CHARACTER;
-    const underlays = underlayMap(level);
-    const placed =
-      level.terrain.some((row) => row.some((id) => isTransmogrifierTileId(id))) ||
-      (underlays !== null && [...underlays.values()].some((id) => isTransmogrifierTileId(id)));
-    // Every player of a level with several is read at once, so the walk never bars a route one of them could take.
-    const owns = [...new Set<PlayerCharacter>([own, ...(level.extraPlayers ?? []).map((p) => p.character)])];
-    return placed ? [...new Set<PlayerCharacter>([...owns, ...owns.map((c) => transmogrifiedCharacter(c))])] : owns;
-  }
-
-  /**
-   * Warnings about the steering pads: a puppet control with no puppet on the map or cloned to steer, and
-   * a puppet with no control to move it (it can never step). A hidden pad counts like one in plain sight.
-   */
-  private static checkSteering(level: CompiledLevel, issues: ValidationIssue[]): void {
-    const underlays = underlayMap(level);
-    const width = level.terrain[0]?.length ?? 0;
-    const padCells: GridPoint[] = [];
-    level.terrain.forEach((row, y) =>
-      row.forEach((id, x) => {
-        // One entry per cell, even when both the top tile and its hidden underlay are pads.
-        const hiddenId = underlays?.get(y * width + x);
-        if (isSteeringTileId(id) || (hiddenId !== undefined && isSteeringTileId(hiddenId))) padCells.push({ x, y });
-      })
-    );
-    const puppetEntities = level.entities.filter((e) => isSteeredEntityType(e.type));
-    // A puppet a clone machine makes is located at its machine.
-    const puppetLinks = (level.cloneLinks ?? []).filter((link) => isSteeredEntityType(link.templateType));
-    const puppets = puppetEntities.length > 0 || puppetLinks.length > 0;
-    if (padCells.length > 0 && !puppets) {
-      issues.push({
-        severity: 'warning',
-        i18nKey: 'validator.issues.steering_pad_no_puppet.label',
-        params: this.locationParams(padCells)
-      });
-    }
-    if (padCells.length === 0 && puppets) {
-      const puppetCells = [
-        ...puppetEntities.map((e) => ({ x: e.x, y: e.y })),
-        ...puppetLinks.map((link) => ({ x: link.clonerX, y: link.clonerY }))
-      ].filter((cell) => this.inGrid(level, cell));
-      // With no puppet inside the grid there is no location to show: use the label variant without one.
-      issues.push({
-        severity: 'warning',
-        i18nKey:
-          puppetCells.length > 0
-            ? 'validator.issues.puppet_no_steering_pad.label'
-            : 'validator.issues.puppet_no_steering_pad_nowhere.label',
-        params: this.locationParams(puppetCells)
-      });
-    }
-  }
-
-  /**
-   * A sleeping lurker is drawn as plain floor with a faint tell; on any other tile (dirt, ice, a button, a floor
-   * with something hidden under it) it cannot pass for floor, so each one off plain floor is reported.
-   */
-  private static checkLurkers(level: CompiledLevel, issues: ValidationIssue[]): void {
-    const underlays = underlayMap(level);
-    const width = level.terrain[0]?.length ?? 0;
-    const offFloor = level.entities.filter((entity) => {
-      if (ConfigRegistry.getEntityDef(entity.type)?.wakesTo === undefined) return false;
-      if (!this.inGrid(level, entity)) return false;
-      return level.terrain[entity.y][entity.x] !== FLOOR_TILE_ID || underlays?.has(entity.y * width + entity.x) === true;
-    });
-    if (offFloor.length === 0) return;
-    issues.push({
-      severity: 'warning',
-      i18nKey: 'validator.issues.lurker_not_on_floor.label',
-      params: this.locationParams(offFloor.map((entity) => ({ x: entity.x, y: entity.y })))
-    });
-  }
-
-  /**
-   * A wisp is never a clone template: a clone machine holding one, or a clone link naming one, is an error. The
-   * engine spawns nothing from such a link, so the level would play differently from how it reads.
-   */
-  private static checkPhasingClones(level: CompiledLevel, issues: ValidationIssue[]): void {
-    const cells: GridPoint[] = [];
-    for (const entity of level.entities) {
-      if (!isPhasingEntityType(entity.type) || !this.inGrid(level, entity)) continue;
-      if (ConfigRegistry.getTile(level.terrain[entity.y][entity.x]).isCloneMachine) cells.push({ x: entity.x, y: entity.y });
-    }
-    for (const link of level.cloneLinks ?? []) {
-      if (isPhasingEntityType(link.templateType)) cells.push({ x: link.clonerX, y: link.clonerY });
-    }
-    if (cells.length === 0) return;
-    issues.push({
-      severity: 'error',
-      i18nKey: 'validator.issues.wisp_cloned.label',
-      params: this.locationParams(cells)
-    });
-  }
-
-  /**
-   * Warning about a cell hint whose cell is not a hint tile: the text is never shown. One warning per cell. It reads
-   * the cells only.
-   */
-  private static checkCellHints(level: CompiledLevel, issues: ValidationIssue[]): void {
-    for (const hint of level.cellHints ?? []) {
-      const id = level.terrain[hint.y]?.[hint.x];
-      if (id !== undefined && ConfigRegistry.getTile(id).showsHint === true) continue;
-      issues.push({ severity: 'warning', i18nKey: 'validator.issues.cell_hint_off_tile.label', params: { x: hint.x, y: hint.y } });
-    }
-  }
-
-  /**
-   * Warning about a track cell (Chip's Challenge 2) that holds no track segment: no actor can enter it, so it is a wall
-   * the author did not mean. One warning per cell. It reads the cells only; reachability is judged elsewhere.
-   */
-  private static checkRailTrackCells(level: CompiledLevel, issues: ValidationIssue[]): void {
-    const width = level.terrain[0]?.length ?? 0;
-    const withTracks = new Set<number>();
-    for (const track of level.railTracks ?? []) if (track.mask !== 0 || track.active !== undefined) withTracks.add(track.y * width + track.x);
-    level.terrain.forEach((row, y) =>
-      row.forEach((id, x) => {
-        if (ConfigRegistry.getTile(id).railJunction === true && !withTracks.has(y * width + x)) {
-          issues.push({ severity: 'warning', i18nKey: 'validator.issues.rail_track_empty.label', params: { x, y } });
-        }
-      })
-    );
-  }
-
-  /**
-   * Warnings about the shot devices: a trigger with no link fires nothing, a launcher no trigger is linked
-   * to never fires, and a launcher facing a wall or the edge of the map fires into it at once.
-   */
-  private static checkShotLaunchers(level: CompiledLevel, issues: ValidationIssue[]): void {
-    const links = level.launcherLinks ?? [];
-    const mask = cellEdgeMask(level);
-    const underlays = underlayMap(level);
-    const width = level.terrain[0]?.length ?? 0;
-    level.terrain.forEach((row, y) =>
-      row.forEach((topId, x) => {
-        // A device hidden under a removable top is judged like one in plain sight: it works once the top is gone.
-        const hiddenId = underlays?.get(y * width + x);
-        for (const id of hiddenId === undefined ? [topId] : [topId, hiddenId]) {
-          const tile = ConfigRegistry.getTile(id);
-          if (tile.buttonAction === FIRE_LAUNCHERS_ACTION && !links.some((l) => l.buttonX === x && l.buttonY === y)) {
-            issues.push({ severity: 'warning', i18nKey: 'validator.issues.shot_trigger_no_link.label', params: { x, y } });
-          }
-          if (!tile.shotLauncher) continue;
-          const signalDriven = (level.signalLinks ?? []).some((l) => l.toX === x && l.toY === y);
-          if (!signalDriven && !links.some((l) => l.launcherX === x && l.launcherY === y)) {
-            issues.push({ severity: 'warning', i18nKey: 'validator.issues.shot_launcher_unlinked.label', params: { x, y } });
-          }
-          const dir = tile.shotLauncher.dir;
-          const nx = x + DIRECTION_VECTORS[dir].dx;
-          const ny = y + DIRECTION_VECTORS[dir].dy;
-          // Raw edge check on purpose: a swivel launcher or target cell keeps its start orientation here.
-          const ahead = level.terrain[ny]?.[nx];
-          if (ahead === undefined || !ConfigRegistry.getTile(ahead).laserTransparent || isEdgeBlockedAt(level.terrain, mask, x, y, nx, ny, dir, true)) {
-            issues.push({ severity: 'warning', i18nKey: 'validator.issues.shot_launcher_faces_wall.label', params: { x, y } });
-          }
-        }
-      })
-    );
-  }
-
-  /**
-   * Info about brown and red buttons that cannot do anything on an Epoxy level: a brown button with no trap tile
-   * anywhere, and a red button with no link of its own while no clone machine holds an entity template (the engine
-   * fallback then has nothing to clone). Hidden underlays count like tiles in plain sight.
-   */
-  private static checkButtonsWithoutEffect(level: CompiledLevel, issues: ValidationIssue[]): void {
-    if (level.ruleset === 'lynx' || level.ruleset === 'cc3d') return;
-    const underlays = underlayMap(level);
-    const width = level.terrain[0]?.length ?? 0;
-    const tilesAt = (x: number, y: number): TileDefinition[] => {
-      const hiddenId = underlays?.get(y * width + x);
-      const ids = hiddenId === undefined ? [level.terrain[y][x]] : [level.terrain[y][x], hiddenId];
-      return ids.map((id) => ConfigRegistry.getTile(id));
-    };
-    const links = level.cloneLinks ?? [];
-    let trapExists = false;
-    const brownButtons: GridPoint[] = [];
-    const redButtons: GridPoint[] = [];
-    const machineCells: GridPoint[] = [];
-    level.terrain.forEach((row, y) =>
-      row.forEach((_id, x) => {
-        for (const tile of tilesAt(x, y)) {
-          if (tile.isTrap && tile.sealedTrap !== true) trapExists = true;
-          if (tile.buttonAction === 'hold_trap') brownButtons.push({ x, y });
-          if (tile.buttonAction === 'trigger_cloner') redButtons.push({ x, y });
-          if (tile.isCloneMachine) machineCells.push({ x, y });
-        }
-      })
-    );
-    if (brownButtons.length > 0 && !trapExists) {
-      issues.push({
-        severity: 'info',
-        i18nKey: 'validator.issues.trap_button_no_trap.label',
-        params: this.locationParams(brownButtons)
-      });
-    }
-    const templateOnMachine = machineCells.some((cell) =>
-      (level.entities ?? []).some((e) => e.x === cell.x && e.y === cell.y)
-    );
-    if (templateOnMachine) return;
-    for (const button of redButtons) {
-      if (links.some((l) => l.buttonX === button.x && l.buttonY === button.y)) continue;
-      issues.push({ severity: 'info', i18nKey: 'validator.issues.clone_button_nothing.label', params: { x: button.x, y: button.y } });
-    }
-  }
-
-  /** Whether a cell lies inside the terrain grid, as an integer position. */
-  private static inGrid(level: CompiledLevel, cell: GridPoint): boolean {
-    return (
-      Number.isInteger(cell.x) &&
-      Number.isInteger(cell.y) &&
-      cell.x >= 0 &&
-      cell.y >= 0 &&
-      cell.y < level.terrain.length &&
-      cell.x < (level.terrain[cell.y]?.length ?? 0)
-    );
-  }
-
-  /**
-   * The location params of an issue about several cells: the first one in row-major order and how many there are.
-   * The cells must lie inside the grid. An empty list gives no params (the callers never pass one).
-   */
-  private static locationParams(cells: readonly GridPoint[], extra: Record<string, string | number> = {}): Record<string, string | number> {
-    if (cells.length === 0) return extra;
-    const first = cells.reduce((best, cell) => (cell.y < best.y || (cell.y === best.y && cell.x < best.x) ? cell : best));
-    return { ...extra, x: first.x, y: first.y, count: cells.length };
-  }
-
-  /**
-   * Hints and warnings about mechanisms that do nothing on an Epoxy level: a trap with no brown button, a lone
-   * teleporter, a laser gate whose group has no receiver (it stays closed), flame jets with no orange button and a
-   * swivel door sealed on every side it opens on, and turn plates with no arrow block to turn. Hidden underlays count like tiles in plain sight.
-   */
-  private static checkMechanisms(level: CompiledLevel, issues: ValidationIssue[]): void {
-    if (level.ruleset === 'lynx' || level.ruleset === 'cc3d') return;
-    const underlays = underlayMap(level);
-    const width = level.terrain[0]?.length ?? 0;
-    const trapCells: GridPoint[] = [];
-    const jetCells: GridPoint[] = [];
-    const swivelCells: GridPoint[] = [];
-    const plateCells: GridPoint[] = [];
-    const railSwitchCells: GridPoint[] = [];
-    let greenButtons = 0;
-    const gateCellsByGroup = new Map<string, GridPoint[]>();
-    const teleportCellsByGroup = new Map<string, GridPoint[]>();
-    const portableGroups = new Set<string>();
-    const gateCells: GridPoint[] = [];
-    level.items.forEach((row, y) =>
-      row.forEach((id, x) => {
-        if (id !== null && ConfigRegistry.getTile(id).collectible === 'gate') gateCells.push({ x, y });
-      })
-    );
-    const hasGate = gateCells.length > 0;
-    const receiverGroups = new Set<string>();
-    let brownButtons = 0;
-    let orangeButtons = 0;
-    // The relay pads, lit or dark, and the dark ones no signal link ends on (they stay floor for good).
-    const relayCells: GridPoint[] = [];
-    const darkRelayCells: GridPoint[] = [];
-    level.terrain.forEach((row, y) =>
-      row.forEach((topId, x) => {
-        const hiddenId = underlays?.get(y * width + x);
-        const ids = hiddenId === undefined ? [topId] : [topId, hiddenId];
-        for (const id of ids) {
-          const tile = ConfigRegistry.getTile(id);
-          // A wired trap that a signal link ends on has its own control.
-          if (tile.isTrap && tile.sealedTrap !== true && !(tile.wiredTrap === true && (level.signalLinks ?? []).some((l) => l.toX === x && l.toY === y))) trapCells.push({ x, y });
-          if (tile.buttonAction === 'hold_trap') brownButtons++;
-          if (tile.buttonAction === 'toggle_flames') orangeButtons++;
-          if (tile.flameTogglesTo !== undefined) jetCells.push({ x, y });
-          if (tile.facingTurn !== undefined) plateCells.push({ x, y });
-          if (tile.railSides !== undefined && tile.togglesTo !== undefined) railSwitchCells.push({ x, y });
-          if (tile.buttonAction === 'toggle_walls') greenButtons++;
-          if (tile.relayPad !== undefined) {
-            relayCells.push({ x, y });
-            if (tile.relayPad === 'dark' && !(level.signalLinks ?? []).some((l) => l.toX === x && l.toY === y)) darkRelayCells.push({ x, y });
-          } else if (tile.isTeleporter) {
-            const group = tile.teleportGroup ?? DEFAULT_TELEPORT_GROUP;
-            teleportCellsByGroup.set(group, [...(teleportCellsByGroup.get(group) ?? []), { x, y }]);
-            if (tile.portableTeleporter === true) portableGroups.add(group);
-          }
-          if (tile.laserGateGroup !== undefined) {
-            gateCellsByGroup.set(tile.laserGateGroup, [...(gateCellsByGroup.get(tile.laserGateGroup) ?? []), { x, y }]);
-          }
-          if (tile.laserReceiverGroup !== undefined) receiverGroups.add(tile.laserReceiverGroup);
-        }
-        if (ConfigRegistry.getTile(topId).swivelTurns !== undefined && hiddenId === undefined) swivelCells.push({ x, y });
-      })
-    );
-
-    if (trapCells.length > 0 && brownButtons === 0) {
-      issues.push({ severity: 'info', i18nKey: 'validator.issues.trap_no_button.label', params: this.locationParams(trapCells) });
-    }
-    // Pocket pads link only with each other: gates and placed pads that cannot make a pair lead nowhere.
-    const placedPadCount = teleportCellsByGroup.size === 0 ? 0 : [...portableGroups].reduce((n, g) => n + (teleportCellsByGroup.get(g)?.length ?? 0), 0);
-    if (hasGate && gateCells.length + placedPadCount < MIN_POCKET_PADS) {
-      issues.push({ severity: 'warning', i18nKey: 'validator.issues.gate_no_pair.label', params: this.locationParams(gateCells) });
-    }
-    for (const [group, cells] of teleportCellsByGroup) {
-      if (cells.length !== 1) continue;
-      // A single placed pad is the other end of a pad the player sets down, when the level gives a gate.
-      if (portableGroups.has(group) && hasGate) continue;
-      issues.push(
-        group === DEFAULT_TELEPORT_GROUP || portableGroups.has(group)
-          ? { severity: 'warning', i18nKey: 'validator.issues.teleport_alone_plain.label', params: this.locationParams(cells) }
-          : {
-              severity: 'warning',
-              i18nKey: 'validator.issues.teleport_alone.label',
-              params: this.locationParams(cells, { color: this.colorName(group as ChannelColor) })
-            }
-      );
-    }
-    // Relay pads link only with each other, and a dark pad no signal link powers never works.
-    if (darkRelayCells.length > 0) {
-      issues.push({ severity: 'info', i18nKey: 'validator.issues.relay_pad_dark_unlinked.label', params: this.locationParams(darkRelayCells) });
-    }
-    if (relayCells.length > 0 && relayCells.length < MIN_RELAY_PADS) {
-      issues.push({ severity: 'info', i18nKey: 'validator.issues.relay_group_alone.label', params: this.locationParams(relayCells) });
-    }
-    for (const [group, cells] of gateCellsByGroup) {
-      if (receiverGroups.has(group)) continue;
-      issues.push({
-        severity: 'warning',
-        i18nKey: 'validator.issues.laser_gate_no_receiver.label',
-        params: this.locationParams(cells, { group })
-      });
-    }
-    if (jetCells.length > 0 && orangeButtons === 0) {
-      issues.push({ severity: 'info', i18nKey: 'validator.issues.flame_jets_no_button.label', params: this.locationParams(jetCells) });
-    }
-    // A switch a signal wire ends on has its controller: only the others wait for a green button.
-    const unwiredSwitches = railSwitchCells.filter((cell) => !(level.signalLinks ?? []).some((l) => l.toX === cell.x && l.toY === cell.y));
-    if (unwiredSwitches.length > 0 && greenButtons === 0) {
-      issues.push({ severity: 'info', i18nKey: 'validator.issues.rail_switch_no_button.label', params: this.locationParams(unwiredSwitches) });
-    }
-    const sealed = swivelCells.filter((cell) => this.isSwivelSealed(level, cell, underlays));
-    if (sealed.length > 0) {
-      issues.push({ severity: 'info', i18nKey: 'validator.issues.swivel_sealed.label', params: this.locationParams(sealed) });
-    }
-    // A turn plate only turns an arrow block: placed on the map or made by a cloner.
-    const hasArrowBlock =
-      (level.entities ?? []).some((entity) => isArrowBlockEntityType(entity.type)) ||
-      (level.cloneLinks ?? []).some((link) => isArrowBlockEntityType(link.templateType));
-    if (plateCells.length > 0 && !hasArrowBlock) {
-      issues.push({ severity: 'info', i18nKey: 'validator.issues.turn_plate_idle.label', params: this.locationParams(plateCells) });
-    }
-    const lockedArrowBlocks = (level.entities ?? [])
-      .filter((entity) => this.isArrowBlockLocked(level, entity, underlays))
-      .map((entity) => ({ x: entity.x, y: entity.y }))
-      .filter((cell) => this.inGrid(level, cell));
-    if (lockedArrowBlocks.length > 0) {
-      issues.push({
-        severity: 'info',
-        i18nKey: 'validator.issues.arrow_block_locked.label',
-        params: this.locationParams(lockedArrowBlocks)
-      });
-    }
-  }
-
-  /**
-   * Whether an arrow block can never be pushed: each side it shows an arrow on (read from its starting direction)
-   * faces the map edge, a thin wall (a cell edge or a thin wall tile) or a plain or invisible wall. A neighbour
-   * that hides an underlay, or any other tile, is judged open, so the check never flags a block that may move.
-   */
-  private static isArrowBlockLocked(level: CompiledLevel, entity: EntityPlacement, underlays: ReadonlyMap<number, string> | null): boolean {
-    const arrows = ConfigRegistry.getEntityDef(entity.type)?.pushArrows;
-    if (arrows === undefined || arrows.length === 0) return false;
-    const width = level.terrain[0]?.length ?? 0;
-    const mask = cellEdgeMask(level);
-    const own = level.terrain[entity.y]?.[entity.x];
-    if (own === undefined) return false;
-    const ownTile = ConfigRegistry.getTile(own);
-    // A swivel door turns, so its static closed sides prove nothing.
-    const ownBlockedEdges = ownTile.swivelTurns !== undefined ? [] : (ownTile.blockedEdges ?? []);
-    // A rail straight or bend closes its other sides for good; a switch flips, so it proves nothing.
-    const ownRailClosed = (side: Direction): boolean =>
-      ownTile.railSides !== undefined && ownTile.togglesTo === undefined && !ownTile.railSides.includes(side);
-    return arrows.every((turn) => {
-      const dir = relativeTo(entity.dir, turn);
-      const nx = entity.x + DIRECTION_VECTORS[dir].dx;
-      const ny = entity.y + DIRECTION_VECTORS[dir].dy;
-      const neighbourId = level.terrain[ny]?.[nx];
-      if (neighbourId === undefined) return true;
-      if (ownBlockedEdges.includes(dir) || ownRailClosed(dir)) return true;
-      const opposite = OPPOSITE_DIRECTION[dir];
-      if (mask !== null) {
-        if ((mask[entity.y * width + entity.x] & CELL_EDGE_BITS[dir]) !== 0) return true;
-        if ((mask[ny * width + nx] & CELL_EDGE_BITS[opposite]) !== 0) return true;
-      }
-      if (underlays?.has(ny * width + nx)) return false;
-      const neighbour = ConfigRegistry.getTile(neighbourId);
-      if (neighbour.swivelTurns !== undefined) return false;
-      if (neighbour.blockedEdges?.includes(opposite)) return true;
-      if (neighbour.railSides !== undefined && neighbour.togglesTo === undefined && !neighbour.railSides.includes(opposite)) return true;
-      return SWIVEL_SEALING_TILE_IDS.has(neighbourId);
-    });
-  }
-
-  /**
-   * Whether every side a swivel door opens on faces something that always blocks: the map edge, a thin wall (a
-   * cell edge or a thin wall tile) or a plain wall, invisible wall, laser emitter or laser receiver. A neighbour
-   * that hides an underlay, or any other tile, is judged open. One-way swivel traps stay unflagged.
-   */
-  private static isSwivelSealed(level: CompiledLevel, cell: GridPoint, underlays: ReadonlyMap<number, string> | null): boolean {
-    const width = level.terrain[0]?.length ?? 0;
-    const mask = cellEdgeMask(level);
-    const swivel = ConfigRegistry.getTile(level.terrain[cell.y][cell.x]);
-    const closedSides = swivel.blockedEdges ?? [];
-    const openSides = ORDERED_DIRECTIONS.filter((dir) => !closedSides.includes(dir));
-    if (openSides.length === 0) return false;
-    return openSides.every((dir) => {
-      const nx = cell.x + DIRECTION_VECTORS[dir].dx;
-      const ny = cell.y + DIRECTION_VECTORS[dir].dy;
-      const neighbourId = level.terrain[ny]?.[nx];
-      if (neighbourId === undefined) return true;
-      const opposite = OPPOSITE_DIRECTION[dir];
-      if (mask !== null) {
-        if ((mask[cell.y * width + cell.x] & CELL_EDGE_BITS[dir]) !== 0) return true;
-        if ((mask[ny * width + nx] & CELL_EDGE_BITS[opposite]) !== 0) return true;
-      }
-      if (underlays?.has(ny * width + nx)) return false;
-      const neighbour = ConfigRegistry.getTile(neighbourId);
-      if (neighbour.swivelTurns !== undefined) return false;
-      if (neighbour.blockedEdges?.includes(opposite)) return true;
-      return (
-        SWIVEL_SEALING_TILE_IDS.has(neighbourId) ||
-        neighbour.laserEmitter !== undefined ||
-        neighbour.laserReceiverGroup !== undefined
-      );
-    });
-  }
-
-  /** The localized name of a channel colour, as the colour warnings show it. */
-  private static colorName(color: ChannelColor): string {
-    return t(`${CHANNEL_COLOR_NAME_KEY_PREFIX}${color}`);
-  }
-
-  /**
-   * Warnings about the colour channels: a hold door whose colour has no plate (it can never open), colour
-   * walls with no button of their channel, a colour button with no wall to move, and a hold door placed
-   * in the state its plates will not leave it in at the start (the engine corrects it when the level loads).
-   */
-  private static checkColorChannels(level: CompiledLevel, issues: ValidationIssue[]): void {
-    const platesByColor = new Map<ChannelColor, GridPoint[]>();
-    const doorsByColor = new Map<ChannelColor, Array<GridPoint & { open: boolean }>>();
-    const wallsByChannel = new Map<ChannelColor, GridPoint[]>();
-    const buttonsByChannel = new Map<ChannelColor, number>();
-    const push = <T>(map: Map<ChannelColor, T[]>, color: ChannelColor, value: T): void => {
-      map.set(color, [...(map.get(color) ?? []), value]);
-    };
-    // Doors hidden under a removable top: their state is not judged against the plates, only their colour counts.
-    const hiddenDoorCells = new Map<ChannelColor, GridPoint[]>();
-    const underlays = underlayMap(level);
-    const width = level.terrain[0]?.length ?? 0;
-    level.terrain.forEach((row, y) =>
-      row.forEach((id, x) => {
-        const tile = ConfigRegistry.getTile(id);
-        if (tile.plateColor !== undefined) push(platesByColor, tile.plateColor, { x, y });
-        if (tile.holdDoorColor !== undefined) {
-          push(doorsByColor, tile.holdDoorColor, { x, y, open: tile.holdDoorOpen === true });
-        }
-        if (tile.toggleChannel !== undefined) {
-          push(wallsByChannel, tile.toggleChannel, { x, y });
-        }
-        const channel = channelOfButtonAction(tile.buttonAction);
-        if (channel) buttonsByChannel.set(channel, (buttonsByChannel.get(channel) ?? 0) + 1);
-        const hiddenId = underlays?.get(y * width + x);
-        if (hiddenId === undefined) return;
-        const hidden = ConfigRegistry.getTile(hiddenId);
-        if (hidden.plateColor !== undefined) push(platesByColor, hidden.plateColor, { x, y });
-        if (hidden.holdDoorColor !== undefined) push(hiddenDoorCells, hidden.holdDoorColor, { x, y });
-        if (hidden.toggleChannel !== undefined) {
-          push(wallsByChannel, hidden.toggleChannel, { x, y });
-        }
-        const hiddenChannel = channelOfButtonAction(hidden.buttonAction);
-        if (hiddenChannel) buttonsByChannel.set(hiddenChannel, (buttonsByChannel.get(hiddenChannel) ?? 0) + 1);
-      })
-    );
-
-    const pressedAtStart = (plate: GridPoint, color: ChannelColor): boolean =>
-      (level.playerStart.x === plate.x && level.playerStart.y === plate.y) ||
-      level.entities.some((e) => {
-        if (e.x !== plate.x || e.y !== plate.y) return false;
-        const kind = ConfigRegistry.getEntityDef(e.type)?.kind;
-        return kind !== undefined && entityPressesPlate(e.type, kind, color);
-      });
-
-    // A colour whose doors a signal drives opens from the signals, not from plates.
-    const signalColors = signalDrivenColors(level);
-    for (const [color, cells] of hiddenDoorCells) {
-      if (signalColors.has(color)) continue;
-      if (!doorsByColor.has(color) && (platesByColor.get(color) ?? []).length === 0) {
-        issues.push({
-          severity: 'warning',
-          i18nKey: 'validator.issues.hold_door_no_plate.label',
-          params: this.locationParams(cells, { color: this.colorName(color) })
-        });
-      }
-    }
-    for (const [color, doors] of doorsByColor) {
-      if (signalColors.has(color)) continue;
-      const plates = platesByColor.get(color) ?? [];
-      if (plates.length === 0) {
-        issues.push({
-          severity: 'warning',
-          i18nKey: 'validator.issues.hold_door_no_plate.label',
-          params: this.locationParams([...doors, ...(hiddenDoorCells.get(color) ?? [])], { color: this.colorName(color) })
-        });
-        continue;
-      }
-      const shouldBeOpen = plates.every((plate) => pressedAtStart(plate, color));
-      if (doors.some((door) => door.open !== shouldBeOpen)) {
-        issues.push({ severity: 'warning', i18nKey: 'validator.issues.hold_door_wrong_start.label', params: { color: this.colorName(color) } });
-      }
-    }
-    for (const [channel, cells] of wallsByChannel) {
-      if (!buttonsByChannel.has(channel) && cells.length > 0) {
-        issues.push({
-          severity: 'warning',
-          i18nKey: 'validator.issues.channel_walls_no_button.label',
-          params: this.locationParams(cells, { color: this.colorName(channel) })
-        });
-      }
-    }
-    for (const channel of buttonsByChannel.keys()) {
-      if (!wallsByChannel.has(channel)) {
-        issues.push({ severity: 'warning', i18nKey: 'validator.issues.channel_button_no_walls.label', params: { color: this.colorName(channel) } });
-      }
-    }
+    return buildBootBits(characters);
   }
 
   /**
@@ -2576,7 +1339,7 @@ export class LevelValidator {
   ): boolean {
     const width = simTerrain[0]?.length ?? 0;
     if (width === 0) return false;
-    const possibleCharacters = this.possibleCharacters(level);
+    const possibleCharacters = possibleCharactersOf(level);
     const tally = { changed: false };
     // CC2 engine: a mirror opens a door of its colour only when a key of that colour lies on the map for it to pick up.
     const keysOnMap = new Set<string>();
@@ -2782,282 +1545,14 @@ export class LevelValidator {
     }
   }
 
-  /**
-   * Boots held after entering a cell: its boot item is picked up first, then a thief takes everything. A level that
-   * places a toll token is read as never robbing the player of boots (an over-approximation).
-   */
-  private static bootsOnArrival(
-    boots: number,
-    tile: TileDefinition,
-    itemId: string | null,
-    bootBits: Map<string, number>,
-    hasToken: boolean
-  ): number {
-    // A thief takes the boots only: the origin tag bits above them (levels with several players) stay.
-    if (tile.stealsBoots && !hasToken) return boots & ~((1 << bootBits.size) - 1);
-    return itemId ? boots | (bootBits.get(itemId) ?? NO_BOOTS) : boots;
-  }
-
-  /**
-   * Retries the reach walk with other orders for the scarce-key doors when the greedy walk (walk 0) missed
-   * chips or the exit. Limited discrepancy search: first every walk that differs from walk 0 in one decision
-   * (the last decision first, its alternatives in ranked order), then, while budget remains, every walk that
-   * differs from one of those in one decision more. A choice only changes which held-key door opens at a
-   * fixpoint, a legal move under the same rules, so a walk that finds more proves more. Stops at the first walk
-   * that misses nothing. Reports one walk whole: fewest misses, then most chips, and walk 0 on a tie.
-   * Bounded by the walk cap of the mode and the step allowance (walk steps and ranking work together); a walk cut off by the budget is discarded.
-   */
+  /** Retries the reach walk with other orders for the scarce-key doors, see `searchDoorOrders` in doorOrderSearch. */
   private static searchDoorOrders(
     walk0: ReachOutcome,
     walkReach: (forced: readonly string[], stepLimit: number) => ReachOutcome,
     misses: (walk: ReachOutcome) => number,
     mode: DoorOrderSearchMode
   ): ReachOutcome {
-    let best = walk0;
-    const deep = mode === 'deep';
-    let walksLeft = deep ? DOOR_ORDER_DEEP_MAX_WALKS : DOOR_ORDER_MAX_WALKS;
-    const maxDiscrepancies = deep ? DOOR_ORDER_DEEP_MAX_DISCREPANCIES : DOOR_ORDER_MAX_DISCREPANCIES;
-    let stepsLeft = doorOrderAllowance(walk0.steps, mode);
-    // Walks to branch from, with how many of their decisions are already fixed (forced or branched).
-    let frontier: { walk: ReachOutcome; fixed: number }[] = [{ walk: walk0, fixed: 0 }];
-    for (let discrepancies = 1; discrepancies <= maxDiscrepancies; discrepancies++) {
-      const next: { walk: ReachOutcome; fixed: number }[] = [];
-      for (const { walk: parent, fixed } of frontier) {
-        for (let at = parent.decisions.length - 1; at >= fixed; at--) {
-          const prefix = parent.decisions.slice(0, at).map((d) => d.chosen);
-          for (const alternative of parent.decisions[at].ranked.slice(1)) {
-            if (walksLeft <= 0 || stepsLeft <= 0) return best;
-            walksLeft--;
-            const walk = walkReach([...prefix, alternative], stepsLeft);
-            stepsLeft -= walk.steps;
-            if (walk.aborted) continue;
-            const walkMisses = misses(walk);
-            if (walkMisses === 0) return walk;
-            const bestMisses = misses(best);
-            if (walkMisses < bestMisses || (walkMisses === bestMisses && walk.collectedChips > best.collectedChips)) {
-              best = walk;
-            }
-            next.push({ walk, fixed: at + 1 });
-          }
-        }
-      }
-      frontier = next;
-    }
-    return best;
-  }
-
-  /**
-   * Chooses which door a spent key opens first: the one whose room holds the
-   * most keys, then chips, then the most cells not reached yet. Greedy reachability
-   * cannot undo a key spent on the wrong door, so the order matters on key-order traps.
-   *
-   * The ranking flood starts at the door once open and counts only what lies beyond the cells the walk
-   * already reached, so a door joining two known rooms gains nothing. It crosses a hazard only where the
-   * boots the door was reached with protect, or where the block stock would still pay for it, and it
-   * follows ice and force floors to where they really end, dropping a slide that drowns. A door that
-   * reveals a deadly floor scores nothing. Ties keep the first door, in the order they were met.
-   * Once the shared step budget is spent, the remaining doors are ranked by the plain flood.
-   * Returns every door, best first; the search for another order tries the others after the first.
-   */
-  private static rankDoors(doors: DeferredDoor[], ctx: DoorRankContext): DeferredDoor[] {
-    const closedByKey: Record<string, number> = {};
-    if (ctx.meter) ctx.meter.cells += ctx.terrain.length * (ctx.terrain[0]?.length || 0);
-    for (const row of ctx.terrain) {
-      for (const id of row) {
-        const required = ConfigRegistry.getTile(id).requiredKey;
-        if (required) closedByKey[required] = (closedByKey[required] || 0) + 1;
-      }
-    }
-    // One scoring mode for the whole call: the budget is read once, so doors are never compared across modes.
-    const precise = ctx.budget.left > 0;
-    const scored = doors.map((door) => ({
-      door,
-      score: (precise
-        ? this.rankDoor(door, ctx, closedByKey)
-        : [this.plainFloodScore(door, ctx.terrain, ctx.items, ctx.edgeMask, closedByKey, ctx.work, ctx.meter), 0]) as [number, number]
-    }));
-    // The sort is stable: doors that tie stay in the order they were met, so the first is today's pick.
-    scored.sort((a, b) => b.score[0] - a.score[0] || b.score[1] - a.score[1]);
-    return scored.map((entry) => entry.door);
-  }
-
-  /** Scores one deferred door as [keys and chips weighed, cells not reached yet]; see rankDoors. */
-  private static rankDoor(
-    door: DeferredDoor,
-    ctx: DoorRankContext,
-    closedByKey: Readonly<Record<string, number>>
-  ): [number, number] {
-    const { terrain, hasBoot, bootBits } = ctx;
-    const doorTile = ConfigRegistry.getTile(terrain[door.y][door.x]);
-    const opened = openedTerrain(ctx.level, terrain, door.x, door.y, doorTile);
-    const revealed = ConfigRegistry.getTile(opened);
-    // What the door shows is entered at once: a wall shuts the way. Unprotected ice or a hazard is scored
-    // pessimistically (nothing), without simulating the slide or the hazard.
-    if (!revealed.passableByPlayer) return [0, 0];
-    if (revealed.slideType && !hasBoot(door.boots, revealed.protectedByItem)) return [0, 0];
-    if (revealed.hazard && !hasBoot(door.boots, protectionOf(revealed))) return [0, 0];
-
-    const heldKeys: Record<string, number> = { ...ctx.ownedKeys };
-    heldKeys[door.keyId] = Math.max((heldKeys[door.keyId] || 0) - 1, 0);
-
-    const closedId = terrain[door.y][door.x];
-    terrain[door.y][door.x] = opened;
-    try {
-      let mask = door.boots;
-      let result = { keys: 0, chips: 0, fresh: 0, mask };
-      // A boot found beyond the door can open more of the flood: run it again with the grown mask (bounded).
-      for (let round = 0; round <= bootBits.size; round++) {
-        result = this.floodBeyondDoor(door, mask, heldKeys, ctx, closedByKey);
-        if (result.mask === mask) break;
-        mask = result.mask;
-      }
-      return [result.keys * DOOR_KEY_WEIGHT + result.chips, result.fresh];
-    } finally {
-      terrain[door.y][door.x] = closedId;
-    }
-  }
-
-  /** One ranking flood from an open door cell with a fixed boot mask; the door cell must already be open. */
-  private static floodBeyondDoor(
-    door: DeferredDoor,
-    startMask: number,
-    heldKeys: Readonly<Record<string, number>>,
-    ctx: DoorRankContext,
-    closedByKey: Readonly<Record<string, number>>
-  ): { keys: number; chips: number; fresh: number; mask: number } {
-    const { terrain, items, hasBoot, bootBits } = ctx;
-    const height = terrain.length;
-    const width = terrain[0]?.length || 0;
-    const scored = new Uint8Array(width * height);
-    const expanded = new Uint8Array(width * height);
-    if (ctx.meter) ctx.meter.cells += 2 * width * height;
-    let mask = startMask;
-    let keys = 0;
-    let chips = 0;
-    let fresh = 0;
-    const score = (cx: number, cy: number): void => {
-      const index = cy * width + cx;
-      if (scored[index] || ctx.reached[index]) return;
-      scored[index] = 1;
-      fresh++;
-      const item = items[cy][cx];
-      if (!item) return;
-      const collectible = ConfigRegistry.getTile(item).collectible;
-      // A key only counts while a door of its colour would still be closed once this one is open.
-      if (collectible === 'key' && (closedByKey[item] || 0) - (item === door.keyId ? 1 : 0) > 0) keys++;
-      else if (collectible === 'chip' && ConfigRegistry.getTile(item).countsAsChip !== false) chips++;
-      else if (collectible === 'boot') mask |= bootBits.get(item) ?? NO_BOOTS;
-    };
-    const doorIndex = door.y * width + door.x;
-    scored[doorIndex] = 1;
-    expanded[doorIndex] = 1;
-    const stack: GridPoint[] = [{ x: door.x, y: door.y }];
-    while (stack.length > 0) {
-      if (++ctx.work.spent > ctx.work.limit) break;
-      if (ctx.meter) ctx.meter.cells++;
-      const cell = stack.pop() as GridPoint;
-      ctx.budget.left--;
-      for (const dir of ORDERED_DIRECTIONS) {
-        const vec = DIRECTION_VECTORS[dir];
-        const nx = cell.x + vec.dx;
-        const ny = cell.y + vec.dy;
-        if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
-        const index = ny * width + nx;
-        if (expanded[index] || ctx.reached[index]) continue;
-        if (this.isEdgeBlocked(terrain, ctx.edgeMask, cell.x, cell.y, nx, ny, dir)) continue;
-        const tile = ConfigRegistry.getTile(terrain[ny][nx]);
-        if (!tile.passableByPlayer) continue;
-        if (tile.hazard) {
-          const meltedHere = tile.hazard === 'fire' && ctx.meltedFires.has(`${nx},${ny}`);
-          if (!hasBoot(mask, meltedHere ? ctx.swimProtection : protectionOf(tile))) {
-            const swimming = hasBoot(mask, ctx.swimProtection);
-            const use: BlockUse =
-              tile.hazard === 'water' ? 'water' : tile.hazard === 'fire' ? (swimming ? 'melt' : 'fire') : 'other';
-            if (!(tile.hazard === 'slime' && ctx.clears(tile)) && !ctx.affords(use)) continue;
-          }
-        }
-        const item = items[ny][nx];
-        if (item && ConfigRegistry.getTile(item).hazard === 'bomb' && !ctx.affords('other')) continue;
-
-        if (tile.slideType && !hasBoot(mask, tile.protectedByItem)) {
-          const slide = this.simulateSlide(
-            terrain,
-            items,
-            nx,
-            ny,
-            dir,
-            mask,
-            hasBoot,
-            bootBits,
-            ctx.edgeMask,
-            heldKeys,
-            ctx.collectedChips,
-            ctx.chipsRequired,
-            ctx.meltedFires,
-            ctx.swimProtection,
-            ctx.hasToken
-          );
-          if (ctx.meter) ctx.meter.cells += slide.path.length;
-          if (slide.fatal || slide.opened) continue;
-          mask |= slide.boots;
-          for (const passed of slide.path) score(passed.x, passed.y);
-          const endIndex = slide.end.y * width + slide.end.x;
-          if (!expanded[endIndex] && !ctx.reached[endIndex]) {
-            expanded[endIndex] = 1;
-            stack.push(slide.end);
-          }
-          continue;
-        }
-
-        expanded[index] = 1;
-        score(nx, ny);
-        stack.push({ x: nx, y: ny });
-      }
-    }
-    return { keys, chips, fresh, mask };
-  }
-
-  /**
-   * The cheap ranking of a door, used once the step budget is spent: a flood over every walkable cell,
-   * hazards and slides ignored, weighing the keys and chips lying in it.
-   */
-  private static plainFloodScore(
-    door: { x: number; y: number; keyId: string },
-    terrain: string[][],
-    items: (string | null)[][],
-    edgeMask: Uint8Array | null,
-    closedByKey: Readonly<Record<string, number>>,
-    work: { spent: number; limit: number },
-    meter?: ValidateWorkMeter
-  ): number {
-    const height = terrain.length;
-    const width = terrain[0]?.length || 0;
-    const seen = new Set<string>([`${door.x},${door.y}`]);
-    const stack: GridPoint[] = [{ x: door.x, y: door.y }];
-    let keyCount = 0;
-    let chipCount = 0;
-    while (stack.length > 0) {
-      if (++work.spent > work.limit) break;
-      if (meter) meter.cells++;
-      const cell = stack.pop() as GridPoint;
-      const item = items[cell.y][cell.x];
-      const collectible = item ? ConfigRegistry.getTile(item).collectible : undefined;
-      if (item && collectible === 'key' && (closedByKey[item] || 0) - (item === door.keyId ? 1 : 0) > 0) {
-        keyCount++;
-      }
-      if (collectible === 'chip' && item && ConfigRegistry.getTile(item).countsAsChip !== false) chipCount++;
-      for (const dir of ORDERED_DIRECTIONS) {
-        const vec = DIRECTION_VECTORS[dir];
-        const nx = cell.x + vec.dx;
-        const ny = cell.y + vec.dy;
-        if (nx < 0 || nx >= width || ny < 0 || ny >= height || seen.has(`${nx},${ny}`)) continue;
-        if (this.isEdgeBlocked(terrain, edgeMask, cell.x, cell.y, nx, ny, dir)) continue;
-        if (!ConfigRegistry.getTile(terrain[ny][nx]).passableByPlayer) continue;
-        seen.add(`${nx},${ny}`);
-        stack.push({ x: nx, y: ny });
-      }
-    }
-    return keyCount * DOOR_KEY_WEIGHT + chipCount;
+    return searchDoorOrders(walk0, walkReach, misses, mode);
   }
 
   /** Whether the level's stored solution replays to a win in the real engine. */
@@ -3070,182 +1565,4 @@ export class LevelValidator {
     }
   }
 
-  /**
-   * Whether the exit can be reached without passing a socket. Thin walls bind
-   * exactly as in the engine, and a key door is crossed only with a key of its
-   * colour picked up on the way,
-   * so a key kept behind the socket opens nothing here. A consumed key is
-   * treated as reusable once one is held: this over-approximates, so a rare false
-   * bypass is possible but a real one is never missed.
-   * Hazards bind too: water, fire and slime stop the walk unless the boots picked up on the way protect.
-   * A level with a block (or a cloner of blocks) keeps them walkable, since a block can fill the hazard,
-   * which preserves the never-miss contract. Teleporters are not followed (a known gap).
-   */
-  private static canReachExitWithoutSocket(level: CompiledLevel): boolean {
-    const height = level.terrain.length;
-    const width = level.terrain[0]?.length || 0;
-    const edgeMask = cellEdgeMask(level);
-    const { x: sx, y: sy } = level.playerStart;
-    if (sx < 0 || sx >= width || sy < 0 || sy >= height) {
-      return false;
-    }
-    const terrain = level.terrain.map((row) => [...row]);
-    const picked = new Set<string>();
-    const ownedKeys: Record<string, number> = {};
-    const characters = this.possibleCharacters(level);
-    const bootBits = this.buildBootBits(characters);
-    let boots = NO_BOOTS;
-    const blockTypes = new Set(
-      Object.values(ConfigRegistry.getMonsters().entities)
-        .filter((def) => def.kind === 'block')
-        .map((def) => def.id)
-    );
-    const blocksExist =
-      level.entities.some((e) => blockTypes.has(e.type)) ||
-      (level.cloneLinks ?? []).some((link) => blockTypes.has(link.templateType));
-    let changed = true;
-
-    while (changed) {
-      changed = false;
-      const visited = Array.from({ length: height }, () => new Array<boolean>(width).fill(false));
-      const queue: GridPoint[] = [{ x: sx, y: sy }];
-      visited[sy][sx] = true;
-
-      for (let head = 0; head < queue.length; head++) {
-        const curr = queue[head];
-        const currTile = ConfigRegistry.getTile(terrain[curr.y][curr.x]);
-        if (currTile.isLevelExit) {
-          return true;
-        }
-        const cellKey = `${curr.x},${curr.y}`;
-        const item = level.items[curr.y]?.[curr.x];
-        if (item && !picked.has(cellKey)) {
-          const collectible = ConfigRegistry.getTile(item).collectible;
-          if (collectible === 'key') {
-            picked.add(cellKey);
-            ownedKeys[item] = (ownedKeys[item] || 0) + 1;
-            changed = true;
-          } else if (collectible === 'boot') {
-            picked.add(cellKey);
-            const bit = bootBits.get(item) ?? NO_BOOTS;
-            // A boot grows the mask for the whole walk (optimistic); the next pass crosses what it protects.
-            if ((boots & bit) !== bit) {
-              boots |= bit;
-              changed = true;
-            }
-          }
-        }
-        for (const dir of ORDERED_DIRECTIONS) {
-          const vec = DIRECTION_VECTORS[dir];
-          const nx = curr.x + vec.dx;
-          const ny = curr.y + vec.dy;
-          if (nx < 0 || nx >= width || ny < 0 || ny >= height || visited[ny][nx]) continue;
-          if (this.isEdgeBlocked(terrain, edgeMask, curr.x, curr.y, nx, ny, dir)) continue;
-          let nextTile = ConfigRegistry.getTile(terrain[ny][nx]);
-          if (nextTile.requiresAllChips) continue;
-          if (nextTile.revealsToOnTouch && nextTile.revealsToOnTouch !== terrain[ny][nx]) {
-            terrain[ny][nx] = nextTile.revealsToOnTouch;
-            nextTile = ConfigRegistry.getTile(terrain[ny][nx]);
-            changed = true;
-          }
-          if (nextTile.transformsToOnStep) {
-            const hidden = hiddenUnder(level, terrain, nx, ny);
-            if (hidden !== undefined) {
-              terrain[ny][nx] = hidden;
-              nextTile = ConfigRegistry.getTile(hidden);
-              changed = true;
-            }
-          }
-          if (nextTile.requiredKey) {
-            if ((ownedKeys[nextTile.requiredKey] || 0) <= 0) continue;
-            terrain[ny][nx] = openedTerrain(level, terrain, nx, ny, nextTile);
-            changed = true;
-            // What the door hid may be a wall: the key is spent and the way stays shut.
-            if (!ConfigRegistry.getTile(terrain[ny][nx]).passableByPlayer) continue;
-          } else if (!nextTile.passableByPlayer) {
-            continue;
-          }
-          if (this.characterBars(ConfigRegistry.getTile(terrain[ny][nx]), characters, boots, bootBits)) continue;
-          const tileHere = ConfigRegistry.getTile(terrain[ny][nx]);
-          // A jet the player can switch off (its other form is walkable) is no barrier: a bypass through it is real.
-          const switchable = toggleWallOtherForm(tileHere);
-          const switchedOff = switchable !== undefined && ConfigRegistry.getTile(switchable).passableByPlayer;
-          if (tileHere.hazard && !blocksExist && !switchedOff) {
-            const needed = protectionOf(tileHere);
-            const wanted = needed === undefined ? [] : typeof needed === 'string' ? [needed] : needed;
-            const covered = wanted.length > 0 && wanted.every((id) => {
-              const bit = bootBits.get(id);
-              return bit !== undefined && (boots & bit) !== 0;
-            });
-            if (!covered) continue;
-          }
-          visited[ny][nx] = true;
-          queue.push({ x: nx, y: ny });
-        }
-      }
-    }
-    return false;
-  }
-
-  /** Whether a segment of the track cell mask touches the side. */
-  private static railTouchesSide(mask: number, side: Direction): boolean {
-    for (let track = 0; track < RAIL_TRACK_COUNT; track++) {
-      if ((mask & (1 << track)) !== 0 && RAIL_TRACK_SIDES[track].includes(side)) return true;
-    }
-    return false;
-  }
-
-  /**
-   * Whether a track cell refuses a walker stepping out towards `dir` (rules of epoxyRailsCc2). Stepping back out of the
-   * side it came in by is refused; otherwise some segment must join the entry side and `dir`. An arrival that carries no
-   * side (teleport, slide) may leave along any segment touching `dir`. Which segment is active is ignored: a switch can
-   * turn, so any segment may be open (over-approximation).
-   */
-  private static railExitRefused(mask: number, entry: Direction | undefined, dir: Direction): boolean {
-    if (entry === dir) return true;
-    for (let track = 0; track < RAIL_TRACK_COUNT; track++) {
-      if ((mask & (1 << track)) === 0) continue;
-      const [a, b] = RAIL_TRACK_SIDES[track];
-      if (entry === undefined ? a === dir || b === dir : (a === entry && b === dir) || (b === entry && a === dir)) return false;
-    }
-    return true;
-  }
-
-  /** Whether the tile's closed sides change during play: a swivel door or a rail switch. */
-  private static turnsItsEdges(tile: TileDefinition): boolean {
-    return tile.swivelTurns !== undefined || (tile.railSides !== undefined && tile.togglesTo !== undefined);
-  }
-
-  private static isEdgeBlocked(
-    terrain: string[][],
-    mask: Uint8Array | null,
-    fromX: number,
-    fromY: number,
-    toX: number,
-    toY: number,
-    dir: Direction
-  ): boolean {
-    const fromId = terrain[fromY][fromX];
-    const toId = terrain[toY][toX];
-    // A rail switch flips with the green button, so like a swivel door its own sides prove nothing (both forms are
-    // taken as open); straights and bends keep their exact sides through the edge rules.
-    const fromSwivel = this.turnsItsEdges(ConfigRegistry.getTile(fromId));
-    const toSwivel = this.turnsItsEdges(ConfigRegistry.getTile(toId));
-    if (!fromSwivel && !toSwivel) return isEdgeBlockedAt(terrain, mask, fromX, fromY, toX, toY, dir);
-    // A swivel door turns behind whoever passes, so for reachability it is open on every side: its own
-    // blockedEdges are ignored (over-approximation of every orientation, never a false unreachable). The
-    // neighbour's edges and the cell edges (mask) still apply. Cost: a one-way swivel trap is not flagged.
-    // The edge is read with a neutral tile standing in for the door; the terrain is never written.
-    return isEdgeBlockedBetween(
-      fromSwivel ? SWIVEL_NEUTRAL_TILE : fromId,
-      toSwivel ? SWIVEL_NEUTRAL_TILE : toId,
-      mask,
-      terrain[0].length,
-      fromX,
-      fromY,
-      toX,
-      toY,
-      dir
-    );
-  }
 }
