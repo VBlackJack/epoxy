@@ -1,0 +1,308 @@
+/*
+ * Copyright 2026 Julien Bombled
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { ConfigRegistry } from '../config/ConfigRegistry';
+import { channelOfButtonAction } from '../core/coreConstants';
+import type { PlayEngine } from '../core/PlayEngine';
+import type { GridPoint, ThemePalette } from '../core/types';
+import { FULL_TURN, type PixelArtEnv } from './pixelArtEnv';
+import type { RenderSettings } from './renderSettings';
+import { teleportGroupKey, type TerrainFeatures } from './terrainState';
+
+/** Mechanism wires and objective beacon styling. */
+const LINK_DASH_PATTERN: number[] = [6, 4];
+const NO_DASH: number[] = [];
+const LINK_STYLE = {
+  dashSpeed: 0.6,
+  widthTile: 0.07,
+  minWidthPx: 2,
+  hoverAlpha: 0.95,
+  trapAlpha: 0.72,
+  clonerAlpha: 0.75,
+  toggleAlpha: 0.65,
+  teleportAlpha: 0.72,
+  signalAlpha: 0.72,
+  objectiveAlpha: 0.92,
+  objectivePulseBase: 0.36,
+  objectivePulseAmplitude: 0.12,
+  objectivePulseSpeed: 0.16,
+  objectiveHaloOffset: 0.14,
+  objectiveRingWidthTile: 0.058,
+  objectiveHaloWidthTile: 0.029
+} as const;
+
+/**
+ * What the link and path overlays read from the renderer. Every member is evaluated when the
+ * painter asks, because the renderer changes these between and during frames.
+ */
+export interface LinkOverlayEnv extends PixelArtEnv {
+  /** The A* click-to-move path being shown. */
+  plannedPath(): readonly GridPoint[];
+  hoveredGridPoint(): GridPoint | null;
+  showMechanismLinks(): boolean;
+  objectivePoint(): GridPoint | null;
+  terrainFeatures(): TerrainFeatures;
+  /** The cells whose signal node is on; undefined without signals. */
+  poweredSignalCells(): ReadonlySet<number> | undefined;
+  blockCellsWidth(): number;
+  /** Animation clock in reference frames (fractional). */
+  timeTick(): number;
+  /** True when a pushable block currently sits on the cell. */
+  isBlockCovered(x: number, y: number): boolean;
+  activeTheme(): ThemePalette | undefined;
+  /** The wired mark of a cell a signal link ends on; routed to the renderer's public method. */
+  drawWiredMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void;
+}
+
+/** Draws the A* click-to-move path: a line through the waypoints and a ring on the destination. */
+export function drawPlannedPath(
+  env: LinkOverlayEnv,
+  ctx: CanvasRenderingContext2D,
+  camX: number,
+  camY: number,
+  tilePixelSize: number,
+  settings: RenderSettings
+): void {
+  if (env.plannedPath().length === 0) return;
+  ctx.save();
+  const theme = env.activeTheme();
+  const pathColor = theme ? theme.accentGlow : env.pal().pathLine;
+  ctx.strokeStyle = pathColor;
+  ctx.fillStyle = pathColor;
+  ctx.lineWidth = tilePixelSize * settings.pathLineWidthTile;
+  ctx.globalAlpha = settings.pathAlpha;
+  ctx.beginPath();
+  for (let i = 0; i < env.plannedPath().length; i++) {
+    const pt = env.plannedPath()[i];
+    const cx = (pt.x + 0.5 - camX) * tilePixelSize;
+    const cy = (pt.y + 0.5 - camY) * tilePixelSize;
+    if (i === 0) {
+      ctx.moveTo(cx, cy);
+    } else {
+      ctx.lineTo(cx, cy);
+    }
+  }
+  ctx.stroke();
+
+  const lastPt = env.plannedPath()[env.plannedPath().length - 1];
+  const tx = (lastPt.x + 0.5 - camX) * tilePixelSize;
+  const ty = (lastPt.y + 0.5 - camY) * tilePixelSize;
+  ctx.beginPath();
+  ctx.arc(tx, ty, tilePixelSize * 0.22, 0, FULL_TURN);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Strokes a straight wire between the centres of two grid cells. */
+export function strokeGridLink(
+  env: LinkOverlayEnv,
+  ctx: CanvasRenderingContext2D,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  camX: number,
+  camY: number,
+  tilePixelSize: number
+): void {
+  if (env.isBlockCovered(ax, ay) || env.isBlockCovered(bx, by)) return;
+  ctx.beginPath();
+  ctx.moveTo((ax + 0.5 - camX) * tilePixelSize, (ay + 0.5 - camY) * tilePixelSize);
+  ctx.lineTo((bx + 0.5 - camX) * tilePixelSize, (by + 0.5 - camY) * tilePixelSize);
+  ctx.stroke();
+}
+
+/** Strokes a wire from every button to every target with the current stroke style. */
+export function strokeButtonLinks(
+  env: LinkOverlayEnv,
+  ctx: CanvasRenderingContext2D,
+  buttons: readonly GridPoint[],
+  targets: readonly GridPoint[],
+  camX: number,
+  camY: number,
+  tilePixelSize: number
+): void {
+  for (const button of buttons) {
+    for (const target of targets) {
+      strokeGridLink(env, ctx, button.x, button.y, target.x, target.y, camX, camY, tilePixelSize);
+    }
+  }
+}
+
+/** Strokes the signal links that are shown: those at the hovered cell, or all of them with showAll. */
+export function strokeSignalLinks(
+  env: LinkOverlayEnv,
+  ctx: CanvasRenderingContext2D,
+  engine: PlayEngine,
+  hov: GridPoint | null,
+  showAll: boolean,
+  camX: number,
+  camY: number,
+  tilePixelSize: number
+): void {
+  const links = engine.getSignalLinks?.();
+  if (links === undefined || links.length === 0) return;
+  const powered = env.poweredSignalCells();
+  const width = env.blockCellsWidth();
+  ctx.strokeStyle = env.pal().linkSignal;
+  for (const link of links) {
+    const isHovered =
+      hov !== null &&
+      ((hov.x === link.fromX && hov.y === link.fromY) || (hov.x === link.toX && hov.y === link.toY));
+    if (!showAll && !isHovered) continue;
+    const flowing = powered?.has(link.fromY * width + link.fromX) === true;
+    ctx.setLineDash(flowing ? NO_DASH : LINK_DASH_PATTERN);
+    ctx.globalAlpha = isHovered ? LINK_STYLE.hoverAlpha : LINK_STYLE.signalAlpha;
+    strokeGridLink(env, ctx, link.fromX, link.fromY, link.toX, link.toY, camX, camY, tilePixelSize);
+  }
+  ctx.setLineDash(LINK_DASH_PATTERN);
+}
+
+/** A plug on every flip tile (a green toggle wall, a rail switch or a purple wall) and every wired trap a signal link ends on, shown whether or not the wires are. */
+export function drawWiredFlipMarks(
+  env: LinkOverlayEnv,
+  ctx: CanvasRenderingContext2D,
+  engine: PlayEngine,
+  terrain: readonly (readonly string[])[],
+  camX: number,
+  camY: number,
+  tilePixelSize: number
+): void {
+  const links = engine.getSignalLinks?.();
+  if (links === undefined || links.length === 0) return;
+  ctx.setLineDash(NO_DASH);
+  ctx.globalAlpha = 1;
+  const seen = new Set<number>();
+  for (const link of links) {
+    const cell = link.toY * env.blockCellsWidth() + link.toX;
+    if (seen.has(cell) || env.isBlockCovered(link.toX, link.toY)) continue;
+    const tileId = terrain[link.toY]?.[link.toX];
+    if (tileId === undefined) continue;
+    const target = ConfigRegistry.getTile(tileId);
+    if (target.togglesTo === undefined && target.wireTogglesTo === undefined && target.wiredTrap !== true) continue;
+    seen.add(cell);
+    env.drawWiredMark(ctx, (link.toX - camX) * tilePixelSize, (link.toY - camY) * tilePixelSize, tilePixelSize);
+  }
+}
+
+export function drawMechanismLinksAndObjective(
+  env: LinkOverlayEnv,
+  ctx: CanvasRenderingContext2D,
+  engine: PlayEngine,
+  camX: number,
+  camY: number,
+  tilePixelSize: number
+): void {
+  const pal = env.pal();
+  const terrain = engine.getTerrain();
+  // A cell under a block reveals nothing on hover.
+  const hovered = env.hoveredGridPoint();
+  const hov = hovered && !env.isBlockCovered(hovered.x, hovered.y) ? hovered : null;
+  const hovTile = hov ? terrain[hov.y]?.[hov.x] : null;
+  const showAll = env.showMechanismLinks();
+
+  ctx.save();
+  ctx.setLineDash(LINK_DASH_PATTERN);
+  ctx.lineDashOffset = -(env.timeTick() * LINK_STYLE.dashSpeed);
+  ctx.lineWidth = Math.max(LINK_STYLE.minWidthPx, tilePixelSize * LINK_STYLE.widthTile);
+
+  // 1. Brown Button <-> Bear Trap wires
+  ctx.strokeStyle = pal.linkTrap;
+  for (const link of engine.getTrapLinks()) {
+    const isHovered =
+      hov &&
+      ((hov.x === link.buttonX && hov.y === link.buttonY) ||
+        (hov.x === link.trapX && hov.y === link.trapY));
+    if (!showAll && !isHovered) continue;
+    ctx.globalAlpha = isHovered ? LINK_STYLE.hoverAlpha : LINK_STYLE.trapAlpha;
+    strokeGridLink(env, ctx, link.buttonX, link.buttonY, link.trapX, link.trapY, camX, camY, tilePixelSize);
+  }
+
+  // 2. Red Button <-> Clone Machine wires
+  ctx.strokeStyle = pal.linkCloner;
+  for (const link of engine.getCloneLinks()) {
+    const isHovered =
+      hov &&
+      ((hov.x === link.buttonX && hov.y === link.buttonY) ||
+        (hov.x === link.clonerX && hov.y === link.clonerY));
+    if (!showAll && !isHovered) continue;
+    ctx.globalAlpha = isHovered ? LINK_STYLE.hoverAlpha : LINK_STYLE.clonerAlpha;
+    strokeGridLink(env, ctx, link.buttonX, link.buttonY, link.clonerX, link.clonerY, camX, camY, tilePixelSize);
+  }
+
+  // 3. Buttons <-> the tiles they toggle, and teleporter networks (lists cached on terrain change)
+  const { toggleButtons, toggleWalls, channelButtons, channelWalls, flameButtons, flameTargets, teleporterGroups } =
+    env.terrainFeatures();
+  const hovDef = hovTile ? ConfigRegistry.getTile(hovTile) : undefined;
+  const toggleVisible = showAll || hovDef?.buttonAction === 'toggle_walls';
+  const flameVisible = showAll || hovDef?.buttonAction === 'toggle_flames';
+  ctx.strokeStyle = pal.linkToggle;
+  ctx.globalAlpha = LINK_STYLE.toggleAlpha;
+  if (toggleVisible) {
+    strokeButtonLinks(env, ctx, toggleButtons, toggleWalls, camX, camY, tilePixelSize);
+  }
+  // A colour toggle button links to the walls of its own channel only.
+  const hoveredChannel = channelOfButtonAction(hovDef?.buttonAction);
+  for (const [channel, buttons] of channelButtons) {
+    if (!showAll && channel !== hoveredChannel) continue;
+    strokeButtonLinks(env, ctx, buttons, channelWalls.get(channel) ?? [], camX, camY, tilePixelSize);
+  }
+  if (flameVisible) {
+    strokeButtonLinks(env, ctx, flameButtons, flameTargets, camX, camY, tilePixelSize);
+  }
+
+  ctx.strokeStyle = pal.linkTeleport;
+  ctx.globalAlpha = LINK_STYLE.teleportAlpha;
+  const hovGroupKey = hovDef?.isTeleporter ? teleportGroupKey(hovDef) : null;
+  for (const [groupKey, cells] of teleporterGroups) {
+    if (cells.length < 2 || !(showAll || groupKey === hovGroupKey)) continue;
+    for (let i = 0; i < cells.length; i++) {
+      const a = cells[i];
+      const b = cells[(i + 1) % cells.length];
+      strokeGridLink(env, ctx, a.x, a.y, b.x, b.y, camX, camY, tilePixelSize);
+    }
+  }
+
+  // 3b. Signal links: solid while the signal flows, dashed while it does not
+  strokeSignalLinks(env, ctx, engine, hov, showAll, camX, camY, tilePixelSize);
+  drawWiredFlipMarks(env, ctx, engine, terrain, camX, camY, tilePixelSize);
+
+  // 4. Objective Beacon Reticle
+  const objective = env.objectivePoint();
+  if (objective) {
+    ctx.setLineDash(NO_DASH);
+    const pulse =
+      LINK_STYLE.objectivePulseBase +
+      LINK_STYLE.objectivePulseAmplitude * Math.sin(env.timeTick() * LINK_STYLE.objectivePulseSpeed);
+    const ox = (objective.x + 0.5 - camX) * tilePixelSize;
+    const oy = (objective.y + 0.5 - camY) * tilePixelSize;
+
+    ctx.strokeStyle = pal.objectiveRing;
+    ctx.lineWidth = Math.max(1, tilePixelSize * LINK_STYLE.objectiveRingWidthTile);
+    ctx.globalAlpha = LINK_STYLE.objectiveAlpha;
+    ctx.beginPath();
+    ctx.arc(ox, oy, tilePixelSize * pulse, 0, FULL_TURN);
+    ctx.stroke();
+
+    ctx.strokeStyle = pal.objectiveHalo;
+    ctx.lineWidth = Math.max(1, tilePixelSize * LINK_STYLE.objectiveHaloWidthTile);
+    ctx.beginPath();
+    ctx.arc(ox, oy, tilePixelSize * (pulse + LINK_STYLE.objectiveHaloOffset), 0, FULL_TURN);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
