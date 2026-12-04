@@ -30,6 +30,9 @@ const RECORDED_ANALYSIS: Record<string, string> = {
   sanctuary_counterweight_trap_bridge: '{"reachableStates":7871,"deadStates":5125,"deadExits":0,"unreturnableGoals":0,"blockEscapes":0,"winnable":true,"truncated":false}'
 };
 
+/** Passes alone in about 2 s; only needs headroom when the whole suite runs in parallel. */
+const HEAVY_TEST_TIMEOUT_MS = 30_000;
+
 describe('PieceSolver.analyze digest', () => {
   beforeEach(() => {
     loadTestConfigs();
@@ -39,5 +42,5 @@ describe('PieceSolver.analyze digest', () => {
     const def = ConfigRegistry.getMotifs().pieces.find((p) => p.id === pieceId)!;
     const compiled = compilePiece(def, ConfigRegistry.getPieceLegend(), ConfigRegistry.getMotifAnnotations()[def.id]);
     expect(JSON.stringify(PieceSolver.analyze(compiled))).toBe(recorded);
-  });
+  }, HEAVY_TEST_TIMEOUT_MS);
 });

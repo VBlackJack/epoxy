@@ -368,6 +368,9 @@ function combLevel(): CompiledLevel {
   };
 }
 
+/** Passes alone in about 4 s; only needs headroom when the whole suite runs in parallel. */
+const HEAVY_TEST_TIMEOUT_MS = 30_000;
+
 describe('door ranking cost', () => {
   beforeEach(() => {
     loadTestConfigs();
@@ -382,7 +385,7 @@ describe('door ranking cost', () => {
     expect(meter.walks).toBeLessThanOrEqual(MAX_REACH_WALKS);
     expect(meter.cells).toBeLessThanOrEqual(COMB_CELL_BUDGET);
     expect(report.stats.exitCount).toBe(1);
-  });
+  }, HEAVY_TEST_TIMEOUT_MS);
 
   it('reports the same with a work meter as without, the meter only observes', () => {
     const level = combLevel();
@@ -391,5 +394,5 @@ describe('door ranking cost', () => {
     const plain = LevelValidator.validate(level);
     expect(meter.cells).toBeGreaterThan(0);
     expect(JSON.stringify(metered)).toBe(JSON.stringify(plain));
-  });
+  }, HEAVY_TEST_TIMEOUT_MS);
 });

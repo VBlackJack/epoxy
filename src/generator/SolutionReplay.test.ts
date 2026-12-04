@@ -48,6 +48,9 @@ function replayLikeTheGame(level: CompiledLevel, moves: TimedMove[]): boolean {
   return engine.isLevelCompleted() && engine.getChipsRemaining() === 0;
 }
 
+/** Passes alone in about 2 s; only needs headroom when the whole suite runs in parallel. */
+const HEAVY_TEST_TIMEOUT_MS = 30_000;
+
 describe('solution replay', () => {
   beforeAll(() => {
     loadTestConfigs();
@@ -68,7 +71,7 @@ describe('solution replay', () => {
       expect(moves, level.id).not.toBeNull();
       expect(replayLikeTheGame(level, moves as TimedMove[]), level.id).toBe(true);
     }
-  });
+  }, HEAVY_TEST_TIMEOUT_MS);
 
   it('returns null for a level without a solution or with a stale one', () => {
     const level = { ...ConfigRegistry.getLevels()[0] };

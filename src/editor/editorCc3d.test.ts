@@ -167,6 +167,9 @@ const MEMORY_BYTES_PER_MEGABYTE = 1024 * 1024;
 /** Generous: a step is one array of 11400 references (about 90 KB) plus the changed cell. */
 const MEMORY_STEP_BOUND_BYTES = 1024 * 1024;
 
+/** Passes alone in about 1 s; only needs headroom when the whole suite runs in parallel. */
+const HEAVY_TEST_TIMEOUT_MS = 30_000;
+
 describe('history memory on a large cc3d level', () => {
   it('shares every untouched cell across 300 single-cell undo steps', () => {
     const steps = ConfigRegistry.getGame().timing.maxUndoSnapshots;
@@ -220,5 +223,5 @@ describe('history memory on a large cc3d level', () => {
     expect(walker.cc3d?.cells).toBe(originalCells);
     // Secondary and loose: the heap figure is noisy, so it only catches a return to deep copies.
     expect(perStep).toBeLessThan(MEMORY_STEP_BOUND_BYTES);
-  });
+  }, HEAVY_TEST_TIMEOUT_MS);
 });
