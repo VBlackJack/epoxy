@@ -1,0 +1,231 @@
+/*
+ * Copyright 2026 Julien Bombled
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { t } from '../i18n/I18nManager';
+import { ConfigRegistry } from '../config/ConfigRegistry';
+import { InvalidLevelError } from '../config/ConfigValidation';
+import { decodeImportedDat } from '../packs/datProfiles';
+import { decodeXsbCollection, XSB_EXTENSIONS } from '../formats/XsbCodec';
+import { decodeDiggyJson, isDiggyJson } from '../formats/DiggyCodec';
+import { cc3dImportReportLines, classifyImportSelection, importCc3dSelection, importDiggySelection, packNameFromFile } from './cc3dImport';
+import { formatMegabytes, isImportSizeAllowed } from './importLimits';
+import { cc2PackNameFromFile, dropImportJunk, folderNameOf, importCc2Selection, CC2_ERROR_NO_LEVELS_KEY } from './cc2Import';
+import { cc2ImportNoticeLines } from './cc2Display';
+import { Cc2SourceStorage } from '../storage/Cc2SourceStorage';
+import { choiceDialog } from './choiceDialog';
+import { combineStatusMessages } from './levelFeedback';
+import type { CompiledLevel, LevelBlueprint } from '../core/types';
+
+/** Pack import from files: picks the importer for the selection, compiles the levels and hands the pack to the shell. */
+
+/** What the import flow asks of the shell; every member is read when the flow acts. */
+export interface PackImportHost {
+  showStatus(message: string): void;
+  /** Registers an imported pack, opens its first level and announces the result. */
+  finishPackImport(packName: string, levels: CompiledLevel[], skippedCount: number, skippedKey: string): Promise<void>;
+  /** True when the JSON text was a pack file and has been imported as such. */
+  tryImportPackFile(text: string): Promise<boolean>;
+}
+
+/**
+ * Entry point of every import: files of the cc3d format import together as
+ * one pack, any other format imports its first file, a mix is refused.
+ */
+export async function handleImportedFiles(host: PackImportHost, files: readonly File[]): Promise<void> {
+  // The companion files a zip made on macOS leaves behind are never part of a selection.
+  const selected = dropImportJunk(files);
+  if (selected.length === 0) return;
+  files = selected;
+  switch (classifyImportSelection(files.map((f) => f.name))) {
+    case 'cc3d':
+      await handleCc3dFiles(host, files);
+      return;
+    case 'cc2':
+      await handleCc2Files(host, files);
+      return;
+    case 'diggy':
+      await handleDiggyFiles(host, files);
+      return;
+    case 'single':
+      await handleImportedFile(host, files[0]);
+      return;
+    case 'several':
+      host.showStatus(t('app.packs.import_one_file_only.label'));
+      return;
+    case 'mixed':
+      host.showStatus(importErrorMessage());
+      return;
+  }
+}
+
+async function handleCc3dFiles(host: PackImportHost, files: readonly File[]): Promise<void> {
+  const packName = files.length === 1 ? packNameFromFile(files[0].name) : t('app.packs.cc3d_default_name.label');
+  try {
+    const { levels, summary, skipped, firstError } = await importCc3dSelection(
+      files,
+      ConfigRegistry.getGame().import.maxFileBytes,
+      packName
+    );
+    const showReport = (): Promise<unknown> =>
+      choiceDialog({
+        title: t('cc3d.import.report.title.label'),
+        message: cc3dImportReportLines(summary).join(' '),
+        cancelLabel: t('cc3d.import.report.close.label'),
+        options: []
+      });
+    if (levels.length === 0) {
+      // Every level failed to convert: nothing is imported, and the report names them.
+      if (summary.failedLevels.length > 0) {
+        await showReport();
+        return;
+      }
+      host.showStatus(firstError ? t(firstError.key, { ...firstError.params }) : importErrorMessage());
+      return;
+    }
+    // Unreadable files and levels that failed to convert are told apart; unreadable files come first when both occur.
+    const failed = summary.failedLevels.length;
+    await host.finishPackImport(
+      packName,
+      levels,
+      skipped > 0 ? skipped : failed,
+      skipped > 0 || failed === 0 ? 'app.packs.imported_files_skipped_toast.label' : 'app.packs.imported_levels_failed_toast.label'
+    );
+    await showReport();
+  } catch (err) {
+    console.error('CC3D import failed:', err);
+    host.showStatus(importErrorMessage());
+  }
+}
+
+/** CC2 levels and their game script import together as one pack, in the order of the script. */
+async function handleCc2Files(host: PackImportHost, files: readonly File[]): Promise<void> {
+  try {
+    const maxBytes = ConfigRegistry.getGame().import.maxFileBytes;
+    const result = await importCc2Selection(files, maxBytes, formatMegabytes, ConfigRegistry.getLevelSizeBounds());
+    if (result.levels.length === 0) {
+      host.showStatus(
+        result.firstError ? t(result.firstError.key, result.firstError.params) : t(CC2_ERROR_NO_LEVELS_KEY)
+      );
+      return;
+    }
+    const packName =
+      result.packName ??
+      (files.length === 1 ? cc2PackNameFromFile(files[0].name) : folderNameOf(files)) ??
+      t('app.packs.cc2_default_name.label');
+    // The raw files go to the local sidecar first, so a level never points at a source that was not kept.
+    const sourcesKept = await Cc2SourceStorage.putAll(result.sources);
+    const skipped = result.summary.skipped + result.summary.tooLarge;
+    await host.finishPackImport(packName, result.levels, skipped, 'app.packs.imported_files_skipped_toast.label');
+    const lines = cc2ImportNoticeLines(result.summary, sourcesKept);
+    await choiceDialog({
+      title: t('cc2.import.report.title.label'),
+      message: lines.join(' '),
+      cancelLabel: t('app.packs.manager.convert.saved.close.action'),
+      options: []
+    });
+  } catch (err) {
+    console.error('CC2 import failed:', err);
+    host.showStatus(importErrorMessage());
+  }
+}
+
+async function handleDiggyFiles(host: PackImportHost, files: readonly File[]): Promise<void> {
+  const packName = files.length === 1 ? packNameFromFile(files[0].name) : t('app.packs.cc3d_default_name.label');
+  try {
+    const { levels, skipped, tooLargeMaxMb } = await importDiggySelection(
+      files,
+      ConfigRegistry.getGame().import.maxFileBytes,
+      packName
+    );
+    if (levels.length === 0) {
+      host.showStatus(
+        tooLargeMaxMb ? t('app.packs.import_too_large.label', { max: tooLargeMaxMb }) : importErrorMessage()
+      );
+      return;
+    }
+    await host.finishPackImport(packName, levels, skipped, 'app.packs.imported_skipped_toast.label');
+  } catch (err) {
+    console.error('Diggy import failed:', err);
+    host.showStatus(importErrorMessage());
+  }
+}
+
+async function handleImportedFile(host: PackImportHost, file: File): Promise<void> {
+  const lower = file.name.toLowerCase();
+  const packName = packNameFromFile(file.name);
+
+  const maxBytes = ConfigRegistry.getGame().import.maxFileBytes;
+  if (!isImportSizeAllowed(file.size, maxBytes)) {
+    host.showStatus(t('app.packs.import_too_large.label', { max: formatMegabytes(maxBytes) }));
+    return;
+  }
+
+  try {
+    let levels: CompiledLevel[];
+    let skippedCount = 0;
+    if (lower.endsWith('.dat') || lower.endsWith('.ccl')) {
+      levels = await decodeImportedDat(await file.arrayBuffer(), packName);
+      if (levels.length === 0) {
+        throw new Error('Empty pack');
+      }
+    } else if (lower.endsWith('.json') || lower.endsWith('.har')) {
+      const text = await file.text();
+      if (await host.tryImportPackFile(text)) return;
+      const parsed = JSON.parse(text) as unknown;
+      if (isDiggyJson(parsed)) {
+        const decoded = decodeDiggyJson(parsed, packName);
+        levels = decoded.levels;
+        skippedCount = decoded.skipped.length;
+        if (levels.length === 0) {
+          throw new Error('Empty pack');
+        }
+      } else {
+        levels = compileJsonLevels(parsed);
+      }
+    } else if (XSB_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
+      const decoded = decodeXsbCollection(await file.text(), packName);
+      levels = decoded.levels;
+      skippedCount = decoded.skipped.length;
+      if (levels.length === 0) {
+        throw new Error('Empty pack');
+      }
+    } else {
+      host.showStatus(importErrorMessage());
+      return;
+    }
+    await host.finishPackImport(packName, levels, skippedCount, 'app.packs.imported_skipped_toast.label');
+  } catch (err) {
+    host.showStatus(
+      err instanceof InvalidLevelError
+        ? t('app.packs.invalid_level_error.label', { id: err.levelId })
+        : importErrorMessage()
+    );
+  }
+}
+
+/** Import failure in player terms, followed by the accepted file types. */
+export function importErrorMessage(): string {
+  return combineStatusMessages(t('app.packs.import_error.label'), t('app.packs.import_formats.label'));
+}
+
+/** Compiles every level of a JSON import; throws before anything is registered. */
+function compileJsonLevels(parsed: unknown): CompiledLevel[] {
+  const container = parsed as { levels?: unknown };
+  const rawList = (
+    Array.isArray(parsed) ? parsed : Array.isArray(container?.levels) ? container.levels : [parsed]
+  ) as LevelBlueprint[];
+  return rawList.map((item) => ConfigRegistry.compileBlueprint(item));
+}
