@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.52.0] - 2026-12-04
+
 ### Fixed
 
 - French labels of the win overlay and the levels table no longer mix in English or title case ("Revoir la solution", "Niveau suivant", "Revoir").
