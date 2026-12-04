@@ -45,6 +45,8 @@ function isHidden(id: string): boolean {
   return element(id).classList.contains('hidden');
 }
 
+// The setup re-imports the modules and configs, the whole file passes alone in about 6 s, and only needs headroom when the whole suite runs in parallel.
+const MODULE_RESET_HOOK_TIMEOUT_MS = 30_000;
 beforeEach(async () => {
   trackWindowListeners();
   vi.resetModules();
@@ -56,7 +58,7 @@ beforeEach(async () => {
   loadTestConfigs();
   ({ makeLevel } = (await import('../test/packFixtures')) as unknown as { makeLevel: typeof makeLevel });
   ({ showSharePreview } = (await import('./sharePreviewDialog')) as unknown as { showSharePreview: typeof showSharePreview });
-});
+}, MODULE_RESET_HOOK_TIMEOUT_MS);
 
 afterEach(() => {
   resetWindowListeners();

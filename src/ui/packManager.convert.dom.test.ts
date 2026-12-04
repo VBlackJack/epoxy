@@ -77,6 +77,8 @@ async function chooseNewPack(name: string): Promise<void> {
   await submitSaveInto();
 }
 
+// The setup re-imports the modules and configs, the whole file passes alone in about 6 s, and only needs headroom when the whole suite runs in parallel.
+const MODULE_RESET_HOOK_TIMEOUT_MS = 30_000;
 beforeEach(async () => {
   trackWindowListeners();
   vi.resetModules();
@@ -121,7 +123,7 @@ beforeEach(async () => {
   };
   manager = new PackManager(host);
   manager.open(importedId);
-});
+}, MODULE_RESET_HOOK_TIMEOUT_MS);
 
 afterEach(async () => {
   vi.restoreAllMocks();

@@ -65,6 +65,8 @@ function selectRow(label: string): void {
 }
 
 // The dialog helpers keep module-level state: load a fresh copy of the whole graph per test.
+// The setup re-imports the modules and configs, the whole file passes alone in about 8 s, and only needs headroom when the whole suite runs in parallel.
+const MODULE_RESET_HOOK_TIMEOUT_MS = 30_000;
 beforeEach(async () => {
   trackWindowListeners();
   vi.resetModules();
@@ -127,7 +129,7 @@ beforeEach(async () => {
     levelTitle: (l) => `Level ${l.id}`
   };
   manager = new PackManager(host);
-});
+}, MODULE_RESET_HOOK_TIMEOUT_MS);
 
 afterEach(() => {
   vi.restoreAllMocks();
