@@ -17,12 +17,9 @@
 import { t } from '../i18n/I18nManager';
 import type { ToolMessage } from './editorTools';
 import type { MechanismStamp } from './mechanismStamps';
+import { byId } from '../ui/domLookup';
 
 /** The Stamps menu of the level editor: the button, its list of stamps and how it opens and closes. */
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 /** The key that closes the Stamps menu. */
 const STAMPS_MENU_CLOSE_KEY = 'Escape';

@@ -19,10 +19,7 @@
 import { t } from '../i18n/I18nManager';
 import type { CanvasFit, ScrollPosition, StageView } from './canvasFit';
 import { EDITOR_WHEEL_ZOOM_STEP_PX } from '../ui/uiConstants';
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
+import { byId } from '../ui/domLookup';
 
 /** WheelEvent.deltaMode values for a delta counted in lines and in pages. */
 const WHEEL_DELTA_LINE = 1;

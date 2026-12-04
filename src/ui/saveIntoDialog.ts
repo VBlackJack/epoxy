@@ -18,6 +18,7 @@ import { PACK_NAME_MAX_LENGTH } from '../config/constants';
 import { t } from '../i18n/I18nManager';
 import { normalizePackName } from '../packs/userPacks';
 import { closeDialog, openDialog } from './dialog';
+import { byId } from './domLookup';
 
 const MODAL_ID = 'save-into-modal';
 const FORM_ID = 'save-into-form';
@@ -46,10 +47,6 @@ export type SaveIntoChoice = { kind: 'existing'; packId: string } | { kind: 'new
 
 let pendingResolve: ((choice: SaveIntoChoice | null) => void) | null = null;
 let listenersBound = false;
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 function settle(choice: SaveIntoChoice | null): void {
   const resolve = pendingResolve;

@@ -22,10 +22,7 @@ import { clonerTemplateMessage, clonersTemplateMessage } from './cellDescription
 import type { Cc3dClip } from './cc3dAreaEdits';
 import { type Brush, type EditorTool, MESSAGE_UNDERLAYS_REMOVED, type ToolMessage } from './editorTools';
 import type { Clip, FillRectResult, FillRefusal } from './selectionEdits';
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
+import { byId } from '../ui/domLookup';
 
 /** Status keys of a selection fill that cannot go ahead (their texts live in the locale files). */
 const MESSAGE_FILL_REFUSED_CELL_EDGE = 'editor.selection.status.fill_refused_cell_edge';

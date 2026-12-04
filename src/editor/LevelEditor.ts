@@ -298,6 +298,7 @@ import {
   EDITOR_WIRE_SOURCE_COLOR,
   TIMING_DEFAULTS
 } from '../ui/uiConstants';
+import { byId } from '../ui/domLookup';
 
 const METADATA_INPUT_IDS = [
   'editor-meta-title',
@@ -473,10 +474,6 @@ export interface EditorHooks {
 export interface LoadOptions {
   source?: SaveSource;
   dirty?: boolean;
-}
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
 }
 
 export class LevelEditor {

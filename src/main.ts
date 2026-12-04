@@ -209,6 +209,7 @@ import { AudioControls } from './ui/audioControls';
 import { DisplaySelectors } from './ui/displaySelectors';
 import { DROP_BUTTONS, InventoryHud } from './ui/inventoryHud';
 import { captureConfigBundle as captureConfigBundleFromRegistry } from './config/configBundle';
+import { byId } from './ui/domLookup';
 
 /** Separates the notices of one .CCL pack export. */
 const EXPORT_NOTICE_SEPARATOR = ' ';
@@ -235,10 +236,6 @@ const MODAL_IDS = {
   ONBOARDING: 'onboarding-modal',
   TUTORIAL_NOTICE: 'tutorial-notice-modal'
 } as const;
-
-function byId<T extends HTMLElement = HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 /** Writes text only when it changed: avoids DOM churn and repeated live region announcements. */
 function setText(el: HTMLElement | null, text: string): void {

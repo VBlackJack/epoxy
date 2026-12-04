@@ -20,6 +20,7 @@ import { closeDialog, openDialog } from './dialog';
 import { ThumbnailBatch } from './levelThumbnailView';
 import { badgeLabelKey, engineBadgesOf } from './packManagerModel';
 import { SHARE_PREVIEW_THUMBNAIL_COUNT, THUMBNAIL_LEVEL_BOX } from './uiConstants';
+import { byId } from './domLookup';
 
 /**
  * Preview of a pack received through a share link. The dialog only answers; storing the
@@ -45,10 +46,6 @@ export interface SharePreviewRequest {
 let pendingResolve: ((choice: SharePreviewChoice) => void) | null = null;
 let thumbs: ThumbnailBatch | null = null;
 let listenersBound = false;
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 function show(el: HTMLElement | null, visible: boolean): void {
   el?.classList.toggle(HIDDEN_CLASS, !visible);

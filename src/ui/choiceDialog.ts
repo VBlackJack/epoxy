@@ -15,6 +15,7 @@
  */
 
 import { closeDialog, openDialog } from './dialog';
+import { byId } from './domLookup';
 
 const MODAL_ID = 'choice-modal';
 const TITLE_ID = 'choice-modal-title';
@@ -53,10 +54,6 @@ export function closesDialog(option: ChoiceOption): boolean {
 
 let pendingResolve: ((id: string | null) => void) | null = null;
 let listenersBound = false;
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 function settle(id: string | null): void {
   const resolve = pendingResolve;
