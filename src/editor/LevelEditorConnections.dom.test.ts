@@ -117,9 +117,9 @@ const trapRoom = (links: TrapLink[] = [{ buttonX: BUTTON.x, buttonY: BUTTON.y, t
     { trapLinks: links }
   );
 
-function pointerAt(type: string, cell: { x: number; y: number }): void {
+function pointerAt(type: string, cell: { x: number; y: number }, buttons = 0): void {
   canvas.dispatchEvent(
-    new MouseEvent(type, { bubbles: true, cancelable: true, clientX: (cell.x + 0.5) * CELL_PX, clientY: (cell.y + 0.5) * CELL_PX })
+    new MouseEvent(type, { bubbles: true, cancelable: true, clientX: (cell.x + 0.5) * CELL_PX, clientY: (cell.y + 0.5) * CELL_PX, buttons })
   );
 }
 
@@ -380,9 +380,9 @@ describe('the Connections section', () => {
     const before = caption();
     expect(before).toContain('(4, 4)');
     pointerAt('pointerdown', { x: 4, y: 4 });
-    pointerAt('pointermove', { x: 5, y: 4 });
+    pointerAt('pointermove', { x: 5, y: 4 }, 1);
     editor.render();
-    pointerAt('pointermove', { x: 6, y: 4 });
+    pointerAt('pointermove', { x: 6, y: 4 }, 1);
     dwell();
     expect(caption()).toBe(before);
     window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));

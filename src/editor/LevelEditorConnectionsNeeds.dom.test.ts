@@ -88,9 +88,9 @@ function room(placed: Array<{ x: number; y: number; tile: string }>, ruleset?: C
   };
 }
 
-function pointer(type: string, cell: { x: number; y: number }): void {
+function pointer(type: string, cell: { x: number; y: number }, buttons = 0): void {
   canvas.dispatchEvent(
-    new MouseEvent(type, { bubbles: true, cancelable: true, clientX: (cell.x + 0.5) * CELL_PX, clientY: (cell.y + 0.5) * CELL_PX })
+    new MouseEvent(type, { bubbles: true, cancelable: true, clientX: (cell.x + 0.5) * CELL_PX, clientY: (cell.y + 0.5) * CELL_PX, buttons })
   );
 }
 
@@ -101,7 +101,7 @@ function click(cell: { x: number; y: number }): void {
 
 function drag(cells: Array<{ x: number; y: number }>): void {
   pointer('pointerdown', cells[0]);
-  for (const cell of cells.slice(1)) pointer('pointermove', cell);
+  for (const cell of cells.slice(1)) pointer('pointermove', cell, 1);
   window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
 }
 
