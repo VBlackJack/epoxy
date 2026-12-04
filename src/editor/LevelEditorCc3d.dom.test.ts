@@ -245,8 +245,8 @@ describe('painting, erasing and undo on a CC3D level', () => {
     paletteButtons()[SECOND_BUTTON].click();
     expect(cc3dEntriesOf('floors')[SECOND_BUTTON].kind).toBe('water');
     pointer('pointerdown', 1, 2);
-    pointer('pointermove', 2, 2);
-    pointer('pointermove', 3, 2);
+    pointer('pointermove', 2, 2, { buttons: 1 });
+    pointer('pointermove', 3, 2, { buttons: 1 });
     window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
     expect([1, 2, 3].map((x) => topKindAt(x, 2))).toEqual(['water', 'water', 'water']);
     expect(editor.hasUnsavedChanges()).toBe(true);
@@ -565,7 +565,7 @@ function status(): string {
 /** Drags the Select tool's rectangle from one cell to another. */
 function drag(from: { x: number; y: number }, to: { x: number; y: number }): void {
   pointer('pointerdown', from.x, from.y);
-  pointer('pointermove', to.x, to.y);
+  pointer('pointermove', to.x, to.y, { buttons: 1 });
   window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
 }
 

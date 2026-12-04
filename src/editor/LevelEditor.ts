@@ -3318,6 +3318,8 @@ export class LevelEditor {
     this.canvas.addEventListener('pointermove', (ev) => {
       if (ev.pointerType === POINTER_TYPE_TOUCH && this.onTouchMove(ev)) return;
       if (ev.pointerType !== POINTER_TYPE_TOUCH) this.touchHoverShown = false;
+      // A release the window never saw (modal, context menu, outside the window) ends the stroke here, as a pointerup would.
+      if (ev.pointerType !== POINTER_TYPE_TOUCH && ev.buttons === 0 && this.pointerStrokeActive()) this.stopPainting();
       this.lastPointer = { clientX: ev.clientX, clientY: ev.clientY };
       this.lastInput = 'pointer';
       const cell = this.cellAt(ev.clientX, ev.clientY);
@@ -3392,6 +3394,7 @@ export class LevelEditor {
       'lostpointercapture',
       (ev) => {
         if (ev.pointerType === POINTER_TYPE_TOUCH) this.onTouchEnd(ev, true);
+        else if (this.pointerStrokeActive()) this.stopPainting();
       },
       { signal }
     );

@@ -77,8 +77,8 @@ function canopyButton(): HTMLButtonElement | undefined {
   return paletteButton(t('editor.palette.tools.canopy'));
 }
 
-function pointerAt(type: string, x: number, y: number, fx = 0.5, fy = 0.5): void {
-  canvas.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: (x + fx) * CELL_PX, clientY: (y + fy) * CELL_PX }));
+function pointerAt(type: string, x: number, y: number, fx = 0.5, fy = 0.5, buttons = 0): void {
+  canvas.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: (x + fx) * CELL_PX, clientY: (y + fy) * CELL_PX, buttons }));
 }
 
 function release(): void {
@@ -165,10 +165,10 @@ describe('the canopy brush', () => {
     editor.loadCompiledLevel(room(undefined, undefined));
     canopyButton()?.click();
     pointerAt('pointerdown', 2, 2);
-    pointerAt('pointermove', 2, 2, 0.8, 0.8);
-    pointerAt('pointermove', 3, 2);
-    pointerAt('pointermove', 3, 2, 0.2, 0.2);
-    pointerAt('pointermove', 4, 2);
+    pointerAt('pointermove', 2, 2, 0.8, 0.8, 1);
+    pointerAt('pointermove', 3, 2, 0.5, 0.5, 1);
+    pointerAt('pointermove', 3, 2, 0.2, 0.2, 1);
+    pointerAt('pointermove', 4, 2, 0.5, 0.5, 1);
     release();
     expect(canopyCells()).toEqual(['2,2', '3,2', '4,2']);
     editor.undo();
@@ -186,8 +186,8 @@ describe('the canopy brush', () => {
     );
     canopyButton()?.click();
     pointerAt('pointerdown', 2, 2);
-    pointerAt('pointermove', 3, 2);
-    pointerAt('pointermove', 4, 2);
+    pointerAt('pointermove', 3, 2, 0.5, 0.5, 1);
+    pointerAt('pointermove', 4, 2, 0.5, 0.5, 1);
     release();
     expect(editor.exportCompiledLevel().cellEdges).toBeUndefined();
   });
