@@ -1,0 +1,285 @@
+/*
+ * Copyright 2026 Julien Bombled
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { t } from '../i18n/I18nManager';
+import { ConfigRegistry } from '../config/ConfigRegistry';
+import { isForeignAuthoringEnabled } from '../config/featureFlags';
+import { datRefusalReason } from '../formats/DatCodec';
+import type { CompiledLevel, TimedMove } from '../core/types';
+import type { StoredHighScore } from '../storage/persistedState';
+import { chapterOfLevel, groupLevelsByChapter, renderChapterView } from './campaignChapters';
+import { cc2CoverageBadge } from './cc2Display';
+import { isTimedLevel } from './levelFeedback';
+import { medalIconKey, MedalTier } from './medals';
+import { preferredScrollBehavior } from './motion';
+import { packUsesPasswords } from './packPasswords';
+
+/** The Levels modal: the table of levels with their records, its search and filter, and the play and replay buttons. */
+
+function byId<T extends HTMLElement = HTMLElement>(id: string): T | null {
+  return document.getElementById(id) as T | null;
+}
+
+/** Which levels the Levels table lists. */
+type ScoresFilter = 'all' | 'unsolved' | 'completed';
+
+/** What the Levels modal asks of the shell; every member is read when the modal acts. */
+export interface ScoresModalHost {
+  /** The high score records by level id, as they are now. */
+  records(): Record<string, StoredHighScore>;
+  currentLevelIndex(): number;
+  resolveLevelTitle(level: CompiledLevel): string;
+  isRemovablePackId(packId: string): boolean;
+  updateManagerButton(): void;
+  /** Opens the Levels modal, refreshed and with the search field focused. */
+  openModal(): void;
+  closeModal(): void;
+  /** Closes the Levels modal on a click on its backdrop. */
+  bindBackdropClose(): void;
+  switchMode(mode: 'play' | 'editor'): void;
+  startLevelByIndex(index: number, announce?: boolean): void;
+  startReplay(moves: TimedMove[]): void;
+  storedReplayFor(level: CompiledLevel): TimedMove[] | null;
+  getMedalTierFor(timeRemaining: number, timeLimit: number): MedalTier | null;
+}
+
+/** A cell of the Levels table with the title and, for a level imported from CC2, its coverage badge. */
+export function levelTitleCell(title: string, level: CompiledLevel): HTMLTableCellElement {
+  const td = document.createElement('td');
+  td.textContent = title;
+  const badge = cc2CoverageBadge(level);
+  if (badge) td.append(' ', badge);
+  return td;
+}
+
+/** Translated medal text, empty when the level is untimed and earns no medal. */
+export function medalText(tier: MedalTier | null, keyOf: (tier: MedalTier) => string): string {
+  return tier ? t(keyOf(tier)) : '';
+}
+
+export class ScoresModal {
+  private filterMode: ScoresFilter = 'all';
+  private searchQuery: string = '';
+  /** Chapters stay open while a search or filter is active, so no match hides in a closed one. */
+  private chaptersForcedOpen = false;
+
+  constructor(private readonly host: ScoresModalHost) {}
+
+  bind(): void {
+    byId('btn-levels-modal')?.addEventListener('click', () => {
+      this.host.openModal();
+    });
+    byId('scores-close-btn')?.addEventListener('click', () => {
+      this.host.closeModal();
+    });
+    this.host.bindBackdropClose();
+
+    const scoresSearchInput = byId<HTMLInputElement>('scores-search-input');
+    scoresSearchInput?.addEventListener('input', () => {
+      this.searchQuery = scoresSearchInput.value.trim().toLowerCase();
+      this.populate(false);
+    });
+
+    const filterBtns = document.querySelectorAll<HTMLButtonElement>('.scores-filter-pills button');
+    filterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const filter = btn.getAttribute('data-filter') as ScoresFilter | null;
+        if (!filter) return;
+        this.filterMode = filter;
+        filterBtns.forEach((b) => {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+        this.populate(false);
+      });
+    });
+  }
+
+  populate(scrollToActive: boolean = false): void {
+    const tbody = byId('scores-table-body');
+    const progressEl = byId('scores-progress-summary');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    byId('btn-delete-pack')?.classList.toggle(
+      'hidden',
+      !this.host.isRemovablePackId(ConfigRegistry.getActivePackId())
+    );
+    this.host.updateManagerButton();
+
+    const levels = ConfigRegistry.getLevels();
+    const showCodes = packUsesPasswords(levels);
+    byId('scores-col-code')?.classList.toggle('hidden', !showCodes);
+    // A pack with no timed level has no best time to show.
+    const showTimes = levels.some((lvl) => isTimedLevel(lvl.timeLimitSeconds));
+    byId('scores-col-time')?.classList.toggle('hidden', !showTimes);
+    const exportBtn = byId<HTMLButtonElement>('btn-export-pack-ccl');
+    if (exportBtn) {
+      exportBtn.classList.toggle('hidden', !isForeignAuthoringEnabled());
+      const exportable = levels.some((lvl) => datRefusalReason(lvl) === null);
+      exportBtn.disabled = !exportable;
+      if (exportable) exportBtn.removeAttribute('title');
+      else exportBtn.title = t('app.export.none_exportable.label');
+    }
+    const completedCount = levels.filter((lvl) => Boolean(this.host.records()[lvl.id])).length;
+    if (progressEl) {
+      progressEl.textContent = t('hud.scores_modal.progress.label', {
+        completed: completedCount,
+        total: levels.length
+      });
+    }
+
+    let activeRowEl: HTMLTableRowElement | null = null;
+
+    const isShown = (lvl: CompiledLevel): boolean => {
+      const rec = this.host.records()[lvl.id];
+      if (this.filterMode === 'unsolved' && rec) return false;
+      if (this.filterMode === 'completed' && !rec) return false;
+      if (!this.searchQuery) return true;
+      const hay = `${lvl.number} ${this.host.resolveLevelTitle(lvl)} ${showCodes ? lvl.password : ''}`.toLowerCase();
+      return hay.includes(this.searchQuery);
+    };
+
+    const buildRow = (lvl: CompiledLevel, idx: number): HTMLTableRowElement => {
+      const rec = this.host.records()[lvl.id];
+      const title = this.host.resolveLevelTitle(lvl);
+      const tr = document.createElement('tr');
+      if (idx === this.host.currentLevelIndex()) {
+        tr.classList.add('current-level-row');
+        tr.setAttribute('aria-current', 'true');
+        activeRowEl = tr;
+      }
+
+      const cell = (text: string, className?: string): HTMLTableCellElement => {
+        const td = document.createElement('td');
+        td.textContent = text;
+        if (className) td.className = className;
+        return td;
+      };
+      const noRecord = '-';
+
+      const timeText =
+        rec && isTimedLevel(lvl.timeLimitSeconds)
+          ? t('hud.scores_modal.best_time_cell.label', {
+              medal: medalText(this.host.getMedalTierFor(rec.bestTimeRemaining, lvl.timeLimitSeconds), medalIconKey),
+              seconds: rec.bestTimeRemaining
+            }).trim()
+          : noRecord;
+
+      const tdAction = document.createElement('td');
+      tdAction.appendChild(
+        this.createScoresButton('hud-btn small primary', 'hud.scores_modal.play_btn.action', () => {
+          this.host.closeModal();
+          this.host.switchMode('play');
+          this.host.startLevelByIndex(idx);
+        })
+      );
+
+      const replay = rec?.replayTimedMoves;
+      if (replay && replay.length > 0) {
+        const replayBtn = this.createScoresButton(
+          'hud-btn small scores-replay-btn',
+          'hud.scores_modal.replay_btn.action',
+          () => {
+            this.host.closeModal();
+            this.host.switchMode('play');
+            this.host.startLevelByIndex(idx, false);
+            this.host.startReplay(replay);
+          }
+        );
+        if (!this.host.storedReplayFor(lvl)) {
+          // Recorded on another engine or rules version: the score stays, the replay is kept but not played.
+          const reasonId = `scores-replay-reason-${idx}`;
+          const reason = document.createElement('span');
+          reason.id = reasonId;
+          reason.className = 'scores-replay-reason';
+          reason.textContent = t('hud.scores_modal.replay_btn.unavailable.label');
+          replayBtn.setAttribute('aria-disabled', 'true');
+          replayBtn.setAttribute('aria-describedby', reasonId);
+          replayBtn.title = reason.textContent;
+          replayBtn.classList.add('disabled');
+          replayBtn.addEventListener('click', (e) => e.stopImmediatePropagation(), { capture: true });
+          tdAction.append(replayBtn, reason);
+        } else {
+          tdAction.appendChild(replayBtn);
+        }
+      }
+
+      const codeCell = cell(lvl.password, 'code-cell');
+      codeCell.classList.toggle('hidden', !showCodes);
+      const timeCell = cell(timeText);
+      timeCell.classList.toggle('hidden', !showTimes);
+      tr.append(
+        cell(String(lvl.number)),
+        levelTitleCell(title, lvl),
+        codeCell,
+        timeCell,
+        cell(rec ? String(rec.minSteps) : noRecord),
+        tdAction
+      );
+      return tr;
+    };
+
+    // The packs with chapters (the Epoxy campaign and the pilot) list their levels under them; every other pack stays a flat list.
+    const chapters = ConfigRegistry.getActivePackChapters();
+    const chapterHost = byId('scores-chapters');
+    const chapterStrip = byId('scores-chapter-strip');
+    const chapterMode =
+      chapters.length > 0 &&
+      chapterHost !== null &&
+      chapterStrip !== null;
+    byId('scores-table')?.classList.toggle('hidden', chapterMode);
+    chapterHost?.classList.toggle('hidden', !chapterMode);
+    chapterStrip?.classList.toggle('hidden', !chapterMode);
+    if (chapterMode && chapterHost && chapterStrip) {
+      const filtering = this.filterMode !== 'all' || this.searchQuery !== '';
+      const wasForcedOpen = this.chaptersForcedOpen;
+      this.chaptersForcedOpen = filtering;
+      renderChapterView({
+        host: chapterHost,
+        strip: chapterStrip,
+        tableHead: document.querySelector<HTMLTableSectionElement>('#scores-table thead'),
+        groups: groupLevelsByChapter(levels, chapters, (lvl) => Boolean(this.host.records()[lvl.id]), isShown),
+        buildRow: ({ level, index }) => buildRow(level, index),
+        currentChapterId: chapterOfLevel(chapters, levels[this.host.currentLevelIndex()]?.id ?? '')?.id,
+        openAll: filtering,
+        keepState: !scrollToActive && !wasForcedOpen
+      });
+    } else {
+      levels.forEach((lvl, idx) => {
+        if (isShown(lvl)) tbody.appendChild(buildRow(lvl, idx));
+      });
+    }
+
+    if (scrollToActive && activeRowEl) {
+      requestAnimationFrame(() => {
+        (activeRowEl as HTMLTableRowElement).scrollIntoView({
+          block: 'center',
+          behavior: preferredScrollBehavior()
+        });
+      });
+    }
+  }
+
+  private createScoresButton(className: string, labelKey: string, onClick: () => void): HTMLButtonElement {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = className;
+    btn.textContent = t(labelKey);
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+}

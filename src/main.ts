@@ -15,13 +15,11 @@
  */
 
 import { ConfigBundle, ConfigRegistry } from './config/ConfigRegistry';
-import { isForeignAuthoringEnabled } from './config/featureFlags';
 import { isRemovablePack, removablePackIds } from './ui/importedPacks';
 import { BUILTIN_PACK_IDS, DIRECTION_VECTORS, PLAYTEST_ONLY_PACK_IDS } from './config/constants';
-import { decodeImportedDat } from './packs/datProfiles';
 import { parseNoticedPackIds } from './packs/cclpMigration';
 import { storedPackNotice } from './packs/storedPackNotices';
-import { InvalidLevelError, isCellGrid } from './config/ConfigValidation';
+import { isCellGrid } from './config/ConfigValidation';
 import { i18n, t } from './i18n/I18nManager';
 import { browserLanguages, pickInitialLocale } from './i18n/initialLocale';
 import { GameEngine } from './core/GameEngine';
@@ -43,20 +41,14 @@ import { isSaveChord } from './editor/saveTarget';
 import { AudioManager } from './audio/AudioManager';
 import { customIdsForStorage, isMusicMode, MUSIC_MODES } from './audio/musicSelection';
 import { VOLUME_PERCENT_MAX, VOLUME_PERCENT_MIN, VOLUME_PERCENT_STEP } from './audio/volumeSettings';
-import { DatCodec, datRefusalReason } from './formats/DatCodec';
-import { decodeXsbCollection, XSB_EXTENSIONS } from './formats/XsbCodec';
-import { decodeDiggyJson, isDiggyJson } from './formats/DiggyCodec';
+import { DatCodec } from './formats/DatCodec';
 import { isCc3dId } from './render/cc3dPainters';
-import { cc3dImportReportLines, classifyImportSelection, importCc3dSelection, importDiggySelection, packNameFromFile } from './ui/cc3dImport';
 import { BlockPuzzleSolver, requestedSearchBudget } from './core/BlockPuzzleSolver';
 import { timedSolution } from './generator/SolutionReplay';
 import {
   chapterBannerText,
-  chapterOfLevel,
   chapterToAnnounce,
-  ChapterArrival,
-  groupLevelsByChapter,
-  renderChapterView
+  ChapterArrival
 } from './ui/campaignChapters';
 import { PathEngine, Pathfinder } from './core/Pathfinder';
 import { ProceduralGenerator } from './core/ProceduralGenerator';
@@ -66,7 +58,6 @@ import {
   GraphicsStyle,
   GridPoint,
   KeybindingsConfig,
-  LevelBlueprint,
   LevelPack,
   PlayerCharacter,
   TimedMove,
@@ -104,8 +95,8 @@ import { ShareLinkFlow } from './ui/shareLinkFlow';
 import { showFatalErrorScreen } from './ui/fatalErrorScreen';
 import { InventorySlotView } from './ui/inventorySlots';
 import { PendingSwap, playersState, renderPlayersHud, SWAP_DONE_KEY, SWAP_REFUSED_KEY, type SwapOutcome } from './ui/playerSwap';
-import { getMedalTier, medalIconKey, medalLabelKey, MedalTier } from './ui/medals';
-import { preferredScrollBehavior, prefersReducedMotion, replayAnimation, watchReducedMotion } from './ui/motion';
+import { getMedalTier, medalLabelKey, MedalTier } from './ui/medals';
+import { prefersReducedMotion, replayAnimation, watchReducedMotion } from './ui/motion';
 import { getEditorChordAction, hasCommandModifier, isUndoChord, keyInterruptsReplay } from './ui/inputGuards';
 import { isEditorHelpKey, revealEditorHelp } from './ui/editorHelp';
 import {
@@ -169,26 +160,18 @@ import { FloatingJoystick, joystickOptionsFromTouchConfig } from './ui/joystick'
 import { setupTouchDrawers } from './ui/touchDrawers';
 import type { TouchDrawers } from './ui/touchDrawers';
 import { applyTimedMove, collectDueMoves } from './ui/replaySchedule';
-import { formatMegabytes, isImportSizeAllowed } from './ui/importLimits';
-import { cc2PackNameFromFile, dropImportJunk, isCc2FileName, folderNameOf, importCc2Selection, CC2_ERROR_NO_LEVELS_KEY } from './ui/cc2Import';
-import { cc2CoverageBadge, cc2ImportNoticeLines, cc2PlayBannerText } from './ui/cc2Display';
-import { Cc2SourceStorage } from './storage/Cc2SourceStorage';
-import { choiceDialog } from './ui/choiceDialog';
+import { isCc2FileName, CC2_ERROR_NO_LEVELS_KEY } from './ui/cc2Import';
+import { cc2PlayBannerText } from './ui/cc2Display';
 import { TwsFiles } from './storage/TwsFiles';
 import { createStorageFailureNotice } from './storage/storageNotice';
-import { TwsParseError } from './formats/TwsCodec';
-import { createTwsPlayer, isTwsLevel, isTwsLoadTarget, matchTwsRecord, TwsReplayPlayer, twsVerdict } from './core/cclp/twsReplay';
-import { solutionControlState, SolutionControl, TWS_FORGET_CHOICE, TWS_RELOAD_CHOICE, twsMatchMessageKey, twsParseRefusal } from './ui/twsSolution';
+import { isTwsLevel, isTwsLoadTarget, matchTwsRecord, TwsReplayPlayer, twsVerdict } from './core/cclp/twsReplay';
+import { solutionControlState, SolutionControl } from './ui/twsSolution';
 import { TwsRun } from './ui/twsRun';
-import { loadTwsFileForPack, pickTwsFile, twsLoadMessage } from './ui/twsLoadFlow';
 import {
-  emptyHighScores,
   parseGraphicsStyle,
   resolveSavedLevel,
-  sanitizeHighScores,
   StoredHighScore
 } from './storage/persistedState';
-import { isReplayPlayable, replaySignature, shouldReplaceReplay } from './storage/replaySignature';
 import { lossyExportNotice } from './ui/exportNotice';
 import { packDatLinkCapNotice } from './editor/datLinkCap';
 import {
@@ -236,6 +219,10 @@ import {
   TOAST_DURATION_MS,
   TOUCH_DEFAULTS
 } from './ui/uiConstants';
+import { handleImportedFiles as runPackImport, importErrorMessage as packImportErrorMessage } from './ui/packImport';
+import { HighScoreStore } from './storage/highScoreStore';
+import { ScoresModal } from './ui/scoresModal';
+import { TwsSolutionFlow } from './ui/twsSolutionFlow';
 
 /** Separates the notices of one .CCL pack export. */
 const EXPORT_NOTICE_SEPARATOR = ' ';
@@ -255,7 +242,6 @@ const DROP_BUTTONS: ReadonlyArray<{ buttonId: string; itemId: string }> = [
 /** CSS variable that carries the number of columns of the boots grid. */
 const BOOT_GRID_COLUMNS_VAR = '--inv-columns';
 
-type ScoresFilter = 'all' | 'unsolved' | 'completed';
 
 /** Displacement that marks a two-finger gesture so it never ends as a tap. */
 const MULTI_TOUCH_SUPPRESSES_TAP = Number.POSITIVE_INFINITY;
@@ -314,6 +300,17 @@ class EpoxyApplication {
   private testPlayLevel: CompiledLevel | null = null;
   /** Pack the level on screen was started from. */
   private playedPackId: string = BUILTIN_PACK_IDS.CAMPAIGN;
+  private readonly twsSolutionFlow = new TwsSolutionFlow({
+    engine: () => this.engine,
+    twsPackId: () => this.twsPackId(),
+    solutionControl: () => this.solutionControl(),
+    showStatus: (message) => this.showTransientStatus(message),
+    updateHUD: () => this.updateHUD(),
+    startTwsReplay: (player) => this.startTwsReplay(player),
+    startReplay: (moves) => this.startReplay(moves),
+    playableSolution: () => this.playableSolution(),
+    playtestSolutionViewed: () => this.playtest.solutionViewed()
+  });
 
   /** The engine of the level on screen. */
   private get engine(): PlayEngine {
@@ -352,9 +349,7 @@ class EpoxyApplication {
   private stopStripObserver: (() => void) | null = null;
   /** True once the first level is loaded and frames may be drawn. */
   private renderLoopStarted = false;
-  private highScores: Record<string, StoredHighScore> = emptyHighScores();
-  /** True when the last attempt to store the high scores failed, so the player is told. */
-  private highScoresUnsaved = false;
+  private readonly highScoreStore = new HighScoreStore();
   /** True while the status toast shows a replay step counter, which is not announced at every step. */
   private toastShowsStepCounter = false;
   private prevGamepadButtons: boolean[] = [];
@@ -388,8 +383,21 @@ class EpoxyApplication {
   /** The "How to play" dialog was shown this session (storage can be unavailable). */
   private onboardingShownThisSession = false;
   private tutorialNoticeShownThisSession = false;
-  private scoresFilterMode: ScoresFilter = 'all';
-  private scoresSearchQuery: string = '';
+  private readonly scoresModal = new ScoresModal({
+    records: () => this.highScores,
+    currentLevelIndex: () => this.currentLevelIndex,
+    resolveLevelTitle: (level) => this.resolveLevelTitle(level),
+    isRemovablePackId: (packId) => this.isRemovablePackId(packId),
+    updateManagerButton: () => this.updateManagerButton(),
+    openModal: () => this.openScoresModal(),
+    closeModal: () => this.closeModal(MODAL_IDS.SCORES),
+    bindBackdropClose: () => this.bindBackdropClose(MODAL_IDS.SCORES),
+    switchMode: (mode) => this.switchMode(mode),
+    startLevelByIndex: (index, announce) => this.startLevelByIndex(index, announce),
+    startReplay: (moves) => this.startReplay(moves),
+    storedReplayFor: (level) => this.storedReplayFor(level),
+    getMedalTierFor: (timeRemaining, timeLimit) => this.getMedalTierFor(timeRemaining, timeLimit)
+  });
   private overlayState: OverlayState = 'none';
   /** Engine level the editor content was last synced with. */
   private editorSourceLevel: CompiledLevel | null = null;
@@ -753,7 +761,7 @@ class EpoxyApplication {
       if (carriedTotal !== null) this.engine.carryTotalScore(carriedTotal);
       const tookOver = this.twsRun.seeded() && this.twsRun.player() === null && !this.isReplaying;
       // Only a save attempted for this win may raise the unsaved note.
-      this.highScoresUnsaved = false;
+      this.highScoreStore.resetUnsaved();
       // A test play of an editor draft is not a record for the stored level that shares its id, and a run that started
       // from a Tile World solution is not one either.
       if (this.twsRun.mayRecordWin(this.isReplaying, this.isTestPlaying())) {
@@ -1164,127 +1172,17 @@ class EpoxyApplication {
     this.setDrawerOpen(false);
   }
 
-  /**
-   * Entry point of every import: files of the cc3d format import together as
-   * one pack, any other format imports its first file, a mix is refused.
-   */
-  private async handleImportedFiles(files: readonly File[]): Promise<void> {
-    // The companion files a zip made on macOS leaves behind are never part of a selection.
-    const selected = dropImportJunk(files);
-    if (selected.length === 0) return;
-    files = selected;
-    switch (classifyImportSelection(files.map((f) => f.name))) {
-      case 'cc3d':
-        await this.handleCc3dFiles(files);
-        return;
-      case 'cc2':
-        await this.handleCc2Files(files);
-        return;
-      case 'diggy':
-        await this.handleDiggyFiles(files);
-        return;
-      case 'single':
-        await this.handleImportedFile(files[0]);
-        return;
-      case 'several':
-        this.showTransientStatus(t('app.packs.import_one_file_only.label'));
-        return;
-      case 'mixed':
-        this.showTransientStatus(this.importErrorMessage());
-        return;
-    }
-  }
-
-  private async handleCc3dFiles(files: readonly File[]): Promise<void> {
-    const packName = files.length === 1 ? packNameFromFile(files[0].name) : t('app.packs.cc3d_default_name.label');
-    try {
-      const { levels, summary, skipped, firstError } = await importCc3dSelection(
-        files,
-        ConfigRegistry.getGame().import.maxFileBytes,
-        packName
-      );
-      const showReport = (): Promise<unknown> =>
-        choiceDialog({
-          title: t('cc3d.import.report.title.label'),
-          message: cc3dImportReportLines(summary).join(' '),
-          cancelLabel: t('cc3d.import.report.close.label'),
-          options: []
-        });
-      if (levels.length === 0) {
-        // Every level failed to convert: nothing is imported, and the report names them.
-        if (summary.failedLevels.length > 0) {
-          await showReport();
-          return;
-        }
-        this.showTransientStatus(firstError ? t(firstError.key, { ...firstError.params }) : this.importErrorMessage());
-        return;
-      }
-      // Unreadable files and levels that failed to convert are told apart; unreadable files come first when both occur.
-      const failed = summary.failedLevels.length;
-      await this.finishPackImport(
-        packName,
-        levels,
-        skipped > 0 ? skipped : failed,
-        skipped > 0 || failed === 0 ? 'app.packs.imported_files_skipped_toast.label' : 'app.packs.imported_levels_failed_toast.label'
-      );
-      await showReport();
-    } catch (err) {
-      console.error('CC3D import failed:', err);
-      this.showTransientStatus(this.importErrorMessage());
-    }
-  }
-
-  /** CC2 levels and their game script import together as one pack, in the order of the script. */
-  private async handleCc2Files(files: readonly File[]): Promise<void> {
-    try {
-      const maxBytes = ConfigRegistry.getGame().import.maxFileBytes;
-      const result = await importCc2Selection(files, maxBytes, formatMegabytes, ConfigRegistry.getLevelSizeBounds());
-      if (result.levels.length === 0) {
-        this.showTransientStatus(
-          result.firstError ? t(result.firstError.key, result.firstError.params) : t(CC2_ERROR_NO_LEVELS_KEY)
-        );
-        return;
-      }
-      const packName =
-        result.packName ??
-        (files.length === 1 ? cc2PackNameFromFile(files[0].name) : folderNameOf(files)) ??
-        t('app.packs.cc2_default_name.label');
-      // The raw files go to the local sidecar first, so a level never points at a source that was not kept.
-      const sourcesKept = await Cc2SourceStorage.putAll(result.sources);
-      const skipped = result.summary.skipped + result.summary.tooLarge;
-      await this.finishPackImport(packName, result.levels, skipped, 'app.packs.imported_files_skipped_toast.label');
-      const lines = cc2ImportNoticeLines(result.summary, sourcesKept);
-      await choiceDialog({
-        title: t('cc2.import.report.title.label'),
-        message: lines.join(' '),
-        cancelLabel: t('app.packs.manager.convert.saved.close.action'),
-        options: []
-      });
-    } catch (err) {
-      console.error('CC2 import failed:', err);
-      this.showTransientStatus(this.importErrorMessage());
-    }
-  }
-
-  private async handleDiggyFiles(files: readonly File[]): Promise<void> {
-    const packName = files.length === 1 ? packNameFromFile(files[0].name) : t('app.packs.cc3d_default_name.label');
-    try {
-      const { levels, skipped, tooLargeMaxMb } = await importDiggySelection(
-        files,
-        ConfigRegistry.getGame().import.maxFileBytes,
-        packName
-      );
-      if (levels.length === 0) {
-        this.showTransientStatus(
-          tooLargeMaxMb ? t('app.packs.import_too_large.label', { max: tooLargeMaxMb }) : this.importErrorMessage()
-        );
-        return;
-      }
-      await this.finishPackImport(packName, levels, skipped, 'app.packs.imported_skipped_toast.label');
-    } catch (err) {
-      console.error('Diggy import failed:', err);
-      this.showTransientStatus(this.importErrorMessage());
-    }
+  /** Entry point of every import; the flow itself lives in the pack import module. */
+  private handleImportedFiles(files: readonly File[]): Promise<void> {
+    return runPackImport(
+      {
+        showStatus: (message) => this.showTransientStatus(message),
+        finishPackImport: (packName, levels, skippedCount, skippedKey) =>
+          this.finishPackImport(packName, levels, skippedCount, skippedKey),
+        tryImportPackFile: (text) => this.packFlows.tryImportPackFile(text)
+      },
+      files
+    );
   }
 
   /** Registers an imported pack, opens its first level and announces the result. */
@@ -1316,77 +1214,15 @@ class EpoxyApplication {
     this.packManager.refresh(pack.id);
   }
 
-  private async handleImportedFile(file: File): Promise<void> {
-    const lower = file.name.toLowerCase();
-    const packName = packNameFromFile(file.name);
-
-    const maxBytes = ConfigRegistry.getGame().import.maxFileBytes;
-    if (!isImportSizeAllowed(file.size, maxBytes)) {
-      this.showTransientStatus(t('app.packs.import_too_large.label', { max: formatMegabytes(maxBytes) }));
-      return;
-    }
-
-    try {
-      let levels: CompiledLevel[];
-      let skippedCount = 0;
-      if (lower.endsWith('.dat') || lower.endsWith('.ccl')) {
-        levels = await decodeImportedDat(await file.arrayBuffer(), packName);
-        if (levels.length === 0) {
-          throw new Error('Empty pack');
-        }
-      } else if (lower.endsWith('.json') || lower.endsWith('.har')) {
-        const text = await file.text();
-        if (await this.packFlows.tryImportPackFile(text)) return;
-        const parsed = JSON.parse(text) as unknown;
-        if (isDiggyJson(parsed)) {
-          const decoded = decodeDiggyJson(parsed, packName);
-          levels = decoded.levels;
-          skippedCount = decoded.skipped.length;
-          if (levels.length === 0) {
-            throw new Error('Empty pack');
-          }
-        } else {
-          levels = this.compileJsonLevels(parsed);
-        }
-      } else if (XSB_EXTENSIONS.some((ext) => lower.endsWith(ext))) {
-        const decoded = decodeXsbCollection(await file.text(), packName);
-        levels = decoded.levels;
-        skippedCount = decoded.skipped.length;
-        if (levels.length === 0) {
-          throw new Error('Empty pack');
-        }
-      } else {
-        this.showTransientStatus(this.importErrorMessage());
-        return;
-      }
-      await this.finishPackImport(packName, levels, skippedCount, 'app.packs.imported_skipped_toast.label');
-    } catch (err) {
-      this.showTransientStatus(
-        err instanceof InvalidLevelError
-          ? t('app.packs.invalid_level_error.label', { id: err.levelId })
-          : this.importErrorMessage()
-      );
-    }
-  }
-
   /** Import failure in player terms, followed by the accepted file types. */
   private importErrorMessage(): string {
-    return combineStatusMessages(t('app.packs.import_error.label'), t('app.packs.import_formats.label'));
+    return packImportErrorMessage();
   }
 
   /** Objective of the level on screen, or null when it needs no announcement. */
   private objectiveMessage(): string | null {
     const key = objectiveMessageKey(this.engine.getLevel().winRule);
     return key && shouldAnnounceObjective(this.engine.getLevel().winRule) ? t(key) : null;
-  }
-
-  /** Compiles every level of a JSON import; throws before anything is registered. */
-  private compileJsonLevels(parsed: unknown): CompiledLevel[] {
-    const container = parsed as { levels?: unknown };
-    const rawList = (
-      Array.isArray(parsed) ? parsed : Array.isArray(container?.levels) ? container.levels : [parsed]
-    ) as LevelBlueprint[];
-    return rawList.map((item) => ConfigRegistry.compileBlueprint(item));
   }
 
   private loadLastProceduralSeed(): number | null {
@@ -2376,15 +2212,6 @@ class EpoxyApplication {
     banner.classList.toggle('hidden', text === '');
   }
 
-  /** A cell of the Levels table with the title and, for a level imported from CC2, its coverage badge. */
-  private levelTitleCell(title: string, level: CompiledLevel): HTMLTableCellElement {
-    const td = document.createElement('td');
-    td.textContent = title;
-    const badge = cc2CoverageBadge(level);
-    if (badge) td.append(' ', badge);
-    return td;
-  }
-
   /**
    * The skin only changes Sokoban levels: the toggle is hidden elsewhere (display none, so it
    * leaves the tab order). The stored preference is kept and shown again when it applies.
@@ -2542,112 +2369,8 @@ class EpoxyApplication {
   }
 
   /** The Solution button: what it does depends on the level (see solutionControlState). */
-  private async showSolution(): Promise<void> {
-    const control = this.solutionControl();
-    switch (control.action) {
-      case 'tws':
-        return this.showTwsSolution();
-      case 'offer_load':
-        return this.offerTwsFile();
-      case 'loading':
-        this.showTransientStatus(t('hud.messages.tws_loading.label'));
-        return;
-      case 'error':
-        return this.resolveTwsError();
-      case 'none':
-        this.showTransientStatus(t(control.titleKey, control.titleParams));
-        return;
-      case 'stored':
-        return this.showStoredSolution();
-    }
-  }
-
-  /** Asks for a Tile World solution file for the pack of the level on screen, then loads it. */
-  private async offerTwsFile(): Promise<void> {
-    const packId = this.twsPackId();
-    if (packId === null) return;
-    const confirmed = await confirmDialog({
-      title: t('app.confirm.title.label'),
-      message: t('hud.messages.tws_offer_load.label'),
-      confirmLabel: t('app.confirm.tws_load.action'),
-      cancelLabel: t('app.confirm.cancel.action')
-    });
-    if (!confirmed) return;
-    // No other await before the picker opens: a browser only opens it for a gesture that is still fresh.
-    await this.loadTwsFile(packId, await pickTwsFile());
-  }
-
-  /** Loads a picked file for a pack and says what came of it. The file belongs to the pack, wherever the player is now. */
-  private async loadTwsFile(packId: string, file: File | null): Promise<void> {
-    if (file === null) return;
-    const levels = ConfigRegistry.getAllPacks().find((pack) => pack.id === packId)?.levels ?? [];
-    const result = await loadTwsFileForPack(packId, levels, file);
-    this.showTransientStatus(twsLoadMessage(result));
-    this.updateHUD();
-  }
-
-  /** A stored file the reader refuses: says why and offers to forget it or to load another. */
-  private async resolveTwsError(): Promise<void> {
-    const packId = this.twsPackId();
-    const file = packId === null ? undefined : TwsFiles.peek(packId);
-    if (packId === null || file?.kind !== 'error') return;
-    const refusal = twsParseRefusal(file.code, ConfigRegistry.getGame().twsReplay);
-    await this.chooseForgetOrReload(packId, t(refusal.errorKey, refusal.params));
-  }
-
-  /** The dialog that follows a refused file: forget it, or load another. */
-  private async chooseForgetOrReload(packId: string, message: string): Promise<void> {
-    const answer = await choiceDialog({
-      title: t('app.confirm.title.label'),
-      message,
-      cancelLabel: t('app.confirm.cancel.action'),
-      options: [
-        { id: TWS_FORGET_CHOICE, label: t('app.packs.manager.tws_forget.action'), primary: true },
-        { id: TWS_RELOAD_CHOICE, label: t('app.packs.manager.tws_load_other.action') }
-      ]
-    });
-    if (answer === TWS_FORGET_CHOICE) {
-      await TwsFiles.forget(packId);
-      this.showTransientStatus(t('app.packs.manager.toast.tws_forgotten.label'));
-      this.updateHUD();
-    } else if (answer === TWS_RELOAD_CHOICE) {
-      await this.loadTwsFile(packId, await pickTwsFile());
-    }
-  }
-
-  /** Restarts the level and plays the solution of the pack's Tile World file, after a confirmation. */
-  private async showTwsSolution(): Promise<void> {
-    const level = this.engine.getLevel();
-    const packId = this.twsPackId();
-    const file = packId === null ? undefined : TwsFiles.peek(packId);
-    if (packId === null || file?.kind !== 'ready') return;
-    const match = matchTwsRecord(file.index, level);
-    if (match.kind === 'playable') {
-      const confirmed = await confirmDialog({
-        title: t('app.confirm.title.label'),
-        message: t('hud.messages.solution_confirm.label'),
-        confirmLabel: t('app.confirm.solution.action'),
-        cancelLabel: t('app.confirm.cancel.action')
-      });
-      // The player may have moved on, or forgotten the file, while the question was open.
-      const unchanged = this.engine.getLevel().id === level.id && this.twsPackId() === packId && TwsFiles.peek(packId) === file;
-      if (!confirmed || !unchanged) return;
-      let player: TwsReplayPlayer;
-      try {
-        player = createTwsPlayer(file.index, match.entry, ConfigRegistry.getGame().twsReplay);
-      } catch (e) {
-        if (!(e instanceof TwsParseError)) throw e;
-        const refusal = twsParseRefusal(e.code, ConfigRegistry.getGame().twsReplay);
-        await this.chooseForgetOrReload(packId, t(refusal.errorKey, refusal.params));
-        return;
-      }
-      if (this.startTwsReplay(player)) {
-        this.playtest.solutionViewed();
-        this.showTransientStatus(t('hud.messages.tws_playing.label'));
-      }
-      return;
-    }
-    this.showTransientStatus(t(twsMatchMessageKey(match.kind), { number: level.number }));
+  private showSolution(): Promise<void> {
+    return this.twsSolutionFlow.showSolution();
   }
 
   /** Reloads the level with the stepping, seed and force floor start of a Tile World record and plays its keys. */
@@ -2658,29 +2381,6 @@ class EpoxyApplication {
     if (started) this.playtest.replayStarting();
     this.updateHUD();
     return started;
-  }
-
-  /**
-   * Restarts the level and plays its proven solution, after a confirmation
-   * since progress in the level is lost. Levels without a stored solution
-   * (imported packs) say so.
-   */
-  private async showStoredSolution(): Promise<void> {
-    const moves = this.playableSolution();
-    if (!moves) {
-      this.showTransientStatus(t('hud.messages.no_solution.label'));
-      return;
-    }
-    const confirmed = await confirmDialog({
-      title: t('app.confirm.title.label'),
-      message: t('hud.messages.solution_confirm.label'),
-      confirmLabel: t('app.confirm.solution.action'),
-      cancelLabel: t('app.confirm.cancel.action')
-    });
-    if (!confirmed) return;
-    this.playtest.solutionViewed();
-    this.startReplay(moves);
-    this.showTransientStatus(t('hud.messages.solution_playing.label'));
   }
 
   /**
@@ -2725,14 +2425,6 @@ class EpoxyApplication {
       timing.silverTimeRatio ?? TIMING_DEFAULTS.silverTimeRatio
     );
   }
-
-  /** Translated medal text, empty when the level is untimed and earns no medal. */
-  private medalText(tier: MedalTier | null, keyOf: (tier: MedalTier) => string): string {
-    return tier ? t(keyOf(tier)) : '';
-  }
-
-  /** Chapters stay open while a search or filter is active, so no match hides in a closed one. */
-  private scoresChaptersForcedOpen = false;
 
   /**
    * Starts a level; `announce` is false when the level must not post its objective notice (a replay start, or a
@@ -3217,6 +2909,14 @@ class EpoxyApplication {
     });
   }
 
+  private bindScoresModal(): void {
+    this.scoresModal.bind();
+  }
+
+  private populateScoresTable(scrollToActive: boolean = false): void {
+    this.scoresModal.populate(scrollToActive);
+  }
+
   private openScoresModal(): void {
     this.populateScoresTable(true);
     this.openModal(MODAL_IDS.SCORES, byId('scores-search-input'));
@@ -3290,36 +2990,6 @@ class EpoxyApplication {
       this.closeModal(MODAL_IDS.PROCEDURAL);
     });
     this.bindBackdropClose(MODAL_IDS.PROCEDURAL);
-  }
-
-  private bindScoresModal(): void {
-    byId('btn-levels-modal')?.addEventListener('click', () => {
-      this.openScoresModal();
-    });
-    byId('scores-close-btn')?.addEventListener('click', () => {
-      this.closeModal(MODAL_IDS.SCORES);
-    });
-    this.bindBackdropClose(MODAL_IDS.SCORES);
-
-    const scoresSearchInput = byId<HTMLInputElement>('scores-search-input');
-    scoresSearchInput?.addEventListener('input', () => {
-      this.scoresSearchQuery = scoresSearchInput.value.trim().toLowerCase();
-      this.populateScoresTable(false);
-    });
-
-    const filterBtns = document.querySelectorAll<HTMLButtonElement>('.scores-filter-pills button');
-    filterBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const filter = btn.getAttribute('data-filter') as ScoresFilter | null;
-        if (!filter) return;
-        this.scoresFilterMode = filter;
-        filterBtns.forEach((b) => {
-          b.classList.toggle('active', b === btn);
-          b.setAttribute('aria-pressed', String(b === btn));
-        });
-        this.populateScoresTable(false);
-      });
-    });
   }
 
   private bindHelpModal(): void {
@@ -3750,185 +3420,6 @@ class EpoxyApplication {
     byId('overlay-btn-retry')?.addEventListener('click', () => {
       this.restartLevel();
     });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Scores table
-  // ---------------------------------------------------------------------------
-
-  private populateScoresTable(scrollToActive: boolean = false): void {
-    const tbody = byId('scores-table-body');
-    const progressEl = byId('scores-progress-summary');
-    if (!tbody) return;
-    tbody.innerHTML = '';
-
-    byId('btn-delete-pack')?.classList.toggle(
-      'hidden',
-      !this.isRemovablePackId(ConfigRegistry.getActivePackId())
-    );
-    this.updateManagerButton();
-
-    const levels = ConfigRegistry.getLevels();
-    const showCodes = packUsesPasswords(levels);
-    byId('scores-col-code')?.classList.toggle('hidden', !showCodes);
-    // A pack with no timed level has no best time to show.
-    const showTimes = levels.some((lvl) => isTimedLevel(lvl.timeLimitSeconds));
-    byId('scores-col-time')?.classList.toggle('hidden', !showTimes);
-    const exportBtn = byId<HTMLButtonElement>('btn-export-pack-ccl');
-    if (exportBtn) {
-      exportBtn.classList.toggle('hidden', !isForeignAuthoringEnabled());
-      const exportable = levels.some((lvl) => datRefusalReason(lvl) === null);
-      exportBtn.disabled = !exportable;
-      if (exportable) exportBtn.removeAttribute('title');
-      else exportBtn.title = t('app.export.none_exportable.label');
-    }
-    const completedCount = levels.filter((lvl) => Boolean(this.highScores[lvl.id])).length;
-    if (progressEl) {
-      progressEl.textContent = t('hud.scores_modal.progress.label', {
-        completed: completedCount,
-        total: levels.length
-      });
-    }
-
-    let activeRowEl: HTMLTableRowElement | null = null;
-
-    const isShown = (lvl: CompiledLevel): boolean => {
-      const rec = this.highScores[lvl.id];
-      if (this.scoresFilterMode === 'unsolved' && rec) return false;
-      if (this.scoresFilterMode === 'completed' && !rec) return false;
-      if (!this.scoresSearchQuery) return true;
-      const hay = `${lvl.number} ${this.resolveLevelTitle(lvl)} ${showCodes ? lvl.password : ''}`.toLowerCase();
-      return hay.includes(this.scoresSearchQuery);
-    };
-
-    const buildRow = (lvl: CompiledLevel, idx: number): HTMLTableRowElement => {
-      const rec = this.highScores[lvl.id];
-      const title = this.resolveLevelTitle(lvl);
-      const tr = document.createElement('tr');
-      if (idx === this.currentLevelIndex) {
-        tr.classList.add('current-level-row');
-        tr.setAttribute('aria-current', 'true');
-        activeRowEl = tr;
-      }
-
-      const cell = (text: string, className?: string): HTMLTableCellElement => {
-        const td = document.createElement('td');
-        td.textContent = text;
-        if (className) td.className = className;
-        return td;
-      };
-      const noRecord = '-';
-
-      const timeText =
-        rec && isTimedLevel(lvl.timeLimitSeconds)
-          ? t('hud.scores_modal.best_time_cell.label', {
-              medal: this.medalText(this.getMedalTierFor(rec.bestTimeRemaining, lvl.timeLimitSeconds), medalIconKey),
-              seconds: rec.bestTimeRemaining
-            }).trim()
-          : noRecord;
-
-      const tdAction = document.createElement('td');
-      tdAction.appendChild(
-        this.createScoresButton('hud-btn small primary', 'hud.scores_modal.play_btn.action', () => {
-          this.closeModal(MODAL_IDS.SCORES);
-          this.switchMode('play');
-          this.startLevelByIndex(idx);
-        })
-      );
-
-      const replay = rec?.replayTimedMoves;
-      if (replay && replay.length > 0) {
-        const replayBtn = this.createScoresButton(
-          'hud-btn small scores-replay-btn',
-          'hud.scores_modal.replay_btn.action',
-          () => {
-            this.closeModal(MODAL_IDS.SCORES);
-            this.switchMode('play');
-            this.startLevelByIndex(idx, false);
-            this.startReplay(replay);
-          }
-        );
-        if (!this.storedReplayFor(lvl)) {
-          // Recorded on another engine or rules version: the score stays, the replay is kept but not played.
-          const reasonId = `scores-replay-reason-${idx}`;
-          const reason = document.createElement('span');
-          reason.id = reasonId;
-          reason.className = 'scores-replay-reason';
-          reason.textContent = t('hud.scores_modal.replay_btn.unavailable.label');
-          replayBtn.setAttribute('aria-disabled', 'true');
-          replayBtn.setAttribute('aria-describedby', reasonId);
-          replayBtn.title = reason.textContent;
-          replayBtn.classList.add('disabled');
-          replayBtn.addEventListener('click', (e) => e.stopImmediatePropagation(), { capture: true });
-          tdAction.append(replayBtn, reason);
-        } else {
-          tdAction.appendChild(replayBtn);
-        }
-      }
-
-      const codeCell = cell(lvl.password, 'code-cell');
-      codeCell.classList.toggle('hidden', !showCodes);
-      const timeCell = cell(timeText);
-      timeCell.classList.toggle('hidden', !showTimes);
-      tr.append(
-        cell(String(lvl.number)),
-        this.levelTitleCell(title, lvl),
-        codeCell,
-        timeCell,
-        cell(rec ? String(rec.minSteps) : noRecord),
-        tdAction
-      );
-      return tr;
-    };
-
-    // The packs with chapters (the Epoxy campaign and the pilot) list their levels under them; every other pack stays a flat list.
-    const chapters = ConfigRegistry.getActivePackChapters();
-    const chapterHost = byId('scores-chapters');
-    const chapterStrip = byId('scores-chapter-strip');
-    const chapterMode =
-      chapters.length > 0 &&
-      chapterHost !== null &&
-      chapterStrip !== null;
-    byId('scores-table')?.classList.toggle('hidden', chapterMode);
-    chapterHost?.classList.toggle('hidden', !chapterMode);
-    chapterStrip?.classList.toggle('hidden', !chapterMode);
-    if (chapterMode && chapterHost && chapterStrip) {
-      const filtering = this.scoresFilterMode !== 'all' || this.scoresSearchQuery !== '';
-      const wasForcedOpen = this.scoresChaptersForcedOpen;
-      this.scoresChaptersForcedOpen = filtering;
-      renderChapterView({
-        host: chapterHost,
-        strip: chapterStrip,
-        tableHead: document.querySelector<HTMLTableSectionElement>('#scores-table thead'),
-        groups: groupLevelsByChapter(levels, chapters, (lvl) => Boolean(this.highScores[lvl.id]), isShown),
-        buildRow: ({ level, index }) => buildRow(level, index),
-        currentChapterId: chapterOfLevel(chapters, levels[this.currentLevelIndex]?.id ?? '')?.id,
-        openAll: filtering,
-        keepState: !scrollToActive && !wasForcedOpen
-      });
-    } else {
-      levels.forEach((lvl, idx) => {
-        if (isShown(lvl)) tbody.appendChild(buildRow(lvl, idx));
-      });
-    }
-
-    if (scrollToActive && activeRowEl) {
-      requestAnimationFrame(() => {
-        (activeRowEl as HTMLTableRowElement).scrollIntoView({
-          block: 'center',
-          behavior: preferredScrollBehavior()
-        });
-      });
-    }
-  }
-
-  private createScoresButton(className: string, labelKey: string, onClick: () => void): HTMLButtonElement {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = className;
-    btn.textContent = t(labelKey);
-    btn.addEventListener('click', onClick);
-    return btn;
   }
 
   // ---------------------------------------------------------------------------
@@ -5092,7 +4583,7 @@ class EpoxyApplication {
       );
       const subtitleParts = [
         isTimedLevel(lvl.timeLimitSeconds) ? t('hud.messages.time_bonus.label', { bonus: this.engine.getLastTimeBonus() }) : '',
-        this.highScoresUnsaved ? t('hud.messages.high_scores_unsaved.label') : ''
+        this.highScoreStore.isUnsaved ? t('hud.messages.high_scores_unsaved.label') : ''
       ];
       setText(ovSub, subtitleParts.filter((part) => part !== '').join(' '));
       const medalTier = this.getMedalTierFor(this.engine.getTimeRemainingSeconds(), lvl.timeLimitSeconds);
@@ -5164,27 +4655,12 @@ class EpoxyApplication {
 
   /** The stored replay of a level when it was recorded on the engine and rules version the level has now. */
   private storedReplayFor(level: CompiledLevel): TimedMove[] | null {
-    const rec = this.highScores[level.id];
-    if (!rec?.replayTimedMoves || rec.replayTimedMoves.length === 0) return null;
-    return isReplayPlayable(level, rec.replaySignature) ? rec.replayTimedMoves : null;
-  }
-
-  private persistHighScores(): void {
-    try {
-      const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
-      localStorage.setItem(key, JSON.stringify(this.highScores));
-      this.highScoresUnsaved = false;
-    } catch {
-      // Storage unavailable: the level-complete overlay tells the player the score was not kept.
-      this.highScoresUnsaved = true;
-    }
+    return this.highScoreStore.storedReplayFor(level);
   }
 
   /** Forgets the best record and replay of a level. */
   private clearHighScore(levelId: string): void {
-    if (!(levelId in this.highScores)) return;
-    delete this.highScores[levelId];
-    this.persistHighScores();
+    this.highScoreStore.clear(levelId);
   }
 
   private recordHighScore(
@@ -5195,36 +4671,16 @@ class EpoxyApplication {
     timedMoves: TimedMove[],
     level: CompiledLevel
   ): void {
-    const existing = this.highScores[levelId];
-    const signature = replaySignature(level);
-    const isBetterOrFirst = shouldReplaceReplay(
-      level,
-      existing,
-      !existing || steps <= existing.minSteps || score >= existing.bestScore
-    );
-    this.highScores[levelId] = {
-      // Legacy fields of an older record stay as they were.
-      ...existing,
-      bestTimeRemaining: existing ? Math.max(existing.bestTimeRemaining, timeRemaining) : timeRemaining,
-      minSteps: existing ? Math.min(existing.minSteps, steps) : steps,
-      bestScore: existing ? Math.max(existing.bestScore, score) : score,
-      replayTimedMoves: isBetterOrFirst ? timedMoves : existing.replayTimedMoves || timedMoves,
-      replaySignature: isBetterOrFirst ? signature : existing.replaySignature
-    };
-    this.persistHighScores();
+    this.highScoreStore.record(levelId, timeRemaining, steps, score, timedMoves, level);
   }
 
   private loadHighScores(): void {
-    try {
-      const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
-      const raw = localStorage.getItem(key);
-      if (!raw) return;
-      // Legacy records (untimed replayMoves only) keep their scores but lose
-      // the replay button: untimed moves cannot replay faithfully.
-      this.highScores = sanitizeHighScores(JSON.parse(raw));
-    } catch {
-      // Ignore corrupt high scores
-    }
+    this.highScoreStore.load();
+  }
+
+  /** The live high score records by level id. */
+  private get highScores(): Record<string, StoredHighScore> {
+    return this.highScoreStore.records;
   }
 
   private saveProgress(): void {
