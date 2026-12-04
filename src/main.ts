@@ -31,17 +31,15 @@ import { MarkedObjective, ObjectiveMarker } from './ui/objectiveMarker';
 import { WalkForecaster } from './ui/walkForecast';
 import { EngineSelector } from './core/EngineSelector';
 import { PlayEngine } from './core/PlayEngine';
-import { BRIBE_ITEM_ID, CHARGE_ITEM_ID, DYNAMITE_ITEM_ID, GATE_ITEM_ID, STEEL_FOIL_ITEM_ID, STONE_ITEM_ID, TOKEN_ITEM_ID } from './core/coreConstants';
-import { bootsRevealHiddenWalls, featuresFor, isEpoxyOnlyItemId } from './core/RulesetFeatures';
+import { bootsRevealHiddenWalls, featuresFor } from './core/RulesetFeatures';
 import { PixelRenderer } from './render/PixelRenderer';
-import { AUTO_QUALITY_ID, parseQuality, QUALITY_LEVELS } from './render/renderSettings';
+import { parseQuality } from './render/renderSettings';
 import { LevelEditor, SavedLevelInfo } from './editor/LevelEditor';
 import { isEditableRuleset } from './editor/metadataFields';
 import { getEditorKeyAction, getSelectionKeyAction, isPaletteSearchKey } from './editor/editorKeyboard';
 import { isSaveChord } from './editor/saveTarget';
 import { AudioManager } from './audio/AudioManager';
-import { customIdsForStorage, isMusicMode, MUSIC_MODES } from './audio/musicSelection';
-import { VOLUME_PERCENT_MAX, VOLUME_PERCENT_MIN, VOLUME_PERCENT_STEP } from './audio/volumeSettings';
+import { customIdsForStorage } from './audio/musicSelection';
 import { DatCodec } from './formats/DatCodec';
 import { isCc3dId } from './render/cc3dPainters';
 import { BlockPuzzleSolver, requestedSearchBudget } from './core/BlockPuzzleSolver';
@@ -52,7 +50,6 @@ import {
   ChapterArrival
 } from './ui/campaignChapters';
 import { PathEngine, Pathfinder } from './core/Pathfinder';
-import { ProceduralGenerator } from './core/ProceduralGenerator';
 import {
   CompiledLevel,
   Direction,
@@ -60,7 +57,6 @@ import {
   GridPoint,
   KeybindingsConfig,
   LevelPack,
-  PlayerCharacter,
   TimedMove,
   UserSettings,
   WinRule
@@ -68,20 +64,7 @@ import {
 import { inspectDisplayTileId } from './ui/inspectMask';
 import { confirmDialog } from './ui/confirmDialog';
 import { applyBoardBackdrop } from './ui/boardBackdrop';
-import { engineToolBelt, isItemSelectable, selectableItemOrder } from './ui/itemSelection';
 import { closeDialog, isDialogOpen, openDialog } from './ui/dialog';
-import { EndlessGenerator, EndlessWorkerLike } from './ui/endlessGenerator';
-import {
-  copyTextToClipboard,
-  EndlessProgress,
-  parseSeedInput,
-  parseStartLevelInput,
-  readStoredEndlessProgress,
-  readStoredSeed,
-  recordReachedLevel,
-  SEED_MAX_VALUE,
-  suggestStartLevel
-} from './ui/proceduralPack';
 import { downloadBytes, downloadJson } from './ui/download';
 import { appVersion } from './playtest/appVersion';
 import { PlaytestController, PlaytestTickState } from './playtest/PlaytestController';
@@ -94,8 +77,7 @@ import { hintBannerVisible, hintTextAt } from './core/cellHints';
 import { applyLevelTextInputLimits } from './ui/levelTextInputs';
 import { ShareLinkFlow } from './ui/shareLinkFlow';
 import { showFatalErrorScreen } from './ui/fatalErrorScreen';
-import { InventorySlotView } from './ui/inventorySlots';
-import { PendingSwap, playersState, renderPlayersHud, SWAP_DONE_KEY, SWAP_REFUSED_KEY, type SwapOutcome } from './ui/playerSwap';
+import { PendingSwap, SWAP_DONE_KEY, SWAP_REFUSED_KEY, type SwapOutcome } from './ui/playerSwap';
 import { getMedalTier, medalLabelKey, MedalTier } from './ui/medals';
 import { prefersReducedMotion, replayAnimation, watchReducedMotion } from './ui/motion';
 import { getEditorChordAction, hasCommandModifier, isUndoChord, keyInterruptsReplay } from './ui/inputGuards';
@@ -126,7 +108,7 @@ import {
 } from './ui/graphicsStyleControl';
 import { getRenderStyle, parseRenderStyleId } from './render/styles/renderStyles';
 import { resolveSokobanSkin } from './render/renderSettings';
-import { effectivePlayerSkin, parsePlayerSkin, playerSkinLabelKey, playerSkinsForStyle } from './render/playerSkin';
+import { parsePlayerSkin } from './render/playerSkin';
 import { watchDevicePixelRatio } from './ui/displayWatchers';
 import {
   COARSE_POINTER_QUERY,
@@ -201,7 +183,6 @@ import {
 import { packUsesPasswords } from './ui/packPasswords';
 import { getViewportPresets } from './ui/viewportZoom';
 import {
-  BIOME_ACCENT_CSS_VAR,
   CANVAS_RESIZE_TOLERANCE_PX,
   AUTO_THEME_ID,
   DRAWER_ADVANCED_CLOSED_VALUE,
@@ -212,7 +193,6 @@ import {
   GAMEPAD_INDEX,
   HUD_BUMP_CLASS,
   HUD_COUNTER_DIGITS,
-  INFINITE_KEY_IDS,
   MAX_DEVICE_PIXEL_RATIO,
   MIN_VIEWPORT_SYNC_PX,
   SWIPE_ANCHOR_FOLLOW_RATIO,
@@ -224,25 +204,14 @@ import { handleImportedFiles as runPackImport, importErrorMessage as packImportE
 import { HighScoreStore } from './storage/highScoreStore';
 import { ScoresModal } from './ui/scoresModal';
 import { TwsSolutionFlow } from './ui/twsSolutionFlow';
+import { EndlessRunFlow, SEED_COPY_BUTTON_IDS } from './ui/endlessRunFlow';
+import { AudioControls } from './ui/audioControls';
+import { DisplaySelectors } from './ui/displaySelectors';
+import { DROP_BUTTONS, InventoryHud } from './ui/inventoryHud';
 import { captureConfigBundle as captureConfigBundleFromRegistry } from './config/configBundle';
 
 /** Separates the notices of one .CCL pack export. */
 const EXPORT_NOTICE_SEPARATOR = ' ';
-const SLOW_TIME_ITEM_ID = 'slow_time';
-const SPEED_BOOTS_ITEM_ID = 'boots_speed';
-const EYE_BOOTS_ITEM_ID = 'boots_eye';
-const PULL_BOOTS_ITEM_ID = 'boots_pull';
-const WARD_ITEM_ID = 'ward';
-/** Boots slots shown on every level; more slots (Epoxy-only boots placed) widen the grid. */
-const BASE_BOOT_SLOT_COUNT = 4;
-/** Phone strip buttons that drop a counted item: the id of the button and of the item it puts down. */
-const DROP_BUTTONS: ReadonlyArray<{ buttonId: string; itemId: string }> = [
-  { buttonId: 'touch-btn-charge', itemId: CHARGE_ITEM_ID },
-  { buttonId: 'touch-btn-gate', itemId: GATE_ITEM_ID },
-  { buttonId: 'touch-btn-stone', itemId: STONE_ITEM_ID }
-];
-/** CSS variable that carries the number of columns of the boots grid. */
-const BOOT_GRID_COLUMNS_VAR = '--inv-columns';
 
 
 /** Displacement that marks a two-finger gesture so it never ends as a tap. */
@@ -255,12 +224,6 @@ const PLAY_MODE_BUTTON_IDS = ['btn-mode-play', 'btn-drawer-mode-play'] as const;
 const EDITOR_MODE_BUTTON_IDS = ['btn-mode-editor', 'btn-drawer-mode-editor'] as const;
 /** Body class that makes the editor fill the viewport while it is on screen. */
 const EDITOR_BODY_CLASS = 'editor-mode';
-/** Id prefixes of the procedural seed boxes: the header one and its drawer copy. */
-const SEED_BOX_ID_PREFIXES = ['procedural', 'drawer'] as const;
-const SEED_COPY_BUTTON_IDS: Record<(typeof SEED_BOX_ID_PREFIXES)[number], string> = {
-  procedural: 'btn-copy-seed',
-  drawer: 'btn-drawer-copy-seed'
-};
 /** Controls that only make sense in a pack with real level codes. */
 const PASSWORD_CONTROL_IDS = ['hud-password-badge'] as const;
 
@@ -312,6 +275,50 @@ class EpoxyApplication {
     startReplay: (moves) => this.startReplay(moves),
     playableSolution: () => this.playableSolution(),
     playtestSolutionViewed: () => this.playtest.solutionViewed()
+  });
+
+  private readonly audioControls = new AudioControls({
+    saveUserSettings: () => this.saveUserSettings(),
+    showStatus: (message) => this.showTransientStatus(message),
+    currentThemeTrackId: () => this.displaySelectors.currentThemeTrackId()
+  });
+
+  private readonly endlessFlow = new EndlessRunFlow({
+    currentLevelIndex: () => this.currentLevelIndex,
+    showStatus: (message) => this.showTransientStatus(message),
+    noteStorageFailure: () => this.noteStorageFailure(),
+    openModal: (initialFocus) => this.openModal(MODAL_IDS.PROCEDURAL, initialFocus),
+    closeModal: () => this.closeModal(MODAL_IDS.PROCEDURAL),
+    bindBackdropClose: () => this.bindBackdropClose(MODAL_IDS.PROCEDURAL),
+    refreshPackSelector: () => this.refreshPackSelector(),
+    refreshEditorContext: () => this.editorInstance?.refreshContext(),
+    switchMode: (mode) => this.switchMode(mode),
+    startLevelByIndex: (index) => this.startLevelByIndex(index),
+    captureConfigBundle: () => this.captureConfigBundle()
+  });
+
+  private readonly inventoryHud = new InventoryHud({
+    engine: () => this.engine,
+    renderer: () => this.renderer,
+    isPlayMode: () => this.activeMode === 'play',
+    replayActive: () => this.replayActive(),
+    stopAutoMoveAndReplay: () => this.stopAutoMoveAndReplay(),
+    clearAutoMove: () => this.clearAutoMove(),
+    updateHUD: () => this.updateHUD(),
+    turnsInPlace: () => this.turnsInPlace(),
+    syncAim: (visible, holdsStone) => this.aimMode.sync(visible, holdsStone)
+  });
+
+  private readonly displaySelectors = new DisplaySelectors({
+    renderer: () => this.renderer,
+    levelOnScreen: () => this.engine.getLevel(),
+    updateHUD: () => this.updateHUD(),
+    saveUserSettings: () => this.saveUserSettings(),
+    syncBoardBackdrop: () => this.syncBoardBackdrop(),
+    syncCameraInsets: () => this.syncCameraInsets(),
+    rebuildHudIcons: () => this.rebuildHudIcons(),
+    isEditorMode: () => this.activeMode === 'editor',
+    editor: () => this.editorInstance
   });
 
   /** The engine of the level on screen. */
@@ -403,45 +410,9 @@ class EpoxyApplication {
   private overlayState: OverlayState = 'none';
   /** Engine level the editor content was last synced with. */
   private editorSourceLevel: CompiledLevel | null = null;
-  private generatingPack = false;
-  /** Seed of the procedural pack currently loaded, null before any generation. */
-  private proceduralSeed: number | null = null;
-  /** Last seed used this session, mirrored to localStorage. */
-  private lastProceduralSeed: number | null = null;
-  /** Levels generated so far for the endless run, in play order; the procedural pack grows with it. */
-  private endlessLevels: CompiledLevel[] = [];
-  /** Seed and highest level reached of the last endless run, mirrored to localStorage. */
-  private endlessProgress: EndlessProgress | null = null;
-  private endlessGenerator: EndlessGenerator | null = null;
-  /** Bumped by every new run so late answers of an earlier run are dropped. */
-  private endlessRun = 0;
-  /** Number of the level being prefetched, null when none is. */
-  private endlessFetching: number | null = null;
-  /** The player asked for a level that is not built yet and waits for it. */
-  private endlessWaiting = false;
-  /** The player edited the start level field by hand, so a seed change no longer overwrites it. */
-  private startLevelTouched = false;
-  /** The theme follows each level instead of the player's pick. */
-  private autoTheme = true;
   /** Block positions last checked for a dead end. */
   private lastBlockLayout = '';
 
-  private keyIconCache: Record<string, string> = {};
-  private bootIconCache: Record<string, string> = {};
-  /** HUD portraits of the characters of a level with several players, redrawn when the graphics change. */
-  private playerPortraitCache: Partial<Record<PlayerCharacter, string>> = {};
-  private keySlots: InventorySlotView[] = [];
-  private bootSlots: InventorySlotView[] = [];
-  private inventoryLabels: Record<string, string> = {};
-  private inventoryLabelsLocale: string = '';
-
-  private readonly keyIds = ['key_red', 'key_blue', 'key_yellow', 'key_green'];
-  /** The boots slots, then the blast charge and the pocket gate, counted items that share their grid. */
-  private readonly bootIds = ['boots_water', 'boots_fire', 'boots_ice', 'boots_force', SLOW_TIME_ITEM_ID, SPEED_BOOTS_ITEM_ID, EYE_BOOTS_ITEM_ID, PULL_BOOTS_ITEM_ID, WARD_ITEM_ID, CHARGE_ITEM_ID, DYNAMITE_ITEM_ID, GATE_ITEM_ID, STONE_ITEM_ID, TOKEN_ITEM_ID, BRIBE_ITEM_ID, STEEL_FOIL_ITEM_ID];
-  /** Held item the drop key puts down; null until the player holds something. */
-  private selectedItemId: string | null = null;
-  private epoxyBootsLevel: unknown = null;
-  private epoxyBootsPlaced: ReadonlySet<string> = new Set();
 
   // ---------------------------------------------------------------------------
   // Start-up
@@ -464,16 +435,16 @@ class EpoxyApplication {
       gameCfg.locales.default,
       browserLanguages()
     );
-    this.setupLocaleSelector(gameCfg.locales.supported, initialLocale);
+    this.displaySelectors.setupLocaleSelector(gameCfg.locales.supported, initialLocale);
 
     applyLevelTextInputLimits(ConfigRegistry.getLevelTextLimits());
     this.editorCanvas = this.setupGameCanvas();
     this.applyDisplaySettings(savedSettings);
-    this.applyAudioSettings(savedSettings);
-    this.setupMusicControls();
-    this.setupThemeSelector();
-    this.setupQualitySelector();
-    this.setupPlayerSkinSelector();
+    this.audioControls.applyAudioSettings(savedSettings);
+    this.audioControls.setupMusicControls();
+    this.displaySelectors.setupThemeSelector();
+    this.displaySelectors.setupQualitySelector();
+    this.displaySelectors.setupPlayerSkinSelector();
     this.setupGraphicsStyleSelector();
     this.bindViewportResizeObserver();
     // A solution file read, loaded or forgotten changes what the Solution button does: draw the HUD again.
@@ -509,20 +480,19 @@ class EpoxyApplication {
 
     i18n.onChange(() => {
       this.refreshPackSelector();
-      this.setupThemeSelector();
-      this.setupQualitySelector();
-      this.setupPlayerSkinSelector();
+      this.displaySelectors.setupThemeSelector();
+      this.displaySelectors.setupQualitySelector();
+      this.displaySelectors.setupPlayerSkinSelector();
       this.setupGraphicsStyleSelector();
-      this.setupMusicControls();
-      this.syncSoundControls();
+      this.audioControls.setupMusicControls();
+      this.audioControls.syncSoundControls();
       this.syncHapticsControl();
       this.updateHUD();
       this.syncTouchOverlay();
       refreshPlaytestOptions(this.playtest);
       this.editorInstance?.refreshTranslations();
       // translateDOM resets the seed placeholder to its generic text.
-      const seedInput = byId<HTMLInputElement>('procedural-seed-input');
-      if (seedInput && this.lastProceduralSeed !== null) seedInput.placeholder = this.proceduralSeedPlaceholder();
+      this.endlessFlow.refreshSeedPlaceholder();
     });
 
     this.startGameLoop();
@@ -667,9 +637,9 @@ class EpoxyApplication {
     this.renderer.setStyle(defaultStyle);
 
     // Each level shows its own theme unless the player picked one.
-    this.autoTheme = !savedSettings.themeId || savedSettings.themeId === AUTO_THEME_ID;
+    this.displaySelectors.autoTheme = !savedSettings.themeId || savedSettings.themeId === AUTO_THEME_ID;
     const initialTheme =
-      !this.autoTheme && savedSettings.themeId && gameCfg.themes?.[savedSettings.themeId]
+      !this.displaySelectors.autoTheme && savedSettings.themeId && gameCfg.themes?.[savedSettings.themeId]
         ? savedSettings.themeId
         : gameCfg.graphics?.defaultTheme || DEFAULT_THEME_ID;
     this.renderer.setThemeId(initialTheme);
@@ -691,69 +661,10 @@ class EpoxyApplication {
         t('hud.messages.quality_lowered.label', { quality: t(`app.graphics_quality.${quality}.label`) })
       );
     });
-    this.syncThemeAccent();
+    this.displaySelectors.syncThemeAccent();
     this.syncBoardBackdrop();
 
-    this.setupFovSelector(presets, initialFov);
-  }
-
-  private applyAudioSettings(savedSettings: UserSettings): void {
-    if (typeof savedSettings.sfxEnabled === 'boolean') {
-      AudioManager.setSfxEnabled(savedSettings.sfxEnabled);
-    }
-    // Invalid stored values are replaced in memory only; saveUserSettings writes from this state.
-    AudioManager.setSfxVolumePercent(savedSettings.sfxVolumePercent);
-    AudioManager.setMusicVolumePercent(savedSettings.musicVolumePercent);
-    AudioManager.configureMusic(savedSettings.musicMode, savedSettings.musicCustomTracks);
-    AudioManager.setThemeTrack(this.currentThemeTrackId());
-    if (typeof savedSettings.musicEnabled === 'boolean') {
-      AudioManager.setMusicEnabled(savedSettings.musicEnabled);
-    }
-    this.syncSoundControls();
-  }
-
-  /**
-   * Brings the sound toggles in line with the audio state: the .active class, the on/off wording
-   * in the label, and the music mode row, which only matters while the music plays. The label
-   * already says the state, so aria-pressed is left off these buttons: a screen reader would
-   * otherwise read "off, not pressed" for one setting.
-   */
-  private syncSoundControls(): void {
-    const sfxBtn = byId('btn-sfx-toggle');
-    const sfxOn = AudioManager.isSfxEnabled();
-    sfxBtn?.classList.toggle('active', sfxOn);
-    if (sfxBtn) {
-      sfxBtn.textContent = sfxOn ? t('app.header.audio_toggle.action_on') : t('app.header.audio_toggle.action_off');
-    }
-    const musicBtn = byId('btn-music-toggle');
-    const musicOn = AudioManager.isMusicEnabled();
-    musicBtn?.classList.toggle('active', musicOn);
-    if (musicBtn) {
-      musicBtn.textContent = musicOn ? t('app.header.music_toggle.action_on') : t('app.header.music_toggle.action_off');
-    }
-    byId('music-mode-row')?.classList.toggle('hidden', !musicOn);
-    this.syncVolumeRow('sfx', sfxOn, AudioManager.getSfxVolumePercent());
-    this.syncVolumeRow('music', musicOn, AudioManager.getMusicVolumePercent());
-  }
-
-  /** Shows a volume slider only while its toggle is on, and brings its value, text and aria-valuetext up to date. */
-  private syncVolumeRow(kind: 'sfx' | 'music', visible: boolean, percent: number): void {
-    byId(`${kind}-volume-row`)?.classList.toggle('hidden', !visible);
-    const slider = byId<HTMLInputElement>(`${kind}-volume-slider`);
-    if (slider) {
-      slider.min = String(VOLUME_PERCENT_MIN);
-      slider.max = String(VOLUME_PERCENT_MAX);
-      slider.step = String(VOLUME_PERCENT_STEP);
-      slider.value = String(percent);
-    }
-    this.showVolumeText(kind, percent);
-  }
-
-  private showVolumeText(kind: 'sfx' | 'music', percent: number): void {
-    const text = t('app.header.volume_value.label', { percent });
-    const output = byId(`${kind}-volume-output`);
-    if (output) output.textContent = text;
-    byId<HTMLInputElement>(`${kind}-volume-slider`)?.setAttribute('aria-valuetext', text);
+    this.displaySelectors.setupFovSelector(presets, initialFov);
   }
 
   private bindEngineCallbacks(): void {
@@ -806,7 +717,7 @@ class EpoxyApplication {
           return;
         }
         AudioManager.onLevelLoaded(testLevel.id);
-        this.showLevelTheme(testLevel);
+        this.displaySelectors.showLevelTheme(testLevel);
         // The editor already holds its own level (the played copy may start elsewhere, as for Test from here):
         // this object only marks the editor as synced, so returning never reloads it from the copy.
         this.editorSourceLevel = testLevel;
@@ -1227,132 +1138,6 @@ class EpoxyApplication {
     return key && shouldAnnounceObjective(this.engine.getLevel().winRule) ? t(key) : null;
   }
 
-  private loadLastProceduralSeed(): number | null {
-    try {
-      const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.lastProceduralSeedKey);
-      return readStoredSeed(localStorage.getItem(key));
-    } catch {
-      // Storage blocked: the in-memory value still works for this session.
-      return null;
-    }
-  }
-
-  private rememberProceduralSeed(seed: number): void {
-    this.lastProceduralSeed = seed;
-    try {
-      const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.lastProceduralSeedKey);
-      localStorage.setItem(key, String(seed));
-    } catch {
-      // Storage blocked: keep the in-memory value only.
-    }
-  }
-
-  /** Seed field placeholder: mentions the last seed used when there is one. */
-  private proceduralSeedPlaceholder(): string {
-    return this.lastProceduralSeed === null
-      ? t('app.packs.procedural_dialog.seed_placeholder.label')
-      : t('app.packs.procedural_dialog.seed_placeholder_last.label', { seed: this.lastProceduralSeed });
-  }
-
-  private loadEndlessProgress(): EndlessProgress | null {
-    try {
-      const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.lastEndlessKey);
-      return readStoredEndlessProgress(localStorage.getItem(key));
-    } catch {
-      // Storage blocked: no run to resume.
-      return null;
-    }
-  }
-
-  private saveEndlessProgress(progress: EndlessProgress): void {
-    this.endlessProgress = progress;
-    try {
-      const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.lastEndlessKey);
-      localStorage.setItem(key, JSON.stringify(progress));
-    } catch {
-      // Storage blocked: keep the in-memory value only.
-      this.noteStorageFailure();
-    }
-  }
-
-  /** Highest start level the endless dialog accepts (validated when the configs are installed). */
-  private endlessMaxStartLevel(): number {
-    return ConfigRegistry.getGame().endlessUi.maxStartLevel;
-  }
-
-  /** Opens the endless dialog: the last run proposed again (seed and reached level), or random from level 1. */
-  private openProceduralModal(): void {
-    if (this.generatingPack) return;
-    const seedInput = byId<HTMLInputElement>('procedural-seed-input');
-    const startInput = byId<HTMLInputElement>('procedural-start-input');
-    this.lastProceduralSeed ??= this.loadLastProceduralSeed();
-    this.endlessProgress ??= this.loadEndlessProgress();
-    this.startLevelTouched = false;
-    if (seedInput) {
-      seedInput.value = this.endlessProgress ? String(this.endlessProgress.seed) : '';
-      seedInput.setAttribute('aria-invalid', 'false');
-      seedInput.placeholder = this.proceduralSeedPlaceholder();
-    }
-    byId('procedural-seed-error')?.classList.add('hidden');
-    byId('procedural-start-error')?.classList.add('hidden');
-    startInput?.setAttribute('aria-invalid', 'false');
-    const maxStartLevel = this.endlessMaxStartLevel();
-    const startHint = byId('procedural-start-hint');
-    if (startHint) startHint.textContent = t('app.packs.procedural_dialog.start_level_hint.label', { max: maxStartLevel });
-    if (startInput) {
-      startInput.max = String(maxStartLevel);
-      startInput.value = String(suggestStartLevel(this.endlessProgress, seedInput?.value ?? '', maxStartLevel));
-    }
-    this.openModal(MODAL_IDS.PROCEDURAL, seedInput);
-  }
-
-  /** Validates the dialog, then generates; an invalid seed or level keeps the dialog open. */
-  private submitProceduralModal(): void {
-    const seedInput = byId<HTMLInputElement>('procedural-seed-input');
-    const startInput = byId<HTMLInputElement>('procedural-start-input');
-    const errorEl = byId('procedural-seed-error');
-    const startErrorEl = byId('procedural-start-error');
-    const parsed = parseSeedInput(seedInput?.value ?? '');
-    const startLevel = parseStartLevelInput(startInput?.value ?? '', this.endlessMaxStartLevel());
-    errorEl?.classList.toggle('hidden', parsed.valid);
-    startErrorEl?.classList.toggle('hidden', startLevel.valid);
-    seedInput?.setAttribute('aria-invalid', String(!parsed.valid));
-    startInput?.setAttribute('aria-invalid', String(!startLevel.valid));
-    if (!startLevel.valid && startErrorEl) {
-      startErrorEl.textContent = t('app.packs.procedural_dialog.start_level_invalid.label', { max: this.endlessMaxStartLevel() });
-    }
-    if (!parsed.valid) {
-      if (errorEl) errorEl.textContent = t('app.packs.procedural_dialog.seed_invalid.label', { max: SEED_MAX_VALUE });
-      seedInput?.focus();
-      return;
-    }
-    if (!startLevel.valid) {
-      startInput?.focus();
-      return;
-    }
-    this.closeModal(MODAL_IDS.PROCEDURAL);
-    void this.startEndlessRun(parsed.seed ?? ProceduralGenerator.createSeed(), startLevel.level);
-  }
-
-  private getEndlessGenerator(): EndlessGenerator {
-    this.endlessGenerator ??= new EndlessGenerator({
-      createWorker:
-        typeof Worker === 'undefined'
-          ? null
-          : () =>
-              new Worker(new URL('./workers/generator.worker.ts', import.meta.url), {
-                type: 'module'
-              }) as unknown as EndlessWorkerLike,
-      getBundle: () => this.captureConfigBundle(),
-      generateLocal: (seed, levelNumber) => ProceduralGenerator.generateEndlessLevel(levelNumber, seed).level,
-      yieldToUi: () =>
-        new Promise<void>((resolve) =>
-          setTimeout(resolve, ConfigRegistry.getGame().endlessUi?.fallbackYieldMs ?? 0)
-        )
-    });
-    return this.endlessGenerator;
-  }
-
   /**
    * The configs the page loaded, for the generator worker. The campaign
    * blueprints and chapters are left out (the generator never reads them); the merged piece
@@ -1364,136 +1149,37 @@ class EpoxyApplication {
 
   /** True while the endless run is the pack being played. */
   private isEndlessActive(): boolean {
-    return (
-      this.proceduralSeed !== null &&
-      this.endlessLevels.length > 0 &&
-      ConfigRegistry.getActivePackId() === BUILTIN_PACK_IDS.PROCEDURAL
-    );
+    return this.endlessFlow.isEndlessActive();
   }
 
   /** Cancels any pending endless level prefetch or waiting state. */
   private cancelEndlessPrefetch(): void {
-    this.endlessRun++;
-    this.endlessFetching = null;
-    this.endlessWaiting = false;
-    if (this.endlessGenerator?.hasPending()) this.endlessGenerator.reset();
+    this.endlessFlow.cancelEndlessPrefetch();
   }
 
-  /** Builds only the start level, plays it, and prefetches the next ones as the player advances. */
-  private async startEndlessRun(seed: number, startLevel: number): Promise<void> {
-    if (this.generatingPack) return;
-    this.generatingPack = true;
-    // Prefetches of the run being left would keep the worker busy: drop them.
-    this.cancelEndlessPrefetch();
-    const run = this.endlessRun;
-    this.showTransientStatus(t('app.packs.procedural_progress.label', { level: startLevel }));
-    const generator = this.getEndlessGenerator();
-    let first: CompiledLevel;
-    try {
-      first = await generator.request(seed, startLevel);
-    } catch (err) {
-      // A run left on purpose (editor test, level picker) rejects its pending request: not an error.
-      if (run !== this.endlessRun) return;
-      console.error('Endless generation failed:', err);
-      this.showTransientStatus(t('app.packs.procedural_error.label'));
-      return;
-    } finally {
-      this.generatingPack = false;
-    }
-    if (run !== this.endlessRun) return;
-    this.proceduralSeed = seed;
-    this.rememberProceduralSeed(seed);
-    this.endlessLevels = [first];
-    ConfigRegistry.setProceduralLevels(this.endlessLevels);
-    this.refreshPackSelector();
-    this.editorInstance?.refreshContext();
-    this.switchMode('play');
-    this.startLevelByIndex(0);
-    this.showTransientStatus(t('app.packs.procedural_toast.label', { seed, level: startLevel }));
+  /** Opens the endless dialog. */
+  private openProceduralModal(): void {
+    this.endlessFlow.openProceduralModal();
   }
 
   /** Requests the level after the last built one, once the player stands on that last level. */
   private prefetchNextEndlessLevel(): void {
-    if (!this.isEndlessActive() || this.proceduralSeed === null) return;
-    if (this.currentLevelIndex !== this.endlessLevels.length - 1) return;
-    const levelNumber = this.endlessLevels[this.endlessLevels.length - 1].number + 1;
-    if (this.endlessFetching === levelNumber) return;
-    this.endlessFetching = levelNumber;
-    const run = this.endlessRun;
-    this.getEndlessGenerator()
-      .request(this.proceduralSeed, levelNumber)
-      .then(
-        (level) => {
-          if (run !== this.endlessRun) return;
-          this.endlessFetching = null;
-          this.appendEndlessLevel(level);
-        },
-        (err: unknown) => {
-          if (run !== this.endlessRun) return;
-          console.error('Endless prefetch failed:', err);
-          this.endlessFetching = null;
-          if (this.endlessWaiting) {
-            this.endlessWaiting = false;
-            this.showTransientStatus(t('app.packs.procedural_error.label'));
-          }
-        }
-      );
+    this.endlessFlow.prefetchNextEndlessLevel();
   }
 
-  /** Adds a prefetched level to the pack without changing which pack is active. */
-  private appendEndlessLevel(level: CompiledLevel): void {
-    this.endlessLevels = [...this.endlessLevels, level];
-    const activePackId = ConfigRegistry.getActivePackId();
-    ConfigRegistry.setProceduralLevels(this.endlessLevels);
-    if (activePackId !== BUILTIN_PACK_IDS.PROCEDURAL) ConfigRegistry.setActivePackId(activePackId);
-    this.refreshPackSelector();
-    if (this.endlessWaiting && this.isEndlessActive() && this.currentLevelIndex === this.endlessLevels.length - 2) {
-      this.startLevelByIndex(this.currentLevelIndex + 1);
-    }
-  }
-
-  /** The player reached the end of what is built: wait for the prefetched level, with a progress message. */
+  /** The player reached the end of what is built: wait for the prefetched level. */
   private waitForNextEndlessLevel(): void {
-    const nextNumber = this.endlessLevels[this.endlessLevels.length - 1].number + 1;
-    this.endlessWaiting = true;
-    this.showTransientStatus(t('app.packs.procedural_progress.label', { level: nextNumber }));
-    this.prefetchNextEndlessLevel();
+    this.endlessFlow.waitForNextEndlessLevel();
   }
 
-  /** Keeps the resume point: highest level number reached in this endless run. */
+  /** Keeps the resume point of the endless run. */
   private noteEndlessLevelReached(level: CompiledLevel): void {
-    if (!this.isEndlessActive() || this.proceduralSeed === null) return;
-    const next = recordReachedLevel(this.endlessProgress, this.proceduralSeed, level.number);
-    if (next.seed !== this.endlessProgress?.seed || next.reachedLevel !== this.endlessProgress.reachedLevel) {
-      this.saveEndlessProgress(next);
-    }
+    this.endlessFlow.noteEndlessLevelReached(level);
   }
 
   /** Shows the seed and its copy button only while the procedural pack is the active one. */
   private updateProceduralSeedBox(): void {
-    const seed = this.proceduralSeed;
-    const visible = seed !== null && ConfigRegistry.getActivePackId() === BUILTIN_PACK_IDS.PROCEDURAL;
-    // The header box and its drawer copy (reachable on phones and in fullscreen) show the same seed.
-    for (const prefix of SEED_BOX_ID_PREFIXES) {
-      const box = byId(`${prefix}-seed-box`);
-      box?.classList.toggle('hidden', !visible);
-      if (!visible) continue;
-      const label = byId(`${prefix}-seed-label`);
-      if (label) label.textContent = t('app.packs.procedural_seed.label', { seed });
-      byId(SEED_COPY_BUTTON_IDS[prefix])?.setAttribute(
-        'aria-label',
-        t('app.packs.procedural_seed_copy_aria.label', { seed })
-      );
-    }
-  }
-
-  private async copyProceduralSeed(): Promise<void> {
-    if (this.proceduralSeed === null) return;
-    const seed = this.proceduralSeed;
-    const copied = await copyTextToClipboard(String(seed));
-    this.showTransientStatus(
-      t(copied ? 'app.packs.procedural_seed_copied.label' : 'app.packs.procedural_seed_copy_failed.label', { seed })
-    );
+    this.endlessFlow.updateProceduralSeedBox();
   }
 
   private exportActivePack(): void {
@@ -1972,173 +1658,6 @@ class EpoxyApplication {
   }
 
   // ---------------------------------------------------------------------------
-  // Viewport, theme, locale selectors
-  // ---------------------------------------------------------------------------
-
-  private setupFovSelector(presets: number[], defaultTiles: number): void {
-    const select = byId<HTMLSelectElement>('fov-select');
-    if (!select) return;
-    select.innerHTML = '';
-    for (const p of presets) {
-      const opt = document.createElement('option');
-      opt.value = String(p);
-      opt.textContent = t('app.header.fov_option.label', { size: p });
-      if (p === defaultTiles) {
-        opt.selected = true;
-      }
-      select.appendChild(opt);
-    }
-    select.addEventListener('change', () => {
-      const val = Number(select.value);
-      if (val > 0) {
-        this.renderer.setViewportTiles(val);
-        // The half tile of air beside the pad depends on the tile size.
-        this.syncCameraInsets();
-        this.saveUserSettings();
-      }
-    });
-  }
-
-  private setupThemeSelector(): void {
-    const select = byId<HTMLSelectElement>('theme-select');
-    const themes = ConfigRegistry.getGame().themes;
-    if (!select || !themes) return;
-    select.innerHTML = '';
-    const auto = document.createElement('option');
-    auto.value = AUTO_THEME_ID;
-    auto.textContent = t('app.themes.auto.label');
-    auto.selected = this.autoTheme;
-    select.appendChild(auto);
-    for (const theme of Object.values(themes)) {
-      const opt = document.createElement('option');
-      opt.value = theme.id;
-      opt.textContent = t(theme.i18nKey);
-      if (!this.autoTheme && theme.id === this.renderer.getThemeId()) {
-        opt.selected = true;
-      }
-      select.appendChild(opt);
-    }
-    select.onchange = () => {
-      this.applyTheme(select.value);
-    };
-  }
-
-  private setupQualitySelector(): void {
-    const select = byId<HTMLSelectElement>('quality-select');
-    if (!select) return;
-    select.innerHTML = '';
-    for (const quality of [AUTO_QUALITY_ID, ...QUALITY_LEVELS]) {
-      const opt = document.createElement('option');
-      opt.value = quality;
-      opt.textContent = t(`app.graphics_quality.${quality}.label`);
-      opt.selected = quality === this.renderer.getQuality();
-      select.appendChild(opt);
-    }
-    select.onchange = () => {
-      this.renderer.setQuality(parseQuality(select.value));
-      this.saveUserSettings();
-    };
-  }
-
-  /** Fills the character selector; called again when the language changes. */
-  private setupPlayerSkinSelector(): void {
-    const select = byId<HTMLSelectElement>('player-skin-select');
-    if (!select) return;
-    select.innerHTML = '';
-    // The Runeward characters are offered in the Runeward style only; elsewhere they look like the default.
-    const runeward = this.renderer.usesRunewardCharacters();
-    const shown = effectivePlayerSkin(this.renderer.getPlayerSkin(), runeward);
-    for (const skin of playerSkinsForStyle(runeward)) {
-      const opt = document.createElement('option');
-      opt.value = skin;
-      opt.textContent = t(playerSkinLabelKey(skin, runeward));
-      opt.selected = skin === shown;
-      select.appendChild(opt);
-    }
-    select.onchange = () => {
-      this.renderer.setPlayerSkin(parsePlayerSkin(select.value));
-      this.syncBoardBackdrop();
-      this.saveUserSettings();
-      if (this.activeMode === 'editor') this.editorInstance?.render();
-    };
-  }
-
-  private applyTheme(themeId: string): void {
-    this.autoTheme = themeId === AUTO_THEME_ID;
-    const select = byId<HTMLSelectElement>('theme-select');
-    if (select) {
-      select.value = themeId;
-    }
-    if (this.autoTheme) {
-      this.showLevelTheme(this.engine.getLevel());
-    } else {
-      this.showTheme(themeId);
-    }
-    if (getRenderStyle(this.renderer.getStyle()).sprite) this.updateHUD();
-    this.saveUserSettings();
-  }
-
-  private showTheme(themeId: string): void {
-    this.renderer.setThemeId(themeId);
-    this.syncThemeAccent();
-    this.syncBoardBackdrop();
-    this.refreshRetroIcons();
-    AudioManager.setThemeTrack(this.currentThemeTrackId());
-  }
-
-  /** Music track of the biome on screen; it plays in the Default music mode only. */
-  private currentThemeTrackId(): string | undefined {
-    return ConfigRegistry.getGame().themes?.[this.renderer.getThemeId()]?.musicTrackId;
-  }
-
-  /** Sprite-style icons (16-Bit and 32-Bit Retro) are drawn with the palette of the theme, so they are redrawn when it changes. */
-  private refreshRetroIcons(): void {
-    if (!getRenderStyle(this.renderer.getStyle()).sprite) return;
-    this.rebuildHudIcons();
-    if (this.activeMode === 'editor') {
-      this.editorInstance?.buildUI();
-      this.editorInstance?.render();
-    }
-  }
-
-  /** Lets the HUD follow the biome: its accent colour becomes a CSS variable. */
-  private syncThemeAccent(): void {
-    const accent = this.renderer.getThemeAccent();
-    if (accent) document.documentElement.style.setProperty(BIOME_ACCENT_CSS_VAR, accent);
-  }
-
-  /** In automatic mode, shows the level's own theme, or the default one. */
-  private showLevelTheme(level: CompiledLevel): void {
-    if (!this.autoTheme) return;
-    const gameCfg = ConfigRegistry.getGame();
-    const themeId =
-      level.theme && gameCfg.themes?.[level.theme]
-        ? level.theme
-        : gameCfg.graphics?.defaultTheme || DEFAULT_THEME_ID;
-    if (themeId !== this.renderer.getThemeId()) this.showTheme(themeId);
-  }
-
-  private setupLocaleSelector(supported: string[], defaultLocale: string): void {
-    const select = byId<HTMLSelectElement>('locale-select');
-    if (!select) return;
-    select.innerHTML = '';
-    for (const loc of supported) {
-      const opt = document.createElement('option');
-      opt.value = loc;
-      opt.textContent = t(`app.languages.${loc}.label`);
-      opt.lang = loc;
-      select.appendChild(opt);
-    }
-    select.value = defaultLocale;
-    i18n.setLocale(defaultLocale);
-
-    select.addEventListener('change', () => {
-      i18n.setLocale(select.value);
-      this.saveUserSettings();
-    });
-  }
-
-  // ---------------------------------------------------------------------------
   // Level flow, replay, auto move
   // ---------------------------------------------------------------------------
 
@@ -2436,7 +1955,7 @@ class EpoxyApplication {
     this.testPlayLevel = null;
     this.playedPackId = ConfigRegistry.getActivePackId();
     if (this.isEndlessActive()) {
-      this.endlessWaiting = false;
+      this.endlessFlow.clearWaiting();
     } else {
       this.cancelEndlessPrefetch();
     }
@@ -2464,7 +1983,7 @@ class EpoxyApplication {
     this.playtest.levelStarted(this.playedPackId);
     AudioManager.setEndlessTracks(this.isEndlessActive() ? ConfigRegistry.getGame().endlessUi.musicTrackIds ?? [] : null);
     AudioManager.onLevelLoaded(levels[this.currentLevelIndex].id);
-    this.showLevelTheme(levels[this.currentLevelIndex]);
+    this.displaySelectors.showLevelTheme(levels[this.currentLevelIndex]);
     this.saveProgress();
     this.updateHUD();
     const objective = this.objectiveMessage();
@@ -2668,7 +2187,7 @@ class EpoxyApplication {
     this.bindOnboardingModal();
     this.bindPasswordModal();
     this.bindDisplayToggles();
-    this.bindAudioToggles();
+    this.audioControls.bindAudioToggles();
     this.bindDpad();
     this.bindMobileControls();
     this.bindHudControls();
@@ -2693,10 +2212,10 @@ class EpoxyApplication {
     });
     for (const id of Object.values(SEED_COPY_BUTTON_IDS)) {
       byId(id)?.addEventListener('click', () => {
-        void this.copyProceduralSeed();
+        void this.endlessFlow.copyProceduralSeed();
       });
     }
-    this.bindProceduralModal();
+    this.endlessFlow.bindProceduralModal();
 
     const packFileInput = byId<HTMLInputElement>('pack-file-input');
     packFileInput?.addEventListener('change', () => {
@@ -2954,38 +2473,6 @@ class EpoxyApplication {
     this.openModal(MODAL_IDS.PASSWORD, passInput);
   }
 
-  private bindProceduralModal(): void {
-    const seedInput = byId<HTMLInputElement>('procedural-seed-input');
-    const startInput = byId<HTMLInputElement>('procedural-start-input');
-    seedInput?.addEventListener('input', () => {
-      byId('procedural-seed-error')?.classList.add('hidden');
-      seedInput.setAttribute('aria-invalid', 'false');
-      // The last run's seed brings back its reached level; any other seed starts at level 1.
-      if (startInput && !this.startLevelTouched) {
-        startInput.value = String(suggestStartLevel(this.endlessProgress, seedInput.value, this.endlessMaxStartLevel()));
-      }
-    });
-    startInput?.addEventListener('input', () => {
-      this.startLevelTouched = true;
-      byId('procedural-start-error')?.classList.add('hidden');
-      startInput.setAttribute('aria-invalid', 'false');
-    });
-    const submitOnEnter = (e: KeyboardEvent): void => {
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      this.submitProceduralModal();
-    };
-    seedInput?.addEventListener('keydown', submitOnEnter);
-    startInput?.addEventListener('keydown', submitOnEnter);
-    byId('procedural-submit-btn')?.addEventListener('click', () => {
-      this.submitProceduralModal();
-    });
-    byId('procedural-cancel-btn')?.addEventListener('click', () => {
-      this.closeModal(MODAL_IDS.PROCEDURAL);
-    });
-    this.bindBackdropClose(MODAL_IDS.PROCEDURAL);
-  }
-
   private bindHelpModal(): void {
     byId('help-close-btn')?.addEventListener('click', () => {
       this.closeModal(MODAL_IDS.HELP);
@@ -3165,93 +2652,6 @@ class EpoxyApplication {
       document.body.classList.toggle('fullscreen-mode', isNativeFs);
       this.syncFullscreenButtons(isNativeFs);
       this.syncTouchOverlay();
-    });
-  }
-
-  private toggleSfx(): void {
-    AudioManager.toggleSfx();
-    this.syncSoundControls();
-    this.saveUserSettings();
-  }
-
-  /** Builds the music mode select and the custom track list; rebuilt when the language changes. */
-  private setupMusicControls(): void {
-    const select = byId<HTMLSelectElement>('music-mode-select');
-    const fieldset = byId<HTMLFieldSetElement>('music-custom-tracks');
-    if (!select || !fieldset) return;
-
-    select.innerHTML = '';
-    for (const mode of MUSIC_MODES) {
-      const opt = document.createElement('option');
-      opt.value = mode;
-      opt.textContent = t(`app.music.mode_${mode}.label`);
-      opt.selected = mode === AudioManager.getMusicMode();
-      select.appendChild(opt);
-    }
-    select.onchange = () => {
-      if (!isMusicMode(select.value)) return;
-      AudioManager.setMusicMode(select.value);
-      fieldset.hidden = select.value !== 'custom';
-      this.saveUserSettings();
-    };
-
-    fieldset.hidden = AudioManager.getMusicMode() !== 'custom';
-    const list = fieldset.querySelector<HTMLElement>('.music-track-list');
-    if (!list) return;
-    list.innerHTML = '';
-    const ticked = new Set(AudioManager.getCustomTrackIds());
-    const boxes: HTMLInputElement[] = [];
-    for (const track of AudioManager.getTrackOptions()) {
-      const label = document.createElement('label');
-      label.className = 'music-track-option';
-      const box = document.createElement('input');
-      box.type = 'checkbox';
-      box.value = track.id;
-      box.checked = ticked.has(track.id);
-      box.addEventListener('change', () => {
-        const chosen = boxes.filter((b) => b.checked).map((b) => b.value);
-        if (chosen.length === 0) {
-          // At least one track must stay ticked.
-          box.checked = true;
-          this.showTransientStatus(t('app.music.custom_min_one.label'));
-          return;
-        }
-        AudioManager.setCustomTracks(chosen);
-        this.saveUserSettings();
-      });
-      boxes.push(box);
-      const text = document.createElement('span');
-      text.textContent = t(track.i18nKey);
-      label.append(box, text);
-      list.appendChild(label);
-    }
-  }
-
-  /** Applies a slider while it moves ('input') and saves the setting once it is released ('change'). */
-  private bindVolumeSliders(): void {
-    const bind = (kind: 'sfx' | 'music', apply: (percent: number) => void, read: () => number): void => {
-      const slider = byId<HTMLInputElement>(`${kind}-volume-slider`);
-      if (!slider) return;
-      slider.addEventListener('input', () => {
-        apply(Number(slider.value));
-        this.showVolumeText(kind, read());
-      });
-      slider.addEventListener('change', () => this.saveUserSettings());
-    };
-    bind('sfx', (p) => AudioManager.setSfxVolumePercent(p), () => AudioManager.getSfxVolumePercent());
-    bind('music', (p) => AudioManager.setMusicVolumePercent(p), () => AudioManager.getMusicVolumePercent());
-  }
-
-  private bindAudioToggles(): void {
-    this.bindVolumeSliders();
-    byId('btn-sfx-toggle')?.addEventListener('click', () => {
-      this.toggleSfx();
-    });
-
-    byId('btn-music-toggle')?.addEventListener('click', () => {
-      AudioManager.toggleMusic();
-      this.syncSoundControls();
-      this.saveUserSettings();
     });
   }
 
@@ -3615,11 +3015,11 @@ class EpoxyApplication {
     } else if (kb.toggleFullscreen?.includes(e.code)) {
       run(() => this.toggleFullscreen());
     } else if (kb.toggleMute.includes(e.code)) {
-      run(() => this.toggleSfx());
+      run(() => this.audioControls.toggleSfx());
     } else if (kb.toggleGraphics?.includes(e.code)) {
       run(() => this.applyGraphicsStyle(this.renderer.toggleStyle()));
     } else if (kb.cycleTheme?.includes(e.code)) {
-      run(() => this.applyTheme(this.renderer.cycleTheme()));
+      run(() => this.displaySelectors.applyTheme(this.renderer.cycleTheme()));
     } else if (kb.generateProcedural?.includes(e.code)) {
       run(() => this.openProceduralModal());
     } else if (kb.showObjective?.includes(e.code)) {
@@ -4023,13 +3423,7 @@ class EpoxyApplication {
   }
 
   private rebuildHudIcons(): void {
-    this.playerPortraitCache = {};
-    for (const k of this.keyIds) {
-      this.keyIconCache[k] = this.renderer.renderIconToDataUrl('item', k);
-    }
-    for (const b of this.bootIds) {
-      this.bootIconCache[b] = this.renderer.renderIconToDataUrl('item', b);
-    }
+    this.inventoryHud.rebuildHudIcons();
   }
 
   /** Fills the render style selector from the registry; called again when the language changes. */
@@ -4062,7 +3456,7 @@ class EpoxyApplication {
     const touchSelect = byId<HTMLSelectElement>('touch-style-select');
     if (touchSelect) touchSelect.value = style;
     // The characters on offer depend on the style.
-    this.setupPlayerSkinSelector();
+    this.displaySelectors.setupPlayerSkinSelector();
     // The LCD grid only renders where the style allows it: shown off and disabled elsewhere,
     // the stored preference is restored when the style allows it again.
     const lcdBtn = byId<HTMLButtonElement>('btn-lcd-toggle');
@@ -4152,53 +3546,17 @@ class EpoxyApplication {
   }
 
   private buildInventorySlots(): void {
-    const keysGrid = byId('hud-keys-grid');
-    const bootsGrid = byId('hud-boots-grid');
-    if (keysGrid) {
-      keysGrid.innerHTML = '';
-      this.keySlots = this.keyIds.map((id) => new InventorySlotView(keysGrid, () => this.dropHudItem(id)));
-    }
-    if (bootsGrid) {
-      bootsGrid.innerHTML = '';
-      this.bootSlots = this.bootIds.map((id) => new InventorySlotView(bootsGrid, () => this.dropHudItem(id), isEpoxyOnlyItemId(id))
-      );
-    }
-  }
-
-  /** The selected item, moved to the first held one when it is no longer held. */
-  private resolveSelectedItem(): string | null {
-    if (this.selectedItemId && this.engine.holdsItem(this.selectedItemId)) return this.selectedItemId;
-    this.selectedItemId = null;
-    for (const id of this.keyIds) {
-      if (this.engine.holdsItem(id)) return (this.selectedItemId = id);
-    }
-    for (const id of selectableItemOrder([], this.bootIds, engineToolBelt(this.engine))) {
-      if (this.engine.holdsItem(id)) return (this.selectedItemId = id);
-    }
-    return null;
+    this.inventoryHud.buildInventorySlots();
   }
 
   /** Selects the next held item, in inventory order (keys, then boots). */
   private cycleSelectedItem(): void {
-    const current = this.resolveSelectedItem();
-    if (current === null) return;
-    // A toll token is never set down, so the cycle skips it; on a belt level the bribe is set down and the belt orders the cycle.
-    const order = selectableItemOrder(this.keyIds, this.bootIds, engineToolBelt(this.engine));
-    const from = order.indexOf(current);
-    for (let step = 1; step <= order.length; step++) {
-      const id = order[(from + step) % order.length];
-      if (this.engine.holdsItem(id)) {
-        this.selectedItemId = id;
-        return;
-      }
-    }
+    this.inventoryHud.cycleSelectedItem();
   }
 
   /** Drops the selected item on the player's cell. */
   private dropSelectedItem(): void {
-    if (!featuresFor(this.engine.getLevel()).itemDrop) return;
-    this.clearAutoMove();
-    this.engine.dropItem(this.resolveSelectedItem());
+    this.inventoryHud.dropSelectedItem();
   }
 
   /**
@@ -4229,147 +3587,13 @@ class EpoxyApplication {
     this.showTransientStatus(t(SWAP_DONE_KEY, { name: t(outcome.state.nameKey), remaining: outcome.state.remaining }));
   }
 
-  /** Shows who is controlled and how many players remain, and the swap buttons, on a level with several players. */
-  private updatePlayersHud(): boolean {
-    const state = playersState(this.engine);
-    let portrait = '';
-    if (state !== null) {
-      portrait = this.playerPortraitCache[state.character] ??= this.renderer.renderPlayerPortrait(state.character);
-    }
-    return renderPlayersHud(
-      {
-        container: byId('hud-players'),
-        portrait: byId<HTMLImageElement>('hud-players-portrait'),
-        current: byId('hud-players-current'),
-        summary: byId('hud-players-summary'),
-        swapButtons: [byId('hud-btn-swap'), byId('touch-btn-swap')]
-      },
-      state,
-      t,
-      portrait
-    );
-  }
-
   /** Drops the item of a clicked inventory slot, which becomes the selected one. */
   private dropHudItem(itemId: string): void {
-    if (this.activeMode !== 'play') return;
-    if (this.replayActive()) {
-      this.stopAutoMoveAndReplay();
-      this.updateHUD();
-      return;
-    }
-    if (!featuresFor(this.engine.getLevel()).itemDrop) return;
-    this.clearAutoMove();
-    if (isItemSelectable(itemId, engineToolBelt(this.engine))) this.selectedItemId = itemId;
-    this.engine.dropItem(itemId);
-    this.updateHUD();
-  }
-
-  /** Translated item names, recomputed only when the locale changes. */
-  private getInventoryLabel(itemId: string): string {
-    const locale = i18n.getLocale();
-    if (locale !== this.inventoryLabelsLocale) {
-      this.inventoryLabels = {};
-      for (const id of [...this.keyIds, ...this.bootIds]) {
-        this.inventoryLabels[id] = t(ConfigRegistry.getTile(id).i18nKey);
-      }
-      this.inventoryLabelsLocale = locale;
-    }
-    return this.inventoryLabels[itemId] ?? itemId;
-  }
-
-  /** Slot tooltip: the item's name, with the drop hint once it is held. */
-  private slotLabel(itemId: string, owned: boolean): string {
-    const name = this.getInventoryLabel(itemId);
-    return owned && isItemSelectable(itemId, engineToolBelt(this.engine)) ? t('hud.inventory.slot_drop.label', { name }) : name;
-  }
-
-  /** The Epoxy-only boots the level places, which are the ones whose HUD slot shows. */
-  private placedEpoxyBoots(): ReadonlySet<string> {
-    const level = this.engine.getLevel();
-    if (this.epoxyBootsLevel !== level) {
-      this.epoxyBootsLevel = level;
-      const placed = new Set<string>();
-      for (const row of level.items ?? []) {
-        for (const id of row) {
-          if (id !== null && isEpoxyOnlyItemId(id)) placed.add(id);
-        }
-      }
-      this.epoxyBootsPlaced = placed;
-    }
-    return this.epoxyBootsPlaced;
-  }
-
-  /** True for an inventory entry held as a count (the blast charge, the pocket gate, the hurl stone, the toll token) rather than as keys or boots. */
-  private isCountedItem(itemId: string): boolean {
-    const collectible = ConfigRegistry.getTile(itemId).collectible;
-    return collectible === 'charge' || collectible === 'gate' || collectible === 'stone' || collectible === 'token';
-  }
-
-  /**
-   * Shows the phone strip's drop button of each counted item the level places (a blast charge, a pocket gate, a hurl stone),
-   * enabled while one is held. Any such button wraps the strip onto a second row, which the HUD makes room for.
-   */
-  private updateDropButtons(): void {
-    let anyVisible = false;
-    for (const { buttonId, itemId } of DROP_BUTTONS) {
-      const button = byId<HTMLButtonElement>(buttonId);
-      if (!button) continue;
-      const levelHasItem = this.placedEpoxyBoots().has(itemId);
-      button.classList.toggle('hidden', !levelHasItem);
-      button.disabled = !this.engine.holdsItem(itemId);
-      anyVisible = anyVisible || levelHasItem;
-    }
-    const aimVisible = this.turnsInPlace() && this.placedEpoxyBoots().has(STONE_ITEM_ID);
-    this.aimMode.sync(aimVisible, this.engine.holdsItem(STONE_ITEM_ID));
-    anyVisible = anyVisible || aimVisible;
-    // The swap button is one more button on the strip, so it wraps the row like a drop button does.
-    anyVisible = this.updatePlayersHud() || anyVisible;
-    document.body.classList.toggle('charge-button-visible', anyVisible);
+    this.inventoryHud.dropHudItem(itemId);
   }
 
   private updateInventory(): void {
-    this.updateDropButtons();
-    const player = this.engine.getPlayer();
-    const selected = this.resolveSelectedItem();
-    this.keyIds.forEach((kId, i) => {
-      const count = player.keys[kId] || 0;
-      let badge = '';
-      if (count > 0) {
-        badge = INFINITE_KEY_IDS.has(kId)
-          ? t('hud.inventory.infinite.label')
-          : t('hud.inventory.count.label', { count });
-      }
-      this.keySlots[i]?.update({
-        owned: count > 0,
-        badge,
-        label: this.slotLabel(kId, count > 0),
-        iconUrl: this.keyIconCache[kId],
-        selected: selected === kId
-      });
-    });
-    const placedEpoxyBoots = this.placedEpoxyBoots();
-    const isHidden = (bId: string): boolean => isEpoxyOnlyItemId(bId) && !placedEpoxyBoots.has(bId);
-    const bootsGrid = byId('hud-boots-grid');
-    const columns = this.bootIds.filter((bId) => !isHidden(bId)).length;
-    bootsGrid?.classList.toggle('inv-grid-wide', columns > BASE_BOOT_SLOT_COUNT);
-    bootsGrid?.style.setProperty(BOOT_GRID_COLUMNS_VAR, String(columns));
-    this.bootIds.forEach((bId, i) => {
-      // A blast charge is a counted item that shares the grid with the boots.
-      const count = this.isCountedItem(bId) ? player.keys[bId] || 0 : 0;
-      const owned = this.isCountedItem(bId) ? count > 0 : player.boots.has(bId);
-      // Tool-belt level: the extra pairs of a boot are counted in keys under its id, so the badge shows the pair worn plus them.
-      const extraPairs = !this.isCountedItem(bId) && owned && engineToolBelt(this.engine) !== undefined ? player.keys[bId] || 0 : 0;
-      const badgeCount = extraPairs > 0 ? extraPairs + 1 : count;
-      this.bootSlots[i]?.update({
-        owned,
-        badge: badgeCount > 0 ? t('hud.inventory.count.label', { count: badgeCount }) : '',
-        label: this.slotLabel(bId, owned),
-        iconUrl: this.bootIconCache[bId],
-        selected: selected === bId,
-        hidden: isHidden(bId)
-      });
-    });
+    this.inventoryHud.updateInventory();
   }
 
   private updateHUD(): void {
@@ -4701,7 +3925,7 @@ class EpoxyApplication {
       const settings: UserSettings = {
         locale: i18n.getLocale(),
         fov: this.renderer.getViewportTiles(),
-        themeId: this.autoTheme ? AUTO_THEME_ID : this.renderer.getThemeId(),
+        themeId: this.displaySelectors.autoTheme ? AUTO_THEME_ID : this.renderer.getThemeId(),
         graphicsStyle: this.renderer.getStyle(),
         lcdEnabled: this.renderer.getLcdPreference(),
         sokobanSkinEnabled: this.renderer.isSokobanSkinEnabled(),
