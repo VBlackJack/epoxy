@@ -183,6 +183,9 @@
         "no_match": {
           "label": "Ce fichier n'a aucune solution jouable pour les niveaux de ce pack. Rien n'a été enregistré."
         },
+        "unreadable": {
+          "label": "Ce fichier n'a pas pu être lu. Vérifiez qu'il existe toujours et réessayez."
+        },
         "not_stored": {
           "label": "Le fichier n'a pas pu être enregistré dans ce navigateur : il reste lisible jusqu'à ce que vous quittiez la page."
         }
@@ -466,6 +469,9 @@
         },
         "open_current_btn": {
           "action": "Gérer ce pack"
+        },
+        "library_pack_with_count": {
+          "label": "{label} ({count, plural, one {# niveau} other {# niveaux}})"
         },
         "library": {
           "title": {
@@ -1609,6 +1615,12 @@
       "chapters_nav": {
         "label": "Chapitres"
       },
+      "empty": {
+        "label": "Aucun niveau ne correspond à cette recherche ou à ce filtre."
+      },
+      "shown_count": {
+        "label": "{count, plural, one {# niveau affiché} other {# niveaux affichés}}"
+      },
       "search_placeholder": {
         "label": "Filtrer par #, titre ou code..."
       },
@@ -2362,6 +2374,7 @@
       "title": "Connexions",
       "no_cell": "Déplacez le curseur ou survolez une case pour voir à quoi elle est reliée.",
       "cell": "Case ({x}, {y}) : {name}",
+      "name_with_kind": "{name} ({kind})",
       "cell_hidden": "Case ({x}, {y}) : {name}, cachée sous la tuile du dessus",
       "no_device": "Case ({x}, {y}) : aucun mécanisme ici",
       "controls": "Commande",

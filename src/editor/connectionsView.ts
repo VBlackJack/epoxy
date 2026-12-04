@@ -135,7 +135,7 @@ export function paintMechanismsHelp(ruleset: Ruleset | undefined, cc3d: boolean,
     item.dataset.system = row.system;
     const name = document.createElement('strong');
     name.className = MECHANISMS_HELP_NAME_CLASS;
-    name.textContent = `${t(row.nameKey)} (${t(KIND_NAME_KEYS[row.kind])})`;
+    name.textContent = t('editor.connections.name_with_kind', { name: t(row.nameKey), kind: t(KIND_NAME_KEYS[row.kind]) });
     const how = document.createElement('span');
     // Under Lynx rules the Lynx line says what an unlinked trap or clone button does.
     const unlinked = lynx && row.lynxCoversUnlinked ? '' : ` ${t(row.unlinkedKey, row.params)}`;

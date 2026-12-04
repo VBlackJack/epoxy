@@ -24,6 +24,7 @@ import { twsLoadOutcome, TwsLoadRefusal, twsSizeRefusal } from './twsSolution';
 
 const TWS_INPUT_ID = 'tws-file-input';
 const NOT_STORED_KEY = 'app.errors.tws.not_stored.label';
+const UNREADABLE_KEY = 'app.errors.tws.unreadable.label';
 const LOADED_KEY = 'hud.messages.tws_loaded.label';
 
 let pendingPick: ((file: File | null) => void) | null = null;
@@ -79,7 +80,13 @@ export async function loadTwsFileForPack(packId: string, levels: readonly TwsLev
   const limits = ConfigRegistry.getGame().twsReplay;
   const tooLarge = twsSizeRefusal(file.size, limits);
   if (tooLarge) return tooLarge;
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch {
+    // The file was moved, deleted or its permission revoked since the pick: say so, store nothing.
+    return { ok: false, errorKey: UNREADABLE_KEY, params: {} };
+  }
   const outcome = twsLoadOutcome(bytes, levels, limits);
   if (!outcome.ok) return outcome;
   const persisted = await TwsFiles.adopt(packId, file.name, bytes, outcome.index);
