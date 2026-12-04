@@ -223,6 +223,7 @@ import { handleImportedFiles as runPackImport, importErrorMessage as packImportE
 import { HighScoreStore } from './storage/highScoreStore';
 import { ScoresModal } from './ui/scoresModal';
 import { TwsSolutionFlow } from './ui/twsSolutionFlow';
+import { captureConfigBundle as captureConfigBundleFromRegistry } from './config/configBundle';
 
 /** Separates the notices of one .CCL pack export. */
 const EXPORT_NOTICE_SEPARATOR = ' ';
@@ -1357,20 +1358,7 @@ class EpoxyApplication {
    * legend stands in for the levels legend.
    */
   private captureConfigBundle(): ConfigBundle {
-    return {
-      game: ConfigRegistry.getGame(),
-      tiles: ConfigRegistry.getTiles(),
-      cc3dTiles: ConfigRegistry.getCc3dTiles(),
-      cc2Tiles: ConfigRegistry.getCc2Tiles(),
-      monsters: ConfigRegistry.getMonsters(),
-      audio: ConfigRegistry.getAudio(),
-      levels: { legend: ConfigRegistry.getPieceLegend(), levels: [] },
-      // No campaign levels travel with the bundle, so no chapter may refer to one.
-      campaign: { chapters: [] },
-      datFormat: ConfigRegistry.getDatFormat(),
-      motifs: ConfigRegistry.getMotifs(),
-      motifAnnotations: ConfigRegistry.getMotifAnnotations()
-    };
+    return captureConfigBundleFromRegistry();
   }
 
   /** True while the endless run is the pack being played. */
