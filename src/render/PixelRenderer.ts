@@ -16,13 +16,12 @@
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { usesCc2Engine } from '../core/epoxy/ccRules';
-import { BLOCK_TARGET_TILE_ID, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, effectiveDynamiteFuseTicks, MELINDA_CHARACTER, PHASE_LINE_PATTERN, STONE_ITEM_ID, TOGGLE_CHANNEL_COLORS, channelOfButtonAction } from '../core/coreConstants';
+import { BLOCK_TARGET_TILE_ID, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, PHASE_LINE_PATTERN, STONE_ITEM_ID, TOGGLE_CHANNEL_COLORS } from '../core/coreConstants';
 import { PlayEngine } from '../core/PlayEngine';
 import { bootsRevealHiddenWalls, featuresFor } from '../core/RulesetFeatures';
-import { JUNCTION_NO_SWITCH, JUNCTION_SAMPLE_MASK, paintRailJunction, paintRailPiece } from './railArt';
 import { paintWiredMark } from './relayArt';
 import { WIRED_BASE_TILE, WIRED_LIT_JET_TILE, WIRED_TRAP_TILE } from './wiredArt';
-import { BlockSplash, Direction, GraphicsStyle, GridPoint, LitCharge, PlayerCharacter, RunewardArtConfig, ThemePalette, TileDefinition } from '../core/types';
+import { Direction, GraphicsStyle, GridPoint, PlayerCharacter, RunewardArtConfig, ThemePalette, TileDefinition } from '../core/types';
 import { BLOCK_ON_TARGET_COLOR_KEY, FX_COLOR_KEYS } from './paletteKeys';
 import { blockCellsKey, collectBlockCells } from './blockCover';
 import {
@@ -80,8 +79,7 @@ import {
   collectTerrainFeatures,
   EMPTY_TERRAIN_FEATURES,
   TerrainFeatures,
-  TerrainSnapshot,
-  teleportGroupKey
+  TerrainSnapshot
 } from './terrainState';
 import {
   averageHexColours,
@@ -100,14 +98,6 @@ import {
   pointToGrid
 } from './viewMapping';
 import { Light, LightingLayer } from './LightingLayer';
-import {
-  EDITOR_HIDDEN_STATE_BADGE_EDGE,
-  EDITOR_HIDDEN_STATE_BADGE_FILL,
-  EDITOR_HIDDEN_STATE_BADGE_INSET_TILE,
-  EDITOR_HIDDEN_STATE_BADGE_LINE_TILE,
-  EDITOR_HIDDEN_STATE_BADGE_MIN_LINE_PX,
-  EDITOR_HIDDEN_STATE_BADGE_SIZE_TILE
-} from '../ui/uiConstants';
 import { paintColorGlyph } from './colorGlyph';
 import { iceBendGeometry, IceBendGeometry } from './iceBend';
 import {
@@ -118,17 +108,13 @@ import {
   tileNeighbours
 } from './tileNeighbours';
 import {
-  applyRetroShadow,
-  composeRetroLayers,
   retroItemLayers,
   retroArrowBlockLayers,
-  retroLayersKey,
   RetroLayer,
   retroMonsterSprite,
   retroPlayerSprite,
   retroShadowExtent,
   retroShadowSignature,
-  retroThinLayers,
   retroTileLayers,
   RETRO_SPRITE_ANIMATED_TILES
 } from './retroCompose';
@@ -157,39 +143,48 @@ import { createRetro32SpriteCache, createRetro32ThemeSprites, Retro32SpriteCache
 import { createRetroHdRecolour, findStyleFamilyErrors, findStylePaletteErrors } from './styles/retroHdPalette';
 import { type PixelArtEnv, type TerrainArtEnv, type TilePass, FULL_TURN, roundRectPath, CHANNEL_PAINTER_COLORS, CC3D_COLOR_BLOCK_BASES, BLOCK_TYPES, BLOCK_RADIUS_TILE } from './pixelArtEnv';
 import { paintItem } from './pixelItemArt';
-import { paintFlatPanelBars, paintHiddenWallMarker, paintNeonPanelBars } from './pixelDeviceArt';
+import { paintHiddenWallMarker } from './pixelDeviceArt';
 import { paintEntity } from './pixelEntityArt';
 import { paintPlayer, drawControlledRing, drawAimChevron } from './pixelPlayerArt';
 import { drawBeamCells, type BeamCellsDraw } from './pixelLaserArt';
 import { APPEARING_WALL_TILE, HIDDEN_WALL_LINE_PX_MODERN, HIDDEN_WALL_TILES, MODERN_ANIMATED_TILES, drawModernTile } from './pixelModernTerrainArt';
-import { RETRO_ANIMATED_TILES, RETRO_PHASE_COUNT, RETRO_PHASE_TICKS, drawLegacyTile } from './pixelRetroTerrainArt';
+import { RETRO_ANIMATED_TILES, drawLegacyTile } from './pixelRetroTerrainArt';
+import {
+  drawRetroLayers as drawRetroLayersWith,
+  getRetroCanvas as composeRetroCanvas,
+  retroPhase,
+  type RetroBlitEnv
+} from './pixelRetroBlit';
+import {
+  drawCanopies,
+  drawCanopy as drawCanopyOf,
+  drawCellOverlay as drawCellOverlayOf,
+  drawCellOverlays,
+  drawHiddenLayerMarker as drawHiddenLayerMarkerOf,
+  drawHiddenStateBadge as drawHiddenStateBadgeOf,
+  drawPanelBars as drawPanelBarsOf,
+  paintJunctionSegments,
+  paintJunctionTrack,
+  paintRailTrack,
+  type CellOverlayEnv
+} from './pixelCellOverlayArt';
+import {
+  addLight as addLightTo,
+  paintBlockSplashes,
+  paintChargeFuses,
+  spawnBurst,
+  updateAndDrawEffects,
+  type FxEnv,
+  type Particle,
+  type ShockwaveRing
+} from './pixelFxArt';
+import { drawMechanismLinksAndObjective, drawPlannedPath, type LinkOverlayEnv } from './pixelLinkOverlays';
 import { StyleOverlayLayer } from './styleOverlayLayer';
 
 export type { BeamCellsDraw } from './pixelLaserArt';
 export { LCD_GAP_RATIO } from './styleOverlayLayer';
 export { TELEPORT_GLYPH_RADIUS_TILE } from './pixelModernTerrainArt';
 export { HIDDEN_WALL_TILES } from './pixelModernTerrainArt';
-
-interface Particle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  /** Radius as a fraction of a tile. */
-  radius: number;
-  color: string;
-  alpha: number;
-  decay: number;
-}
-
-interface ShockwaveRing {
-  x: number;
-  y: number;
-  radius: number;
-  maxRadius: number;
-  color: string;
-  alpha: number;
-}
 
 
 /** Sprites, ramps and parameters the retro sprite path draws with right now. */
@@ -232,12 +227,6 @@ const FAKE_WALL_MARK_OFFSET_TILE = 0.4;
 const FAKE_WALL_MARK_SIZE_TILE = 0.2;
 /** Terrain cache key part while the player holds boots that reveal hidden walls. */
 const REVEAL_KEY = 'eye';
-/** Fuse ring of a lit charge: radius and width as tile fractions; the ring empties as the fuse burns, and the cell blinks near the end. */
-const CHARGE_FUSE_RING = { radius: 0.46, widthTile: 0.07, warnFraction: 0.34, blinkTicks: 4, flashAlpha: 0.32 } as const;
-/** Ripple a block leaves where it sank in water: ring radius and width as tile fractions, the peak opacity; the ring widens and fades over the splash life. */
-const BLOCK_SPLASH_RING = { startRadius: 0.2, growRadius: 0.28, widthTile: 0.06, alpha: 0.85 } as const;
-/** Angle the fuse ring starts from (twelve o'clock). */
-const CHARGE_FUSE_RING_START = -Math.PI / 2;
 /** Opacity of the awake lurker drawn over the seam of a sleeping one in the editor, so it can be found and told apart. */
 const LURKER_EDITOR_MARKER_ALPHA = 0.55;
 /**
@@ -251,13 +240,6 @@ const MONSTER_DRAW_ALPHA: Readonly<Record<string, number>> = { wisp: 0.7, ghost:
  * the CC3D editor, which turns it on for its own canvas.
  */
 const HIDDEN_LAYER_MARKER_DEFAULT = false;
-const HIDDEN_LAYER_MARKER_TILE = 0.22;
-/** A CC2 canopy: a semi-opaque roof over the cell, with diagonal rafters, in every style. */
-const CANOPY_ALPHA = 0.8;
-const CANOPY_RAFTER_ALPHA = 0.45;
-const CANOPY_RAFTER_SPACING_TILE = 0.25;
-const CANOPY_RAFTER_LINE_TILE = 0.04;
-const CANOPY_RAFTER_MIN_LINE_PX = 1;
 
 /** Sprite padding around a glowing shape, as a multiple of the strongest blur radius. */
 const GLOW_PAD_FACTOR = 2;
@@ -271,23 +253,6 @@ const RETRO_INVALID_REPORT = 'Retro sprites rejected, using the flat retro drawe
 const RETRO32_INVALID_REPORT = '32-Bit Retro ramps unavailable, using the 16-Bit sprites:';
 /** Smallest sprite cache the 32-Bit style may be given. */
 const RETRO32_MIN_CACHE_ENTRIES = 1;
-/** Separator of the parts of a retro canvas key; never part of a layer name. */
-const RETRO_KEY_SEPARATOR = '|';
-/** The 32-Bit shine sweeps across a sprite during this many animation frames of the 60 frame cycle. */
-const SHINE_SWEEP_FRAMES = 24;
-/** Distinct positions of the shine band over one sweep (one cached overlay each). */
-const SHINE_STEPS = 12;
-/** Half width of the fully lit shine band, as a fraction of the sprite size. */
-const SHINE_CORE_HALF_WIDTH_RATIO = 0.09;
-/** The soft edge of the band is this many times wider than its core. */
-const SHINE_EDGE_FACTOR = 2;
-/** Overlay alpha (0..255) of the band core and of its soft edge. */
-const SHINE_CORE_ALPHA = 255;
-const SHINE_EDGE_ALPHA = 110;
-/** Bytes per RGBA pixel and offsets used when painting the shine overlay. */
-const RGBA_BYTES = 4;
-const RGBA_ALPHA_OFFSET = 3;
-const OVERLAY_WHITE = 255;
 const ITEM_BOB_SPEED = 0.1;
 const ITEM_BOB_AMPLITUDE_TILE = 0.04;
 
@@ -299,12 +264,6 @@ const MOVING_EPSILON_TILES = 0.02;
 
 /** Lights are gathered from terrain this many tiles beyond the view, so their glow can reach in. */
 const LIGHT_MARGIN_TILES = 2;
-const FLICKERING_LIGHTS: ReadonlySet<string> = new Set(['fire', 'flame_jet_on', 'fireball']);
-/** Light id of the player, whose light an ink-on-paper Runeward variant replaces with a flickering torch. */
-const PLAYER_LIGHT_ID = 'player';
-const LIGHT_FLICKER_SPEED = 0.35;
-const LIGHT_PHASE_X = 1.7;
-const LIGHT_PHASE_Y = 2.3;
 /** The iris starts as a small window on the player, this many tiles wide. */
 const IRIS_MIN_RADIUS_TILE = 0.6;
 
@@ -352,28 +311,6 @@ const BLOCK_ON_TARGET_OUTLINE = { inset: 0.14, width: 0.07 };
 const PLAYER_SHADOW_SHRINK = 2.5;
 /** Ground shadow under floating items, as fractions of a tile; it shrinks as the item bobs up. */
 const ITEM_SHADOW = { y: 0.86, rx: 0.22, ry: 0.06, shrinkPerTile: 4 } as const;
-
-/** Mechanism wires and objective beacon styling. */
-const LINK_DASH_PATTERN: number[] = [6, 4];
-const NO_DASH: number[] = [];
-const LINK_STYLE = {
-  dashSpeed: 0.6,
-  widthTile: 0.07,
-  minWidthPx: 2,
-  hoverAlpha: 0.95,
-  trapAlpha: 0.72,
-  clonerAlpha: 0.75,
-  toggleAlpha: 0.65,
-  teleportAlpha: 0.72,
-  signalAlpha: 0.72,
-  objectiveAlpha: 0.92,
-  objectivePulseBase: 0.36,
-  objectivePulseAmplitude: 0.12,
-  objectivePulseSpeed: 0.16,
-  objectiveHaloOffset: 0.14,
-  objectiveRingWidthTile: 0.058,
-  objectiveHaloWidthTile: 0.029
-} as const;
 
 /** Fractions of the canvas covered by overlays, per side. */
 export interface CameraInsets {
@@ -435,8 +372,8 @@ export class PixelRenderer {
   private readonly panelLayerCache = new Map<string, readonly RetroLayer[]>();
   private lastLevelId: string = '';
 
-  private particles: Particle[] = [];
-  private shockwaves: ShockwaveRing[] = [];
+  private readonly particles: Particle[] = [];
+  private readonly shockwaves: ShockwaveRing[] = [];
 
   // Terrain cache: static tiles of the visible area plus a margin, redrawn only when
   // the terrain, trap states, style, theme or tile size change, or the camera leaves it.
@@ -500,6 +437,47 @@ export class PixelRenderer {
     glowPad: () => this.glowPad(),
     ditherPatterns: this.ditherPatterns
   };
+  /** What the extracted cell overlay painters read from this renderer; the delegated methods are routed back here. */
+  private readonly cellOverlayEnv: CellOverlayEnv = {
+    pal: () => this.pal(),
+    settings: () => this.getSettings(),
+    isHdVector: () => this.isHdVector(),
+    glow: () => this.descriptor().glow,
+    railDrawCells: () => this.railDrawCells,
+    blockCellsWidth: () => this.blockCellsWidth,
+    hiddenLayerMarkers: () => this.hiddenLayerMarkers,
+    isBlockCovered: (x, y) => this.isBlockCovered(x, y),
+    activeTheme: () => this.getActiveTheme(),
+    runewardPainters: () => this.runewardPainters(),
+    runewardArt: () => this.runewardArt(),
+    retroSpritesReady: () => this.retroSpritesReady(),
+    panelLayerCache: this.panelLayerCache,
+    drawRetroLayers: (ctx, layers, x, y, size) => this.drawRetroLayers(ctx, layers, x, y, size),
+    drawPanelBars: (ctx, edges, x, y, size) => this.drawPanelBars(ctx, edges, x, y, size),
+    drawHiddenLayerMarker: (ctx, x, y, size) => this.drawHiddenLayerMarker(ctx, x, y, size),
+    drawHiddenStateBadge: (ctx, closed, x, y, size) => this.drawHiddenStateBadge(ctx, closed, x, y, size),
+    drawCanopy: (ctx, x, y, size) => this.drawCanopy(ctx, x, y, size),
+    drawCellOverlay: (ctx, edges, marked, x, y, size, hiddenClosed) =>
+      this.drawCellOverlay(ctx, edges, marked, x, y, size, hiddenClosed)
+  };
+  /** What the extracted link and path overlays read from this renderer; every member is evaluated when asked. */
+  private readonly linkEnv: LinkOverlayEnv = {
+    pal: () => this.pal(),
+    settings: () => this.getSettings(),
+    isHdVector: () => this.isHdVector(),
+    glow: () => this.descriptor().glow,
+    plannedPath: () => this.plannedPath,
+    hoveredGridPoint: () => this.hoveredGridPoint,
+    showMechanismLinks: () => this.showMechanismLinks,
+    objectivePoint: () => this.objectivePoint,
+    terrainFeatures: () => this.terrainFeatures,
+    poweredSignalCells: () => this.poweredSignalCells,
+    blockCellsWidth: () => this.blockCellsWidth,
+    timeTick: () => this.timeTick,
+    isBlockCovered: (x, y) => this.isBlockCovered(x, y),
+    activeTheme: () => this.getActiveTheme(),
+    drawWiredMark: (ctx, x, y, size) => this.drawWiredMark(ctx, x, y, size)
+  };
   /** The LCD grid and style textures, with their canvases. */
   private readonly overlay = new StyleOverlayLayer(this.art);
   private readonly retroCanvases: Map<string, HTMLCanvasElement> = new Map();
@@ -551,6 +529,20 @@ export class PixelRenderer {
   private readonly reportedStyleConfigs: WeakSet<object> = new WeakSet();
   /** Shine overlays of 32-Bit items and blocks, keyed like retroCanvases plus the sweep step. */
   private readonly retroShineCanvases: Map<string, HTMLCanvasElement> = new Map();
+  /** What the extracted retro blit helpers read from this renderer; the canvas maps are shared by reference. */
+  private readonly retroBlitEnv: RetroBlitEnv = {
+    settings: () => this.getSettings(),
+    animFrame: () => this.animFrame,
+    themeId: () => this.themeId,
+    reducedMotion: () => this.reducedMotion,
+    effectsActive: () => this.effectsActive(),
+    spriteStyle: () => this.getSpriteStyle(),
+    retroExtent: (spec) => this.getRetroExtent(spec),
+    retroSceneCtx: () => this.retroSceneCtx,
+    getRetroCanvas: (layers, shadowSignature) => this.getRetroCanvas(layers, shadowSignature),
+    retroCanvases: this.retroCanvases,
+    retroShineCanvases: this.retroShineCanvases
+  };
   /** Style id the cached shadow extent was computed for. */
   private retroExtentStyle = '';
   /** Low resolution canvas the retro scene is drawn on, one pixel per sprite pixel. */
@@ -577,6 +569,20 @@ export class PixelRenderer {
   private readonly lighting = new LightingLayer();
   /** Lights gathered while drawing a frame, reused across frames. */
   private readonly lights: Light[] = [];
+  /** What the extracted effect painters read from this renderer; the arrays are shared by reference. */
+  private readonly fxEnv: FxEnv = {
+    pal: () => this.pal(),
+    settings: () => this.getSettings(),
+    isHdVector: () => this.isHdVector(),
+    glow: () => this.descriptor().glow,
+    particles: this.particles,
+    shockwaves: this.shockwaves,
+    lights: this.lights,
+    timeTick: () => this.timeTick,
+    reducedMotion: () => this.reducedMotion,
+    runewardPainters: () => this.runewardPainters(),
+    runewardArt: () => this.runewardArt()
+  };
   /** Scratch neighbourhood for animated tiles, which only need the cell hash. */
   private readonly animNeighbours: TileNeighbours = { ...ISOLATED_TILE };
   private lcdEnabled: boolean = false;
@@ -887,35 +893,7 @@ export class PixelRenderer {
     // Shockwaves and particle bursts are pure motion: skipped under reduced motion and in styles without effects.
     if (this.reducedMotion || !this.effectsActive()) return;
 
-    if (kind === 'teleport' || kind === 'unlock' || kind === 'win' || kind === 'explosion') {
-      this.shockwaves.push({
-        x: gridX + 0.5,
-        y: gridY + 0.5,
-        radius: settings.shockwaveStartRadius,
-        maxRadius: kind === 'win' ? settings.shockwaveWinMaxRadius : settings.shockwaveMaxRadius,
-        color: primaryColor,
-        alpha: 1
-      });
-    }
-
-    const burstCount = settings.particleBurstCount;
-    for (let i = 0; i < burstCount; i++) {
-      if (this.particles.length >= settings.maxParticles) {
-        this.particles.shift();
-      }
-      const angle = (FULL_TURN * i) / burstCount + (Math.random() - 0.5) * settings.particleAngleJitter;
-      const speed = settings.particleSpeedMin + Math.random() * settings.particleSpeedRange;
-      this.particles.push({
-        x: gridX + 0.5,
-        y: gridY + 0.5,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        radius: settings.particleRadiusMinTile + Math.random() * settings.particleRadiusRangeTile,
-        color: i % settings.particleSparkleEvery === 0 ? pal.fxSparkle : primaryColor,
-        alpha: 1,
-        decay: settings.particleDecayMin + Math.random() * settings.particleDecayRange
-      });
-    }
+    spawnBurst(this.fxEnv, kind, gridX, gridY, primaryColor, pal, settings);
   }
 
   /** Advances the animation clock from the real frame time; returns the frame scale. */
@@ -1215,7 +1193,7 @@ export class PixelRenderer {
       this.drawTile(sceneCtx, cell.tileId, px, py, drawSize, false, false, 'animated', animNeighbours);
     }
 
-    this.drawCellOverlays(sceneCtx, engine, mapWidth, startTileX, endTileX, startTileY, endTileY, originX, originY, region, unit, drawSize);
+    drawCellOverlays(this.cellOverlayEnv, sceneCtx, engine, mapWidth, startTileX, endTileX, startTileY, endTileY, originX, originY, region, unit, drawSize);
 
     this.drawLaserBeams(sceneCtx, engine, entities, terrain, originX, originY, region, unit, !lowRes);
 
@@ -1253,7 +1231,8 @@ export class PixelRenderer {
 
     const litCharges = engine.getLitCharges?.();
     if (litCharges !== undefined) {
-      this.paintChargeFuses(
+      paintChargeFuses(
+        this.fxEnv,
         sceneCtx,
         litCharges,
         engine.getTick(),
@@ -1269,7 +1248,7 @@ export class PixelRenderer {
 
     const blockSplashes = engine.getBlockSplashes?.();
     if (blockSplashes !== undefined) {
-      this.paintBlockSplashes(sceneCtx, blockSplashes, (cx, cy) =>
+      paintBlockSplashes(this.fxEnv, sceneCtx, blockSplashes, (cx, cy) =>
         cx < startTileX || cx > endTileX || cy < startTileY || cy > endTileY
           ? null
           : { px: originX + Math.floor((cx - region.x0) * unit), py: originY + Math.floor((cy - region.y0) * unit) },
@@ -1341,7 +1320,7 @@ export class PixelRenderer {
     }
 
     // Render A* Click-to-Move planned path waypoints (retro draws it after the scene is scaled up)
-    if (!lowRes) this.drawPlannedPath(ctx, camX, camY, tilePixelSize, settings);
+    if (!lowRes) drawPlannedPath(this.linkEnv, ctx, camX, camY, tilePixelSize, settings);
 
     const playerPx = (this.visualPlayerPos.x - camX) * tilePixelSize;
     const playerPy = (this.visualPlayerPos.y - camY) * tilePixelSize;
@@ -1402,11 +1381,11 @@ export class PixelRenderer {
       }
     }
 
-    this.drawCanopies(sceneCtx, engine, mapWidth, startTileX, endTileX, startTileY, endTileY, originX, originY, region, unit, drawSize);
+    drawCanopies(this.cellOverlayEnv, sceneCtx, engine, mapWidth, startTileX, endTileX, startTileY, endTileY, originX, originY, region, unit, drawSize);
 
     if (lowCtx) {
       this.presentRetroScene(ctx, lowCtx.canvas, spriteScale);
-      this.drawPlannedPath(ctx, camX, camY, tilePixelSize, settings);
+      drawPlannedPath(this.linkEnv, ctx, camX, camY, tilePixelSize, settings);
     }
 
     if (lit) {
@@ -1429,10 +1408,10 @@ export class PixelRenderer {
     }
     this.drawStyleOverlay(ctx, tilePixelSize, settings);
 
-    this.drawMechanismLinksAndObjective(ctx, engine, camX, camY, tilePixelSize);
+    drawMechanismLinksAndObjective(this.linkEnv, ctx, engine, camX, camY, tilePixelSize);
 
     if (this.effectsActive()) {
-      this.updateAndDrawEffects(ctx, camX, camY, tilePixelSize, frameScale, settings);
+      updateAndDrawEffects(this.fxEnv, ctx, camX, camY, tilePixelSize, frameScale, settings);
     }
 
     ctx.restore();
@@ -1446,57 +1425,7 @@ export class PixelRenderer {
    * top-left corner is (gx, gy) in tiles from the camera, when that id gives off light.
    */
   private addLight(id: string, gx: number, gy: number, tilePixelSize: number, settings: RenderSettings): void {
-    const source = settings.lightSources[id];
-    if (!source) return;
-    // An ink-on-paper Runeward variant gives the player a torch of its own.
-    const torch = id === PLAYER_LIGHT_ID && this.runewardPainters() ? this.runewardArt()?.ink?.torch : undefined;
-    const color = torch ? torch.color : this.pal()[source.colorKey];
-    if (!color) return;
-    let radius = (torch ? torch.radiusTile : source.radiusTile) * tilePixelSize;
-    if ((FLICKERING_LIGHTS.has(id) || torch) && !this.reducedMotion) {
-      // Each light flickers on its own phase, taken from where it is.
-      const phase = this.timeTick * LIGHT_FLICKER_SPEED + gx * LIGHT_PHASE_X + gy * LIGHT_PHASE_Y;
-      radius *= 1 + Math.sin(phase) * settings.lightingFlicker;
-    }
-    this.lights.push({ x: (gx + 0.5) * tilePixelSize, y: (gy + 0.5) * tilePixelSize, radius, color });
-  }
-
-  /** Draws the A* click-to-move path: a line through the waypoints and a ring on the destination. */
-  private drawPlannedPath(
-    ctx: CanvasRenderingContext2D,
-    camX: number,
-    camY: number,
-    tilePixelSize: number,
-    settings: RenderSettings
-  ): void {
-    if (this.plannedPath.length === 0) return;
-    ctx.save();
-    const theme = this.getActiveTheme();
-    const pathColor = theme ? theme.accentGlow : this.pal().pathLine;
-    ctx.strokeStyle = pathColor;
-    ctx.fillStyle = pathColor;
-    ctx.lineWidth = tilePixelSize * settings.pathLineWidthTile;
-    ctx.globalAlpha = settings.pathAlpha;
-    ctx.beginPath();
-    for (let i = 0; i < this.plannedPath.length; i++) {
-      const pt = this.plannedPath[i];
-      const cx = (pt.x + 0.5 - camX) * tilePixelSize;
-      const cy = (pt.y + 0.5 - camY) * tilePixelSize;
-      if (i === 0) {
-        ctx.moveTo(cx, cy);
-      } else {
-        ctx.lineTo(cx, cy);
-      }
-    }
-    ctx.stroke();
-
-    const lastPt = this.plannedPath[this.plannedPath.length - 1];
-    const tx = (lastPt.x + 0.5 - camX) * tilePixelSize;
-    const ty = (lastPt.y + 0.5 - camY) * tilePixelSize;
-    ctx.beginPath();
-    ctx.arc(tx, ty, tilePixelSize * 0.22, 0, FULL_TURN);
-    ctx.stroke();
-    ctx.restore();
+    addLightTo(this.fxEnv, id, gx, gy, tilePixelSize, settings);
   }
 
   /** The cached Retro HD style texture (read by tests through a cast). */
@@ -1732,248 +1661,6 @@ export class PixelRenderer {
     return this.blockCells.has(y * this.blockCellsWidth + x);
   }
 
-  /** Strokes a straight wire between the centres of two grid cells. */
-  private strokeGridLink(
-    ctx: CanvasRenderingContext2D,
-    ax: number,
-    ay: number,
-    bx: number,
-    by: number,
-    camX: number,
-    camY: number,
-    tilePixelSize: number
-  ): void {
-    if (this.isBlockCovered(ax, ay) || this.isBlockCovered(bx, by)) return;
-    ctx.beginPath();
-    ctx.moveTo((ax + 0.5 - camX) * tilePixelSize, (ay + 0.5 - camY) * tilePixelSize);
-    ctx.lineTo((bx + 0.5 - camX) * tilePixelSize, (by + 0.5 - camY) * tilePixelSize);
-    ctx.stroke();
-  }
-
-  /** Strokes a wire from every button to every target with the current stroke style. */
-  private strokeButtonLinks(
-    ctx: CanvasRenderingContext2D,
-    buttons: readonly GridPoint[],
-    targets: readonly GridPoint[],
-    camX: number,
-    camY: number,
-    tilePixelSize: number
-  ): void {
-    for (const button of buttons) {
-      for (const target of targets) {
-        this.strokeGridLink(ctx, button.x, button.y, target.x, target.y, camX, camY, tilePixelSize);
-      }
-    }
-  }
-
-  /** Strokes the signal links that are shown: those at the hovered cell, or all of them with showAll. */
-  private strokeSignalLinks(
-    ctx: CanvasRenderingContext2D,
-    engine: PlayEngine,
-    hov: GridPoint | null,
-    showAll: boolean,
-    camX: number,
-    camY: number,
-    tilePixelSize: number
-  ): void {
-    const links = engine.getSignalLinks?.();
-    if (links === undefined || links.length === 0) return;
-    const powered = this.poweredSignalCells;
-    const width = this.blockCellsWidth;
-    ctx.strokeStyle = this.pal().linkSignal;
-    for (const link of links) {
-      const isHovered =
-        hov !== null &&
-        ((hov.x === link.fromX && hov.y === link.fromY) || (hov.x === link.toX && hov.y === link.toY));
-      if (!showAll && !isHovered) continue;
-      const flowing = powered?.has(link.fromY * width + link.fromX) === true;
-      ctx.setLineDash(flowing ? NO_DASH : LINK_DASH_PATTERN);
-      ctx.globalAlpha = isHovered ? LINK_STYLE.hoverAlpha : LINK_STYLE.signalAlpha;
-      this.strokeGridLink(ctx, link.fromX, link.fromY, link.toX, link.toY, camX, camY, tilePixelSize);
-    }
-    ctx.setLineDash(LINK_DASH_PATTERN);
-  }
-
-  /** A plug on every flip tile (a green toggle wall, a rail switch or a purple wall) and every wired trap a signal link ends on, shown whether or not the wires are. */
-  private drawWiredFlipMarks(
-    ctx: CanvasRenderingContext2D,
-    engine: PlayEngine,
-    terrain: readonly (readonly string[])[],
-    camX: number,
-    camY: number,
-    tilePixelSize: number
-  ): void {
-    const links = engine.getSignalLinks?.();
-    if (links === undefined || links.length === 0) return;
-    ctx.setLineDash(NO_DASH);
-    ctx.globalAlpha = 1;
-    const seen = new Set<number>();
-    for (const link of links) {
-      const cell = link.toY * this.blockCellsWidth + link.toX;
-      if (seen.has(cell) || this.isBlockCovered(link.toX, link.toY)) continue;
-      const tileId = terrain[link.toY]?.[link.toX];
-      if (tileId === undefined) continue;
-      const target = ConfigRegistry.getTile(tileId);
-      if (target.togglesTo === undefined && target.wireTogglesTo === undefined && target.wiredTrap !== true) continue;
-      seen.add(cell);
-      this.drawWiredMark(ctx, (link.toX - camX) * tilePixelSize, (link.toY - camY) * tilePixelSize, tilePixelSize);
-    }
-  }
-
-  private drawMechanismLinksAndObjective(
-    ctx: CanvasRenderingContext2D,
-    engine: PlayEngine,
-    camX: number,
-    camY: number,
-    tilePixelSize: number
-  ): void {
-    const pal = this.pal();
-    const terrain = engine.getTerrain();
-    // A cell under a block reveals nothing on hover.
-    const hovered = this.hoveredGridPoint;
-    const hov = hovered && !this.isBlockCovered(hovered.x, hovered.y) ? hovered : null;
-    const hovTile = hov ? terrain[hov.y]?.[hov.x] : null;
-    const showAll = this.showMechanismLinks;
-
-    ctx.save();
-    ctx.setLineDash(LINK_DASH_PATTERN);
-    ctx.lineDashOffset = -(this.timeTick * LINK_STYLE.dashSpeed);
-    ctx.lineWidth = Math.max(LINK_STYLE.minWidthPx, tilePixelSize * LINK_STYLE.widthTile);
-
-    // 1. Brown Button <-> Bear Trap wires
-    ctx.strokeStyle = pal.linkTrap;
-    for (const link of engine.getTrapLinks()) {
-      const isHovered =
-        hov &&
-        ((hov.x === link.buttonX && hov.y === link.buttonY) ||
-          (hov.x === link.trapX && hov.y === link.trapY));
-      if (!showAll && !isHovered) continue;
-      ctx.globalAlpha = isHovered ? LINK_STYLE.hoverAlpha : LINK_STYLE.trapAlpha;
-      this.strokeGridLink(ctx, link.buttonX, link.buttonY, link.trapX, link.trapY, camX, camY, tilePixelSize);
-    }
-
-    // 2. Red Button <-> Clone Machine wires
-    ctx.strokeStyle = pal.linkCloner;
-    for (const link of engine.getCloneLinks()) {
-      const isHovered =
-        hov &&
-        ((hov.x === link.buttonX && hov.y === link.buttonY) ||
-          (hov.x === link.clonerX && hov.y === link.clonerY));
-      if (!showAll && !isHovered) continue;
-      ctx.globalAlpha = isHovered ? LINK_STYLE.hoverAlpha : LINK_STYLE.clonerAlpha;
-      this.strokeGridLink(ctx, link.buttonX, link.buttonY, link.clonerX, link.clonerY, camX, camY, tilePixelSize);
-    }
-
-    // 3. Buttons <-> the tiles they toggle, and teleporter networks (lists cached on terrain change)
-    const { toggleButtons, toggleWalls, channelButtons, channelWalls, flameButtons, flameTargets, teleporterGroups } =
-      this.terrainFeatures;
-    const hovDef = hovTile ? ConfigRegistry.getTile(hovTile) : undefined;
-    const toggleVisible = showAll || hovDef?.buttonAction === 'toggle_walls';
-    const flameVisible = showAll || hovDef?.buttonAction === 'toggle_flames';
-    ctx.strokeStyle = pal.linkToggle;
-    ctx.globalAlpha = LINK_STYLE.toggleAlpha;
-    if (toggleVisible) {
-      this.strokeButtonLinks(ctx, toggleButtons, toggleWalls, camX, camY, tilePixelSize);
-    }
-    // A colour toggle button links to the walls of its own channel only.
-    const hoveredChannel = channelOfButtonAction(hovDef?.buttonAction);
-    for (const [channel, buttons] of channelButtons) {
-      if (!showAll && channel !== hoveredChannel) continue;
-      this.strokeButtonLinks(ctx, buttons, channelWalls.get(channel) ?? [], camX, camY, tilePixelSize);
-    }
-    if (flameVisible) {
-      this.strokeButtonLinks(ctx, flameButtons, flameTargets, camX, camY, tilePixelSize);
-    }
-
-    ctx.strokeStyle = pal.linkTeleport;
-    ctx.globalAlpha = LINK_STYLE.teleportAlpha;
-    const hovGroupKey = hovDef?.isTeleporter ? teleportGroupKey(hovDef) : null;
-    for (const [groupKey, cells] of teleporterGroups) {
-      if (cells.length < 2 || !(showAll || groupKey === hovGroupKey)) continue;
-      for (let i = 0; i < cells.length; i++) {
-        const a = cells[i];
-        const b = cells[(i + 1) % cells.length];
-        this.strokeGridLink(ctx, a.x, a.y, b.x, b.y, camX, camY, tilePixelSize);
-      }
-    }
-
-    // 3b. Signal links: solid while the signal flows, dashed while it does not
-    this.strokeSignalLinks(ctx, engine, hov, showAll, camX, camY, tilePixelSize);
-    this.drawWiredFlipMarks(ctx, engine, terrain, camX, camY, tilePixelSize);
-
-    // 4. Objective Beacon Reticle
-    if (this.objectivePoint) {
-      ctx.setLineDash(NO_DASH);
-      const pulse =
-        LINK_STYLE.objectivePulseBase +
-        LINK_STYLE.objectivePulseAmplitude * Math.sin(this.timeTick * LINK_STYLE.objectivePulseSpeed);
-      const ox = (this.objectivePoint.x + 0.5 - camX) * tilePixelSize;
-      const oy = (this.objectivePoint.y + 0.5 - camY) * tilePixelSize;
-
-      ctx.strokeStyle = pal.objectiveRing;
-      ctx.lineWidth = Math.max(1, tilePixelSize * LINK_STYLE.objectiveRingWidthTile);
-      ctx.globalAlpha = LINK_STYLE.objectiveAlpha;
-      ctx.beginPath();
-      ctx.arc(ox, oy, tilePixelSize * pulse, 0, FULL_TURN);
-      ctx.stroke();
-
-      ctx.strokeStyle = pal.objectiveHalo;
-      ctx.lineWidth = Math.max(1, tilePixelSize * LINK_STYLE.objectiveHaloWidthTile);
-      ctx.beginPath();
-      ctx.arc(ox, oy, tilePixelSize * (pulse + LINK_STYLE.objectiveHaloOffset), 0, FULL_TURN);
-      ctx.stroke();
-    }
-
-    ctx.restore();
-  }
-
-  private updateAndDrawEffects(
-    ctx: CanvasRenderingContext2D,
-    camX: number,
-    camY: number,
-    tilePixelSize: number,
-    frameScale: number,
-    settings: RenderSettings
-  ): void {
-    ctx.save();
-    ctx.lineWidth = Math.max(1, tilePixelSize * settings.shockwaveLineWidthTile);
-    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
-      const sw = this.shockwaves[i];
-      sw.radius += settings.shockwaveGrowthPerFrame * frameScale;
-      sw.alpha -= settings.shockwaveFadePerFrame * frameScale;
-      if (sw.alpha <= 0 || sw.radius >= sw.maxRadius) {
-        this.shockwaves.splice(i, 1);
-        continue;
-      }
-      const sx = (sw.x - camX) * tilePixelSize;
-      const sy = (sw.y - camY) * tilePixelSize;
-      ctx.strokeStyle = sw.color;
-      ctx.globalAlpha = Math.max(0, sw.alpha);
-      ctx.beginPath();
-      ctx.arc(sx, sy, sw.radius * tilePixelSize, 0, FULL_TURN);
-      ctx.stroke();
-    }
-
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const p = this.particles[i];
-      p.x += p.vx * frameScale;
-      p.y += p.vy * frameScale;
-      p.alpha -= p.decay * frameScale;
-      if (p.alpha <= 0) {
-        this.particles.splice(i, 1);
-        continue;
-      }
-      const px = (p.x - camX) * tilePixelSize;
-      const py = (p.y - camY) * tilePixelSize;
-      ctx.fillStyle = p.color;
-      ctx.globalAlpha = Math.max(0, p.alpha);
-      ctx.beginPath();
-      ctx.arc(px, py, p.radius * tilePixelSize, 0, FULL_TURN);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
   public drawTile(
     ctx: CanvasRenderingContext2D,
     tileId: string,
@@ -1993,7 +1680,7 @@ export class PixelRenderer {
     // A Chip's Challenge 2 track cell is the floor of the style with its tracks drawn over it, in every style.
     if (ConfigRegistry.getTile(tileId).railJunction === true) {
       this.drawTile(ctx, FLOOR_TILE_ID, x, y, size, isEditor, isClosedTrap, pass, neighbours);
-      if (pass !== 'animated') this.paintJunctionTrack(ctx, x, y, size, neighbours);
+      if (pass !== 'animated') paintJunctionTrack(this.cellOverlayEnv, ctx, x, y, size, neighbours);
       return;
     }
     const runewardTile = this.runewardPainters();
@@ -2024,7 +1711,7 @@ export class PixelRenderer {
     if (railSides !== undefined) {
       // Outside Runeward, a rail piece is the floor of the style with a track drawn over it.
       this.drawTile(ctx, FLOOR_TILE_ID, x, y, size, isEditor, isClosedTrap, pass, neighbours);
-      if (pass !== 'animated') this.paintRailTrack(ctx, tileId, railSides, x, y, size);
+      if (pass !== 'animated') paintRailTrack(this.cellOverlayEnv, ctx, tileId, railSides, x, y, size);
       return;
     }
     // A wired trap or flame jet is the plain device with the plug of a wired cell on it, in every style but Runeward.
@@ -2096,73 +1783,10 @@ export class PixelRenderer {
     this.railDrawKey = key;
   }
 
-  /**
-   * The tracks of a Chip's Challenge 2 track cell: every segment it holds, the active one of a switch in full and the others
-   * faded. A cell with no running level behind it (the editor, an icon) shows a sample junction.
-   */
-  private paintJunctionTrack(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    size: number,
-    neighbours: Readonly<TileNeighbours>
-  ): void {
-    const known =
-      neighbours.cx === undefined || neighbours.cy === undefined
-        ? undefined
-        : this.railDrawCells?.get(neighbours.cy * this.blockCellsWidth + neighbours.cx);
-    this.paintJunctionSegments(ctx, x, y, size, known?.mask ?? JUNCTION_SAMPLE_MASK, known?.active ?? JUNCTION_NO_SWITCH);
-  }
-
   /** A track cell of a level being edited: the floor of the style with the real segments of the cell over it (the editor has no engine to ask). */
   public drawTrackCell(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, mask: number, active: number): void {
     this.drawTile(ctx, FLOOR_TILE_ID, x, y, size, true, true);
-    this.paintJunctionSegments(ctx, x, y, size, mask, active);
-  }
-
-  private paintJunctionSegments(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, mask: number, active: number): void {
-    const art = this.runewardPainters() ? this.runewardArt() : null;
-    const pal = this.pal();
-    const neon = this.isHdVector();
-    const colours = art
-      ? {
-          outline: art.ink ? art.ink.line : art.device.swivel.edge,
-          sleeper: art.device.swivel.base,
-          rail: art.gate.barLight,
-          buffer: art.device.swivel.light
-        }
-      : { outline: pal.wallShadow, sleeper: pal.wallBase, rail: pal.wallTop, buffer: pal.wallTop };
-    paintRailJunction(ctx, x, y, size, mask, active, colours, {
-      crisp: art ? false : !neon,
-      glow: !art && neon && this.getActiveTheme() ? pal.wallTop : undefined
-    });
-  }
-
-  /**
-   * The track of a rail piece: two rails over sleepers along the open sides, a buffer on each closed side. A rail
-   * switch also shows its other form faded under the current one, so the player sees where it will turn.
-   */
-  private paintRailTrack(
-    ctx: CanvasRenderingContext2D,
-    tileId: string,
-    sides: readonly Direction[],
-    x: number,
-    y: number,
-    size: number
-  ): void {
-    const pal = this.pal();
-    const otherSides = ConfigRegistry.getTile(ConfigRegistry.getTile(tileId).togglesTo ?? tileId).railSides;
-    const neon = this.isHdVector();
-    paintRailPiece(
-      ctx,
-      x,
-      y,
-      size,
-      sides,
-      otherSides,
-      { outline: pal.wallShadow, sleeper: pal.wallBase, rail: pal.wallTop, buffer: pal.wallTop },
-      { crisp: !neon, glow: neon && this.getActiveTheme() ? pal.wallTop : undefined }
-    );
+    paintJunctionSegments(this.cellOverlayEnv, ctx, x, y, size, mask, active);
   }
 
   /** The live count of the counter gate being drawn; undefined in the editor and for any other cell. */
@@ -2189,63 +1813,17 @@ export class PixelRenderer {
     y: number,
     size: number
   ): void {
-    if (this.isHdVector()) {
-      if (!this.getActiveTheme()) paintFlatPanelBars(this.art, ctx, edges, x, y, size);
-      else paintNeonPanelBars(this.art, ctx, edges, x, y, size);
-      return;
-    }
-    if (this.retroSpritesReady()) {
-      // The first layer of a thin wall is its floor: only the panels go over the terrain.
-      this.drawRetroLayers(ctx, this.panelLayers(edges), x, y, size);
-      return;
-    }
-    paintFlatPanelBars(this.art, ctx, edges, x, y, size);
-  }
-
-  /** Sprite layers of the panels alone (no floor) for an edge set, built once per set. */
-  private panelLayers(edges: readonly Direction[]): readonly RetroLayer[] {
-    const key = edges.join('');
-    let layers = this.panelLayerCache.get(key);
-    if (!layers) {
-      layers = retroThinLayers(edges).slice(1);
-      this.panelLayerCache.set(key, layers);
-    }
-    return layers;
+    drawPanelBarsOf(this.cellOverlayEnv, ctx, edges, x, y, size);
   }
 
   /** A small corner triangle on a cell whose stack holds layers under the shown one. */
   private drawHiddenLayerMarker(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
-    const reach = size * HIDDEN_LAYER_MARKER_TILE;
-    ctx.save();
-    ctx.fillStyle = this.pal().yellow;
-    ctx.beginPath();
-    ctx.moveTo(x + size - reach, y);
-    ctx.lineTo(x + size, y);
-    ctx.lineTo(x + size, y + reach);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+    drawHiddenLayerMarkerOf(this.cellOverlayEnv, ctx, x, y, size);
   }
 
   /** A small square in the opposite corner: filled when the hidden terrain is stored closed, outlined when open. */
   private drawHiddenStateBadge(ctx: CanvasRenderingContext2D, closed: boolean, x: number, y: number, size: number): void {
-    const side = size * EDITOR_HIDDEN_STATE_BADGE_SIZE_TILE;
-    const inset = size * EDITOR_HIDDEN_STATE_BADGE_INSET_TILE;
-    const line = Math.max(EDITOR_HIDDEN_STATE_BADGE_MIN_LINE_PX, size * EDITOR_HIDDEN_STATE_BADGE_LINE_TILE);
-    const left = x + inset;
-    const top = y + size - inset - side;
-    ctx.save();
-    ctx.fillStyle = EDITOR_HIDDEN_STATE_BADGE_EDGE;
-    ctx.fillRect(left - line, top - line, side + 2 * line, side + 2 * line);
-    if (closed) {
-      ctx.fillStyle = EDITOR_HIDDEN_STATE_BADGE_FILL;
-      ctx.fillRect(left, top, side, side);
-    } else {
-      ctx.strokeStyle = EDITOR_HIDDEN_STATE_BADGE_FILL;
-      ctx.lineWidth = line;
-      ctx.strokeRect(left + line / 2, top + line / 2, side - line, side - line);
-    }
-    ctx.restore();
+    drawHiddenStateBadgeOf(ctx, closed, x, y, size);
   }
 
   /** Turns the stacked-layer corner marker on or off (the level editor shows it, play does not). */
@@ -2253,89 +1831,12 @@ export class PixelRenderer {
     this.hiddenLayerMarkers = visible;
   }
 
-  /** Panels and layer markers of the visible cells, over the terrain and under items and mobs. */
-  private drawCellOverlays(
-    ctx: CanvasRenderingContext2D,
-    engine: PlayEngine,
-    mapWidth: number,
-    startTileX: number,
-    endTileX: number,
-    startTileY: number,
-    endTileY: number,
-    originX: number,
-    originY: number,
-    region: { x0: number; y0: number },
-    unit: number,
-    drawSize: number
-  ): void {
-    const panels = engine.getPanels?.();
-    const hidden = this.hiddenLayerMarkers ? engine.getHiddenLayerCells?.() : undefined;
-    if (!panels?.size && !hidden?.size) return;
-    for (let my = startTileY; my <= endTileY; my++) {
-      for (let mx = startTileX; mx <= endTileX; mx++) {
-        if (this.isBlockCovered(mx, my)) continue;
-        const index = my * mapWidth + mx;
-        const edges = panels?.get(index);
-        const marked = hidden?.has(index) ?? false;
-        if (!edges && !marked) continue;
-        const px = originX + Math.floor((mx - region.x0) * unit);
-        const py = originY + Math.floor((my - region.y0) * unit);
-        this.drawCellOverlay(ctx, edges, marked, px, py, drawSize);
-      }
-    }
-  }
-
-  /** The canopies of the visible cells, over the terrain, the items, the mobs and the player they hide. */
-  private drawCanopies(
-    ctx: CanvasRenderingContext2D,
-    engine: PlayEngine,
-    mapWidth: number,
-    startTileX: number,
-    endTileX: number,
-    startTileY: number,
-    endTileY: number,
-    originX: number,
-    originY: number,
-    region: { x0: number; y0: number },
-    unit: number,
-    drawSize: number
-  ): void {
-    const canopies = engine.getCanopyCells?.();
-    if (!canopies || canopies.size === 0) return;
-    for (let my = startTileY; my <= endTileY; my++) {
-      for (let mx = startTileX; mx <= endTileX; mx++) {
-        if (!canopies.has(my * mapWidth + mx)) continue;
-        const px = originX + Math.floor((mx - region.x0) * unit);
-        const py = originY + Math.floor((my - region.y0) * unit);
-        this.drawCanopy(ctx, px, py, drawSize);
-      }
-    }
-  }
-
   /**
    * A CC2 canopy over one cell: a semi-opaque roof of the style's wall colour with diagonal rafters. It hides
    * what lies under it, and the level editor draws it too.
    */
   public drawCanopy(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
-    const pal = this.pal();
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, size, size);
-    ctx.clip();
-    ctx.globalAlpha = CANOPY_ALPHA;
-    ctx.fillStyle = pal.wallTop;
-    ctx.fillRect(x, y, size, size);
-    ctx.globalAlpha = CANOPY_RAFTER_ALPHA;
-    ctx.strokeStyle = pal.wallShadow;
-    ctx.lineWidth = Math.max(CANOPY_RAFTER_MIN_LINE_PX, size * CANOPY_RAFTER_LINE_TILE);
-    const spacing = Math.max(CANOPY_RAFTER_MIN_LINE_PX * 2, size * CANOPY_RAFTER_SPACING_TILE);
-    ctx.beginPath();
-    for (let offset = -size; offset < size; offset += spacing) {
-      ctx.moveTo(x + offset, y + size);
-      ctx.lineTo(x + offset + size, y);
-    }
-    ctx.stroke();
-    ctx.restore();
+    drawCanopyOf(this.cellOverlayEnv, ctx, x, y, size);
   }
 
   /**
@@ -2352,11 +1853,7 @@ export class PixelRenderer {
     size: number,
     hiddenClosed?: boolean
   ): void {
-    if (edges && edges.length > 0) this.drawPanelBars(ctx, edges, x, y, size);
-    if (marked && this.hiddenLayerMarkers) {
-      this.drawHiddenLayerMarker(ctx, x, y, size);
-      if (hiddenClosed !== undefined) this.drawHiddenStateBadge(ctx, hiddenClosed, x, y, size);
-    }
+    drawCellOverlayOf(this.cellOverlayEnv, ctx, edges, marked, x, y, size, hiddenClosed);
   }
 
   /** Palette and colour-blind glyphs the cc3d painters draw with. */
@@ -2589,145 +2086,9 @@ export class PixelRenderer {
     return this.getSpriteStyle() !== null;
   }
 
-  /** Animation phase shared by every animated retro tile. */
-  private retroPhase(): number {
-    return Math.floor(this.animFrame / RETRO_PHASE_TICKS) % RETRO_PHASE_COUNT;
-  }
-
-  /** Marks `map` entry `key` as the most recently used and drops the oldest entries over `maxEntries`. */
-  private touchLru(map: Map<string, HTMLCanvasElement>, key: string, canvas: HTMLCanvasElement): void {
-    map.delete(key);
-    map.set(key, canvas);
-    if (map.size > this.getSettings().retroSpriteCacheMaxEntries) {
-      const oldest = map.keys().next();
-      if (!oldest.done) map.delete(oldest.value);
-    }
-  }
-
-  /**
-   * The canvas of a layer stack with the floor shadow of `shadowSignature` dithered on it, at the
-   * tile size of the active sprite style, composed on first use. Null without a DOM.
-   */
+  /** The canvas of a layer stack with its floor shadow, composed on first use; null without a DOM. */
   private getRetroCanvas(layers: readonly RetroLayer[], shadowSignature: number): HTMLCanvasElement | null {
-    if (typeof document === 'undefined') return null;
-    const sprite = this.getSpriteStyle();
-    if (!sprite) return null;
-    const { spec } = sprite;
-    const extent = this.getRetroExtent(spec);
-    const key = [spec.id, this.themeId, retroLayersKey(layers), shadowSignature, extent.depth].join(RETRO_KEY_SEPARATOR);
-    const cached = this.retroCanvases.get(key);
-    if (cached) {
-      // Move to the end of the map: the first key is always the least recently used.
-      this.retroCanvases.delete(key);
-      this.retroCanvases.set(key, cached);
-      return cached;
-    }
-    const pixels = composeRetroLayers(layers, sprite.ramps, spec, sprite.source);
-    applyRetroShadow(pixels, spec.tileSize, shadowSignature, sprite.ramps, extent.depth, extent.side, spec);
-    const canvas = this.canvasFromPixels(pixels, spec.tileSize);
-    if (!canvas) return null;
-    this.touchLru(this.retroCanvases, key, canvas);
-    return canvas;
-  }
-
-  /** A square canvas holding the RGBA pixels; null when the canvas has no 2D context. */
-  private canvasFromPixels(pixels: Uint8ClampedArray, size: number): HTMLCanvasElement | null {
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const cctx = canvas.getContext('2d');
-    if (!cctx) return null;
-    const image = cctx.createImageData(size, size);
-    image.data.set(pixels);
-    cctx.putImageData(image, 0, 0);
-    return canvas;
-  }
-
-  /**
-   * Step of the shine sweep for the current animation frame, or -1 when no shine is drawn: the
-   * style has no effects, the shine is off (quality, setting), motion is reduced, or the sweep rests.
-   */
-  private shineStep(): number {
-    if (!this.effectsActive() || this.reducedMotion || this.getSettings().retro32ShineAlpha <= 0) return -1;
-    if (this.animFrame >= SHINE_SWEEP_FRAMES) return -1;
-    return Math.floor((this.animFrame * SHINE_STEPS) / SHINE_SWEEP_FRAMES);
-  }
-
-  /**
-   * Overlay of one shine step over a layer stack: white where the diagonal band crosses an opaque
-   * pixel, so the shine never leaves the sprite's outline. Composed on first use, then cached.
-   */
-  private getShineCanvas(layers: readonly RetroLayer[], step: number): HTMLCanvasElement | null {
-    if (typeof document === 'undefined') return null;
-    const sprite = this.getSpriteStyle();
-    if (!sprite) return null;
-    const { spec } = sprite;
-    const key = [spec.id, this.themeId, retroLayersKey(layers), 'shine', step].join(RETRO_KEY_SEPARATOR);
-    const cached = this.retroShineCanvases.get(key);
-    if (cached) {
-      this.touchLru(this.retroShineCanvases, key, cached);
-      return cached;
-    }
-    const size = spec.tileSize;
-    const base = composeRetroLayers(layers, sprite.ramps, spec, sprite.source);
-    const core = Math.max(1, Math.round(size * SHINE_CORE_HALF_WIDTH_RATIO));
-    const edge = core * SHINE_EDGE_FACTOR;
-    // The band centre runs along the diagonal x + y from before the first to past the last pixel.
-    const travel = 2 * size + 2 * edge;
-    const centre = -edge + (travel * step) / SHINE_STEPS;
-    const overlay = new Uint8ClampedArray(base.length);
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const o = (y * size + x) * RGBA_BYTES;
-        if (base[o + RGBA_ALPHA_OFFSET] === 0) continue;
-        const distance = Math.abs(x + y - centre);
-        const alpha = distance <= core ? SHINE_CORE_ALPHA : distance <= edge ? SHINE_EDGE_ALPHA : 0;
-        if (alpha === 0) continue;
-        overlay[o] = OVERLAY_WHITE;
-        overlay[o + 1] = OVERLAY_WHITE;
-        overlay[o + 2] = OVERLAY_WHITE;
-        overlay[o + RGBA_ALPHA_OFFSET] = alpha;
-      }
-    }
-    const canvas = this.canvasFromPixels(overlay, size);
-    if (!canvas) return null;
-    this.touchLru(this.retroShineCanvases, key, canvas);
-    return canvas;
-  }
-
-  /** Adds the shine sweep over a sprite already drawn on the retro scene (never on icons or the editor). */
-  private drawRetroShine(
-    ctx: CanvasRenderingContext2D,
-    layers: readonly RetroLayer[],
-    x: number,
-    y: number,
-    size: number
-  ): void {
-    if (ctx !== this.retroSceneCtx) return;
-    const step = this.shineStep();
-    if (step < 0) return;
-    const overlay = this.getShineCanvas(layers, step);
-    if (!overlay) return;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = this.getSettings().retro32ShineAlpha;
-    ctx.drawImage(overlay, x, y, size, size);
-    ctx.restore();
-  }
-
-  /**
-   * Draws a composed sprite on a tile rect with smoothing off, so its pixels stay square. The retro
-   * scene context has smoothing off for good; any other context gets it for this blit only.
-   */
-  private blitRetro(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, x: number, y: number, size: number): void {
-    if (ctx === this.retroSceneCtx) {
-      ctx.drawImage(canvas, x, y, size, size);
-      return;
-    }
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(canvas, x, y, size, size);
-    ctx.restore();
+    return composeRetroCanvas(this.retroBlitEnv, layers, shadowSignature);
   }
 
   private drawRetroLayers(
@@ -2739,11 +2100,7 @@ export class PixelRenderer {
     shadowSignature: number = 0,
     shine: boolean = false
   ): void {
-    if (layers.length === 0) return;
-    const canvas = this.getRetroCanvas(layers, shadowSignature);
-    if (!canvas) return;
-    this.blitRetro(ctx, canvas, x, y, size);
-    if (shine) this.drawRetroShine(ctx, layers, x, y, size);
+    drawRetroLayersWith(this.retroBlitEnv, ctx, layers, x, y, size, shadowSignature, shine);
   }
 
 
@@ -2751,70 +2108,6 @@ export class PixelRenderer {
   public drawWiredMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
     const pal = this.pal();
     paintWiredMark(ctx, x, y, size, { body: pal.linkSignal, edge: pal.wallShadow });
-  }
-
-  /**
-   * The fuse of every lit charge in view: a ring that empties as the fuse burns, and a blink of the whole cell once
-   * the fuse is short. Driven by the engine tick, so a paused or undone game shows the same fuse.
-   */
-  private paintChargeFuses(
-    ctx: CanvasRenderingContext2D,
-    charges: readonly LitCharge[],
-    tick: number,
-    cell: (x: number, y: number) => { px: number; py: number } | null,
-    unit: number,
-    drawSize: number,
-    cc2Engine: boolean
-  ): void {
-    const timing = ConfigRegistry.getGame().timing;
-    const spark = this.pal().bombSpark;
-    for (const charge of charges) {
-      const at = cell(charge.x, charge.y);
-      if (at === null) continue;
-      const fuseTicks = Math.max(1, charge.dynamite === true ? effectiveDynamiteFuseTicks(timing.dynamiteFuseTicks, cc2Engine) : timing.chargeFuseTicks);
-      // A dynamite whose player has not left yet has not started to burn: its ring stays full and quiet.
-      const left = charge.awaitingDeparture === true ? fuseTicks : Math.max(0, charge.detonateTick - tick);
-      const fraction = Math.min(1, left / fuseTicks);
-      ctx.save();
-      if (charge.awaitingDeparture !== true && fraction <= CHARGE_FUSE_RING.warnFraction && Math.floor(left / CHARGE_FUSE_RING.blinkTicks) % 2 === 0) {
-        ctx.globalAlpha = CHARGE_FUSE_RING.flashAlpha;
-        ctx.fillStyle = spark;
-        ctx.fillRect(at.px, at.py, drawSize, drawSize);
-        ctx.globalAlpha = 1;
-      }
-      ctx.strokeStyle = spark;
-      ctx.lineWidth = Math.max(1, unit * CHARGE_FUSE_RING.widthTile);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(at.px + unit / 2, at.py + unit / 2, unit * CHARGE_FUSE_RING.radius, CHARGE_FUSE_RING_START, CHARGE_FUSE_RING_START + FULL_TURN * fraction);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  /** The ripple a block leaves where it sank in water, or the blast ring where a bomb destroyed it (CC2 engine): a ring that widens and fades while it bars the player. */
-  private paintBlockSplashes(
-    ctx: CanvasRenderingContext2D,
-    splashes: readonly BlockSplash[],
-    cell: (x: number, y: number) => { px: number; py: number } | null,
-    unit: number
-  ): void {
-    const pal = this.pal();
-    for (const splash of splashes) {
-      // A bomb's blast rings in the explosion colour of the style, the water's splash in the splash colour.
-      const colour = splash.kind === 'explosion' ? pal.fxExplosion : pal.fxSplash;
-      const at = cell(splash.x, splash.y);
-      if (at === null) continue;
-      const age = 1 - splash.left;
-      ctx.save();
-      ctx.globalAlpha = BLOCK_SPLASH_RING.alpha * splash.left;
-      ctx.strokeStyle = colour;
-      ctx.lineWidth = Math.max(1, unit * BLOCK_SPLASH_RING.widthTile);
-      ctx.beginPath();
-      ctx.arc(at.px + unit / 2, at.py + unit / 2, unit * (BLOCK_SPLASH_RING.startRadius + BLOCK_SPLASH_RING.growRadius * age), 0, FULL_TURN);
-      ctx.stroke();
-      ctx.restore();
-    }
   }
 
 
@@ -2843,7 +2136,7 @@ export class PixelRenderer {
       isClosedTrap,
       powered: this.isSignalPowered(neighbours),
       counterCount: this.counterCountAt(neighbours),
-      phase: this.retroPhase(),
+      phase: retroPhase(this.animFrame),
       reducedMotion: this.reducedMotion
     });
     const shadow =
