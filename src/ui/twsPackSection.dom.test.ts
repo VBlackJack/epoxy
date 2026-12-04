@@ -45,6 +45,8 @@ function button(row: HTMLElement, action: 'load' | 'forget'): HTMLButtonElement 
   return row.querySelector(`[data-tws-focus$=":${action}"]`) as HTMLButtonElement;
 }
 
+// The setup re-imports the modules and configs, the whole file passes alone in about 4 s, and only needs headroom when the whole suite runs in parallel.
+const MODULE_RESET_HOOK_TIMEOUT_MS = 30_000;
 beforeEach(async () => {
   (globalThis as { indexedDB?: unknown }).indexedDB = fake;
   fake.records.clear();
@@ -68,7 +70,7 @@ beforeEach(async () => {
   isOpen = true;
   const { TwsPackSection } = await import('./twsPackSection');
   section = new TwsPackSection({ isOpen: () => isOpen, notify: (m) => notify(m), packDisplayName: (p) => p.name });
-});
+}, MODULE_RESET_HOOK_TIMEOUT_MS);
 
 afterEach(() => {
   vi.restoreAllMocks();
