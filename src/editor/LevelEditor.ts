@@ -28,18 +28,15 @@ import { encodeCc3dLevel } from '../formats/Cc3dXmlEncoder';
 import { LevelValidator, type ValidateOptions } from '../core/LevelValidator';
 import { hasEpoxyOnlyContent } from '../core/RulesetFeatures';
 import { cc3dLinks, type Cc3dLinks } from '../core/cc3d/cc3dLinks';
-import { deriveDisplayLayers } from '../core/cc3d/cc3dLayers';
-import { displayItemId, displayMobId, displayShowsPanels, displayTerrainId } from '../core/cc3d/display';
-import { type Cc3dCell, type Cc3dLevel, type Cc3dTerrain, cellAt as cc3dCellAt } from '../core/cc3d/model';
+import { displayItemId, displayMobId, displayTerrainId } from '../core/cc3d/display';
+import { type Cc3dLevel, type Cc3dTerrain, cellAt as cc3dCellAt } from '../core/cc3d/model';
 import {
-  CloneLink,
   CompiledLevel,
   Direction,
   LevelPack,
   Ruleset,
   LevelValidationReport,
   ValidationIssue,
-  WinRule
 } from '../core/types';
 import { downloadBytes, downloadJson, downloadText, MIME_XML } from '../ui/download';
 import { lossyExportNotice } from '../ui/exportNotice';
@@ -47,7 +44,7 @@ import { formatValidationIssue } from '../ui/validatorIssueText';
 import { receiversProgress } from '../ui/levelFeedback';
 import { BeamPreview, computeBeamPreview, EMPTY_BEAM_PREVIEW } from './beamPreview';
 import { buildIssueMarkers, IssueMarker, markerFreshness } from './issueMarkers';
-import { DEFAULT_PLAYER_CHARACTER, DEFAULT_RULESET, DEFAULT_WIN_RULE, FLOOR_TILE_ID, MELINDA_CHARACTER } from '../core/coreConstants';
+import { DEFAULT_WIN_RULE, FLOOR_TILE_ID } from '../core/coreConstants';
 import { anchoredZoomScroll, CanvasFit, fitCanvas, revealScroll, ScrollPosition, StageView, zoomIn, zoomOut } from './canvasFit';
 import { distance, midpoint, pinchStep, startsPinch, type TouchGestureState, type TouchPoint } from './touchGesture';
 import { historyDiff, HistoryDiff } from './historyDiff';
@@ -66,10 +63,10 @@ import {
   TestFromHereBlock
 } from './testFromHere';
 import { CheckState, CheckSummary, summarizeValidation } from './checkSummary';
-import { issueCell, issueRows, issuesAtCell, stripSeverityPrefix } from './issueList';
-import { cloneDocument, displayLayersOf, EditorDocument, EditorMap, EditorMetadata, sameDocument, withCc3d, withEditedMap } from './editorDocument';
+import { issueCell, issueRows, issuesAtCell } from './issueList';
+import { cloneDocument, displayLayersOf, EditorDocument, EditorMap, sameDocument, withCc3d, withEditedMap } from './editorDocument';
 import { DraftSession, heldLockNames, newDraftTabId } from './editorDraftSession';
-import { CC3D_RULESET, documentFromLevel, EXPORT_FALLBACK_FILE_NAME, levelFromDocument, metadataForDocument } from './editorLevelIo';
+import { CC3D_RULESET, documentFromLevel, EXPORT_FALLBACK_FILE_NAME, levelFromDocument } from './editorLevelIo';
 import { removeLayerAt, removeMob, setItem, setPanelSide } from './cc3dEdits';
 import {
   type Cc3dAreaResult,
@@ -94,9 +91,6 @@ import {
   describeLinkChanges,
   diffCc3dLinks,
   diffCc3dLinksByPosition,
-  linkOverlayFor,
-  type LinkOverlay,
-  type OverlayArrowKind
 } from './cc3dLinkOverlay';
 import {
   type Cc3dBrushAttributes,
@@ -108,7 +102,6 @@ import {
   layerOf,
   mobOf,
 } from './cc3dPalette';
-import { dirtyCc3dCells, hasHiddenLayers } from './cc3dLayerDiff';
 import { CC3D_ROOM_CHOICE_ID, emptyCc3dRoom } from './cc3dRoom';
 import { applyCc3dTool, cc3dContinuesOnDrag, nearestSide, pickCc3dCell } from './cc3dTools';
 import { SaveFlow } from './editorSaveFlow';
@@ -134,10 +127,6 @@ import {
 } from './editorTools';
 import {
   INSPECTOR_SECTIONS,
-  InspectorSection,
-  parseSectionState,
-  SectionState,
-  serializeSectionState
 } from './inspectorSections';
 import { CanopyMode, hasCanopyAt, hasCellEdges } from './editorCellEdges';
 import { nextBrushTile } from './brushCycle';
@@ -148,7 +137,7 @@ import { ExtraPlayerPanel } from './extraPlayerPanel';
 import { extraPlayerAt } from './editorExtraPlayers';
 import { defaultExtraCharacter, rotateExtraPlayerAt } from './extraPlayerEdits';
 import { rotateRailTracksAt } from './railTrackEdits';
-import { hasUnderlays, hiddenTerrainClosed, setUnderlayAt, underlayAt } from './editorUnderlays';
+import { hasUnderlays, setUnderlayAt, underlayAt } from './editorUnderlays';
 import { pruneLauncherLinks } from './editorLauncherLinks';
 import { pruneSignalLinks } from './editorSignalLinks';
 import { isRemovableTop } from '../core/Underlays';
@@ -166,33 +155,56 @@ import {
 } from './linkSession';
 import { CC3D_CONNECTION_KEYS, cc3dConnectionRows } from './cc3dConnectionRows';
 import {
-  CHANNEL_NAME_KEYS,
-  type ConnectionList,
   type ConnectionRow,
   type ConnectionSwap,
   type ConnectionUnlink,
   type ConnectionView,
   type ConnectionLink,
-  KIND_NAME_KEYS,
   connectionCellName,
   connectionNoteText,
   connectionRows,
-  systemNameKey
 } from './connectionRows';
-import { deviceOverlayFor } from './deviceOverlay';
-import type { DeviceOverlayTags } from './deviceOverlay';
-import { gateKindOfTile, PORT_ROLE_LABEL_KEYS, SIGNAL_PORT_KEYS } from './signalPortRoles';
-import type { WirePortRoles } from './signalPortRoles';
+import {
+  cc3dPreviewOf,
+  drawClonerTemplateBadge,
+  drawErrorMarker,
+  drawInfoMarker,
+  drawIssueCellBorder,
+  drawLinkLine,
+  drawPastePreview,
+  drawWarningMarker,
+  outlineCell,
+  outlineRect,
+  paintBeamPreview,
+  paintCc3dOverlay,
+  paintDeviceOverlay
+} from './editorOverlayPaint';
+import {
+  CONNECTION_GOTO_CLASS,
+  CONNECTION_ROW_CLASS,
+  type ConnectionsViewHost,
+  fillConnectionIssues,
+  fillConnectionList,
+  issueListItem,
+  layerRow,
+  paintMechanismsHelp
+} from './connectionsView';
+import {
+  paintRulesetControls,
+  paintSizeInputs,
+  readMetadataInputs,
+  readSectionState,
+  readSizeAnchor,
+  rememberSection,
+  RULESET_INPUT_ID,
+  sameMetadata,
+  writeMetadataFields
+} from './metadataForm';
+import { bindStampsMenu, closeStampsMenu } from './stampsMenu';
+import { cc3dStaticLayer, drawMapLayers, drawPlayerStart, type MapPainterEnv, type StaticLayer } from './editorMapPainter';
+import { SIGNAL_PORT_KEYS } from './signalPortRoles';
 import { swapGatePorts } from './signalPortEdits';
 import { datLinkCapNotice } from './datLinkCap';
-import {
-  AUTHORING_HELP_ROWS,
-  CC3D_MECHANISM_HELP_ROWS,
-  MECHANISM_HELP_ROWS,
-  MECHANISMS_HELP_CC3D_TOP_LAYER_KEY,
-  MECHANISMS_HELP_KEYS_KEY,
-  MECHANISMS_HELP_LYNX_KEY
-} from './mechanismsHelp';
 import {
   mechanismStampClip,
   mechanismStampsFor,
@@ -202,7 +214,6 @@ import {
   type StampLayout
 } from './mechanismStamps';
 import { deviceRelations } from '../core/DeviceRelations';
-import { ANCHOR_STEPS, ResizeAnchor, ResizeAnchorStep, TOP_LEFT_ANCHOR } from './resizeAnchor';
 import {
   CellRect,
   clampMoveStep,
@@ -222,17 +233,14 @@ import {
   shiftRect
 } from './selectionEdits';
 import { MetadataEditCoalescer } from './metadataCoalescer';
-import { isEditableRuleset, parseChipsRequired, parseCharacter, parseRuleset, parseTimeLimit, parseWinRule, requiresEpoxyRules } from './metadataFields';
+import { isEditableRuleset, requiresEpoxyRules } from './metadataFields';
 import {
   editableRulesetOf,
-  EPOXY_ONLY_REASON_KEY,
   linkAvailability,
   LYNX_RULESET,
   majorityRuleset,
   tileAvailability,
-  winRuleAvailability
 } from './paletteAvailability';
-import { JUNCTION_NO_SWITCH } from '../render/railArt';
 import { describeResize, RESIZE_DONE_KEY, RESIZE_UNCHANGED_KEY } from './resizeReport';
 import {
   LoadedTexts,
@@ -247,56 +255,21 @@ import {
   EDITOR_AUTO_CHECK_TIMEOUT_MS,
   EDITOR_BLOCK_CHECK_TIMEOUT_MS,
   EDITOR_CELL_ANNOUNCE_DELAY_MS,
-  EDITOR_BEAM_DIM_ALPHA,
-  EDITOR_BEAM_GATE_COLOR,
-  EDITOR_BEAM_GATE_INSET_TILE,
   EDITOR_BEAM_STALE_ALPHA,
   BIOME_ACCENT_CSS_VAR,
-  EDITOR_ISSUE_MARKER_BANG_Y,
-  EDITOR_ISSUE_MARKER_BORDER_WIDTH,
-  EDITOR_ISSUE_MARKER_COUNT_MIN_TILE_PX,
   EDITOR_ISSUE_MARKER_ERROR_CSS_VAR,
   EDITOR_ISSUE_MARKER_FALLBACK_ERROR,
   EDITOR_ISSUE_MARKER_FALLBACK_INFO,
   EDITOR_ISSUE_MARKER_FALLBACK_WARNING,
-  EDITOR_ISSUE_MARKER_FONT_FAMILY,
-  EDITOR_ISSUE_MARKER_GLYPH_COLOR,
-  EDITOR_ISSUE_MARKER_GLYPH_FONT,
-  EDITOR_ISSUE_MARKER_GLYPH_INSET,
-  EDITOR_ISSUE_MARKER_INFO_SCALE,
-  EDITOR_ISSUE_MARKER_INSET_PX,
-  EDITOR_ISSUE_MARKER_MIN_PX,
-  EDITOR_ISSUE_MARKER_OUTLINE_COLOR,
-  EDITOR_ISSUE_MARKER_OUTLINE_WIDTH,
   EDITOR_ISSUE_MARKER_STALE_ALPHA,
-  EDITOR_ISSUE_MARKER_STROKE_WIDTH,
-  EDITOR_ISSUE_MARKER_TILE,
   EDITOR_ISSUE_MARKER_WARNING_CSS_VAR,
   EDITOR_ISSUE_MARKER_ZOOM_THRESHOLD_PX,
   EDITOR_CHECK_DEBOUNCE_MS,
   EDITOR_TEST_CHECK_TIMEOUT_MS,
-  EDITOR_CC3D_ARROW_HEAD_SPREAD,
-  EDITOR_CC3D_ARROW_HEAD_TILE,
-  EDITOR_CONNECTIONS_ROW_OUTLINE_WIDTH,
-  EDITOR_RELATION_COLORS,
-  EDITOR_CC3D_BADGE_RADIUS_TILE,
-  EDITOR_CLONER_BADGE_BACKING,
-  EDITOR_PORT_TAG_ALONG_TILE,
-  EDITOR_PORT_TAG_FILL_COLOR,
-  EDITOR_PORT_TAG_FONT_FAMILY,
-  EDITOR_PORT_TAG_LANE_TILE,
-  EDITOR_PORT_TAG_FONT_TILE,
-  EDITOR_PORT_TAG_MIN_TILE_PX,
-  EDITOR_PORT_TAG_OUTLINE_COLOR,
-  EDITOR_PORT_TAG_STROKE_WIDTH,
-  EDITOR_CLONER_BADGE_TILE,
-  EDITOR_CC3D_LINK_COLORS,
   EDITOR_CC3D_OVERLAY_ALPHA,
   EDITOR_CC3D_ROOM_HEIGHT,
   EDITOR_CC3D_SIDE_HINT_LINE_WIDTH,
   EDITOR_CC3D_ROOM_WIDTH,
-  EDITOR_STATIC_LAYER_MAX_PIXELS,
-  EDITOR_STATIC_LAYER_REDRAW_SHARE,
   EDITOR_CLONE_LINK_COLOR,
   EDITOR_LAUNCHER_LINK_COLOR,
   EDITOR_CURSOR_OUTLINE_COLOR,
@@ -315,13 +288,8 @@ import {
   EDITOR_TOUCH_PINCH_STEP_RATIO,
   EDITOR_TOUCH_STROKE_GRACE_MS,
   EDITOR_TOUCH_TAP_SLOP_PX,
-  EDITOR_OVERLAY_LINE_WIDTH,
-  EDITOR_PASSWORD_LENGTH,
   EDITOR_PASTE_PREVIEW_ALPHA,
-  EDITOR_SELECTION_DASH,
   EDITOR_SELECTION_DIM_COLOR,
-  EDITOR_SELECTION_OUTLINE_COLOR,
-  EDITOR_TILE_CENTER_OFFSET,
   EDITOR_TRAP_LINK_COLOR,
   EDITOR_CONNECTIONS_HOVER_DWELL_MS,
   EDITOR_WHEEL_ZOOM_STEP_PX,
@@ -342,9 +310,6 @@ const METADATA_INPUT_IDS = [
 ] as const;
 /** Fields that change in one gesture: each change is its own history step. */
 const GESTURE_FIELD_IDS: readonly string[] = ['editor-meta-winrule', 'editor-meta-ruleset', 'editor-meta-character'];
-const WIN_RULE_INPUT_ID = 'editor-meta-winrule';
-const RULESET_INPUT_ID = 'editor-meta-ruleset';
-const CHARACTER_INPUT_ID = 'editor-meta-character';
 const PLAYERS_FIELD_ID = 'editor-field-players';
 const PLAYERS_OUTPUT_ID = 'editor-meta-players';
 const TITLE_INPUT_ID = 'editor-meta-title';
@@ -379,11 +344,6 @@ const CONNECTIONS_CONTROLS_ID = 'editor-connections-controls';
 const CONNECTIONS_CONTROLLED_ID = 'editor-connections-controlled';
 const CONNECTIONS_NOTE_ID = 'editor-connections-note';
 const CONNECTIONS_DERIVED_ID = 'editor-connections-derived';
-const MECHANISMS_HELP_SECTION_ID = 'editor-mechanisms-help-section';
-const MECHANISMS_HELP_LIST_ID = 'editor-mechanisms-help-list';
-const MECHANISMS_HELP_KEYS_ID = 'editor-mechanisms-help-keys';
-const MECHANISMS_HELP_LYNX_ID = 'editor-mechanisms-help-lynx';
-const MECHANISMS_HELP_NAME_CLASS = 'editor-mechanism-help-name';
 const CONNECTIONS_ISSUES_BLOCK_ID = 'editor-connections-issues-block';
 const CONNECTIONS_ISSUES_ID = 'editor-connections-issues';
 const CONNECTIONS_LINK_HINT_KEY = 'editor.connections.link.hint.label';
@@ -391,24 +351,16 @@ const CONNECTIONS_LINK_BTN_ID = 'editor-connections-link-btn';
 const CONNECTIONS_SIGNAL_LINK_BTN_ID = 'editor-connections-signal-link-btn';
 const CONNECTIONS_SIGNAL_LINK_ACTION_KEY = 'editor.connections.link.signal_action';
 const CONNECTIONS_NO_CELL_KEY = 'editor.connections.no_cell';
-const CONNECTIONS_MORE_KEY = 'editor.connections.more';
-const CONNECTIONS_ROW_KEY = 'editor.connections.row';
 const CONNECTIONS_LINK_ACTION_KEY = 'editor.connections.link.action';
 const CONNECTIONS_LINK_DONE_KEY = 'editor.connections.link.done';
 const CONNECTIONS_LINK_BLOCKED_KEY = 'editor.connections.link.blocked';
 const LINK_UNAVAILABLE_KEY = 'editor.link.unavailable.label';
 const LINK_NOTHING_KEY = 'editor.link.nothing.label';
 const LINK_BUSY_KEY = 'editor.link.busy.label';
-const CONNECTIONS_UNLINK_ACTION_KEY = 'editor.connections.unlink.action';
-const CONNECTIONS_UNLINK_ARIA_KEY = 'editor.connections.unlink.aria';
 const CONNECTIONS_UNLINK_DONE_KEY = 'editor.connections.unlink.done';
 const CONNECTIONS_UNLINK_SUFFIX_TRAP_KEY = 'editor.connections.unlink.suffix_trap';
 const CONNECTIONS_UNLINK_SUFFIX_CLONE_KEY = 'editor.connections.unlink.suffix_clone';
 const CONNECTIONS_UNLINK_SUFFIX_CLONE_NONE_KEY = 'editor.connections.unlink.suffix_clone_none';
-const ISSUE_JUMP_TITLE_KEY = 'editor.issues.jump.title';
-const LIST_SEPARATOR_KEY = 'editor.cell_speech.list_separator.label';
-const CONNECTION_ROW_CLASS = 'editor-connection-row';
-const CONNECTION_GOTO_CLASS = 'editor-connection-goto';
 const HIDDEN_TERRAIN_FIELD_ID = 'editor-hidden-terrain-field';
 const HIDDEN_TERRAIN_INPUT_ID = 'editor-hidden-terrain';
 const HIDDEN_TERRAIN_HINT_ID = 'editor-hidden-terrain-hint';
@@ -428,8 +380,6 @@ const SIDE_LABEL_KEYS: Record<Direction, string> = {
   W: 'editor.metadata.dir_west.label'
 };
 
-/** Win rules offered by the select, to mark the ones the engine cannot play. */
-const WIN_RULE_VALUES: readonly WinRule[] = ['exit', 'targets', 'receivers'];
 
 const TOOL_LABEL_KEYS: Record<EditorTool, string> = {
   brush: 'editor.layout.tool.brush.label',
@@ -455,32 +405,6 @@ const CHECK_TEXT_KEYS: Record<CheckState, string> = {
   interrupted: 'editor.layout.check.interrupted.label',
   error: 'editor.layout.check.error.label'
 };
-
-/** One piece of the off-screen CC3D map: a block of cells drawn into its own canvas. */
-interface StaticChunk {
-  canvas: HTMLCanvasElement;
-  /** First cell, and size in cells. */
-  x0: number;
-  y0: number;
-  cols: number;
-  rows: number;
-}
-
-/** The CC3D map kept as chunks, for the level version, tile size and look it was drawn for. */
-interface StaticLayer {
-  level: Cc3dLevel;
-  tile: number;
-  look: string;
-  width: number;
-  height: number;
-  /** Size of the editor canvas the chunks were drawn for: a resized canvas means a new fit, so new chunks. */
-  backingWidth: number;
-  backingHeight: number;
-  /** Chunk side in cells, and chunks per row. */
-  side: number;
-  perRow: number;
-  chunks: StaticChunk[];
-}
 
 /** One pointer stroke or key press: the document it started from, and whether it changed anything. */
 interface Stroke {
@@ -530,9 +454,6 @@ type SelectionGesture =
 /** What the clipboard holds: the cells of an Epoxy or Lynx level, or of a CC3D one. The two never mix. */
 type SelectionClipboard = { kind: 'epoxy'; clip: Clip } | { kind: 'cc3d'; clip: Cc3dClip };
 
-/** The key that closes the Stamps menu. */
-const STAMPS_MENU_CLOSE_KEY = 'Escape';
-
 /** Locale key of how each layout of a stamp is named (literal keys, so the locale checks see them). */
 const STAMP_LAYOUT_KEYS: Readonly<Record<StampLayout, string>> = {
   horizontal: 'editor.stamps.layout.horizontal.label',
@@ -541,18 +462,6 @@ const STAMP_LAYOUT_KEYS: Readonly<Record<StampLayout, string>> = {
 
 /** Cut and copied cells, shared by every level of the session; not the system clipboard. */
 let selectionClipboard: SelectionClipboard | null = null;
-
-/** The preview of a CC3D clip in the shape the Epoxy preview draws, derived once per clip. */
-const cc3dPreviewClips = new WeakMap<Cc3dClip, Clip>();
-
-/** The thin walls of a document by cell index, built once per list of edges (a document edit makes a new list). */
-const cellEdgeSidesMemo = new WeakMap<object, ReadonlyMap<number, readonly Direction[]>>();
-
-/** The canopy cells of a document by cell index, built once per list of edges. */
-const cellCanopyMemo = new WeakMap<object, ReadonlySet<number>>();
-
-/** The cells of a document that hide terrain, by cell index, built once per list of underlays. */
-const hiddenTerrainCellsMemo = new WeakMap<object, ReadonlyMap<number, boolean | undefined>>();
 
 /** What the application learns when a level was saved. */
 export interface SavedLevelInfo {
@@ -684,6 +593,27 @@ export class LevelEditor {
   private lastInput: 'pointer' | 'keyboard' = 'pointer';
   /** The CC3D map drawn off-screen, kept while the document and the tile size stay the same. */
   private staticLayer: StaticLayer | null = null;
+  /** What the connection and issue rows ask of the editor; every member is read when a row is built or used. */
+  private readonly connectionsViewHost: ConnectionsViewHost = {
+    doc: () => this.doc,
+    jump: (row) => this.jumpToConnection(row),
+    mark: (cell) => this.markConnectionRow(cell),
+    unlink: (unlink) => this.unlinkRelation(unlink),
+    swap: (swap) => this.swapGatePortsAt(swap),
+    formatIssue: (issue) => this.formatIssue(issue),
+    severityGlyph: (severity) => SEVERITY_GLYPHS[severity],
+    jumpToIssue: (issue) => this.jumpToIssue(issue)
+  };
+  /** What the map painters read from the editor; every member is read when a painter calls it. */
+  private readonly mapPainterEnv: MapPainterEnv = {
+    renderer: () => this.renderer,
+    canvas: () => this.canvas,
+    getStaticLayer: () => this.staticLayer,
+    setStaticLayer: (layer) => {
+      this.staticLayer = layer;
+    },
+    holdsExtraPlayers: (doc) => this.holdsExtraPlayers(doc)
+  };
   /** The cells selected with the Select tool. */
   private selection: CellRect | null = null;
   /** The corner the keyboard selection grows from; null once the cursor moved without Shift. */
@@ -1865,7 +1795,14 @@ export class LevelEditor {
       this.fillSelectionFromButton();
     });
 
-    this.bindStampsMenu();
+    bindStampsMenu({
+      availableStamps: () => this.availableStamps(),
+      announce: (messages) => this.announce(messages),
+      beginStamp: (id) => {
+        this.beginStamp(id);
+      },
+      listenerSignal: () => this.draftListeners.signal
+    });
 
     byId('editor-test-btn')?.addEventListener('click', () => {
       void this.testPlay();
@@ -2288,114 +2225,16 @@ export class LevelEditor {
     for (const marker of markers) {
       const color = colors[marker.severity];
       if (s < EDITOR_ISSUE_MARKER_ZOOM_THRESHOLD_PX) {
-        if (marker.severity !== 'info') this.drawIssueCellBorder(marker, color, s);
+        if (marker.severity !== 'info') drawIssueCellBorder(ctx, marker, color, s);
       } else if (marker.severity === 'error') {
-        this.drawErrorMarker(marker, color, s, stale);
+        drawErrorMarker(ctx, marker, color, s, stale);
       } else if (marker.severity === 'warning') {
-        this.drawWarningMarker(marker, color, s, stale);
+        drawWarningMarker(ctx, marker, color, s, stale);
       } else {
-        this.drawInfoMarker(marker, color, s);
+        drawInfoMarker(ctx, marker, color, s);
       }
     }
     ctx.restore();
-  }
-
-  private drawIssueCellBorder(marker: IssueMarker, color: string, s: number): void {
-    const half = EDITOR_ISSUE_MARKER_BORDER_WIDTH / 2;
-    this.ctx.lineWidth = EDITOR_ISSUE_MARKER_BORDER_WIDTH;
-    this.ctx.strokeStyle = color;
-    this.ctx.strokeRect(marker.x * s + half, marker.y * s + half, s - EDITOR_ISSUE_MARKER_BORDER_WIDTH, s - EDITOR_ISSUE_MARKER_BORDER_WIDTH);
-  }
-
-  private issueMarkerSize(s: number): number {
-    return Math.max(EDITOR_ISSUE_MARKER_MIN_PX, EDITOR_ISSUE_MARKER_TILE * s);
-  }
-
-  /** Fills (fresh) or strokes (stale) the path in the severity colour, with the thin dark outline around a fresh one. */
-  private paintIssueShape(color: string, stale: boolean): void {
-    const ctx = this.ctx;
-    if (stale) {
-      ctx.lineWidth = EDITOR_ISSUE_MARKER_STROKE_WIDTH;
-      ctx.strokeStyle = color;
-      ctx.stroke();
-      return;
-    }
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.lineWidth = EDITOR_ISSUE_MARKER_OUTLINE_WIDTH;
-    ctx.strokeStyle = EDITOR_ISSUE_MARKER_OUTLINE_COLOR;
-    ctx.stroke();
-  }
-
-  private drawErrorMarker(marker: IssueMarker, color: string, s: number, stale: boolean): void {
-    const ctx = this.ctx;
-    const size = this.issueMarkerSize(s);
-    const x0 = marker.x * s + EDITOR_ISSUE_MARKER_INSET_PX;
-    const y0 = marker.y * s + EDITOR_ISSUE_MARKER_INSET_PX;
-    ctx.beginPath();
-    ctx.rect(x0, y0, size, size);
-    this.paintIssueShape(color, stale);
-    const g = size * EDITOR_ISSUE_MARKER_GLYPH_INSET;
-    ctx.beginPath();
-    ctx.moveTo(x0 + g, y0 + g);
-    ctx.lineTo(x0 + size - g, y0 + size - g);
-    ctx.moveTo(x0 + size - g, y0 + g);
-    ctx.lineTo(x0 + g, y0 + size - g);
-    ctx.lineWidth = EDITOR_ISSUE_MARKER_OUTLINE_WIDTH;
-    ctx.strokeStyle = stale ? color : EDITOR_ISSUE_MARKER_GLYPH_COLOR;
-    ctx.stroke();
-    this.drawIssueCount(marker, x0, y0, size, s);
-  }
-
-  private drawWarningMarker(marker: IssueMarker, color: string, s: number, stale: boolean): void {
-    const ctx = this.ctx;
-    const size = this.issueMarkerSize(s);
-    const x0 = marker.x * s + EDITOR_ISSUE_MARKER_INSET_PX;
-    const y0 = marker.y * s + EDITOR_ISSUE_MARKER_INSET_PX;
-    ctx.beginPath();
-    ctx.moveTo(x0 + size / 2, y0);
-    ctx.lineTo(x0 + size, y0 + size);
-    ctx.lineTo(x0, y0 + size);
-    ctx.closePath();
-    this.paintIssueShape(color, stale);
-    ctx.fillStyle = stale ? color : EDITOR_ISSUE_MARKER_GLYPH_COLOR;
-    ctx.font = `bold ${size * EDITOR_ISSUE_MARKER_GLYPH_FONT}px ${EDITOR_ISSUE_MARKER_FONT_FAMILY}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('!', x0 + size / 2, y0 + size * EDITOR_ISSUE_MARKER_BANG_Y);
-    this.drawIssueCount(marker, x0, y0, size, s);
-  }
-
-  private drawInfoMarker(marker: IssueMarker, color: string, s: number): void {
-    const ctx = this.ctx;
-    const size = this.issueMarkerSize(s) * EDITOR_ISSUE_MARKER_INFO_SCALE;
-    const x0 = marker.x * s + EDITOR_ISSUE_MARKER_INSET_PX;
-    const y0 = marker.y * s + EDITOR_ISSUE_MARKER_INSET_PX;
-    ctx.beginPath();
-    ctx.arc(x0 + size / 2, y0 + size / 2, size / 2, 0, Math.PI * 2);
-    ctx.lineWidth = EDITOR_ISSUE_MARKER_STROKE_WIDTH + 2 * EDITOR_ISSUE_MARKER_OUTLINE_WIDTH;
-    ctx.strokeStyle = EDITOR_ISSUE_MARKER_OUTLINE_COLOR;
-    ctx.stroke();
-    ctx.lineWidth = EDITOR_ISSUE_MARKER_STROKE_WIDTH;
-    ctx.strokeStyle = color;
-    ctx.stroke();
-    this.drawIssueCount(marker, x0, y0, size, s);
-  }
-
-  /** The number of issues on a cell, written beside its marker when more than one names it and the tile is large. */
-  private drawIssueCount(marker: IssueMarker, x0: number, y0: number, size: number, s: number): void {
-    if (marker.count <= 1 || s < EDITOR_ISSUE_MARKER_COUNT_MIN_TILE_PX) return;
-    const ctx = this.ctx;
-    const text = String(marker.count);
-    const x = x0 + size + EDITOR_ISSUE_MARKER_INSET_PX;
-    ctx.font = `bold ${size * EDITOR_ISSUE_MARKER_GLYPH_FONT}px ${EDITOR_ISSUE_MARKER_FONT_FAMILY}`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.lineWidth = EDITOR_ISSUE_MARKER_STROKE_WIDTH;
-    ctx.strokeStyle = EDITOR_ISSUE_MARKER_OUTLINE_COLOR;
-    ctx.strokeText(text, x, y0);
-    ctx.fillStyle = EDITOR_ISSUE_MARKER_GLYPH_COLOR;
-    ctx.fillText(text, x, y0);
   }
 
   /** Forgets the preview of the previous level, so its beams are never drawn on the next one. */
@@ -2495,7 +2334,7 @@ export class LevelEditor {
     ctx.globalAlpha = alpha;
     const layer = this.beamPreviewLayer(preview, s);
     if (layer) ctx.drawImage(layer, 0, 0);
-    else this.paintBeamPreview(ctx, preview, s);
+    else paintBeamPreview(ctx, this.renderer, this.doc, preview, s);
     ctx.restore();
   }
 
@@ -2513,38 +2352,9 @@ export class LevelEditor {
     const layerCtx = canvas.getContext('2d');
     if (!layerCtx) return null;
     layerCtx.imageSmoothingEnabled = false;
-    this.paintBeamPreview(layerCtx, preview, s);
+    paintBeamPreview(layerCtx, this.renderer, this.doc, preview, s);
     this.beamLayer = { key, canvas };
     return canvas;
-  }
-
-  /** Paints the beams at tick 0, the dimmed later facings of the turning turrets and the gate markers. */
-  private paintBeamPreview(ctx: CanvasRenderingContext2D, preview: BeamPreview, s: number): void {
-    const board = {
-      entities: this.doc.entities.map((entity) => ({ ...entity, kind: ConfigRegistry.getEntityDef(entity.type)?.kind ?? '' })),
-      terrain: this.doc.terrain,
-      originX: 0,
-      originY: 0,
-      region: { x0: 0, y0: 0 },
-      unit: s,
-      round: true
-    };
-    ctx.save();
-    ctx.globalAlpha = 1;
-    this.renderer.drawBeamCells(ctx, {
-      ...board,
-      cells: preview.beamCells,
-      emitterCells: preview.emitterCells,
-      litReceivers: preview.litReceivers
-    });
-    ctx.globalAlpha = EDITOR_BEAM_DIM_ALPHA;
-    this.renderer.drawBeamCells(ctx, { ...board, cells: preview.dimTurretCells, emitterCells: [], litReceivers: [] });
-    ctx.globalAlpha = 1;
-    ctx.lineWidth = EDITOR_OVERLAY_LINE_WIDTH;
-    ctx.strokeStyle = EDITOR_BEAM_GATE_COLOR;
-    const inset = s * EDITOR_BEAM_GATE_INSET_TILE;
-    for (const gate of preview.gatesOpening) ctx.strokeRect(gate.x * s + inset, gate.y * s + inset, s - inset * 2, s - inset * 2);
-    ctx.restore();
   }
 
   /**
@@ -2701,27 +2511,7 @@ export class LevelEditor {
     if (!issues) return;
     const { rows, hidden } = issueRows(issues, this.mapWidth(), this.mapHeight());
     for (const { issue, cell } of rows) {
-      const item = document.createElement('li');
-      const row = document.createElement(cell ? 'button' : 'div');
-      row.className = 'editor-issue-row';
-      row.dataset.severity = issue.severity;
-      const glyph = document.createElement('span');
-      glyph.className = 'editor-issue-glyph';
-      glyph.setAttribute('aria-hidden', 'true');
-      glyph.textContent = SEVERITY_GLYPHS[issue.severity];
-      const text = document.createElement('span');
-      text.textContent = stripSeverityPrefix(this.formatIssue(issue), issue.severity);
-      const severity = document.createElement('span');
-      severity.className = 'sr-only';
-      severity.textContent = t(`editor.issues.severity.${issue.severity}.label`);
-      row.append(glyph, severity, text);
-      if (cell && row instanceof HTMLButtonElement) {
-        row.type = 'button';
-        row.title = t('editor.issues.jump.title', { x: cell.x, y: cell.y });
-        row.addEventListener('click', () => this.jumpToIssue(issue));
-      }
-      item.appendChild(row);
-      list.appendChild(item);
+      list.appendChild(issueListItem(this.connectionsViewHost, issue, cell));
     }
     if (hidden > 0) {
       const more = document.createElement('li');
@@ -2769,60 +2559,9 @@ export class LevelEditor {
     byId('editor-inspector')?.addEventListener('focusin', () => this.coalescer.reset());
   }
 
-  /** The metadata the inputs show, over the document's own for a field that has no input. */
-  private readMetadataInputs(): EditorMetadata {
-    const doc = this.doc;
-    const value = (id: string): string | null => byId<HTMLInputElement>(id)?.value ?? null;
-    const title = value('editor-meta-title');
-    const hint = value('editor-meta-hint');
-    const author = value('editor-meta-author');
-    const password = value('editor-meta-password');
-    const time = value('editor-meta-time');
-    const chips = value('editor-meta-chips');
-    const winRule = value(WIN_RULE_INPUT_ID);
-    const ruleset = value(RULESET_INPUT_ID);
-    const character = value(CHARACTER_INPUT_ID);
-    const next: EditorMetadata = {
-      // A cleared field stays cleared: an empty title falls back to the default one when the level is stored.
-      title: title === null ? doc.title : title.trim(),
-      hint: hint === null ? doc.hint : hint.trim(),
-      author: author === null ? doc.author : author.trim(),
-      password: password === null ? doc.password : password.trim().toUpperCase().slice(0, EDITOR_PASSWORD_LENGTH),
-      timeLimitSeconds: time === null ? doc.timeLimitSeconds : parseTimeLimit(time, doc.timeLimitSeconds),
-      chipsRequired: chips === null ? doc.chipsRequired : parseChipsRequired(chips, doc.chipsRequired),
-      winRule: winRule === null ? doc.winRule : parseWinRule(winRule, doc.winRule),
-      ruleset: doc.ruleset
-    };
-    const chosenCharacter = character === null ? doc.character : parseCharacter(character, doc.character ?? DEFAULT_PLAYER_CHARACTER);
-    // Chip is the default character and stays unset, so a level played by Chip is the same document as before.
-    next.character = chosenCharacter !== undefined && chosenCharacter !== DEFAULT_PLAYER_CHARACTER ? chosenCharacter : undefined;
-    if (ruleset !== null) {
-      const parsed = parseRuleset(ruleset, doc.ruleset ?? DEFAULT_RULESET);
-      next.ruleset = parsed === DEFAULT_RULESET ? undefined : parsed;
-    }
-    if (requiresEpoxyRules(next.winRule, hasEpoxyOnlyContent(doc) || hasCellEdges(doc) || hasUnderlays(doc))) next.ruleset = undefined;
-    return metadataForDocument(doc, next);
-  }
-
-  // rulesFlavor is deliberately not compared: no metadata form field edits it, so the form's next metadata always
-  // carries the document's own value (see metadataForDocument).
-  private sameMetadata(a: EditorMetadata, b: EditorMetadata): boolean {
-    return (
-      a.title === b.title &&
-      a.hint === b.hint &&
-      a.author === b.author &&
-      a.password === b.password &&
-      a.timeLimitSeconds === b.timeLimitSeconds &&
-      a.chipsRequired === b.chipsRequired &&
-      a.winRule === b.winRule &&
-      a.ruleset === b.ruleset &&
-      (a.character ?? DEFAULT_PLAYER_CHARACTER) === (b.character ?? DEFAULT_PLAYER_CHARACTER)
-    );
-  }
-
   private onMetadataInput(id: string): void {
-    const next = this.readMetadataInputs();
-    if (this.sameMetadata(next, this.doc)) return;
+    const next = readMetadataInputs(this.doc);
+    if (sameMetadata(next, this.doc)) return;
     if (this.coalescer.shouldRecord(id, !GESTURE_FIELD_IDS.includes(id))) this.history.push(this.doc);
     this.doc = { ...this.doc, ...next };
     this.afterMetadataChange();
@@ -2853,19 +2592,7 @@ export class LevelEditor {
   }
 
   private syncMetadataInputs(): void {
-    const set = (id: string, value: string): void => {
-      const el = byId<HTMLInputElement | HTMLSelectElement>(id);
-      if (el) el.value = value;
-    };
-    const doc = this.doc;
-    set('editor-meta-title', doc.title);
-    set('editor-meta-hint', doc.hint);
-    set('editor-meta-author', doc.author);
-    set('editor-meta-password', doc.password);
-    set('editor-meta-time', String(doc.timeLimitSeconds));
-    set('editor-meta-chips', String(doc.chipsRequired));
-    set(WIN_RULE_INPUT_ID, doc.winRule);
-    set(CHARACTER_INPUT_ID, doc.character ?? DEFAULT_PLAYER_CHARACTER);
+    writeMetadataFields(this.doc);
     this.syncPlayerCount();
     this.syncRulesetInput();
     this.syncSizeInputs();
@@ -2899,61 +2626,7 @@ export class LevelEditor {
       !cc3d && requiresEpoxyRules(this.doc.winRule, hasEpoxyOnlyContent(this.doc) || hasCellEdges(this.doc) || hasUnderlays(this.doc));
     if (lynxLocked) this.doc = { ...this.doc, ruleset: undefined };
     this.updateBeamPreviewButton();
-    rulesetEl.value = this.doc.ruleset ?? DEFAULT_RULESET;
-    // The engine of a level never changes into another one here: a CC3D level shows its own engine
-    // read-only, and the other levels cannot take the CC3D option.
-    rulesetEl.disabled = cc3d;
-    const foreign = isForeignAuthoringEnabled();
-    for (const option of Array.from(rulesetEl.options)) {
-      // Without foreign authoring only the engine the level already has is listed besides Epoxy.
-      // `hidden` alone leaves the option pickable in native pickers and by typing, so it is disabled too.
-      const withheld = !foreign && option.value !== DEFAULT_RULESET && option.value !== (this.doc.ruleset ?? DEFAULT_RULESET);
-      option.hidden = withheld;
-      if (option.value === CC3D_RULESET) {
-        option.disabled = !cc3d || withheld;
-        option.title = cc3d ? '' : t('editor.metadata.ruleset_cc3d_unavailable.label');
-        continue;
-      }
-      option.disabled = cc3d || (option.value === LYNX_RULESET && lynxLocked) || withheld;
-      option.title = cc3d
-        ? t('editor.metadata.ruleset_cc3d_locked.label')
-        : option.value === LYNX_RULESET && lynxLocked
-          ? t('editor.metadata.ruleset_lynx_unavailable.label')
-          : '';
-    }
-    if (cc3d) rulesetEl.setAttribute('aria-description', t('editor.metadata.ruleset_cc3d_locked.label'));
-    else rulesetEl.removeAttribute('aria-description');
-    const description = byId('editor-ruleset-description');
-    if (description) {
-      description.textContent = t(
-        cc3d
-          ? 'editor.layout.rules.description.cc3d'
-          : editableRulesetOf(this.doc.ruleset) === LYNX_RULESET
-            ? 'editor.layout.rules.description.lynx'
-            : 'editor.layout.rules.description.epoxy'
-      );
-    }
-    const characterEl = byId<HTMLSelectElement>(CHARACTER_INPUT_ID);
-    if (characterEl) {
-      // Only the Epoxy rules play Melinda: the Lynx and CC3D engines have one player.
-      const epoxy = !cc3d && editableRulesetOf(this.doc.ruleset) !== LYNX_RULESET;
-      characterEl.disabled = cc3d;
-      for (const option of Array.from(characterEl.options)) {
-        const unavailable = option.value === MELINDA_CHARACTER && !epoxy && this.doc.character !== MELINDA_CHARACTER;
-        option.disabled = unavailable;
-        option.title = unavailable ? t(EPOXY_ONLY_REASON_KEY) : '';
-      }
-    }
-    const winRuleEl = byId<HTMLSelectElement>(WIN_RULE_INPUT_ID);
-    if (winRuleEl) {
-      const ruleset = editableRulesetOf(this.doc.ruleset);
-      for (const option of Array.from(winRuleEl.options)) {
-        const rule = WIN_RULE_VALUES.find((value) => value === option.value);
-        const availability = rule ? winRuleAvailability(ruleset, rule) : { available: true as const };
-        option.disabled = !availability.available;
-        option.title = availability.available ? '' : t(availability.reasonKey);
-      }
-    }
+    paintRulesetControls(rulesetEl, this.doc, cc3d, lynxLocked);
   }
 
   // ---------------------------------------------------------------------------
@@ -2961,26 +2634,7 @@ export class LevelEditor {
   // ---------------------------------------------------------------------------
 
   private syncSizeInputs(): void {
-    const bounds = ConfigRegistry.getLevelSizeBounds();
-    const width = byId<HTMLInputElement>('editor-size-width');
-    const height = byId<HTMLInputElement>('editor-size-height');
-    for (const input of [width, height]) {
-      if (!input) continue;
-      input.min = String(bounds.minSize);
-      input.max = String(bounds.maxSize);
-    }
-    if (width) width.value = String(this.mapWidth());
-    if (height) height.value = String(this.mapHeight());
-    const range = byId('editor-size-range');
-    if (range) range.textContent = t('editor.layout.size.range', { min: bounds.minSize, max: bounds.maxSize });
-  }
-
-  /** The anchor picked in the size section (session only); the top-left cell when none is checked. */
-  private readSizeAnchor(): ResizeAnchor {
-    const checked = document.querySelector<HTMLInputElement>('input[name="editor-size-anchor"]:checked');
-    const [col, row] = (checked?.value ?? '').split(',').map((part) => Number.parseInt(part, 10));
-    const valid = (step: number): step is ResizeAnchorStep => Number.isInteger(step) && step >= 0 && step < ANCHOR_STEPS;
-    return valid(col) && valid(row) ? { col, row } : TOP_LEFT_ANCHOR;
+    paintSizeInputs(this.mapWidth(), this.mapHeight());
   }
 
   /** Resizes the map to the typed size around the picked anchor as one undoable step and says what it dropped. */
@@ -2992,7 +2646,7 @@ export class LevelEditor {
     const width = Number.isFinite(typedWidth) ? typedWidth : this.mapWidth();
     const height = Number.isFinite(typedHeight) ? typedHeight : this.mapHeight();
     const bounds = ConfigRegistry.getLevelSizeBounds();
-    const anchor = this.readSizeAnchor();
+    const anchor = readSizeAnchor();
     const before = this.doc;
     const cc3d = before.cc3d;
     let changed: boolean;
@@ -3044,36 +2698,13 @@ export class LevelEditor {
   // Inspector sections and layout
   // ---------------------------------------------------------------------------
 
-  private sectionsStorageKey(): string {
-    return ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.editorSectionsKey);
-  }
-
-  private readSectionState(): SectionState {
-    try {
-      return parseSectionState(localStorage.getItem(this.sectionsStorageKey()));
-    } catch {
-      // Storage blocked: the sections start in their default state.
-      return parseSectionState(null);
-    }
-  }
-
   private bindInspectorSections(): void {
-    const state = this.readSectionState();
+    const state = readSectionState();
     for (const section of INSPECTOR_SECTIONS) {
       const details = document.querySelector<HTMLDetailsElement>(`details[data-section="${section}"]`);
       if (!details) continue;
       details.open = state[section];
-      details.addEventListener('toggle', () => this.rememberSection(section, details.open));
-    }
-  }
-
-  private rememberSection(section: InspectorSection, open: boolean): void {
-    const state = this.readSectionState();
-    state[section] = open;
-    try {
-      localStorage.setItem(this.sectionsStorageKey(), serializeSectionState(state));
-    } catch {
-      // Storage blocked: the choice is not remembered.
+      details.addEventListener('toggle', () => rememberSection(section, details.open));
     }
   }
 
@@ -3990,25 +3621,6 @@ export class LevelEditor {
     return definition ? t(definition.i18nKey) : id;
   }
 
-  /** One row of the layers list: a name and its remove button. */
-  private layerRow(name: string, onRemove: (() => void) | null): HTMLLIElement {
-    const row = document.createElement('li');
-    row.className = 'editor-layer-row';
-    const label = document.createElement('span');
-    label.className = 'editor-layer-name';
-    label.textContent = name;
-    row.appendChild(label);
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'hud-btn small';
-    btn.textContent = t('editor.cc3d.layers.remove.action');
-    btn.setAttribute('aria-label', t('editor.cc3d.layers.remove.aria', { name }));
-    if (onRemove) btn.addEventListener('click', onRemove);
-    else btn.disabled = true;
-    row.appendChild(btn);
-    return row;
-  }
-
   /**
    * The read-only list of what the cursor cell holds, bottom layer first: terrain layers, thin walls, the
    * item and the creature. Each has a button that removes just that thing, as one undoable edit.
@@ -4031,7 +3643,7 @@ export class LevelEditor {
     const caption = byId(LAYERS_CELL_ID);
     if (caption) caption.textContent = at && cell ? t('editor.cc3d.layers.cell', { x: at.x, y: at.y }) : t('editor.cc3d.layers.none');
     if (!level || !at || !cell) return;
-    for (const part of this.cc3dCellParts(level, at.x, at.y)) list.appendChild(this.layerRow(part.name, part.remove));
+    for (const part of this.cc3dCellParts(level, at.x, at.y)) list.appendChild(layerRow(part.name, part.remove));
   }
 
   // ---------------------------------------------------------------------------
@@ -4097,66 +3709,9 @@ export class LevelEditor {
     });
   }
 
-  /** Writes the "How mechanisms work" card: one row per mechanism, rewritten when the locale or the ruleset changes. */
+  /** Writes the "How mechanisms work" card; the locale and ruleset it was drawn for are kept here. */
   private refreshMechanismsHelp(cc3d: boolean): void {
-    const section = byId(MECHANISMS_HELP_SECTION_ID);
-    const list = byId(MECHANISMS_HELP_LIST_ID);
-    if (!section || !list) return;
-    section.classList.remove('hidden');
-    const lynx = this.doc.ruleset === LYNX_RULESET;
-    const drawnFor = `${i18n.getLocale()}:${cc3d ? 'cc3d' : lynx ? LYNX_RULESET : 'epoxy'}`;
-    if (drawnFor === this.mechanismsHelpLocale && list.childElementCount > 0) return;
-    this.mechanismsHelpLocale = drawnFor;
-    list.innerHTML = '';
-    const keys = byId(MECHANISMS_HELP_KEYS_ID);
-    const lynxLine = byId(MECHANISMS_HELP_LYNX_ID);
-    if (cc3d) {
-      // A CC3D level has no links to make: one row per mechanism says how its parts find each other, then the top layer rule.
-      for (const row of CC3D_MECHANISM_HELP_ROWS) {
-        const item = document.createElement('li');
-        item.dataset.system = row.system;
-        const name = document.createElement('strong');
-        name.className = MECHANISMS_HELP_NAME_CLASS;
-        name.textContent = t(row.nameKey);
-        const how = document.createElement('span');
-        how.textContent = ` ${t(row.howKey)}`;
-        item.append(name, how);
-        list.appendChild(item);
-      }
-      // The editor keys line does not apply to CC3D (K links nothing there), so its element carries the top layer footer.
-      if (keys) keys.textContent = t(MECHANISMS_HELP_CC3D_TOP_LAYER_KEY);
-      if (lynxLine) lynxLine.textContent = '';
-      return;
-    }
-    for (const row of MECHANISM_HELP_ROWS) {
-      const item = document.createElement('li');
-      item.dataset.system = row.system;
-      const name = document.createElement('strong');
-      name.className = MECHANISMS_HELP_NAME_CLASS;
-      name.textContent = `${t(row.nameKey)} (${t(KIND_NAME_KEYS[row.kind])})`;
-      const how = document.createElement('span');
-      // Under Lynx rules the Lynx line says what an unlinked trap or clone button does.
-      const unlinked = lynx && row.lynxCoversUnlinked ? '' : ` ${t(row.unlinkedKey, row.params)}`;
-      how.textContent = ` ${t(row.howKey, row.params)}${unlinked}`;
-      item.append(name, how);
-      list.appendChild(item);
-    }
-    // Track cells, gate ports, chain push, canopy and several players exist under Epoxy rules only.
-    if (!lynx) {
-      for (const row of AUTHORING_HELP_ROWS) {
-        const item = document.createElement('li');
-        item.dataset.authoring = row.id;
-        const name = document.createElement('strong');
-        name.className = MECHANISMS_HELP_NAME_CLASS;
-        name.textContent = t(row.nameKey);
-        const how = document.createElement('span');
-        how.textContent = ` ${t(row.howKey)}`;
-        item.append(name, how);
-        list.appendChild(item);
-      }
-    }
-    if (keys) keys.textContent = t(MECHANISMS_HELP_KEYS_KEY);
-    if (lynxLine) lynxLine.textContent = t(MECHANISMS_HELP_LYNX_KEY);
+    this.mechanismsHelpLocale = paintMechanismsHelp(this.doc.ruleset, cc3d, this.mechanismsHelpLocale);
   }
 
   /**
@@ -4226,8 +3781,8 @@ export class LevelEditor {
         : ''
       : t(CONNECTIONS_NO_CELL_KEY);
     byId(CONNECTIONS_LISTS_ID)?.classList.toggle('hidden', !view?.controls);
-    if (view?.controls) this.fillConnectionList(controls, view.controls);
-    if (view?.controlledBy) this.fillConnectionList(controlled, view.controlledBy);
+    if (view?.controls) fillConnectionList(this.connectionsViewHost, controls, view.controls);
+    if (view?.controlledBy) fillConnectionList(this.connectionsViewHost, controlled, view.controlledBy);
     const note = byId(CONNECTIONS_NOTE_ID);
     if (note) note.textContent = view?.note ? connectionNoteText(view.note, t) : '';
     this.drawConnectionIssues(view && subject ? subject : null);
@@ -4267,114 +3822,7 @@ export class LevelEditor {
     if (stale) list.setAttribute('aria-description', t('editor.issues.stale.label'));
     else list.removeAttribute('aria-description');
     block.classList.toggle('hidden', issues.length === 0);
-    for (const issue of issues) {
-      const item = document.createElement('li');
-      const row = document.createElement('div');
-      row.className = 'editor-issue-row';
-      row.dataset.severity = issue.severity;
-      const glyph = document.createElement('span');
-      glyph.className = 'editor-issue-glyph';
-      glyph.setAttribute('aria-hidden', 'true');
-      glyph.textContent = SEVERITY_GLYPHS[issue.severity];
-      const severity = document.createElement('span');
-      severity.className = 'sr-only';
-      severity.textContent = t(`editor.issues.severity.${issue.severity}.label`);
-      const text = document.createElement('span');
-      text.textContent = stripSeverityPrefix(this.formatIssue(issue), issue.severity);
-      row.append(glyph, severity, text);
-      item.appendChild(row);
-      list.appendChild(item);
-    }
-  }
-
-  private fillConnectionList(list: HTMLElement, data: ConnectionList): void {
-    for (const row of data.rows) list.appendChild(this.connectionRowItem(row));
-    if (data.more > 0) {
-      const more = document.createElement('li');
-      more.className = 'hint-text editor-connections-more';
-      more.textContent = t(CONNECTIONS_MORE_KEY, { count: data.more });
-      list.appendChild(more);
-    }
-    if (data.empty) {
-      const none = document.createElement('li');
-      none.className = 'hint-text';
-      none.textContent = t(data.empty.key);
-      list.appendChild(none);
-    }
-  }
-
-  /** The words of a row: the other cell's name and place, how they are wired, which mechanism, which colour. */
-  private connectionRowText(row: ConnectionRow): string {
-    const channel = row.channel === undefined ? [] : [CHANNEL_NAME_KEYS[row.channel] ? t(CHANNEL_NAME_KEYS[row.channel]) : row.channel];
-    const ports = row.ports ? [this.portRolesText(row.ports)] : [];
-    const detail = [t(KIND_NAME_KEYS[row.fallback ? 'fallback' : row.kind]), t(row.systemNameKey ?? systemNameKey(row.system)), ...channel, ...ports].join(
-      t(LIST_SEPARATOR_KEY)
-    );
-    return t(CONNECTIONS_ROW_KEY, { name: t(row.name.key, row.name.params), x: row.x, y: row.y, detail });
-  }
-
-  /** The words for the ports a signal wire joins: the output it leaves, the input it enters, or both. */
-  private portRolesText(ports: WirePortRoles): string {
-    const out = ports.out === undefined ? undefined : t(PORT_ROLE_LABEL_KEYS[ports.out]);
-    const input = ports.in === undefined ? undefined : t(PORT_ROLE_LABEL_KEYS[ports.in]);
-    return out !== undefined && input !== undefined ? t(SIGNAL_PORT_KEYS.both, { output: out, input }) : (out ?? input ?? '');
-  }
-
-  private connectionRowItem(row: ConnectionRow): HTMLLIElement {
-    const item = document.createElement('li');
-    item.className = CONNECTION_ROW_CLASS;
-    const go = document.createElement('button');
-    go.type = 'button';
-    go.className = CONNECTION_GOTO_CLASS;
-    go.dataset.kind = row.kind;
-    go.textContent = this.connectionRowText(row);
-    go.title = t(ISSUE_JUMP_TITLE_KEY, { x: row.x, y: row.y });
-    go.addEventListener('click', () => this.jumpToConnection(row));
-    // The cell of the row the pointer or the focus is on is outlined thicker on the map.
-    for (const [enter, leave] of [
-      ['pointerenter', 'pointerleave'],
-      ['focus', 'blur']
-    ] as const) {
-      go.addEventListener(enter, () => this.markConnectionRow({ x: row.x, y: row.y }));
-      go.addEventListener(leave, () => this.markConnectionRow(null));
-    }
-    item.appendChild(go);
-    const unlink = row.unlink;
-    if (unlink) {
-      const name = t(row.name.key, row.name.params);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'hud-btn small';
-      btn.textContent = t(CONNECTIONS_UNLINK_ACTION_KEY);
-      btn.setAttribute('aria-label', t(CONNECTIONS_UNLINK_ARIA_KEY, { name, x: row.x, y: row.y }));
-      btn.addEventListener('click', () => {
-        // A click focuses its button in most browsers; do it where it does not, so the redraw knows where the focus was.
-        btn.focus({ preventScroll: true });
-        this.unlinkRelation(unlink);
-      });
-      item.appendChild(btn);
-    }
-    for (const swap of row.swaps ?? []) item.appendChild(this.swapPortsButton(swap));
-    return item;
-  }
-
-  /** The Swap ports button of a row: turns the ports of one side of the data latch or counter the wire joins. */
-  private swapPortsButton(swap: ConnectionSwap): HTMLButtonElement {
-    const name = t(connectionCellName(this.doc, swap.cell.x, swap.cell.y).key);
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'hud-btn small';
-    btn.dataset.action = 'swap-ports';
-    btn.textContent = t(swap.side === 'input' ? SIGNAL_PORT_KEYS.swapActionInput : SIGNAL_PORT_KEYS.swapActionOutput);
-    btn.setAttribute(
-      'aria-label',
-      t(swap.side === 'input' ? SIGNAL_PORT_KEYS.swapAriaInput : SIGNAL_PORT_KEYS.swapAriaOutput, { name, x: swap.cell.x, y: swap.cell.y })
-    );
-    btn.addEventListener('click', () => {
-      btn.focus({ preventScroll: true });
-      this.swapGatePortsAt(swap);
-    });
-    return btn;
+    fillConnectionIssues(this.connectionsViewHost, list, issues);
   }
 
   /** Swaps the ports of one side of a gate, as one undoable edit, and says so. */
@@ -5282,85 +4730,7 @@ export class LevelEditor {
   private updateStampsButton(): void {
     const cc3d = this.isCc3d();
     byId('editor-stamps-btn')?.classList.toggle('hidden', cc3d);
-    if (cc3d) this.closeStampsMenu(false);
-  }
-
-  private bindStampsMenu(): void {
-    const button = byId('editor-stamps-btn');
-    const menu = byId('editor-stamps-menu');
-    if (!button || !menu) return;
-    button.addEventListener('click', () => {
-      if (menu.classList.contains('hidden')) this.openStampsMenu();
-      else this.closeStampsMenu(true);
-    });
-    const wrapper = byId('editor-stamps') ?? menu;
-    // Escape closes an open menu from the button or from an item; a closed menu leaves the key to the editor.
-    wrapper.addEventListener('keydown', (ev) => {
-      if (ev.key !== STAMPS_MENU_CLOSE_KEY || menu.classList.contains('hidden')) return;
-      ev.preventDefault();
-      ev.stopPropagation();
-      this.closeStampsMenu(true);
-    });
-    // Tabbing out of the menu closes it.
-    wrapper.addEventListener('focusout', (ev) => {
-      if (menu.classList.contains('hidden')) return;
-      if (ev.relatedTarget instanceof Node && wrapper.contains(ev.relatedTarget)) return;
-      this.closeStampsMenu(false);
-    });
-    // A click anywhere else closes the menu. Page-level, so it goes when the editor is disposed.
-    document.addEventListener(
-      'click',
-      (ev) => {
-        if (menu.classList.contains('hidden')) return;
-        if (ev.target instanceof Node && (menu.contains(ev.target) || button.contains(ev.target))) return;
-        this.closeStampsMenu(false);
-      },
-      { signal: this.draftListeners.signal }
-    );
-  }
-
-  /** Lists the stamps of the level's ruleset, with a one-line description each, and moves the focus to the first. */
-  private openStampsMenu(): void {
-    const menu = byId('editor-stamps-menu');
-    const button = byId('editor-stamps-btn');
-    if (!menu || !button) return;
-    const stamps = this.availableStamps();
-    if (stamps.length === 0) {
-      this.announce([{ key: 'editor.stamps.status.unavailable.label' }]);
-      return;
-    }
-    menu.replaceChildren(
-      ...stamps.map((stamp) => {
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'editor-stamp-item';
-        item.dataset.stamp = stamp.id;
-        const name = document.createElement('span');
-        name.className = 'editor-stamp-name';
-        name.textContent = t(stamp.i18nKey);
-        const desc = document.createElement('span');
-        desc.className = 'editor-stamp-desc';
-        desc.textContent = t(stamp.descI18nKey);
-        item.append(name, desc);
-        item.addEventListener('click', () => {
-          this.closeStampsMenu(false);
-          this.beginStamp(stamp.id);
-        });
-        return item;
-      })
-    );
-    menu.classList.remove('hidden');
-    button.setAttribute('aria-expanded', 'true');
-    menu.querySelector<HTMLButtonElement>('.editor-stamp-item')?.focus();
-  }
-
-  private closeStampsMenu(returnFocus: boolean): void {
-    const menu = byId('editor-stamps-menu');
-    const button = byId('editor-stamps-btn');
-    if (!menu || menu.classList.contains('hidden')) return;
-    menu.classList.add('hidden');
-    button?.setAttribute('aria-expanded', 'false');
-    if (returnFocus) button?.focus();
+    if (cc3d) closeStampsMenu(false);
   }
 
   /**
@@ -5484,334 +4854,15 @@ export class LevelEditor {
       this.ctx.fillRect(0, y1, width, height - y1);
       this.ctx.fillRect(0, y0, x0, y1 - y0);
       this.ctx.fillRect(x1, y0, width - x1, y1 - y0);
-      this.outlineRect(selection, s, 1);
+      outlineRect(this.ctx, selection, s, 1);
       const gesture = this.selectionGesture;
       if (gesture?.kind === 'move' && (gesture.step.dx !== 0 || gesture.step.dy !== 0)) {
-        this.outlineRect(shiftRect(selection, gesture.step.dx, gesture.step.dy), s, EDITOR_PASTE_PREVIEW_ALPHA);
+        outlineRect(this.ctx, shiftRect(selection, gesture.step.dx, gesture.step.dy), s, EDITOR_PASTE_PREVIEW_ALPHA);
       }
     }
     const clipboard = this.floatingClipboard();
-    if (this.pasting && clipboard?.kind === 'epoxy') this.drawPastePreview(clipboard.clip, s);
-    else if (this.pasting && clipboard?.kind === 'cc3d') this.drawPastePreview(this.cc3dPreviewOf(clipboard.clip), s, clipboard.clip.cells);
-  }
-
-  private outlineRect(rect: CellRect, s: number, alpha: number): void {
-    const inset = EDITOR_OVERLAY_LINE_WIDTH / 2;
-    this.ctx.save();
-    this.ctx.globalAlpha = alpha;
-    this.ctx.lineWidth = EDITOR_OVERLAY_LINE_WIDTH;
-    this.ctx.strokeStyle = EDITOR_SELECTION_OUTLINE_COLOR;
-    this.ctx.setLineDash([...EDITOR_SELECTION_DASH]);
-    this.ctx.strokeRect(
-      rect.x * s + inset,
-      rect.y * s + inset,
-      rect.width * s - EDITOR_OVERLAY_LINE_WIDTH,
-      rect.height * s - EDITOR_OVERLAY_LINE_WIDTH
-    );
-    this.ctx.restore();
-  }
-
-  /** A CC3D clip as the layers the preview draws: its mobs are already relative to the clip. */
-  private cc3dPreviewOf(clip: Cc3dClip): Clip {
-    const cached = cc3dPreviewClips.get(clip);
-    if (cached) return cached;
-    const { terrain, items, entities } = deriveDisplayLayers(clip);
-    const preview: Clip = {
-      width: clip.width,
-      height: clip.height,
-      terrain,
-      items,
-      entities: entities.map((entity) => ({ dx: entity.x, dy: entity.y, type: entity.type, dir: entity.dir })),
-      playerStart: clip.player
-    };
-    cc3dPreviewClips.set(clip, preview);
-    return preview;
-  }
-
-  /** `cells` are the CC3D cells behind the clip, whose thin walls are drawn over the tiles. */
-  private drawPastePreview(clip: Clip, s: number, cells?: readonly Cc3dCell[]): void {
-    const { x: ox, y: oy } = this.pasteAnchor;
-    this.ctx.save();
-    this.ctx.globalAlpha = EDITOR_PASTE_PREVIEW_ALPHA;
-    for (let cy = 0; cy < clip.height; cy++) {
-      for (let cx = 0; cx < clip.width; cx++) {
-        const px = (ox + cx) * s;
-        const py = (oy + cy) * s;
-        this.renderer.drawTile(this.ctx, clip.terrain[cy][cx], px, py, s, true, true);
-        const cc3dCell = cells?.[cy * clip.width + cx];
-        if (cc3dCell && cc3dCell.panels.length > 0 && !displayShowsPanels(cc3dCell)) {
-          this.renderer.drawCellOverlay(this.ctx, cc3dCell.panels, false, px, py, s);
-        }
-        const item = clip.items[cy][cx];
-        if (item) this.renderer.drawItem(this.ctx, item, px, py, s);
-      }
-    }
-    // Thin walls and hidden terrain are Epoxy features: a Lynx level neither draws nor receives them.
-    const clipEdges = this.doc.ruleset === LYNX_RULESET ? [] : (clip.edges ?? []);
-    for (const edge of clipEdges) {
-      this.renderer.drawCellOverlay(this.ctx, edge.sides, false, (ox + edge.dx) * s, (oy + edge.dy) * s, s);
-    }
-    const clipUnderlays = this.doc.ruleset === LYNX_RULESET ? [] : (clip.underlays ?? []);
-    if (clipUnderlays.length > 0) {
-      this.renderer.setHiddenLayerMarkers(true);
-      try {
-        for (const hidden of clipUnderlays) {
-          this.renderer.drawCellOverlay(this.ctx, undefined, true, (ox + hidden.dx) * s, (oy + hidden.dy) * s, s, hiddenTerrainClosed(hidden.terrain));
-        }
-      } finally {
-        this.renderer.setHiddenLayerMarkers(false);
-      }
-    }
-    for (const e of clip.entities) {
-      this.renderer.drawEntity(this.ctx, e.type, e.dir, (ox + e.dx) * s, (oy + e.dy) * s, s, true);
-    }
-    if (clip.playerStart) {
-      this.renderer.drawPlayer(this.ctx, (ox + clip.playerStart.dx) * s, (oy + clip.playerStart.dy) * s, s, clip.playerStart.dir, false, true);
-    }
-    for (const player of clip.extraPlayers ?? []) {
-      this.renderer.drawPlayerOfCharacter(this.ctx, (ox + player.dx) * s, (oy + player.dy) * s, s, player.dir, player.character);
-    }
-    this.ctx.restore();
-    this.outlineRect({ x: ox, y: oy, width: clip.width, height: clip.height }, s, 1);
-  }
-
-  /** One cell: its terrain, the panels and the stacked-layer marker of a CC3D cell over it, then its item. */
-  private drawCellLayers(
-    ctx: CanvasRenderingContext2D,
-    doc: EditorDocument,
-    x: number,
-    y: number,
-    s: number,
-    edgeSides: ReadonlyMap<number, readonly Direction[]> | null,
-    hiddenCells: ReadonlyMap<number, boolean | undefined> | null,
-    width: number
-  ): void {
-    const track = !doc.cc3d && doc.railTracks !== undefined && ConfigRegistry.getTile(doc.terrain[y][x]).railJunction === true
-      ? doc.railTracks.find((entry) => entry.x === x && entry.y === y)
-      : undefined;
-    // A track cell the level holds data for shows its real segments; without data it shows the sample junction.
-    if (track) this.renderer.drawTrackCell(ctx, x * s, y * s, s, track.mask, track.active ?? JUNCTION_NO_SWITCH);
-    else this.renderer.drawTile(ctx, doc.terrain[y][x], x * s, y * s, s, true, true);
-    const cc3d = doc.cc3d;
-    if (cc3d) {
-      const cell = cc3d.cells[y * cc3d.width + x];
-      const edges = cell.panels.length > 0 && !displayShowsPanels(cell) ? cell.panels : undefined;
-      this.renderer.drawCellOverlay(ctx, edges, hasHiddenLayers(cell), x * s, y * s, s);
-    } else {
-      const index = y * width + x;
-      const sides = edgeSides?.get(index);
-      const marked = hiddenCells?.has(index) ?? false;
-      if (sides || marked) this.renderer.drawCellOverlay(ctx, sides, marked, x * s, y * s, s, hiddenCells?.get(index));
-    }
-    const item = doc.items[y][x];
-    if (item) this.renderer.drawItem(ctx, item, x * s, y * s, s);
-    if (!doc.cc3d && this.canopyCells(doc)?.has(y * width + x)) this.renderer.drawCanopy(ctx, x * s, y * s, s);
-  }
-
-  /** The cells a canopy covers in an Epoxy document, by cell index, kept per list so a redraw does not rebuild them. */
-  private canopyCells(doc: EditorDocument): ReadonlySet<number> | null {
-    const edges = doc.cellEdges;
-    if (!edges || edges.length === 0) return null;
-    let cells = cellCanopyMemo.get(edges);
-    if (!cells) {
-      const width = mapWidthOf(doc);
-      cells = new Set(edges.filter((e) => e.canopy === true).map((e) => e.y * width + e.x));
-      cellCanopyMemo.set(edges, cells);
-    }
-    return cells;
-  }
-
-  /**
-   * The cells of an Epoxy document that hide terrain, by cell index, kept per list so a redraw does not rebuild
-   * them. The value is the stored state of a hidden toggle wall or hold door (true closed), undefined otherwise.
-   */
-  private hiddenTerrainCells(doc: EditorDocument): ReadonlyMap<number, boolean | undefined> | null {
-    const underlays = doc.underlays;
-    if (!underlays || underlays.length === 0) return null;
-    const width = mapWidthOf(doc);
-    let cells = hiddenTerrainCellsMemo.get(underlays);
-    if (!cells) {
-      cells = new Map(underlays.map((u) => [u.y * width + u.x, hiddenTerrainClosed(u.terrain)]));
-      hiddenTerrainCellsMemo.set(underlays, cells);
-    }
-    return cells;
-  }
-
-  /** The thin walls of an Epoxy document by cell index, kept per list so a redraw does not rebuild them. */
-  private cellEdgeSides(doc: EditorDocument): ReadonlyMap<number, readonly Direction[]> | null {
-    const edges = doc.cellEdges;
-    if (!edges || edges.length === 0) return null;
-    const width = mapWidthOf(doc);
-    let sidesByCell = cellEdgeSidesMemo.get(edges);
-    if (!sidesByCell) {
-      sidesByCell = new Map(edges.map((e) => [e.y * width + e.x, e.sides]));
-      cellEdgeSidesMemo.set(edges, sidesByCell);
-    }
-    return sidesByCell;
-  }
-
-  /**
-   * Draws some cells of a CC3D document again into one chunk (`origin` is the chunk's first cell). Each is
-   * clipped to its own square and redrawn with its eight neighbours under that clip, so the glow a
-   * neighbour spills into it is drawn once, not stacked on the old one. The player start is not part of
-   * the layer.
-   */
-  private redrawCc3dCells(ctx: CanvasRenderingContext2D, doc: EditorDocument, indices: readonly number[], s: number, origin: { x: number; y: number }): void {
-    const width = mapWidthOf(doc);
-    const height = mapHeightOf(doc);
-    this.renderer.setHiddenLayerMarkers(true);
-    try {
-      ctx.save();
-      ctx.translate(-origin.x * s, -origin.y * s);
-      for (const index of indices) {
-        const x = index % width;
-        const y = Math.floor(index / width);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(x * s, y * s, s, s);
-        ctx.clip();
-        ctx.clearRect(x * s, y * s, s, s);
-        this.drawMapRegion(ctx, doc, s, Math.max(0, x - 1), Math.max(0, y - 1), Math.min(width, x + 2), Math.min(height, y + 2));
-        ctx.restore();
-      }
-      ctx.restore();
-    } finally {
-      this.renderer.setHiddenLayerMarkers(false);
-    }
-  }
-
-  /** Draws the cells of a rectangle of cells (end excluded), then the creatures standing in it. */
-  private drawMapRegion(ctx: CanvasRenderingContext2D, doc: EditorDocument, s: number, x0: number, y0: number, x1: number, y1: number): void {
-    const edgeSides = doc.cc3d ? null : this.cellEdgeSides(doc);
-    const hiddenCells = doc.cc3d ? null : this.hiddenTerrainCells(doc);
-    const width = mapWidthOf(doc);
-    for (let y = y0; y < y1; y++) {
-      for (let x = x0; x < x1; x++) this.drawCellLayers(ctx, doc, x, y, s, edgeSides, hiddenCells, width);
-    }
-    for (const ent of doc.entities) {
-      if (ent.x >= x0 && ent.x < x1 && ent.y >= y0 && ent.y < y1) this.renderer.drawEntity(ctx, ent.type, ent.dir, ent.x * s, ent.y * s, s, true);
-    }
-  }
-
-  /** Draws the cells, items, creatures and the player start of a document at tile size `s`. */
-  private drawMapLayers(ctx: CanvasRenderingContext2D, doc: EditorDocument, s: number): void {
-    // The hidden-layer marker (stacked CC3D layers, terrain hidden under an Epoxy top) belongs to this canvas only: the renderer is shared with play.
-    const markers = Boolean(doc.cc3d) || hasUnderlays(doc);
-    if (markers) this.renderer.setHiddenLayerMarkers(true);
-    try {
-      this.drawMapRegion(ctx, doc, s, 0, 0, mapWidthOf(doc), mapHeightOf(doc));
-    } finally {
-      if (markers) this.renderer.setHiddenLayerMarkers(false);
-    }
-    // A CC3D map is kept as a picture without the player start, which is drawn over it on every redraw.
-    if (!doc.cc3d) this.drawPlayerStart(ctx, doc, s);
-  }
-
-  private drawPlayerStart(ctx: CanvasRenderingContext2D, doc: EditorDocument, s: number): void {
-    this.renderer.drawPlayer(ctx, doc.playerStart.x * s, doc.playerStart.y * s, s, doc.playerStart.dir, false, true);
-    // The starts of the other players, each as the character it plays.
-    if (this.holdsExtraPlayers(doc)) {
-      for (const player of doc.extraPlayers ?? []) {
-        this.renderer.drawPlayerOfCharacter(ctx, player.x * s, player.y * s, s, player.dir, player.character);
-      }
-    }
-  }
-
-  /** Draws one chunk of the CC3D map from scratch (a margin of one cell around it lets neighbours' glow in). */
-  private buildChunk(doc: EditorDocument, s: number, chunk: StaticChunk): boolean {
-    const ctx = chunk.canvas.getContext('2d');
-    if (!ctx) return false;
-    const width = mapWidthOf(doc);
-    const height = mapHeightOf(doc);
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, chunk.canvas.width, chunk.canvas.height);
-    ctx.save();
-    ctx.translate(-chunk.x0 * s, -chunk.y0 * s);
-    this.renderer.setHiddenLayerMarkers(true);
-    try {
-      this.drawMapRegion(
-        ctx,
-        doc,
-        s,
-        Math.max(0, chunk.x0 - 1),
-        Math.max(0, chunk.y0 - 1),
-        Math.min(width, chunk.x0 + chunk.cols + 1),
-        Math.min(height, chunk.y0 + chunk.rows + 1)
-      );
-    } finally {
-      this.renderer.setHiddenLayerMarkers(false);
-      ctx.restore();
-    }
-    return true;
-  }
-
-  /**
-   * The map of a CC3D document as off-screen chunks, each at most EDITOR_STATIC_LAYER_MAX_PIXELS big, so
-   * even the largest level is drawn whole only once. They are rebuilt when the level size, the tile size or
-   * the look changed, and otherwise patched: an edit redraws just the cells it changed, in the chunk that
-   * holds each. Null (draw directly) only when a chunk cannot be created.
-   */
-  private cc3dStaticLayer(doc: EditorDocument, s: number): StaticLayer | null {
-    const level = doc.cc3d;
-    if (!level) return null;
-    // A change of style, theme, player skin or quality changes how every cell looks: the picture is stale.
-    const look = this.renderer.getAppearanceKey();
-    const cached = this.staticLayer;
-    const { width: backingWidth, height: backingHeight } = this.canvas;
-    if (
-      cached &&
-      cached.tile === s &&
-      cached.look === look &&
-      cached.width === level.width &&
-      cached.height === level.height &&
-      cached.backingWidth === backingWidth &&
-      cached.backingHeight === backingHeight
-    ) {
-      if (cached.level === level) return cached;
-      // A stroke touches a few cells: only those are drawn again, not the thousands that did not change.
-      const dirty = dirtyCc3dCells(cached.level, level);
-      if (dirty && dirty.length <= level.cells.length * EDITOR_STATIC_LAYER_REDRAW_SHARE) {
-        const byChunk = new Map<StaticChunk, number[]>();
-        for (const index of dirty) {
-          const x = index % level.width;
-          const y = Math.floor(index / level.width);
-          const chunk = cached.chunks[Math.floor(y / cached.side) * cached.perRow + Math.floor(x / cached.side)];
-          byChunk.set(chunk, [...(byChunk.get(chunk) ?? []), index]);
-        }
-        let patched = true;
-        for (const [chunk, indices] of byChunk) {
-          const ctx = chunk.canvas.getContext('2d');
-          if (!ctx) {
-            patched = false;
-            break;
-          }
-          ctx.imageSmoothingEnabled = false;
-          this.redrawCc3dCells(ctx, doc, indices, s, { x: chunk.x0, y: chunk.y0 });
-        }
-        if (patched) {
-          cached.level = level;
-          return cached;
-        }
-      }
-    }
-    // Chunks of side x side cells whose canvas stays within the pixel cap.
-    const side = Math.max(1, Math.floor(Math.sqrt(EDITOR_STATIC_LAYER_MAX_PIXELS) / s));
-    const perRow = Math.ceil(level.width / side);
-    const chunks: StaticChunk[] = [];
-    for (let y0 = 0; y0 < level.height; y0 += side) {
-      for (let x0 = 0; x0 < level.width; x0 += side) {
-        const cols = Math.min(side, level.width - x0);
-        const rows = Math.min(side, level.height - y0);
-        const canvas = document.createElement('canvas');
-        canvas.width = cols * s;
-        canvas.height = rows * s;
-        const chunk: StaticChunk = { canvas, x0, y0, cols, rows };
-        if (!this.buildChunk(doc, s, chunk)) return null;
-        chunks.push(chunk);
-      }
-    }
-    this.staticLayer = { level, tile: s, look, width: level.width, height: level.height, backingWidth, backingHeight, side, perRow, chunks };
-    return this.staticLayer;
+    if (this.pasting && clipboard?.kind === 'epoxy') drawPastePreview(this.ctx, this.renderer, clipboard.clip, s, this.pasteAnchor, this.doc.ruleset);
+    else if (this.pasting && clipboard?.kind === 'cc3d') drawPastePreview(this.ctx, this.renderer, cc3dPreviewOf(clipboard.clip), s, this.pasteAnchor, this.doc.ruleset, clipboard.clip.cells);
   }
 
   public render(): void {
@@ -5843,22 +4894,22 @@ export class LevelEditor {
 
     // A CC3D level can be huge (100 x 114 cells): its map is drawn once into a layer that a pointer move
     // only copies, then the overlays go on top.
-    const layer = doc.cc3d ? this.cc3dStaticLayer(doc, s) : null;
+    const layer = doc.cc3d ? cc3dStaticLayer(this.mapPainterEnv, doc, s) : null;
     if (layer) for (const chunk of layer.chunks) this.ctx.drawImage(chunk.canvas, chunk.x0 * s, chunk.y0 * s);
-    else this.drawMapLayers(this.ctx, doc, s);
-    if (doc.cc3d) this.drawPlayerStart(this.ctx, doc, s);
+    else drawMapLayers(this.mapPainterEnv, this.ctx, doc, s);
+    if (doc.cc3d) drawPlayerStart(this.mapPainterEnv, this.ctx, doc, s);
     this.drawBeamPreview(s);
 
     this.ctx.lineWidth = EDITOR_LINK_LINE_WIDTH;
     for (const link of doc.trapLinks) {
-      this.drawLinkLine(EDITOR_TRAP_LINK_COLOR, link.buttonX, link.buttonY, link.trapX, link.trapY, s);
+      drawLinkLine(this.ctx, EDITOR_TRAP_LINK_COLOR, link.buttonX, link.buttonY, link.trapX, link.trapY, s);
     }
     for (const link of doc.cloneLinks) {
-      this.drawLinkLine(EDITOR_CLONE_LINK_COLOR, link.buttonX, link.buttonY, link.clonerX, link.clonerY, s);
+      drawLinkLine(this.ctx, EDITOR_CLONE_LINK_COLOR, link.buttonX, link.buttonY, link.clonerX, link.clonerY, s);
     }
-    for (const link of doc.cloneLinks) this.drawClonerTemplateBadge(link, s);
+    for (const link of doc.cloneLinks) drawClonerTemplateBadge(this.ctx, this.renderer, link, s);
     for (const link of doc.launcherLinks ?? []) {
-      this.drawLinkLine(EDITOR_LAUNCHER_LINK_COLOR, link.buttonX, link.buttonY, link.launcherX, link.launcherY, s);
+      drawLinkLine(this.ctx, EDITOR_LAUNCHER_LINK_COLOR, link.buttonX, link.buttonY, link.launcherX, link.launcherY, s);
     }
 
     this.drawIssueMarkers(s);
@@ -5866,10 +4917,10 @@ export class LevelEditor {
     this.renderCc3dOverlay(s);
     this.renderSideHint(s);
     this.renderSelectionOverlay(s);
-    if (this.linkSession) this.outlineCell(this.linkSession.x, this.linkSession.y, EDITOR_WIRE_SOURCE_COLOR, s);
-    if (this.hoverCell) this.outlineCell(this.hoverCell.x, this.hoverCell.y, EDITOR_HOVER_OUTLINE_COLOR, s);
+    if (this.linkSession) outlineCell(this.ctx, this.linkSession.x, this.linkSession.y, EDITOR_WIRE_SOURCE_COLOR, s);
+    if (this.hoverCell) outlineCell(this.ctx, this.hoverCell.x, this.hoverCell.y, EDITOR_HOVER_OUTLINE_COLOR, s);
     if (this.cursorCell && document.activeElement === this.canvas) {
-      this.outlineCell(this.cursorCell.x, this.cursorCell.y, EDITOR_CURSOR_OUTLINE_COLOR, s);
+      outlineCell(this.ctx, this.cursorCell.x, this.cursorCell.y, EDITOR_CURSOR_OUTLINE_COLOR, s);
     }
   }
 
@@ -5881,87 +4932,6 @@ export class LevelEditor {
       this.linksCache.set(level, links);
     }
     return links;
-  }
-
-  /** An arrow from the centre of one cell to the centre of another, head at the target. */
-  private drawArrow(color: string, from: { x: number; y: number }, to: { x: number; y: number }, s: number): void {
-    const c = EDITOR_TILE_CENTER_OFFSET;
-    const x0 = (from.x + c) * s;
-    const y0 = (from.y + c) * s;
-    const x1 = (to.x + c) * s;
-    const y1 = (to.y + c) * s;
-    const angle = Math.atan2(y1 - y0, x1 - x0);
-    const head = EDITOR_CC3D_ARROW_HEAD_TILE * s;
-    const spread = head * EDITOR_CC3D_ARROW_HEAD_SPREAD;
-    this.ctx.strokeStyle = color;
-    this.ctx.fillStyle = color;
-    this.ctx.beginPath();
-    this.ctx.moveTo(x0, y0);
-    this.ctx.lineTo(x1, y1);
-    this.ctx.stroke();
-    const baseX = x1 - Math.cos(angle) * head;
-    const baseY = y1 - Math.sin(angle) * head;
-    this.ctx.beginPath();
-    this.ctx.moveTo(x1, y1);
-    this.ctx.lineTo(baseX - Math.sin(angle) * spread, baseY + Math.cos(angle) * spread);
-    this.ctx.lineTo(baseX + Math.sin(angle) * spread, baseY - Math.cos(angle) * spread);
-    this.ctx.closePath();
-    this.ctx.fill();
-  }
-
-  /** The template of an Epoxy clone link, drawn with its facing in the top right corner of its clone machine. */
-  private drawClonerTemplateBadge(link: CloneLink, s: number): void {
-    const size = EDITOR_CLONER_BADGE_TILE * s;
-    const x = (link.clonerX + 1) * s - size;
-    const y = link.clonerY * s;
-    this.ctx.fillStyle = EDITOR_CLONER_BADGE_BACKING;
-    this.ctx.fillRect(x, y, size, size);
-    this.renderer.drawEntity(this.ctx, link.templateType, link.templateDir, x, y, size, true);
-  }
-
-  /** A disc in the top right corner of a cell: the template mob of a clone machine. */
-  private drawBadge(color: string, cell: { x: number; y: number }, s: number): void {
-    const radius = EDITOR_CC3D_BADGE_RADIUS_TILE * s;
-    this.ctx.fillStyle = color;
-    this.ctx.beginPath();
-    this.ctx.arc((cell.x + 1) * s - radius, cell.y * s + radius, radius, 0, Math.PI * 2);
-    this.ctx.fill();
-  }
-
-  /** The port tags of a signal wire: the output port beside its start, the input port beside its head. */
-  private drawPortTags(from: { x: number; y: number }, to: { x: number; y: number }, tags: DeviceOverlayTags, lane: number, s: number): void {
-    if (s < EDITOR_PORT_TAG_MIN_TILE_PX) return;
-    const c = EDITOR_TILE_CENTER_OFFSET;
-    const x0 = (from.x + c) * s;
-    const y0 = (from.y + c) * s;
-    const x1 = (to.x + c) * s;
-    const y1 = (to.y + c) * s;
-    const length = Math.hypot(x1 - x0, y1 - y0);
-    if (length === 0) return;
-    const along = Math.min(EDITOR_PORT_TAG_ALONG_TILE * s, length / 2);
-    const ux = (x1 - x0) / length;
-    const uy = (y1 - y0) / length;
-    // Tags of wires between the same two cells sit on separate lanes beside the arrow, never on top of each other.
-    const side = EDITOR_PORT_TAG_LANE_TILE * s * (lane + 1);
-    const nx = -uy * side;
-    const ny = ux * side;
-    const ctx = this.ctx;
-    ctx.save();
-    ctx.globalAlpha = 1;
-    ctx.font = `bold ${EDITOR_PORT_TAG_FONT_TILE * s}px ${EDITOR_PORT_TAG_FONT_FAMILY}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = EDITOR_PORT_TAG_STROKE_WIDTH;
-    ctx.strokeStyle = EDITOR_PORT_TAG_OUTLINE_COLOR;
-    ctx.fillStyle = EDITOR_PORT_TAG_FILL_COLOR;
-    const place = (key: string, x: number, y: number): void => {
-      const text = t(key);
-      ctx.strokeText(text, x, y);
-      ctx.fillText(text, x, y);
-    };
-    if (tags.from) place(tags.from, x0 + ux * along + nx, y0 + uy * along + ny);
-    if (tags.to) place(tags.to, x1 - ux * along + nx, y1 - uy * along + ny);
-    ctx.restore();
   }
 
   /** A bar on one side of a cell: the side a click in the thin wall mode would toggle. */
@@ -5983,31 +4953,37 @@ export class LevelEditor {
     this.ctx.stroke();
   }
 
-  /**
-   * The link overlay of a CC3D level: for the hovered cell and the keyboard cursor cell, arrows to what
-   * a device works (and from what works it), the cells of its colour group, and the template badge.
-   */
+  /** The link overlay of a CC3D level, painted from the cells the pointer and the cursor stand on. */
   private renderCc3dOverlay(s: number): void {
-    const level = this.doc.cc3d;
-    if (!level) return;
-    const cells = [this.cursorCell, this.hoverCell].filter((cell): cell is { x: number; y: number } => cell !== null);
-    if (cells.length === 0) return;
-    const links = this.cc3dLinksOf(level);
-    const colors: Record<OverlayArrowKind, string> = EDITOR_CC3D_LINK_COLORS;
-    this.ctx.save();
-    this.ctx.globalAlpha = EDITOR_CC3D_OVERLAY_ALPHA;
-    this.ctx.lineWidth = EDITOR_LINK_LINE_WIDTH;
-    const drawn = new Set<string>();
-    for (const cell of cells) {
-      const key = `${cell.x},${cell.y}`;
-      if (drawn.has(key)) continue;
-      drawn.add(key);
-      const overlay: LinkOverlay = linkOverlayFor(level, cell, links);
-      for (const target of overlay.highlights) this.outlineCell(target.x, target.y, EDITOR_CC3D_LINK_COLORS.group, s);
-      for (const arrow of overlay.arrows) this.drawArrow(colors[arrow.kind], arrow.from, arrow.to, s);
-      for (const badge of overlay.badges) this.drawBadge(EDITOR_CC3D_LINK_COLORS.template, badge, s);
-    }
-    this.ctx.restore();
+    paintCc3dOverlay(
+      this.ctx,
+      {
+        level: this.doc.cc3d,
+        cursorCell: this.cursorCell,
+        hoverCell: this.hoverCell,
+        linksOf: (level) => this.cc3dLinksOf(level)
+      },
+      s
+    );
+  }
+
+  /** The connections overlay of an Epoxy level. Skipped during a stroke: the relations are not asked for a document that changes at every cell. */
+  private renderDeviceOverlay(s: number): void {
+    if (this.doc.cc3d || this.stroke) return;
+    const session = this.linkSession;
+    const partners = this.sessionPartners();
+    paintDeviceOverlay(
+      this.ctx,
+      {
+        doc: this.doc,
+        session,
+        partners,
+        cursorCell: this.cursorCell,
+        hoverCell: this.hoverCell,
+        rowCell: this.connectionsRowCell
+      },
+      s
+    );
   }
 
   /** While a thin wall tool is active, the bar on the side a click would toggle: the hovered cell's, or the keyboard cursor's after a keyboard input. */
@@ -6019,63 +4995,6 @@ export class LevelEditor {
     if (this.hoverCell && !byKeyboard) this.drawSideHint(this.hoverCell, this.hoverSide, s);
     else if (this.cursorCell) this.drawSideHint(this.cursorCell, this.activeDir, s);
     this.ctx.restore();
-  }
-
-  private outlineCell(x: number, y: number, color: string, s: number, width: number = EDITOR_OVERLAY_LINE_WIDTH): void {
-    const inset = width / 2;
-    this.ctx.lineWidth = width;
-    this.ctx.strokeStyle = color;
-    this.ctx.strokeRect(x * s + inset, y * s + inset, s - width, s - width);
-  }
-
-  /**
-   * The connections of an Epoxy level for the hovered cell and the keyboard cursor cell: arrows to what a device
-   * works (and from what works it), outlines for its colour or teleport group, and a thicker outline on the cell of
-   * the connections row under the pointer or the focus. Skipped during a stroke: the relations are not asked for
-   * a document that changes at every cell. During a link session it draws the session instead: the partners the
-   * device can link to are outlined and the links it holds are arrows, button to target.
-   */
-  private renderDeviceOverlay(s: number): void {
-    if (this.doc.cc3d || this.stroke) return;
-    const session = this.linkSession;
-    const partners = this.sessionPartners();
-    const cells = session ? [] : [this.cursorCell, this.hoverCell].filter((cell): cell is { x: number; y: number } => cell !== null);
-    const rowCell = this.connectionsRowCell;
-    if (cells.length === 0 && !rowCell && !partners) return;
-    this.ctx.save();
-    this.ctx.globalAlpha = EDITOR_CC3D_OVERLAY_ALPHA;
-    this.ctx.lineWidth = EDITOR_LINK_LINE_WIDTH;
-    if (session && partners) {
-      const color = EDITOR_RELATION_COLORS[session.system];
-      for (const candidate of partners.candidates) this.outlineCell(candidate.x, candidate.y, color, s);
-      for (const linked of partners.linked) {
-        if (session.end === 'button') this.drawArrow(color, session, linked, s);
-        else this.drawArrow(color, linked, session, s);
-      }
-    }
-    const drawn = new Set<string>();
-    for (const cell of cells) {
-      const key = `${cell.x},${cell.y}`;
-      if (drawn.has(key)) continue;
-      drawn.add(key);
-      const overlay = deviceOverlayFor(deviceRelations(this.doc, cell.x, cell.y), cell, (point) => gateKindOfTile(this.doc.terrain[point.y]?.[point.x]));
-      for (const target of overlay.highlights) this.outlineCell(target.x, target.y, EDITOR_RELATION_COLORS[target.system], s);
-      for (const arrow of overlay.arrows) {
-        this.drawArrow(EDITOR_RELATION_COLORS[arrow.system], arrow.from, arrow.to, s);
-        if (arrow.tags) this.drawPortTags(arrow.from, arrow.to, arrow.tags, arrow.lane ?? 0, s);
-      }
-    }
-    if (rowCell) this.outlineCell(rowCell.x, rowCell.y, EDITOR_HOVER_OUTLINE_COLOR, s, EDITOR_CONNECTIONS_ROW_OUTLINE_WIDTH);
-    this.ctx.restore();
-  }
-
-  private drawLinkLine(color: string, fromX: number, fromY: number, toX: number, toY: number, s: number): void {
-    const c = EDITOR_TILE_CENTER_OFFSET;
-    this.ctx.strokeStyle = color;
-    this.ctx.beginPath();
-    this.ctx.moveTo((fromX + c) * s, (fromY + c) * s);
-    this.ctx.lineTo((toX + c) * s, (toY + c) * s);
-    this.ctx.stroke();
   }
 
   /**
