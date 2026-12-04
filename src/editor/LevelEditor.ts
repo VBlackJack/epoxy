@@ -45,11 +45,34 @@ import { receiversProgress } from '../ui/levelFeedback';
 import { BeamPreview, computeBeamPreview, EMPTY_BEAM_PREVIEW } from './beamPreview';
 import { buildIssueMarkers, IssueMarker, markerFreshness } from './issueMarkers';
 import { DEFAULT_WIN_RULE, FLOOR_TILE_ID } from '../core/coreConstants';
-import { anchoredZoomScroll, CanvasFit, fitCanvas, revealScroll, ScrollPosition, StageView, zoomIn, zoomOut } from './canvasFit';
+import { anchoredZoomScroll, CanvasFit, fitCanvas, revealScroll, zoomIn, zoomOut } from './canvasFit';
 import { distance, midpoint, pinchStep, startsPinch, type TouchGestureState, type TouchPoint } from './touchGesture';
 import { historyDiff, HistoryDiff } from './historyDiff';
+import {
+  brushLabel,
+  clipboardRefusal,
+  fillRefusalMessage,
+  fillResultMessages,
+  MESSAGE_FILL_REFUSED_ATTRIBUTES,
+  MESSAGE_FILL_REFUSED_ENTRY,
+  paintCc3dChrome,
+  type SelectionClipboard
+} from './selectionMessages';
+import { applyHiddenTerrain, HIDDEN_TERRAIN_INPUT_ID, refreshHiddenTerrainField } from './hiddenTerrainField';
+import {
+  beamPreviewSummary,
+  beamPreviewUnavailableKey,
+  buildBeamLayer,
+  paintBeamPreviewButton,
+  paintIssueMarkers,
+  readIssueMarkerColors,
+  type BeamLayer,
+  type IssueMarkerColors
+} from './mapAnnotationsPaint';
+import { bindContextEvents, packLabel, refreshContextLine, updateContextTitle, updateDirtyBadge, type PackContextEnv } from './packContextLine';
+import { nearestChangedCell, scrollStage, stageView, updateZoomControls, wheelSteps, zoomAnchor } from './editorViewport';
 import { blockCheckApplies, describeBlockVerdict } from './blockCheck';
-import { clonerTemplateMessage, clonersTemplateMessage, describeEditorCell, entityDisplayName, sideDisplayName } from './cellDescription';
+import { clonerTemplateMessage, describeEditorCell, entityDisplayName, sideDisplayName } from './cellDescription';
 import { entityHasFacing } from './entityFacing';
 import { BlockCheckRunner, BlockCheckWorkerLike } from './blockCheckRunner';
 import { LevelCheckResult, LevelCheckRunner, LevelCheckWorkerLike } from './levelCheckRunner';
@@ -119,7 +142,6 @@ import {
   EDITOR_PLAYER_BRUSH_ID,
   EDITOR_TOOLS,
   EditorTool,
-  MESSAGE_LINKS_REMOVED,
   MESSAGE_START_KEPT,
   MESSAGE_UNDERLAYS_REMOVED,
   pickFromCell,
@@ -137,11 +159,7 @@ import { ExtraPlayerPanel } from './extraPlayerPanel';
 import { extraPlayerAt } from './editorExtraPlayers';
 import { defaultExtraCharacter, rotateExtraPlayerAt } from './extraPlayerEdits';
 import { rotateRailTracksAt } from './railTrackEdits';
-import { hasUnderlays, setUnderlayAt, underlayAt } from './editorUnderlays';
-import { pruneLauncherLinks } from './editorLauncherLinks';
-import { pruneSignalLinks } from './editorSignalLinks';
-import { isRemovableTop } from '../core/Underlays';
-import { normalizeUnderlays } from '../config/ConfigValidation';
+import { hasUnderlays } from './editorUnderlays';
 import { holdsLinkEnd, mapHeightOf, mapWidthOf, paintEntity, removeCloneLink, removeLauncherLink, removeSignalLink, removeTrapLink, resizeMap } from './mapEdits';
 import {
   type LinkSession,
@@ -167,12 +185,8 @@ import {
 import {
   cc3dPreviewOf,
   drawClonerTemplateBadge,
-  drawErrorMarker,
-  drawInfoMarker,
-  drawIssueCellBorder,
   drawLinkLine,
   drawPastePreview,
-  drawWarningMarker,
   outlineCell,
   outlineRect,
   paintBeamPreview,
@@ -218,11 +232,9 @@ import {
   CellRect,
   clampMoveStep,
   clearRect,
-  Clip,
   clipLinkCount,
   extractClip,
   fillBrushRefusal,
-  FillRefusal,
   fillRect,
   moveRect,
   MoveStep,
@@ -245,7 +257,6 @@ import { describeResize, RESIZE_DONE_KEY, RESIZE_UNCHANGED_KEY } from './resizeR
 import {
   LoadedTexts,
   NO_SOURCE,
-  nextEditableIndex,
   levelMapChanged,
   reconcileSource,
   resolveSavedPassword,
@@ -256,14 +267,6 @@ import {
   EDITOR_BLOCK_CHECK_TIMEOUT_MS,
   EDITOR_CELL_ANNOUNCE_DELAY_MS,
   EDITOR_BEAM_STALE_ALPHA,
-  BIOME_ACCENT_CSS_VAR,
-  EDITOR_ISSUE_MARKER_ERROR_CSS_VAR,
-  EDITOR_ISSUE_MARKER_FALLBACK_ERROR,
-  EDITOR_ISSUE_MARKER_FALLBACK_INFO,
-  EDITOR_ISSUE_MARKER_FALLBACK_WARNING,
-  EDITOR_ISSUE_MARKER_STALE_ALPHA,
-  EDITOR_ISSUE_MARKER_WARNING_CSS_VAR,
-  EDITOR_ISSUE_MARKER_ZOOM_THRESHOLD_PX,
   EDITOR_CHECK_DEBOUNCE_MS,
   EDITOR_TEST_CHECK_TIMEOUT_MS,
   EDITOR_CC3D_OVERLAY_ALPHA,
@@ -292,7 +295,6 @@ import {
   EDITOR_SELECTION_DIM_COLOR,
   EDITOR_TRAP_LINK_COLOR,
   EDITOR_CONNECTIONS_HOVER_DWELL_MS,
-  EDITOR_WHEEL_ZOOM_STEP_PX,
   EDITOR_WIRE_SOURCE_COLOR,
   TIMING_DEFAULTS
 } from '../ui/uiConstants';
@@ -315,23 +317,11 @@ const PLAYERS_OUTPUT_ID = 'editor-meta-players';
 const TITLE_INPUT_ID = 'editor-meta-title';
 /** The explicit Check and the Test pre-check search door orders more thoroughly than the automatic check. */
 const DEEP_CHECK_OPTIONS: ValidateOptions = { doorOrderSearch: 'deep' };
-/** Value of the context pack select while the editor content belongs to no pack. */
-const NO_PACK_OPTION_VALUE = '';
 const SEPARATOR_BETWEEN_MESSAGES = ' ';
 const SEPARATOR_BETWEEN_PARTS = ', ';
-/** Status keys of a selection fill that cannot go ahead (their texts live in the locale files). */
-const MESSAGE_FILL_REFUSED_CELL_EDGE = 'editor.selection.status.fill_refused_cell_edge';
-const MESSAGE_FILL_REFUSED_CANOPY = 'editor.selection.status.fill_refused_canopy';
-const MESSAGE_FILL_REFUSED_ENTRY = 'editor.selection.status.fill_refused_entry';
-const MESSAGE_FILL_REFUSED_ATTRIBUTES = 'editor.selection.status.fill_refused_attributes';
 const NO_COORDS_TEXT = '--';
 /** Locale template joining the coordinates to the description of the pointed cell (the colon spacing differs by language). */
 const COORDS_DESCRIPTION_KEY = 'editor.palette.status.coords_description';
-/** WheelEvent.deltaMode values for a delta counted in lines and in pages. */
-const WHEEL_DELTA_LINE = 1;
-const WHEEL_DELTA_PAGE = 2;
-const STAGE_CENTRE_DIVISOR = 2;
-const CELL_CENTRE = 0.5;
 const LAYERS_SECTION_ID = 'editor-layers-section';
 const LAYERS_LIST_ID = 'editor-layers-list';
 const LAYERS_CELL_ID = 'editor-layers-cell';
@@ -361,12 +351,6 @@ const CONNECTIONS_UNLINK_DONE_KEY = 'editor.connections.unlink.done';
 const CONNECTIONS_UNLINK_SUFFIX_TRAP_KEY = 'editor.connections.unlink.suffix_trap';
 const CONNECTIONS_UNLINK_SUFFIX_CLONE_KEY = 'editor.connections.unlink.suffix_clone';
 const CONNECTIONS_UNLINK_SUFFIX_CLONE_NONE_KEY = 'editor.connections.unlink.suffix_clone_none';
-const HIDDEN_TERRAIN_FIELD_ID = 'editor-hidden-terrain-field';
-const HIDDEN_TERRAIN_INPUT_ID = 'editor-hidden-terrain';
-const HIDDEN_TERRAIN_HINT_ID = 'editor-hidden-terrain-hint';
-const HIDDEN_TERRAIN_UNAVAILABLE_ID = 'editor-hidden-terrain-unavailable';
-/** Value of the "None" option of the hidden terrain select: no terrain is hidden under the cell. */
-const HIDDEN_TERRAIN_NONE = '';
 const CELL_LIVE_ID = 'editor-cell-live';
 
 const ISSUES_LIST_ID = 'editor-issues-list';
@@ -450,9 +434,6 @@ export interface EditorOptions {
 type SelectionGesture =
   | { kind: 'select'; anchor: { x: number; y: number } }
   | { kind: 'move'; origin: { x: number; y: number }; step: MoveStep };
-
-/** What the clipboard holds: the cells of an Epoxy or Lynx level, or of a CC3D one. The two never mix. */
-type SelectionClipboard = { kind: 'epoxy'; clip: Clip } | { kind: 'cc3d'; clip: Cc3dClip };
 
 /** Locale key of how each layout of a stamp is named (literal keys, so the locale checks see them). */
 const STAMP_LAYOUT_KEYS: Readonly<Record<StampLayout, string>> = {
@@ -630,7 +611,6 @@ export class LevelEditor {
   private floatingStamp: { stamp: MechanismStamp; layout: StampLayout } | null = null;
   private hoverCell: { x: number; y: number } | null = null;
   private cursorCell: { x: number; y: number } | null = null;
-  private collatorCache: { locale: string; collator: Intl.Collator } | null = null;
   /** The last cell the pointer was over, kept after it leaves the canvas so a toolbar button can use it. */
   private lastHoverCell: GridCell | null = null;
   /** What the Test from here button state was computed for, to skip recomputing it on every redraw. */
@@ -679,7 +659,7 @@ export class LevelEditor {
     // Any edit or load makes a running block check stale.
     this.abortBlockCheck();
     this.cancelRunningCheck();
-    this.updateDirtyBadge();
+    updateDirtyBadge(this.dirty);
     this.draft.sync();
   }
 
@@ -755,7 +735,7 @@ export class LevelEditor {
       password: () => this.doc.password,
       originalLevel: () => this.originalLevel,
       loadedTexts: () => this.loadedTexts,
-      packLabel: (pack) => this.packLabel(pack),
+      packLabel: (pack) => packLabel(pack),
       rebindAfterSave: (packId, saved, persisted, revision) => {
         this.source = { packId, levelId: saved.id };
         this.currentLevelId = saved.id;
@@ -881,7 +861,7 @@ export class LevelEditor {
     this.tilePx = fit.bufferTileSize;
     this.canvas.style.width = `${fit.cssWidth}px`;
     this.canvas.style.height = `${fit.cssHeight}px`;
-    this.updateZoomControls(fit);
+    updateZoomControls(fit);
     this.lastFit = fit;
     if (resized || this.tilePx !== this.lastDrawnTilePx) this.render();
     return fit;
@@ -889,63 +869,16 @@ export class LevelEditor {
 
   private lastDrawnTilePx = 0;
 
-  private updateZoomControls(fit: CanvasFit): void {
-    const out = byId<HTMLButtonElement>('editor-zoom-out-btn');
-    const inn = byId<HTMLButtonElement>('editor-zoom-in-btn');
-    if (out) out.disabled = !fit.canZoomOut;
-    if (inn) inn.disabled = !fit.canZoomIn;
-    const label = byId('editor-zoom-level');
-    if (label) label.textContent = t('editor.layout.zoom.level.label', { percent: fit.percent });
-  }
-
   /** Changes the zoom and keeps the pointed cell (else the cursor cell, else the middle of the stage) where it was on screen. */
   private setZoomOffset(offset: number): void {
     const stage = byId('editor-stage');
     const before = this.lastFit;
-    const view = stage && before ? this.stageView(stage, before) : null;
-    const anchor = stage && view && before ? this.zoomAnchor(stage, view, before) : null;
+    const view = stage && before ? stageView(stage, before) : null;
+    const anchor = stage && view && before ? zoomAnchor(stage, view, before, this.lastPointer, this.cursorCell) : null;
     this.zoomOffset = offset;
     const fit = this.applyFit();
     if (!stage || !view || !before || !anchor || !fit) return;
-    this.scrollStage(stage, anchoredZoomScroll(anchor, before, fit, view, { clientWidth: stage.clientWidth, clientHeight: stage.clientHeight }));
-  }
-
-  /** The stage as it is scrolled and sized now, with the canvas size of `fit`. */
-  private stageView(stage: HTMLElement, fit: CanvasFit): StageView {
-    return {
-      scrollLeft: stage.scrollLeft,
-      scrollTop: stage.scrollTop,
-      clientWidth: stage.clientWidth,
-      clientHeight: stage.clientHeight,
-      canvasCssWidth: fit.cssWidth,
-      canvasCssHeight: fit.cssHeight
-    };
-  }
-
-  /** Where a zoom pivots, in CSS pixels from the top left of the visible stage. */
-  private zoomAnchor(stage: HTMLElement, view: StageView, fit: CanvasFit): { x: number; y: number } {
-    if (this.lastPointer) {
-      const rect = stage.getBoundingClientRect();
-      return { x: this.lastPointer.clientX - rect.left - stage.clientLeft, y: this.lastPointer.clientY - rect.top - stage.clientTop };
-    }
-    const cursor = this.cursorCell;
-    if (cursor) {
-      const x = this.cellCentreOnScreen(cursor.x, view.scrollLeft, view.clientWidth, view.canvasCssWidth, fit.cssTileSize);
-      const y = this.cellCentreOnScreen(cursor.y, view.scrollTop, view.clientHeight, view.canvasCssHeight, fit.cssTileSize);
-      if (x >= 0 && x <= view.clientWidth && y >= 0 && y <= view.clientHeight) return { x, y };
-    }
-    return { x: view.clientWidth / STAGE_CENTRE_DIVISOR, y: view.clientHeight / STAGE_CENTRE_DIVISOR };
-  }
-
-  /** Where the middle of a cell is on one axis of the visible stage, in CSS pixels from its start. */
-  private cellCentreOnScreen(index: number, scroll: number, client: number, canvasCss: number, cssTile: number): number {
-    const offset = Math.max(0, (client - canvasCss) / STAGE_CENTRE_DIVISOR);
-    return offset + (index + CELL_CENTRE) * cssTile - scroll;
-  }
-
-  private scrollStage(stage: HTMLElement, to: ScrollPosition): void {
-    stage.scrollLeft = to.left;
-    stage.scrollTop = to.top;
+    scrollStage(stage, anchoredZoomScroll(anchor, before, fit, view, { clientWidth: stage.clientWidth, clientHeight: stage.clientHeight }));
   }
 
   /** Scrolls the stage the least that shows a cell with a cell of context around it. */
@@ -953,7 +886,7 @@ export class LevelEditor {
     const stage = byId('editor-stage');
     const fit = this.lastFit;
     if (!stage || !fit) return;
-    this.scrollStage(stage, revealScroll(cell, fit.cssTileSize, this.stageView(stage, fit)));
+    scrollStage(stage, revealScroll(cell, fit.cssTileSize, stageView(stage, fit)));
   }
 
   /** True when the level being edited is a CC3D one: its cells, not the Epoxy layers, are the map. */
@@ -1335,13 +1268,13 @@ export class LevelEditor {
     this.renderPaletteItems();
     if (keepSelection) {
       const refusal = fillBrushRefusal(brush, editableRulesetOf(this.doc.ruleset));
-      this.announceFillChoice(refusal ? this.fillRefusalMessage(refusal) : null, this.brushLabel(brush));
+      this.announceFillChoice(refusal ? fillRefusalMessage(refusal) : null, brushLabel(brush));
     } else {
       // The thin wall keeps its own status, which already says how to use it; every other entry says what it does and needs.
       if (brush.kind === 'cell_edge' && brush.id === CELL_EDGE_BRUSH_ID) this.setStatusText(t('editor.palette.status.cell_edge_mode'));
       else {
         const description = paletteDescription(brush.kind, brush.id, t);
-        if (description !== undefined) this.setStatusText(nameWithDescription(this.brushLabel(brush), description));
+        if (description !== undefined) this.setStatusText(nameWithDescription(brushLabel(brush), description));
       }
     }
     // The side bar of the thin wall tool appears and goes away with its entry.
@@ -1404,7 +1337,7 @@ export class LevelEditor {
         // The family button now stands for the new variant: the focus follows it instead of being lost with the old one.
         if (gridHadFocus) this.palette.focusGridEntry(this.brush.kind, step.id);
         const description = paletteDescription(this.brush.kind, step.id, t);
-        const label = this.brushLabel(this.brush);
+        const label = brushLabel(this.brush);
         if (step.rail) this.setStatusText(description === undefined ? label : nameWithDescription(label, description));
         else this.setStatusText(t('editor.palette.status.variant.label', { name: label, position: step.position, count: step.count }));
         return;
@@ -1527,34 +1460,7 @@ export class LevelEditor {
    * fields that do not apply (win rule, chips) give way to the layers of the cursor cell.
    */
   private syncCc3dChrome(): void {
-    const cc3d = this.isCc3d();
-    for (const btn of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tool]'))) {
-      const tool = btn.dataset.tool as EditorTool;
-      const defaultTitleKey = btn.dataset.i18nTitle ?? '';
-      if (cc3d && tool === 'eraser') btn.title = t('editor.cc3d.eraser.title');
-      else if (defaultTitleKey) btn.title = t(defaultTitleKey);
-    }
-    // A CC3D level is written to its XML file; the .CCL format cannot hold it.
-    const ccl = byId<HTMLButtonElement>('editor-export-ccl-btn');
-    if (ccl) {
-      const reason = t('editor.toolbar.export_ccl.reason');
-      ccl.disabled = cc3d;
-      ccl.classList.toggle('is-unavailable', cc3d);
-      if (cc3d) {
-        ccl.setAttribute('aria-disabled', 'true');
-        ccl.setAttribute('aria-description', reason);
-        ccl.title = reason;
-      } else {
-        ccl.removeAttribute('aria-disabled');
-        ccl.removeAttribute('aria-description');
-        ccl.removeAttribute('title');
-      }
-    }
-    // The .DAT and CC3D XML exports belong to foreign authoring: hidden while it is off.
-    const foreign = isForeignAuthoringEnabled();
-    byId('editor-export-xml-btn')?.classList.toggle('hidden', !cc3d || !foreign);
-    byId('editor-export-ccl-btn')?.classList.toggle('hidden', !foreign);
-    for (const id of ['editor-field-winrule', 'editor-field-chips']) byId(id)?.classList.toggle('hidden', cc3d);
+    paintCc3dChrome(this.isCc3d(), isForeignAuthoringEnabled());
     this.updateToolButtons();
     this.refreshLayersList();
     this.updateBeamPreviewButton();
@@ -1667,11 +1573,6 @@ export class LevelEditor {
     this.refreshContext();
   }
 
-  /** Display name of a pack. */
-  private packLabel(pack: LevelPack): string {
-    return pack.i18nKey ? t(pack.i18nKey) : pack.name;
-  }
-
   private sourcePack(): LevelPack | undefined {
     const packId = this.source.packId;
     return packId ? ConfigRegistry.getAllPacks().find((pack) => pack.id === packId) : undefined;
@@ -1679,89 +1580,19 @@ export class LevelEditor {
 
   /** Redraws the context line above the canvas: pack, position in the pack, title. */
   public refreshContext(): void {
-    this.fillContextPackSelect();
-    const pack = this.sourcePack();
-    const index = pack && this.source.levelId ? pack.levels.findIndex((l) => l.id === this.source.levelId) : -1;
-    const position = byId('editor-context-position');
-    if (position) {
-      position.textContent =
-        index >= 0 && pack
-          ? t('editor.pack.context.position.label', { number: index + 1, total: pack.levels.length })
-          : t('editor.pack.context.new_level.label');
-    }
-    this.updateContextTitle();
-    this.updateDirtyBadge();
-    const prev = byId<HTMLButtonElement>('editor-context-prev');
-    const next = byId<HTMLButtonElement>('editor-context-next');
-    if (prev) prev.disabled = !pack || index < 0 || nextEditableIndex(pack.levels, index, -1) < 0;
-    if (next) next.disabled = !pack || index < 0 || nextEditableIndex(pack.levels, index, 1) < 0;
+    refreshContextLine(this.contextEnv());
   }
 
-  private fillContextPackSelect(): void {
-    const select = byId<HTMLSelectElement>('editor-context-pack');
-    if (!select) return;
-    select.innerHTML = '';
-    const add = (value: string, text: string): void => {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = text;
-      select.appendChild(option);
+  private contextEnv(): PackContextEnv {
+    return {
+      source: () => this.source,
+      sourcePack: () => this.sourcePack(),
+      title: () => this.doc.title,
+      dirty: () => this.dirty,
+      openLevel: (packId, levelId) => this.openLevel(packId, levelId),
+      newLevelInPack: (packId) => this.newLevelInPack(packId),
+      openManager: (packId) => this.hooks.openManager(packId)
     };
-    if (this.source.packId === null) add(NO_PACK_OPTION_VALUE, t('editor.pack.context.no_pack.label'));
-    const editable = ConfigRegistry.getEditablePacks();
-    for (const pack of editable) add(pack.id, this.packLabel(pack));
-    const editableIds = new Set(editable.map((pack) => pack.id));
-    for (const pack of ConfigRegistry.getAllPacks()) {
-      if (editableIds.has(pack.id) || pack.levels.length === 0) continue;
-      add(pack.id, t('editor.pack.context.read_only_option.label', { name: this.packLabel(pack) }));
-    }
-    select.value = this.source.packId ?? NO_PACK_OPTION_VALUE;
-  }
-
-  private updateContextTitle(): void {
-    const title = this.doc.title.trim() || t('editor.metadata.default_title.label');
-    const el = byId('editor-context-title');
-    if (el) el.textContent = title;
-  }
-
-  private updateDirtyBadge(): void {
-    byId('editor-context-dirty')?.classList.toggle('hidden', !this.dirty);
-  }
-
-  /** The pack select chose a pack: its first level the editor can open, or a blank map when it is empty. */
-  private async openPackFromContext(packId: string): Promise<void> {
-    const pack = ConfigRegistry.getAllPacks().find((p) => p.id === packId);
-    if (!pack) return;
-    if (pack.levels.length === 0) {
-      await this.newLevelInPack(pack.id);
-      return;
-    }
-    await this.openLevel(pack.id, pack.levels[0].id);
-  }
-
-  private async stepLevel(step: 1 | -1): Promise<void> {
-    const pack = this.sourcePack();
-    if (!pack || !this.source.levelId) return;
-    const from = pack.levels.findIndex((l) => l.id === this.source.levelId);
-    const target = nextEditableIndex(pack.levels, from, step);
-    if (from >= 0 && target >= 0) await this.openLevel(pack.id, pack.levels[target].id);
-  }
-
-  private bindContextEvents(): void {
-    const select = byId<HTMLSelectElement>('editor-context-pack');
-    select?.addEventListener('change', () => {
-      const packId = select.value;
-      void (async () => {
-        if (packId !== NO_PACK_OPTION_VALUE && packId !== this.source.packId) await this.openPackFromContext(packId);
-        // Declined, refused or empty: the select shows what the editor holds again.
-        this.fillContextPackSelect();
-      })();
-    });
-    byId('editor-context-prev')?.addEventListener('click', () => void this.stepLevel(-1));
-    byId('editor-context-next')?.addEventListener('click', () => void this.stepLevel(1));
-    byId('editor-context-open')?.addEventListener('click', () => {
-      this.hooks.openManager(this.source.packId);
-    });
   }
 
   // ---------------------------------------------------------------------------
@@ -1869,7 +1700,7 @@ export class LevelEditor {
       if (file) void this.fileImport.importFile(file);
     });
 
-    this.bindContextEvents();
+    bindContextEvents(this.contextEnv());
 
     byId<HTMLSelectElement>(HIDDEN_TERRAIN_INPUT_ID)?.addEventListener('change', (ev) =>
       this.setHiddenTerrain((ev.target as HTMLSelectElement).value)
@@ -2140,7 +1971,7 @@ export class LevelEditor {
   private beamPreviewOn = false;
   private beamPreview: BeamPreview = EMPTY_BEAM_PREVIEW;
   /** The beams painted once, to be copied on every frame while nothing about them changes. */
-  private beamLayer: { key: string; canvas: HTMLCanvasElement } | null = null;
+  private beamLayer: BeamLayer | null = null;
   /** The load and document content the preview was computed for. */
   private beamPreviewKey = '';
   /** The summary announced last, so a recompute that changes nothing stays silent. */
@@ -2167,7 +1998,7 @@ export class LevelEditor {
   /** The markers built for one issues array and grid size, so a pointer move does not rebuild them. */
   private markerMemo: { issues: ValidationIssue[]; width: number; height: number; markers: IssueMarker[] } | null = null;
   /** The severity colours read from the theme tokens, for the biome accent they were read under. */
-  private markerColors: { accent: string; error: string; warning: string; info: string } | null = null;
+  private markerColors: IssueMarkerColors | null = null;
 
   private issueMarkersFor(issues: ValidationIssue[]): IssueMarker[] {
     const width = this.mapWidth();
@@ -2181,16 +2012,7 @@ export class LevelEditor {
 
   /** The severity colours from the theme tokens (info follows the biome accent), read again only when the accent changes. */
   private issueMarkerColors(): { error: string; warning: string; info: string } {
-    const accent = document.documentElement.style.getPropertyValue(BIOME_ACCENT_CSS_VAR);
-    if (this.markerColors?.accent === accent) return this.markerColors;
-    const computed = getComputedStyle(document.documentElement);
-    const read = (name: string, fallback: string): string => computed.getPropertyValue(name).trim() || fallback;
-    this.markerColors = {
-      accent,
-      error: read(EDITOR_ISSUE_MARKER_ERROR_CSS_VAR, EDITOR_ISSUE_MARKER_FALLBACK_ERROR),
-      warning: read(EDITOR_ISSUE_MARKER_WARNING_CSS_VAR, EDITOR_ISSUE_MARKER_FALLBACK_WARNING),
-      info: read(BIOME_ACCENT_CSS_VAR, EDITOR_ISSUE_MARKER_FALLBACK_INFO)
-    };
+    this.markerColors = readIssueMarkerColors(this.markerColors);
     return this.markerColors;
   }
 
@@ -2219,22 +2041,7 @@ export class LevelEditor {
     if (markers.length === 0) return;
     const stale = markerFreshness(this.lastIssuesContentKey, this.currentBeamPreviewKey()) === 'stale';
     const colors = this.issueMarkerColors();
-    const ctx = this.ctx;
-    ctx.save();
-    ctx.globalAlpha = stale ? EDITOR_ISSUE_MARKER_STALE_ALPHA : 1;
-    for (const marker of markers) {
-      const color = colors[marker.severity];
-      if (s < EDITOR_ISSUE_MARKER_ZOOM_THRESHOLD_PX) {
-        if (marker.severity !== 'info') drawIssueCellBorder(ctx, marker, color, s);
-      } else if (marker.severity === 'error') {
-        drawErrorMarker(ctx, marker, color, s, stale);
-      } else if (marker.severity === 'warning') {
-        drawWarningMarker(ctx, marker, color, s, stale);
-      } else {
-        drawInfoMarker(ctx, marker, color, s);
-      }
-    }
-    ctx.restore();
+    paintIssueMarkers(this.ctx, markers, colors, s, stale);
   }
 
   /** Forgets the preview of the previous level, so its beams are never drawn on the next one. */
@@ -2247,19 +2054,7 @@ export class LevelEditor {
 
   /** Why the beam preview cannot run on this level, as a locale key, or null when it can. */
   private beamPreviewUnavailableKey(): string | null {
-    if (this.isCc3d()) return 'editor.beam_preview.unavailable_cc3d.label';
-    if (editableRulesetOf(this.doc.ruleset) === LYNX_RULESET) return 'editor.beam_preview.unavailable_lynx.label';
-    return null;
-  }
-
-  private beamPreviewSummary(): string {
-    const { beamCells, litReceivers, totalReceivers, gatesOpening } = this.beamPreview;
-    return t('editor.beam_preview.summary.label', {
-      cells: beamCells.length,
-      lit: litReceivers.length,
-      total: totalReceivers,
-      gates: gatesOpening.length
-    });
+    return beamPreviewUnavailableKey(this.doc);
   }
 
   /** The Beams button: pressed state, and unavailable with the reason on a level the preview does not cover. */
@@ -2271,23 +2066,7 @@ export class LevelEditor {
       this.beamSummaryAnnounced = '';
       this.render();
     }
-    const button = byId<HTMLButtonElement>('editor-beam-preview-btn');
-    if (!button) return;
-    button.classList.toggle('is-unavailable', reasonKey !== null);
-    if (reasonKey !== null) {
-      button.setAttribute('aria-disabled', 'true');
-      button.setAttribute('aria-description', t(reasonKey));
-    } else {
-      button.removeAttribute('aria-disabled');
-      button.removeAttribute('aria-description');
-    }
-    button.setAttribute('aria-pressed', String(this.beamPreviewOn));
-    button.title =
-      reasonKey !== null
-        ? t(reasonKey)
-        : this.beamPreviewOn && this.beamPreview.hasLasers
-          ? this.beamPreviewSummary()
-          : t('editor.beam_preview.title.label');
+    paintBeamPreviewButton(reasonKey, this.beamPreviewOn, this.beamPreview);
   }
 
   /** Computes the preview of a compiled level; announces the summary on request or when it changed. */
@@ -2295,7 +2074,7 @@ export class LevelEditor {
     this.beamPreview = computeBeamPreview(compiled);
     this.beamLayer = null;
     this.beamPreviewKey = this.currentBeamPreviewKey();
-    const text = this.beamPreview.hasLasers ? this.beamPreviewSummary() : t('editor.beam_preview.none.label');
+    const text = this.beamPreview.hasLasers ? beamPreviewSummary(this.beamPreview) : t('editor.beam_preview.none.label');
     if (announce || text !== this.beamSummaryAnnounced) this.setStatusText(text);
     this.beamSummaryAnnounced = text;
     this.updateBeamPreviewButton();
@@ -2345,16 +2124,12 @@ export class LevelEditor {
   private beamPreviewLayer(preview: BeamPreview, s: number): HTMLCanvasElement | null {
     const { width, height } = this.canvas;
     const key = `${this.beamPreviewKey}|${s}|${this.renderer.getAppearanceKey()}|${width}x${height}`;
-    if (this.beamLayer?.key === key) return this.beamLayer.canvas;
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const layerCtx = canvas.getContext('2d');
-    if (!layerCtx) return null;
-    layerCtx.imageSmoothingEnabled = false;
-    paintBeamPreview(layerCtx, this.renderer, this.doc, preview, s);
-    this.beamLayer = { key, canvas };
-    return canvas;
+    const layer = buildBeamLayer(this.beamLayer, key, { width, height }, (layerCtx) =>
+      paintBeamPreview(layerCtx, this.renderer, this.doc, preview, s)
+    );
+    if (layer === null) return null;
+    this.beamLayer = layer;
+    return layer.canvas;
   }
 
   /**
@@ -2566,7 +2341,7 @@ export class LevelEditor {
     this.doc = { ...this.doc, ...next };
     this.afterMetadataChange();
     if (id === TITLE_INPUT_ID) {
-      this.updateContextTitle();
+      updateContextTitle(this.doc.title);
       this.updateCanvasLabel();
     }
   }
@@ -2771,7 +2546,7 @@ export class LevelEditor {
     this.applyFit();
     this.updateUndoRedoButtons();
     this.syncMetadataInputs();
-    this.updateContextTitle();
+    updateContextTitle(this.doc.title);
     this.updateCanvasLabel();
     this.renderCategoryTabs();
     this.renderPaletteItems();
@@ -2823,35 +2598,10 @@ export class LevelEditor {
     const stage = byId('editor-stage');
     const fit = this.lastFit;
     if (!stage || !fit) return cells[0];
-    const view = this.stageView(stage, fit);
-    const centreX = this.centreInCells(view.scrollLeft, view.clientWidth, view.canvasCssWidth, fit.cssTileSize);
-    const centreY = this.centreInCells(view.scrollTop, view.clientHeight, view.canvasCssHeight, fit.cssTileSize);
-    let nearest = cells[0];
-    let best = Infinity;
-    let anyVisible = false;
-    for (const cell of cells) {
-      const distance = (cell.x + CELL_CENTRE - centreX) ** 2 + (cell.y + CELL_CENTRE - centreY) ** 2;
-      if (distance < best) {
-        best = distance;
-        nearest = cell;
-      }
-      if (!anyVisible && this.cellInView(cell, view, fit.cssTileSize)) anyVisible = true;
-    }
+    const view = stageView(stage, fit);
+    const { nearest, anyVisible } = nearestChangedCell(cells, view, fit.cssTileSize);
     if (!anyVisible) this.revealCell(nearest);
     return nearest;
-  }
-
-  /** The middle of the visible stage on one axis, in cells from the canvas start. */
-  private centreInCells(scroll: number, client: number, canvasCss: number, cssTile: number): number {
-    const offset = Math.max(0, (client - canvasCss) / STAGE_CENTRE_DIVISOR);
-    return (scroll + client / STAGE_CENTRE_DIVISOR - offset) / cssTile;
-  }
-
-  /** Whether any part of a cell is in the visible stage. */
-  private cellInView(cell: { x: number; y: number }, view: StageView, cssTile: number): boolean {
-    const left = Math.max(0, (view.clientWidth - view.canvasCssWidth) / STAGE_CENTRE_DIVISOR) + cell.x * cssTile - view.scrollLeft;
-    const top = Math.max(0, (view.clientHeight - view.canvasCssHeight) / STAGE_CENTRE_DIVISOR) + cell.y * cssTile - view.scrollTop;
-    return left < view.clientWidth && left + cssTile > 0 && top < view.clientHeight && top + cssTile > 0;
   }
 
   private updateUndoRedoButtons(): void {
@@ -2996,18 +2746,8 @@ export class LevelEditor {
   private onStageWheel(ev: WheelEvent): void {
     if (this.disposed || !(ev.ctrlKey || ev.metaKey)) return;
     ev.preventDefault();
-    let steps: number;
-    if (ev.deltaMode === WHEEL_DELTA_LINE || ev.deltaMode === WHEEL_DELTA_PAGE) {
-      // A notched wheel reports lines or pages: one event is one step, whatever its size.
-      this.wheelTravel = 0;
-      steps = Math.sign(ev.deltaY);
-    } else {
-      // A change of direction drops the travel stored the other way.
-      if (Math.sign(ev.deltaY) !== Math.sign(this.wheelTravel)) this.wheelTravel = 0;
-      this.wheelTravel += ev.deltaY;
-      steps = Math.trunc(this.wheelTravel / EDITOR_WHEEL_ZOOM_STEP_PX);
-      this.wheelTravel -= steps * EDITOR_WHEEL_ZOOM_STEP_PX;
-    }
+    const { steps, travel } = wheelSteps(this.wheelTravel, ev);
+    this.wheelTravel = travel;
     if (steps === 0) return;
     // The zoom pivots on the wheel position. The pointer position the canvas last reported is put back after, so the
     // hover text stays that of the old pointer cell until the next pointer move.
@@ -3182,7 +2922,7 @@ export class LevelEditor {
     if (!a || !b || !stage) return;
     const mid = midpoint(a, b);
     const dist = distance(a, b);
-    this.scrollStage(stage, { left: stage.scrollLeft - (mid.x - gesture.lastMid.x), top: stage.scrollTop - (mid.y - gesture.lastMid.y) });
+    scrollStage(stage, { left: stage.scrollLeft - (mid.x - gesture.lastMid.x), top: stage.scrollTop - (mid.y - gesture.lastMid.y) });
     gesture.lastMid = mid;
     if (!gesture.pinching && startsPinch(dist, gesture.startDist, EDITOR_TOUCH_PINCH_START_PX)) gesture.pinching = true;
     if (!gesture.pinching) return;
@@ -4067,90 +3807,27 @@ export class LevelEditor {
     this.render();
   }
 
-  /** The terrain tiles a cell of the Epoxy level can hide under its top, named and sorted by name. */
-  private hiddenTerrainChoices(x: number, y: number): Array<{ id: string; name: string }> {
-    const choices: Array<{ id: string; name: string }> = [];
-    for (const tile of Object.values(ConfigRegistry.getTiles().tiles)) {
-      if (tile.layer !== 'terrain') continue;
-      if (normalizeUnderlays([{ x, y, terrain: tile.id }], this.doc.terrain, 'epoxy') === null) continue;
-      choices.push({ id: tile.id, name: t(tile.i18nKey) });
-    }
-    const collator = this.nameCollator();
-    return choices.sort((a, b) => collator.compare(a.name, b.name));
-  }
-
-  /** The collator of the current locale, built once and rebuilt when the locale changes. */
-  private nameCollator(): Intl.Collator {
-    const locale = i18n.getLocale();
-    if (this.collatorCache?.locale !== locale) this.collatorCache = { locale, collator: new Intl.Collator(locale) };
-    return this.collatorCache.collator;
-  }
-
-  /**
-   * Fills the hidden terrain select for the cursor cell. Returns whether the section shows: there is a cursor
-   * cell. The select is there when the cell's top is one the player removes, a short hint otherwise. The select
-   * is disabled, with the reason, under Lynx rules.
-   */
   private refreshHiddenTerrainField(): boolean {
-    const field = byId(HIDDEN_TERRAIN_FIELD_ID);
-    const select = byId<HTMLSelectElement>(HIDDEN_TERRAIN_INPUT_ID);
-    const hint = byId(HIDDEN_TERRAIN_HINT_ID);
-    const at = this.cursorCell;
-    const topId = at ? this.doc.terrain[at.y]?.[at.x] : undefined;
-    const top = topId !== undefined && ConfigRegistry.isTerrainTile(topId) ? ConfigRegistry.getTile(topId) : undefined;
-    const applies = Boolean(at && top && isRemovableTop(top));
-    field?.classList.toggle('hidden', !applies);
-    const unavailable = byId(HIDDEN_TERRAIN_UNAVAILABLE_ID);
-    unavailable?.classList.toggle('hidden', applies || !at);
-    if (unavailable) unavailable.textContent = t('editor.layout.layers.hidden_terrain.unavailable.label');
-    if (!applies || !at || !select) return Boolean(at);
-    select.innerHTML = '';
-    const none = document.createElement('option');
-    none.value = HIDDEN_TERRAIN_NONE;
-    none.textContent = t('editor.layout.layers.hidden_terrain.none.label');
-    select.appendChild(none);
-    for (const choice of this.hiddenTerrainChoices(at.x, at.y)) {
-      const option = document.createElement('option');
-      option.value = choice.id;
-      option.textContent = choice.name;
-      select.appendChild(option);
-    }
-    select.value = underlayAt(this.doc, at.x, at.y) ?? HIDDEN_TERRAIN_NONE;
-    const lynx = editableRulesetOf(this.doc.ruleset) === LYNX_RULESET;
-    select.disabled = lynx;
-    if (hint) hint.textContent = t(lynx ? 'editor.layout.layers.hidden_terrain.lynx.label' : 'editor.layout.layers.hidden_terrain.hint.label');
-    return true;
+    return refreshHiddenTerrainField(this.doc, this.cursorCell);
   }
 
   /** Sets or clears the terrain hidden under the cursor cell, as one undoable edit. */
   private setHiddenTerrain(value: string): void {
-    const at = this.cursorCell;
-    if (!at || this.stroke || this.isCc3d()) return;
-    if (editableRulesetOf(this.doc.ruleset) === LYNX_RULESET) {
-      this.refreshLayersList();
-      return;
-    }
-    const terrain = value === HIDDEN_TERRAIN_NONE ? null : value;
-    if ((underlayAt(this.doc, at.x, at.y) ?? null) === terrain) return;
-    const base = cloneDocument(this.doc);
-    const next = cloneDocument(this.doc);
-    setUnderlayAt(next, at.x, at.y, terrain);
-    // A shot trigger may have been hidden here: a link whose end no longer holds one is dropped.
-    const droppedLinks = pruneLauncherLinks(next) + pruneSignalLinks(next);
-    if (sameDocument(base, next)) {
-      this.refreshLayersList();
-      return;
-    }
-    this.doc = next;
-    this.recordChange(base);
-    const messages: ToolMessage[] = [
-      terrain === null
-        ? { key: 'editor.layout.layers.hidden_terrain.cleared', params: { x: at.x, y: at.y } }
-        : { key: 'editor.layout.layers.hidden_terrain.set', params: { x: at.x, y: at.y, name: t(ConfigRegistry.getTile(terrain).i18nKey) } }
-    ];
-    if (droppedLinks > 0) messages.push({ key: MESSAGE_LINKS_REMOVED, params: { count: droppedLinks } });
-    this.setStatusText(messages.map((message) => t(message.key, message.params)).join(SEPARATOR_BETWEEN_MESSAGES));
-    this.render();
+    applyHiddenTerrain(
+      {
+        doc: () => this.doc,
+        setDoc: (doc) => {
+          this.doc = doc;
+        },
+        cursorCell: () => this.cursorCell,
+        busy: () => this.stroke !== null || this.isCc3d(),
+        recordChange: (base) => this.recordChange(base),
+        refreshLayersList: () => this.refreshLayersList(),
+        setStatus: (text) => this.setStatusText(text),
+        render: () => this.render()
+      },
+      value
+    );
   }
 
   /**
@@ -4470,39 +4147,6 @@ export class LevelEditor {
     return this.tool === 'select' && this.selection !== null && !this.pasting;
   }
 
-  /** The name of the Epoxy palette entry a brush stands for. */
-  private brushLabel(brush: Brush): string {
-    switch (brush.kind) {
-      case 'terrain':
-      case 'item': {
-        const tile = ConfigRegistry.getTile(brush.id);
-        return tile ? t(tile.i18nKey) : brush.id;
-      }
-      case 'entity': {
-        const entity = ConfigRegistry.getEntityDef(brush.id);
-        return entity ? t(entity.i18nKey) : brush.id;
-      }
-      case 'extra_player_start':
-        return t('editor.palette.tools.extra_player_start');
-      default:
-        return brush.id;
-    }
-  }
-
-  /** The status message that explains why an entry cannot fill a selection. */
-  private fillRefusalMessage(refusal: FillRefusal): ToolMessage {
-    switch (refusal.reason) {
-      case 'unavailable':
-        return { key: refusal.reasonKey };
-      case 'cell_edge':
-        return { key: MESSAGE_FILL_REFUSED_CELL_EDGE };
-      case 'canopy':
-        return { key: MESSAGE_FILL_REFUSED_CANOPY };
-      case 'unsupported':
-        return { key: MESSAGE_FILL_REFUSED_ENTRY };
-    }
-  }
-
   /** Says what Shift+F does with the entry just chosen, or why it cannot fill. */
   private announceFillChoice(refusal: ToolMessage | null, name: string): void {
     this.announce([refusal ?? { key: 'editor.selection.status.fill_hint', params: { name } }]);
@@ -4520,23 +4164,16 @@ export class LevelEditor {
     const brush = this.brush;
     const result = fillRect(this.doc, rect, brush, this.activeDir, editableRulesetOf(this.doc.ruleset));
     if (result.refusal) {
-      this.announce([this.fillRefusalMessage(result.refusal)]);
+      this.announce([fillRefusalMessage(result.refusal)]);
       return;
     }
-    const messages: ToolMessage[] = [];
-    if (result.droppedLinks > 0) messages.push({ key: 'editor.selection.status.links_dropped', params: { count: result.droppedLinks } });
-    if (result.droppedUnderlays) messages.push({ key: MESSAGE_UNDERLAYS_REMOVED, params: { count: result.droppedUnderlays } });
-    if (result.borderSkipped > 0) messages.push({ key: 'editor.selection.status.border_skipped', params: { count: result.borderSkipped } });
-    if (result.playerStartKept) messages.push({ key: 'editor.selection.status.fill_start_kept' });
-    const cloners = result.clonerTemplates ?? [];
-    if (cloners.length === 1) messages.push(clonerTemplateMessage(cloners[0]));
-    else if (cloners.length > 1) messages.push(clonersTemplateMessage(cloners.length, cloners[0].type, cloners[0].dir));
+    const messages = fillResultMessages(result);
     if (!this.commitSelectionEdit(result)) {
       this.announce([{ key: 'editor.selection.status.unchanged' }, ...messages]);
       return;
     }
     this.announce([
-      { key: 'editor.selection.status.filled', params: { width: rect.width, height: rect.height, name: this.brushLabel(brush) } },
+      { key: 'editor.selection.status.filled', params: { width: rect.width, height: rect.height, name: brushLabel(brush) } },
       ...messages
     ]);
   }
@@ -4696,7 +4333,7 @@ export class LevelEditor {
       this.announce([{ key: 'editor.selection.status.nothing_to_paste' }]);
       return false;
     }
-    const refusal = this.clipboardRefusal(selectionClipboard);
+    const refusal = clipboardRefusal(selectionClipboard, this.isCc3d());
     if (refusal) {
       this.announce([refusal]);
       return false;
@@ -4772,13 +4409,6 @@ export class LevelEditor {
     this.render();
   }
 
-  /** The message that refuses a paste of cells from the other kind of level, or null when the clipboard fits this one. */
-  private clipboardRefusal(clipboard: SelectionClipboard): ToolMessage | null {
-    const cc3d = this.isCc3d();
-    if (clipboard.kind === (cc3d ? 'cc3d' : 'epoxy')) return null;
-    return { key: cc3d ? 'editor.selection.status.paste_refused_epoxy' : 'editor.selection.status.paste_refused_cc3d' };
-  }
-
   /** Places a floating paste of CC3D cells with its top-left cell on the given cell. */
   private placeCc3dPaste(clip: Cc3dClip, cell: { x: number; y: number }): void {
     const cc3d = this.doc.cc3d;
@@ -4809,7 +4439,7 @@ export class LevelEditor {
   private placePaste(cell: { x: number; y: number }): void {
     const clipboard = this.floatingClipboard();
     if (!clipboard) return;
-    const refusal = this.clipboardRefusal(clipboard);
+    const refusal = clipboardRefusal(clipboard, this.isCc3d());
     if (refusal) {
       this.pasting = false;
       this.floatingStamp = null;
