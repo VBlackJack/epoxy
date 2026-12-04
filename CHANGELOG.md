@@ -5,10 +5,16 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.51.0] - 2026-12-04
+
 ### Fixed
 
 - The levels search now ignores accents (typing a letter without its accent finds the accented title), says when no level matches, and announces the number of levels shown to screen readers.
 - A Tile World solution file that cannot be read (moved, deleted or no longer allowed) now shows a message instead of doing nothing.
+
+### Changed
+
+- When the sprite cache of the modern styles is full, only the oldest sprite is dropped, instead of the whole cache: zooming or a busy level no longer repaints every sprite at once.
 
 ## [2.50.0] - 2026-12-03
 
