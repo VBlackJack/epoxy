@@ -31,6 +31,9 @@ import { budgetFor } from './ProgressionPlanner';
 import { cellReachableWithout, replays } from '../test/levelChecks';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 
+/** Passes alone in about 2 s; only needs headroom when the whole suite runs in parallel. */
+const HEAVY_TEST_TIMEOUT_MS = 30_000;
+
 const SAMPLE_SEEDS = [1, 2, 3];
 
 /** Whether the kept candidate came from a strict attempt (preferred lead and outline asked for). */
@@ -140,7 +143,7 @@ describe('ProceduralGenerator', () => {
       const g = ProceduralGenerator.generateDetailed(1, seed);
       for (const motif of g.motifs) expect(cfg.firstLevelExcludedMotifs, `seed ${seed}`).not.toContain(motif);
     }
-  });
+  }, HEAVY_TEST_TIMEOUT_MS);
 
   it('makes level 1 one puzzle and the finale', () => {
     for (const g of sample.filter((l) => l.level.number === 1)) {

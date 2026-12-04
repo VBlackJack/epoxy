@@ -94,11 +94,14 @@ async function playLane(lane: string, inputTicks: number): Promise<LaneTicks> {
   return ticks;
 }
 
+/** Passes alone in about 1.5 s; only needs headroom when the whole suite runs in parallel. */
+const HEAVY_TEST_TIMEOUT_MS = 30_000;
+
 describe('a mixed sink: the straight or gate timing is decided at its edge (MIXS, MIXG)', () => {
   // Lane mixed (Lexy): plate -> direct wire and OR -> cloner: clone at the t4 decisions and at the end of t4, landed at t8 (decisions and end).
   it('lane mixed: a straight-wired plate that is on fires the cloner with the direct sinks', async () => {
     expect(await playLane('mixed', LANE_INPUT_TICKS)).toEqual(MIXED_TICKS);
-  });
+  }, HEAVY_TEST_TIMEOUT_MS);
 
   // Lanes mixed2 and gateonly (Lexy, identical): the OR path pressed, no straight-wired source on: clone at the t5 decisions, end of t4,
   // landed at t8. mixed2 must be exactly gateonly: the straight wire of a plate no one presses changes nothing.

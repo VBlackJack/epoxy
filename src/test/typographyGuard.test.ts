@@ -129,7 +129,7 @@ describe('typography guard', () => {
     for (const prefix of REQUIRED_NESTED_PATH_PREFIXES) {
       expect(files.some((path) => path.startsWith(prefix))).toBe(true);
     }
-  });
+  }, SCAN_TIMEOUT_MS);
 
   it('does not scan binary packs or the lock file', () => {
     const files = listScannedFiles();
