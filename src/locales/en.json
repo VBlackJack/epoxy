@@ -1748,6 +1748,21 @@
       "kb_levels": {
         "label": "[ and ]: Previous / Next level"
       },
+      "kb_pause": {
+        "label": "P / Space: Pause or resume"
+      },
+      "kb_sound": {
+        "label": "M: Sound effects on / off"
+      },
+      "kb_fullscreen": {
+        "label": "F: Full screen on / off"
+      },
+      "kb_help": {
+        "label": "?: Open this help"
+      },
+      "kb_next_after_win": {
+        "label": "Enter: Next level, once the level is won"
+      },
       "sec_editor": {
         "label": "Level editor"
       },

@@ -5,6 +5,12 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- Deleting imported packs now warns when the deletion could not be stored, instead of always reporting success.
+- The help now lists the pause, sound, full screen and help keys.
+- The editor's check no longer stays on "checking" when a worker reply cannot be read.
+
 ## [2.51.0] - 2026-12-04
 
 ### Fixed

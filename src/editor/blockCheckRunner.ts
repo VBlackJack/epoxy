@@ -24,6 +24,7 @@ import { blockCheckApplies } from './blockCheck';
 export interface BlockCheckWorkerLike {
   onmessage: ((event: { data: BlockCheckWorkerResponse }) => void) | null;
   onerror: ((event: unknown) => void) | null;
+  onmessageerror?: ((event: unknown) => void) | null;
   postMessage(message: BlockCheckWorkerRequest): void;
   terminate(): void;
 }
@@ -100,13 +101,18 @@ export class BlockCheckRunner {
     try {
       const worker = this.deps.createWorker();
       worker.onmessage = (event) => {
+        // A worker that was replaced, timed out or cancelled has nothing to say any more.
+        if (this.worker !== worker) return;
         const response = event.data;
         this.finish(response.id, response.type === 'verdict' ? response.verdict : NOT_CHECKED, false);
       };
       worker.onerror = () => {
+        if (this.worker !== worker) return;
         const id = this.pending?.id;
         if (id !== undefined) this.finish(id, NOT_CHECKED, true);
       };
+      // A reply that cannot be read leaves the check unanswered: settle it like a crash.
+      worker.onmessageerror = worker.onerror;
       this.worker = worker;
       return worker;
     } catch {

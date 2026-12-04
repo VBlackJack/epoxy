@@ -23,6 +23,7 @@ import type { LevelCheckWorkerRequest, LevelCheckWorkerResponse } from '../worke
 export interface LevelCheckWorkerLike {
   onmessage: ((event: { data: LevelCheckWorkerResponse }) => void) | null;
   onerror: ((event: unknown) => void) | null;
+  onmessageerror?: ((event: unknown) => void) | null;
   postMessage(message: LevelCheckWorkerRequest): void;
   terminate(): void;
 }
@@ -181,6 +182,8 @@ export class LevelCheckRunner {
         }
         if (pending) this.finish(pending.id, { kind: 'error' }, true);
       };
+      // A reply that cannot be read leaves the check unanswered: settle it like a crash.
+      worker.onmessageerror = worker.onerror;
       this.worker = worker;
       return worker;
     } catch {
