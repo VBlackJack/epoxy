@@ -16,7 +16,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { RENDER_STYLES } from '../render/styles/renderStyles';
-import { emptyHighScores, parseGraphicsStyle, resolveSavedLevel, resolveSavedLevelIndex, sanitizeHighScores } from './persistedState';
+import { emptyHighScores, parseGraphicsStyle, resolveSavedLevel, resolveSavedLevelIndex, resumeLevelIndex, sanitizeHighScores } from './persistedState';
 import { formatMegabytes, isImportSizeAllowed } from '../ui/importLimits';
 
 const GOOD = { bestTimeRemaining: 50, minSteps: 12, bestScore: 900 };
@@ -97,6 +97,40 @@ describe('resolveSavedLevel', () => {
     expect(resolveSavedLevel({ packId: 'q', levelIndex: 0, levelId: 'a' }, 'p', levels('a'))).toBeNull();
     expect(resolveSavedLevel({ packId: 'p', levelIndex: 0, levelId: 4 }, 'p', levels('a'))).toBe(0);
     expect(resolveSavedLevel(null, 'p', levels('a'))).toBeNull();
+  });
+});
+
+describe('resumeLevelIndex', () => {
+  const levels = (...ids: string[]) => ids.map((id) => ({ id }));
+  const save = (packId: string, levelId: string, levelIndex: number) => JSON.stringify({ packId, levelId, levelIndex });
+
+  it('resumes from the own slot by level id', () => {
+    expect(resumeLevelIndex('b', levels('b1', 'b2', 'b3'), save('b', 'b2', 0), null)).toBe(1);
+  });
+
+  it('returns null when nothing is saved', () => {
+    expect(resumeLevelIndex('b', levels('b1', 'b2'), null, null)).toBeNull();
+  });
+
+  it('ignores a base slot that names another pack', () => {
+    expect(resumeLevelIndex('b', levels('b1', 'b2'), null, save('a', 'a2', 1))).toBeNull();
+  });
+
+  it('falls back to the base slot when it names the pack', () => {
+    expect(resumeLevelIndex('b', levels('b1', 'b2'), null, save('b', 'b2', 1))).toBe(1);
+  });
+
+  it('returns null for an unknown id with an out of range index', () => {
+    expect(resumeLevelIndex('b', levels('b1', 'b2'), save('b', 'gone', 9), null)).toBeNull();
+  });
+
+  it('returns null for corrupt JSON', () => {
+    expect(resumeLevelIndex('b', levels('b1', 'b2'), '{oops', null)).toBeNull();
+  });
+
+  it('finds an endless-style level id', () => {
+    const id = 'endless_1_12345_3';
+    expect(resumeLevelIndex('e', levels('endless_1_12345_2', id), save('e', id, 0), null)).toBe(1);
   });
 });
 

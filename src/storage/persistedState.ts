@@ -115,6 +115,22 @@ export function pickSavedRaw(ownRaw: string | null, baseRaw: string | null, pack
   }
 }
 
+/** Level index to resume a pack at from its raw saves (own slot, else base slot), or null when none applies. */
+export function resumeLevelIndex(
+  packId: string,
+  levels: readonly { readonly id: string }[],
+  ownRaw: string | null,
+  baseRaw: string | null
+): number | null {
+  const raw = pickSavedRaw(ownRaw, baseRaw, packId);
+  if (!raw) return null;
+  try {
+    return resolveSavedLevel(JSON.parse(raw), packId, levels);
+  } catch {
+    return null;
+  }
+}
+
 /** Returns the stored graphics style when it is a known one, else undefined. */
 export function parseGraphicsStyle(value: unknown): GraphicsStyle | undefined {
   return parseRenderStyleId(value);

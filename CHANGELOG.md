@@ -8,6 +8,7 @@ versions follow Semantic Versioning.
 ### Added
 
 - Switching to another tab now pauses a level in progress; the Paused card waits on return. Replays keep playing.
+- Choosing a pack in the pack list resumes where you left it instead of restarting at level 1.
 
 ### Fixed
 

@@ -155,7 +155,7 @@ import { TwsRun } from './ui/twsRun';
 import {
   parseGraphicsStyle,
   pickSavedRaw,
-  resolveSavedLevel,
+  resumeLevelIndex,
   StoredHighScore
 } from './storage/persistedState';
 import { lossyExportNotice } from './ui/exportNotice';
@@ -1085,7 +1085,8 @@ class EpoxyApplication {
     this.updateProceduralSeedBox();
     this.updateManagerButton();
     this.editorInstance?.refreshContext();
-    this.startLevelByIndex(0);
+    // Resume where the player left this pack; a pack never played starts at level 1.
+    this.startLevelByIndex(this.savedLevelIndex() ?? 0);
     this.setDrawerOpen(false);
   }
 
@@ -4057,13 +4058,16 @@ class EpoxyApplication {
   private savedLevelIndex(): number | null {
     try {
       const packId = ConfigRegistry.getActivePackId();
-      const raw = this.readSavedRaw(packId);
-      if (!raw) return null;
       // The level id survives a reorder; an old save has none and falls back to its index.
       // A pack can shrink between releases: a stale index restarts the pack.
-      return resolveSavedLevel(JSON.parse(raw), packId, ConfigRegistry.getLevels());
+      return resumeLevelIndex(
+        packId,
+        ConfigRegistry.getLevels(),
+        localStorage.getItem(ConfigRegistry.getSaveSlotKey(packId)),
+        localStorage.getItem(ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.saveSlotKey))
+      );
     } catch {
-      // Ignore corrupt save
+      // Storage unavailable
       return null;
     }
   }
