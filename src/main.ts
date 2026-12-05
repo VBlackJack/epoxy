@@ -64,7 +64,7 @@ import {
 import { inspectDisplayTileId } from './ui/inspectMask';
 import { confirmDialog } from './ui/confirmDialog';
 import { applyBoardBackdrop } from './ui/boardBackdrop';
-import { closeDialog, isDialogOpen, openDialog } from './ui/dialog';
+import { bindBackdropDismiss, closeDialog, isDialogOpen, openDialog } from './ui/dialog';
 import { downloadBytes, downloadJson } from './ui/download';
 import { appVersion } from './playtest/appVersion';
 import { PlaytestController, PlaytestTickState } from './playtest/PlaytestController';
@@ -218,6 +218,8 @@ const EXPORT_NOTICE_SEPARATOR = ' ';
 /** Displacement that marks a two-finger gesture so it never ends as a tap. */
 const MULTI_TOUCH_SUPPRESSES_TAP = Number.POSITIVE_INFINITY;
 const NO_WARNED_SECOND = -1;
+/** Walk direction of the previous-level button, so levels without a start are skipped backwards. */
+const PREVIOUS_LEVEL_DIRECTION = -1;
 /** Where the seen flag lives, most durable first. */
 const ONBOARDING_STORES: ReadonlyArray<() => Storage> = [() => localStorage, () => sessionStorage];
 /** The Play and Editor mode buttons: the header ones and their drawer copies. */
@@ -1941,7 +1943,12 @@ class EpoxyApplication {
    * silent recovery after a failed load that keeps the failure notice on screen).
    * `arrival` says how the player got here, which decides whether a chapter banner shows.
    */
-  private startLevelByIndex(index: number, announce: boolean = true, arrival: ChapterArrival = 'other'): void {
+  private startLevelByIndex(
+    index: number,
+    announce: boolean = true,
+    arrival: ChapterArrival = 'other',
+    direction: 1 | -1 = 1
+  ): void {
     const levels = ConfigRegistry.getLevels();
     if (levels.length === 0) return;
     const previousIndex = this.currentLevelIndex;
@@ -1965,12 +1972,16 @@ class EpoxyApplication {
       announceLevel = false; // the notice below must stay on screen
       // An imported level without a start is never entered: say why and go to the next one that can be played
       this.showTransientStatus(t('validator.issues.no_start.label'));
-      const playable = nextPlayableLevelIndex(levels, this.currentLevelIndex, !this.isEndlessActive());
-      if (playable === null) return;
+      const playable = nextPlayableLevelIndex(levels, this.currentLevelIndex, !this.isEndlessActive(), undefined, direction);
+      if (playable === null) {
+        this.currentLevelIndex = previousIndex;
+        this.playedPackId = previousPackId;
+        return;
+      }
       this.currentLevelIndex = playable;
     }
     const requestedIndex = this.currentLevelIndex;
-    const outcome = this.loadPlayableLevel(levels, !this.isEndlessActive());
+    const outcome = this.loadPlayableLevel(levels, !this.isEndlessActive(), direction);
     if (outcome !== 'loaded') {
       this.recoverFromFailedLoad(outcome === 'restored', previousIndex, previousPackId);
       return;
@@ -1996,7 +2007,7 @@ class EpoxyApplication {
    * the pack could be loaded: 'restored' when the level that was playing before is back in the engine, 'failed' when
    * there was none or it did not reload.
    */
-  private loadPlayableLevel(levels: CompiledLevel[], wrap: boolean): 'loaded' | 'restored' | 'failed' {
+  private loadPlayableLevel(levels: CompiledLevel[], wrap: boolean, direction: 1 | -1 = 1): 'loaded' | 'restored' | 'failed' {
     const failed = new Set<number>();
     let previous: CompiledLevel | null = null;
     try {
@@ -2013,7 +2024,7 @@ class EpoxyApplication {
         console.error(`Level ${levels[this.currentLevelIndex].id} could not be loaded`, error);
         failed.add(this.currentLevelIndex);
         this.showTransientStatus(t('hud.messages.level_load_failed.label'));
-        const next = nextPlayableLevelIndex(levels, this.currentLevelIndex, wrap, failed);
+        const next = nextPlayableLevelIndex(levels, this.currentLevelIndex, wrap, failed, direction);
         if (next === null) {
           return this.restorePreviousLevel(previous) ? 'restored' : 'failed';
         }
@@ -2086,7 +2097,19 @@ class EpoxyApplication {
       ? this.currentLevelIndex > 0
       : ConfigRegistry.getLevels().length > 1;
     if (!canGoPrev) return;
-    this.startLevelByIndex(this.currentLevelIndex - 1);
+    const levels = ConfigRegistry.getLevels();
+    const target = nextPlayableLevelIndex(
+      levels,
+      this.currentLevelIndex - 1,
+      !this.isEndlessActive(),
+      undefined,
+      PREVIOUS_LEVEL_DIRECTION
+    );
+    if (target === null || target === this.currentLevelIndex) {
+      this.showTransientStatus(t('hud.level.no_other_playable.label'));
+      return;
+    }
+    this.startLevelByIndex(this.currentLevelIndex - 1, true, 'other', PREVIOUS_LEVEL_DIRECTION);
   }
 
   /** Next level; past the last one the pack restarts at level 1 with a message (an endless run waits for its next level instead). */
@@ -2412,11 +2435,7 @@ class EpoxyApplication {
   /** A click on the dimmed backdrop (outside the card) closes the modal. */
   private bindBackdropClose(id: string): void {
     const modal = byId(id);
-    modal?.addEventListener('click', (e) => {
-      if (e.target === modal) {
-        closeDialog(modal);
-      }
-    });
+    if (modal) bindBackdropDismiss(modal, () => closeDialog(modal));
   }
 
   private bindScoresModal(): void {
@@ -2604,6 +2623,9 @@ class EpoxyApplication {
     };
 
     byId('password-submit-btn')?.addEventListener('click', submitPassword);
+    passInput?.addEventListener('input', () => {
+      byId('password-error')?.classList.add('hidden');
+    });
     passInput?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();

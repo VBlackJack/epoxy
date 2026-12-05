@@ -19,7 +19,7 @@ import { LevelPack } from '../core/types';
 import { t } from '../i18n/I18nManager';
 import { encodeShareLink, ShareEncodeError, ShareEncodeResult } from '../packs/shareLink';
 import { SHARE_REFUSAL_KEYS, shareRefusal } from './packManagerModel';
-import { closeDialog, openDialog } from './dialog';
+import { bindBackdropDismiss, closeDialog, openDialog } from './dialog';
 import { SHARE_COPY_TIMEOUT_MS } from './uiConstants';
 
 /**
@@ -61,9 +61,7 @@ export function showLinkFallback(url: string): void {
   if (!closeBound) {
     closeBound = true;
     document.getElementById(LINK_CLOSE_ID)?.addEventListener('click', () => closeDialog(modal));
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeDialog(modal);
-    });
+    bindBackdropDismiss(modal, () => closeDialog(modal));
   }
   field.value = url;
   openDialog(modal, document.activeElement as HTMLElement | null, { initialFocus: field });

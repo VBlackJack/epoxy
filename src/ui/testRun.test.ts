@@ -122,6 +122,24 @@ describe('nextPlayableLevelIndex', () => {
     expect(nextPlayableLevelIndex([{ missingStart: true }], 0, true)).toBeNull();
   });
 
+  it('walks backwards when asked, skipping levels without a start', () => {
+    const ms = { missingStart: true };
+    expect(nextPlayableLevelIndex([{}, ms, ms, {}], 2, true, undefined, -1)).toBe(0);
+    expect(nextPlayableLevelIndex([{}, ms, ms, {}], 0, true, undefined, -1)).toBe(0);
+    expect(nextPlayableLevelIndex([{}, ms, ms, {}], -1, true, undefined, -1)).toBe(3);
+  });
+
+  it('wraps backwards past the first level only when asked', () => {
+    const ms = { missingStart: true };
+    expect(nextPlayableLevelIndex([ms, {}, ms, {}], 0, true, undefined, -1)).toBe(3);
+    expect(nextPlayableLevelIndex([ms, {}, ms, {}], 0, false, undefined, -1)).toBeNull();
+  });
+
+  it('skips the failed indexes walking backwards', () => {
+    expect(nextPlayableLevelIndex(levels, 3, true, new Set([3]), -1)).toBe(0);
+    expect(nextPlayableLevelIndex(levels, 3, true, new Set([0, 3]), -1)).toBeNull();
+  });
+
   it('skips the indexes that failed to load and ends with null once all have failed', () => {
     expect(nextPlayableLevelIndex(levels, 0, true, new Set([0]))).toBe(3);
     expect(nextPlayableLevelIndex(levels, 0, true, new Set([0, 3]))).toBeNull();

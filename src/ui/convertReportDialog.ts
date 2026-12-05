@@ -16,7 +16,7 @@
 
 import type { ConversionReport } from '../core/cc3d/cc3dToEpoxy';
 import { t } from '../i18n/I18nManager';
-import { closeDialog, openDialog } from './dialog';
+import { bindBackdropDismiss, closeDialog, openDialog } from './dialog';
 import { byId } from './domLookup';
 
 /**
@@ -127,9 +127,7 @@ function ensureModal(): HTMLElement {
 function bindOnce(modal: HTMLElement): void {
   if (listenersBound) return;
   listenersBound = true;
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeDialog(modal);
-  });
+  bindBackdropDismiss(modal, () => closeDialog(modal));
   byId(CANCEL_ID)?.addEventListener('click', () => closeDialog(modal));
   byId(CONTINUE_ID)?.addEventListener('click', () => {
     settle(true);

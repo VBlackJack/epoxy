@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { closeDialog, openDialog } from './dialog';
+import { bindBackdropDismiss, closeDialog, openDialog } from './dialog';
 import { byId } from './domLookup';
 
 const MODAL_ID = 'choice-modal';
@@ -64,9 +64,7 @@ function settle(id: string | null): void {
 function bindOnce(modal: HTMLElement): void {
   if (listenersBound) return;
   listenersBound = true;
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeDialog(modal);
-  });
+  bindBackdropDismiss(modal, () => closeDialog(modal));
 }
 
 /**

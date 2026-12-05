@@ -16,7 +16,7 @@
 
 import type { PlaytestConfig } from '../core/types';
 import type { PlaytestRating } from '../playtest/PlaytestRecorder';
-import { closeDialog, openDialog, whenNoDialogOpen } from './dialog';
+import { bindBackdropDismiss, closeDialog, openDialog, whenNoDialogOpen } from './dialog';
 
 const MODAL_ID = 'playtest-rating-modal';
 const FORM_ID = 'playtest-rating-form';
@@ -96,9 +96,7 @@ function bindListenersOnce(modal: HTMLElement, form: HTMLFormElement, noteMaxLen
     closeDialog(modal);
   });
   byId(SKIP_ID)?.addEventListener('click', () => closeDialog(modal));
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeDialog(modal);
-  });
+  bindBackdropDismiss(modal, () => closeDialog(modal));
 }
 
 /**
