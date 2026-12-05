@@ -22,6 +22,20 @@ export function canTogglePause(state: OverlayState): boolean {
   return state === 'none' || state === 'paused';
 }
 
+/** What the page knows when the tab is hidden. */
+export interface AutoPauseState {
+  hidden: boolean;
+  playMode: boolean;
+  dialogOpen: boolean;
+  overlay: OverlayState;
+  replaying: boolean;
+}
+
+/** A hidden tab still runs the game tick (slowed timers): pause a level in progress, never a replay, a dialog or a finished level. */
+export function shouldAutoPauseOnHide(state: AutoPauseState): boolean {
+  return state.hidden && state.playMode && !state.dialogOpen && state.overlay === 'none' && !state.replaying;
+}
+
 /** Which overlay action buttons are visible. */
 export interface OverlayButtons {
   resume: boolean;
