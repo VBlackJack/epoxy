@@ -425,6 +425,18 @@ export class Pathfinder {
         ) {
           continue;
         }
+        // Slime kills unless a boot protects, or every boot of a slime that turns into terrain is held.
+        if (
+          nextTile.hazard === 'slime' &&
+          !hasBoot(probe, nextTile.protectedByItem) &&
+          !(
+            nextTile.sparedByBoots !== undefined &&
+            nextTile.blockTransformsTo !== undefined &&
+            nextTile.sparedByBoots.every((id) => hasBoot(probe, id))
+          )
+        ) {
+          continue;
+        }
         // Boots a thief took no longer let Melinda walk on dirt or gravel.
         if (probe.bootsStolen && nextTile.bootsForCharacter?.[character] !== undefined) continue;
 

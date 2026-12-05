@@ -22,6 +22,13 @@ versions follow Semantic Versioning.
 - A destroyed signal-wired door no longer keeps the other doors of its colour shut.
 - Signal latches now survive dynamite, like the other logic gates.
 - Undo now remembers which launchers already fired this tick.
+- The dead-end notice no longer calls a block puzzle stuck when a door, wall or gate next to it can still open.
+- Tap-to-move no longer walks you into slime you are not protected from.
+- The level checker now follows an ice slide through a hold door or laser gate that can open, and no longer counts a monster or block behind a thin wall as able to press a button.
+- A monster sliding into an ice corner now bounces off along the corner, like the player, instead of sticking against the wall.
+- A sliding block that bounces off on ice now pushes a resting block in its way, like its forward slide does.
+- A block on a random force floor now picks a random direction, like the player and monsters.
+- A mirror player arriving on a turning force floor is now carried along it.
 
 ## [2.54.0] - 2026-12-05
 

@@ -712,7 +712,8 @@ const NORMAL_MONSTER_SLOWDOWN = 1;
 
 /**
  * How many times longer every monster takes per step: the largest slowsMonsters among the boots the player
- * holds, 1 when none slows them. Sliding blocks, the player and the timer never read it.
+ * holds, 1 when none slows them. Only the boots of the controlled player count, as for haste: a mirror or parked
+ * player holding the charm does not slow anything. Sliding blocks, the player and the timer never read it.
  */
 export function monsterSlowdown(w: EpoxyWorld): number {
   let factor = NORMAL_MONSTER_SLOWDOWN;

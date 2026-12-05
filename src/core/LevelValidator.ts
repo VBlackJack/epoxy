@@ -1052,7 +1052,12 @@ export class LevelValidator {
             // Ice carries the player to where the slide really ends; a force floor ends the slide on its cell
             const landedTile = ConfigRegistry.getTile(simTerrain[ny][nx]);
             if (landedTile.slideType && !hasBoot(nextBoots, landedTile.protectedByItem)) {
-              const slide = simulateSlide(
+              // Ice may carry the player through a hold door or laser gate the walk treats as openable. The door may be shut at
+              // that moment, so such a slide is judged twice: through the door, and bounced off it.
+              const slideOpensLater = (tile: TileDefinition): boolean =>
+                (tile.holdDoorColor !== undefined && holdDoorOpenable.has(tile.holdDoorColor)) ||
+                (emitterCount > 0 && tile.laserGateGroup !== undefined && receiverGroups.has(tile.laserGateGroup));
+              const firstSlide = simulateSlide(
                 simTerrain,
                 simItems,
                 nx,
@@ -1067,63 +1072,88 @@ export class LevelValidator {
                 level.chipsRequired,
                 meltedFires,
                 swimProtection,
-                tokenLevel
+                tokenLevel,
+                slideOpensLater
               );
-              if (meter) meter.cells += slide.path.length;
-              if (slide.fatal) {
-                // A slide that ends in a hazard a block can deal with is replayed on the next pass.
-                const lethal = slide.lethal;
-                if (lethal) {
-                  if (lethal.hazard === 'fire') {
-                    settleFire(lethal.x, lethal.y, slide.boots);
-                  } else if ((lethal.hazard === 'slime' && sweepsSlime(ConfigRegistry.getTile(simTerrain[lethal.y][lethal.x]))) || trySpend(lethal.hazard === 'water' ? 'water' : 'other')) {
-                    if (lethal.hazard === 'bomb') simItems[lethal.y][lethal.x] = null;
-                    else simTerrain[lethal.y][lethal.x] = FLOOR_TILE_ID;
-                    changed = true;
+              const slides = [firstSlide];
+              if (firstSlide.passedOpenable) {
+                const closedSlide = simulateSlide(
+                  simTerrain,
+                  simItems,
+                  nx,
+                  ny,
+                  dir,
+                  nextBoots,
+                  hasBoot,
+                  bootBits,
+                  edgeMask,
+                  ownedKeys,
+                  collectedChips,
+                  level.chipsRequired,
+                  meltedFires,
+                  swimProtection,
+                  tokenLevel
+                );
+                slides.push(closedSlide);
+              }
+              for (const slide of slides) {
+                if (meter) meter.cells += slide.path.length;
+                if (slide.fatal) {
+                  // A slide that ends in a hazard a block can deal with is replayed on the next pass.
+                  const lethal = slide.lethal;
+                  if (lethal) {
+                    if (lethal.hazard === 'fire') {
+                      settleFire(lethal.x, lethal.y, slide.boots);
+                    } else if ((lethal.hazard === 'slime' && sweepsSlime(ConfigRegistry.getTile(simTerrain[lethal.y][lethal.x]))) || trySpend(lethal.hazard === 'water' ? 'water' : 'other')) {
+                      if (lethal.hazard === 'bomb') simItems[lethal.y][lethal.x] = null;
+                      else simTerrain[lethal.y][lethal.x] = FLOOR_TILE_ID;
+                      changed = true;
+                    }
                   }
-                }
-                continue;
-              }
-              for (const passed of slide.path) {
-                collectAt(passed.x, passed.y, slide.boots);
-              }
-              if (slide.opened) {
-                // Mirrors the engine: the slide opens the door or socket it reaches and stops there.
-                const { x: ox, y: oy, keyId } = slide.opened;
-                const openedTile = ConfigRegistry.getTile(simTerrain[oy][ox]);
-                // Reachability is not purely growing across passes: once a key is held, a slide that used to
-                // bounce off its door now ends on it.
-                if (
-                  keyId !== undefined &&
-                  openedTile.consumesKey &&
-                  (ownedKeys[keyId] || 0) < (closedDoors[keyId] || 0)
-                ) {
-                  // Same rule as walking onto a scarce-key door: the door waits until nothing else progresses.
-                  deferDoor(ox, oy, keyId, slide.boots);
                   continue;
                 }
-                if (keyId !== undefined) {
-                  if (openedTile.consumesKey) {
-                    ownedKeys[keyId] = Math.max((ownedKeys[keyId] || 0) - 1, 0);
-                    closedDoors[keyId] = Math.max((closedDoors[keyId] || 0) - 1, 0);
+                for (const passed of slide.path) {
+                  collectAt(passed.x, passed.y, slide.boots);
+                }
+                if (slide.opened) {
+                  // Mirrors the engine: the slide opens the door or socket it reaches and stops there.
+                  const { x: ox, y: oy, keyId } = slide.opened;
+                  const openedTile = ConfigRegistry.getTile(simTerrain[oy][ox]);
+                  // Reachability is not purely growing across passes: once a key is held, a slide that used to
+                  // bounce off its door now ends on it.
+                  if (
+                    keyId !== undefined &&
+                    openedTile.consumesKey &&
+                    (ownedKeys[keyId] || 0) < (closedDoors[keyId] || 0)
+                  ) {
+                    // Same rule as walking onto a scarce-key door: the door waits until nothing else progresses.
+                    deferDoor(ox, oy, keyId, slide.boots);
+                    continue;
+                  }
+                  if (keyId !== undefined) {
+                    if (openedTile.consumesKey) {
+                      ownedKeys[keyId] = Math.max((ownedKeys[keyId] || 0) - 1, 0);
+                      closedDoors[keyId] = Math.max((closedDoors[keyId] || 0) - 1, 0);
+                    }
+                  }
+                  const hidden = hiddenUnder(level, simTerrain, ox, oy);
+                  simTerrain[oy][ox] = openedTerrain(level, simTerrain, ox, oy, openedTile);
+                  changed = true;
+                  // As for a door opened on foot: the engine lets the player enter whatever the opening reveals
+                  // (ice carries on, water kills), so only plain ground is entered here; the next pass judges the rest.
+                  if (hidden !== undefined && !isPlainGround(ConfigRegistry.getTile(hidden))) continue;
+                }
+                // A level whose movers (blocks, monsters) can come to rest on the ice may stop a slide on any cell of its path.
+                // The walk does not follow them, so it reads every ice cell of the path as a possible stop (an
+                // over-approximation, read for CC3D levels only: they are built on that play).
+                if (readsMoversOptimistically) {
+                  for (const cell of slide.path) {
+                    if (ConfigRegistry.getTile(simTerrain[cell.y][cell.x]).slideType === 'ice') enqueue(cell.x, cell.y, slide.boots);
                   }
                 }
-                const hidden = hiddenUnder(level, simTerrain, ox, oy);
-                simTerrain[oy][ox] = openedTerrain(level, simTerrain, ox, oy, openedTile);
-                changed = true;
-                // As for a door opened on foot: the engine lets the player enter whatever the opening reveals
-                // (ice carries on, water kills), so only plain ground is entered here; the next pass judges the rest.
-                if (hidden !== undefined && !isPlainGround(ConfigRegistry.getTile(hidden))) continue;
+                enqueue(slide.end.x, slide.end.y, slide.boots);
+                continue;
               }
-              // A level whose movers (blocks, monsters) can come to rest on the ice may stop a slide on any cell of its path.
-              // The walk does not follow them, so it reads every ice cell of the path as a possible stop (an
-              // over-approximation, read for CC3D levels only: they are built on that play).
-              if (readsMoversOptimistically) {
-                for (const cell of slide.path) {
-                  if (ConfigRegistry.getTile(simTerrain[cell.y][cell.x]).slideType === 'ice') enqueue(cell.x, cell.y, slide.boots);
-                }
-              }
-              enqueue(slide.end.x, slide.end.y, slide.boots);
               continue;
             }
 
@@ -1370,6 +1400,8 @@ export class LevelValidator {
     if (width === 0) return false;
     const reached = new Uint8Array(width * height);
     const pressed = new Uint8Array(width * height);
+    // Thin walls stop movers as they stop the player (a ghost passes solid tiles but still obeys edges, as in the engine).
+    const edgeMask = cellEdgeMask(level);
     let terrainChanged = false;
     for (const entity of level.entities) {
       const def = ConfigRegistry.getEntityDef(entity.type);
@@ -1390,6 +1422,8 @@ export class LevelValidator {
           const nx = x + DIRECTION_VECTORS[dir].dx;
           const ny = y + DIRECTION_VECTORS[dir].dy;
           if (nx < 0 || ny < 0 || nx >= width || ny >= height || seen[ny * width + nx]) continue;
+          // The flood reads edges with the player's rule on purpose (swivels open everywhere): optimistic, it never hides a press.
+          if (!(kind === 'monster' && def?.ignoresCellEdges === true) && isEdgeBlocked(simTerrain, edgeMask, x, y, nx, ny, dir)) continue;
           const destId = simTerrain[ny][nx];
           const dest = ConfigRegistry.getTile(destId);
           // A monster that walks through solid tiles (a ghost) reaches every cell but the ones it is barred from.

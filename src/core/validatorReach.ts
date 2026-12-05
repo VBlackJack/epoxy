@@ -53,6 +53,8 @@ interface SlideResult {
   opened?: { x: number; y: number; keyId?: string };
   /** The hazard cell that made the slide fatal, when a block could deal with it (water, slime, fire, bomb). */
   lethal?: { hazard: string; x: number; y: number };
+  /** True when the slide went through a closed cell the `opensLater` callback called openable (a hold door, a laser gate). */
+  passedOpenable?: boolean;
 }
 
 /**
@@ -103,7 +105,8 @@ export function simulateSlide(
   chipsRequired: number,
   meltedFires: ReadonlySet<string>,
   swimProtection: string | undefined,
-  hasToken: boolean
+  hasToken: boolean,
+  opensLater?: (tile: TileDefinition) => boolean
 ): SlideResult {
   const height = terrain.length;
   const width = terrain[0]?.length || 0;
@@ -134,6 +137,8 @@ export function simulateSlide(
   };
   pickUp(x, y);
   let opening: { x: number; y: number; keyId?: string } | undefined;
+  let passedOpenable = false;
+  let stepPassedOpenable = false;
 
   const canEnter = (d: Direction): GridPoint | null => {
     const vec = DIRECTION_VECTORS[d];
@@ -154,7 +159,9 @@ export function simulateSlide(
     if (opens) {
       opening = opens;
     } else if (!target.passableByPlayer) {
-      return null;
+      // A closed cell that something else can open later: the slide goes through it as if it stood open.
+      if (opensLater === undefined || !opensLater(target)) return null;
+      stepPassedOpenable = true;
     }
     return { x: nx, y: ny };
   };
@@ -162,39 +169,42 @@ export function simulateSlide(
   for (let step = 0; step < maxSteps; step++) {
     const tile = ConfigRegistry.getTile(terrain[y][x]);
     if (!tile.slideType || hasBoot(boots, tile.protectedByItem)) {
-      return { end: { x, y }, path, boots, fatal: false };
+      return { end: { x, y }, path, boots, fatal: false, passedOpenable: passedOpenable || undefined };
     }
 
     if (tile.slideType === 'force') {
       // A force floor the walk does not stand on yet ends the slide here without a verdict: the walk then stands
       // on it and tries every exit but the one against the push (an over-approximation, never a false unreachable).
       // This covers the turning and the random floors, whose push no static walk can know.
-      return { end: { x, y }, path, boots, fatal: false };
+      return { end: { x, y }, path, boots, fatal: false, passedOpenable: passedOpenable || undefined };
     } else {
       dir = tile.deflectionMap?.[dir] || dir;
     }
 
     opening = undefined;
+    stepPassedOpenable = false;
     let next = canEnter(dir);
     if (!next && tile.slideType === 'ice') {
       // Bounce back on ice
       const bounceDir = OPPOSITE_DIRECTION[dir];
       dir = tile.cc3dCornerBounce === true ? bounceDir : tile.deflectionMap?.[bounceDir] || bounceDir;
       opening = undefined;
+      stepPassedOpenable = false;
       next = canEnter(dir);
     }
     if (!next) {
       // Blocked both ways: the player stops here and walks off on foot
-      return { end: { x, y }, path, boots, fatal: false };
+      return { end: { x, y }, path, boots, fatal: false, passedOpenable: passedOpenable || undefined };
     }
 
     x = next.x;
     y = next.y;
     path.push({ x, y });
+    if (stepPassedOpenable) passedOpenable = true;
 
     if (opening) {
       // The door or socket opens under the player; the cell it leaves behind is ground, so the slide ends here.
-      return { end: { x, y }, path, boots, fatal: false, opened: opening };
+      return { end: { x, y }, path, boots, fatal: false, opened: opening, passedOpenable: passedOpenable || undefined };
     }
     pickUp(x, y);
 

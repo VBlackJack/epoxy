@@ -187,6 +187,21 @@ describe('Pathfinder.findPath for Melinda', () => {
     }
   });
 
+  it('refuses slime without boots and crosses slime_3d only with both boots', () => {
+    for (const tile of ['slime', 'slime_cc2', 'slime_3d']) {
+      expect(Pathfinder.findPath(engineFor(corridor({ 4: tile })), 6, 2).moves, tile).toEqual([]);
+    }
+    const both = engineFor(corridor({ 4: 'slime_3d' }), ['boots_fire', 'boots_water']);
+    expect(Pathfinder.findPath(both, 6, 2).moves).toEqual(['E', 'E', 'E', 'E']);
+    const one = engineFor(corridor({ 4: 'slime_3d' }), ['boots_fire']);
+    expect(Pathfinder.findPath(one, 6, 2).moves).toEqual([]);
+  });
+
+  it('refuses slime_3d after a thief took the boots', () => {
+    const engine = engineFor(corridor({ 3: 'thief', 4: 'slime_3d' }), ['boots_fire', 'boots_water']);
+    expect(Pathfinder.findPath(engine, 6, 2).moves).toEqual([]);
+  });
+
   it('refuses dirt after a thief took the hiking boots', () => {
     const engine = engineFor(melinda(corridor({ 3: 'thief', 4: 'dirt' })), ['hiking_boots']);
     expect(Pathfinder.findPath(engine, 6, 2).moves).toEqual([]);

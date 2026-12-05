@@ -199,6 +199,53 @@ describe('BlockPuzzleSolver', () => {
     }
   });
 
+  describe('closed cells that can open later', () => {
+    /** The wall cell (engine coordinates) whose opening frees the stuck block puzzle. */
+    const FREEING_CELL = { x: 6, y: 3 };
+    /** A wall cell far from the puzzle, which opening cannot help. */
+    const UNRELATED_CELL = { x: 0, y: 0 };
+    const KEY_CELL = { x: 1, y: 1 };
+
+    const stuckEngine = (): GameEngine =>
+      engineAt(
+        [
+          { x: 1, y: 5 },
+          { x: 3, y: 4 },
+          { x: 6, y: 5 }
+        ],
+        { x: 2, y: 5 }
+      );
+
+    it('does not call the puzzle stuck when its only way out is a closed toggle wall', () => {
+      const engine = stuckEngine();
+      expect(BlockPuzzleSolver.isStuck(engine)).toBe(true);
+      engine.getTerrain()[FREEING_CELL.y][FREEING_CELL.x] = 'toggle_wall_closed';
+      expect(BlockPuzzleSolver.isStuck(engine)).toBe(false);
+    });
+
+    it('still calls the puzzle stuck when the closed cells around it cannot help', () => {
+      const engine = stuckEngine();
+      engine.getTerrain()[UNRELATED_CELL.y][UNRELATED_CELL.x] = 'toggle_wall_closed';
+      engine.getTerrain()[0][1] = 'door_red';
+      engine.getItems()[KEY_CELL.y][KEY_CELL.x] = 'key_red';
+      engine.getTerrain()[0][2] = 'socket';
+      expect(BlockPuzzleSolver.isStuck(engine)).toBe(true);
+    });
+
+    it('does not call the puzzle stuck when a key door with its key on the map frees it', () => {
+      const engine = stuckEngine();
+      engine.getTerrain()[FREEING_CELL.y][FREEING_CELL.x] = 'door_red';
+      engine.getItems()[KEY_CELL.y][KEY_CELL.x] = 'key_red';
+      expect(BlockPuzzleSolver.isStuck(engine)).toBe(false);
+    });
+
+    it('still calls the puzzle stuck when the key of that door is nowhere on the map', () => {
+      const engine = stuckEngine();
+      engine.getTerrain()[FREEING_CELL.y][FREEING_CELL.x] = 'door_red';
+      expect(BlockPuzzleSolver.isStuck(engine)).toBe(true);
+    });
+  });
+
   /** A one-tile corridor on row 2: the player at (1, 2), a block at (2, 2) and a brown button at (4, 2). */
   function corridorEngine(cells: Record<number, string> = {}): GameEngine {
     const { mapWidth, mapHeight } = ConfigRegistry.getGame().grid;

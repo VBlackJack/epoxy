@@ -110,4 +110,12 @@ describe('LevelValidator over-approximation for things the player does not drive
     expect(unreachable(grid(rows, [block, monster], cloneLinks))).toBe(false);
     expect(unreachable(grid(rows, [block], cloneLinks))).toBe(true);
   });
+
+  it('does not let a monster behind a thin wall press the button', () => {
+    const rows = ['#######', '#PZ..E#', '####G##', '####.##', '#######'];
+    const monster: EntityPlacement = { type: 'pink_ball', x: 4, y: 3, dir: 'N' };
+    const walled = grid(rows, [monster]);
+    walled.cellEdges = [{ x: 4, y: 3, sides: ['N'] }];
+    expect(unreachable(walled)).toBe(true);
+  });
 });

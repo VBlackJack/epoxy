@@ -35,6 +35,7 @@ import {
   isWardTileId
 } from './RulesetFeatures';
 import { allowedPushDirs } from './epoxy/epoxyArrowBlocks';
+import { TileDefinition } from './types';
 
 /** Terrain ids of the two turn plates, whose quarter turn the search applies to an arrow block that lands on them. */
 /** True when the player wears a ward or one lies on the map: it can destroy a monster, so no monster stays a wall. */
@@ -185,6 +186,38 @@ type SearchOutcome =
   | { kind: 'exhausted' }
   | { kind: 'budget' };
 
+/** What the map holds that can open a closed cell later. */
+interface OpeningContext {
+  /** Item ids lying on the item layer. */
+  keysOnMap: ReadonlySet<string>;
+  heldKeys: Record<string, number>;
+  chipsLeft: boolean;
+}
+
+/**
+ * The opened form of a cell the search would read as a wall now but that can open later, or undefined when the cell
+ * stays as it is: a key door whose key is held or lies on the map, a closed toggle, channel, hold or laser form, the
+ * chip socket while chips remain, a lit flame jet. A key door whose key is nowhere stays a wall. Only an opened form
+ * that lets the player in counts.
+ */
+function opensLater(tile: TileDefinition, ctx: OpeningContext): TileDefinition | undefined {
+  const closed = tile.passableByPlayer !== true;
+  let openedId: string | undefined;
+  if (tile.requiredKey) {
+    const keyAvailable = (ctx.heldKeys[tile.requiredKey] ?? 0) > 0 || ctx.keysOnMap.has(tile.requiredKey);
+    if (keyAvailable) openedId = tile.transformsToOnUnlock;
+  } else if (tile.requiresAllChips === true) {
+    if (ctx.chipsLeft) openedId = tile.transformsToOnUnlock;
+  } else if (closed) {
+    openedId = tile.togglesTo ?? tile.channelTogglesTo ?? tile.holdDoorTogglesTo ?? tile.laserGateTogglesTo;
+  } else if (tile.flameTogglesTo !== undefined && tile.hazard !== undefined) {
+    openedId = tile.flameTogglesTo;
+  }
+  if (openedId === undefined) return undefined;
+  const opened = ConfigRegistry.getTile(openedId);
+  return opened.passableByPlayer === true && !opened.requiredKey ? opened : undefined;
+}
+
 /**
  * Solves the block puzzles of a running level, to keep the player from
  * being stuck and to give hints. The puzzle in
@@ -254,10 +287,15 @@ export class BlockPuzzleSolver {
       }
       else monsters.add(e.y * this.width + e.x);
     }
+    const keysOnMap = new Set<string>();
+    for (const row of items) for (const item of row) if (item) keysOnMap.add(item);
+    const opening: OpeningContext = { keysOnMap, heldKeys: player.keys, chipsLeft: engine.getChipsRemaining() > 0 };
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {
         const k = y * this.width + x;
-        const tile = ConfigRegistry.getTile(terrain[y][x]);
+        // Optimistic read: a closed cell that can open later is judged in its opened form, so a "stuck" verdict
+        // still holds when even that best case leaves the puzzle unsolvable.
+        const tile = opensLater(ConfigRegistry.getTile(terrain[y][x]), opening) ?? ConfigRegistry.getTile(terrain[y][x]);
         const item = items[y][x];
         const itemHazard = item ? Boolean(ConfigRegistry.getTile(item).hazard) : false;
         const plain = !tile.slideType && !tile.hazard && !tile.isTrap && !tile.isTeleporter && !tile.teleportsToSelf && !tile.swivelTurns && !itemHazard;
