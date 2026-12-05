@@ -27,12 +27,9 @@ import { medalIconKey, MedalTier } from './medals';
 import { preferredScrollBehavior } from './motion';
 import { packUsesPasswords } from './packPasswords';
 import { foldForSearch } from './searchFold';
+import { byId } from './domLookup';
 
 /** The Levels modal: the table of levels with their records, its search and filter, and the play and replay buttons. */
-
-function byId<T extends HTMLElement = HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 /** Which levels the Levels table lists. */
 type ScoresFilter = 'all' | 'unsolved' | 'completed';

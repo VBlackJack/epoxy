@@ -39,6 +39,7 @@ import {
 import { LYNX_RULESET } from './paletteAvailability';
 import { PORT_ROLE_LABEL_KEYS, SIGNAL_PORT_KEYS } from './signalPortRoles';
 import type { WirePortRoles } from './signalPortRoles';
+import { byId } from '../ui/domLookup';
 
 /**
  * DOM builders of the connections, mechanisms and issues sections of the level editor: the rows, their
@@ -59,10 +60,6 @@ const LIST_SEPARATOR_KEY = 'editor.cell_speech.list_separator.label';
 const ISSUE_JUMP_TITLE_KEY = 'editor.issues.jump.title';
 const CONNECTIONS_UNLINK_ACTION_KEY = 'editor.connections.unlink.action';
 const CONNECTIONS_UNLINK_ARIA_KEY = 'editor.connections.unlink.aria';
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 /** What the connection and issue rows ask of the editor; every member is read when a row is built or used. */
 export interface ConnectionsViewHost {

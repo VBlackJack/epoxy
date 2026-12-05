@@ -29,15 +29,12 @@ import { type InspectorSection, parseSectionState, type SectionState, serializeS
 import { parseCharacter, parseChipsRequired, parseRuleset, parseTimeLimit, parseWinRule, requiresEpoxyRules } from './metadataFields';
 import { EPOXY_ONLY_REASON_KEY, editableRulesetOf, LYNX_RULESET, winRuleAvailability } from './paletteAvailability';
 import { ANCHOR_STEPS, type ResizeAnchor, type ResizeAnchorStep, TOP_LEFT_ANCHOR } from './resizeAnchor';
+import { byId } from '../ui/domLookup';
 
 /**
  * The metadata, size and inspector-section forms of the level editor: reading the fields into metadata, writing a
  * document into the fields, and the remembered open state of the inspector sections. The editor owns the document.
  */
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 const WIN_RULE_INPUT_ID = 'editor-meta-winrule';
 const CHARACTER_INPUT_ID = 'editor-meta-character';

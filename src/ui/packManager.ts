@@ -68,6 +68,7 @@ import {
   THUMBNAIL_LEVEL_BOX,
   THUMBNAIL_LIBRARY_BOX
 } from './uiConstants';
+import { byId } from './domLookup';
 
 const MODAL_ID = 'packs-modal';
 const DELETE_CHOICE_ID = 'delete';
@@ -126,10 +127,6 @@ export interface PackManagerHost {
   libraryChanged(change: { deletedPackIds: readonly string[] }): void;
   packDisplayName(pack: LevelPack): string;
   levelTitle(level: CompiledLevel): string;
-}
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
 }
 
 function countText(count: number): string {

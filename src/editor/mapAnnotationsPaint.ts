@@ -32,10 +32,7 @@ import {
   EDITOR_ISSUE_MARKER_WARNING_CSS_VAR,
   EDITOR_ISSUE_MARKER_ZOOM_THRESHOLD_PX
 } from '../ui/uiConstants';
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
+import { byId } from '../ui/domLookup';
 
 /** The severity colours read from the theme tokens, for the biome accent they were read under. */
 export interface IssueMarkerColors {

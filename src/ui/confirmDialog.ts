@@ -15,6 +15,7 @@
  */
 
 import { closeDialog, openDialog } from './dialog';
+import { byId } from './domLookup';
 
 const CONFIRM_MODAL_ID = 'confirm-modal';
 const CONFIRM_TITLE_ID = 'confirm-modal-title';
@@ -31,10 +32,6 @@ export interface ConfirmOptions {
 
 let pendingResolve: ((confirmed: boolean) => void) | null = null;
 let listenersBound = false;
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 function settle(confirmed: boolean): void {
   const resolve = pendingResolve;

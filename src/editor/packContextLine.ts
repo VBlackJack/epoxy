@@ -20,10 +20,7 @@ import { ConfigRegistry } from '../config/ConfigRegistry';
 import { t } from '../i18n/I18nManager';
 import type { LevelPack } from '../core/types';
 import { nextEditableIndex, type SaveSource } from './saveTarget';
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
+import { byId } from '../ui/domLookup';
 
 /** Value of the context pack select while the editor content belongs to no pack. */
 const NO_PACK_OPTION_VALUE = '';

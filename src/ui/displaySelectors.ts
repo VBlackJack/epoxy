@@ -24,12 +24,9 @@ import { AUTO_QUALITY_ID, parseQuality, QUALITY_LEVELS } from '../render/renderS
 import { effectivePlayerSkin, parsePlayerSkin, playerSkinLabelKey, playerSkinsForStyle } from '../render/playerSkin';
 import { getRenderStyle } from '../render/styles/renderStyles';
 import { AUTO_THEME_ID, BIOME_ACCENT_CSS_VAR, DEFAULT_THEME_ID } from './uiConstants';
+import { byId } from './domLookup';
 
 /** The display selectors of the header and the drawer: viewport size, theme, quality, character and language. */
-
-function byId<T extends HTMLElement = HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 /** What the display selectors ask of the shell; every member is read when a selector acts. */
 export interface DisplaySelectorsHost {

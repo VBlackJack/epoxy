@@ -26,10 +26,7 @@ import { pruneSignalLinks } from './editorSignalLinks';
 import { MESSAGE_LINKS_REMOVED, type ToolMessage } from './editorTools';
 import { setUnderlayAt, underlayAt } from './editorUnderlays';
 import { editableRulesetOf, LYNX_RULESET } from './paletteAvailability';
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
+import { byId } from '../ui/domLookup';
 
 const HIDDEN_TERRAIN_FIELD_ID = 'editor-hidden-terrain-field';
 export const HIDDEN_TERRAIN_INPUT_ID = 'editor-hidden-terrain';

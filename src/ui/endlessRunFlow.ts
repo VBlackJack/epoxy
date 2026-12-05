@@ -31,12 +31,9 @@ import {
   SEED_MAX_VALUE,
   suggestStartLevel
 } from './proceduralPack';
+import { byId } from './domLookup';
 
 /** The endless run: its dialog, its generator, the levels built so far and the resume point. */
-
-function byId<T extends HTMLElement = HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 /** Id prefixes of the procedural seed boxes: the header one and its drawer copy. */
 const SEED_BOX_ID_PREFIXES = ['procedural', 'drawer'] as const;

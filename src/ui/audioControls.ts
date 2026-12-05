@@ -19,12 +19,9 @@ import { AudioManager } from '../audio/AudioManager';
 import { isMusicMode, MUSIC_MODES } from '../audio/musicSelection';
 import { VOLUME_PERCENT_MAX, VOLUME_PERCENT_MIN, VOLUME_PERCENT_STEP } from '../audio/volumeSettings';
 import type { UserSettings } from '../core/types';
+import { byId } from './domLookup';
 
 /** The sound controls of the header and the drawer: toggles, volume sliders, music mode and custom track list. */
-
-function byId<T extends HTMLElement = HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 /** What the sound controls ask of the shell; every member is read when a control acts. */
 export interface AudioControlsHost {

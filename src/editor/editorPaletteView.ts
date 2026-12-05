@@ -52,6 +52,7 @@ import {
 import { arrangeMechanismSections, entityMechanismGroup, tileMechanismGroup, type MechanismGroupId } from './paletteGroups';
 import { searchPalette, type SearchableEntry } from './paletteSearch';
 import { familyKey, paletteTilesOf, variantFamilyOf } from './paletteVariants';
+import { byId } from '../ui/domLookup';
 
 const CC3D_ATTRS_ID = 'editor-cc3d-attrs';
 /** Data attributes that name a rebuilt palette tab or CC3D attribute button, so the focus can return to it. */
@@ -146,10 +147,6 @@ function rebuildKeepingFocus(container: HTMLElement, attribute: string, rebuild:
   Array.from(container.querySelectorAll<HTMLElement>(`[${attribute}]`))
     .find((el) => el.getAttribute(attribute) === key)
     ?.focus();
-}
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
 }
 
 /** An Epoxy or Lynx palette entry before its button exists: what the search reads, and what building the button needs. */

@@ -17,6 +17,7 @@
 import type { ConversionReport } from '../core/cc3d/cc3dToEpoxy';
 import { t } from '../i18n/I18nManager';
 import { closeDialog, openDialog } from './dialog';
+import { byId } from './domLookup';
 
 /**
  * Report of a CC3D to Epoxy conversion: counts first, the rules warning, then a collapsible detail of every
@@ -75,10 +76,6 @@ export function describeConversion(
 
 let pendingResolve: ((proceed: boolean) => void) | null = null;
 let listenersBound = false;
-
-function byId<T extends HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 function settle(proceed: boolean): void {
   const resolve = pendingResolve;

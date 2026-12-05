@@ -25,12 +25,9 @@ import { InventorySlotView } from './inventorySlots';
 import { engineToolBelt, isItemSelectable, selectableItemOrder } from './itemSelection';
 import { playersState, renderPlayersHud } from './playerSwap';
 import { INFINITE_KEY_IDS } from './uiConstants';
+import { byId } from './domLookup';
 
 /** The HUD inventory: key and boots slots, held item selection, the phone drop buttons and the players panel. */
-
-function byId<T extends HTMLElement = HTMLElement>(id: string): T | null {
-  return document.getElementById(id) as T | null;
-}
 
 const SLOW_TIME_ITEM_ID = 'slow_time';
 const SPEED_BOOTS_ITEM_ID = 'boots_speed';
