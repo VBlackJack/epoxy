@@ -86,3 +86,28 @@ describe('player push re-check', () => {
     expect(engine.getPlayer().x).toBe(CENTER);
   });
 });
+
+describe('player push re-check: a monster appears in the vacated cell', () => {
+  it('refuses the step when the pressed red button clones a monster into the cell, and the block stays pushed', () => {
+    const engine = new GameEngine();
+    const level = room([
+      [CENTER, CENTER - 1, 'clone_machine'],
+      [CENTER + 1, CENTER, 'button_red']
+    ]);
+    level.entities.push({ type: 'walker', x: CENTER, y: CENTER - 1, dir: 'S' });
+    level.cloneLinks = [{ buttonX: CENTER + 1, buttonY: CENTER, clonerX: CENTER, clonerY: CENTER - 1, templateType: 'walker', templateDir: 'S' }];
+    engine.loadLevel(level);
+    expect(step(engine, 'E')).toBe(false);
+    expect(engine.getPlayer().alive).toBe(true);
+    expect(engine.getPlayer().x).toBe(CENTER - 1);
+    expect(engine.getEntities().find((e) => e.type === 'dirt_block')?.x).toBe(CENTER + 1);
+    const clone = engine.getEntities().find((e) => e.type === 'walker' && e.x === CENTER && e.y === CENTER);
+    expect(clone).toBeDefined();
+    // The bump keeps its undo step.
+    expect(engine.getTimedMoveHistory().length).toBe(1);
+    expect(engine.getMoveHistory().length).toBe(0);
+    expect(engine.undo()).toBe(true);
+    expect(engine.getEntities().find((e) => e.type === 'dirt_block')?.x).toBe(CENTER);
+    expect(engine.getEntities().some((e) => e.type === 'walker' && e.x === CENTER && e.y === CENTER)).toBe(false);
+  });
+});

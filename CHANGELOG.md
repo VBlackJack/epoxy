@@ -5,6 +5,17 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- A line of blocks can no longer be pushed through a thin wall, swivel door side or track side between two of its blocks, and a sliding block no longer pushes a block across one.
+- Pushing a block onto a red button no longer lets you walk into a monster cloned into the cell the block just left.
+- A puppet whose push closes the cell ahead (a green button closing a toggle wall) now stays where it is.
+- A wisp no longer sinks turtles or raises popup walls it drifts out of, and it turns back at a player wearing a helmet.
+- A laser gate hidden under a removable top now shows the right state at level start and after undo.
+- When a partial chain push leaves a block on a plate, button or beam, it now acts on the same move.
+- A red button linked to a covered clone machine no longer clones anything.
+- The README now describes several mechanics as they actually play (chains, plates, hold doors, wisps, teleport exits, hurl stone, blast charge).
+
 ## [2.54.0] - 2026-12-05
 
 ### Added

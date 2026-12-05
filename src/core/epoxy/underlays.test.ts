@@ -770,3 +770,72 @@ describe('a cell reveals its hidden terrain once', () => {
     expect(Pathfinder.findPath(engine, DOOR_X + 1, START_Y).moves).toEqual(['E', 'E']);
   });
 });
+
+describe('beam state across undo and load, and a covered clone machine', () => {
+  const EMITTER = { x: 4, y: 2 };
+  const RECEIVER = { x: 8, y: 2 };
+  const GATE_OPEN = 'laser_gate_red_open';
+  const CLONER = { x: 6, y: 6 };
+  const BUTTON = { x: 8, y: 8 };
+
+  function litGateRoom(): CompiledLevel {
+    const level = room('lit_gate', under(GATE_OPEN));
+    level.terrain[RECEIVER.y][RECEIVER.x] = 'laser_receiver_red';
+    level.terrain[EMITTER.y][EMITTER.x] = 'laser_emitter_e';
+    return level;
+  }
+
+  it('reveals the gate in the same form at load as in uninterrupted play', () => {
+    const engine = start(litGateRoom());
+    expect(engine.getRevealedTerrain(DOOR_X, START_Y)).toBe(GATE_OPEN);
+    ticks(engine, COOLDOWN_TICKS);
+    expect(engine.getRevealedTerrain(DOOR_X, START_Y)).toBe(GATE_OPEN);
+  });
+
+  it('reveals the gate in the same form after a restore as in uninterrupted play', () => {
+    const engine = start(litGateRoom());
+    expect(engine.getRevealedTerrain(DOOR_X, START_Y)).toBe(GATE_OPEN);
+    const snap = engine.captureState();
+    // The beam goes out: the lit receivers are traced again as empty.
+    engine.getTerrain()[EMITTER.y][EMITTER.x] = 'floor';
+    (engine as unknown as { w: { beamDirty: boolean } }).w.beamDirty = true;
+    engine.getLitReceivers();
+    engine.restoreState(snap);
+    expect(engine.getRevealedTerrain(DOOR_X, START_Y)).toBe(GATE_OPEN);
+  });
+
+  it('reveals the gate in the same form after a real undo', () => {
+    const engine = start(litGateRoom());
+    expect(step(engine, 'S')).toBe(true);
+    expect(engine.undo()).toBe(true);
+    expect(engine.getRevealedTerrain(DOOR_X, START_Y)).toBe(GATE_OPEN);
+  });
+
+  function clonerRoom(top: string): CompiledLevel {
+    const level = room('covered_cloner', top === 'clone_machine' ? undefined : under('clone_machine', CLONER.x, CLONER.y), 'door_red');
+    level.terrain[CLONER.y][CLONER.x] = top;
+    level.terrain[BUTTON.y][BUTTON.x] = 'button_red';
+    level.cloneLinks = [{ buttonX: BUTTON.x, buttonY: BUTTON.y, clonerX: CLONER.x, clonerY: CLONER.y, templateType: 'dirt_block', templateDir: 'E' }];
+    return level;
+  }
+
+  function press(engine: GameEngine): void {
+    (engine as unknown as { ctx: { triggerButton: (x: number, y: number, action: string) => boolean } }).ctx.triggerButton(
+      BUTTON.x,
+      BUTTON.y,
+      'trigger_cloner'
+    );
+  }
+
+  it('spawns from a bare clone machine (control)', () => {
+    const engine = start(clonerRoom('clone_machine'));
+    press(engine);
+    expect(engine.getEntities().length).toBeGreaterThan(0);
+  });
+
+  it('does nothing on a red button while dirt covers its linked clone machine', () => {
+    const engine = start(clonerRoom('dirt'));
+    press(engine);
+    expect(engine.getEntities()).toHaveLength(0);
+  });
+});

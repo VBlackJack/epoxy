@@ -22,9 +22,11 @@ import type { EpoxyWorld } from './epoxyWorld';
 
 /**
  * The direction a turning force floor pushes an actor that has just arrived on it, or null when the tile is not
- * a turning force floor. Every arrival of any actor (player, block or monster, carried or not, protected or not)
- * on any such cell takes the next direction of the level's shared turn: the first arrival pushes east, then
- * south, west and north, and east again.
+ * a turning force floor. Every arrival of an actor the floor carries (the player, a block that slides on force
+ * floors, a monster that is not immune to sliding floors) on any such cell takes the next direction of the level's
+ * shared turn: the first arrival pushes east, then south, west and north, and east again. A player whose boots cancel
+ * the push still counts (except on a one-player CC2 level, where a booted player draws nothing); a ghost, a wisp or
+ * any monster immune to sliding floors does not.
  */
 export function forceCycleArrival(w: EpoxyWorld, tile: TileDefinition): Direction | null {
   if (tile.forceCycle !== true) return null;

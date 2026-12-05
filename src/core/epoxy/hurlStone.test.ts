@@ -263,6 +263,16 @@ describe('hurl stone: throwing', () => {
     expect(engine.getPlayer().alive).toBe(true);
   });
 
+  it('destroys a turret in the cell ahead, as a launcher shot does', () => {
+    const engine = load(stoneRoom({ entities: [{ type: 'turret_fixed', x: 3, y: 5, dir: 'N' }] }));
+    hold(engine);
+    expect(engine.dropItem(STONE)).toBe(true);
+    expect(entityTypes(engine)).not.toContain('turret_fixed');
+    expect(engine.getPlayer().keys[STONE]).toBeUndefined();
+    expect(engine.getShots()).toEqual([]);
+    expect(engine.getPlayer().alive).toBe(true);
+  });
+
   it('melts an ice block in its way', () => {
     const engine = load(stoneRoom({ entities: [{ type: ICE_BLOCK_ID, x: 6, y: 5, dir: 'E' }] }));
     hold(engine);

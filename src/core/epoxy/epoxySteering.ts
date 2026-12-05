@@ -99,7 +99,8 @@ function stepSteered(ctx: EpoxyContext, entity: RuntimeEntity, wanted: Direction
     if (!attemptPushBlock(ctx, occupant, dir, false)) return 'stayed';
     if (!w.player.alive) return 'killed';
     // The pushed block may have sunk, burned or slid on, but it never stays in the cell.
-    if (getEntityAt(w, nx, ny)) return 'stayed';
+    // The push may also have closed the cell (a toggle wall from a green button): judge it again, occupant included.
+    if (!canMonsterEnter(w, entity, dir)) return 'stayed';
   }
 
   leaveSwivel(w, entity.x, entity.y, dir);

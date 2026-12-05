@@ -488,6 +488,22 @@ describe('steering: blocks and plates', () => {
     expect(cellsOf(engine, 'dirt_block')).toEqual([]);
   });
 
+  it('stays put when its push presses a button that closes the cell it was stepping into', () => {
+    const engine = load(
+      room({
+        terrain: [
+          [8, ROW, 'toggle_wall_open'],
+          [9, ROW, 'button_green']
+        ],
+        entities: [placed(PUPPET, 7, ROW), placed('dirt_block', 8, ROW)]
+      })
+    );
+    stepOntoPad(engine);
+    expect(engine.getTerrain()[ROW][8]).toBe('toggle_wall_closed');
+    expect(cellsOf(engine, PUPPET)).toEqual(['7,5']);
+    expect(cellsOf(engine, 'dirt_block')).toEqual(['9,5']);
+  });
+
   it('turns a pushed turret toward the push', () => {
     const engine = load(room({ entities: [placed(PUPPET, 7, ROW), placed('turret_cw', 8, ROW, 'N')] }));
     stepOntoPad(engine);

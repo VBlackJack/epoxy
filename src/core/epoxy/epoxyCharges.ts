@@ -53,7 +53,7 @@ function inBlast(cx: number, cy: number, x: number, y: number): boolean {
 
 /**
  * Blasts every charge whose fuse has run out at `tick`, in the order they were lit. A blast destroys the
- * monsters and the blocks in the square around its cell and kills the player standing in it; the terrain,
+ * monsters and the blocks in the square around its cell and kills any player within the 3x3 blast; the terrain,
  * the items (bombs and other lit charges included) and the template mobs sitting on clone machines stay.
  * Called at the start of the entity phase of the tick.
  */

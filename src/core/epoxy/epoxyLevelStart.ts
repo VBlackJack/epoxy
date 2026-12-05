@@ -28,6 +28,7 @@ import { hasEntityFacing } from './epoxyArrowBlocks';
 import { initialEmulationState } from './epoxyEmulation';
 import { setHoldDoors, setPoweredCells } from './epoxyDevices';
 import { resetFrameWorld } from './epoxyFrames';
+import { refreshBeams } from './epoxyLasers';
 import { createSignalRuntime, registryTileLookup, settleWorldSignals } from './epoxySignals';
 import {
   BASE_LEVEL_SCORE_MULTIPLIER,
@@ -190,6 +191,9 @@ export function startLevelWorld(ctx: EpoxyContext, level: CompiledLevel, seed?: 
   setPoweredCells(ctx);
   // A hold door starts in the state its plates ask for (a block may start on a plate); no sound at load.
   setHoldDoors(ctx, false);
+  w.beamDirty = true;
+  // A level without signals has had no trace yet: the lit receivers are fresh at load.
+  refreshBeams(w);
   w.beamDirty = true;
   refreshTrapLatch(w);
 }

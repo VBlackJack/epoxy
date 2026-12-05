@@ -183,6 +183,11 @@ function windowRank(lexyFrame: number): number {
 /** The order in which CC2 slaps the blocks next to the player when two direction keys are held (Lexy: north, south, west, east). */
 const CC2_SLAP_ORDER: readonly Direction[] = ['N', 'S', 'W', 'E'];
 
+/** The lit receivers a snapshot carries: a restore puts them back, so reveals before the next trace read the same beams as uninterrupted play (a laser gate under a top reads them). */
+interface BeamSnapshotFields {
+  litReceiverCells?: GridPoint[];
+}
+
 /**
  * CC2 engine, actor order: what the running tick tracks while the player takes his place in the actor list. Exists from the
  * start of the tick to its end and only on a level that plays in that order.
@@ -957,7 +962,7 @@ export class GameEngine {
    * Copies the whole mutable game state. Undo uses it, and so does the piece
    * solver, which explores moves by restoring states instead of replaying.
    */
-  public captureState(): UndoSnapshot {
+  public captureState(): UndoSnapshot & BeamSnapshotFields {
     const bombRemovals = snapshotBombRemovals(this.w);
     return {
       terrain: this.w.terrain.map((r) => [...r]),
@@ -1022,6 +1027,8 @@ export class GameEngine {
       ...(bombRemovals.length > 0 ? { bombRemovalsApplied: bombRemovals } : {}),
       // Only a level with a lit blast charge has a fuse to put back.
       ...(this.w.litCharges.length > 0 ? { litCharges: copyLitCharges(this.w) } : {}),
+      // The lit receivers feed what a laser gate under a removable top shows; they are put back with the grid, so reveals before the next trace read the same beams.
+      litReceiverCells: this.w.litReceiverCells.map((cell) => ({ ...cell })),
       // Only a level that revealed something has revealed cells to put back.
       ...(this.w.revealedCells.size > 0 ? { revealedCells: [...this.w.revealedCells] } : {}),
       // Only a level with an actor inside a swivel door has an entry side to put back.
@@ -1118,7 +1125,7 @@ export class GameEngine {
   }
 
   /** Puts back a state from captureState; the player is alive and the level not won. */
-  public restoreState(snap: UndoSnapshot): void {
+  public restoreState(snap: UndoSnapshot & BeamSnapshotFields): void {
     this.w.terrain = snap.terrain.map((r) => [...r]);
     this.w.items = snap.items.map((r) => [...r]);
     this.w.entities = snap.entities.map(copyEntity);
@@ -1193,6 +1200,13 @@ export class GameEngine {
     refreshTrapLatch(this.w);
     this.w.levelCompleted = false;
     this.w.statusBannerKey = null;
+    if (snap.litReceiverCells !== undefined) {
+      this.w.litReceiverCells = snap.litReceiverCells.map((cell) => ({ ...cell }));
+    } else {
+      // A snapshot without them (an older one): trace the beams of the grid just put back, so the lit receivers match it.
+      this.w.beamDirty = true;
+      refreshBeams(this.w);
+    }
     this.w.beamDirty = true;
     // The state put back is one between ticks: no turn was played in it, and the snapshot kept for the stored input is gone with it.
     this.deferredUndo = undefined;
@@ -2176,6 +2190,15 @@ export class GameEngine {
       // A chain push that stopped partway moved blocks: its snapshot stays so that undo puts them back.
       // A refused move on a soft pad still ended the forced exit: it keeps its undo step.
       if (!this.w.rejectedPushMovedBlocks && !softOverride) this.dropLastUndoSnapshot(evictedSnapshot);
+      // A partial chain push that moved blocks settles like an accepted move: a block on a plate or in a beam acts now, not a tick later.
+      if (this.w.rejectedPushMovedBlocks && !usesCc2Engine(this.w.level)) {
+        const edges = this.w.signals !== undefined ? settleWorldSignals(this.w, false, SIGNAL_PHASE_MOVE) : [];
+        setPoweredCells(this.ctx);
+        setHoldDoors(this.ctx);
+        fireSignalSinks(this.ctx, edges, SIGNAL_PHASE_MOVE);
+        resolveLasers(this.ctx);
+        this.checkTargetsWin();
+      }
       if (this.w.gridMutatedByMove || this.w.rejectedPushMovedBlocks || softOverride || this.w.player.dir !== dirBefore || mover.forcePermission !== permissionBefore) {
         this.timedMoveHistory.push({ tick: tickAtMove, dir });
       }
