@@ -83,6 +83,7 @@ import { prefersReducedMotion, replayAnimation, watchReducedMotion } from './ui/
 import { getEditorChordAction, hasCommandModifier, isUndoChord, keyInterruptsReplay } from './ui/inputGuards';
 import { isEditorHelpKey, revealEditorHelp } from './ui/editorHelp';
 import {
+  canTogglePause,
   firstVisibleOverlayAction,
   levelNavigationBlocked,
   focusAfterRating,
@@ -860,6 +861,8 @@ class EpoxyApplication {
 
   /** Applies every recorded move due at the current engine tick; failed moves are skipped. */
   private advanceReplay(): void {
+    // A paused engine refuses moves: leave them due so the replay resumes in step with the engine.
+    if (this.engine.isPaused()) return;
     const { due, nextIndex } = collectDueMoves(this.replayMoves, this.replayIndex, this.engine.getTick());
     for (const move of due) applyTimedMove(this.engine, move);
     this.replayIndex = nextIndex;
@@ -1650,7 +1653,7 @@ class EpoxyApplication {
       this.undoMove();
     }
     if (justPressed(GAMEPAD_BUTTONS.START)) {
-      this.engine.togglePause();
+      this.togglePauseIfPlaying();
     }
 
     this.prevGamepadButtons = pad.buttons.map((b) => b.pressed);
@@ -2784,7 +2787,7 @@ class EpoxyApplication {
       this.openEditorHelp();
     });
     byId('hud-btn-pause')?.addEventListener('click', () => {
-      this.engine.togglePause();
+      this.togglePauseIfPlaying();
       this.updateHUD();
     });
     byId('hud-btn-prev')?.addEventListener('click', () => {
@@ -3026,7 +3029,7 @@ class EpoxyApplication {
     } else if (kb.restart.includes(e.code)) {
       run(() => this.restartLevel());
     } else if (kb.pause.includes(e.code)) {
-      run(() => this.engine.togglePause());
+      run(() => this.togglePauseIfPlaying());
     } else if (kb.nextLevel.includes(e.code)) {
       run(() => this.advanceToNextLevel());
     } else if (kb.prevLevel.includes(e.code)) {
@@ -3091,7 +3094,7 @@ class EpoxyApplication {
 
     byId('touch-btn-pause')?.addEventListener('click', () => {
       this.triggerHaptic();
-      this.engine.togglePause();
+      this.togglePauseIfPlaying();
       this.updateHUD();
     });
     byId('touch-btn-undo')?.addEventListener('click', () => {
@@ -3785,6 +3788,12 @@ class EpoxyApplication {
       setText(statusToast, message);
     }
     statusToast.classList.toggle('hidden', message === null);
+  }
+
+  /** Toggles pause only while playing or paused: a dead or finished level must not be left paused behind its overlay. */
+  private togglePauseIfPlaying(): void {
+    if (!canTogglePause(this.computeOverlayState())) return;
+    this.engine.togglePause();
   }
 
   private computeOverlayState(): OverlayState {

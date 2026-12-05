@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+import { writeTextWithTimeout } from './clipboardWrite';
+import { SHARE_COPY_TIMEOUT_MS } from './uiConstants';
+
 /**
  * Pure helpers for the endless mode dialog: seed and start level parsing,
  * resume logic and the clipboard copy with a graceful fallback.
@@ -110,23 +113,28 @@ export function readStoredSeed(raw: string | null): number | null {
  */
 export async function copyTextToClipboard(text: string): Promise<boolean> {
   try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
+    if (typeof navigator.clipboard?.writeText === 'function') {
+      await writeTextWithTimeout(text, SHARE_COPY_TIMEOUT_MS);
       return true;
     }
   } catch {
-    // Permission denied or insecure context: fall through to the legacy path.
+    // Permission denied, timeout or insecure context: fall through to the legacy path.
   }
   try {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     const area = document.createElement('textarea');
     area.value = text;
     area.setAttribute('readonly', '');
     area.className = 'clipboard-scratch';
     document.body.appendChild(area);
-    area.select();
-    const copied = document.execCommand('copy');
-    area.remove();
-    return copied;
+    try {
+      area.select();
+      return document.execCommand('copy');
+    } finally {
+      area.remove();
+      // Selecting the scratch field moved the focus away: give it back so keyboard users keep their place.
+      if (previouslyFocused?.isConnected) previouslyFocused.focus({ preventScroll: true });
+    }
   } catch {
     return false;
   }
