@@ -29,6 +29,7 @@ import {
   mapHeight,
   mapWidth,
   removeEntity,
+  releaseButtonUnder,
   killPlayerAt,
   playersOf
 } from './epoxyWorld';
@@ -142,6 +143,7 @@ export function resolveLasers(ctx: EpoxyContext): void {
   for (const entity of [...w.entities]) {
     if (entity.kind !== 'monster' || !beamIndexes.has(entity.y * width + entity.x)) continue;
     removeEntity(w, entity.uid);
+    releaseButtonUnder(w, entity);
     AudioManager.playSfx(LASER_DEATH_SFX);
     ctx.emitVisual('explosion', entity.x, entity.y);
     // The beam that ended on the monster goes on through its cell.
