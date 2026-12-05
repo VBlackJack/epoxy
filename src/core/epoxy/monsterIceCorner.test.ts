@@ -38,6 +38,7 @@ const CELL_X = 4;
 const CELL_Y = ROOM_ROW - 2;
 /** A tank moves once every six ticks. */
 const TANK_STEP_TICKS = 6;
+const CC2_EXPECTED = { x: 2, y: 3 };
 
 /** A tank facing east on a south-east ice corner with a wall north of it: where it stands after its first step. */
 function afterFirstStep(mode: RoomMode): { x: number; y: number } {
@@ -64,5 +65,9 @@ describe('monster on a native ice corner', () => {
 
   it('keeps its previous way on a classic level', () => {
     expect(afterFirstStep('cc')).toEqual({ x: CELL_X, y: CELL_Y });
+  });
+
+  it('keeps its current behaviour on the CC2 engine', () => {
+    expect(afterFirstStep('cc2')).toEqual(CC2_EXPECTED);
   });
 });

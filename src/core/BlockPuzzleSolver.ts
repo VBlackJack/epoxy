@@ -35,6 +35,7 @@ import {
   isWardTileId
 } from './RulesetFeatures';
 import { allowedPushDirs } from './epoxy/epoxyArrowBlocks';
+import { TileDefinition } from './types';
 
 /** Terrain ids of the two turn plates, whose quarter turn the search applies to an arrow block that lands on them. */
 /** True when the player wears a ward or one lies on the map: it can destroy a monster, so no monster stays a wall. */
@@ -185,6 +186,38 @@ type SearchOutcome =
   | { kind: 'exhausted' }
   | { kind: 'budget' };
 
+/** What the map holds that can open a closed cell later. */
+interface OpeningContext {
+  /** Item ids lying on the item layer. */
+  keysOnMap: ReadonlySet<string>;
+  heldKeys: Record<string, number>;
+  chipsLeft: boolean;
+}
+
+/**
+ * The opened form of a cell the search would read as a wall now but that can open later, or undefined when the cell
+ * stays as it is: a key door whose key is held or lies on the map, a closed toggle, channel, hold or laser form, the
+ * chip socket while chips remain, a lit flame jet. A key door whose key is nowhere stays a wall. Only an opened form
+ * that lets the player in counts.
+ */
+function opensLater(tile: TileDefinition, ctx: OpeningContext): TileDefinition | undefined {
+  const closed = tile.passableByPlayer !== true;
+  let openedId: string | undefined;
+  if (tile.requiredKey) {
+    const keyAvailable = (ctx.heldKeys[tile.requiredKey] ?? 0) > 0 || ctx.keysOnMap.has(tile.requiredKey);
+    if (keyAvailable) openedId = tile.transformsToOnUnlock;
+  } else if (tile.requiresAllChips === true) {
+    if (ctx.chipsLeft) openedId = tile.transformsToOnUnlock;
+  } else if (closed) {
+    openedId = tile.togglesTo ?? tile.channelTogglesTo ?? tile.holdDoorTogglesTo ?? tile.laserGateTogglesTo;
+  } else if (tile.flameTogglesTo !== undefined && tile.hazard !== undefined) {
+    openedId = tile.flameTogglesTo;
+  }
+  if (openedId === undefined) return undefined;
+  const opened = ConfigRegistry.getTile(openedId);
+  return opened.passableByPlayer === true && !opened.requiredKey ? opened : undefined;
+}
+
 /**
  * Solves the block puzzles of a running level, to keep the player from
  * being stuck and to give hints. The puzzle in
@@ -254,10 +287,15 @@ export class BlockPuzzleSolver {
       }
       else monsters.add(e.y * this.width + e.x);
     }
+    const keysOnMap = new Set<string>();
+    for (const row of items) for (const item of row) if (item) keysOnMap.add(item);
+    const opening: OpeningContext = { keysOnMap, heldKeys: player.keys, chipsLeft: engine.getChipsRemaining() > 0 };
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {
         const k = y * this.width + x;
-        const tile = ConfigRegistry.getTile(terrain[y][x]);
+        // Optimistic read: a closed cell that can open later is judged in its opened form, so a "stuck" verdict
+        // still holds when even that best case leaves the puzzle unsolvable.
+        const tile = opensLater(ConfigRegistry.getTile(terrain[y][x]), opening) ?? ConfigRegistry.getTile(terrain[y][x]);
         const item = items[y][x];
         const itemHazard = item ? Boolean(ConfigRegistry.getTile(item).hazard) : false;
         const plain = !tile.slideType && !tile.hazard && !tile.isTrap && !tile.isTeleporter && !tile.teleportsToSelf && !tile.swivelTurns && !itemHazard;
@@ -295,32 +333,6 @@ export class BlockPuzzleSolver {
   }
 
   /**
-   * True when the map holds a cell the search reads as a wall now but that can open later: a key door whose key lies
-   * on the map, a toggle, channel, hold or laser form that is closed, a chip gate while chips remain, or a lit flame
-   * jet that can go dark. A key door whose key is nowhere on the map stays a wall.
-   */
-  public static closedButOpenable(engine: GameEngine): boolean {
-    const terrain = engine.getTerrain();
-    const items = engine.getItems();
-    const keys = engine.getPlayer().keys;
-    const keysOnMap = new Set<string>();
-    for (const row of items) for (const item of row) if (item) keysOnMap.add(item);
-    const chipsLeft = engine.getChipsRemaining() > 0;
-    for (const row of terrain) {
-      for (const id of row) {
-        const tile = ConfigRegistry.getTile(id);
-        if (tile.requiredKey && (keys[tile.requiredKey] ?? 0) <= 0 && keysOnMap.has(tile.requiredKey)) return true;
-        const closed = tile.passableByPlayer !== true;
-        if (closed && (tile.togglesTo !== undefined || tile.channelTogglesTo !== undefined || tile.holdDoorTogglesTo !== undefined)) return true;
-        if (tile.laserGateGroup !== undefined && tile.laserGateOpen === false) return true;
-        if (tile.requiresAllChips === true && chipsLeft) return true;
-        if (tile.flameTogglesTo !== undefined && tile.hazard !== undefined) return true;
-      }
-    }
-    return false;
-  }
-
-  /**
    * True only when the blocks provably cannot cover every hold-trap button
    * any more. False means solvable, not a block puzzle, or not decided
    * within the budget.
@@ -337,8 +349,6 @@ export class BlockPuzzleSolver {
     if (wardAvailable(engine)) return false;
     // A blast charge destroys monsters and blocks, so neither stays a permanent wall; a pocket gate moves them.
     if (chargeAvailable(engine) || padsAvailable(engine) || stoneAvailable(engine) || tokenAvailable(engine) || chainPushPossible(engine)) return false;
-    // A closed cell that can still open is no permanent wall: the search reads it as one, so it judges nothing.
-    if (BlockPuzzleSolver.closedButOpenable(engine)) return false;
     const detector = new BlockPuzzleSolver(engine);
     if (detector.buttons.length === 0) return false;
     // Separate block puzzles (two Sokoban rooms) are judged one at a time.

@@ -643,14 +643,21 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
     if (rffDeferred) rffDefer(block, rffStepStart(w, w.cc2PrePassStepping === true ? w.cc2PrePassFrame : undefined));
     block.dir =
       (rffDeferred ? null : forceCycleArrival(w, updatedTile)) ??
-      (updatedTile.forceDirection === 'RANDOM'
+      (updatedTile.forceDirection === 'RANDOM' && isNativeBlockEngine(w)
         ? ORDERED_DIRECTIONS[w.rng.nextInt(0, ORDERED_DIRECTIONS.length - 1)]
-        : updatedTile.forceDirection || dir);
+        : updatedTile.forceDirection === 'RANDOM' || !updatedTile.forceDirection
+          ? dir
+          : updatedTile.forceDirection);
     block.isSliding = true;
     block.cooldownTicks = blockSlideCooldown(w, blockDef);
   } else {
     block.isSliding = false;
   }
+}
+
+/** True on the native engine: not classic rules, not the CC3D pace, not the CC2 engine. */
+function isNativeBlockEngine(w: EpoxyWorld): boolean {
+  return !w.ccRules && !w.cc3dPace && !usesCc2Engine(w.level);
 }
 
 /**
@@ -837,7 +844,7 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
     // The bounce shoves a resting block in its way like the forward slide does.
     const bx = entity.x + bVec.dx;
     const by = entity.y + bVec.dy;
-    if (!isCanBlockEnter(w, entity, bx, by, deflected) && slidePushesAhead(ctx, entity, bx, by, deflected)) {
+    if (isNativeBlockEngine(w) && !isCanBlockEnter(w, entity, bx, by, deflected) && slidePushesAhead(ctx, entity, bx, by, deflected)) {
       if (!w.player.alive) return BLOCK_STEP_DONE;
     }
     if (isCanBlockEnter(w, entity, entity.x + bVec.dx, entity.y + bVec.dy, deflected)) {

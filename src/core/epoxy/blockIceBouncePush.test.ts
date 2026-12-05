@@ -25,6 +25,7 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { ROOM_ROW, room } from '../../test/cc2Room';
+import type { RoomMode } from '../../test/cc2Room';
 import { GameEngine } from '../GameEngine';
 
 beforeEach(() => {
@@ -36,13 +37,14 @@ const SLIDER_X = 5;
 const RESTING_X = 4;
 const WALL_X = 6;
 const MAX_TICKS = 12;
+const CC2_RESTING_X = 3;
 
 /** A block sliding east on ice against a wall, a resting block west of it: where the two stand after the bounce. */
-function afterBounce(): { slider: number; resting: number } {
+function afterBounce(mode: RoomMode): { slider: number; resting: number } {
   const engine = new GameEngine();
   engine.loadLevel(
     room({
-      mode: 'native',
+      mode,
       startX: 1,
       terrain: { [`${SLIDER_X},${ROOM_ROW}`]: 'ice', [`${WALL_X},${ROOM_ROW}`]: 'wall' },
       entities: [
@@ -65,8 +67,13 @@ function afterBounce(): { slider: number; resting: number } {
 
 describe('block ice bounce', () => {
   it('pushes a resting block in the way of the bounce', () => {
-    const { slider, resting } = afterBounce();
+    const { slider, resting } = afterBounce('native');
     expect(resting).toBeLessThan(RESTING_X);
     expect(slider).toBeLessThan(SLIDER_X);
+  });
+
+  it('keeps the CC2 behaviour: the resting block is not pushed by the bounce', () => {
+    const { resting } = afterBounce('cc2');
+    expect(resting).toBe(CC2_RESTING_X);
   });
 });

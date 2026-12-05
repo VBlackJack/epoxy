@@ -1422,6 +1422,7 @@ export class LevelValidator {
           const nx = x + DIRECTION_VECTORS[dir].dx;
           const ny = y + DIRECTION_VECTORS[dir].dy;
           if (nx < 0 || ny < 0 || nx >= width || ny >= height || seen[ny * width + nx]) continue;
+          // The flood reads edges with the player's rule on purpose (swivels open everywhere): optimistic, it never hides a press.
           if (!(kind === 'monster' && def?.ignoresCellEdges === true) && isEdgeBlocked(simTerrain, edgeMask, x, y, nx, ny, dir)) continue;
           const destId = simTerrain[ny][nx];
           const dest = ConfigRegistry.getTile(destId);

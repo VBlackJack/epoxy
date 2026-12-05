@@ -25,6 +25,7 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { ROOM_ROW, room } from '../../test/cc2Room';
+import type { RoomMode } from '../../test/cc2Room';
 import { GameEngine } from '../GameEngine';
 import type { Direction } from '../types';
 
@@ -38,13 +39,13 @@ const ARRIVAL_DIR: Direction = 'E';
 const SEEDS = 40;
 
 /** Directions a block sliding east takes on reaching a random force floor, over many seeds. */
-function drawnDirections(): Set<Direction> {
+function drawnDirections(mode: RoomMode): Set<Direction> {
   const seen = new Set<Direction>();
   for (let seed = 1; seed <= SEEDS; seed++) {
     const engine = new GameEngine();
     engine.loadLevel(
       room({
-        mode: 'native',
+        mode,
         startX: 1,
         terrain: { [`${CELL_X},${ROOM_ROW}`]: 'force_random' },
         entities: [{ type: BLOCK, x: CELL_X - 1, y: ROOM_ROW, dir: ARRIVAL_DIR }]
@@ -66,6 +67,10 @@ function drawnDirections(): Set<Direction> {
 
 describe('block on a random force floor', () => {
   it('draws its direction rather than keeping the arrival one', () => {
-    expect(drawnDirections().size).toBeGreaterThan(1);
+    expect(drawnDirections('native').size).toBeGreaterThan(1);
+  });
+
+  it('keeps its direction on a classic level (no draw)', () => {
+    expect([...drawnDirections('cc')]).toEqual([ARRIVAL_DIR]);
   });
 });
