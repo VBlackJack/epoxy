@@ -21,7 +21,7 @@ import { serializePack } from '../packs/packJson';
 
 /** What the play side must do after the library changed. */
 export interface LibraryChangePlan {
-  /** The pack being played is gone: start again from the first level of the fallback pack. */
+  /** The pack being played is gone: start the fallback pack again, at its saved level or else its first. */
   restart: boolean;
   /** Index the level on screen now has in the active pack, null when it did not move or is not there. */
   newIndex: number | null;
@@ -57,6 +57,7 @@ export interface PackFlowsHost {
   switchMode: (mode: 'play' | 'editor') => void;
   /** Redraws the pack selectors and the Levels table. */
   refreshLibraryViews: () => void;
+  /** Starts the fallback pack again at its saved level, or its first level when it has none. */
   restartFromFirstLevel: () => void;
   setCurrentLevelIndex: (index: number) => void;
   announceImportedPack: (pack: LevelPack, persisted: boolean, skipped: number, skippedKey: string) => void;

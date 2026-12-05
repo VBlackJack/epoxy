@@ -16,7 +16,7 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { cloneDocument, EditorDocument, sameDocument, withEditedMap } from './editorDocument';
+import { cloneDocument, documentKey, EditorDocument, sameDocument, withEditedMap } from './editorDocument';
 import { documentFromLevel, levelFromDocument } from './editorLevelIo';
 import { paintPlayerStart, paintTerrain } from './mapEdits';
 
@@ -130,5 +130,15 @@ describe('level seed through the editor', () => {
     const document = documentFromLevel(level, { title: 'A', hint: '' });
     expect('seed' in document).toBe(false);
     expect('seed' in levelFromDocument(document, EXPORT_CONTEXT)).toBe(false);
+  });
+});
+
+describe('documentKey', () => {
+  it('is equal for equal documents and different after a change', () => {
+    const a = doc();
+    const b = cloneDocument(a);
+    expect(documentKey(a)).toBe(documentKey(b));
+    expect(documentKey({ ...b, title: `${b.title}x` })).not.toBe(documentKey(a));
+    expect(documentKey(withEditedMap(a, paintTerrain(a, 1, 1, 'wall').map))).not.toBe(documentKey(a));
   });
 });

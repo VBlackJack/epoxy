@@ -14,6 +14,9 @@ versions follow Semantic Versioning.
 - Pausing during a replay no longer makes the replay skip moves.
 - Pressing Pause after dying no longer shows a Paused screen once you undo.
 - Copying an endless-run seed no longer hangs when the clipboard does not answer, and keeps keyboard focus where it was.
+- Playing an endless run or another pack no longer overwrites the campaign resume point.
+- Editor: moving a selection onto the outer wall no longer leaves links pointing at wall cells; they are dropped and counted.
+- Editor: undoing a change by hand (typing a title back, repainting a tile) clears the unsaved mark.
 
 ## [2.53.0] - 2026-12-05
 

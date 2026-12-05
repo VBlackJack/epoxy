@@ -1030,17 +1030,13 @@ class ConfigRegistryService {
   }
 
   /**
-   * Storage key of the resume point for a pack. The pilot has a slot of its own so playing it never
-   * overwrites the campaign resume point; every other pack shares the historical slot.
+   * Storage key of the resume point for a pack. Only the campaign keeps the historical slot; every other
+   * pack has a slot of its own, so playing it never overwrites the campaign resume point.
    */
   public getSaveSlotKey(packId: string): string {
     const base = this.gameConfig.storage.saveSlotKey;
-    const isolated =
-      packId === BUILTIN_PACK_IDS.PILOT ||
-      packId === BUILTIN_PACK_IDS.EXCAVATION ||
-      packId === BUILTIN_PACK_IDS.CITADEL ||
-      packId === BUILTIN_PACK_IDS.TUTORIAL;
-    return this.getStorageKey(isolated ? `${base}${SAVE_SLOT_PACK_SEPARATOR}${packId}` : base);
+    const own = packId !== BUILTIN_PACK_IDS.CAMPAIGN;
+    return this.getStorageKey(own ? `${base}${SAVE_SLOT_PACK_SEPARATOR}${packId}` : base);
   }
 
   /** The pilot levels whether or not the pack is visible, for the authoring tools and tests. */
@@ -1584,8 +1580,19 @@ class ConfigRegistryService {
     if (persisted) {
       await this.releaseCc2Sources(removed);
       await TwsFiles.forget(packId);
+      this.forgetSaveSlot(packId);
     }
     return { ok: true, persisted };
+  }
+
+  /** Removes the resume point of a deleted pack; the campaign slot is never touched. */
+  private forgetSaveSlot(packId: string): void {
+    if (packId === BUILTIN_PACK_IDS.CAMPAIGN) return;
+    try {
+      localStorage.removeItem(this.getSaveSlotKey(packId));
+    } catch {
+      // Storage blocked: the stale resume point is harmless and never matches another pack
+    }
   }
 
   /** Drops the stored CC2 sources of a deleted pack that no remaining pack still names. */

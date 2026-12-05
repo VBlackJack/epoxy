@@ -640,7 +640,8 @@ describe('the offer at startup', () => {
     const { packId, stored } = await packWith(epoxyLevel());
     editor = openEditor();
     await editor.openLevel(packId, stored.id);
-    // An edit and its reverse: the editor stays dirty and writes a draft that holds the stored document.
+    // An edit and its reverse: the editor stays dirty (it was loaded as unsaved) and writes a draft that holds the stored document.
+    editor.loadCompiledLevel(stored, { source: { packId, levelId: stored.id }, dirty: true });
     typeTitle('Changed');
     typeTitle('Stored room');
     await pause();
@@ -1197,5 +1198,45 @@ describe('disposing the editor', () => {
     store.delete(ownKey());
     window.dispatchEvent(new StorageEvent('storage', { key: ownKey(), newValue: null }));
     expect(storedDraft()).toBeNull();
+  });
+});
+
+describe('the unsaved flag follows the document', () => {
+  it('clears when a typed title is typed back', async () => {
+    const { packId, stored } = await packWith(epoxyLevel());
+    editor = openEditor();
+    await editor.openLevel(packId, stored.id);
+    expect(editor.hasUnsavedChanges()).toBe(false);
+    typeTitle('Stored roomx');
+    expect(editor.hasUnsavedChanges()).toBe(true);
+    typeTitle('Stored room');
+    expect(editor.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('clears when a painted cell gets its old tile back', async () => {
+    const { packId, stored } = await packWith(epoxyLevel());
+    editor = openEditor();
+    await editor.openLevel(packId, stored.id);
+    editor['brush'] = { kind: 'terrain', id: 'wall' };
+    paintCell(2, 2);
+    expect(editor.hasUnsavedChanges()).toBe(true);
+    editor['brush'] = { kind: 'terrain', id: 'floor' };
+    paintCell(2, 2);
+    expect(editor.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('stays dirty when the level was loaded as unsaved work and an edit is reverted', () => {
+    editor = openEditor();
+    editor.loadCompiledLevel(epoxyLevel(), { dirty: true });
+    expect(editor.hasUnsavedChanges()).toBe(true);
+    typeTitle('Other');
+    typeTitle('Stored room');
+    expect(editor.hasUnsavedChanges()).toBe(true);
+  });
+
+  it('is clean for a level that was just stored and for a new level', async () => {
+    editor = openEditor();
+    expect(await editor.newLevelInPack(null)).toBe(true);
+    expect(editor.hasUnsavedChanges()).toBe(false);
   });
 });

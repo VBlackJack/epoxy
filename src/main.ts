@@ -154,6 +154,7 @@ import { solutionControlState, SolutionControl } from './ui/twsSolution';
 import { TwsRun } from './ui/twsRun';
 import {
   parseGraphicsStyle,
+  pickSavedRaw,
   resolveSavedLevel,
   StoredHighScore
 } from './storage/persistedState';
@@ -964,7 +965,7 @@ class EpoxyApplication {
         this.refreshPackSelector();
         this.populateScoresTable();
       },
-      restartFromFirstLevel: () => this.startLevelByIndex(0, false),
+      restartFromFirstLevel: () => this.startLevelByIndex(this.savedLevelIndex() ?? 0, false),
       setCurrentLevelIndex: (index) => {
         this.currentLevelIndex = index;
       },
@@ -4020,8 +4021,8 @@ class EpoxyApplication {
 
   private hasSavedProgress(): boolean {
     try {
-      const key = ConfigRegistry.getSaveSlotKey(ConfigRegistry.getActivePackId());
-      return localStorage.getItem(key) !== null;
+      const packId = ConfigRegistry.getActivePackId();
+      return this.readSavedRaw(packId) !== null;
     } catch {
       return false;
     }
@@ -4043,11 +4044,20 @@ class EpoxyApplication {
     if (index !== null) this.currentLevelIndex = index;
   }
 
+  /** Raw save of a pack: its own slot, else the legacy shared slot when that one names the pack. */
+  private readSavedRaw(packId: string): string | null {
+    return pickSavedRaw(
+      localStorage.getItem(ConfigRegistry.getSaveSlotKey(packId)),
+      localStorage.getItem(ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.saveSlotKey)),
+      packId
+    );
+  }
+
   /** Resume point of the pack being played, from that pack's own slot; null when there is none. */
   private savedLevelIndex(): number | null {
     try {
       const packId = ConfigRegistry.getActivePackId();
-      const raw = localStorage.getItem(ConfigRegistry.getSaveSlotKey(packId));
+      const raw = this.readSavedRaw(packId);
       if (!raw) return null;
       // The level id survives a reorder; an old save has none and falls back to its index.
       // A pack can shrink between releases: a stale index restarts the pack.
