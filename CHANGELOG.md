@@ -15,6 +15,13 @@ versions follow Semantic Versioning.
 - When a partial chain push leaves a block on a plate, button or beam, it now acts on the same move.
 - A red button linked to a covered clone machine no longer clones anything.
 - The README now describes several mechanics as they actually play (chains, plates, hold doors, wisps, teleport exits, hurl stone, blast charge).
+- Sliding onto the exit now always wins: a monster can no longer kill you in the same instant.
+- A brown button destroyed by dynamite no longer opens its trap when you stand where it was.
+- A block or monster destroyed on a brown button (shot, laser, blast, ward) now closes the trap it was holding open.
+- A flame jet lit by a gray button now burns what stands on it, like the orange button.
+- A destroyed signal-wired door no longer keeps the other doors of its colour shut.
+- Signal latches now survive dynamite, like the other logic gates.
+- Undo now remembers which launchers already fired this tick.
 
 ## [2.54.0] - 2026-12-05
 

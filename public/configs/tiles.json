@@ -1851,7 +1851,8 @@
       "passableByPlayer": false,
       "passableByMonster": false,
       "passableByBlock": false,
-      "signalGate": "latch"
+      "signalGate": "latch",
+      "survivesDynamite": true
     },
     "signal_latch_on": {
       "id": "signal_latch_on",
@@ -1863,7 +1864,8 @@
       "passableByMonster": false,
       "passableByBlock": false,
       "signalGate": "latch",
-      "signalLatchStartsOn": true
+      "signalLatchStartsOn": true,
+      "survivesDynamite": true
     },
     "signal_gate_nand": {
       "id": "signal_gate_nand",

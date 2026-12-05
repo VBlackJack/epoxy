@@ -35,7 +35,7 @@ import { LevelValidator } from '../LevelValidator';
 import { isEpoxyOnlyItemId, isEpoxyOnlyTileId, isWiredDeviceTileId } from '../RulesetFeatures';
 import { compileSignalSpec, idSetVersionOf, signalSinkOf } from '../signalLinks';
 import type { CompiledLevel, Direction, SignalLink } from '../types';
-import { flipWiredCellAt } from './epoxyDevices';
+import { flipWiredCellAt, triggerButton } from './epoxyDevices';
 import { registryTileLookup } from './epoxySignals';
 import type { EpoxyContext } from './epoxyWorld';
 
@@ -603,5 +603,39 @@ describe('wired devices: the validator', () => {
       LevelValidator.validate(room({ terrain: [[SOURCE, PLATE], [trap, TRAP_WIRED]], signalLinks: links })).issues.map((i) => i.i18nKey);
     expect(keys([link(SOURCE, trap)])).not.toContain('validator.issues.trap_no_button.label');
     expect(keys([])).toContain('validator.issues.trap_no_button.label');
+  });
+});
+
+describe('wired devices: the gray pulse button and a native flame jet', () => {
+  const BUTTON = { x: 3, y: 5 };
+  const NATIVE_JET = { x: 5, y: 5 };
+
+  function nativeJetRoom(setup: Setup = {}): CompiledLevel {
+    return room({ terrain: [[BUTTON, GRAY_AREA], [NATIVE_JET, 'flame_jet_off']], ...setup });
+  }
+
+  it('burns a monster standing on a native jet that the pulse lights', () => {
+    const engine = load(nativeJetRoom({ entities: [{ type: MONSTER_ID, x: NATIVE_JET.x, y: NATIVE_JET.y, dir: 'E' }] }));
+    for (const entity of engine.getEntities()) entity.cooldownTicks = STILL_COOLDOWN_TICKS;
+    expect(engine.getEntities()).toHaveLength(1);
+    step(engine, 'E');
+    expect(tileAt(engine, NATIVE_JET)).toBe('flame_jet_on');
+    expect(engine.getEntities()).toHaveLength(0);
+  });
+
+  it('burns a player without fire boots standing on a native jet that the pulse lights', () => {
+    const engine = load(nativeJetRoom({ player: NATIVE_JET }));
+    expect(engine.getPlayer().alive).toBe(true);
+    triggerButton(contextOf(engine), BUTTON.x, BUTTON.y, 'pulse_wired_area');
+    expect(tileAt(engine, NATIVE_JET)).toBe('flame_jet_on');
+    expect(engine.getPlayer().alive).toBe(false);
+  });
+
+  it('spares a player with fire boots standing on a native jet that the pulse lights', () => {
+    const engine = load(nativeJetRoom({ player: NATIVE_JET }));
+    engine.getPlayer().boots.add('boots_fire');
+    triggerButton(contextOf(engine), BUTTON.x, BUTTON.y, 'pulse_wired_area');
+    expect(tileAt(engine, NATIVE_JET)).toBe('flame_jet_on');
+    expect(engine.getPlayer().alive).toBe(true);
   });
 });

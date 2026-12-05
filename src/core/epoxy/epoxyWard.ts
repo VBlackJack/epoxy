@@ -16,7 +16,7 @@
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { AudioManager } from '../../audio/AudioManager';
-import { playerAtCell, removeEntity } from './epoxyWorld';
+import { playerAtCell, releaseButtonUnder, removeEntity } from './epoxyWorld';
 import type { EpoxyWorld } from './epoxyWorld';
 
 /** Id of the boots held that absorb a monster contact, or undefined when the player holds none. */
@@ -54,7 +54,9 @@ export function absorbMonsterContact(w: EpoxyWorld, monsterUid: number): boolean
   const ward = wardBootsHeld(w.player.boots);
   if (ward === undefined) return false;
   w.player.boots.delete(ward);
+  const monster = w.entities.find((e) => e.uid === monsterUid);
   removeEntity(w, monsterUid);
+  if (monster !== undefined) releaseButtonUnder(w, monster);
   w.statusBannerKey = 'hud.messages.ward_spent';
   AudioManager.playSfx('item');
   return true;

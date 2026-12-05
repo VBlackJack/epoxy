@@ -224,16 +224,21 @@ export function flipWiredCellAt(ctx: EpoxyContext, x: number, y: number): void {
 }
 
 /**
- * A gray area button flips a flame jet for good, lit or dark. A jet that lights burns nothing at the moment of the flip
- * (the Lexy Labyrinth engine kills on its own tick); the usual fire rules judge what stands on it afterwards. The lasers
- * are retraced.
+ * A gray area button flips a flame jet for good, lit or dark. Off the CC2 engine a jet that lights burns what stands on it at
+ * the moment of the flip, as the orange button does; on the CC2 engine it burns nothing then (the Lexy Labyrinth engine kills
+ * on its own tick) and the usual fire rules judge what stands on it afterwards. The lasers are retraced.
  */
-function flipFlameJetAt(w: EpoxyWorld, x: number, y: number): void {
+function flipFlameJetAt(ctx: EpoxyContext, x: number, y: number): void {
+  const w = ctx.world;
   const next = ConfigRegistry.getTile(w.terrain[y][x]).flameTogglesTo;
   if (next === undefined) return;
   w.terrain[y][x] = next;
   w.beamDirty = true;
   AudioManager.playSfx(HOLD_DOOR_SFX);
+  if (!usesCc2Engine(w.level) && ConfigRegistry.getTile(next).hazard === 'fire') {
+    burnPlayerIfFlamesLit(ctx);
+    burnEntitiesOnFire(ctx);
+  }
 }
 
 /** A gray area button turns a swivel door a quarter turn clockwise, whoever stands in it. */
@@ -308,7 +313,7 @@ function pulseAreaDevices(ctx: EpoxyContext, bx: number, by: number, releaseFram
       if (tile.wireTogglesTo !== undefined) flipWiredCellAt(ctx, x, y);
       else if (tile.railJunction === true) advanceRailSwitch(w, x, y);
       else if (tile.togglesTo !== undefined) flipCellAt(w, x, y);
-      else if (tile.flameTogglesTo !== undefined) flipFlameJetAt(w, x, y);
+      else if (tile.flameTogglesTo !== undefined) flipFlameJetAt(ctx, x, y);
       else if (tile.swivelTurns !== undefined) turnSwivelAt(w, x, y);
       else if (tile.grayFlipsTo !== undefined) flipGrayCellAt(w, x, y);
       else if (tile.wiredTrap === true) runtime?.areaPending.add(cell);

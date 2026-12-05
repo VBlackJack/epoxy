@@ -986,6 +986,8 @@ export class GameEngine {
       timedMoveHistoryLength: this.timedMoveHistory.length,
       // Only a level with turrets reads the play start; the other snapshots stay as they were.
       ...(this.w.hasTurrets ? { playStartTick: this.w.playStartTick } : {}),
+      // Only a moment inside a tick that already fired a launcher has fired launchers to put back.
+      ...(this.w.firedLaunchers.size > 0 ? { firedLaunchers: [...this.w.firedLaunchers] } : {}),
       // Only a level with shot launchers or hurl stones has shots to put back.
       ...(this.w.hasShots ? { shots: this.w.shots.map((shot) => ({ ...shot })) } : {}),
       // Only a level with a toggle wall or flame jet under a removable top reads the parity of the presses.
@@ -1193,8 +1195,8 @@ export class GameEngine {
       this.w.signals.state = snap.signals ? cloneSignalState(snap.signals) : createSignalState(this.w.signals.network);
       restoreSignalPulses(this.w, snap.signalPulses);
     }
-    // The launchers fired in the undone moment may fire again.
-    this.w.firedLaunchers.clear();
+    // The launchers fired earlier in the same tick as the restored state stay fired.
+    this.w.firedLaunchers = new Set(snap.firedLaunchers ?? []);
     this.w.inTick = false;
     // The traps are read from the world as put back, signals included.
     refreshTrapLatch(this.w);
@@ -1339,6 +1341,13 @@ export class GameEngine {
       }
       // Classic rules and converted CC3D levels: a player on a teleporter pad leaves it by his forced exit step.
       if (this.w.ccRules || this.w.cc3dPace) processTeleportExit(this.ctx);
+      // Native rules: a level won by the slide or the teleport exit ends the tick here, so a creature of the pass cannot kill the
+      // player who already left through the exit.
+      if (this.w.levelCompleted && !this.w.ccRules && !this.w.cc3dPace && !usesCc2Engine(this.w.level)) {
+        this.w.firedLaunchers.clear();
+        this.w.inTick = false;
+        return;
+      }
     }
     // The players not controlled finish their forced moves (slides, force floors); they take no voluntary move.
     if (this.w.parked.length > 0) tickParkedPlayers(this.ctx);
