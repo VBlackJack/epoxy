@@ -221,6 +221,8 @@ function floorCarry(entity: RuntimeEntity, def: EntityDefinition, tile: TileDefi
     if (def.mirrorsCharacter === MELINDA_CHARACTER) return null;
     return tile.deflectionMap?.[entity.dir] ?? entity.dir;
   }
+  // A turning force floor has no fixed direction: the arrival already advanced the shared turn and set entity.dir.
+  if (tile.slideType === 'force' && tile.forceCycle === true && !hasCc2MirrorCadence(w)) return entity.dir;
   if (tile.slideType === 'force' && tile.forceDirection !== undefined) {
     if (tile.forceDirection !== 'RANDOM') return tile.forceDirection;
     return ORDERED_DIRECTIONS[w.rng.nextInt(0, ORDERED_DIRECTIONS.length - 1)];

@@ -20,7 +20,7 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { findMonsterBehaviourConfigErrors } from '../../config/ConfigValidation';
-import { PACK_JSON_VERSION_V13 } from '../../config/constants';
+import { FORCE_CYCLE_ORDER, PACK_JSON_VERSION_V13 } from '../../config/constants';
 import { ENTITY_MAP } from '../../formats/cc2Mapping';
 import en from '../../locales/en.json';
 import fr from '../../locales/fr.json';
@@ -29,6 +29,7 @@ import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { MELINDA_CHARACTER } from '../coreConstants';
 import { GameEngine } from '../GameEngine';
 import { LevelValidator } from '../LevelValidator';
+import type { EpoxyWorld } from './epoxyWorld';
 import type { CompiledLevel, Direction, EntityDefinition, EntityPlacement, PlayerCharacter } from '../types';
 
 const SIZE = 13;
@@ -387,6 +388,16 @@ describe('mirror players: items, hazards and contact', () => {
     expect(cellOf(engine, MIRROR_CHIP)).toBe(at(3, 8));
     run(engine, SLIDE_TICKS);
     expect(cellOf(engine, MIRROR_CHIP)).toBe('gone');
+  });
+
+  it('is carried by a turning force floor in the direction the arrival turned it, like the player would be', () => {
+    // The mirror steps east onto the turning floor; the shared turn is set so the arrival turns it south, and the floor
+    // then carries it one cell south onto plain floor.
+    const engine = load(room({ terrain: [[4, 8, 'force_cycle']], entities: [mirror(MIRROR_CHIP, 3, 8)] }));
+    (engine as unknown as { w: EpoxyWorld }).w.forceCycleTurn = FORCE_CYCLE_ORDER.indexOf('S');
+    walk(engine, 'E');
+    run(engine, SLIDE_TICKS);
+    expect(cellOf(engine, MIRROR_CHIP)).toBe(at(4, 9));
   });
 
   it('puts the mirror state back on undo', () => {

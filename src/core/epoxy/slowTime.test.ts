@@ -236,6 +236,16 @@ describe('slow-time charm: monster speed', () => {
     probe.engine.getPlayer().boots.add(SLOW_ID);
     expect(monsterSlowdown(probe.world())).toBe(2);
   });
+
+  it('counts only the boots of the controlled player, not the tools a mirror holds', () => {
+    const probe = new Probe(room({ entities: [{ type: 'mirror_chip', x: MONSTER_START_X, y: MONSTER_ROW, dir: 'N' }] }));
+    const mirror = probe.world().entities.find((e) => e.type === 'mirror_chip');
+    expect(mirror).toBeDefined();
+    if (mirror) mirror.heldTools = [SLOW_ID];
+    expect(monsterSlowdown(probe.world())).toBe(1);
+    probe.engine.getPlayer().boots.add(SLOW_ID);
+    expect(monsterSlowdown(probe.world())).toBe(2);
+  });
 });
 
 describe('slow-time charm: what it leaves alone', () => {
