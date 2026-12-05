@@ -567,6 +567,7 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       // pushed by his step. This is a decision-time proxy for Lexy's step-time cooldown check (a block with a cooldown
       // refuses the push in attempt_step, game.js:2136-2150), not a rule of its own; the set is absent until the turn fills it.
       const inMotionAtDecision = !fromSlide && usesCc2Engine(w.level) && !w.cc3dPace && w.cc2MovingAtDecision?.has(entityAtTarget.uid) === true;
+      const controller = w.player;
       const pushed = inMotionAtDecision ? false : attemptPushBlock(ctx, entityAtTarget, dir, true, false, undefined, true);
       if (!pushed) {
         if (!fromSlide) AudioManager.playSfx('blocked');
@@ -582,6 +583,9 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       // the block left is a wall by now and he still walks in (Lexy attempt_step: check_movement, then move_to, game.js:2020-2036;
       // steam-strict emulate_spring_mining, defs.js:294-297). Blocks in a push chain keep their re-check (epoxyBlocks planPushLine).
       const judgedBefore = usesCc2Engine(w.level) && !w.cc3dPace;
+      // The push itself may have killed the player (the block lit a flame jet under him): the dead player does not step on, and
+      // when another player took the controlled slot he does not move in the dead one's place.
+      if (!judgedBefore && !w.ccRules && !w.cc3dPace && (!controller.alive || w.player !== controller)) return true;
       // A red button the block pressed may have cloned a monster into the cell it left (a clone machine next to that cell, releasing toward it): refuse then too.
       if (
         !judgedBefore &&

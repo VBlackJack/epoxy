@@ -18,14 +18,15 @@ import { ConfigRegistry } from '../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../config/constants';
 import {
   BLOCK_TARGET_TILE_ID,
-  channelOfButtonAction,
   MELINDA_CHARACTER,
+  BRIBE_ITEM_ID,
+  channelOfButtonAction,
   OPPOSITE_DIRECTION,
   RAILROAD_SIGN_ITEM_ID,
   RAIL_DEFAULT_ENTRY,
   RAIL_TRACK_COUNT,
   RAIL_TRACK_SIDES,
-  THIEF_PAYMENT_ITEM_IDS
+  TOKEN_ITEM_ID
 } from './coreConstants';
 import { cellEdgeMask, isEdgeBlockedAt } from './EdgeRules';
 import { entityPressesPlate } from './epoxy/epoxyWorld';
@@ -79,8 +80,12 @@ interface AStarNode {
   moveDir: Direction | null;
   /** Boots were taken by a thief earlier on this path. */
   bootsStolen: boolean;
-  /** Toll tokens and bribes still held on this path; each pays one thief that would take the boots (a bribe is also spent at a thief with nothing to take, which the planner does not count). */
+  /** Bribes still held on this path; each pays any one thief visit, even one with nothing to take. */
+  bribesLeft: number;
+  /** Toll tokens still held on this path; each pays one thief visit where something would be taken. */
   tokensLeft: number;
+  /** Keys were taken by a key thief earlier on this path. */
+  keysStolen: boolean;
   /** Keys consumed by doors earlier on this path, per key id. */
   keysUsed: Record<string, number>;
 }
@@ -129,12 +134,22 @@ class NodeHeap {
 }
 
 export class Pathfinder {
-  /** True when a colour button or toggle control sits on the terrain or in the item layer of the cell. */
+  /**
+   * True when stepping on the cell fires a device: a button of any kind but the brown trap button (which only holds
+   * while stood on), or a toggle or pulse signal source. A held plate does not count. Looks at the terrain and the item layer.
+   */
+  private static triggersOnStep(tile: TileDefinition, itemId: string | null): boolean {
+    const fires = (def: TileDefinition): boolean =>
+      (def.buttonAction !== undefined && def.buttonAction !== 'hold_trap') ||
+      def.signalSource === 'toggle' ||
+      def.signalSource === 'pulse';
+    return fires(tile) || (itemId !== null && fires(ConfigRegistry.getTile(itemId)));
+  }
+
+  /** True when the cell holds a colour channel button (red, blue or yellow), on the terrain or the item layer. */
   private static pressesChannelButton(tile: TileDefinition, itemId: string | null): boolean {
-    return (
-      channelOfButtonAction(tile.buttonAction) !== undefined ||
-      (itemId !== null && channelOfButtonAction(ConfigRegistry.getTile(itemId).buttonAction) !== undefined)
-    );
+    if (channelOfButtonAction(tile.buttonAction) !== undefined) return true;
+    return itemId !== null && channelOfButtonAction(ConfigRegistry.getTile(itemId).buttonAction) !== undefined;
   }
 
   /**
@@ -164,7 +179,7 @@ export class Pathfinder {
 
   /**
    * Whether the player may step onto the cell right now, judged on the live engine: no lit beam, no closed trap and
-   * no channel button unless the cell ends the walk, and a hold door only while resting blocks hold it open. The
+   * no button or signal switch unless the cell ends the walk, and a hold door only while resting blocks hold it open. The
    * auto-move re-checks each step with it, since a plate crossed on the way can open a door that shielded a beam.
    */
   public static isStepSafe(engine: PathEngine, x: number, y: number, isFinal: boolean): boolean {
@@ -174,7 +189,7 @@ export class Pathfinder {
     if (isFinal) return true;
     if (engine.isCellClosedTrap(x, y)) return false;
     const tile = ConfigRegistry.getTile(terrain[y][x]);
-    if (Pathfinder.pressesChannelButton(tile, engine.getItems()[y][x])) return false;
+    if (Pathfinder.triggersOnStep(tile, engine.getItems()[y][x])) return false;
     if (tile.holdDoorColor !== undefined) {
       return tile.holdDoorOpen === true && Pathfinder.colorHeldByBlocks(engine, tile.holdDoorColor);
     }
@@ -200,6 +215,27 @@ export class Pathfinder {
     targetX: number,
     targetY: number,
     budget?: ExpansionBudget
+  ): { moves: Direction[]; points: GridPoint[] } {
+    const avoiding = Pathfinder.searchPath(engine, targetX, targetY, budget, false);
+    if (avoiding.moves.length > 0) return avoiding;
+    // No way round the buttons: walk as far as the first one, so the walk stops on it and the player decides what is next.
+    const through = Pathfinder.searchPath(engine, targetX, targetY, budget, true);
+    const terrain = engine.getTerrain();
+    const items = engine.getItems();
+    const firstTrigger = through.points.findIndex((p) =>
+      Pathfinder.triggersOnStep(ConfigRegistry.getTile(terrain[p.y][p.x]), items[p.y][p.x])
+    );
+    if (firstTrigger < 0) return through;
+    return { moves: through.moves.slice(0, firstTrigger + 1), points: through.points.slice(0, firstTrigger + 1) };
+  }
+
+  /** One A* search; `allowTriggers` lets the plan cross cells that fire a device (findPath truncates such a plan). */
+  private static searchPath(
+    engine: PathEngine,
+    targetX: number,
+    targetY: number,
+    budget: ExpansionBudget | undefined,
+    allowTriggers: boolean
   ): { moves: Direction[]; points: GridPoint[] } {
     const player = engine.getPlayer();
     const terrain = engine.getTerrain();
@@ -289,9 +325,10 @@ export class Pathfinder {
     /** A hold door is passable for a plan only when it is open and its plates are all held by resting blocks. */
     const holdDoorHeldByBlocks = (tile: TileDefinition): boolean =>
       tile.holdDoorOpen === true && tile.holdDoorColor !== undefined && colorHeldByBlocks(tile.holdDoorColor);
-    const pressesChannelButton = Pathfinder.pressesChannelButton;
+    const triggersOnStep = Pathfinder.triggersOnStep;
+    const isKeyId = (id: string): boolean => ConfigRegistry.getTile(id).collectible === 'key';
     const stateKey = (node: AStarNode): string =>
-      `${node.x},${node.y},${node.bootsStolen ? 1 : 0},${node.tokensLeft},${JSON.stringify(node.keysUsed)}` +
+      `${node.x},${node.y},${node.bootsStolen ? 1 : 0}${node.keysStolen ? 1 : 0},${node.bribesLeft},${node.tokensLeft},${JSON.stringify(node.keysUsed)}` +
       (railOpen.has(node.y * width + node.x) ? `,${entrySide(node)}` : '');
 
     const openList = new NodeHeap();
@@ -303,7 +340,9 @@ export class Pathfinder {
       parent: null,
       moveDir: null,
       bootsStolen: false,
-      tokensLeft: [...THIEF_PAYMENT_ITEM_IDS].reduce((sum, id) => sum + (player.keys[id] || 0), 0),
+      bribesLeft: player.keys[BRIBE_ITEM_ID] || 0,
+      tokensLeft: player.keys[TOKEN_ITEM_ID] || 0,
+      keysStolen: false,
       keysUsed: {}
     });
     const bestG = new Map<string, number>();
@@ -359,15 +398,16 @@ export class Pathfinder {
           continue;
         }
 
-        // Colour safety: a channel button is only ever the final cell, and a hold door is a way through only
+        // Device safety: a button or signal switch is only ever the final cell, and a hold door is a way through only
         // while resting blocks (not the walker) hold every plate of its colour.
-        if (!isTarget && pressesChannelButton(topTile, items[ny][nx])) continue;
+        // Even when crossing is allowed, a colour channel button is never crossed: it flips every door of its colour.
+        if (!isTarget && triggersOnStep(topTile, items[ny][nx]) && (!allowTriggers || Pathfinder.pressesChannelButton(topTile, items[ny][nx]))) continue;
         if (topTile.holdDoorColor !== undefined && !holdDoorHeldByBlocks(topTile)) continue;
 
         let keysUsed = curr.keysUsed;
         if (topTile.requiredKey) {
           const keyId = topTile.requiredKey;
-          const held = (player.keys[keyId] || 0) - (curr.keysUsed[keyId] || 0);
+          const held = curr.keysStolen && isKeyId(keyId) ? 0 : (player.keys[keyId] || 0) - (curr.keysUsed[keyId] || 0);
           if (held <= 0) {
             continue;
           }
@@ -407,16 +447,26 @@ export class Pathfinder {
         // A sign of the other character is a wall, and dirt or gravel asks Melinda for her boots.
         if (nextTile.passableByPlayer && !engine.canPlayerStepOn(nextTile, itemOnNext)) continue;
 
-        // A thief on this step takes the boots before the cell's own hazard applies
-        // A held toll token pays a thief that would take the boots, who then takes nothing; one token per visit.
-        const wouldTake = Boolean(nextTile.stealsBoots) && !curr.bootsStolen && player.boots.size > 0;
-        const paidHere = wouldTake && curr.tokensLeft > 0;
-        const stolenHere = wouldTake && !paidHere;
+        // A thief on this step, in the engine's order: a bribe pays any visit (even one with nothing to take), else a toll
+        // token pays a visit where something would be taken, else the thief takes the boots and, for a key thief, the keys.
+        const isThief = Boolean(nextTile.stealsBoots) || Boolean(nextTile.stealsKeys);
+        const wouldTakeBoots = Boolean(nextTile.stealsBoots) && !curr.bootsStolen && player.boots.size > 0;
+        const wouldTakeKeys =
+          Boolean(nextTile.stealsKeys) &&
+          !curr.keysStolen &&
+          Object.entries(player.keys).some(([id, count]) => isKeyId(id) && count - (curr.keysUsed[id] || 0) > 0);
+        const bribedHere = isThief && curr.bribesLeft > 0;
+        const paidHere = !bribedHere && (wouldTakeBoots || wouldTakeKeys) && curr.tokensLeft > 0;
+        const stolenBootsHere = wouldTakeBoots && !bribedHere && !paidHere;
+        const stolenKeysHere = wouldTakeKeys && !bribedHere && !paidHere;
+        const stolenHere = stolenBootsHere || stolenKeysHere;
         const probe: AStarNode = {
           ...curr,
           x: nx,
           y: ny,
-          bootsStolen: curr.bootsStolen || stolenHere,
+          bootsStolen: curr.bootsStolen || stolenBootsHere,
+          keysStolen: curr.keysStolen || stolenKeysHere,
+          bribesLeft: curr.bribesLeft - (bribedHere ? 1 : 0),
           tokensLeft: curr.tokensLeft - (paidHere ? 1 : 0)
         };
         if (
@@ -456,7 +506,9 @@ export class Pathfinder {
           parent: curr,
           moveDir: dir,
           bootsStolen: probe.bootsStolen,
+          bribesLeft: probe.bribesLeft,
           tokensLeft: probe.tokensLeft,
+          keysStolen: probe.keysStolen,
           keysUsed
         };
         const key = stateKey(next);

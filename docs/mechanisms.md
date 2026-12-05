@@ -35,7 +35,7 @@ The CC2 import (`.c2m` files, `.c2g` game scripts or a whole folder) maps these 
 
 - **What it does.** An ice block pushes ice blocks and arrow blocks; an arrow block pushes dirt, ice and arrow blocks. A line of blocks moves in one push. A wall, the map edge, a sliding block ahead, or a thin wall or closed side (swivel door, track) between two blocks of the line refuses the whole push. A push that changes the world partway (a recessed wall rising, for example) can stop there: the blocks already moved stay moved. A block that is itself sliding is never pushed, and nothing is ever pushed onto the player. A sliding block (on ice or a force floor) pushes the resting block it reaches under the same chain rules. Puppets, pull boots and native clone machines never chain. An ice block never pushes a dirt block directly.
 - **Configuring.** There is nothing to place: the rule is a per-block field (`chainPushes`). Levels are laid out with plain blocks. Old replays (pack formats 1 to 12) that pushed a block into another block could differ; the bundled solutions are unaffected.
-- **Related rule.** An ice block pushed into water turns the water into ice (Epoxy rules); pushed into fire it still melts it into water. The validator counts an ice block as a filler for water.
+- **Related rule.** An ice block pushed into water turns the water into ice (Epoxy rules); pushed into fire it still melts it into water, and on a lit flame jet the jet itself becomes water for good (Epoxy rules). The validator counts an ice block as a filler for water.
 
 ### 1.4 Dynamite
 
@@ -91,7 +91,7 @@ The CC2 import (`.c2m` files, `.c2g` game scripts or a whole folder) maps these 
 
 ### 1.12 Mirror players
 
-- **What they do.** Mirror Chip and mirror Melinda copy every move the player of their character attempts (blocked moves included) and do nothing while the other character is the player. They follow that character's terrain rules, open the doors of their own key colour (green for Chip's, yellow for Melinda's) without using the key, pick up keys and tools but not chips, push one block, press buttons, and die on hazards without ending the level. Touching one kills the player.
+- **What they do.** Mirror Chip and mirror Melinda copy every move the player of their character attempts (blocked moves included) and do nothing while the other character is the player. They follow that character's terrain rules, open the doors of their own key colour (green for Chip's, yellow for Melinda's) without using the key, pick up keys and tools but not chips, push one block, press buttons, and die on hazards without ending the level. Touching one kills the player. A mirror on a random force floor draws a new direction on every step the floor carries it, unlike the controlled player, who draws once on arrival.
 - **Placing.** Palette entries `Mirror Chip` and `Mirror Melinda`; `Shift+R` turns the creature under the cursor.
 
 ### 1.13 Several players in one level
@@ -135,6 +135,7 @@ The CC3D conversion (the "Convert to Epoxy" button, and `npm run import:cc3d` fo
 - **Fish gate.** A socket that stays shut while a chip is left. Once the last chip is in, the player, a block or a monster may enter, and the first one through turns it into floor. Needs: chips to collect.
 - **Forward teleporter.** Chains only with other forward teleporters and sends whatever enters (player, block or monster) out of the previous one in reading order, straight ahead only.
 - **Turning teleporter.** Same chain, but tries ahead, then right, then left, then back. A pad holding something is skipped.
+- **Items on a pad.** On Epoxy rules, an item lying on a teleporter pad cannot be picked up: the player is teleported before the pickup is read.
 - **Placing.** Palette entries, in the Teleports group. Each needs a second pad of its own kind. The socket and both teleporters are exact in the conversion.
 
 ### 2.2 Monsters

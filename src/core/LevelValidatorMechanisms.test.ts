@@ -310,6 +310,45 @@ describe('validator mechanism checks', () => {
     expect(hasKey(hiddenButton, KEY_JETS)).toBe(false);
   });
 
+  describe('socket bypass through a bomb', () => {
+    const KEY_BYPASS = `${PREFIX}socket_bypass.label`;
+    /** Chips required, a socket at (4, 1), a wall at (4, 3) and a bomb at (4, 2): the only socket-free route crosses the bomb. */
+    const bombRoute = (setup: (level: CompiledLevel) => void = () => {}): CompiledLevel =>
+      room((l) => {
+        l.chipsRequired = 1;
+        l.items[1][2] = 'chip';
+        l.terrain[1][4] = 'socket';
+        l.terrain[3][4] = 'wall';
+        l.items[2][4] = 'bomb';
+        setup(l);
+      });
+
+    it('does not call a route through a bomb with no remover a bypass', () => {
+      expect(hasKey(bombRoute(), KEY_BYPASS)).toBe(false);
+    });
+
+    it('still reports the bypass when the bomb has no bomb in the way', () => {
+      const level = bombRoute((l) => {
+        l.items[2][4] = null;
+      });
+      expect(hasKey(level, KEY_BYPASS)).toBe(true);
+    });
+
+    it('still reports the bypass when a block could remove the bomb', () => {
+      const level = bombRoute((l) => {
+        l.entities.push(entity('dirt_block', 2, 3));
+      });
+      expect(hasKey(level, KEY_BYPASS)).toBe(true);
+    });
+
+    it('still reports the bypass when a hurl stone is in the level', () => {
+      const level = bombRoute((l) => {
+        l.items[3][2] = 'hurl_stone';
+      });
+      expect(hasKey(level, KEY_BYPASS)).toBe(true);
+    });
+  });
+
   describe('sealed swivel doors', () => {
     /** swivel_door_ne is closed north and east, so it opens south and west. */
     const SWIVEL = 'swivel_door_ne';
