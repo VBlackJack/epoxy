@@ -2205,7 +2205,7 @@ export class GameEngine {
       // A refused move on a soft pad still ended the forced exit: it keeps its undo step.
       if (!this.w.rejectedPushMovedBlocks && !this.w.mirrorsMovedByMove && !softOverride) this.dropLastUndoSnapshot(evictedSnapshot);
       // A partial chain push that moved blocks settles like an accepted move: a block on a plate or in a beam acts now, not a tick later.
-      if ((this.w.rejectedPushMovedBlocks || this.w.mirrorsMovedByMove) && !usesCc2Engine(this.w.level)) {
+      if ((this.w.rejectedPushMovedBlocks || (this.w.mirrorsMovedByMove && !this.w.ccRules && !this.w.cc3dPace)) && !usesCc2Engine(this.w.level)) {
         const edges = this.w.signals !== undefined ? settleWorldSignals(this.w, false, SIGNAL_PHASE_MOVE) : [];
         setPoweredCells(this.ctx);
         setHoldDoors(this.ctx);

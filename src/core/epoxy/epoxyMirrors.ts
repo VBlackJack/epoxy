@@ -385,13 +385,14 @@ export function steerMirrors(ctx: EpoxyContext, dir: Direction): boolean {
     // Ice holds the mirror to its slide; a force floor can be walked off against its push.
     const tile = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
     if (tile.slideType === 'ice' && floorCarry(entity, def, tile, w) !== null) continue;
-    // Native rules: a force floor refuses a step against its push, for a mirror as for the player (a random floor never refuses).
-    if (tile.slideType === 'force' && !usesCc2Engine(w.level) && dir === pushedAgainst(entity, tile)) continue;
+    // Epoxy rules: a force floor refuses a step against its push, for a mirror as for the player (a random floor never
+    // refuses a mirror, which draws a new direction on every carried step).
+    if (tile.slideType === 'force' && !usesCc2Engine(w.level) && !w.ccRules && !w.cc3dPace && dir === pushedAgainst(entity, tile)) continue;
+    const facingBefore = entity.dir;
     const outcome = stepMirror(ctx, entity, def, dir);
-    if (outcome !== 'stayed') {
-      w.beamDirty = true;
-      w.mirrorsMovedByMove = true;
-    }
+    if (outcome !== 'stayed') w.beamDirty = true;
+    // A blocked mirror still turns, and its facing steers it on a turning floor: the move must be recorded too.
+    if (outcome !== 'stayed' || entity.dir !== facingBefore) w.mirrorsMovedByMove = true;
     if (outcome === 'killed') return false;
   }
   return true;

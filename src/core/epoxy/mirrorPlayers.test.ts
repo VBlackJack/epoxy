@@ -432,6 +432,21 @@ describe('mirror players: a refused move that only moves mirrors', () => {
     expect(cellOf(engine, MIRROR_CHIP)).toBe(at(4, PLATE_ROW));
     expect(engine.getTerrain()[DOOR.y][DOOR.x]).toBe('hold_door_red_closed');
   });
+  it('is kept as a move when a blocked mirror only turns', () => {
+    const engine = load(room({ terrain: [[4, PLATE_ROW, 'wall']], player: { x: 1, y: PLATE_ROW }, entities: [mirror(MIRROR_CHIP, 5, PLATE_ROW)] }));
+    walk(engine, 'W');
+    const state = engine.captureState();
+    const held = state.entities.find((e) => e.type === MIRROR_CHIP);
+    if (held === undefined) throw new Error('mirror missing');
+    held.dir = 'S';
+    engine.restoreState(state);
+    const historyBefore = engine.getTimedMoveHistory().length;
+    // The player already faces west and the wall holds the mirror: only its facing changes.
+    expect(engine.attemptPlayerMove('W')).toBe(false);
+    expect(cellOf(engine, MIRROR_CHIP)).toBe(at(5, PLATE_ROW));
+    expect(engine.getEntities().find((e) => e.type === MIRROR_CHIP)?.dir).toBe('W');
+    expect(engine.getTimedMoveHistory().length).toBe(historyBefore + 1);
+  });
 });
 
 describe('mirror players: a force floor on native rules', () => {
