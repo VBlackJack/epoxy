@@ -1217,7 +1217,8 @@ export function resolveMonsterArrival(
 
   // A turning force floor turns the monster to the next direction of the shared turn.
   // Wave 35 (RFM): on a one-player CC2 level the turning floor draws when the step ends (Lexy on_stand from step_on_cell at the arrival frame).
-  const rffSubject = !(floorFree || def?.ignoresSlidingFloors === true || slideImmune(w, entity, destTile)) && destTile.forceCycle === true;
+  const rffSubject = !(floorFree || def?.ignoresSlidingFloors === true || slideImmune(w, entity, destTile) ||
+    (def?.steeredBy !== undefined && !usesCc2Engine(w.level) && !w.ccRules && !w.cc3dPace)) && destTile.forceCycle === true;
   const rffDeferred = rffSubject && rffActive(w) && entity.kind === 'monster';
   if (rffDeferred) rffDefer(entity, rffStepStart(w, w.cc2PrePassMonsterFrame));
   const cycleDir = !rffSubject || rffDeferred ? undefined : forceCycleArrival(w, destTile);

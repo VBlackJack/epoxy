@@ -193,6 +193,19 @@ describe('force_cycle: the shared turn', () => {
     expect(engine.getForceCycleTurn()).toBe(1);
   });
 
+  it('does not advance on a native steered puppet arriving, since sliding floors never carry it', () => {
+    const engine = load(
+      padLevel({ entities: [{ type: 'puppet', x: MONSTER_START.x, y: MONSTER_START.y, dir: 'N' }] })
+    );
+    const ctx = contextOf(engine);
+    const puppet = engine.getEntities().find((e) => e.type === 'puppet')!;
+    puppet.x = CYCLE_PAD.x;
+    puppet.y = CYCLE_PAD.y;
+    resolveMonsterArrival(ctx, puppet, false);
+    expect(engine.getForceCycleTurn()).toBe(0);
+    expect(puppet.dir).toBe('N');
+  });
+
   it('is hidden from the hash getter on a level without a turning floor', () => {
     expect(load(room()).getForceCycleTurn()).toBeUndefined();
     expect(load(padLevel()).getForceCycleTurn()).toBe(0);
