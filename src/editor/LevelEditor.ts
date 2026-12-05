@@ -87,7 +87,7 @@ import {
 } from './testFromHere';
 import { CheckState, CheckSummary, summarizeValidation } from './checkSummary';
 import { issueCell, issueRows, issuesAtCell } from './issueList';
-import { cloneDocument, displayLayersOf, EditorDocument, EditorMap, sameDocument, withCc3d, withEditedMap } from './editorDocument';
+import { cloneDocument, displayLayersOf, documentKey, EditorDocument, EditorMap, withCc3d, withEditedMap } from './editorDocument';
 import { DraftSession, heldLockNames, newDraftTabId } from './editorDraftSession';
 import { CC3D_RULESET, documentFromLevel, EXPORT_FALLBACK_FILE_NAME, levelFromDocument } from './editorLevelIo';
 import { removeLayerAt, removeMob, setItem, setPanelSide } from './cc3dEdits';
@@ -639,6 +639,8 @@ export class LevelEditor {
   private tilePx: number = 0;
   /** The level as it was loaded or last saved; null when the content was never stored. */
   private cleanDoc: EditorDocument | null = null;
+  /** `documentKey` of `cleanDoc`, taken once when it is set; null when `cleanDoc` is null. */
+  private cleanDocKey: string | null = null;
   private checkTimer: ReturnType<typeof setTimeout> | null = null;
   private playerIconUrl: string = '';
   private dirty: boolean = false;
@@ -745,7 +747,7 @@ export class LevelEditor {
         // so leaving the editor still asks before discarding it. An edit made
         // while the save was in flight is not in the saved level: it stays dirty.
         if (this.editRevision === revision) {
-          this.cleanDoc = persisted ? cloneDocument(this.doc) : null;
+          this.setCleanDoc(persisted ? cloneDocument(this.doc) : null);
           this.isDirty = !persisted;
         }
         // An edit made while the save was in flight, or a write the browser refused, keeps the draft: it
@@ -1006,7 +1008,7 @@ export class LevelEditor {
     this.resetConnectionsPointer();
     this.lastHoverCell = null;
     this.zoomOffset = 0;
-    this.cleanDoc = dirty ? null : cloneDocument(this.doc);
+    this.setCleanDoc(dirty ? null : cloneDocument(this.doc));
     this.isDirty = dirty;
     this.syncCc3dChrome();
     this.applyFit();
@@ -1564,7 +1566,7 @@ export class LevelEditor {
     const result = reconcileSource(this.source, ConfigRegistry.getAllPacks());
     this.source = result.source;
     if (result.lost) {
-      this.cleanDoc = null;
+      this.setCleanDoc(null);
       this.isDirty = true;
     }
     this.refreshContext();
@@ -2349,13 +2351,43 @@ export class LevelEditor {
     this.coalescer.reset();
   }
 
+  /** Sets the level the editor counts as stored, with its key, or none when the content was never stored. */
+  private setCleanDoc(doc: EditorDocument | null): void {
+    this.cleanDoc = doc;
+    this.cleanDocKey = doc === null ? null : documentKey(doc);
+  }
+
+  /**
+   * Sets the unsaved flag from the document itself: an edit reverted by hand leaves the editor clean again.
+   * Content that was never stored (no clean level) stays dirty. A metadata edit passes `metadataOnly` so the
+   * map is not serialised while a metadata field already differs.
+   */
+  private refreshDirty(metadataOnly = false): void {
+    const clean = this.cleanDoc;
+    let dirty = clean === null || this.cleanDocKey === null;
+    if (!dirty && metadataOnly && clean !== null) {
+      const doc = this.doc;
+      dirty =
+        doc.title !== clean.title ||
+        doc.hint !== clean.hint ||
+        doc.author !== clean.author ||
+        doc.password !== clean.password ||
+        doc.timeLimitSeconds !== clean.timeLimitSeconds ||
+        doc.chipsRequired !== clean.chipsRequired ||
+        doc.winRule !== clean.winRule;
+    }
+    if (!dirty) dirty = documentKey(this.doc) !== this.cleanDocKey;
+    this.isDirty = dirty;
+  }
+
   private afterMetadataChange(): void {
     this.docRevision++;
-    this.isDirty = true;
     // A ruleset change can take away the devices a link session works.
     this.revalidateLinkSession();
     this.updateUndoRedoButtons();
     this.syncRulesetInput();
+    // After syncRulesetInput, which can change the ruleset.
+    this.refreshDirty(true);
     this.renderPaletteItems();
     this.refreshLayersList();
     this.scheduleCheck();
@@ -2443,7 +2475,7 @@ export class LevelEditor {
       this.hoverCell = null;
       this.resetConnectionsPointer();
       this.docRevision++;
-      this.isDirty = true;
+      this.refreshDirty();
       this.applyFit();
       this.updateUndoRedoButtons();
       this.syncRulesetInput();
@@ -2533,7 +2565,7 @@ export class LevelEditor {
     this.doc = doc;
     this.docRevision++;
     this.coalescer.reset();
-    this.isDirty = !(this.cleanDoc !== null && sameDocument(doc, this.cleanDoc));
+    this.refreshDirty();
     // An undo or redo keeps the link session open; it ends, saying so, only when its device is gone.
     this.revalidateLinkSession();
     this.resetSelectionState();
@@ -3878,7 +3910,7 @@ export class LevelEditor {
     this.history.push(base);
     this.coalescer.reset();
     this.docRevision++;
-    this.isDirty = true;
+    this.refreshDirty();
     this.revalidateLinkSession();
     this.updateUndoRedoButtons();
     this.syncRulesetInput();

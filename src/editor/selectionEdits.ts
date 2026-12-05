@@ -766,10 +766,20 @@ export function moveRect(source: EditorMap, rect: CellRect, dx: number, dy: numb
   clearCells(map, rect, (x, y) => onRing(source, x, y));
   const stamped = stampClip(map, clip, destination.x, destination.y, null, { x: rect.x, y: rect.y });
   droppedLinks += stamped.droppedLinks;
-  map.trapLinks.push(...movedTrap);
-  map.cloneLinks.push(...movedClone);
-  setLauncherLinks(map, [...(map.launcherLinks ?? []), ...movedLauncher]);
-  setSignalLinks(map, [...(map.signalLinks ?? []), ...movedSignal]);
+  // stampClip leaves the ring alone: a moved link whose end would land on a cell it did not write is dropped, as a
+  // paste does, so no link ever points at a wall.
+  const written = (x: number, y: number): boolean => stamped.writtenCells.has(`${x},${y}`);
+  const landed = <L>(links: readonly L[], ends: (l: L) => [number, number, number, number]): L[] =>
+    links.filter((l) => {
+      const [ax, ay, bx, by] = ends(l);
+      const ok = written(ax, ay) && written(bx, by);
+      if (!ok) droppedLinks++;
+      return ok;
+    });
+  map.trapLinks.push(...landed(movedTrap, (l) => [l.buttonX, l.buttonY, l.trapX, l.trapY]));
+  map.cloneLinks.push(...landed(movedClone, (l) => [l.buttonX, l.buttonY, l.clonerX, l.clonerY]));
+  setLauncherLinks(map, [...(map.launcherLinks ?? []), ...landed(movedLauncher, (l) => [l.buttonX, l.buttonY, l.launcherX, l.launcherY])]);
+  setSignalLinks(map, [...(map.signalLinks ?? []), ...landed(movedSignal, (l) => [l.fromX, l.fromY, l.toX, l.toY])]);
   keepSwapOrder(map, source.extraPlayers ?? [], (p) => (inSource(p.x, p.y) ? { x: p.x + dx, y: p.y + dy } : { x: p.x, y: p.y }));
   return {
     map,

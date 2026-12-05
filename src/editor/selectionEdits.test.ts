@@ -330,6 +330,58 @@ describe('moveRect', () => {
     expect(result.map.items[6][6]).toBeNull();
   });
 
+  it('drops a moved trap link whose end lands on the ring', () => {
+    const map = bordered(9, 9);
+    map.terrain[6][6] = 'button_brown';
+    map.terrain[6][7] = 'trap';
+    map.trapLinks = [{ buttonX: 6, buttonY: 6, trapX: 7, trapY: 6 }];
+    const result = moveRect(map, { x: 6, y: 6, width: 2, height: 1 }, 1, 0);
+    const links = result.map.trapLinks ?? [];
+    expect(links).toEqual([]);
+    expect(result.droppedLinks).toBe(1);
+    expect(result.borderSkipped).toBeGreaterThan(0);
+    expect(result.map.terrain[6][8]).toBe('wall');
+  });
+
+  it('drops a moved clone link whose end lands on the ring', () => {
+    const map = bordered(9, 9);
+    map.terrain[6][6] = 'button_red';
+    map.terrain[6][7] = 'clone_machine';
+    map.cloneLinks = [{ buttonX: 6, buttonY: 6, clonerX: 7, clonerY: 6, templateType: 'dirt_block', templateDir: 'S' }];
+    const result = moveRect(map, { x: 6, y: 6, width: 2, height: 1 }, 1, 0);
+    const links = result.map.cloneLinks ?? [];
+    expect(links).toEqual([]);
+    expect(result.droppedLinks).toBe(1);
+    expect(result.borderSkipped).toBeGreaterThan(0);
+    expect(result.map.terrain[6][8]).toBe('wall');
+  });
+
+  it('drops a moved launcher link whose end lands on the ring', () => {
+    const map = bordered(9, 9);
+    map.terrain[6][6] = 'button_brown';
+    map.terrain[6][7] = 'shot_launcher_w';
+    map.launcherLinks = [{ buttonX: 6, buttonY: 6, launcherX: 7, launcherY: 6 }];
+    const result = moveRect(map, { x: 6, y: 6, width: 2, height: 1 }, 1, 0);
+    const links = result.map.launcherLinks ?? [];
+    expect(links).toEqual([]);
+    expect(result.droppedLinks).toBe(1);
+    expect(result.borderSkipped).toBeGreaterThan(0);
+    expect(result.map.terrain[6][8]).toBe('wall');
+  });
+
+  it('drops a moved signal link whose end lands on the ring', () => {
+    const map = bordered(9, 9);
+    map.terrain[6][6] = 'button_brown';
+    map.terrain[6][7] = 'trap';
+    map.signalLinks = [{ fromX: 6, fromY: 6, toX: 7, toY: 6 }];
+    const result = moveRect(map, { x: 6, y: 6, width: 2, height: 1 }, 1, 0);
+    const links = result.map.signalLinks ?? [];
+    expect(links).toEqual([]);
+    expect(result.droppedLinks).toBe(1);
+    expect(result.borderSkipped).toBeGreaterThan(0);
+    expect(result.map.terrain[6][8]).toBe('wall');
+  });
+
   it('leaves ring cells of the selection in place when they are moved', () => {
     const result = moveRect(bordered(9, 9), { x: 0, y: 0, width: 3, height: 3 }, 2, 2);
     expect(result.map.terrain[0][0]).toBe('wall');

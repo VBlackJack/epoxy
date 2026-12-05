@@ -99,6 +99,22 @@ export function resolveSavedLevel(
   return resolveSavedLevelIndex(saved, activePackId, levels.length);
 }
 
+/**
+ * Picks the raw save to resume from. A pack has a slot of its own; before that slot existed every
+ * pack but the isolated ones wrote the shared base slot, so when the own slot is empty the base slot
+ * counts if it names this pack. A save for another pack in the base slot is never used.
+ */
+export function pickSavedRaw(ownRaw: string | null, baseRaw: string | null, packId: string): string | null {
+  if (ownRaw) return ownRaw;
+  if (!baseRaw) return null;
+  try {
+    const parsed: unknown = JSON.parse(baseRaw);
+    return isRecord(parsed) && parsed.packId === packId ? baseRaw : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Returns the stored graphics style when it is a known one, else undefined. */
 export function parseGraphicsStyle(value: unknown): GraphicsStyle | undefined {
   return parseRenderStyleId(value);

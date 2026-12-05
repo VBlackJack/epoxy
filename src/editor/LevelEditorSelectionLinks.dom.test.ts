@@ -170,6 +170,16 @@ describe('selection links on an Epoxy level', () => {
     expect(editor.exportCompiledLevel().trapLinks).toEqual([{ buttonX: 1, buttonY: 2, trapX: 3, trapY: 2 }]);
   });
 
+  it('drops a link whose end a move pushes onto the ring, and undo brings it back', () => {
+    open(room());
+    moveCursorTo(1, 1);
+    selectRect(3, 2);
+    editor.handleSelectionAction({ kind: 'move', dx: 4, dy: 0 });
+    expect(editor.exportCompiledLevel().trapLinks).toEqual([]);
+    editor.undo();
+    expect(editor.exportCompiledLevel().trapLinks).toEqual([{ buttonX: 1, buttonY: 2, trapX: 3, trapY: 2 }]);
+  });
+
   it('says how many links a copy leaves out when they leave the selection', () => {
     open(room());
     moveCursorTo(1, 1);

@@ -250,6 +250,45 @@ function byPosition<T extends { x: number; y: number }>(items: readonly T[]): T[
 }
 
 /**
+ * The normalised serialisation `sameDocument` compares: two documents hold the same level exactly when
+ * their keys are equal. Entity and link order is ignored and an absent ruleset equals the default one.
+ */
+export function documentKey(doc: EditorDocument): string {
+  const hasCc3d = doc.cc3d !== undefined;
+  return JSON.stringify({
+    // A CC3D level is part of the key as its canonical text (mob order counts).
+    cc3d: doc.cc3d ? canonicalJson(doc.cc3d) : null,
+    // The layers of a CC3D document are derived from its level, which the key holds.
+    terrain: hasCc3d ? null : doc.terrain,
+    items: hasCc3d ? null : doc.items,
+    entities: hasCc3d ? null : byPosition(doc.entities),
+    trapLinks: [...doc.trapLinks].sort((l, m) => l.buttonY - m.buttonY || l.buttonX - m.buttonX || l.trapY - m.trapY || l.trapX - m.trapX),
+    cloneLinks: [...doc.cloneLinks].sort((l, m) => l.buttonY - m.buttonY || l.buttonX - m.buttonX || l.clonerY - m.clonerY || l.clonerX - m.clonerX),
+    playerStart: hasCc3d ? null : doc.playerStart,
+    extraPlayers: hasCc3d ? null : (canonicalExtraPlayers(doc.extraPlayers, doc.playerStart, doc.terrain) ?? []),
+    missingStart: doc.missingStart === true,
+    cellEdges: hasCc3d ? null : (canonicalEdges(doc.cellEdges, doc.terrain) ?? []),
+    railTracks: hasCc3d ? null : (canonicalRailTracks(doc.railTracks, doc.terrain) ?? []),
+    cellHints: hasCc3d ? null : (canonicalCellHints(doc.cellHints, doc.terrain) ?? []),
+    underlays: hasCc3d ? null : (canonicalUnderlays(doc.underlays, doc.terrain) ?? []),
+    launcherLinks: hasCc3d ? null : (canonicalLauncherLinks(doc.launcherLinks, doc.terrain, doc.underlays) ?? []),
+    signalLinks: hasCc3d ? null : (canonicalSignalLinks(doc.signalLinks, doc.terrain) ?? []),
+    title: doc.title,
+    hint: doc.hint,
+    author: doc.author,
+    password: doc.password,
+    timeLimitSeconds: doc.timeLimitSeconds,
+    chipsRequired: doc.chipsRequired,
+    winRule: doc.winRule,
+    ruleset: effectiveRuleset(doc.ruleset),
+    character: doc.character ?? DEFAULT_PLAYER_CHARACTER,
+    rulesFlavor: doc.rulesFlavor ?? null,
+    rulesProfile: doc.rulesProfile ?? null,
+    seed: doc.seed ?? null
+  });
+}
+
+/**
  * Whether two documents hold the same level. The order of the entities and of
  * the links does not matter, and an absent ruleset equals the default one.
  */
@@ -258,36 +297,5 @@ export function sameDocument(a: EditorDocument, b: EditorDocument): boolean {
   if (Boolean(a.cc3d) !== Boolean(b.cc3d)) return false;
   // A CC3D level is compared by reference first; the canonical text (mob order counts) is only the fallback.
   if (a.cc3d && b.cc3d && a.cc3d !== b.cc3d && canonicalJson(a.cc3d) !== canonicalJson(b.cc3d)) return false;
-  const hasCc3d = a.cc3d !== undefined;
-  const normalize = (doc: EditorDocument): string =>
-    JSON.stringify({
-      // The layers of a CC3D document are derived from its level, which was compared above.
-      terrain: hasCc3d ? null : doc.terrain,
-      items: hasCc3d ? null : doc.items,
-      entities: hasCc3d ? null : byPosition(doc.entities),
-      trapLinks: [...doc.trapLinks].sort((l, m) => l.buttonY - m.buttonY || l.buttonX - m.buttonX || l.trapY - m.trapY || l.trapX - m.trapX),
-      cloneLinks: [...doc.cloneLinks].sort((l, m) => l.buttonY - m.buttonY || l.buttonX - m.buttonX || l.clonerY - m.clonerY || l.clonerX - m.clonerX),
-      playerStart: hasCc3d ? null : doc.playerStart,
-      extraPlayers: hasCc3d ? null : (canonicalExtraPlayers(doc.extraPlayers, doc.playerStart, doc.terrain) ?? []),
-      missingStart: doc.missingStart === true,
-      cellEdges: hasCc3d ? null : (canonicalEdges(doc.cellEdges, doc.terrain) ?? []),
-      railTracks: hasCc3d ? null : (canonicalRailTracks(doc.railTracks, doc.terrain) ?? []),
-      cellHints: hasCc3d ? null : (canonicalCellHints(doc.cellHints, doc.terrain) ?? []),
-      underlays: hasCc3d ? null : (canonicalUnderlays(doc.underlays, doc.terrain) ?? []),
-      launcherLinks: hasCc3d ? null : (canonicalLauncherLinks(doc.launcherLinks, doc.terrain, doc.underlays) ?? []),
-      signalLinks: hasCc3d ? null : (canonicalSignalLinks(doc.signalLinks, doc.terrain) ?? []),
-      title: doc.title,
-      hint: doc.hint,
-      author: doc.author,
-      password: doc.password,
-      timeLimitSeconds: doc.timeLimitSeconds,
-      chipsRequired: doc.chipsRequired,
-      winRule: doc.winRule,
-      ruleset: effectiveRuleset(doc.ruleset),
-      character: doc.character ?? DEFAULT_PLAYER_CHARACTER,
-      rulesFlavor: doc.rulesFlavor ?? null,
-      rulesProfile: doc.rulesProfile ?? null,
-      seed: doc.seed ?? null
-    });
-  return normalize(a) === normalize(b);
+  return documentKey(a) === documentKey(b);
 }
