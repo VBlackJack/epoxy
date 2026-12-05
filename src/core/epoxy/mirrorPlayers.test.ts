@@ -409,6 +409,58 @@ describe('mirror players: items, hazards and contact', () => {
   });
 });
 
+describe('mirror players: a refused move that only moves mirrors', () => {
+  const PLATE_ROW = 6;
+  const DOOR = { x: 9, y: 2 };
+
+  it('is kept as a move: timed history, undo and the same-tick settle of a plate under the mirror', () => {
+    const terrain: Array<[number, number, string]> = [
+      [3, PLATE_ROW, 'pressure_plate_red'],
+      [DOOR.x, DOOR.y, 'hold_door_red_closed']
+    ];
+    const engine = load(room({ terrain, player: { x: 1, y: PLATE_ROW }, entities: [mirror(MIRROR_CHIP, 5, PLATE_ROW)] }));
+    walk(engine, 'W');
+    expect(cellOf(engine, MIRROR_CHIP)).toBe(at(4, PLATE_ROW));
+    const historyBefore = engine.getTimedMoveHistory().length;
+    // The player faces west already: this bump changes nothing but the mirror, which steps onto the plate.
+    expect(engine.attemptPlayerMove('W')).toBe(false);
+    expect(engine.getPlayer()).toMatchObject({ x: 1, y: PLATE_ROW });
+    expect(cellOf(engine, MIRROR_CHIP)).toBe(at(3, PLATE_ROW));
+    expect(engine.getTerrain()[DOOR.y][DOOR.x]).toBe('hold_door_red_open');
+    expect(engine.getTimedMoveHistory().length).toBe(historyBefore + 1);
+    expect(engine.undo()).toBe(true);
+    expect(cellOf(engine, MIRROR_CHIP)).toBe(at(4, PLATE_ROW));
+    expect(engine.getTerrain()[DOOR.y][DOOR.x]).toBe('hold_door_red_closed');
+  });
+});
+
+describe('mirror players: a force floor on native rules', () => {
+  // The east wall holds the mirror on the floor, so only its own steps are tested.
+  const floorSetup: Setup = { terrain: [[4, 8, 'force_e'], [5, 8, 'wall']], entities: [mirror(MIRROR_CHIP, 4, 8)] };
+
+  it('refuses a mirror step against the push, as it refuses the player', () => {
+    const engine = load(room(floorSetup));
+    walk(engine, 'W');
+    expect(engine.getPlayer()).toMatchObject({ x: CENTER - 1, y: CENTER });
+    expect(cellOf(engine, MIRROR_CHIP)).toBe(at(4, 8));
+  });
+
+  it('lets the mirror step across or along the push', () => {
+    const engine = load(room(floorSetup));
+    walk(engine, 'N');
+    expect(cellOf(engine, MIRROR_CHIP)).toBe(at(4, 7));
+    const along = load(room({ terrain: [[4, 8, 'force_e']], entities: [mirror(MIRROR_CHIP, 4, 8)] }));
+    walk(along, 'E');
+    expect(Number(cellOf(along, MIRROR_CHIP).split(',')[0])).toBeGreaterThan(4);
+  });
+
+  it('refuses a step against a turning floor in the direction the mirror faces', () => {
+    const engine = load(room({ terrain: [[4, 8, 'force_cycle'], [5, 8, 'wall']], entities: [mirror(MIRROR_CHIP, 4, 8, 'E')] }));
+    walk(engine, 'W');
+    expect(cellOf(engine, MIRROR_CHIP)).toBe(at(4, 8));
+  });
+});
+
 describe('mirror players: validator, pack format and import', () => {
   it('keeps a level winnable whose exit lies behind a door only the mirror of that colour opens', () => {
     const wall = (x: number, y: number): [number, number, string] => [x, y, 'wall'];

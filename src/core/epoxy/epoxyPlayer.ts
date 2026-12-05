@@ -1438,9 +1438,9 @@ export function flushParkedStepEnds(ctx: EpoxyContext): boolean {
  * on, through the controlled player's own code with the parked player standing in for it. A parked player takes
  * no voluntary move. Stops when a player died or the level was won.
  */
-export function tickParkedPlayers(ctx: EpoxyContext): void {
+export function tickParkedPlayers(ctx: EpoxyContext, players: readonly PlayerState[] = [...ctx.world.parked]): void {
   const w = ctx.world;
-  for (const parked of [...w.parked]) {
+  for (const parked of players) {
     if (!w.player.alive || w.levelCompleted) return;
     withPlayer(w, parked, () => {
       // CC2 engine: the step ends of the parked players run at the start of the next tick (flushParkedStepEnds), not here.

@@ -153,6 +153,7 @@ export const WORLD_FIELDS = {
   removedUids: 'transient',
   gridMutatedByMove: 'transient',
   rejectedPushMovedBlocks: 'transient',
+  mirrorsMovedByMove: 'transient',
   mirrorsHeldBack: 'transient',
   chainPushCount: 'transient'
 } satisfies Record<keyof EpoxyWorld, WorldFieldKind>;

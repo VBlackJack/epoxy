@@ -83,15 +83,15 @@ The CC2 import (`.c2m` files, `.c2g` game scripts or a whole folder) maps these 
 
 ### 1.11 Monsters
 
-- **Floor mimic.** Chases the player like teeth but four times slower, and looks almost like plain floor (only a faint mark shows in the editor). Kills on contact.
+- **Floor mimic.** Chases the player like teeth but about 2.7 times slower on Epoxy rules, and looks almost like plain floor (only a faint mark shows in the editor). Kills on contact.
 - **Timid teeth.** Run away from Chip and chase Melinda.
-- **Ghost.** Walks through walls, doors, sockets and thin walls, but not steel walls, clone machines, water or lily pads. Ice, force floors, rails, traps, bombs, fire and slime do nothing to it; it walks over items without picking them up and works the buttons it crosses.
+- **Ghost.** Walks through walls, doors, sockets and thin walls, but not steel walls, clone machines, water or lily pads. Ice, force floors, rails, traps, bombs, fire and slime do nothing to it; it picks up the keys (except red) and tools it walks over, leaves chips, red keys and bonuses where they lie, and works the buttons it crosses.
 - **Rover.** Moves like teeth, glider, bug, pink ball, timid teeth, fireball, paramecium and walker in turn, changing every 32 decisions.
 - **Placing.** Palette entries; `Shift+R` turns the creature under the cursor.
 
 ### 1.12 Mirror players
 
-- **What they do.** Mirror Chip and mirror Melinda copy every move the player of their character attempts (blocked moves included) and do nothing while the other character is the player. They follow that character's terrain rules, open the doors of their own key colour (green for Chip's, yellow for Melinda's) without using the key, pick up keys and tools but not chips, push one block, press buttons, and die on hazards without ending the level. Touching one kills the player. A mirror on a random force floor draws a new direction on every step the floor carries it, unlike the controlled player, who draws once on arrival.
+- **What they do.** Mirror Chip and mirror Melinda copy every move the player of their character attempts (blocked moves included) and do nothing while the other character is the player. On Epoxy rules a player held in a trap does not move them: its refused attempts are not copied (CC2 imports with mirrors do copy them). They follow that character's terrain rules, open the doors of their own key colour (green for Chip's, yellow for Melinda's) without using the key, pick up keys and tools but not chips, push one block, press buttons, and die on hazards without ending the level. Touching one kills the player. A mirror on a random force floor draws a new direction on every step the floor carries it, unlike the controlled player, who draws once on arrival.
 - **Placing.** Palette entries `Mirror Chip` and `Mirror Melinda`; `Shift+R` turns the creature under the cursor.
 
 ### 1.13 Several players in one level
@@ -110,6 +110,7 @@ The CC2 import (`.c2m` files, `.c2g` game scripts or a whole folder) maps these 
 - **CC2 exit.** On a level imported from CC2 (and on CC1 Steam .c2m imports), the last player still in play wins when his step onto the exit ends, not when it starts, as in CC2: the level ends 4 ticks later than before, so the time left can be one second lower. The step onto the exit also ends a slide, so the last step off ice or a force floor takes walking time, and no key is taken once the exit is reached. A player who is still stepping onto the exit when time runs out loses, and a monster that reaches the exit as he finishes stepping onto it catches him.
 - **CC2 force floor draws.** On a level imported from CC2 with one player, a random force floor and a turning force floor pick their direction when a creature, a block or the player arrives on them, not when the step starts, and a bump against something that does not move draws again. A player wearing suction boots does not turn a turning force floor, and the yellow tank is carried like the other monsters.
 - **CC2 traps.** On a level imported from CC2, a player who enters a trap at the very moment a button opens it stays in the trap when the press comes before his step onto the trap has ended (a monster pushed by a force floor, coming out of a teleporter or leaving a clone machine, or a block landing on the button), or when a creature pressing the button comes after him in CC2's order. A fresh clone or a dropped bowling ball on the button counts as coming after him.
+- **Released monsters.** On Epoxy rules a monster held by a trap has already started its step countdown, so once the trap opens it leaves at its next step time: how soon depends on its speed.
 - **Block barrier floor.** The CC2 popdown floor: the player and the monsters walk over it, every block is barred.
 - **Cross arrow block.** The directional block with four arrows. Any push moves it, and a cross block that slides on ice or a force floor shoves the resting block it reaches along the slide.
 - **CC2 transmogrifier.** Swaps actors by the CC2 pairs. The blob turns into a random monster of the CC2 pool, drawn from a seeded generator. Known gaps: a blue tank becomes a yellow tank (Epoxy has one tank) and items are not swapped. A wire switches it on and off since pack format 15 (section 1.15).

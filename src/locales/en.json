@@ -6246,7 +6246,7 @@
     "floor_mimic": {
       "name": "Floor Mimic (Looks Like Floor)",
       "desc": {
-        "label": "Chases the player like teeth, but four times slower, and is drawn almost like plain floor (only a faint mark shows it in the editor). It kills on contact."
+        "label": "Chases the player like teeth, but about 2.7 times slower on Epoxy rules, and is drawn almost like plain floor (only a faint mark shows it in the editor). It kills on contact."
       }
     },
     "timid_teeth": {
@@ -6258,7 +6258,7 @@
     "ghost": {
       "name": "Ghost (Passes Walls)",
       "desc": {
-        "label": "Goes straight on, else turns left, right or back. It walks through walls, doors, sockets and thin walls, but not through steel walls, clone machines or water. Ice, force floors, rails, traps, bombs, fire and slime do not affect it; it walks over items without picking them up and works the buttons it crosses. It kills on contact."
+        "label": "Goes straight on, else turns left, right or back. It walks through walls, doors, sockets and thin walls, but not through steel walls, clone machines or water. Ice, force floors, rails, traps, bombs, fire and slime do not affect it; it picks up the keys (except red) and tools it walks over, leaves chips, red keys and bonuses where they lie, and works the buttons it crosses. It kills on contact."
       }
     },
     "rolling_ball": {
