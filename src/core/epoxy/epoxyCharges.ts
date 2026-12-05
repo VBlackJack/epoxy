@@ -20,7 +20,7 @@ import { CHARGE_BLAST_RADIUS, CHARGE_BLAST_SFX, CHARGE_DEATH_REASON_KEY } from '
 import { isPhasingEntityType } from '../RulesetFeatures';
 import { LitCharge } from '../types';
 import { blastDynamite, lightDepartedDynamite } from './epoxyDynamite';
-import { EpoxyContext, EpoxyWorld, removeEntity, killPlayerAt, playersOf } from './epoxyWorld';
+import { EpoxyContext, EpoxyWorld, releaseButtonUnder, removeEntity, killPlayerAt, playersOf } from './epoxyWorld';
 
 /** True when the item id is a lit blast charge, which blocks nothing and cannot be picked up. */
 export function isLitChargeItem(itemId: string | null | undefined): boolean {
@@ -85,6 +85,7 @@ function blast(ctx: EpoxyContext, charge: LitCharge): void {
     // A mob sitting on a clone machine is the machine's template, not a creature on the map.
     if (ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).isCloneMachine && !isPhasingEntityType(entity.type)) continue;
     removeEntity(w, entity.uid);
+    releaseButtonUnder(w, entity);
     ctx.emitVisual('explosion', entity.x, entity.y);
   }
   // A blast changes what stands on a beam path.

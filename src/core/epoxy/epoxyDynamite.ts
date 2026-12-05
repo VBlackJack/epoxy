@@ -31,7 +31,7 @@ import {
   effectiveDynamiteFuseTicks
 } from '../coreConstants';
 import { LitCharge, PlayerState } from '../types';
-import { EpoxyContext, EpoxyWorld, isInBounds, mapWidth, rebuildDeviceLookups, removeEntity, playerAtCell, playersOf, killPlayerAt } from './epoxyWorld';
+import { EpoxyContext, EpoxyWorld, isInBounds, mapWidth, rebuildDeviceLookups, releaseButtonUnder, removeEntity, playerAtCell, playersOf, killPlayerAt } from './epoxyWorld';
 
 /**
  * Chip's Challenge 2 dynamite, after the rules of the Lexy's Labyrinth engine (tiletypes.js `dynamite`, `dynamite_lit`):
@@ -165,7 +165,10 @@ export function blastDynamite(ctx: EpoxyContext, charge: LitCharge, pending: Set
         blastedMask ??= new Uint8Array(w.edgeMask);
         blastedMask[y * width + x] = 0;
       }
-      for (const entity of creatures) removeEntity(w, entity.uid);
+      for (const entity of creatures) {
+        removeEntity(w, entity.uid);
+        releaseButtonUnder(w, entity);
+      }
       if (playerHere !== undefined) playersKilled.push(playerHere);
     }
   }

@@ -28,6 +28,7 @@ import {
   isEdgeBlocked,
   isInBounds,
   removeEntity,
+  releaseButtonUnder,
   shotAt,
   killPlayerAt,
   playerAtCell
@@ -97,6 +98,7 @@ export function killMonsterByShot(ctx: EpoxyContext, entity: RuntimeEntity): voi
 function destroyEntityByShot(ctx: EpoxyContext, entity: RuntimeEntity): void {
   const w = ctx.world;
   removeEntity(w, entity.uid);
+  releaseButtonUnder(w, entity);
   // A block or monster gone from a beam path changes the beams.
   w.beamDirty = true;
   AudioManager.playSfx(SHOT_HIT_SFX);

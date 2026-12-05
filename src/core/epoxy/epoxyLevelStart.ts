@@ -85,6 +85,8 @@ export function startLevelWorld(ctx: EpoxyContext, level: CompiledLevel, seed?: 
   w.cloneLinks = level.cloneLinks.map((l) => ({ ...l }));
   w.nextEntityUid = 1;
   w.ccMonsterClock = 0;
+  // The chain pushes of the last level must not count in this one.
+  w.chainPushCount = 0;
   // No frame pre-pass is running or done at the start of a level.
   resetFrameWorld(w);
   // The world object is reused across levels: the apparent player position of the last level must not leak into this one.

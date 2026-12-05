@@ -186,7 +186,7 @@ describe('dynamite: configuration', () => {
     const spared = Object.values(ConfigRegistry.getTiles().tiles)
       .filter((tile) => tile.layer === 'terrain' && (tile.blastProof === true || tile.survivesDynamite === true))
       .map((tile) => tile.id);
-    expect(spared).toEqual(expect.arrayContaining(['steel_wall', 'socket', 'signal_gate_and', 'signal_gate_dlatch', 'signal_counter_0', 'signal_counter_9']));
+    expect(spared).toEqual(expect.arrayContaining(['steel_wall', 'socket', 'signal_gate_and', 'signal_gate_dlatch', 'signal_counter_0', 'signal_counter_9', 'signal_latch_off', 'signal_latch_on']));
     expect(spared).not.toContain('wall');
     expect(spared).not.toContain('exit');
   });

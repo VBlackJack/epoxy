@@ -31,7 +31,7 @@
  *    follows the data (the OR of the data wires); the bit is its output and it holds while the clock is off. A latch
  *    with no clock wire never changes. Level-sensitive, unlike the toggle latch.
  *  - A counter holds a digit from 0 to 9 and starts with its authored digit. It counts up on a rising edge of its in0
- *    input and down on a rising edge of its in1 input (both at once: no change). Counting up past 9 wraps to 0 and
+ *    input and down on a rising edge of its in1 input (both at once: the digit is unchanged, but the underflow output is released). Counting up past 9 wraps to 0 and
  *    pulses out0 for that settle; counting down below 0 wraps to 9 and raises out1, which holds until the next count.
  *    A link leaves out0 unless its port names out1. The prime settle counts nothing.
  *  - A sink outputs on when any input is on, and off with no input. A source outputs the level sampled

@@ -899,7 +899,16 @@ export function holdColorsOpen(w: EpoxyWorld): Map<ChannelColor, boolean> {
   if (w.signals !== undefined) {
     for (const index of w.signals.network.sinkIndexes) {
       const color = w.signals.defs.get(index)?.color;
-      if (color !== undefined) open.set(color, (open.get(color) ?? true) && signalSinkOn(w, index));
+      if (color === undefined) continue;
+      // A sink whose door was destroyed (no hold door of its colour left in its cell, visible or covered) counts for nothing.
+      const cell = w.signals.network.nodes[index].cell;
+      const cx = cell % width;
+      const cy = Math.floor(cell / width);
+      const hasDoor =
+        ConfigRegistry.getTile(w.terrain[cy]?.[cx]).holdDoorColor === color ||
+        (isCovered(w, cx, cy) && ConfigRegistry.getTile(underlayAt(w.underlays, width, cx, cy) as string).holdDoorColor === color);
+      if (!hasDoor) continue;
+      open.set(color, (open.get(color) ?? true) && signalSinkOn(w, index));
     }
   }
   return open;
@@ -1349,6 +1358,16 @@ function closeOpenTrapsOfButton(w: EpoxyWorld, x: number, y: number, options?: L
 }
 
 /**
+ * An actor was destroyed in place on a cell: on native rules a hold_trap button under it is released, closing the open
+ * traps linked to it once nothing else presses it. Does nothing on the CC2 engine, which keeps its own press bookkeeping.
+ */
+export function releaseButtonUnder(w: EpoxyWorld, entity: RuntimeEntity): void {
+  if (usesCc2Engine(w.level)) return;
+  if (ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).buttonAction !== 'hold_trap') return;
+  closeOpenTrapsOfButton(w, entity.x, entity.y, { leaver: entity });
+}
+
+/**
  * Closes the open trap in a cell: it becomes the trap it closes to, or the wired trap when a wire ends on the cell. Does
  * nothing on any other terrain. An actor that stands on the cell is held from now on, as in any closed trap.
  */
@@ -1456,7 +1475,12 @@ export function isCellClosedTrap(w: EpoxyWorld, tx: number, ty: number): boolean
 
   const specificLinks = w.trapLinksByTrap.get(cellKey(tx, ty));
   if (specificLinks && specificLinks.length > 0) {
-    return !specificLinks.some((l) => isButtonPressed(w, l.buttonX, l.buttonY));
+    // On native rules a destroyed button works nothing; CC2 keeps its press (Lexy).
+    return !specificLinks.some(
+      (l) =>
+        (usesCc2Engine(w.level) || ConfigRegistry.getTile(w.terrain[l.buttonY]?.[l.buttonX]).buttonAction === 'hold_trap') &&
+        isButtonPressed(w, l.buttonX, l.buttonY)
+    );
   }
 
   // CC2 engine: a brown button works only the trap it is connected to (Lexy button_brown.connection): an unlinked trap stays shut.
