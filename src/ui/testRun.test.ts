@@ -187,3 +187,14 @@ describe('main.ts auto pause wiring', () => {
     expect(pause).toBeGreaterThan(check);
   });
 });
+
+describe('main.ts pack select resume wiring', () => {
+  const source = readFileSync(resolve(__dirname, '../main.ts'), 'utf8');
+
+  it('starts the chosen pack at its saved level', () => {
+    const from = source.indexOf('private choosePack(');
+    expect(from).toBeGreaterThan(-1);
+    const body = source.slice(from, from + 600);
+    expect(body).toContain('this.startLevelByIndex(this.savedLevelIndex() ?? 0)');
+  });
+});
