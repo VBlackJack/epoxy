@@ -29,6 +29,12 @@ versions follow Semantic Versioning.
 - A sliding block that bounces off on ice now pushes a resting block in its way, like its forward slide does.
 - A block on a random force floor now picks a random direction, like the player and monsters.
 - A mirror player arriving on a turning force floor is now carried along it.
+- Tap-to-move no longer walks over a button that changes the board (green, orange, gray, launcher, cloner or signal buttons) on its way; the button can still be the destination.
+- Tap-to-move now handles key thieves, and spends bribes and toll tokens in the same order as the game, so it no longer plans a route that loses your keys or boots.
+- The level checker no longer reports the exit as reachable without the chip socket when that route crosses a bomb nothing can remove.
+- When your own push kills you (a block lighting the flame jet you stand on), you no longer step forward afterwards, and on multi-player levels no other player moves in your place.
+- A colour block can now be pushed onto a lit charge, which blocks nothing.
+- The README and the mechanisms guide now say that dynamite destroys pocket gate pads (a blast charge does not), that an item on a teleporter pad cannot be picked up, how mirror players ride random force floors, and that an ice block melting on a lit flame jet turns the jet into water.
 
 ## [2.54.0] - 2026-12-05
 
