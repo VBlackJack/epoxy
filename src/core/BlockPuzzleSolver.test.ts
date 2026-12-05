@@ -199,6 +199,36 @@ describe('BlockPuzzleSolver', () => {
     }
   });
 
+  describe('closed cells that can open later', () => {
+    const stuckEngine = (): GameEngine =>
+      engineAt(
+        [
+          { x: 1, y: 5 },
+          { x: 3, y: 4 },
+          { x: 6, y: 5 }
+        ],
+        { x: 2, y: 5 }
+      );
+
+    it('judges nothing while a closed toggle wall and its button are on the map', () => {
+      const engine = stuckEngine();
+      expect(BlockPuzzleSolver.isStuck(engine)).toBe(true);
+      engine.getTerrain()[0][0] = 'toggle_wall_closed';
+      engine.getTerrain()[0][1] = 'button_green';
+      expect(BlockPuzzleSolver.isStuck(engine)).toBe(false);
+    });
+
+    it('judges nothing while a key door has its key on the map, and still judges it when the key is missing', () => {
+      const withKey = stuckEngine();
+      withKey.getTerrain()[0][0] = 'door_red';
+      withKey.getItems()[0][1] = 'key_red';
+      expect(BlockPuzzleSolver.isStuck(withKey)).toBe(false);
+      const withoutKey = stuckEngine();
+      withoutKey.getTerrain()[0][0] = 'door_red';
+      expect(BlockPuzzleSolver.isStuck(withoutKey)).toBe(true);
+    });
+  });
+
   /** A one-tile corridor on row 2: the player at (1, 2), a block at (2, 2) and a brown button at (4, 2). */
   function corridorEngine(cells: Record<number, string> = {}): GameEngine {
     const { mapWidth, mapHeight } = ConfigRegistry.getGame().grid;

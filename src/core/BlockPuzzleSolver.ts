@@ -295,6 +295,32 @@ export class BlockPuzzleSolver {
   }
 
   /**
+   * True when the map holds a cell the search reads as a wall now but that can open later: a key door whose key lies
+   * on the map, a toggle, channel, hold or laser form that is closed, a chip gate while chips remain, or a lit flame
+   * jet that can go dark. A key door whose key is nowhere on the map stays a wall.
+   */
+  public static closedButOpenable(engine: GameEngine): boolean {
+    const terrain = engine.getTerrain();
+    const items = engine.getItems();
+    const keys = engine.getPlayer().keys;
+    const keysOnMap = new Set<string>();
+    for (const row of items) for (const item of row) if (item) keysOnMap.add(item);
+    const chipsLeft = engine.getChipsRemaining() > 0;
+    for (const row of terrain) {
+      for (const id of row) {
+        const tile = ConfigRegistry.getTile(id);
+        if (tile.requiredKey && (keys[tile.requiredKey] ?? 0) <= 0 && keysOnMap.has(tile.requiredKey)) return true;
+        const closed = tile.passableByPlayer !== true;
+        if (closed && (tile.togglesTo !== undefined || tile.channelTogglesTo !== undefined || tile.holdDoorTogglesTo !== undefined)) return true;
+        if (tile.laserGateGroup !== undefined && tile.laserGateOpen === false) return true;
+        if (tile.requiresAllChips === true && chipsLeft) return true;
+        if (tile.flameTogglesTo !== undefined && tile.hazard !== undefined) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * True only when the blocks provably cannot cover every hold-trap button
    * any more. False means solvable, not a block puzzle, or not decided
    * within the budget.
@@ -311,6 +337,8 @@ export class BlockPuzzleSolver {
     if (wardAvailable(engine)) return false;
     // A blast charge destroys monsters and blocks, so neither stays a permanent wall; a pocket gate moves them.
     if (chargeAvailable(engine) || padsAvailable(engine) || stoneAvailable(engine) || tokenAvailable(engine) || chainPushPossible(engine)) return false;
+    // A closed cell that can still open is no permanent wall: the search reads it as one, so it judges nothing.
+    if (BlockPuzzleSolver.closedButOpenable(engine)) return false;
     const detector = new BlockPuzzleSolver(engine);
     if (detector.buttons.length === 0) return false;
     // Separate block puzzles (two Sokoban rooms) are judged one at a time.

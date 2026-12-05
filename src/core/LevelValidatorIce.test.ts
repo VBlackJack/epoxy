@@ -33,7 +33,9 @@ const TERRAIN_CODES: Record<string, string> = {
   W: 'water',
   I: 'ice',
   '4': 'ice_se',
-  '3': 'ice_sw'
+  '3': 'ice_sw',
+  D: 'hold_door_red_closed',
+  p: 'pressure_plate_red'
 };
 
 /** Rows: # wall, . floor, P player, $ block, c chip on floor, E exit, W water, I ice, 4 ice_se corner. */
@@ -305,5 +307,19 @@ describe('a slide into a door that hides terrain', () => {
     const level = { ...hiding('water', '#PIIIDE#'), id: 'ice_gate_water' };
     expect(exitUnreachable(level)).toBe(true);
     expect(engineWins(level, ['E'])).toBe(false);
+  });
+});
+
+describe('an ice slide into a door that can open later', () => {
+  beforeAll(() => {
+    loadTestConfigs();
+  });
+
+  it('does not report the exit unreachable when a block can hold the plate of the hold door the lane ends in', () => {
+    // The ice cells are never stood on by the walk: only the slide's end counts, so the slide must pass the door.
+    const rows = ['########', '#PIIIDE#', '#$p#####', '########'];
+    const block: EntityPlacement = { type: 'dirt_block', x: 1, y: 2, dir: 'S' };
+    const issues = LevelValidator.validate(grid(rows, block)).issues;
+    expect(issues.some((i) => i.severity === 'error' && i.i18nKey === 'validator.issues.unreachable_exit.label')).toBe(false);
   });
 });
