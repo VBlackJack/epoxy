@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.53.0] - 2026-12-05
+
 ### Fixed
 
 - Going to the previous level now skips imported levels without a start backwards, instead of reloading the current level.
