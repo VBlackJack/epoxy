@@ -1620,7 +1620,10 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
   } else if (currentTile.slideType === 'ice' && !slidesFree) {
     const slideDir = currentTile.deflectionMap?.[monster.dir] || monster.dir;
     if (canStep(w, monster, slideDir)) return slideDir;
-    const bounce = OPPOSITE_DIRECTION[slideDir];
+    const back = OPPOSITE_DIRECTION[slideDir];
+    // Classic and CC2 emulation keep the plain reversal; the native engine applies the corner deflection on the bounce.
+    const native = !w.ccRules && !w.cc3dPace && !usesCc2Engine(w.level);
+    const bounce = native && currentTile.cc3dCornerBounce !== true ? ((currentTile.deflectionMap?.[back] || back) as Direction) : back;
     if (canStep(w, monster, bounce)) return bounce;
     return null;
   }
