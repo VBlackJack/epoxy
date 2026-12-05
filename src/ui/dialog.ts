@@ -161,6 +161,26 @@ export function closeDialog(el?: HTMLElement | null): void {
   }
 }
 
+/**
+ * Closes a modal when its dimmed backdrop is clicked. A press that started inside the card and was released on the
+ * backdrop (a text selection or a drag) does not close it; a bare click with no recorded press (keyboard or
+ * synthetic) still does.
+ */
+export function bindBackdropDismiss(modal: HTMLElement, close: () => void): void {
+  let pressTarget: EventTarget | null = null;
+  modal.addEventListener('pointerdown', (e) => {
+    pressTarget = e.target;
+  });
+  modal.addEventListener('pointercancel', () => {
+    pressTarget = null;
+  });
+  modal.addEventListener('click', (e) => {
+    const pressedOutside = pressTarget === null || pressTarget === modal;
+    pressTarget = null;
+    if (e.target === modal && pressedOutside) close();
+  });
+}
+
 /** Runs `callback` once no dialog is open: at once when none is. */
 export function whenNoDialogOpen(callback: () => void): void {
   if (openStack.length === 0) callback();

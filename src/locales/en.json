@@ -1055,6 +1055,9 @@
     "level": {
       "author": {
         "label": "by {author}"
+      },
+      "no_other_playable": {
+        "label": "No other level of this pack can be played."
       }
     },
     "stats": {

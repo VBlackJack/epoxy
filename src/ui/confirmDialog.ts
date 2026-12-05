@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { closeDialog, openDialog } from './dialog';
+import { bindBackdropDismiss, closeDialog, openDialog } from './dialog';
 import { byId } from './domLookup';
 
 const CONFIRM_MODAL_ID = 'confirm-modal';
@@ -49,9 +49,7 @@ function bindListenersOnce(modal: HTMLElement): void {
   byId(CONFIRM_CANCEL_ID)?.addEventListener('click', () => {
     closeDialog(modal);
   });
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeDialog(modal);
-  });
+  bindBackdropDismiss(modal, () => closeDialog(modal));
 }
 
 /**

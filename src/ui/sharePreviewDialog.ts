@@ -16,7 +16,7 @@
 
 import { CompiledLevel } from '../core/types';
 import { t } from '../i18n/I18nManager';
-import { closeDialog, openDialog } from './dialog';
+import { bindBackdropDismiss, closeDialog, openDialog } from './dialog';
 import { ThumbnailBatch } from './levelThumbnailView';
 import { badgeLabelKey, engineBadgesOf } from './packManagerModel';
 import { SHARE_PREVIEW_THUMBNAIL_COUNT, THUMBNAIL_LEVEL_BOX } from './uiConstants';
@@ -60,9 +60,7 @@ function settle(choice: SharePreviewChoice): void {
 function bindOnce(modal: HTMLElement): void {
   if (listenersBound) return;
   listenersBound = true;
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeDialog(modal);
-  });
+  bindBackdropDismiss(modal, () => closeDialog(modal));
   const answers: Array<[string, SharePreviewChoice]> = [
     ['share-preview-cancel-btn', 'cancel'],
     ['share-preview-import-btn', 'import'],

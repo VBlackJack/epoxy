@@ -31,7 +31,7 @@ import { confirmDialog } from './confirmDialog';
 import { describeConversion, showConvertReport } from './convertReportDialog';
 import { collectCc2Sources, hasCc2Levels } from './cc2Export';
 import { cc2CoverageBadge } from './cc2Display';
-import { closeDialog, openDialog } from './dialog';
+import { bindBackdropDismiss, closeDialog, openDialog } from './dialog';
 import { downloadBlob, MIME_JSON } from './download';
 import { askSaveInto } from './saveIntoDialog';
 import { TwsPackSection } from './twsPackSection';
@@ -141,6 +141,7 @@ export class PackManager {
   /** Level whose "Copy or move" panel is open. */
   private transferLevelId: string | null = null;
   private renaming = false;
+  private creating = false;
   /** True while an author or description change is being stored. */
   private metaCommitting = false;
   private drag: DragState | null = null;
@@ -274,9 +275,8 @@ export class PackManager {
 
   private bindStaticControls(): void {
     byId('packs-close-btn')?.addEventListener('click', () => this.close());
-    byId(MODAL_ID)?.addEventListener('click', (e) => {
-      if (e.target === byId(MODAL_ID)) this.close();
-    });
+    const packsModal = byId(MODAL_ID);
+    if (packsModal) bindBackdropDismiss(packsModal, () => this.close());
 
     byId('packs-new-btn')?.addEventListener('click', () => this.toggleNewPackForm());
     byId('packs-first-pack-btn')?.addEventListener('click', () => this.showNewPackForm());
@@ -968,6 +968,7 @@ export class PackManager {
   }
 
   private async createPack(): Promise<void> {
+    if (this.creating) return;
     const input = byId<HTMLInputElement>('packs-new-input');
     const name = normalizePackName(input?.value ?? '');
     if (name === '') {
@@ -975,9 +976,19 @@ export class PackManager {
       input?.focus();
       return;
     }
-    const result = await ConfigRegistry.createUserPack(name);
+    const createBtn = byId<HTMLButtonElement>('packs-new-create-btn');
+    this.creating = true;
+    if (createBtn) createBtn.disabled = true;
+    let result: Awaited<ReturnType<typeof ConfigRegistry.createUserPack>>;
+    try {
+      result = await ConfigRegistry.createUserPack(name);
+    } finally {
+      this.creating = false;
+      if (createBtn) createBtn.disabled = false;
+    }
     if (!result.ok || !result.pack) {
       this.host.notify(t('app.packs.manager.toast.failed.label'));
+      input?.focus();
       return;
     }
     this.hideNewPackForm();

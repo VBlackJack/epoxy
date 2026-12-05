@@ -5,6 +5,13 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- Going to the previous level now skips imported levels without a start backwards, instead of reloading the current level.
+- Pressing inside a dialog and releasing on the dimmed background no longer closes the dialog.
+- Creating a pack with a double click or a repeated Enter now creates only one pack.
+- The wrong-password message now disappears as soon as you start typing again.
+
 ## [2.52.0] - 2026-12-04
 
 ### Fixed

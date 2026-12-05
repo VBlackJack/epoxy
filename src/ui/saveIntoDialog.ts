@@ -17,7 +17,7 @@
 import { PACK_NAME_MAX_LENGTH } from '../config/constants';
 import { t } from '../i18n/I18nManager';
 import { normalizePackName } from '../packs/userPacks';
-import { closeDialog, openDialog } from './dialog';
+import { bindBackdropDismiss, closeDialog, openDialog } from './dialog';
 import { byId } from './domLookup';
 
 const MODAL_ID = 'save-into-modal';
@@ -95,9 +95,7 @@ function bindListenersOnce(modal: HTMLElement, form: HTMLFormElement): void {
     closeDialog(modal);
   });
   byId(CANCEL_ID)?.addEventListener('click', () => closeDialog(modal));
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeDialog(modal);
-  });
+  bindBackdropDismiss(modal, () => closeDialog(modal));
 }
 
 function renderOptions(request: SaveIntoRequest): HTMLInputElement | null {
