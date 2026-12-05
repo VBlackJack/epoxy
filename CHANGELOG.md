@@ -34,6 +34,11 @@ versions follow Semantic Versioning.
 - The level checker no longer reports the exit as reachable without the chip socket when that route crosses a bomb nothing can remove.
 - When your own push kills you (a block lighting the flame jet you stand on), you no longer step forward afterwards, and on multi-player levels no other player moves in your place.
 - A colour block can now be pushed onto a lit charge, which blocks nothing.
+- Bumping into a wall while a mirror player still moves is now recorded in the solution, can be undone, and lets the mirror press a plate on the same move.
+- On a multi-player level, the next player no longer loses a tick when the previous one slides into the exit.
+- A mirror player can no longer walk against a force floor the player could not walk against.
+- A puppet arriving on a turning force floor no longer turns the floors.
+- The mechanisms guide and the in-game descriptions now say what the ghost picks up, how slow the floor mimic really is, that a trapped player's attempts are not copied by mirrors, when a released monster leaves a trap, and that a linked clone machine copies the creature recorded when the level starts.
 - The README and the mechanisms guide now say that dynamite destroys pocket gate pads (a blast charge does not), that an item on a teleporter pad cannot be picked up, how mirror players ride random force floors, and that an ice block melting on a lit flame jet turns the jet into water.
 
 ## [2.54.0] - 2026-12-05
