@@ -233,10 +233,31 @@ describe('Pathfinder device buttons', () => {
     loadTestConfigs();
   });
 
-  it.each(['button_green', 'button_orange', 'toggle_switch_off'])('does not walk through %s but may end on it', (id) => {
+  it.each(['button_green', 'button_orange', 'toggle_switch_off'])('never walks through %s: the walk stops on it', (id) => {
     const engine = engineFor(corridor({ 4: id, 7: 'exit' }));
-    expect(Pathfinder.findPath(engine, 7, 2).moves).toEqual([]);
+    const path = Pathfinder.findPath(engine, 7, 2);
+    expect(path.moves).toEqual(['E', 'E']);
+    expect(path.points).toEqual([{ x: 3, y: 2 }, { x: 4, y: 2 }]);
     expect(Pathfinder.findPath(engine, 4, 2).moves).toEqual(['E', 'E']);
+  });
+
+  it('stops on the first of several buttons when the corridor has no detour', () => {
+    const engine = engineFor(corridor({ 3: 'button_green', 5: 'button_orange', 7: 'exit' }));
+    expect(Pathfinder.findPath(engine, 7, 2).moves).toEqual(['E']);
+  });
+
+  it('prefers a detour round the button when one exists', () => {
+    const level = corridor({ 4: 'button_green', 7: 'exit' });
+    for (let x = 3; x <= 5; x++) level.terrain[3][x] = 'floor';
+    const path = Pathfinder.findPath(engineFor(level), 7, 2);
+    expect(path.moves.length).toBeGreaterThan(0);
+    expect(path.points).toContainEqual({ x: 7, y: 2 });
+    expect(path.points).not.toContainEqual({ x: 4, y: 2 });
+  });
+
+  it('reports an objective behind a lone button as reachable', () => {
+    const engine = engineFor(corridor({ 4: 'button_green', 7: 'exit' }));
+    expect(Pathfinder.findReachableObjective(engine)).toEqual({ x: 7, y: 2 });
   });
 });
 

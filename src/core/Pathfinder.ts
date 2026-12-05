@@ -146,6 +146,12 @@ export class Pathfinder {
     return fires(tile) || (itemId !== null && fires(ConfigRegistry.getTile(itemId)));
   }
 
+  /** True when the cell holds a colour channel button (red, blue or yellow), on the terrain or the item layer. */
+  private static pressesChannelButton(tile: TileDefinition, itemId: string | null): boolean {
+    if (channelOfButtonAction(tile.buttonAction) !== undefined) return true;
+    return itemId !== null && channelOfButtonAction(ConfigRegistry.getTile(itemId).buttonAction) !== undefined;
+  }
+
   /**
    * Whether resting blocks (not the player, not a monster) press every plate of the colour, so that its hold doors
    * stay open without the walker. False for a colour with no visible plate, a plate hidden under a removable top,
@@ -209,6 +215,27 @@ export class Pathfinder {
     targetX: number,
     targetY: number,
     budget?: ExpansionBudget
+  ): { moves: Direction[]; points: GridPoint[] } {
+    const avoiding = Pathfinder.searchPath(engine, targetX, targetY, budget, false);
+    if (avoiding.moves.length > 0) return avoiding;
+    // No way round the buttons: walk as far as the first one, so the walk stops on it and the player decides what is next.
+    const through = Pathfinder.searchPath(engine, targetX, targetY, budget, true);
+    const terrain = engine.getTerrain();
+    const items = engine.getItems();
+    const firstTrigger = through.points.findIndex((p) =>
+      Pathfinder.triggersOnStep(ConfigRegistry.getTile(terrain[p.y][p.x]), items[p.y][p.x])
+    );
+    if (firstTrigger < 0) return through;
+    return { moves: through.moves.slice(0, firstTrigger + 1), points: through.points.slice(0, firstTrigger + 1) };
+  }
+
+  /** One A* search; `allowTriggers` lets the plan cross cells that fire a device (findPath truncates such a plan). */
+  private static searchPath(
+    engine: PathEngine,
+    targetX: number,
+    targetY: number,
+    budget: ExpansionBudget | undefined,
+    allowTriggers: boolean
   ): { moves: Direction[]; points: GridPoint[] } {
     const player = engine.getPlayer();
     const terrain = engine.getTerrain();
@@ -373,7 +400,8 @@ export class Pathfinder {
 
         // Device safety: a button or signal switch is only ever the final cell, and a hold door is a way through only
         // while resting blocks (not the walker) hold every plate of its colour.
-        if (!isTarget && triggersOnStep(topTile, items[ny][nx])) continue;
+        // Even when crossing is allowed, a colour channel button is never crossed: it flips every door of its colour.
+        if (!isTarget && triggersOnStep(topTile, items[ny][nx]) && (!allowTriggers || Pathfinder.pressesChannelButton(topTile, items[ny][nx]))) continue;
         if (topTile.holdDoorColor !== undefined && !holdDoorHeldByBlocks(topTile)) continue;
 
         let keysUsed = curr.keysUsed;

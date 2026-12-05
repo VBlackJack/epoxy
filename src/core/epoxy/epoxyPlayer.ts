@@ -585,7 +585,7 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       const judgedBefore = usesCc2Engine(w.level) && !w.cc3dPace;
       // The push itself may have killed the player (the block lit a flame jet under him): the dead player does not step on, and
       // when another player took the controlled slot he does not move in the dead one's place.
-      if (!judgedBefore && !w.ccRules && (!controller.alive || w.player !== controller)) return true;
+      if (!judgedBefore && !w.ccRules && !w.cc3dPace && (!controller.alive || w.player !== controller)) return true;
       // A red button the block pressed may have cloned a monster into the cell it left (a clone machine next to that cell, releasing toward it): refuse then too.
       if (
         !judgedBefore &&
