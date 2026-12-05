@@ -428,7 +428,9 @@ export function isCanBlockEnter(
   if (
     destItem !== null &&
     ConfigRegistry.getEntityDef(block.type)?.refusesItems === true &&
-    ConfigRegistry.getTile(destItem).hazard !== 'bomb'
+    ConfigRegistry.getTile(destItem).hazard !== 'bomb' &&
+    // A lit charge blocks nothing outside the CC2 engine and the CC3D pace.
+    !(ConfigRegistry.getTile(destItem).litCharge === true && !usesCc2Engine(w.level) && !w.cc3dPace)
   ) {
     return false;
   }

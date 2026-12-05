@@ -700,3 +700,18 @@ describe('blast charge: rulesets and formats', () => {
     expect(storedSolutionWins(result.levels[0])).toBe(true);
   });
 });
+
+describe('blast charge: a lit charge blocks no colour block', () => {
+  it('lets a block that refuses items be pushed onto a cell holding a lit charge', () => {
+    const engine = load(
+      room({
+        items: [[4, 5, LIT]],
+        entities: [{ type: 'color_block_red', x: 3, y: 5, dir: 'E' }]
+      })
+    );
+    engine.attemptPlayerMove('E');
+    const block = engine.getEntities().find((e) => e.type === 'color_block_red');
+    expect(block?.x).toBe(4);
+    expect(engine.getPlayer().x).toBe(3);
+  });
+});
