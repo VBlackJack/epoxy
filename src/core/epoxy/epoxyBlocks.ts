@@ -15,7 +15,7 @@
  */
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
-import { DIRECTION_VECTORS } from '../../config/constants';
+import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
 import { CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK_SLIDE_COOLDOWN_TICKS, DIRT_BLOCK_ENTITY_ID, FLOOR_TILE_ID, OPPOSITE_DIRECTION, SUNK_BLOCK_TILE_ID } from '../coreConstants';
 import { turnClockwise } from '../lynx/directions';
@@ -497,6 +497,9 @@ export function moveBlockTo(
 /**
  * Ticks a block waits between two cells of a slide: a block of the CC3D rules slides at the fast pace (a cell every two
  * ticks, Cc3dSimulation STEP_TICKS.fast), like one of a classic-rules level.
+ *
+ * Blocks ride force floors at slideCooldownTicks (no +1), so they move faster than players and mirrors. Kept on purpose:
+ * changing it would move the bundled replays.
  */
 function blockSlideCooldown(w: EpoxyWorld, def: ReturnType<typeof ConfigRegistry.getEntityDef>): number {
   return w.ccRules || def?.stopsAtWall === true ? CC_BLOCK_SLIDE_COOLDOWN_TICKS : ConfigRegistry.getGame().timing.slideCooldownTicks;
@@ -640,7 +643,9 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
     if (rffDeferred) rffDefer(block, rffStepStart(w, w.cc2PrePassStepping === true ? w.cc2PrePassFrame : undefined));
     block.dir =
       (rffDeferred ? null : forceCycleArrival(w, updatedTile)) ??
-      (updatedTile.forceDirection === 'RANDOM' || !updatedTile.forceDirection ? dir : updatedTile.forceDirection);
+      (updatedTile.forceDirection === 'RANDOM'
+        ? ORDERED_DIRECTIONS[w.rng.nextInt(0, ORDERED_DIRECTIONS.length - 1)]
+        : updatedTile.forceDirection || dir);
     block.isSliding = true;
     block.cooldownTicks = blockSlideCooldown(w, blockDef);
   } else {
@@ -829,6 +834,12 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
     const bounceDir = OPPOSITE_DIRECTION[slideDir];
     const deflected = tile.cc3dCornerBounce === true ? bounceDir : tile.deflectionMap?.[bounceDir] || bounceDir;
     const bVec = DIRECTION_VECTORS[deflected];
+    // The bounce shoves a resting block in its way like the forward slide does.
+    const bx = entity.x + bVec.dx;
+    const by = entity.y + bVec.dy;
+    if (!isCanBlockEnter(w, entity, bx, by, deflected) && slidePushesAhead(ctx, entity, bx, by, deflected)) {
+      if (!w.player.alive) return BLOCK_STEP_DONE;
+    }
     if (isCanBlockEnter(w, entity, entity.x + bVec.dx, entity.y + bVec.dy, deflected)) {
       moveBlockTo(ctx, entity, entity.x + bVec.dx, entity.y + bVec.dy, deflected);
     } else if (usesCc2Engine(w.level)) {
