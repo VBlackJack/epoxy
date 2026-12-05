@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.54.0] - 2026-12-05
+
 ### Added
 
 - Switching to another tab now pauses a level in progress; the Paused card waits on return. Replays keep playing.
