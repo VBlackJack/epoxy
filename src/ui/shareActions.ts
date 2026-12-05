@@ -20,6 +20,7 @@ import { t } from '../i18n/I18nManager';
 import { encodeShareLink, ShareEncodeError, ShareEncodeResult } from '../packs/shareLink';
 import { SHARE_REFUSAL_KEYS, shareRefusal } from './packManagerModel';
 import { bindBackdropDismiss, closeDialog, openDialog } from './dialog';
+import { writeTextWithTimeout } from './clipboardWrite';
 import { SHARE_COPY_TIMEOUT_MS } from './uiConstants';
 
 /**
@@ -71,16 +72,7 @@ export function showLinkFallback(url: string): void {
 /** Copies the link; where the clipboard refuses, the link is shown for a copy by hand. Resolves true when copied. */
 export async function copyShareLink(url: string): Promise<boolean> {
   try {
-    // A clipboard that neither answers nor refuses (a denied permission in some panes) counts as refused.
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('clipboard timeout')), SHARE_COPY_TIMEOUT_MS);
-    });
-    try {
-      await Promise.race([navigator.clipboard.writeText(url), timeout]);
-    } finally {
-      clearTimeout(timer);
-    }
+    await writeTextWithTimeout(url, SHARE_COPY_TIMEOUT_MS);
     return true;
   } catch {
     showLinkFallback(url);

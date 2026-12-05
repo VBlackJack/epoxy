@@ -17,6 +17,11 @@
 /** What the end-of-run overlay shows. */
 export type OverlayState = 'none' | 'complete' | 'dead' | 'paused';
 
+/** Pause only means something while the level is being played or is already paused. */
+export function canTogglePause(state: OverlayState): boolean {
+  return state === 'none' || state === 'paused';
+}
+
 /** Which overlay action buttons are visible. */
 export interface OverlayButtons {
   resume: boolean;

@@ -5,6 +5,12 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- Pausing during a replay no longer makes the replay skip moves.
+- Pressing Pause after dying no longer shows a Paused screen once you undo.
+- Copying an endless-run seed no longer hangs when the clipboard does not answer, and keeps keyboard focus where it was.
+
 ## [2.53.0] - 2026-12-05
 
 ### Fixed
