@@ -90,6 +90,7 @@ import {
   nextLevelGoesToEditor,
   nextPlayableLevelIndex,
   overlayButtons,
+  shouldAutoPauseOnHide,
   testRunKeyReturns,
   testRunStatus
 } from './ui/testRun';
@@ -2899,6 +2900,7 @@ class EpoxyApplication {
       if (!document.hidden) return;
       this.clearHeldKeys();
       this.heldDirection = null;
+      this.autoPauseOnHide();
     });
 
     window.addEventListener('keyup', (e) => {
@@ -3794,6 +3796,22 @@ class EpoxyApplication {
   private togglePauseIfPlaying(): void {
     if (!canTogglePause(this.computeOverlayState())) return;
     this.engine.togglePause();
+  }
+
+  /** A hidden tab keeps ticking with slowed timers: pause a level in progress, the Paused card waits on return. */
+  private autoPauseOnHide(): void {
+    if (
+      shouldAutoPauseOnHide({
+        hidden: document.hidden,
+        playMode: this.activeMode === 'play',
+        dialogOpen: isDialogOpen(),
+        overlay: this.computeOverlayState(),
+        replaying: this.replayActive()
+      })
+    ) {
+      this.engine.setPaused(true);
+      this.updateHUD();
+    }
   }
 
   private computeOverlayState(): OverlayState {

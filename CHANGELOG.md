@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Switching to another tab now pauses a level in progress; the Paused card waits on return. Replays keep playing.
+
 ### Fixed
 
 - Pausing during a replay no longer makes the replay skip moves.

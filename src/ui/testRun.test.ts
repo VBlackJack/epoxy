@@ -15,7 +15,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { levelNavigationBlocked, nextLevelGoesToEditor, nextPlayableLevelIndex, overlayButtons, testRunKeyReturns, testRunStatus } from './testRun';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import type { AutoPauseState } from './testRun';
+import { levelNavigationBlocked, nextLevelGoesToEditor, nextPlayableLevelIndex, overlayButtons, shouldAutoPauseOnHide, testRunKeyReturns, testRunStatus } from './testRun';
 
 describe('overlayButtons', () => {
   it('shows Next and Replay on a normal win and no way back to the editor', () => {
@@ -144,5 +147,43 @@ describe('nextPlayableLevelIndex', () => {
     expect(nextPlayableLevelIndex(levels, 0, true, new Set([0]))).toBe(3);
     expect(nextPlayableLevelIndex(levels, 0, true, new Set([0, 3]))).toBeNull();
     expect(nextPlayableLevelIndex(levels, 0, false, new Set([0, 3]))).toBeNull();
+  });
+});
+
+describe('shouldAutoPauseOnHide', () => {
+  const base: AutoPauseState = { hidden: true, playMode: true, dialogOpen: false, overlay: 'none', replaying: false };
+
+  it('pauses a level in progress when the tab is hidden', () => {
+    expect(shouldAutoPauseOnHide(base)).toBe(true);
+  });
+
+  it.each<[string, Partial<AutoPauseState>]>([
+    ['the tab is visible', { hidden: false }],
+    ['the editor is active', { playMode: false }],
+    ['a dialog is open', { dialogOpen: true }],
+    ['the paused overlay is up', { overlay: 'paused' }],
+    ['the player is dead', { overlay: 'dead' }],
+    ['the level is complete', { overlay: 'complete' }],
+    ['a replay is running', { replaying: true }]
+  ])('does nothing when %s', (_name, patch) => {
+    expect(shouldAutoPauseOnHide({ ...base, ...patch })).toBe(false);
+  });
+});
+
+describe('main.ts auto pause wiring', () => {
+  const source = readFileSync(resolve(__dirname, '../main.ts'), 'utf8');
+
+  it('calls autoPauseOnHide from the visibilitychange handling', () => {
+    const from = source.search(/addEventListener\('visibilitychange', \(\) => \{\s+if \(!document\.hidden\) return;/);
+    expect(from).toBeGreaterThan(-1);
+    expect(source.slice(from, from + 300)).toContain('this.autoPauseOnHide()');
+  });
+
+  it('checks shouldAutoPauseOnHide before pausing the engine', () => {
+    const body = source.slice(source.indexOf('private autoPauseOnHide(): void {'));
+    const check = body.indexOf('shouldAutoPauseOnHide(');
+    const pause = body.indexOf('this.engine.setPaused(true)');
+    expect(check).toBeGreaterThan(-1);
+    expect(pause).toBeGreaterThan(check);
   });
 });
