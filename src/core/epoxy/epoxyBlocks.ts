@@ -202,6 +202,8 @@ function planPushLine(
       // CC2: the pusher must be let into the cell's terrain before the block standing there is pushed (Lexy can_actor_enter_cell
       // checks the cell's tiles before its pushables, game.js:1813-1935). The item layer is not read: Lexy mines items (game.js:1895-1905).
       if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, current, destX, destY, dir)) return undefined;
+      // A thin wall, closed swivel side or closed rail side between two blocks of the chain stops the whole push.
+      if (isEdgeBlocked(w, current.x, current.y, destX, destY, dir, false, 'block')) return undefined;
       line.push(next);
       current = next;
       if (bends) {
@@ -654,6 +656,7 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
 export function slidePushesAhead(ctx: EpoxyContext, slider: RuntimeEntity, nx: number, ny: number, dir: Direction): boolean {
   const w = ctx.world;
   if (!isInBounds(w, nx, ny)) return false;
+  if (isEdgeBlocked(w, slider.x, slider.y, nx, ny, dir, false, 'block')) return false;
   const ahead = getEntityAt(w, nx, ny);
   if (!ahead || ahead.kind !== 'block' || ahead.isSliding || !chainsInto(slider, ahead)) return false;
   const flagBefore = w.rejectedPushMovedBlocks;

@@ -388,3 +388,24 @@ describe('wisp: undo and replay', () => {
     expect(engine.getRuntimeKeyExtra()).toBe(key);
   });
 });
+
+describe('wisp: cells it leaves and a helmeted player', () => {
+  it('leaves a CC2 turtle afloat: a phasing monster does not sink what it leaves', () => {
+    const engine = load(room({ terrain: [[5, LANE_Y, 'turtle_cc2']], entities: [wispAt(5)] }));
+    expect(tickUntilMoved(engine)).toMatchObject({ x: 6, y: LANE_Y });
+    expect(engine.getTerrain()[LANE_Y][5]).toBe('turtle_cc2');
+  });
+
+  it('leaves a CC2 popup wall down: a phasing monster does not raise it', () => {
+    const engine = load(room({ terrain: [[5, LANE_Y, 'popup_wall_cc2']], entities: [wispAt(5)] }));
+    expect(tickUntilMoved(engine)).toMatchObject({ x: 6, y: LANE_Y });
+    expect(engine.getTerrain()[LANE_Y][5]).toBe('popup_wall_cc2');
+  });
+
+  it('does not enter the cell of a helmeted player, and turns round as at a wall', () => {
+    const engine = load(room({ player: { x: 6, y: LANE_Y }, entities: [wispAt(5)] }));
+    engine.getPlayer().boots.add('helmet');
+    expect(tickUntilMoved(engine)).toMatchObject({ x: 4, y: LANE_Y, dir: 'W' });
+    expect(engine.getPlayer().alive).toBe(true);
+  });
+});

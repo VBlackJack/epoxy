@@ -193,6 +193,26 @@ describe('chain pushing: the player', () => {
     expect(layout(engine)).toEqual(['ice_block@3', 'arrow_block_one@4']);
   });
 
+  it('refuses the whole line when a thin wall stands between two chained blocks', () => {
+    const engine = load(
+      room({ entities: [placed('ice_block', 3), placed('ice_block', 4), placed('ice_block', 5)], terrain: [[4, ROW, 'thin_wall_e']] })
+    );
+    expect(step(engine, 'E')).toBe(false);
+    expect(layout(engine)).toEqual(['ice_block@3', 'ice_block@4', 'ice_block@5']);
+    expect(engine.getPlayer().x).toBe(PLAYER_X);
+    expect(engine.getChainPushCount()).toBe(0);
+  });
+
+  it('refuses the whole line when a closed swivel side stands between two chained blocks', () => {
+    const engine = load(
+      room({ entities: [placed('ice_block', 3), placed('ice_block', 4), placed('ice_block', 5)], terrain: [[4, ROW, 'swivel_door_ne']] })
+    );
+    expect(step(engine, 'E')).toBe(false);
+    expect(layout(engine)).toEqual(['ice_block@3', 'ice_block@4', 'ice_block@5']);
+    expect(engine.getPlayer().x).toBe(PLAYER_X);
+    expect(engine.getChainPushCount()).toBe(0);
+  });
+
   it('refuses the line when a member is sliding', () => {
     const engine = load(room({ entities: [placed('ice_block', 3), placed('ice_block', 4)] }));
     const second = engine.getEntities().find((e) => e.x === 4);
@@ -303,6 +323,24 @@ describe('chain pushing: a sliding block', () => {
     engine.tick();
     expect(layout(engine)).toEqual(['ice_block@2', 'ice_block@4']);
     expect(engine.getPlayer().alive).toBe(true);
+  });
+
+  it('does not push the block beyond a thin wall between them', () => {
+    const engine = load(
+      room({
+        entities: [placed('ice_block', SLIDER_X), placed('ice_block', 4)],
+        terrain: [[SLIDER_X, ROW, 'ice'], [4, ROW, 'thin_wall_w']],
+        player: { x: 2, y: SAFE_ROW }
+      })
+    );
+    const slider = engine.getEntities().find((e) => e.x === SLIDER_X && e.kind === 'block');
+    if (!slider) throw new Error('no slider');
+    slider.isSliding = true;
+    slider.dir = 'E';
+    slider.cooldownTicks = 0;
+    engine.tick();
+    expect(layout(engine)).toEqual(['ice_block@2', 'ice_block@4']);
+    expect(engine.getChainPushCount()).toBe(0);
   });
 
   it('is put back by undo of the next move', () => {

@@ -1031,7 +1031,7 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   if (!phases && !floorFree) leaveSwivel(w, entity.x, entity.y, moveDir);
   if (def?.trailTile !== undefined) leaveTrail(w, entity, def.trailTile);
   // A monster that may enter turtles sinks the one it leaves, unless it leaves turtles afloat.
-  monsterLeavesCell(w, entity);
+  if (!phases) monsterLeavesCell(w, entity);
   entity.x = nx;
   entity.y = ny;
   entity.dir = moveDir;
@@ -1792,6 +1792,8 @@ export function canWispEnter(w: EpoxyWorld, monster: RuntimeEntity, dir: Directi
   const ny = monster.y + vec.dy;
   if (!isInBounds(w, nx, ny)) return false;
   if (isEdgeBlocked(w, monster.x, monster.y, nx, ny, dir)) return false;
+  // A helmeted player's cell is refused to every monster arrival, a wisp's included: it turns round as at a wall.
+  if (shieldedPlayerAt(w, nx, ny)) return false;
   return getEntityAt(w, nx, ny) === undefined;
 }
 

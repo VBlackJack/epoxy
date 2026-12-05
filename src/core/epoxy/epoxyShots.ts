@@ -252,8 +252,8 @@ export function throwStone(ctx: EpoxyContext): void {
 
 /**
  * Moves the shots on by a tick, in the order they were fired: a shot waits out its cooldown, then crosses
- * one cell and waits again. Does nothing while the player is dead or the level is won. A shot another
- * shot's step already spent is skipped.
+ * one cell and waits again. Does nothing while the player is dead or the level is won. Two shots never
+ * spend each other: they pass through one another.
  */
 export function advanceShots(ctx: EpoxyContext): void {
   const w = ctx.world;

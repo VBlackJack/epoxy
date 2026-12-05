@@ -582,13 +582,15 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       // the block left is a wall by now and he still walks in (Lexy attempt_step: check_movement, then move_to, game.js:2020-2036;
       // steam-strict emulate_spring_mining, defs.js:294-297). Blocks in a push chain keep their re-check (epoxyBlocks planPushLine).
       const judgedBefore = usesCc2Engine(w.level) && !w.cc3dPace;
+      // A red button the block pressed may have cloned a monster into the cell it left (a clone machine next to that cell, releasing toward it): refuse then too.
       if (
         !judgedBefore &&
-        !canPlayerEnter(
+        (!canPlayerEnter(
           w,
           cc3dStep ? updatedTargetTile : ConfigRegistry.getTile(w.terrain[targetY][targetX]),
           cc3dStep ? itemOnTarget : w.items[targetY][targetX]
-        )
+        ) ||
+          getEntityAt(w, targetX, targetY) !== undefined)
       ) {
         w.rejectedPushMovedBlocks = true;
         if (!fromSlide) AudioManager.playSfx('blocked');
