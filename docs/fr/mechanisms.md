@@ -91,7 +91,7 @@ L'import CC2 (fichiers `.c2m`, scripts de jeu `.c2g` ou dossier entier) converti
 
 ### 1.12 Joueurs miroirs
 
-- **Ce qu'ils font.** Chip miroir et Melinda miroir copient chaque mouvement que tente le joueur de leur personnage (mouvements bloqués compris) et ne font rien quand l'autre personnage est le joueur. Ils suivent les règles de terrain de ce personnage, ouvrent les portes de leur propre couleur de clé (verte pour Chip, jaune pour Melinda) sans utiliser la clé, ramassent clés et outils mais pas les puces, poussent un bloc, pressent les boutons et meurent sur les dangers sans mettre fin au niveau. Les toucher tue le joueur.
+- **Ce qu'ils font.** Chip miroir et Melinda miroir copient chaque mouvement que tente le joueur de leur personnage (mouvements bloqués compris) et ne font rien quand l'autre personnage est le joueur. Ils suivent les règles de terrain de ce personnage, ouvrent les portes de leur propre couleur de clé (verte pour Chip, jaune pour Melinda) sans utiliser la clé, ramassent clés et outils mais pas les puces, poussent un bloc, pressent les boutons et meurent sur les dangers sans mettre fin au niveau. Les toucher tue le joueur. Un miroir sur un sol de force aléatoire tire une nouvelle direction à chaque pas où le sol le porte, contrairement au joueur contrôlé, qui tire une seule fois à l'arrivée.
 - **Placement.** Entrées de palette `Chip miroir` et `Melinda miroir` ; `Maj+R` tourne la créature sous le curseur.
 
 ### 1.13 Plusieurs joueurs dans un niveau
@@ -135,6 +135,7 @@ La conversion CC3D (le bouton "Convertir en Epoxy", et `npm run import:cc3d` pou
 - **Porte des Poissons.** Un socket qui reste fermé tant qu'il reste une puce. Une fois la dernière puce prise, le joueur, un bloc ou un monstre peut y entrer, et le premier à passer la transforme en sol. Nécessite : des puces à ramasser.
 - **Téléporteur Avant.** Ne s'enchaîne qu'avec d'autres téléporteurs avant et envoie ce qui entre (joueur, bloc ou monstre) hors du précédent dans l'ordre de lecture, tout droit uniquement.
 - **Téléporteur Tournant.** Même chaîne, mais essaie tout droit, puis à droite, puis à gauche, puis demi-tour. Un patin qui contient quelque chose est ignoré.
+- **Objets sur un patin.** Avec les règles Epoxy, un objet posé sur un patin de téléporteur ne peut pas être ramassé : le joueur est téléporté avant la lecture du ramassage.
 - **Placement.** Entrées de palette, dans le groupe Téléporteurs. Chacun nécessite un second patin de son espèce. Le socket et les deux téléporteurs sont exacts dans la conversion.
 
 ### 2.2 Monstres

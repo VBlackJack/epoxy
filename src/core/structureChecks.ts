@@ -407,6 +407,27 @@ export function checkTargets(
   }
 }
 
+/** Whether the level holds anything that could remove a bomb: blocks, monsters, a green bomb, or a blasting or shooting device. */
+function bombsMayBeRemoved(level: CompiledLevel, blocksExist: boolean): boolean {
+  if (blocksExist || level.entities.length > 0 || (level.cloneLinks ?? []).length > 0) return true;
+  const removes = (id: string | null | undefined): boolean => {
+    if (id === null || id === undefined) return false;
+    const tile = ConfigRegistry.getTile(id);
+    return (
+      tile.itemTogglesTo !== undefined ||
+      tile.collectible === 'charge' ||
+      tile.collectible === 'stone' ||
+      tile.shotLauncher !== undefined ||
+      tile.buttonAction === 'swap_chips_bombs'
+    );
+  };
+  return (
+    level.items.some((row) => row.some(removes)) ||
+    level.terrain.some((row) => row.some(removes)) ||
+    (level.underlays ?? []).some((u) => removes(u.terrain))
+  );
+}
+
 /**
  * Whether the exit can be reached without passing a socket. Thin walls bind
  * exactly as in the engine, and a key door is crossed only with a key of its
@@ -417,6 +438,8 @@ export function checkTargets(
  * Hazards bind too: water, fire and slime stop the walk unless the boots picked up on the way protect.
  * A level with a block (or a cloner of blocks) keeps them walkable, since a block can fill the hazard,
  * which preserves the never-miss contract. Teleporters are not followed (a known gap).
+ * A bomb item kills, so it bars the walk unless something in the level could remove it (see bombsMayBeRemoved).
+ * Boot thieves are not modelled (over-approximation: a bypass may be reported that a thief would block).
  */
 export function canReachExitWithoutSocket(level: CompiledLevel): boolean {
   const height = level.terrain.length;
@@ -440,6 +463,7 @@ export function canReachExitWithoutSocket(level: CompiledLevel): boolean {
   const blocksExist =
     level.entities.some((e) => blockTypes.has(e.type)) ||
     (level.cloneLinks ?? []).some((link) => blockTypes.has(link.templateType));
+  const bombsBar = !bombsMayBeRemoved(level, blocksExist);
   let changed = true;
 
   while (changed) {
@@ -516,6 +540,8 @@ export function canReachExitWithoutSocket(level: CompiledLevel): boolean {
           });
           if (!covered) continue;
         }
+        const itemThere = level.items[ny]?.[nx];
+        if (bombsBar && itemThere && ConfigRegistry.getTile(itemThere).hazard === 'bomb') continue;
         visited[ny][nx] = true;
         queue.push({ x: nx, y: ny });
       }

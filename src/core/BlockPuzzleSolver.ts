@@ -253,7 +253,7 @@ export class BlockPuzzleSolver {
   private readonly pushMasks = new Map<number, number>();
   private readonly player: number;
 
-  private constructor(engine: GameEngine) {
+  private constructor(engine: GameEngine, monstersAsFloor = false) {
     const terrain = engine.getTerrain();
     const items = engine.getItems();
     const player = engine.getPlayer();
@@ -302,8 +302,10 @@ export class BlockPuzzleSolver {
         // With a block that refuses items, a cell holding one is no ground for a block.
         const itemBars = anyBlockRefusesItems && item !== null;
         const unlocked = !tile.requiredKey || (player.keys[tile.requiredKey] ?? 0) > 0;
-        this.playerOk[k] = plain && unlocked && tile.passableByPlayer === true && !monsters.has(k) ? 1 : 0;
-        this.blockOk[k] = plain && !itemBars && tile.passableByBlock === true && !monsters.has(k) ? 1 : 0;
+        // monstersAsFloor: a monster moves on, so its cell is read as plain ground (optimistic read for isStuck).
+        const monsterHere = !monstersAsFloor && monsters.has(k);
+        this.playerOk[k] = plain && unlocked && tile.passableByPlayer === true && !monsterHere ? 1 : 0;
+        this.blockOk[k] = plain && !itemBars && tile.passableByBlock === true && !monsterHere ? 1 : 0;
         this.plateTurn[k] = tile.facingTurn ?? 0;
         // A fish gate opens to a block once the chips are in, which the search does not play.
         this.blockUnmodelled[k] = ((!plain || itemBars) && tile.passableByBlock === true) || tile.fishGate === true ? 1 : 0;
@@ -349,7 +351,8 @@ export class BlockPuzzleSolver {
     if (wardAvailable(engine)) return false;
     // A blast charge destroys monsters and blocks, so neither stays a permanent wall; a pocket gate moves them.
     if (chargeAvailable(engine) || padsAvailable(engine) || stoneAvailable(engine) || tokenAvailable(engine) || chainPushPossible(engine)) return false;
-    const detector = new BlockPuzzleSolver(engine);
+    // Monsters move: the dead-end watch reads them as floor so a patrol standing on a button or lane is no verdict.
+    const detector = new BlockPuzzleSolver(engine, true);
     if (detector.buttons.length === 0) return false;
     // Separate block puzzles (two Sokoban rooms) are judged one at a time.
     // A puzzle whose blocks can reach ground the model does not follow is not judged.

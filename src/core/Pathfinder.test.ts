@@ -206,6 +206,38 @@ describe('Pathfinder.findPath for Melinda', () => {
     const engine = engineFor(melinda(corridor({ 3: 'thief', 4: 'dirt' })), ['hiking_boots']);
     expect(Pathfinder.findPath(engine, 6, 2).moves).toEqual([]);
   });
+
+  it('refuses a key door after a key thief took the keys', () => {
+    const level = corridor({ 3: 'thief_keys', 5: 'door_red', 7: 'exit' });
+    expect(Pathfinder.findPath(engineFor(level, [], { key_red: 1 }), 7, 2).moves).toEqual([]);
+    // Without the thief on the way the same key opens the door.
+    const open = corridor({ 5: 'door_red', 7: 'exit' });
+    expect(Pathfinder.findPath(engineFor(open, [], { key_red: 1 }), 7, 2).moves).toHaveLength(5);
+  });
+
+  it('spends a bribe on the first thief it meets, so one bribe does not cover a key thief and a boot thief', () => {
+    const level = corridor({ 3: 'thief_keys', 4: 'thief', 5: 'fire', 7: 'exit' });
+    expect(Pathfinder.findPath(engineFor(level, ['boots_fire'], { bribe: 1 }), 7, 2).moves).toEqual([]);
+    expect(Pathfinder.findPath(engineFor(level, ['boots_fire'], { bribe: 2 }), 7, 2).moves).toHaveLength(5);
+  });
+
+  it('pays a key thief with a toll token only when it would take a key', () => {
+    const level = corridor({ 3: 'thief_keys', 4: 'thief', 5: 'fire', 7: 'exit' });
+    // No key held: the key thief takes nothing, so the token is kept for the boot thief.
+    expect(Pathfinder.findPath(engineFor(level, ['boots_fire'], { toll_token: 1 }), 7, 2).moves).toHaveLength(5);
+  });
+});
+
+describe('Pathfinder device buttons', () => {
+  beforeEach(() => {
+    loadTestConfigs();
+  });
+
+  it.each(['button_green', 'button_orange', 'toggle_switch_off'])('does not walk through %s but may end on it', (id) => {
+    const engine = engineFor(corridor({ 4: id, 7: 'exit' }));
+    expect(Pathfinder.findPath(engine, 7, 2).moves).toEqual([]);
+    expect(Pathfinder.findPath(engine, 4, 2).moves).toEqual(['E', 'E']);
+  });
 });
 
 describe('Pathfinder colour safety', () => {

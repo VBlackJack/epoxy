@@ -92,7 +92,7 @@ const RECEIVER_LEVEL_FEATURES: RulesetFeatures = { ...LASER_LEVEL_FEATURES, obje
 /**
  * The aids that stay off on a level with colour channels (plates, hold doors, colour walls and blocks):
  * the hint and the watch model pushes onto buttons and targets, not plates. A tapped path stays on: the
- * Pathfinder never walks through a channel button and only crosses a hold door that blocks hold open.
+ * Pathfinder never walks through a button or a toggle or pulse switch (it fires when stepped on) and only crosses a hold door that blocks hold open.
  */
 const COLOR_LEVEL_FEATURES: RulesetFeatures = {
   ...EPOXY_FEATURES,
