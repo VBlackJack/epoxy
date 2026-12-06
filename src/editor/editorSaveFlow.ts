@@ -32,6 +32,7 @@ import type { SavedLevelInfo } from './LevelEditor';
 import {
   decideSave,
   IMPORTED_MODIFY_CHOICE,
+  keepsCc2Record,
   type LoadedTexts,
   mayRebindAfterSave,
   needsImportedConfirmation,
@@ -123,8 +124,26 @@ export class SaveFlow {
     });
   }
 
+  /**
+   * A level opened with a CC2 record loses it, and plays with CC1 rules, once its map changed: ask before saving
+   * that. The player may still choose to modify the pack or to save a copy afterwards; cancelling stops the save.
+   */
+  private async confirmSaveDroppingCc2(): Promise<boolean> {
+    const original = this.host.originalLevel();
+    if (original?.cc2 === undefined) return true;
+    const exported = this.host.exportCompiledLevel();
+    if (keepsCc2Record(original, exported)) return true;
+    return confirmDialog({
+      title: t('app.confirm.title.label'),
+      message: t('editor.toolbar.confirm_save_cc2_dropped.label'),
+      confirmLabel: t('editor.pack.save_anyway.action'),
+      cancelLabel: t('app.confirm.cancel.action')
+    });
+  }
+
   private async performSave(forceCopy: boolean): Promise<void> {
     if (!(await this.confirmSaveDespiteErrors())) return;
+    if (!(await this.confirmSaveDroppingCc2())) return;
     const generation = this.host.loadGeneration();
     const decision = decideSave({
       source: this.host.source(),

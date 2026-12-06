@@ -3,6 +3,12 @@
 All notable changes to Epoxy are listed here. The format follows Keep a Changelog, and
 versions follow Semantic Versioning.
 
+## [Unreleased]
+
+### Fixed
+
+- A Chip's Challenge 2 level opened in the level editor now keeps its CC2 rules when you save or test it without changing its map (title, hint or time only). Changing the map still turns it into a CC1 level: the editor now says so in the Rules section, in the status line when it happens, and asks before saving.
+
 ## [2.57.0] - 2026-12-06
 
 ### Fixed

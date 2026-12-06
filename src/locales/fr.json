@@ -3652,6 +3652,7 @@
         "engine": {
           "label": "Moteur"
         },
+        "cc2_notice": "Ce niveau garde ses règles CC2 tant que sa carte n'est pas modifiée. Modifier la carte le fait passer aux règles CC1.",
         "description": {
           "epoxy": "Epoxy : les règles natives, avec lasers, canaux de couleur, cibles de blocs et toutes les tuiles de l'éditeur.",
           "lynx": "Lynx : les règles des packs communautaires. Les lasers, les miroirs, les canaux de couleur (plaques, portes à maintien, murs et boutons à bascule de couleur, blocs flottants, blocs de couleur), les cibles de blocs, les murs fins sur les cases et le terrain caché sous des tuiles ne sont pas disponibles.",
@@ -3722,6 +3723,12 @@
       },
       "confirm_reload": {
         "label": "L'éditeur contient des modifications non sauvegardées. Les remplacer par le niveau en cours ?"
+      },
+      "cc2_rules_dropped": {
+        "label": "La carte a changé : ce niveau se joue maintenant avec les règles CC1 au lieu de ses règles CC2 d'origine."
+      },
+      "confirm_save_cc2_dropped": {
+        "label": "La carte de ce niveau a changé : il sera enregistré avec les règles CC1 au lieu de ses règles CC2 d'origine.\n\nL'enregistrer quand même ?"
       },
       "confirm_save_invalid": {
         "label": "Ce niveau comporte des erreurs : {issues}\n\nL'enregistrer quand même ?"

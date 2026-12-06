@@ -144,6 +144,22 @@ export function levelMapChanged(before: CompiledLevel, after: CompiledLevel): bo
   return playfieldSignature(before) !== playfieldSignature(after);
 }
 
+/** The creatures and blocks in list order: the CC2 engine moves them in that order, which the map signature ignores. */
+function entityOrderSignature(level: CompiledLevel): string {
+  return level.entities.map((e) => `${e.type},${e.x},${e.y},${e.dir}`).join('|');
+}
+
+/**
+ * True when the CC2 record of the level it was opened from still describes the level: the map is untouched and the
+ * creatures and blocks keep their order. Link order does not count (the document round trip sorts the signal links,
+ * which the engine reads as a set). The editor document holds no CC2 record, so the record is reattached only while
+ * this holds; a changed map plays with CC1 rules.
+ */
+export function keepsCc2Record(original: CompiledLevel | null, level: CompiledLevel): boolean {
+  if (!original || original.cc2 === undefined) return false;
+  return !levelMapChanged(original, level) && entityOrderSignature(original) === entityOrderSignature(level);
+}
+
 /** A level ready to store, and whether its map differs from the level it was opened from. */
 export interface PreparedLevel {
   level: CompiledLevel;
@@ -166,6 +182,7 @@ export function prepareLevelForSave(
   const level: CompiledLevel = { ...draft };
   if (original.theme !== undefined) level.theme = original.theme;
   if (original.solution !== undefined && !mapChanged) level.solution = original.solution;
+  if (keepsCc2Record(original, draft)) level.cc2 = original.cc2;
   if (loadedTexts && original.titleKey !== undefined && draft.customTitle === loadedTexts.title) {
     level.titleKey = original.titleKey;
     delete level.customTitle;
