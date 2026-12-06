@@ -98,13 +98,13 @@ export function layerRow(name: string, onRemove: (() => void) | null): HTMLLIEle
  * Writes the "How mechanisms work" card: one row per mechanism, rewritten when the locale or the ruleset changes.
  * `drawnFor` is what the card was last written for; the return value is what it shows now.
  */
-export function paintMechanismsHelp(ruleset: Ruleset | undefined, cc3d: boolean, drawnFor: string): string {
+export function paintMechanismsHelp(ruleset: Ruleset | undefined, cc3d: boolean, drawnFor: string, classic = false): string {
   const section = byId(MECHANISMS_HELP_SECTION_ID);
   const list = byId(MECHANISMS_HELP_LIST_ID);
   if (!section || !list) return drawnFor;
   section.classList.remove('hidden');
   const lynx = ruleset === LYNX_RULESET;
-  const shownFor = `${i18n.getLocale()}:${cc3d ? 'cc3d' : lynx ? LYNX_RULESET : 'epoxy'}`;
+  const shownFor = `${i18n.getLocale()}:${cc3d ? 'cc3d' : lynx ? LYNX_RULESET : classic ? 'classic' : 'epoxy'}`;
   if (shownFor === drawnFor && list.childElementCount > 0) return drawnFor;
   list.innerHTML = '';
   const keys = byId(MECHANISMS_HELP_KEYS_ID);
@@ -135,7 +135,9 @@ export function paintMechanismsHelp(ruleset: Ruleset | undefined, cc3d: boolean,
     name.textContent = t('editor.connections.name_with_kind', { name: t(row.nameKey), kind: t(KIND_NAME_KEYS[row.kind]) });
     const how = document.createElement('span');
     // Under Lynx rules the Lynx line says what an unlinked trap or clone button does.
-    const unlinked = lynx && row.lynxCoversUnlinked ? '' : ` ${t(row.unlinkedKey, row.params)}`;
+    // A classic CC import (CC1 and CC2) has its own unlinked sentence for traps and red buttons.
+    const unlinkedKey = classic && row.classicUnlinkedKey !== undefined ? row.classicUnlinkedKey : row.unlinkedKey;
+    const unlinked = lynx && row.lynxCoversUnlinked ? '' : ` ${t(unlinkedKey, row.params)}`;
     how.textContent = ` ${t(row.howKey, row.params)}${unlinked}`;
     item.append(name, how);
     list.appendChild(item);

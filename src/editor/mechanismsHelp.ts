@@ -39,6 +39,8 @@ export interface MechanismHelpRow {
   params?: MessageParams;
   /** True when the Lynx line already says what an unlinked part does, so the "unlinked" sentence is left out. */
   lynxCoversUnlinked?: boolean;
+  /** Locale key of the "unlinked" sentence on a classic CC import (CC1 and CC2), when it differs from the Epoxy one. */
+  classicUnlinkedKey?: string;
 }
 
 /** Locale key of the heading line of the card. */
@@ -81,6 +83,7 @@ export const MECHANISM_HELP_ROWS: readonly MechanismHelpRow[] = [
     nameKey: SYSTEM_NAME_KEYS.trap,
     howKey: 'editor.connections.help.system.trap.how.label',
     unlinkedKey: 'editor.connections.help.system.trap.unlinked.label',
+    classicUnlinkedKey: 'editor.connections.help.system.trap.unlinked_classic.label',
     lynxCoversUnlinked: true
   },
   {
@@ -89,6 +92,7 @@ export const MECHANISM_HELP_ROWS: readonly MechanismHelpRow[] = [
     nameKey: SYSTEM_NAME_KEYS.clone,
     howKey: 'editor.connections.help.system.clone.how.label',
     unlinkedKey: 'editor.connections.help.system.clone.unlinked.label',
+    classicUnlinkedKey: 'editor.connections.help.system.clone.unlinked_classic.label',
     lynxCoversUnlinked: true
   },
   {

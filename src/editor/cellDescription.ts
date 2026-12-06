@@ -16,7 +16,8 @@
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { deviceRelations } from '../core/DeviceRelations';
-import { Direction } from '../core/types';
+import { isClassicCc1Level, usesCcRules } from '../core/epoxy/ccRules';
+import { Direction, RulesFlavor } from '../core/types';
 import { t } from '../i18n/I18nManager';
 import { closedSidesAt } from './editorCellEdges';
 import { EditorMap } from './editorDocument';
@@ -40,6 +41,8 @@ const FIRED_BY_KEY = 'editor.cell_speech.fired_by.label';
 const OPENS_TRAPS_KEY = 'editor.cell_speech.opens_traps.label';
 const OPENED_BY_KEY = 'editor.cell_speech.opened_by.label';
 const OPENS_WITH_ANY_KEY = 'editor.cell_speech.opens_with_any.label';
+const OPENS_WITH_NONE_CLASSIC_KEY = 'editor.cell_speech.opens_with_none_classic.label';
+const FIRES_NOTHING_CLASSIC_KEY = 'editor.cell_speech.fires_nothing_classic.label';
 const NEVER_OPENS_KEY = 'editor.cell_speech.never_opens.label';
 const FIRES_CLONERS_KEY = 'editor.cell_speech.fires_cloners.label';
 const FIRES_ANY_CLONER_KEY = 'editor.cell_speech.fires_any_cloner.label';
@@ -61,7 +64,8 @@ const SIDE_KEYS: Record<Direction, string> = {
 
 /** What a screen reader is told about a cell: the coordinates, then what it holds from the ground up. */
 export interface CellDescriptionInput {
-  map: EditorMap;
+  /** The map; the editor passes its document, whose rules flavor decides the unlinked trap and red button wording. */
+  map: EditorMap & { rulesFlavor?: RulesFlavor };
   x: number;
   y: number;
   /**
@@ -124,7 +128,7 @@ export function emptyClonerMessage(type: string, dir: Direction): ToolMessage {
  * opens, a trap how many buttons open it (or that any brown button does), a red button how many clone machines it
  * fires (or that it fires every one with a creature), a clone machine how many buttons fire it.
  */
-function deviceLinkParts(map: EditorMap, x: number, y: number, hidden: string | undefined): ToolMessage[] {
+function deviceLinkParts(map: EditorMap & { rulesFlavor?: RulesFlavor }, x: number, y: number, hidden: string | undefined): ToolMessage[] {
   const tiles = [ConfigRegistry.getTile(map.terrain[y][x])];
   if (hidden !== undefined) tiles.push(ConfigRegistry.getTile(hidden));
   const parts: ToolMessage[] = [];
@@ -136,11 +140,11 @@ function deviceLinkParts(map: EditorMap, x: number, y: number, hidden: string | 
     parts.push({ key: NEVER_OPENS_KEY });
   } else if (tiles.some((tile) => tile.isTrap)) {
     const count = map.trapLinks.filter((l) => l.trapX === x && l.trapY === y).length;
-    parts.push(count > 0 ? { key: OPENED_BY_KEY, params: { count } } : { key: OPENS_WITH_ANY_KEY });
+    parts.push(count > 0 ? { key: OPENED_BY_KEY, params: { count } } : { key: usesCcRules({ rulesFlavor: map.rulesFlavor, cc2: undefined }) ? OPENS_WITH_NONE_CLASSIC_KEY : OPENS_WITH_ANY_KEY });
   }
   if (tiles.some((tile) => tile.buttonAction === 'trigger_cloner')) {
     const count = map.cloneLinks.filter((l) => l.buttonX === x && l.buttonY === y).length;
-    parts.push(count > 0 ? { key: FIRES_CLONERS_KEY, params: { count } } : { key: FIRES_ANY_CLONER_KEY });
+    parts.push(count > 0 ? { key: FIRES_CLONERS_KEY, params: { count } } : { key: isClassicCc1Level({ rulesFlavor: map.rulesFlavor, cc2: undefined }) ? FIRES_NOTHING_CLASSIC_KEY : FIRES_ANY_CLONER_KEY });
   }
   if (tiles.some((tile) => tile.isCloneMachine)) {
     const count = map.cloneLinks.filter((l) => l.clonerX === x && l.clonerY === y).length;

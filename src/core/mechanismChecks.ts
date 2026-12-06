@@ -31,6 +31,7 @@ import {
   FIRE_LAUNCHERS_ACTION
 } from './coreConstants';
 import { t } from '../i18n/I18nManager';
+import { isClassicCc1Level } from './epoxy/ccRules';
 import { DEFAULT_TELEPORT_GROUP, entityPressesPlate } from './epoxy/epoxyWorld';
 import { relativeTo } from './lynx/directions';
 import { isArrowBlockEntityType, isPhasingEntityType, isSteeredEntityType, isSteeringTileId } from './RulesetFeatures';
@@ -205,7 +206,8 @@ export function checkShotLaunchers(level: CompiledLevel, issues: ValidationIssue
 /**
  * Info about brown and red buttons that cannot do anything on an Epoxy level: a brown button with no trap tile
  * anywhere, and a red button with no link of its own while no clone machine holds an entity template (the engine
- * fallback then has nothing to clone). Hidden underlays count like tiles in plain sight.
+ * fallback then has nothing to clone; on a classic CC1 level the fallback does not exist, so any unlinked red button
+ * is flagged). Hidden underlays count like tiles in plain sight.
  */
 export function checkButtonsWithoutEffect(level: CompiledLevel, issues: ValidationIssue[]): void {
   if (level.ruleset === 'lynx' || level.ruleset === 'cc3d') return;
@@ -241,7 +243,8 @@ export function checkButtonsWithoutEffect(level: CompiledLevel, issues: Validati
   const templateOnMachine = machineCells.some((cell) =>
     (level.entities ?? []).some((e) => e.x === cell.x && e.y === cell.y)
   );
-  if (templateOnMachine) return;
+  // A classic CC1 level never fires a machine from an unlinked red button, templates or not.
+  if (templateOnMachine && !isClassicCc1Level(level)) return;
   for (const button of redButtons) {
     if (links.some((l) => l.buttonX === button.x && l.buttonY === button.y)) continue;
     issues.push({ severity: 'info', i18nKey: 'validator.issues.clone_button_nothing.label', params: { x: button.x, y: button.y } });

@@ -2001,7 +2001,7 @@
         "label": "Info: A brown button at ({x}, {y}) ({count} in all) has no trap to spring: no trap exists on this level."
       },
       "clone_button_nothing": {
-        "label": "Info: The red button at ({x}, {y}) has no clone link, and no clone machine holds a template, so it clones nothing."
+        "label": "Info: The red button at ({x}, {y}) has no clone link that works, so it clones nothing."
       },
       "puppet_no_steering_pad": {
         "label": "Warning: A puppet at ({x}, {y}) ({count} in all) has no Puppet Control to move it, so it can never step."
@@ -2322,6 +2322,9 @@
       "opens_with_any": {
         "label": "opens with any brown button"
       },
+      "opens_with_none_classic": {
+        "label": "no link: no brown button opens it"
+      },
       "never_opens": {
         "label": "sealed: no button ever opens it"
       },
@@ -2330,6 +2333,9 @@
       },
       "fires_any_cloner": {
         "label": "no link: fires every clone machine with a creature"
+      },
+      "fires_nothing_classic": {
+        "label": "no link: fires nothing"
       },
       "cloner_fired_by": {
         "label": "fired by {count, plural, one {# button} other {# buttons}}"
@@ -2564,10 +2570,12 @@
       "fallback": {
         "trap_button": "Opens unlinked traps while held (every brown button opens unlinked traps).",
         "trap_unlinked": "No link: any brown button opens it.",
+        "trap_unlinked_classic": "No link: no brown button opens it.",
         "trap_sealed": "Sealed: no button or link ever opens it.",
         "trap_linked": "Answers to its linked buttons only.",
         "clone_any": "No link: fires every clone machine with a creature.",
         "clone_none": "No link, and no clone machine holds a creature: fires nothing.",
+        "clone_none_classic": "No link: fires nothing.",
         "shot_unlinked": "Fires nothing until linked.",
         "laser_emitter": "Linked to nothing; Beam preview shows the beam.",
         "signal_fires_launcher": "Fires one shot each time its linked signal starts sending.",
@@ -2728,6 +2736,9 @@
             },
             "unlinked": {
               "label": "With no link, a trap stays open while any brown button is held."
+            },
+            "unlinked_classic": {
+              "label": "With no link, a trap stays shut on CC1 and CC2 imports: no brown button opens it. On CC1 imports a brown button works only its first valid link."
             }
           },
           "clone": {
@@ -2736,6 +2747,9 @@
             },
             "unlinked": {
               "label": "With no link, a red button fires every clone machine holding a monster or block."
+            },
+            "unlinked_classic": {
+              "label": "On CC1 imports, a red button with no link fires nothing, and a button works only its first valid link (the first whose target is still a clone machine at level start)."
             }
           },
           "shot": {
@@ -2837,6 +2851,8 @@
         "aria": "Unlink {name} ({x}, {y})",
         "done": "Link removed: {button} ({buttonX}, {buttonY}) to {target} ({targetX}, {targetY}).",
         "suffix_trap": "The trap now opens with any brown button.",
+        "suffix_trap_classic": "The trap now stays shut.",
+        "suffix_clone_classic": "The red button now fires nothing.",
         "suffix_clone": "The red button now fires every clone machine with a creature.",
         "suffix_clone_none": "The red button now fires nothing: no clone machine holds a creature."
       }

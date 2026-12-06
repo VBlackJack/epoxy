@@ -18,6 +18,7 @@ import { compareCodeUnits } from './compareCodeUnits';
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { CompiledLevel, TileDefinition } from './types';
 import { BOMB_ITEM_ID, CHIP_ITEM_ID, GRAY_BUTTON_RADIUS, STEER_MONSTERS_ACTION, channelOfButtonAction } from './coreConstants';
+import { isClassicCc1Level, usesCcRules } from './epoxy/ccRules';
 import { canonicalSignalPort } from './signalPorts';
 import { underlayAt, underlayMap } from './Underlays';
 
@@ -113,7 +114,7 @@ export interface DeviceFacet {
  */
 export type DeviceLevel = Pick<
   CompiledLevel,
-  'ruleset' | 'terrain' | 'items' | 'entities' | 'underlays' | 'trapLinks' | 'cloneLinks' | 'launcherLinks' | 'signalLinks'
+  'ruleset' | 'terrain' | 'items' | 'entities' | 'underlays' | 'trapLinks' | 'cloneLinks' | 'launcherLinks' | 'signalLinks' | 'rulesFlavor' | 'cc2'
 >;
 
 export interface DeviceRelations {
@@ -247,8 +248,10 @@ function buttonChannel(tile: TileDefinition): string | undefined {
 /**
  * Every wiring of the level as directed edges, in the engine's terms. Level-wide rules ('level' kind):
  * - brown button: controls every trap that no trapLink names (the engine opens an unlinked trap while any
- *   brown button is held); a trap that a link names answers to its linked buttons only;
- * - red button with no cloneLink of its own: fires every clone machine that has an entity template on it;
+ *   brown button is held); a trap that a link names answers to its linked buttons only. Not on a level that
+ *   uses the classic CC rules (CC1 and CC2 imports): an unlinked trap stays shut, so no fallback edge;
+ * - red button with no cloneLink of its own: fires every clone machine that has an entity template on it. Not
+ *   on a classic CC1 import: an unlinked red button fires nothing there (a CC2 import keeps it);
  * - blue button reverses every tank, puppet control steers every puppet, orange button toggles every flame
  *   jet; the targets are the entity cells or the jet cells;
  * - gray button swaps the chips and bombs in the square of radius GRAY_BUTTON_RADIUS around it: each such
@@ -345,6 +348,9 @@ function buildEdges(level: DeviceLevel): Edge[] {
 
   const linkedTraps = new Set(trapLinks.map((l) => `${l.trapX},${l.trapY}`));
   const buttonsWithCloneLinks = new Set(cloneLinks.map((l) => `${l.buttonX},${l.buttonY}`));
+  // Classic imports (CC1 and CC2) have no unlinked-trap fallback; CC1 imports have no unlinked red button fallback either.
+  const classicTraps = usesCcRules(level);
+  const classicClones = isClassicCc1Level(level);
   const entities = entityFacets(level);
   const entityCells = new Set(entities.map((e) => `${e.x},${e.y}`));
 
@@ -369,8 +375,9 @@ function buildEdges(level: DeviceLevel): Edge[] {
   for (const a of facets) {
     const action = a.tile.buttonAction;
     if (action === 'hold_trap') {
+      if (classicTraps) continue;
       for (const b of facets) if (b.tile.isTrap && b.tile.sealedTrap !== true && !linkedTraps.has(`${b.x},${b.y}`)) add(a, b, 'level', 'trap', undefined, true);
-    } else if (action === 'trigger_cloner' && !buttonsWithCloneLinks.has(`${a.x},${a.y}`)) {
+    } else if (action === 'trigger_cloner' && !classicClones && !buttonsWithCloneLinks.has(`${a.x},${a.y}`)) {
       for (const b of facets) if (b.tile.isCloneMachine && entityCells.has(`${b.x},${b.y}`)) add(a, b, 'level', 'clone', undefined, true);
     } else if (action === 'reverse_tanks' || action === STEER_MONSTERS_ACTION) {
       const wanted: 'tank' | 'puppet' = action === 'reverse_tanks' ? 'tank' : 'puppet';
