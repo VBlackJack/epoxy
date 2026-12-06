@@ -2001,7 +2001,7 @@
         "label": "Info : un bouton brun en ({x}, {y}) (au total : {count}) n'a aucun piège à déclencher : le niveau ne contient pas de piège."
       },
       "clone_button_nothing": {
-        "label": "Info : le bouton rouge en ({x}, {y}) n'a aucun lien de clonage et aucune machine à cloner ne porte de modèle, il ne clone donc rien."
+        "label": "Info : le bouton rouge en ({x}, {y}) n'a aucun lien de clonage qui fonctionne, il ne clone donc rien."
       },
       "puppet_no_steering_pad": {
         "label": "Avertissement : une marionnette en ({x}, {y}) (au total : {count}) n'a aucune commande de marionnette pour la déplacer, elle ne peut donc jamais bouger."
@@ -2322,6 +2322,9 @@
       "opens_with_any": {
         "label": "s'ouvre avec n'importe quel bouton brun"
       },
+      "opens_with_none_classic": {
+        "label": "aucun lien : aucun bouton brun ne l'ouvre"
+      },
       "never_opens": {
         "label": "scellé : aucun bouton ne l'ouvre jamais"
       },
@@ -2330,6 +2333,9 @@
       },
       "fires_any_cloner": {
         "label": "aucun lien : active toutes les machines à cloner qui portent une créature"
+      },
+      "fires_nothing_classic": {
+        "label": "aucun lien : ne déclenche rien"
       },
       "cloner_fired_by": {
         "label": "activée par {count, plural, one {# bouton} other {# boutons}}"
@@ -2564,10 +2570,12 @@
       "fallback": {
         "trap_button": "Ouvre les pièges sans lien tant qu'il est maintenu (tout bouton brun ouvre les pièges sans lien).",
         "trap_unlinked": "Aucun lien : n'importe quel bouton brun l'ouvre.",
+        "trap_unlinked_classic": "Aucun lien : aucun bouton brun ne l'ouvre.",
         "trap_sealed": "Scellé : aucun bouton ni lien ne l'ouvre jamais.",
         "trap_linked": "Ne répond qu'à ses boutons liés.",
         "clone_any": "Aucun lien : active toutes les machines à cloner qui portent une créature.",
         "clone_none": "Aucun lien, et aucune machine à cloner ne porte de créature : n'active rien.",
+        "clone_none_classic": "Aucun lien : ne déclenche rien.",
         "shot_unlinked": "N'active rien tant qu'il n'est pas lié.",
         "laser_emitter": "Relié à rien ; l'aperçu du faisceau montre le rayon.",
         "signal_fires_launcher": "Tire une fois chaque fois que son signal relié se met à émettre.",
@@ -2728,6 +2736,9 @@
             },
             "unlinked": {
               "label": "Sans lien, un piège reste ouvert tant qu'un bouton brun est maintenu."
+            },
+            "unlinked_classic": {
+              "label": "Sans lien, un piège reste fermé sur les imports CC1 et CC2 : aucun bouton brun ne l'ouvre. Sur les imports CC1, un bouton brun ne fait fonctionner que son premier lien valide."
             }
           },
           "clone": {
@@ -2736,6 +2747,9 @@
             },
             "unlinked": {
               "label": "Sans lien, un bouton rouge déclenche toutes les machines à cloner qui contiennent un monstre ou un bloc."
+            },
+            "unlinked_classic": {
+              "label": "Sur les imports CC1, un bouton rouge sans lien ne déclenche rien, et un bouton ne fait fonctionner que son premier lien valide (le premier dont la cible est encore une machine à cloner au départ du niveau)."
             }
           },
           "shot": {
@@ -2837,6 +2851,8 @@
         "aria": "Délier {name} ({x}, {y})",
         "done": "Lien supprimé : {button} ({buttonX}, {buttonY}) vers {target} ({targetX}, {targetY}).",
         "suffix_trap": "Le piège s'ouvre maintenant avec n'importe quel bouton brun.",
+        "suffix_trap_classic": "Le piège reste maintenant fermé.",
+        "suffix_clone_classic": "Le bouton rouge n'active plus rien.",
         "suffix_clone": "Le bouton rouge active maintenant toutes les machines à cloner qui portent une créature.",
         "suffix_clone_none": "Le bouton rouge n'active plus rien : aucune machine à cloner ne porte de créature."
       }

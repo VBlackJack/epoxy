@@ -22,7 +22,7 @@ import { cellEdgeMask, isEdgeBlockedAt } from '../EdgeRules';
 import { SeededRandom } from '../Random';
 import { underlayAt, underlayMap } from '../Underlays';
 import { isConvertedCc3dLevel } from '../cc3d/cc3dConstants';
-import { usesCc2Engine, usesCcRules } from './ccRules';
+import { firstValidLinksOf, usesCc2Engine, usesCcRules } from './ccRules';
 import { leaveSplash } from './epoxyBlocks';
 import { CC2_FRAMES_PER_TICK } from './epoxyForceCycle';
 import type { CcGenerators } from './ccGenerators';
@@ -615,25 +615,6 @@ export function isClassicCc1(w: EpoxyWorld): boolean {
   return w.ccRules && !usesCc2Engine(w.level) && !w.cc3dPace;
 }
 
-/** Keeps, per button, only the first link whose target cell is in the map and holds the expected tile now (at load). */
-function firstValidLinks<T extends { buttonX: number; buttonY: number }>(
-  w: EpoxyWorld,
-  links: readonly T[],
-  targetOf: (link: T) => { x: number; y: number },
-  isExpectedTile: (tile: TileDefinition) => boolean
-): T[] {
-  const seen = new Set<string>();
-  const kept: T[] = [];
-  for (const link of links) {
-    const key = cellKey(link.buttonX, link.buttonY);
-    const target = targetOf(link);
-    if (seen.has(key) || !isExpectedTile(ConfigRegistry.getTile(w.terrain[target.y]?.[target.x]))) continue;
-    seen.add(key);
-    kept.push(link);
-  }
-  return kept;
-}
-
 export function buildLevelLookups(w: EpoxyWorld): void {
   w.edgeMask = cellEdgeMask(w.level);
   // Blasted walls, the mirror players' memory and the ghost bar of the last level must not leak into this one.
@@ -651,8 +632,9 @@ export function buildLevelLookups(w: EpoxyWorld): void {
   w.cc3dPace = !w.ccRules && isConvertedCc3dLevel(w.level);
   if (isClassicCc1(w)) {
     // Frozen Lynx engine (buttons.ts): a button works only its first link whose target has the right tile at load.
-    w.trapLinks = firstValidLinks(w, w.trapLinks, (l) => ({ x: l.trapX, y: l.trapY }), (tile) => tile.isTrap === true);
-    w.cloneLinks = firstValidLinks(w, w.cloneLinks, (l) => ({ x: l.clonerX, y: l.clonerY }), (tile) => tile.isCloneMachine === true);
+    const topTile = (x: number, y: number): TileDefinition => ConfigRegistry.getTile(w.terrain[y]?.[x]);
+    w.trapLinks = firstValidLinksOf(w.trapLinks, (l) => ({ x: l.trapX, y: l.trapY }), topTile, (tile) => tile.isTrap === true);
+    w.cloneLinks = firstValidLinksOf(w.cloneLinks, (l) => ({ x: l.clonerX, y: l.clonerY }), topTile, (tile) => tile.isCloneMachine === true);
   }
   // The actor order and the mirror cadence are decided here, once per level; the per-pass sets and the stored input start empty.
   const hasMirror = (type: string): boolean => ConfigRegistry.getEntityDef(type)?.mirrorsCharacter !== undefined;

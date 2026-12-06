@@ -16,7 +16,8 @@
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { FLOOR_TILE_ID } from '../core/coreConstants';
-import { Direction, Ruleset } from '../core/types';
+import { usesCcRules } from '../core/epoxy/ccRules';
+import { Direction, RulesFlavor, Ruleset } from '../core/types';
 import { t } from '../i18n/I18nManager';
 import { emptyClonerMessage } from './cellDescription';
 import { EditorMap } from './editorDocument';
@@ -94,6 +95,18 @@ const KEY_STARTED_SIGNAL = 'editor.link.started_signal.label';
 const KEY_REFUSED_OTHER_SIGNAL = 'editor.link.refused.other_signal.label';
 const FALLBACK_KEY_PREFIX = 'editor.link.fallback.';
 const FALLBACK_LYNX_KEY_PREFIX = 'editor.link.fallback_lynx.';
+
+/** A map that may carry the rules flavor of its document (the editor passes its whole document). */
+export type LinkLevel = EditorMap & { rulesFlavor?: RulesFlavor };
+
+/** Roles whose unlinked behaviour a classic CC import changes (the Lynx wording covers exactly these). */
+const CLASSIC_UNLINKED_ROLES: readonly string[] = ['trap_button', 'trap', 'clone_button', 'clone_machine'];
+
+/** The locale key of what an unlinked device does: the Lynx wording on Lynx and, for traps and red buttons, on classic CC imports (CC1 and CC2). */
+function unlinkedKey(level: LinkLevel, ruleset: Ruleset, role: string): string {
+  const classic = ruleset === 'lynx' || (CLASSIC_UNLINKED_ROLES.includes(role) && usesCcRules({ rulesFlavor: level.rulesFlavor, cc2: undefined }));
+  return `${classic ? FALLBACK_LYNX_KEY_PREFIX : FALLBACK_KEY_PREFIX}${role}${LABEL_SUFFIX}`;
+}
 const ROLE_KEY_PREFIX = 'editor.connections.role.';
 const LABEL_SUFFIX = '.label';
 
@@ -181,7 +194,7 @@ export function partnerCandidates(level: EditorMap, session: LinkSession, rulese
 }
 
 /** The status lines of a session that starts or switches: what is linked, and what an unlinked device does. */
-export function sessionStartMessages(level: EditorMap, session: LinkSession, ruleset: Ruleset): ToolMessage[] {
+export function sessionStartMessages(level: LinkLevel, session: LinkSession, ruleset: Ruleset): ToolMessage[] {
   const count = linkCountAt(level, session.system, session.end, session.x, session.y);
   const messages: ToolMessage[] = [
     {
@@ -196,9 +209,8 @@ export function sessionStartMessages(level: EditorMap, session: LinkSession, rul
     }
   ];
   if (count === 0) {
-    // Lynx reads links only: an unlinked device does nothing, so it has its own wording.
-    const prefix = ruleset === 'lynx' ? FALLBACK_LYNX_KEY_PREFIX : FALLBACK_KEY_PREFIX;
-    messages.push({ key: `${prefix}${roleId(session.system, session.end)}${LABEL_SUFFIX}` });
+    // Lynx and classic CC imports read links only (an unlinked trap or red button does nothing): own wording.
+    messages.push({ key: unlinkedKey(level, ruleset, roleId(session.system, session.end)) });
   }
   return messages;
 }
@@ -209,7 +221,7 @@ export function sessionStartMessages(level: EditorMap, session: LinkSession, rul
  * With `only: 'signal'` the session is the signal one of a device that reads as another system first (a shot launcher
  * or a clone machine, which a signal wire can end on): it starts on the device's signal input, or says there is none.
  */
-export function startLinkSession(level: EditorMap, x: number, y: number, ruleset: Ruleset, only?: 'signal'): SessionStartResult {
+export function startLinkSession(level: LinkLevel, x: number, y: number, ruleset: Ruleset, only?: 'signal'): SessionStartResult {
   if (level.cc3d || ruleset === 'cc3d') return { session: null, messages: [{ key: KEY_UNAVAILABLE }] };
   if (only === 'signal') {
     if (ruleset === 'lynx') return { session: null, messages: [{ key: EPOXY_ONLY_REASON_KEY }] };
@@ -249,7 +261,7 @@ export function soleChangedCell(before: EditorMap, after: EditorMap): { x: numbe
  * The status lines that tell the author a device just placed can be linked: what it is, how to start (K or Link...) and
  * what it does unlinked. Empty when the cell holds no device in plain view or the device is linked already.
  */
-export function nudgeMessages(level: EditorMap, x: number, y: number, ruleset: Ruleset): ToolMessage[] {
+export function nudgeMessages(level: LinkLevel, x: number, y: number, ruleset: Ruleset): ToolMessage[] {
   const role = sessionRoleAt(level, x, y, ruleset);
   if (!role || role.blocked || linkCountAt(level, role.system, role.end, x, y) > 0) return [];
   // A hold door and a laser receiver work without a signal link (plates, beams): no nudge to link them.
@@ -257,10 +269,9 @@ export function nudgeMessages(level: EditorMap, x: number, y: number, ruleset: R
     const tile = ConfigRegistry.getTile(level.terrain[y][x]);
     if (tile.holdDoorColor !== undefined || tile.laserReceiverGroup !== undefined) return [];
   }
-  const prefix = ruleset === 'lynx' ? FALLBACK_LYNX_KEY_PREFIX : FALLBACK_KEY_PREFIX;
   return [
     { key: KEY_NUDGE, params: { role: roleName(role.system, role.end) } },
-    { key: `${prefix}${roleId(role.system, role.end)}${LABEL_SUFFIX}` }
+    { key: unlinkedKey(level, ruleset, roleId(role.system, role.end)) }
   ];
 }
 
@@ -296,7 +307,7 @@ function editMessages(result: LinkEditResult, session: LinkSession, ruleset: Rul
  * A session whose source no longer holds its role ends first, saying so.
  */
 export function sessionClick(
-  level: EditorMap,
+  level: LinkLevel,
   session: LinkSession,
   cell: { x: number; y: number },
   dir: Direction,

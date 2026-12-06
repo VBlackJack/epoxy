@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { CompiledLevel } from '../types';
+import type { CompiledLevel, TileDefinition } from '../types';
 
 /**
  * True when the Epoxy engine plays the level with the classic Chip's Challenge timing rules: the level asks for
@@ -40,3 +40,27 @@ export function isClassicCc1Level(level: Pick<CompiledLevel, 'rulesFlavor' | 'cc
 
 /** Classic CC1 level: items that admit Chip only (Lynx tileRules: chip, boots and the yellow and green keys), so no block enters them. */
 export const CC1_CHIP_ONLY_ITEMS: readonly string[] = ['chip', 'boots_fire', 'boots_water', 'boots_ice', 'boots_force', 'key_yellow', 'key_green'];
+
+/**
+ * The frozen Lynx engine's link rule for classic CC1 levels: per button only the FIRST link whose target cell is in
+ * the map and whose top terrain tile satisfies `isExpectedTile` works; later links of the same button are dropped.
+ * Pure: the caller supplies the top terrain tile accessor (underlays never count).
+ */
+export function firstValidLinksOf<T extends { buttonX: number; buttonY: number }>(
+  links: readonly T[],
+  targetOf: (link: T) => { x: number; y: number },
+  tileAt: (x: number, y: number) => TileDefinition | undefined,
+  isExpectedTile: (tile: TileDefinition) => boolean
+): T[] {
+  const seen = new Set<string>();
+  const kept: T[] = [];
+  for (const link of links) {
+    const key = `${link.buttonX},${link.buttonY}`;
+    const target = targetOf(link);
+    const tile = tileAt(target.x, target.y);
+    if (seen.has(key) || tile === undefined || !isExpectedTile(tile)) continue;
+    seen.add(key);
+    kept.push(link);
+  }
+  return kept;
+}

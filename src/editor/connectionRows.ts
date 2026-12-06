@@ -17,6 +17,7 @@
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { type DeviceLevel, type DeviceRelations, type DeviceRole, type Relation, type RelationKind, type RelationSystem, deviceRelations } from '../core/DeviceRelations';
 import { channelOfButtonAction } from '../core/coreConstants';
+import { isClassicCc1Level, usesCcRules } from '../core/epoxy/ccRules';
 import type { TileDefinition } from '../core/types';
 import { EDITOR_CONNECTIONS_MAX_ROWS } from '../ui/uiConstants';
 import { holdsShotLauncher, holdsShotTrigger } from './editorLauncherLinks';
@@ -42,10 +43,12 @@ export const CONNECTIONS_KEYS = {
   epoxyOnly: `${KEY_PREFIX}epoxy_only`,
   fallbackTrapButton: `${KEY_PREFIX}fallback.trap_button`,
   fallbackTrapUnlinked: `${KEY_PREFIX}fallback.trap_unlinked`,
+  fallbackTrapUnlinkedClassic: `${KEY_PREFIX}fallback.trap_unlinked_classic`,
   fallbackTrapSealed: `${KEY_PREFIX}fallback.trap_sealed`,
   fallbackTrapLinked: `${KEY_PREFIX}fallback.trap_linked`,
   fallbackCloneAny: `${KEY_PREFIX}fallback.clone_any`,
   fallbackCloneNone: `${KEY_PREFIX}fallback.clone_none`,
+  fallbackCloneNoneClassic: `${KEY_PREFIX}fallback.clone_none_classic`,
   fallbackShotUnlinked: `${KEY_PREFIX}fallback.shot_unlinked`,
   fallbackLaserEmitter: `${KEY_PREFIX}fallback.laser_emitter`,
   signalFiresLauncher: `${KEY_PREFIX}fallback.signal_fires_launcher`,
@@ -488,16 +491,19 @@ export function connectionNoteText(note: ToolMessage, translate: (key: string, p
 }
 
 /** The sentence that spells out the engine's fallback or what the device still needs, or null when there is none to say. */
-function noteFor(role: DeviceRole | null, rel: DeviceRelations, tile: TileDefinition | null): ToolMessage | null {
+function noteFor(role: DeviceRole | null, rel: DeviceRelations, tile: TileDefinition | null, classicTraps: boolean, classicClones: boolean): ToolMessage | null {
   switch (role) {
     case 'trap_button':
       return hasFallback(rel.controls, 'trap') ? { key: CONNECTIONS_KEYS.fallbackTrapButton } : null;
     case 'trap':
       if (tile?.sealedTrap === true) return { key: CONNECTIONS_KEYS.fallbackTrapSealed };
-      return { key: hasLink(rel.controlledBy, 'trap') ? CONNECTIONS_KEYS.fallbackTrapLinked : CONNECTIONS_KEYS.fallbackTrapUnlinked };
+      if (hasLink(rel.controlledBy, 'trap')) return { key: CONNECTIONS_KEYS.fallbackTrapLinked };
+      // A classic CC import has no unlinked-trap fallback: an unlinked trap stays shut.
+      return { key: classicTraps ? CONNECTIONS_KEYS.fallbackTrapUnlinkedClassic : CONNECTIONS_KEYS.fallbackTrapUnlinked };
     case 'clone_button':
       if (hasLink(rel.controls, 'clone')) return null;
-      return { key: hasFallback(rel.controls, 'clone') ? CONNECTIONS_KEYS.fallbackCloneAny : CONNECTIONS_KEYS.fallbackCloneNone };
+      if (hasFallback(rel.controls, 'clone')) return { key: CONNECTIONS_KEYS.fallbackCloneAny };
+      return { key: classicClones ? CONNECTIONS_KEYS.fallbackCloneNoneClassic : CONNECTIONS_KEYS.fallbackCloneNone };
     case 'shot_trigger':
       return hasLink(rel.controls, 'shot') ? null : { key: CONNECTIONS_KEYS.fallbackShotUnlinked };
     case 'laser_emitter':
@@ -540,5 +546,5 @@ export function connectionRows(level: DeviceLevel, x: number, y: number): Connec
       : { key: rel.facet?.source === 'hidden' ? CONNECTIONS_KEYS.cellHidden : CONNECTIONS_KEYS.cell, x, y, name };
   const link = linkOf(rel.role, rel.facet?.source, level.ruleset) ?? hiddenShotLinkOf(level, x, y) ?? signalButtonOf(level, x, y);
   const signalLink = signalInputLinkOf(level, link, x, y);
-  return { caption, controls, controlledBy, note: noteFor(rel.role, rel, roleTileOf(rel)), link, ...(signalLink ? { signalLink } : {}) };
+  return { caption, controls, controlledBy, note: noteFor(rel.role, rel, roleTileOf(rel), usesCcRules(level), isClassicCc1Level(level)), link, ...(signalLink ? { signalLink } : {}) };
 }

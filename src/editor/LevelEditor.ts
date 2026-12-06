@@ -72,6 +72,7 @@ import {
 import { bindContextEvents, packLabel, refreshContextLine, updateContextTitle, updateDirtyBadge, type PackContextEnv } from './packContextLine';
 import { nearestChangedCell, scrollStage, stageView, updateZoomControls, wheelSteps, zoomAnchor } from './editorViewport';
 import { blockCheckApplies, describeBlockVerdict } from './blockCheck';
+import { isClassicCc1Level, usesCcRules } from '../core/epoxy/ccRules';
 import { clonerTemplateMessage, describeEditorCell, entityDisplayName, sideDisplayName } from './cellDescription';
 import { entityHasFacing } from './entityFacing';
 import { BlockCheckRunner, BlockCheckWorkerLike } from './blockCheckRunner';
@@ -352,6 +353,8 @@ const CONNECTIONS_UNLINK_DONE_KEY = 'editor.connections.unlink.done';
 const CONNECTIONS_UNLINK_SUFFIX_TRAP_KEY = 'editor.connections.unlink.suffix_trap';
 const CONNECTIONS_UNLINK_SUFFIX_CLONE_KEY = 'editor.connections.unlink.suffix_clone';
 const CONNECTIONS_UNLINK_SUFFIX_CLONE_NONE_KEY = 'editor.connections.unlink.suffix_clone_none';
+const CONNECTIONS_UNLINK_SUFFIX_TRAP_CLASSIC_KEY = 'editor.connections.unlink.suffix_trap_classic';
+const CONNECTIONS_UNLINK_SUFFIX_CLONE_CLASSIC_KEY = 'editor.connections.unlink.suffix_clone_classic';
 const CELL_LIVE_ID = 'editor-cell-live';
 
 const ISSUES_LIST_ID = 'editor-issues-list';
@@ -3483,7 +3486,7 @@ export class LevelEditor {
 
   /** Writes the "How mechanisms work" card; the locale and ruleset it was drawn for are kept here. */
   private refreshMechanismsHelp(cc3d: boolean): void {
-    this.mechanismsHelpLocale = paintMechanismsHelp(this.doc.ruleset, cc3d, this.mechanismsHelpLocale);
+    this.mechanismsHelpLocale = paintMechanismsHelp(this.doc.ruleset, cc3d, this.mechanismsHelpLocale, usesCcRules({ rulesFlavor: this.doc.rulesFlavor, cc2: undefined }));
   }
 
   /**
@@ -3824,12 +3827,15 @@ export class LevelEditor {
       })
     ];
     if (unlink.system === 'trap' && !this.doc.trapLinks.some((l) => l.trapX === unlink.target.x && l.trapY === unlink.target.y)) {
-      messages.push(t(CONNECTIONS_UNLINK_SUFFIX_TRAP_KEY));
+      // A classic CC import leaves an unlinked trap shut instead of opening it with any brown button.
+      messages.push(t(usesCcRules({ rulesFlavor: this.doc.rulesFlavor, cc2: undefined }) ? CONNECTIONS_UNLINK_SUFFIX_TRAP_CLASSIC_KEY : CONNECTIONS_UNLINK_SUFFIX_TRAP_KEY));
     }
     if (unlink.system === 'clone' && !this.doc.cloneLinks.some((l) => l.buttonX === unlink.button.x && l.buttonY === unlink.button.y)) {
-      // The red button now fires every machine with a creature, or nothing when no machine holds one.
+      // The red button now fires every machine with a creature, or nothing when no machine holds one; on a classic CC1 import it
+      // fires nothing.
       const firesAny = deviceRelations(this.doc, unlink.button.x, unlink.button.y).controls.some((r) => r.system === 'clone' && r.fallback === true);
-      messages.push(t(firesAny ? CONNECTIONS_UNLINK_SUFFIX_CLONE_KEY : CONNECTIONS_UNLINK_SUFFIX_CLONE_NONE_KEY));
+      const classicClone = isClassicCc1Level({ rulesFlavor: this.doc.rulesFlavor, cc2: undefined });
+      messages.push(t(classicClone ? CONNECTIONS_UNLINK_SUFFIX_CLONE_CLASSIC_KEY : firesAny ? CONNECTIONS_UNLINK_SUFFIX_CLONE_KEY : CONNECTIONS_UNLINK_SUFFIX_CLONE_NONE_KEY));
     }
     this.setStatusText(messages.join(SEPARATOR_BETWEEN_MESSAGES));
     // The redraw gives the focus to the row that took the place of the unlinked one, else the one above, else the caption.
