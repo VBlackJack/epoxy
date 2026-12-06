@@ -2938,7 +2938,7 @@
           "label": "Unlinked, this red button fires every clone machine with a creature."
         },
         "clone_machine": {
-          "label": "Unlinked, any red button fires this clone machine once a creature stands on it."
+          "label": "Unlinked, any red button with no link of its own fires this clone machine once a creature stands on it."
         },
         "shot_trigger": {
           "label": "Unlinked, this shot trigger fires nothing."
@@ -3652,7 +3652,8 @@
         "engine": {
           "label": "Engine"
         },
-        "cc2_notice": "This level keeps its CC2 rules while its map is unchanged. Editing the map switches it to CC1 rules.",
+        "cc2_notice": "This level keeps its CC2 rules while its map is unchanged. Editing the map makes it lose them.",
+        "cc2_notice_dropped": "This level no longer uses its CC2 rules because its map changed. Undo the map edits to get them back.",
         "description": {
           "epoxy": "Epoxy: the native rules, with lasers, colour channels, block targets and every tile of the editor.",
           "lynx": "Lynx: the rules of community packs. Lasers, mirrors, colour channels (plates, hold doors, colour toggle walls and buttons, floating blocks, colour blocks), block targets, thin walls on cells and terrain hidden under tiles are not available.",
@@ -3725,10 +3726,10 @@
         "label": "The editor has unsaved changes. Replace them with the current level?"
       },
       "cc2_rules_dropped": {
-        "label": "The map changed: this level now plays with CC1 rules instead of its original CC2 rules."
+        "label": "The map changed: this level no longer plays with its original CC2 rules."
       },
       "confirm_save_cc2_dropped": {
-        "label": "The map of this level changed, so it will be saved with CC1 rules instead of its original CC2 rules.\n\nSave it anyway?"
+        "label": "The map of this level changed, so it will be saved without its original CC2 rules.\n\nSave it anyway?"
       },
       "confirm_save_invalid": {
         "label": "This level has errors: {issues}\n\nSave it anyway?"

@@ -2938,7 +2938,7 @@
           "label": "Sans lien, ce bouton rouge déclenche toutes les machines à cloner qui portent une créature."
         },
         "clone_machine": {
-          "label": "Sans lien, n'importe quel bouton rouge déclenche cette machine à cloner dès qu'une créature s'y tient."
+          "label": "Sans lien, n'importe quel bouton rouge sans lien propre déclenche cette machine à cloner dès qu'une créature s'y tient."
         },
         "shot_trigger": {
           "label": "Sans lien, ce déclencheur de tir ne tire rien."
@@ -3652,7 +3652,8 @@
         "engine": {
           "label": "Moteur"
         },
-        "cc2_notice": "Ce niveau garde ses règles CC2 tant que sa carte n'est pas modifiée. Modifier la carte le fait passer aux règles CC1.",
+        "cc2_notice": "Ce niveau garde ses règles CC2 tant que sa carte n'est pas modifiée. Modifier la carte les lui fait perdre.",
+        "cc2_notice_dropped": "Ce niveau n'utilise plus ses règles CC2 car sa carte a changé. Annulez les modifications de la carte pour les retrouver.",
         "description": {
           "epoxy": "Epoxy : les règles natives, avec lasers, canaux de couleur, cibles de blocs et toutes les tuiles de l'éditeur.",
           "lynx": "Lynx : les règles des packs communautaires. Les lasers, les miroirs, les canaux de couleur (plaques, portes à maintien, murs et boutons à bascule de couleur, blocs flottants, blocs de couleur), les cibles de blocs, les murs fins sur les cases et le terrain caché sous des tuiles ne sont pas disponibles.",
@@ -3725,10 +3726,10 @@
         "label": "L'éditeur contient des modifications non sauvegardées. Les remplacer par le niveau en cours ?"
       },
       "cc2_rules_dropped": {
-        "label": "La carte a changé : ce niveau se joue maintenant avec les règles CC1 au lieu de ses règles CC2 d'origine."
+        "label": "La carte a changé : ce niveau ne se joue plus avec ses règles CC2 d'origine."
       },
       "confirm_save_cc2_dropped": {
-        "label": "La carte de ce niveau a changé : il sera enregistré avec les règles CC1 au lieu de ses règles CC2 d'origine.\n\nL'enregistrer quand même ?"
+        "label": "La carte de ce niveau a changé : il sera enregistré sans ses règles CC2 d'origine.\n\nL'enregistrer quand même ?"
       },
       "confirm_save_invalid": {
         "label": "Ce niveau comporte des erreurs : {issues}\n\nL'enregistrer quand même ?"

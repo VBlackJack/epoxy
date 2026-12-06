@@ -21,7 +21,7 @@ import type { Cc3dLinks } from '../core/cc3d/cc3dLinks';
 import { displayShowsPanels } from '../core/cc3d/display';
 import type { Cc3dCell, Cc3dLevel } from '../core/cc3d/model';
 import { LYNX_RULESET } from './paletteAvailability';
-import type { CloneLink, Ruleset } from '../core/types';
+import type { CloneLink, CompiledLevel, Ruleset } from '../core/types';
 import { t } from '../i18n/I18nManager';
 import type { PixelRenderer } from '../render/PixelRenderer';
 import {
@@ -432,7 +432,8 @@ export function paintCc3dOverlay(ctx: CanvasRenderingContext2D, view: Cc3dOverla
 
 /** What the device overlay reads from the editor, filled when the overlay is painted. */
 export interface DeviceOverlayView {
-  doc: EditorDocument;
+  /** The document as the rules see it: with the CC2 record it still keeps, if any. */
+  doc: EditorDocument & Partial<Pick<CompiledLevel, 'cc2'>>;
   session: LinkSession | null;
   partners: PartnerCandidates | null;
   cursorCell: { x: number; y: number } | null;
