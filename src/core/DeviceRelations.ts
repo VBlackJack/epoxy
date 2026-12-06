@@ -16,9 +16,9 @@
 
 import { compareCodeUnits } from './compareCodeUnits';
 import { ConfigRegistry } from '../config/ConfigRegistry';
-import { CompiledLevel, TileDefinition } from './types';
+import { CloneLink, CompiledLevel, TileDefinition, TrapLink } from './types';
 import { BOMB_ITEM_ID, CHIP_ITEM_ID, GRAY_BUTTON_RADIUS, STEER_MONSTERS_ACTION, channelOfButtonAction } from './coreConstants';
-import { isClassicCc1Level, usesCcRules } from './epoxy/ccRules';
+import { firstValidLinksOf, isClassicCc1Level, usesCcRules } from './epoxy/ccRules';
 import { canonicalSignalPort } from './signalPorts';
 import { underlayAt, underlayMap } from './Underlays';
 
@@ -99,6 +99,8 @@ export interface Relation {
   fallback?: true;
   /** Signal links only: the canonical port text of the wire (see canonicalSignalPort), present only when it names a port other than the first. */
   port?: string;
+  /** Present (true) only on a trap or clone link that the game ignores on a classic CC1 level (a button works only its first valid link). */
+  ignored?: true;
 }
 
 /** Which facet of a cell gave its device role: the visible top, the terrain hidden under it, or an entity. */
@@ -159,6 +161,7 @@ interface Edge {
   channel?: string;
   fallback?: true;
   port?: string;
+  ignored?: true;
 }
 
 interface TileAt extends Cell {
@@ -177,7 +180,16 @@ interface LevelIndex {
   outgoing: Map<string, Edge[]>;
   incoming: Map<string, Edge[]>;
   entitiesByCell: Map<string, EntityFacet[]>;
+  ignored: ClassicIgnoredLinks;
 }
+
+/** The trap and clone links the game ignores on a classic CC1 level. */
+export interface ClassicIgnoredLinks {
+  trap: ReadonlySet<TrapLink>;
+  clone: ReadonlySet<CloneLink>;
+}
+
+const NO_IGNORED_LINKS: ClassicIgnoredLinks = { trap: new Set<TrapLink>(), clone: new Set<CloneLink>() };
 
 function isEpoxy(level: DeviceLevel): boolean {
   return level.ruleset !== 'lynx' && level.ruleset !== 'cc3d';
@@ -226,6 +238,33 @@ function roleOfEntity(type: string): DeviceRole | null {
   // As the engine does (epoxySteering.ts): only a monster is steered.
   if (def?.kind === 'monster' && def.steeredBy === STEER_MONSTERS_ACTION) return 'puppet';
   return null;
+}
+
+/**
+ * The links the frozen Lynx engine never works on a classic CC1 level: per button only the first link whose target is
+ * in the map and whose top tile is a trap (or a clone machine) counts, the others are ignored (see firstValidLinksOf).
+ * Computed over the full link list, so a link to a sealed trap still uses the button's slot. Empty when the level is
+ * not an Epoxy classic CC1 level.
+ */
+function computeIgnoredLinks(level: DeviceLevel): ClassicIgnoredLinks {
+  if (!isEpoxy(level) || !isClassicCc1Level(level)) return NO_IGNORED_LINKS;
+  const topTile = (x: number, y: number): TileDefinition | undefined => (inBounds(level, x, y) ? ConfigRegistry.getTile(level.terrain[y][x]) : undefined);
+  const trapLinks = level.trapLinks ?? [];
+  const cloneLinks = level.cloneLinks ?? [];
+  const keptTraps = new Set(firstValidLinksOf(trapLinks, (l) => ({ x: l.trapX, y: l.trapY }), topTile, (tile) => tile.isTrap === true));
+  const keptClones = new Set(firstValidLinksOf(cloneLinks, (l) => ({ x: l.clonerX, y: l.clonerY }), topTile, (tile) => tile.isCloneMachine === true));
+  return {
+    trap: new Set(trapLinks.filter((l) => !keptTraps.has(l))),
+    clone: new Set(cloneLinks.filter((l) => !keptClones.has(l)))
+  };
+}
+
+/**
+ * The trap and clone links the game ignores on a classic CC1 level (empty sets on any other level). Memoised with the
+ * level index, so the sets are stable per level object.
+ */
+export function classicIgnoredLinks(level: DeviceLevel): ClassicIgnoredLinks {
+  return levelIndex(level).ignored;
 }
 
 function entityFacets(level: DeviceLevel): EntityFacet[] {
@@ -292,21 +331,22 @@ function levelIndex(level: DeviceLevel): LevelIndex {
   indexBuilds++;
   const outgoing = new Map<string, Edge[]>();
   const incoming = new Map<string, Edge[]>();
-  for (const e of buildEdges(level)) {
+  const ignored = computeIgnoredLinks(level);
+  for (const e of buildEdges(level, ignored)) {
     pushTo(outgoing, cellKey(e.from.x, e.from.y), e);
     pushTo(incoming, cellKey(e.to.x, e.to.y), e);
   }
   const entitiesByCell = new Map<string, EntityFacet[]>();
   // An entity outside the grid (an editor document can hold one) belongs to no cell.
   for (const f of entityFacets(level)) if (inBounds(level, f.x, f.y)) pushTo(entitiesByCell, cellKey(f.x, f.y), f);
-  const index: LevelIndex = { outgoing, incoming, entitiesByCell };
+  const index: LevelIndex = { outgoing, incoming, entitiesByCell, ignored };
   indexCache.set(level, index);
   return index;
 }
 
-function buildEdges(level: DeviceLevel): Edge[] {
+function buildEdges(level: DeviceLevel, ignoredLinks: ClassicIgnoredLinks): Edge[] {
   const edges: Edge[] = [];
-  const add = (from: Cell, to: Cell, kind: RelationKind, system: RelationSystem, channel?: string, fallback?: true, port?: string): void => {
+  const add = (from: Cell, to: Cell, kind: RelationKind, system: RelationSystem, channel?: string, fallback?: true, port?: string, ignored?: true): void => {
     if (from.x === to.x && from.y === to.y && system !== 'swap') return;
     edges.push({
       from: { x: from.x, y: from.y },
@@ -315,7 +355,8 @@ function buildEdges(level: DeviceLevel): Edge[] {
       system,
       ...(channel !== undefined ? { channel } : {}),
       ...(fallback ? { fallback } : {}),
-      ...(port !== undefined ? { port } : {})
+      ...(port !== undefined ? { port } : {}),
+      ...(ignored ? { ignored } : {})
     });
   };
 
@@ -326,12 +367,12 @@ function buildEdges(level: DeviceLevel): Edge[] {
     // A link that ends on a sealed trap does nothing, so it draws no relation.
     const endsOnSealed = inBounds(level, l.trapX, l.trapY) && tilesAt(level, l.trapX, l.trapY).some((t) => t.tile.sealedTrap === true);
     if (!endsOnSealed && inBounds(level, l.buttonX, l.buttonY) && inBounds(level, l.trapX, l.trapY)) {
-      add({ x: l.buttonX, y: l.buttonY }, { x: l.trapX, y: l.trapY }, 'link', 'trap');
+      add({ x: l.buttonX, y: l.buttonY }, { x: l.trapX, y: l.trapY }, 'link', 'trap', undefined, undefined, undefined, ignoredLinks.trap.has(l) ? true : undefined);
     }
   }
   for (const l of cloneLinks) {
     if (inBounds(level, l.buttonX, l.buttonY) && inBounds(level, l.clonerX, l.clonerY)) {
-      add({ x: l.buttonX, y: l.buttonY }, { x: l.clonerX, y: l.clonerY }, 'link', 'clone');
+      add({ x: l.buttonX, y: l.buttonY }, { x: l.clonerX, y: l.clonerY }, 'link', 'clone', undefined, undefined, undefined, ignoredLinks.clone.has(l) ? true : undefined);
     }
   }
   for (const l of launcherLinks) {
@@ -425,6 +466,7 @@ function compareRelations(a: Relation, b: Relation): number {
     compareCodeUnits(a.system, b.system) ||
     compareCodeUnits(a.channel ?? '', b.channel ?? '') ||
     Number(a.fallback === true) - Number(b.fallback === true) ||
+    Number(a.ignored === true) - Number(b.ignored === true) ||
     compareCodeUnits(a.port ?? '', b.port ?? '')
   );
 }
@@ -480,7 +522,8 @@ export function deviceRelations(level: DeviceLevel, x: number, y: number): Devic
     system: e.system,
     ...(e.channel !== undefined ? { channel: e.channel } : {}),
     ...(e.fallback ? { fallback: true as const } : {}),
-    ...(e.port !== undefined ? { port: e.port } : {})
+    ...(e.port !== undefined ? { port: e.port } : {}),
+    ...(e.ignored ? { ignored: true as const } : {})
   });
   const controls = (index.outgoing.get(cell) ?? []).map((e) => toRelation(e.to, e));
   const controlledBy = (index.incoming.get(cell) ?? []).map((e) => toRelation(e.from, e));

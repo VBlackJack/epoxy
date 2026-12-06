@@ -29,6 +29,20 @@ const relations = (controls: Relation[], controlledBy: Relation[] = []): DeviceR
 });
 
 describe('deviceOverlayFor', () => {
+  it('passes the ignored mark of a relation on to its arrow, and only then', () => {
+    const overlay = deviceOverlayFor(
+      relations([
+        { x: 8, y: 5, kind: 'link', system: 'trap', ignored: true },
+        { x: 9, y: 5, kind: 'link', system: 'trap' }
+      ]),
+      CELL
+    );
+    expect(overlay.arrows).toEqual([
+      { system: 'trap', from: CELL, to: { x: 8, y: 5 }, ignored: true },
+      { system: 'trap', from: CELL, to: { x: 9, y: 5 } }
+    ]);
+  });
+
   it('draws what the cell controls from it and what controls it towards it', () => {
     const overlay = deviceOverlayFor(
       relations(

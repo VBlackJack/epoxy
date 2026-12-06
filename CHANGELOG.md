@@ -5,12 +5,17 @@ versions follow Semantic Versioning.
 
 ## [2.58.0] - 2026-12-06
 
+### Changed
+
+- On classic Chip's Challenge 1 levels, the level editor now shows the button links the game ignores (a button works only its first valid link): they are drawn dashed, marked in Connections, left out of the cell description counts, and the validator lists them.
+
 ### Added
 
 - The level validator now says when a trap on a classic Chip's Challenge 1 or 2 level has no brown button linked to it, since such a trap never opens there.
 
 ### Fixed
 
+- A Chip's Challenge 2 level with an empty rail tile, opened in the level editor right after its import, no longer loses its CC2 rules when you save or test it without changing anything.
 - On imported Chip's Challenge 2 levels, a red button whose clone machine starts empty now works only that machine (cloning what later enters it) instead of firing every other clone machine.
 - A Chip's Challenge 2 level opened in the level editor now keeps its CC2 rules when you save or test it without changing its map (title, hint or time only). Changing the map still turns it into a CC1 level: the editor now says so in the Rules section, in the status line when it happens, and asks before saving.
 - On a Chip's Challenge 2 level that still has its CC2 rules, the level editor no longer says that an unlinked red button fires nothing: the cell description, Connections, link session, Unlink message and link overlay now say it fires every clone machine with a creature, as the game does. Once a map edit removes the CC2 rules, the Rules section says so and that undoing the map edits brings them back, instead of still saying the level keeps them.

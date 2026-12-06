@@ -2087,6 +2087,9 @@
       "clone_link_target": {
         "label": "Warning: A clone link ends at ({x}, {y}), which is not a clone machine."
       },
+      "link_ignored_classic": {
+        "label": "Info: On this classic CC1 level the button at ({x}, {y}) works only its first valid link, so the game ignores its link to ({targetX}, {targetY})."
+      },
       "cc3d_bad_grid": {
         "label": "Error: The level size does not match its cells."
       },
@@ -2319,6 +2322,9 @@
       "opens_traps": {
         "label": "opens {count, plural, one {# trap} other {# traps}}"
       },
+      "ignored_links": {
+        "label": "{count, plural, one {# link ignored by the game} other {# links ignored by the game}}"
+      },
       "opened_by": {
         "label": "opened by {count, plural, one {# button} other {# buttons}}"
       },
@@ -2408,6 +2414,7 @@
       "controlled_by": "Controlled by",
       "none_controls": "Nothing",
       "none_controlled": "Nothing controls this cell",
+      "ignored": "ignored by the game",
       "more": "and {count, plural, one {# more} other {# more}}",
       "row": "{name} ({x}, {y}): {detail}",
       "epoxy_only": "Connections are listed under Epoxy rules; links stay drawn on the map.",
@@ -2972,6 +2979,9 @@
       },
       "nudge": {
         "label": "{role} placed. Press K (or Link...) to link it."
+      },
+      "ignored_classic": {
+        "label": "The game ignores this link: on a classic CC1 level a button works only its first valid link."
       },
       "linked": {
         "label": "Linked. {role}: {count, plural, one {# link} other {# links}} now."

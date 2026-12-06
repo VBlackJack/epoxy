@@ -16,6 +16,7 @@
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { FLOOR_TILE_ID } from '../core/coreConstants';
+import { classicIgnoredLinks } from '../core/DeviceRelations';
 import { isClassicCc1Level, usesCcRules } from '../core/epoxy/ccRules';
 import { CompiledLevel, Direction, RulesFlavor, Ruleset } from '../core/types';
 import { t } from '../i18n/I18nManager';
@@ -86,6 +87,7 @@ const KEY_SOURCE_GONE = 'editor.link.source_gone.label';
 const KEY_UNAVAILABLE = 'editor.link.unavailable.label';
 const KEY_NOTHING = 'editor.link.nothing.label';
 const KEY_NUDGE = 'editor.link.nudge.label';
+const KEY_IGNORED_CLASSIC = 'editor.link.ignored_classic.label';
 const KEY_REFUSED_HIDDEN = 'editor.link.refused.hidden.label';
 const KEY_REFUSED_NOT_FREE = 'editor.link.refused.not_free.label';
 const KEY_REFUSED_OTHER = 'editor.link.refused.other.label';
@@ -286,8 +288,29 @@ function topTileName(level: EditorMap, x: number, y: number): string {
   return t(ConfigRegistry.getTile(level.terrain[y][x]).i18nKey);
 }
 
+/** Whether the link the session just added between its cell and `other` is one the game ignores on a classic CC1 level. */
+function linkIsIgnoredClassic(level: LinkLevel, ruleset: Ruleset, map: EditorMap, session: LinkSession, other: { x: number; y: number }): boolean {
+  if (session.system !== 'trap' && session.system !== 'clone') return false;
+  // The Lynx ruleset has its own one-link-per-button rule (a link replaces the others): nothing is ignored there.
+  if (ruleset === 'lynx' || !isClassicCc1Level(level)) return false;
+  const button = session.end === 'button' ? session : other;
+  const target = session.end === 'button' ? other : session;
+  const ignored = classicIgnoredLinks({ ...map, rulesFlavor: level.rulesFlavor, cc2: level.cc2 });
+  if (session.system === 'trap') {
+    return [...ignored.trap].some((l) => l.buttonX === button.x && l.buttonY === button.y && l.trapX === target.x && l.trapY === target.y);
+  }
+  return [...ignored.clone].some((l) => l.buttonX === button.x && l.buttonY === button.y && l.clonerX === target.x && l.clonerY === target.y);
+}
+
 /** The status lines after an edit of the session's links. */
-function editMessages(result: LinkEditResult, session: LinkSession, ruleset: Ruleset, placed: boolean): ToolMessage[] {
+function editMessages(
+  level: LinkLevel,
+  result: LinkEditResult,
+  session: LinkSession,
+  ruleset: Ruleset,
+  placed: boolean,
+  other: { x: number; y: number }
+): ToolMessage[] {
   const map = result.map;
   if (!map) return [];
   const params = {
@@ -301,6 +324,7 @@ function editMessages(result: LinkEditResult, session: LinkSession, ruleset: Rul
   // Lynx frees the creature standing in the machine: there is no template to warn about.
   if (ruleset !== 'lynx' && result.emptyCloner && result.template) messages.push(emptyClonerMessage(result.template.type, result.template.dir));
   if (result.replaced && replacesLinks(session.system, ruleset)) messages.push({ key: KEY_REPLACED });
+  if ((placed || result.action === 'linked') && linkIsIgnoredClassic(level, ruleset, map, session, other)) messages.push({ key: KEY_IGNORED_CLASSIC });
   return messages;
 }
 
@@ -353,7 +377,7 @@ export function sessionClick(
         : toggleLink(level, session.system, button, target, dir);
     if (result.refusal === 'single_input') return { session, messages: [{ key: KEY_REFUSED_SINGLE_INPUT, params: { x: cell.x, y: cell.y } }] };
     if (result.refusal === 'cycle') return { session, messages: [{ key: KEY_REFUSED_CYCLE, params: { x: cell.x, y: cell.y } }] };
-    return { ...(result.changed ? { map: result.map } : {}), session, messages: editMessages(result, session, ruleset, false) };
+    return { ...(result.changed ? { map: result.map } : {}), session, messages: editMessages(level, result, session, ruleset, false, cell) };
   }
 
   if (here && here.blocked && here.system === session.system) {
@@ -367,7 +391,7 @@ export function sessionClick(
     }
     const placed = placePartnerAndLink(level, session.system, session.end, session, cell, dir, replacesLinks(session.system, ruleset));
     if (placed.refused || !placed.changed) return { session, messages: [] };
-    return { map: placed.map, session, messages: editMessages(placed, session, ruleset, true) };
+    return { map: placed.map, session, messages: editMessages(level, placed, session, ruleset, true, cell) };
   }
 
   return {

@@ -19,6 +19,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
 
 import type { ConfigBundle } from '../config/ConfigRegistry';
+import { normalizeRailTracks } from '../config/ConfigValidation';
 import { CC2_COVERAGE } from '../core/cc2/cc2Coverage';
 import { GameEngine } from '../core/GameEngine';
 import { LevelValidator } from '../core/LevelValidator';
@@ -364,6 +365,36 @@ describe('terrain, items and entities', () => {
     // Moving south when it came in: it entered from the north.
     expect(level.railTracks).toEqual([{ x: 1, y: 0, mask: 0x02, active: 1, entry: 'N' }]);
     expect(coverage.approx).toContain('track_junction');
+  });
+
+  it('stores no track entry for an empty track tile, whatever its entry bits, and still plays it as a track cell', () => {
+    const entryOnly = 1 << 12;
+    const { level } = convert([put(1, 0, modTile(0x4f, 0)), put(2, 0, modTile(0x4f, entryOnly))]);
+    expect(level.terrain[0][1]).toBe('rail_junction');
+    expect(level.terrain[0][2]).toBe('rail_junction');
+    expect(level.railTracks).toBeUndefined();
+  });
+
+  it('drops the empty track entries and keeps the others', () => {
+    const { level } = convert([put(1, 0, modTile(0x4f, 0)), put(2, 0, modTile(0x4f, 0x11))]);
+    expect(level.railTracks).toEqual([{ x: 2, y: 0, mask: 0x11 }]);
+  });
+
+  it('keeps a switch cell with no segment', () => {
+    const switchOnly = 0x40 | (2 << 8);
+    const { level } = convert([put(1, 0, modTile(0x4f, switchOnly))]);
+    expect(level.railTracks).toEqual([{ x: 1, y: 0, mask: 0, active: 2 }]);
+  });
+
+  it('stores the tracks in the canonical form storage and the editor produce', () => {
+    const { level } = convert([
+      put(4, 2, modTile(0x4f, 0x03)),
+      put(1, 0, modTile(0x4f, 0x10)),
+      put(2, 0, modTile(0x4f, 0)),
+      put(3, 1, modTile(0x4f, 0x40 | 0x02 | (1 << 8) | (2 << 12)))
+    ]);
+    expect(level.railTracks).toHaveLength(3);
+    expect(normalizeRailTracks(level.railTracks, level.terrain, level.ruleset)).toEqual(level.railTracks);
   });
 
   it('plays the railroad sign as the Epoxy item', () => {

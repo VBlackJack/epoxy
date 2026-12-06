@@ -45,6 +45,8 @@ export interface DeviceOverlayArrow {
   tags?: DeviceOverlayTags;
   /** Present with `tags`: 0 for the first tagged arrow between these two cells, 1 for the next, so their tags are drawn side by side, not on top of each other. */
   lane?: number;
+  /** Present (true) only on a trap or clone link the game ignores on a classic CC1 level: the canvas draws it dashed and faint. */
+  ignored?: true;
 }
 
 export interface DeviceOverlay {
@@ -89,7 +91,8 @@ export function deviceOverlayFor(
     from: OverlayPoint,
     to: OverlayPoint,
     other: OverlayPoint,
-    port?: string
+    port?: string,
+    ignored?: true
   ): void => {
     if (other.x === cell.x && other.y === cell.y) return;
     if (system === 'teleport') {
@@ -110,7 +113,7 @@ export function deviceOverlayFor(
     const pairKey = `${from.x},${from.y}>${to.x},${to.y}`;
     const lane = tags ? (tagLanes.get(pairKey) ?? 0) : 0;
     if (tags) tagLanes.set(pairKey, lane + 1);
-    arrows.push({ system, from, to, ...(tags ? { tags, lane } : {}) });
+    arrows.push({ system, from, to, ...(tags ? { tags, lane } : {}), ...(ignored ? { ignored } : {}) });
   };
   // Links first, so that they are never the ones pushed past the cap.
   const ordered = [
@@ -119,8 +122,8 @@ export function deviceOverlayFor(
   ].sort((a, b) => Number(b.r.kind === 'link') - Number(a.r.kind === 'link'));
   for (const { r, out } of ordered) {
     const other = { x: r.x, y: r.y };
-    if (out) add(r.system, r.kind, { x: cell.x, y: cell.y }, other, other, r.port);
-    else add(r.system, r.kind, other, { x: cell.x, y: cell.y }, other, r.port);
+    if (out) add(r.system, r.kind, { x: cell.x, y: cell.y }, other, other, r.port, r.ignored);
+    else add(r.system, r.kind, other, { x: cell.x, y: cell.y }, other, r.port, r.ignored);
   }
   return { arrows, highlights };
 }
