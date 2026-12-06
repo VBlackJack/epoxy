@@ -950,6 +950,59 @@ function explodePlayerBomb(ctx: EpoxyContext, x: number, y: number): void {
 }
 
 /**
+ * Picks up the item the player arrived on (timer toggle, bomb, chip, keys, boots, bonus), with the same effects wherever it runs.
+ * Returns false when the item killed him (a bomb that goes off now).
+ */
+function applyArrivalItem(ctx: EpoxyContext, x: number, y: number, itemId: string, tile: TileDefinition, entryDir: Direction, allowTeleport: boolean, atStepEnd: boolean): boolean {
+  const w = ctx.world;
+  const itemDef = ConfigRegistry.getTile(itemId);
+  if (itemDef.togglesTimer) toggleTimerOnStep(w);
+  if (itemDef.hazard === 'bomb' && bombWaitsForStepEnd(w) && !atStepEnd) {
+    // CC2 engine: the bomb goes off when the step onto it ends, if he is still there (a green bomb may be a chip by then).
+    cc3dArrivalOf(w.player).bomb = { x, y };
+  } else if (itemDef.hazard === 'bomb') {
+    explodePlayerBomb(ctx, x, y);
+    return false;
+  }
+  if (itemDef.collectible === 'chip' && defersStepEffects(w) && !atStepEnd) {
+    // CC3D and CC2 pick the chip up when the step ends. The keys and tools below are still taken at the start of the step: a
+    // known gap, as only a monster or a button acting inside the step could tell.
+    cc3dArrivalOf(w.player).chip = { x, y };
+  } else if (itemDef.collectible === 'chip') {
+    takeChip(ctx, x, y, itemDef);
+  } else if (usesToolBelt(w) && isBeltTool(itemDef) && !isRedundantBootPickup(w, itemId, itemDef)) {
+    // CC2 engine: the belt holds four tools; a fifth pushes the oldest out onto the cell.
+    pickUpBeltTool(ctx, x, y, itemId, itemDef);
+    // CC2 engine: a yellow pad pushed off the belt onto the cell he arrives on is a teleporter under him. Lexy step_on_cell reads
+    // the layers top down, the item first (attempt_take sets the pad down), then the terrain, now the pad (game.js:2310-2333), so he
+    // jumps at the step end. A cell that was already a teleporter jumped above; a key pickup sets nothing down. Not modelled: a
+    // monster or block never pushes a pad out (they hold no belt).
+    if (usesCc2Engine(w.level) && !w.cc3dPace && !atStepEnd && allowTeleport && !(tile.isTeleporter || tile.teleportsToSelf)) {
+      const now = ConfigRegistry.getTile(w.terrain[y][x]);
+      if (now.isTeleporter || now.teleportsToSelf) cc3dArrivalOf(w.player).teleport = { x, y, dir: entryDir };
+    }
+  } else if (itemDef.collectible === 'key' || itemDef.collectible === 'charge' || itemDef.collectible === 'gate' || itemDef.collectible === 'stone' || itemDef.collectible === 'token') {
+    w.items[y][x] = null;
+    w.player.keys[itemId] = (w.player.keys[itemId] || 0) + 1;
+    AudioManager.playSfx('item');
+    ctx.emitVisual('item', x, y, itemDef.colorKey || 'yellow');
+  } else if (itemDef.collectible === 'boot' && itemDef.absorbsMonsterContact && wardBootsHeld(w.player.boots) !== undefined) {
+    // A second ward stays on the floor while one is worn.
+  } else if (itemDef.collectible === 'boot') {
+    w.items[y][x] = null;
+    w.player.boots.add(itemId);
+    AudioManager.playSfx('item');
+    ctx.emitVisual('item', x, y, 'blue');
+  } else if (itemDef.collectible === 'bonus') {
+    w.items[y][x] = null;
+    collectBonus(w, itemDef);
+    AudioManager.playSfx('item');
+    ctx.emitVisual('item', x, y, itemDef.colorKey || 'yellow');
+  }
+  return true;
+}
+
+/**
  * Applies the effects of the cell the player just entered. A teleporter is
  * resolved first: the player jumps, then the arrival cell (items, thief,
  * buttons, hazards, exit) is resolved at the destination coordinates.
@@ -970,6 +1023,7 @@ function resolvePlayerArrival(ctx: EpoxyContext, entryDir: Direction, allowTelep
 
   // The item of the cell he arrived on, read before a pad is taken: the tool it pushes off the belt lands here and is not picked up again.
   const arrivalItem = w.items[y][x];
+  let arrivalItemTaken = false;
   // CC2 engine: the jump too happens when the step onto the pad ends, at the player's turn (Lexy step_on_cell marks the pad,
   // game.js:2316-2327, and attempt_teleport runs from do_actor_idle, game.js:1371-1372).
   const jumpsAtStepEnd = usesCc2Engine(w.level) && !w.cc3dPace && !atStepEnd;
@@ -977,6 +1031,11 @@ function resolvePlayerArrival(ctx: EpoxyContext, entryDir: Direction, allowTelep
     // The jump happens when the step that ended on the pad ends (see applyCc3dStepEnd); the pad's own item is still his.
     cc3dArrivalOf(w.player).teleport = { x, y, dir: entryDir };
   } else if ((tile.isTeleporter || tile.teleportsToSelf) && allowTeleport) {
+    // Native rules: the item of the pad is his before the jump (a bomb kills him here, a chip is counted); the arrival below skips it.
+    if (arrivalItem && !w.ccRules && !usesCc2Engine(w.level)) {
+      arrivalItemTaken = true;
+      if (!applyArrivalItem(ctx, x, y, arrivalItem, tile, entryDir, allowTeleport, atStepEnd)) return;
+    }
     ctx.emitVisual('teleport', x, y);
     if (teleportPlayer(w, x, y, entryDir, w.ccRules, (px, py, item) => takeYellowPadOntoBelt(ctx, px, py, item))) {
       ctx.emitVisual('teleport', w.player.x, w.player.y);
@@ -1005,53 +1064,7 @@ function resolvePlayerArrival(ctx: EpoxyContext, entryDir: Direction, allowTelep
     else w.player.character = switched;
   }
 
-  const itemId = arrivalItem;
-  if (itemId) {
-    const itemDef = ConfigRegistry.getTile(itemId);
-    if (itemDef.togglesTimer) toggleTimerOnStep(w);
-    if (itemDef.hazard === 'bomb' && bombWaitsForStepEnd(w) && !atStepEnd) {
-      // CC2 engine: the bomb goes off when the step onto it ends, if he is still there (a green bomb may be a chip by then).
-      cc3dArrivalOf(w.player).bomb = { x, y };
-    } else if (itemDef.hazard === 'bomb') {
-      explodePlayerBomb(ctx, x, y);
-      return;
-    }
-    if (itemDef.collectible === 'chip' && defersStepEffects(w) && !atStepEnd) {
-      // CC3D and CC2 pick the chip up when the step ends. The keys and tools below are still taken at the start of the step: a
-      // known gap, as only a monster or a button acting inside the step could tell.
-      cc3dArrivalOf(w.player).chip = { x, y };
-    } else if (itemDef.collectible === 'chip') {
-      takeChip(ctx, x, y, itemDef);
-    } else if (usesToolBelt(w) && isBeltTool(itemDef) && !isRedundantBootPickup(w, itemId, itemDef)) {
-      // CC2 engine: the belt holds four tools; a fifth pushes the oldest out onto the cell.
-      pickUpBeltTool(ctx, x, y, itemId, itemDef);
-      // CC2 engine: a yellow pad pushed off the belt onto the cell he arrives on is a teleporter under him. Lexy step_on_cell reads
-      // the layers top down, the item first (attempt_take sets the pad down), then the terrain, now the pad (game.js:2310-2333), so he
-      // jumps at the step end. A cell that was already a teleporter jumped above; a key pickup sets nothing down. Not modelled: a
-      // monster or block never pushes a pad out (they hold no belt).
-      if (usesCc2Engine(w.level) && !w.cc3dPace && !atStepEnd && allowTeleport && !(tile.isTeleporter || tile.teleportsToSelf)) {
-        const now = ConfigRegistry.getTile(w.terrain[y][x]);
-        if (now.isTeleporter || now.teleportsToSelf) cc3dArrivalOf(w.player).teleport = { x, y, dir: entryDir };
-      }
-    } else if (itemDef.collectible === 'key' || itemDef.collectible === 'charge' || itemDef.collectible === 'gate' || itemDef.collectible === 'stone' || itemDef.collectible === 'token') {
-      w.items[y][x] = null;
-      w.player.keys[itemId] = (w.player.keys[itemId] || 0) + 1;
-      AudioManager.playSfx('item');
-      ctx.emitVisual('item', x, y, itemDef.colorKey || 'yellow');
-    } else if (itemDef.collectible === 'boot' && itemDef.absorbsMonsterContact && wardBootsHeld(w.player.boots) !== undefined) {
-      // A second ward stays on the floor while one is worn.
-    } else if (itemDef.collectible === 'boot') {
-      w.items[y][x] = null;
-      w.player.boots.add(itemId);
-      AudioManager.playSfx('item');
-      ctx.emitVisual('item', x, y, 'blue');
-    } else if (itemDef.collectible === 'bonus') {
-      w.items[y][x] = null;
-      collectBonus(w, itemDef);
-      AudioManager.playSfx('item');
-      ctx.emitVisual('item', x, y, itemDef.colorKey || 'yellow');
-    }
-  }
+  if (arrivalItem && !arrivalItemTaken && !applyArrivalItem(ctx, x, y, arrivalItem, tile, entryDir, allowTeleport, atStepEnd)) return;
 
   // Only keys are stolen: a blast charge, a pocket gate, a hurl stone or a toll token stays in the pocket.
   const isKey = (id: string): boolean => ConfigRegistry.getTile(id).collectible === 'key';

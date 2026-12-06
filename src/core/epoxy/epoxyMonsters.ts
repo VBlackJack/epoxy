@@ -36,6 +36,7 @@ import {
   CC3D_REST_PHASE_TICKS,
   CC3D_RESTING_TYPES,
   ccStepTicks,
+  CC_GHOST_TYPE,
   CHASE_PLAYER_PATTERN,
   DEFAULT_MONSTER_MOVE_INTERVAL_TICKS,
   FLEE_PLAYER_PATTERN,
@@ -1131,13 +1132,15 @@ export function resolveMonsterArrival(
   openPassedTile(w, def, nx, ny);
   openDoorWithHeldKey(w, entity, nx, ny);
   const destTile = ConfigRegistry.getTile(w.terrain[ny][nx]);
-  // A ghost or a rover takes the keys and tools it walks over (the item leaves the map); a bomb is judged below.
+  // A rover, and a ghost outside Epoxy rules, takes the keys and tools it walks over (the item leaves the map); a native
+  // ghost leaves them in place. A bomb is judged below.
   // A rolling ball takes the score bonuses too, and so does a rover on a CC2-engine level (Lexy defs.js 118-125, normal pickup priority).
   if (def?.picksUpItems === true) {
     const lying = w.items[ny][nx];
     const takesBonuses = isRollingBallDef(def) || (usesCc2Engine(w.level) && def.movementPattern === EMULATE_CYCLE_PATTERN);
     if (lying && (takesBonuses ? rollingBallPicksUp(lying) : monsterPicksUp(lying))) {
-      w.items[ny][nx] = null;
+      // Native rules: the ghost walks over items without taking them; the classic and CC2 emulations keep the pickup.
+      if (!(def.id === CC_GHOST_TYPE && !w.ccRules && !w.cc3dPace && !usesCc2Engine(w.level))) w.items[ny][nx] = null;
       if (usesCc2Engine(w.level)) holdTool(w, entity, nx, ny, lying);
     }
   }

@@ -237,11 +237,11 @@ describe('CC2 rover rules: pushes and thieves', () => {
 });
 
 describe('CC2 ghost rules', () => {
-  it('picks up keys and tools it walks over', () => {
+  it('a native ghost leaves the keys and tools it walks over in place', () => {
     for (const item of ['key_yellow', 'key_green', 'key_blue', 'boots_water', 'boots_fire']) {
       const engine = ghostStep({ items: [[CENTER + 1, CENTER, item]] });
       expect(cellOf(engine, GHOST), item).toBe(`${CENTER + 1},${CENTER}`);
-      expect(engine.getItems()[CENTER][CENTER + 1], item).toBeNull();
+      expect(engine.getItems()[CENTER][CENTER + 1], item).toBe(item);
     }
   });
 

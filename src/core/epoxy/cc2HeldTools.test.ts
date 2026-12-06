@@ -113,11 +113,18 @@ describe('held tools: picking up', () => {
     expect('heldTools' in a.entity).toBe(false);
   });
 
-  it.each<RoomMode>(['cc', 'native'])('holds nothing on a %s level, where the item is still taken', (mode) => {
-    const a = setup(mode, 'ghost', { item: FLIPPERS });
+  it('holds nothing on a classic level, where the item is still taken', () => {
+    const a = setup('cc', 'ghost', { item: FLIPPERS });
     arrive(a);
     expect('heldTools' in a.entity).toBe(false);
     expect(cellItem(a)).toBeNull();
+  });
+
+  it('holds nothing on a native level, where the ghost leaves the item in place', () => {
+    const a = setup('native', 'ghost', { item: FLIPPERS });
+    arrive(a);
+    expect('heldTools' in a.entity).toBe(false);
+    expect(cellItem(a)).toBe(FLIPPERS);
   });
 });
 

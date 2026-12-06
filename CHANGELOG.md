@@ -3,6 +3,13 @@
 All notable changes to Epoxy are listed here. The format follows Keep a Changelog, and
 versions follow Semantic Versioning.
 
+## [Unreleased]
+
+### Changed
+
+- On Epoxy rules the ghost now walks over items without taking them, so it can no longer make a level unsolvable by carrying off a key or a tool (CC1 and CC2 imports keep their rule).
+- On Epoxy rules an item lying on a teleporter pad is now picked up before the jump, as on CC2 imports, instead of staying out of reach.
+
 ## [2.55.0] - 2026-12-06
 
 ### Fixed

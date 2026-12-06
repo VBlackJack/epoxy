@@ -85,7 +85,7 @@ The CC2 import (`.c2m` files, `.c2g` game scripts or a whole folder) maps these 
 
 - **Floor mimic.** Chases the player like teeth but about 2.7 times slower on Epoxy rules, and looks almost like plain floor (only a faint mark shows in the editor). Kills on contact.
 - **Timid teeth.** Run away from Chip and chase Melinda.
-- **Ghost.** Walks through walls, doors, sockets and thin walls, but not steel walls, clone machines, water or lily pads. Ice, force floors, rails, traps, bombs, fire and slime do nothing to it; it picks up the keys (except red) and tools it walks over, leaves chips, red keys and bonuses where they lie, and works the buttons it crosses.
+- **Ghost.** Walks through walls, doors, sockets and thin walls, but not steel walls, clone machines, water or lily pads. Ice, force floors, rails, traps, bombs, fire and slime do nothing to it; on Epoxy rules it walks over every item without taking it (on CC1 and CC2 imports and CC3D conversions it picks up the keys, except red, and tools it walks over), and works the buttons it crosses.
 - **Rover.** Moves like teeth, glider, bug, pink ball, timid teeth, fireball, paramecium and walker in turn, changing every 32 decisions.
 - **Placing.** Palette entries; `Shift+R` turns the creature under the cursor.
 
@@ -136,7 +136,7 @@ The CC3D conversion (the "Convert to Epoxy" button, and `npm run import:cc3d` fo
 - **Fish gate.** A socket that stays shut while a chip is left. Once the last chip is in, the player, a block or a monster may enter, and the first one through turns it into floor. Needs: chips to collect.
 - **Forward teleporter.** Chains only with other forward teleporters and sends whatever enters (player, block or monster) out of the previous one in reading order, straight ahead only.
 - **Turning teleporter.** Same chain, but tries ahead, then right, then left, then back. A pad holding something is skipped.
-- **Items on a pad.** On Epoxy rules, an item lying on a teleporter pad cannot be picked up: the player is teleported before the pickup is read.
+- **Items on a pad.** On Epoxy rules, the player picks up an item lying on a teleporter pad before being teleported (a bomb on the pad kills before the jump).
 - **Placing.** Palette entries, in the Teleports group. Each needs a second pad of its own kind. The socket and both teleporters are exact in the conversion.
 
 ### 2.2 Monsters
