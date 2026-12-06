@@ -7,6 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- The dead-end notice no longer calls a block puzzle stuck because a monster happens to stand in the way: monsters move on.
 - A line of blocks can no longer be pushed through a thin wall, swivel door side or track side between two of its blocks, and a sliding block no longer pushes a block across one.
 - Pushing a block onto a red button no longer lets you walk into a monster cloned into the cell the block just left.
 - A puppet whose push closes the cell ahead (a green button closing a toggle wall) now stays where it is.
