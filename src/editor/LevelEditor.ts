@@ -258,6 +258,7 @@ import { describeResize, RESIZE_DONE_KEY, RESIZE_UNCHANGED_KEY } from './resizeR
 import {
   LoadedTexts,
   NO_SOURCE,
+  keepsCc2Record,
   levelMapChanged,
   reconcileSource,
   resolveSavedPassword,
@@ -498,6 +499,8 @@ export class LevelEditor {
   private source: SaveSource = NO_SOURCE;
   /** The level as it was opened or last saved: what a save keeps from it (theme, keys, solution). */
   private originalLevel: CompiledLevel | null = null;
+  /** Whether the opened CC2 level still keeps its CC2 record, as of the last debounced check of that load. */
+  private cc2KeptState: { generation: number; kept: boolean } | null = null;
   /** Title and hint texts shown when `originalLevel` was opened, to tell whether the player changed them. */
   private loadedTexts: LoadedTexts | null = null;
   /** True while the New button is asking its questions, so a second click does not open a second dialog. */
@@ -742,6 +745,7 @@ export class LevelEditor {
         this.source = { packId, levelId: saved.id };
         this.currentLevelId = saved.id;
         this.originalLevel = structuredClone(saved);
+        this.syncCc2Notice();
         this.loadedTexts = {
           title: this.resolveLevelTitle(saved),
           hint: saved.customHint || (saved.hintKey ? t(saved.hintKey) : '')
@@ -1752,10 +1756,26 @@ export class LevelEditor {
     }, EDITOR_CHECK_DEBOUNCE_MS);
   }
 
+  /**
+   * Says once, in the status line, that an edit made a CC2 level fall back to CC1 rules. It reads the record the
+   * debounced check's export already carries, so no signature is computed here, and it re-arms on every load.
+   */
+  private noticeCc2RulesDropped(compiled: CompiledLevel): void {
+    if (this.originalLevel?.cc2 === undefined) {
+      this.cc2KeptState = null;
+      return;
+    }
+    const kept = compiled.cc2 !== undefined;
+    const flipped = this.cc2KeptState?.generation === this.loadGeneration && this.cc2KeptState.kept && !kept;
+    this.cc2KeptState = { generation: this.loadGeneration, kept };
+    if (flipped) this.setStatusText(t('editor.toolbar.cc2_rules_dropped.label'));
+  }
+
   /** The check the timer fires: off the UI thread, except for CC3D and for content already checked. */
   private runScheduledCheck(): void {
     const compiled = this.exportCompiledLevel();
     const key = this.currentCheckKey();
+    this.noticeCc2RulesDropped(compiled);
     const report = this.syncReport(key, compiled);
     if (report) {
       this.applyReport(key, report);
@@ -2434,6 +2454,12 @@ export class LevelEditor {
     if (lynxLocked) this.doc = { ...this.doc, ruleset: undefined };
     this.updateBeamPreviewButton();
     paintRulesetControls(rulesetEl, this.doc, cc3d, lynxLocked);
+    this.syncCc2Notice();
+  }
+
+  /** Shows the persistent notice while the opened level holds a CC2 record that a map edit would drop. */
+  private syncCc2Notice(): void {
+    byId('editor-ruleset-cc2-notice')?.classList.toggle('hidden', this.originalLevel?.cc2 === undefined);
   }
 
   // ---------------------------------------------------------------------------
@@ -4706,6 +4732,8 @@ export class LevelEditor {
     // The stored solution stays attached while the map is untouched, as on save, so the checks can trust it.
     const original = this.originalLevel;
     if (original?.solution !== undefined && !levelMapChanged(original, level)) level.solution = original.solution;
+    // The CC2 record stays attached while the map is untouched, so the checks, a test play and the draft keep the CC2 rules.
+    if (original?.cc2 !== undefined && keepsCc2Record(original, level)) level.cc2 = original.cc2;
     return level;
   }
 

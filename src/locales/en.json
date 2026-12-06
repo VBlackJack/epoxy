@@ -3652,6 +3652,7 @@
         "engine": {
           "label": "Engine"
         },
+        "cc2_notice": "This level keeps its CC2 rules while its map is unchanged. Editing the map switches it to CC1 rules.",
         "description": {
           "epoxy": "Epoxy: the native rules, with lasers, colour channels, block targets and every tile of the editor.",
           "lynx": "Lynx: the rules of community packs. Lasers, mirrors, colour channels (plates, hold doors, colour toggle walls and buttons, floating blocks, colour blocks), block targets, thin walls on cells and terrain hidden under tiles are not available.",
@@ -3722,6 +3723,12 @@
       },
       "confirm_reload": {
         "label": "The editor has unsaved changes. Replace them with the current level?"
+      },
+      "cc2_rules_dropped": {
+        "label": "The map changed: this level now plays with CC1 rules instead of its original CC2 rules."
+      },
+      "confirm_save_cc2_dropped": {
+        "label": "The map of this level changed, so it will be saved with CC1 rules instead of its original CC2 rules.\n\nSave it anyway?"
       },
       "confirm_save_invalid": {
         "label": "This level has errors: {issues}\n\nSave it anyway?"
