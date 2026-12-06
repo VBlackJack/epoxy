@@ -17,9 +17,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { deviceRelations } from './DeviceRelations';
+import { classicIgnoredLinks, deviceRelations } from './DeviceRelations';
 import { firstValidLinksOf } from './epoxy/ccRules';
 import { checkButtonsWithoutEffect, checkMechanisms } from './mechanismChecks';
+import { checkLinkEndpoints } from './structureChecks';
 import type { CompiledLevel, ValidationIssue } from './types';
 
 const WIDTH = 8;
@@ -187,5 +188,93 @@ describe('firstValidLinksOf', () => {
     ];
     const kept = firstValidLinksOf(links, (l) => ({ x: l.trapX, y: l.trapY }), tileAt, (tile) => tile.isTrap === true);
     expect(kept).toEqual([links[1], links[4]]);
+  });
+});
+
+describe('links the game ignores on a classic CC1 level', () => {
+  const IGNORED_KEY = 'validator.issues.link_ignored_classic.label';
+  const SECOND_TRAP = { x: 6, y: 2 };
+  const SECOND_MACHINE = { x: 6, y: 4 };
+  const trapLink = (trapX: number, trapY: number) => ({ buttonX: 1, buttonY: 1, trapX, trapY });
+  const cloneLink = (clonerX: number, clonerY: number) => ({ buttonX: 1, buttonY: 3, clonerX, clonerY, templateType: 'tank', templateDir: 'E' as const });
+
+  /** The makeLevel layout with a second trap and a second clone machine, both buttons linked to both. */
+  const doubleLinked = (extra: Partial<CompiledLevel> = {}): CompiledLevel => {
+    const level = makeLevel({
+      trapLinks: [trapLink(5, 1), trapLink(SECOND_TRAP.x, SECOND_TRAP.y)],
+      cloneLinks: [cloneLink(5, 3), cloneLink(SECOND_MACHINE.x, SECOND_MACHINE.y)],
+      ...extra
+    });
+    level.terrain[SECOND_TRAP.y][SECOND_TRAP.x] = 'trap';
+    level.terrain[SECOND_MACHINE.y][SECOND_MACHINE.x] = 'clone_machine';
+    return level;
+  };
+  const ignoredFlags = (level: CompiledLevel, x: number, y: number, system: string): Array<boolean> =>
+    deviceRelations(level, x, y).controls.filter((r) => r.system === system && r.kind === 'link').map((r) => r.ignored === true);
+  const infoOf = (level: CompiledLevel): ValidationIssue[] => {
+    const issues: ValidationIssue[] = [];
+    checkLinkEndpoints(level, issues);
+    return issues.filter((i) => i.i18nKey === IGNORED_KEY);
+  };
+
+  it('ignores the second trap link and the second clone link of a button on CC1', () => {
+    const level = doubleLinked({ rulesFlavor: 'cc' });
+    const ignored = classicIgnoredLinks(level);
+    expect([...ignored.trap]).toEqual([level.trapLinks[1]]);
+    expect([...ignored.clone]).toEqual([level.cloneLinks[1]]);
+    // Here the order comes from the coordinates (the trap cells differ); the flag only breaks ties between equal cells.
+    expect(ignoredFlags(level, 1, 1, 'trap')).toEqual([false, true]);
+    expect(ignoredFlags(level, 1, 3, 'clone')).toEqual([false, true]);
+    expect(deviceRelations(level, SECOND_TRAP.x, SECOND_TRAP.y).controlledBy.every((r) => r.ignored === true)).toBe(true);
+  });
+
+  it('collapses a duplicate link to the same target onto the kept, non-ignored relation', () => {
+    const level = makeLevel({ rulesFlavor: 'cc', trapLinks: [trapLink(5, 1), trapLink(5, 1)] });
+    expect(classicIgnoredLinks(level).trap.size).toBe(1);
+    expect(ignoredFlags(level, 1, 1, 'trap')).toEqual([false]);
+    expect(deviceRelations(level, 5, 1).controlledBy.map((r) => r.ignored === true)).toEqual([false]);
+  });
+
+  it('ignores nothing on a native level or on a CC2 level', () => {
+    for (const level of [doubleLinked(), doubleLinked({ rulesFlavor: 'cc', cc2: {} as CompiledLevel['cc2'] })]) {
+      expect(classicIgnoredLinks(level).trap.size).toBe(0);
+      expect(classicIgnoredLinks(level).clone.size).toBe(0);
+      expect(ignoredFlags(level, 1, 1, 'trap')).toEqual([false, false]);
+      expect(ignoredFlags(level, 1, 3, 'clone')).toEqual([false, false]);
+    }
+  });
+
+  it('skips an invalid first link, so the next valid one is the one the game works', () => {
+    const level = makeLevel({ rulesFlavor: 'cc', trapLinks: [trapLink(2, 2), trapLink(5, 1)] });
+    expect([...classicIgnoredLinks(level).trap]).toEqual([level.trapLinks[0]]);
+    const flagOf = (x: number, y: number): boolean | undefined =>
+      deviceRelations(level, 1, 1).controls.find((r) => r.x === x && r.y === y)?.ignored === true;
+    expect(flagOf(2, 2)).toBe(true);
+    expect(flagOf(5, 1)).toBe(false);
+  });
+
+  it('lets a link to a sealed trap use the button slot', () => {
+    const level = doubleLinked({ rulesFlavor: 'cc', cloneLinks: [] });
+    level.terrain[1][5] = 'trap_sealed';
+    expect([...classicIgnoredLinks(level).trap]).toEqual([level.trapLinks[1]]);
+  });
+
+  it('gives the validator an info for each ignored link to a valid target', () => {
+    const level = doubleLinked({ rulesFlavor: 'cc' });
+    const found = infoOf(level);
+    expect(found.map((i) => i.severity)).toEqual(['info', 'info']);
+    expect(found.map((i) => i.params)).toEqual([
+      { x: 1, y: 1, targetX: SECOND_TRAP.x, targetY: SECOND_TRAP.y },
+      { x: 1, y: 3, targetX: SECOND_MACHINE.x, targetY: SECOND_MACHINE.y }
+    ]);
+    expect(infoOf(doubleLinked())).toEqual([]);
+  });
+
+  it('gives no info when the ignored link targets an invalid cell or a sealed trap', () => {
+    const invalid = makeLevel({ rulesFlavor: 'cc', trapLinks: [trapLink(5, 1), trapLink(2, 2)], cloneLinks: [cloneLink(5, 3), cloneLink(3, 3)] });
+    expect(infoOf(invalid)).toEqual([]);
+    const sealed = makeLevel({ rulesFlavor: 'cc', trapLinks: [trapLink(5, 1), trapLink(SECOND_TRAP.x, SECOND_TRAP.y)] });
+    sealed.terrain[SECOND_TRAP.y][SECOND_TRAP.x] = 'trap_sealed';
+    expect(infoOf(sealed)).toEqual([]);
   });
 });

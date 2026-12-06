@@ -18,6 +18,7 @@ import { i18n, t } from '../i18n/I18nManager';
 import type { Ruleset, ValidationIssue } from '../core/types';
 import {
   CHANNEL_NAME_KEYS,
+  CONNECTIONS_KEYS,
   type ConnectionList,
   type ConnectionRow,
   type ConnectionSwap,
@@ -181,7 +182,8 @@ export function fillConnectionList(host: ConnectionsViewHost, list: HTMLElement,
 function connectionRowText(row: ConnectionRow): string {
   const channel = row.channel === undefined ? [] : [CHANNEL_NAME_KEYS[row.channel] ? t(CHANNEL_NAME_KEYS[row.channel]) : row.channel];
   const ports = row.ports ? [portRolesText(row.ports)] : [];
-  const detail = [t(KIND_NAME_KEYS[row.fallback ? 'fallback' : row.kind]), t(row.systemNameKey ?? systemNameKey(row.system)), ...channel, ...ports].join(
+  const ignored = row.ignored ? [t(CONNECTIONS_KEYS.ignored)] : [];
+  const detail = [t(KIND_NAME_KEYS[row.fallback ? 'fallback' : row.kind]), t(row.systemNameKey ?? systemNameKey(row.system)), ...channel, ...ports, ...ignored].join(
     t(LIST_SEPARATOR_KEY)
   );
   return t(CONNECTIONS_ROW_KEY, { name: t(row.name.key, row.name.params), x: row.x, y: row.y, detail });

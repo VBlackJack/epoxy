@@ -23,7 +23,9 @@ import { ConfigRegistry } from '../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../config/constants';
 import { BlockPuzzleSolver, requestedSearchBudget, watchSearchBudget } from './BlockPuzzleSolver';
 import { HINT_TILE_ID, OPPOSITE_DIRECTION, WALL_TILE_ID, toggleWallOtherForm } from './coreConstants';
+import { classicIgnoredLinks } from './DeviceRelations';
 import { cellEdgeMask } from './EdgeRules';
+import { isClassicCc1Level } from './epoxy/ccRules';
 import { GameEngine } from './GameEngine';
 import { hiddenUnder } from './Underlays';
 import { CompiledLevel, Direction, GridPoint, TileDefinition, ValidationIssue } from './types';
@@ -251,6 +253,8 @@ export function checkUnwiredTwins(level: CompiledLevel, issues: ValidationIssue[
   }
 }
 
+const LINK_IGNORED_CLASSIC_KEY = 'validator.issues.link_ignored_classic.label';
+
 /** Warns about links whose button or target cell is no longer the tile the link needs. */
 export function checkLinkEndpoints(level: CompiledLevel, issues: ValidationIssue[]): void {
   const tileAt = (x: number, y: number): TileDefinition | undefined => {
@@ -296,6 +300,36 @@ export function checkLinkEndpoints(level: CompiledLevel, issues: ValidationIssue
         params: { x: link.clonerX, y: link.clonerY }
       });
     }
+  }
+  if (isClassicCc1Level(level)) checkIgnoredClassicLinks(level, issues, tileAt);
+}
+
+/**
+ * On a classic CC1 level a button works only its first valid link: tells which later links the game ignores. A link whose
+ * own target is invalid or sealed is already reported by checkLinkEndpoints, so only links to a good target get this note.
+ */
+function checkIgnoredClassicLinks(
+  level: CompiledLevel,
+  issues: ValidationIssue[],
+  tileAt: (x: number, y: number) => TileDefinition | undefined
+): void {
+  const ignored = classicIgnoredLinks(level);
+  for (const link of level.trapLinks ?? []) {
+    const target = tileAt(link.trapX, link.trapY);
+    if (!ignored.trap.has(link) || target?.isTrap !== true || target.sealedTrap === true) continue;
+    issues.push({
+      severity: 'info',
+      i18nKey: LINK_IGNORED_CLASSIC_KEY,
+      params: { x: link.buttonX, y: link.buttonY, targetX: link.trapX, targetY: link.trapY }
+    });
+  }
+  for (const link of level.cloneLinks ?? []) {
+    if (!ignored.clone.has(link) || tileAt(link.clonerX, link.clonerY)?.isCloneMachine !== true) continue;
+    issues.push({
+      severity: 'info',
+      i18nKey: LINK_IGNORED_CLASSIC_KEY,
+      params: { x: link.buttonX, y: link.buttonY, targetX: link.clonerX, targetY: link.clonerY }
+    });
   }
 }
 

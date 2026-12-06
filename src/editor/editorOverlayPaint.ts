@@ -33,6 +33,8 @@ import {
   EDITOR_CC3D_BADGE_RADIUS_TILE,
   EDITOR_CC3D_LINK_COLORS,
   EDITOR_CC3D_OVERLAY_ALPHA,
+  EDITOR_IGNORED_LINK_ALPHA,
+  EDITOR_IGNORED_LINK_DASH,
   EDITOR_CLONER_BADGE_BACKING,
   EDITOR_CLONER_BADGE_TILE,
   EDITOR_CONNECTIONS_ROW_OUTLINE_WIDTH,
@@ -471,7 +473,15 @@ export function paintDeviceOverlay(ctx: CanvasRenderingContext2D, view: DeviceOv
     const overlay = deviceOverlayFor(deviceRelations(doc, cell.x, cell.y), cell, (point) => gateKindOfTile(doc.terrain[point.y]?.[point.x]));
     for (const target of overlay.highlights) outlineCell(ctx, target.x, target.y, EDITOR_RELATION_COLORS[target.system], s);
     for (const arrow of overlay.arrows) {
-      drawArrow(ctx, EDITOR_RELATION_COLORS[arrow.system], arrow.from, arrow.to, s);
+      if (arrow.ignored) {
+        ctx.save();
+        ctx.setLineDash([...EDITOR_IGNORED_LINK_DASH]);
+        ctx.globalAlpha = EDITOR_IGNORED_LINK_ALPHA;
+        drawArrow(ctx, EDITOR_RELATION_COLORS[arrow.system], arrow.from, arrow.to, s);
+        ctx.restore();
+      } else {
+        drawArrow(ctx, EDITOR_RELATION_COLORS[arrow.system], arrow.from, arrow.to, s);
+      }
       if (arrow.tags) drawPortTags(ctx, arrow.from, arrow.to, arrow.tags, arrow.lane ?? 0, s);
     }
   }

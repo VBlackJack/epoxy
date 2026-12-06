@@ -240,6 +240,9 @@ export const EDITOR_ISSUE_MARKER_ERROR_CSS_VAR = '--danger';
 export const EDITOR_ISSUE_MARKER_WARNING_CSS_VAR = '--led-amber';
 /** CC3D link overlay: opacity of the arrows and of the highlighted group cells. */
 export const EDITOR_CC3D_OVERLAY_ALPHA = 0.9;
+/** Dash pattern (on, off in pixels) and opacity of the arrow of a link the game ignores on a classic CC1 level. */
+export const EDITOR_IGNORED_LINK_DASH: readonly number[] = [4, 4];
+export const EDITOR_IGNORED_LINK_ALPHA = 0.45;
 /** Epoxy connections: most colour and level-wide rows listed per mechanism and side, and most such arrows drawn (the rest become outlines). */
 export const EDITOR_CONNECTIONS_MAX_ROWS = 8;
 export const EDITOR_RELATION_MAX_ARROWS = 12;

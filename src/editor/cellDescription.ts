@@ -15,7 +15,7 @@
  */
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
-import { deviceRelations } from '../core/DeviceRelations';
+import { classicIgnoredLinks, deviceRelations } from '../core/DeviceRelations';
 import { isClassicCc1Level, usesCcRules } from '../core/epoxy/ccRules';
 import { CompiledLevel, Direction, RulesFlavor } from '../core/types';
 import { t } from '../i18n/I18nManager';
@@ -43,6 +43,7 @@ const OPENED_BY_KEY = 'editor.cell_speech.opened_by.label';
 const OPENS_WITH_ANY_KEY = 'editor.cell_speech.opens_with_any.label';
 const OPENS_WITH_NONE_CLASSIC_KEY = 'editor.cell_speech.opens_with_none_classic.label';
 const FIRES_NOTHING_CLASSIC_KEY = 'editor.cell_speech.fires_nothing_classic.label';
+const IGNORED_LINKS_KEY = 'editor.cell_speech.ignored_links.label';
 const NEVER_OPENS_KEY = 'editor.cell_speech.never_opens.label';
 const FIRES_CLONERS_KEY = 'editor.cell_speech.fires_cloners.label';
 const FIRES_ANY_CLONER_KEY = 'editor.cell_speech.fires_any_cloner.label';
@@ -129,32 +130,40 @@ export function emptyClonerMessage(type: string, dir: Direction): ToolMessage {
 /**
  * What the trap and clone links say about the devices of a cell (on top or hidden): a brown button how many traps it
  * opens, a trap how many buttons open it (or that any brown button does), a red button how many clone machines it
- * fires (or that it fires every one with a creature), a clone machine how many buttons fire it.
+ * fires (or that it fires every one with a creature), a clone machine how many buttons fire it. On a classic CC1 level
+ * the links the game ignores are left out of those counts and spoken as their own count.
  */
 function deviceLinkParts(map: DescribedMap, x: number, y: number, hidden: string | undefined): ToolMessage[] {
   const tiles = [ConfigRegistry.getTile(map.terrain[y][x])];
   if (hidden !== undefined) tiles.push(ConfigRegistry.getTile(hidden));
   const parts: ToolMessage[] = [];
+  const ignored = classicIgnoredLinks(map);
+  let ignoredCount = 0;
   if (tiles.some((tile) => tile.buttonAction === 'hold_trap')) {
-    const count = map.trapLinks.filter((l) => l.buttonX === x && l.buttonY === y).length;
+    ignoredCount += map.trapLinks.filter((l) => l.buttonX === x && l.buttonY === y && ignored.trap.has(l)).length;
+    const count = map.trapLinks.filter((l) => l.buttonX === x && l.buttonY === y && !ignored.trap.has(l)).length;
     if (count > 0) parts.push({ key: OPENS_TRAPS_KEY, params: { count } });
   }
   if (tiles.some((tile) => tile.sealedTrap === true)) {
     parts.push({ key: NEVER_OPENS_KEY });
   } else if (tiles.some((tile) => tile.isTrap)) {
-    const count = map.trapLinks.filter((l) => l.trapX === x && l.trapY === y).length;
+    ignoredCount += map.trapLinks.filter((l) => l.trapX === x && l.trapY === y && ignored.trap.has(l)).length;
+    const count = map.trapLinks.filter((l) => l.trapX === x && l.trapY === y && !ignored.trap.has(l)).length;
     parts.push(count > 0 ? { key: OPENED_BY_KEY, params: { count } } : { key: usesCcRules(map) ? OPENS_WITH_NONE_CLASSIC_KEY : OPENS_WITH_ANY_KEY });
   }
   if (tiles.some((tile) => tile.buttonAction === 'trigger_cloner')) {
-    const count = map.cloneLinks.filter((l) => l.buttonX === x && l.buttonY === y).length;
+    ignoredCount += map.cloneLinks.filter((l) => l.buttonX === x && l.buttonY === y && ignored.clone.has(l)).length;
+    const count = map.cloneLinks.filter((l) => l.buttonX === x && l.buttonY === y && !ignored.clone.has(l)).length;
     parts.push(count > 0 ? { key: FIRES_CLONERS_KEY, params: { count } } : { key: isClassicCc1Level(map) ? FIRES_NOTHING_CLASSIC_KEY : FIRES_ANY_CLONER_KEY });
   }
   if (tiles.some((tile) => tile.isCloneMachine)) {
-    const count = map.cloneLinks.filter((l) => l.clonerX === x && l.clonerY === y).length;
+    ignoredCount += map.cloneLinks.filter((l) => l.clonerX === x && l.clonerY === y && ignored.clone.has(l)).length;
+    const count = map.cloneLinks.filter((l) => l.clonerX === x && l.clonerY === y && !ignored.clone.has(l)).length;
     // A machine no link names is still fired by every red button that has no link of its own.
     const firedByUnlinked = count === 0 && deviceRelations(map, x, y).controlledBy.some((r) => r.fallback === true && r.system === 'clone');
     parts.push(firedByUnlinked ? { key: CLONER_FIRED_BY_ANY_KEY } : { key: CLONER_FIRED_BY_KEY, params: { count } });
   }
+  if (ignoredCount > 0) parts.push({ key: IGNORED_LINKS_KEY, params: { count: ignoredCount } });
   return parts;
 }
 
@@ -208,7 +217,9 @@ export function describeEditorCell(input: CellDescriptionInput): ToolMessage[] {
       }
     }
     // A clone machine says what it clones: the template its link stores, which is what the engine spawns.
-    const link = map.cloneLinks.find((l) => l.clonerX === x && l.clonerY === y);
+    const ignoredClones = classicIgnoredLinks(map).clone;
+    const linksHere = map.cloneLinks.filter((l) => l.clonerX === x && l.clonerY === y);
+    const link = linksHere.find((l) => !ignoredClones.has(l)) ?? linksHere[0];
     // It is spoken only when it differs from the creature standing on the machine (that one was just spoken).
     if (link) {
       const standing = map.entities.find((e) => e.x === x && e.y === y);
