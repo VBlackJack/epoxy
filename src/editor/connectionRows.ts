@@ -67,7 +67,8 @@ export const CONNECTIONS_KEYS = {
   needsPuppetControl: `${KEY_PREFIX}needs.puppet_control.label`,
   needsPuppet: `${KEY_PREFIX}needs.puppet.label`,
   needsFlameButton: `${KEY_PREFIX}needs.flame_button.label`,
-  needsFlameJet: `${KEY_PREFIX}needs.flame_jet.label`
+  needsFlameJet: `${KEY_PREFIX}needs.flame_jet.label`,
+  ignored: `${KEY_PREFIX}ignored`
 } as const;
 
 /** Name of the param of a note that holds a colour or group id, translated by connectionNoteText. */
@@ -197,6 +198,8 @@ export interface ConnectionRow {
   /** The other cell's device name, else its item or tile name. */
   name: ToolMessage;
   unlink: ConnectionUnlink | null;
+  /** Present (true) on a trap or clone link the game ignores on a classic CC1 level (a button works only its first valid link). */
+  ignored?: true;
   /** Signal wires into or out of a data latch or a counter: the role each end of the wire plays (data, clock, count up...). */
   ports?: WirePortRoles;
   /** Signal wires into or out of a data latch or a counter: the swaps the row offers, one per gate end of the wire. */
@@ -415,13 +418,14 @@ function listOf(
     fallback: r.fallback === true,
     name: nameOf(level, deviceRelations(level, r.x, r.y).role, r.x, r.y),
     unlink: unlinkOf(r, subject, direction),
+    ...(r.ignored ? { ignored: true as const } : {}),
     ...portDetailsOf(level, r, subject, direction)
   }));
   return { rows, more, empty: rows.length === 0 && more === 0 ? { key: emptyKey } : null };
 }
 
 function hasLink(relations: readonly Relation[], system: RelationSystem): boolean {
-  return relations.some((r) => r.kind === 'link' && r.system === system);
+  return relations.some((r) => r.kind === 'link' && r.system === system && r.ignored !== true);
 }
 
 function hasFallback(relations: readonly Relation[], system: RelationSystem): boolean {

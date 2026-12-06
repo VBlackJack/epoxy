@@ -2087,6 +2087,9 @@
       "clone_link_target": {
         "label": "Avertissement : un lien de clonage arrive en ({x}, {y}), qui n'est pas une machine à cloner."
       },
+      "link_ignored_classic": {
+        "label": "Info : sur ce niveau CC1 classique, le bouton en ({x}, {y}) n'active que son premier lien valide : le jeu ignore donc son lien vers ({targetX}, {targetY})."
+      },
       "cc3d_bad_grid": {
         "label": "Erreur : La taille du niveau ne correspond pas à ses cases."
       },
@@ -2319,6 +2322,9 @@
       "opens_traps": {
         "label": "ouvre {count, plural, one {# piège} other {# pièges}}"
       },
+      "ignored_links": {
+        "label": "{count, plural, one {# lien ignoré par le jeu} other {# liens ignorés par le jeu}}"
+      },
       "opened_by": {
         "label": "ouvert par {count, plural, one {# bouton} other {# boutons}}"
       },
@@ -2408,6 +2414,7 @@
       "controlled_by": "Commandée par",
       "none_controls": "Rien",
       "none_controlled": "Rien ne commande cette case",
+      "ignored": "ignoré par le jeu",
       "more": "et {count, plural, one {# autre} other {# autres}}",
       "row": "{name} ({x}, {y}) : {detail}",
       "epoxy_only": "Les connexions sont listées avec les règles Epoxy ; les liens restent dessinés sur la carte.",
@@ -2972,6 +2979,9 @@
       },
       "nudge": {
         "label": "{role} en place. Appuyez sur K (ou sur Relier...) pour créer un lien."
+      },
+      "ignored_classic": {
+        "label": "Le jeu ignore ce lien : sur un niveau CC1 classique, un bouton n'active que son premier lien valide."
       },
       "linked": {
         "label": "Lien créé. {role} : {count, plural, one {# lien} other {# liens}} maintenant."

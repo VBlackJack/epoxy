@@ -3848,7 +3848,8 @@ export class LevelEditor {
     const session = this.linkSession;
     if (!session) return;
     const base = this.doc;
-    const outcome = sessionClick(base, session, cell, this.activeDir, this.linkRuleset());
+    // The rules view carries the CC2 record the document drops, so the message check knows a CC2 level from a CC1 one; the edits copy the map alone (cloneMap), so no rules field reaches the document.
+    const outcome = sessionClick(this.rulesLevel(), session, cell, this.activeDir, this.linkRuleset());
     this.linkSession = outcome.session;
     this.linkCandidatesCache = null;
     if (outcome.map) {

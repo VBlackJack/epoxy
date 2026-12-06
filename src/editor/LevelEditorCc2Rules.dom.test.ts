@@ -302,3 +302,44 @@ describe('rulesLevel', () => {
     expect(rulesLevel().cc2).toBeUndefined();
   });
 });
+
+describe('links the game ignores on a classic CC1 level', () => {
+  const BROWN_BUTTON = { x: 2, y: 5 };
+  const SECOND_TRAP = { x: 6, y: 4 };
+
+  /** A classic CC1 level (CC flavour, no CC2 record): one brown button linked to two traps, the second link is ignored. */
+  function twoTrapLinks(): CompiledLevel {
+    const level = cc2Room(false);
+    level.terrain[BROWN_BUTTON.y][BROWN_BUTTON.x] = 'button_brown';
+    level.terrain[SECOND_TRAP.y][SECOND_TRAP.x] = 'trap';
+    level.trapLinks = [
+      { buttonX: BROWN_BUTTON.x, buttonY: BROWN_BUTTON.y, trapX: TRAP.x, trapY: TRAP.y },
+      { buttonX: BROWN_BUTTON.x, buttonY: BROWN_BUTTON.y, trapX: SECOND_TRAP.x, trapY: SECOND_TRAP.y }
+    ];
+    return level;
+  }
+
+  const controlRows = (): HTMLElement[] => Array.from(byId('editor-connections-controls').querySelectorAll<HTMLElement>('.editor-connection-row'));
+
+  it('marks the ignored link in the Connections row, and Unlink removes it', () => {
+    editor.loadCompiledLevel(twoTrapLinks());
+    cursorTo(BROWN_BUTTON);
+    const rows = controlRows();
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).not.toContain(t(CONNECTIONS_KEYS.ignored));
+    expect(rows[1].textContent).toContain(t(CONNECTIONS_KEYS.ignored));
+    const unlink = rows[1].querySelector<HTMLButtonElement>('button.hud-btn');
+    expect(unlink).not.toBeNull();
+    unlink?.click();
+    const after = controlRows();
+    expect(after).toHaveLength(1);
+    expect(after[0].textContent).not.toContain(t(CONNECTIONS_KEYS.ignored));
+  });
+
+  it('marks nothing on a level that keeps its CC2 rules', () => {
+    const level = twoTrapLinks();
+    editor.loadCompiledLevel({ ...level, cc2: CC2_TEST_RECORD });
+    cursorTo(BROWN_BUTTON);
+    expect(controlRows().every((row) => !row.textContent?.includes(t(CONNECTIONS_KEYS.ignored)))).toBe(true);
+  });
+});
