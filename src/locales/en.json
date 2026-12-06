@@ -2018,6 +2018,9 @@
       "trap_no_button": {
         "label": "Info: A trap at ({x}, {y}) ({count} in all) can never be sprung: no brown button exists on this level."
       },
+      "trap_never_opens": {
+        "label": "Info: On this classic level, no brown button is linked to the trap at ({x}, {y}) ({count} in all), so it never opens."
+      },
       "teleport_alone": {
         "label": "Warning: The {color} teleporter at ({x}, {y}) is the only one of its colour, so it leads nowhere."
       },

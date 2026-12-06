@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- The level validator now says when a trap on a classic Chip's Challenge 1 or 2 level has no brown button linked to it, since such a trap never opens there.
+
 ### Fixed
 
 - A Chip's Challenge 2 level opened in the level editor now keeps its CC2 rules when you save or test it without changing its map (title, hint or time only). Changing the map still turns it into a CC1 level: the editor now says so in the Rules section, in the status line when it happens, and asks before saving.

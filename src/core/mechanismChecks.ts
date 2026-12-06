@@ -31,7 +31,7 @@ import {
   FIRE_LAUNCHERS_ACTION
 } from './coreConstants';
 import { t } from '../i18n/I18nManager';
-import { isClassicCc1Level } from './epoxy/ccRules';
+import { isClassicCc1Level, usesCcRules } from './epoxy/ccRules';
 import { DEFAULT_TELEPORT_GROUP, entityPressesPlate } from './epoxy/epoxyWorld';
 import { relativeTo } from './lynx/directions';
 import { isArrowBlockEntityType, isPhasingEntityType, isSteeredEntityType, isSteeringTileId } from './RulesetFeatures';
@@ -274,7 +274,8 @@ function locationParams(cells: readonly GridPoint[], extra: Record<string, strin
 }
 
 /**
- * Hints and warnings about mechanisms that do nothing on an Epoxy level: a trap with no brown button, a lone
+ * Hints and warnings about mechanisms that do nothing on an Epoxy level: a trap with no brown button, a trap on a
+ * classic level that no brown button is linked to (it never opens there), a lone
  * teleporter, a laser gate whose group has no receiver (it stays closed), flame jets with no orange button and a
  * swivel door sealed on every side it opens on, and turn plates with no arrow block to turn. Hidden underlays count like tiles in plain sight.
  */
@@ -337,6 +338,14 @@ export function checkMechanisms(level: CompiledLevel, issues: ValidationIssue[])
 
   if (trapCells.length > 0 && brownButtons === 0) {
     issues.push({ severity: 'info', i18nKey: 'validator.issues.trap_no_button.label', params: locationParams(trapCells) });
+  }
+  // A classic level has no "any brown button opens it" fallback: a trap that no link targets never opens.
+  if (usesCcRules(level) && brownButtons > 0) {
+    const links = level.trapLinks ?? [];
+    const unlinked = trapCells.filter((cell) => !links.some((l) => l.trapX === cell.x && l.trapY === cell.y));
+    if (unlinked.length > 0) {
+      issues.push({ severity: 'info', i18nKey: 'validator.issues.trap_never_opens.label', params: locationParams(unlinked) });
+    }
   }
   // Pocket pads link only with each other: gates and placed pads that cannot make a pair lead nowhere.
   const placedPadCount = teleportCellsByGroup.size === 0 ? 0 : [...portableGroups].reduce((n, g) => n + (teleportCellsByGroup.get(g)?.length ?? 0), 0);
