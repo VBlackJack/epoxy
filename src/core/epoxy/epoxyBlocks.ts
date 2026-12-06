@@ -21,7 +21,7 @@ import { CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK
 import { turnClockwise } from '../lynx/directions';
 import { Direction, RuntimeEntity, TileDefinition } from '../types';
 import { isPushAllowed } from './epoxyArrowBlocks';
-import { usesCc2Engine } from './ccRules';
+import { CC1_CHIP_ONLY_ITEMS, usesCc2Engine } from './ccRules';
 import { forceCycleArrival, rffActive, rffDefer, rffStepStart } from './epoxyForceCycle';
 import { markYellowButtonArrival } from './epoxySteering';
 import { railRedirect } from './epoxyRailsCc2';
@@ -47,7 +47,8 @@ import {
   playerAtCell,
   killPlayerAt,
   mapWidth,
-  UNLISTED_ACTOR_ORDINAL
+  UNLISTED_ACTOR_ORDINAL,
+  isClassicCc1
 } from './epoxyWorld';
 
 /**
@@ -70,6 +71,9 @@ const NO_ORDINAL_BEFORE = -1;
 
 /** The block type the CC2 item bar (blocksDirtBlock) applies to. */
 const CC2_DIRT_BLOCK_TYPE = DIRT_BLOCK_ENTITY_ID;
+
+/** Classic CC1 import: the key a block arriving on it destroys. */
+const CC1_BLOCK_DESTROYED_KEY = 'key_blue';
 
 /**
  * CC2 engine: a block that left a splash (sunk in water) or a blast (destroyed by a bomb) on its cell, which bars the real
@@ -405,6 +409,7 @@ export function isCanBlockEnter(
   if (isEdgeBlocked(w, block.x, block.y, destX, destY, dir, false, 'block')) return false;
 
   const destTile = ConfigRegistry.getTile(w.terrain[destY][destX]);
+  const destItem = w.items[destY][destX];
   // A block of the CC3D ice kind slides over some tiles that refuse the others (the thieves), without changing them.
   const slidesOver = ConfigRegistry.getEntityDef(block.type)?.slidesOverTiles?.includes(destTile.id) === true;
   if (!destTile.passableByBlock && !isOpenFishGate(w, destTile) && !slidesOver && !clonerAdmitsBlock(w, destTile, block)) return false;
@@ -412,8 +417,11 @@ export function isCanBlockEnter(
   if (destTile.barsBlocks?.includes(block.type) === true) return false;
   // CC2 engine: a hint bars the dirt block only (Lexy: hint blocks_collision holds block_cc1, which the other blocks lack).
   if (destTile.showsHint === true && block.type === CC2_DIRT_BLOCK_TYPE && usesCc2Engine(w.level)) return false;
+  // Classic CC1 import (Lynx tileRules): the hint admits Chip only, so every block is barred from it.
+  if (destTile.showsHint === true && isClassicCc1(w)) return false;
+  // Classic CC1 import: chips, boots and the yellow and green keys admit Chip only; red and blue keys admit blocks.
+  if (destItem !== null && isClassicCc1(w) && CC1_CHIP_ONLY_ITEMS.includes(destItem)) return false;
   // An item that bars blocks (the toggle clock) keeps them out of its cell.
-  const destItem = w.items[destY][destX];
   if (destItem !== null && ConfigRegistry.getTile(destItem).blocksBlocks === true) return false;
   // CC2 engine: lit dynamite is an actor that bars every block (Lexy dynamite_lit blocks_collision all).
   if (destItem !== null && usesCc2Engine(w.level)) {
@@ -524,6 +532,9 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
   const tileId = w.terrain[destY][destX];
   const tile = ConfigRegistry.getTile(tileId);
   const itemId = w.items[destY][destX];
+
+  // Classic CC1 import (Lynx tileRules keyBlue arrival): a block arriving on a blue key destroys it; a red key stays.
+  if (itemId === CC1_BLOCK_DESTROYED_KEY && isClassicCc1(w)) w.items[destY][destX] = null;
 
   // Format 15, the CC3D dirt: a block it admits clears it and survives, unless the tile keeps it as it is for that block.
   if (tile.blockClearsTo !== undefined && tile.keptBy?.includes(block.type) !== true) {

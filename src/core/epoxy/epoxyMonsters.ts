@@ -91,7 +91,8 @@ import {
   playerAtCell,
   takeRevealedTerrain,
   withPlayer,
-  killPlayerAt
+  killPlayerAt,
+  isClassicCc1
 } from './epoxyWorld';
 import { CC2_DEFAULT_FRAME, turnMarkedTanks } from './epoxyDevices';
 import { closeFramePass, finishFrameWirePhases, fixedForceFloor, frameModelOn, holdMainPassArrival, runFramePrePass, tagBoxedMainPassSlider } from './epoxyFrames';
@@ -1145,7 +1146,8 @@ export function resolveMonsterArrival(
     }
   }
   // CC2: a monster walks over a blue key and takes it, and walks over a red key and leaves it.
-  if (def?.picksUpItems !== true && entity.kind === 'monster' && usesCc2Engine(w.level) && w.items[ny][nx] === CC2_MONSTER_PICKED_KEY) {
+  // Classic CC1 import: a monster arriving on a blue key destroys it (Lynx tileRules keyBlue arrival), a red key stays.
+  if (def?.picksUpItems !== true && entity.kind === 'monster' && (usesCc2Engine(w.level) || isClassicCc1(w)) && w.items[ny][nx] === CC2_MONSTER_PICKED_KEY) {
     w.items[ny][nx] = null;
   }
 
@@ -1869,6 +1871,8 @@ export function canMonsterEnter(
   // CC2 engine: a hint bars every monster but the ghost, the rover, the rolling ball and the mirrors (Lexy hint blocks_collision
   // holds block_cc1 and monster_typical, which those lack).
   if (destTile.showsHint === true && def?.passesCc2Hints !== true && usesCc2Engine(w.level)) return false;
+  // Classic CC1 import (frozen Lynx engine, tileRules hint): the hint admits Chip only, so every monster is barred from it.
+  if (destTile.showsHint === true && isClassicCc1(w)) return false;
   // CC2 engine: lit dynamite is an actor that bars every other actor, monsters included (Lexy dynamite_lit blocks_collision all).
   const destItemId = w.items[ny][nx];
   if (destItemId !== null && usesCc2Engine(w.level) && ConfigRegistry.getTile(destItemId).cc2Dynamite === true && isLitChargeItem(destItemId)) return false;
@@ -1919,7 +1923,8 @@ export function canMonsterEnter(
   if (destTile.hazard !== undefined && def?.refusesHazards?.includes(destTile.hazard) === true) return false;
 
   const itemId = w.items[ny][nx];
-  const keyPasses = itemId !== null && CC2_MONSTER_PASSABLE_KEYS.includes(itemId) && usesCc2Engine(w.level);
+  // Classic CC1 import: red and blue keys admit every monster too (Lynx tileRules.ts OPEN_KEY_IDS); the other items stay barred.
+  const keyPasses = itemId !== null && CC2_MONSTER_PASSABLE_KEYS.includes(itemId) && (usesCc2Engine(w.level) || isClassicCc1(w));
   // CC2 engine: an item under an item modifier (a no-sign, forbiddenItem) does not bar collision (Lexy game.js:69-71); the no-sign bars only
   // an actor that holds the forbidden item, a key or a held tool (tiletypes.js:1283-1290; defs.js:118-125). gift_bow (item_modifier pickup) is not modelled.
   // Gaps: the keys a typical monster picked up are not recorded here (Lexy tiletypes.js:3018-3025), so such a monster is never barred by a

@@ -75,14 +75,21 @@ function pushInto(mode: RoomMode, item: string, blockType: string): boolean {
   return playMove(engine, 'E').moved;
 }
 
+const CC1_BOOTS: readonly string[] = ['boots_fire', 'boots_water', 'boots_ice', 'boots_force'];
+
 describe('CC2 tools bar the dirt block', () => {
   it.each(BARRING_TOOLS)('keeps the dirt block out of a cell holding %s on a CC2 level', (tool) => {
     expect(pushInto('cc2', tool, 'dirt_block')).toBe(false);
   });
 
-  it.each(BARRING_TOOLS)('leaves %s open to the dirt block on a classic and a native level', (tool) => {
-    expect(pushInto('cc', tool, 'dirt_block')).toBe(true);
+  it.each(BARRING_TOOLS)('leaves %s open to the dirt block on a native level', (tool) => {
     expect(pushInto('native', tool, 'dirt_block')).toBe(true);
+  });
+
+  // Classic CC1 imports follow the frozen Lynx engine: the four CC1 boots admit Chip only (tileRules.ts:162-180), see
+  // ccHintAndItems.test.ts. The tools CC1 does not have stay open there.
+  it.each(BARRING_TOOLS)('bars %s on a classic level only when it is a CC1 boot', (tool) => {
+    expect(pushInto('cc', tool, 'dirt_block')).toBe(!CC1_BOOTS.includes(tool));
   });
 
   it.each(OPEN_KEYS)('still lets the dirt block onto %s', (key) => {
