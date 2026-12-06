@@ -19,7 +19,7 @@ import { ConfigRegistry } from '../config/ConfigRegistry';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { deviceRelations } from './DeviceRelations';
 import { firstValidLinksOf } from './epoxy/ccRules';
-import { checkButtonsWithoutEffect } from './mechanismChecks';
+import { checkButtonsWithoutEffect, checkMechanisms } from './mechanismChecks';
 import type { CompiledLevel, ValidationIssue } from './types';
 
 const WIDTH = 8;
@@ -112,6 +112,65 @@ describe('clone_button_nothing on classic levels', () => {
       cloneLinks: [{ buttonX: 1, buttonY: 3, clonerX: 5, clonerY: 3, templateType: 'tank', templateDir: 'E' }]
     });
     expect(issuesOf(level).some((i) => i.i18nKey === CLONE_NOTHING_KEY)).toBe(false);
+  });
+});
+
+describe('trap_never_opens on classic levels', () => {
+  const NEVER_OPENS_KEY = 'validator.issues.trap_never_opens.label';
+  const NO_BUTTON_KEY = 'validator.issues.trap_no_button.label';
+  const LINKED_TRAP = { x: 5, y: 1 };
+  const UNLINKED_TRAP = { x: 6, y: 2 };
+  const linkToFirstTrap = [{ buttonX: 1, buttonY: 1, trapX: LINKED_TRAP.x, trapY: LINKED_TRAP.y }];
+
+  /** The makeLevel layout with one more trap tile (the given id) at the unlinked cell. */
+  const withSecondTrap = (extra: Partial<CompiledLevel> = {}, trapId = 'trap'): CompiledLevel => {
+    const level = makeLevel(extra);
+    level.terrain[UNLINKED_TRAP.y][UNLINKED_TRAP.x] = trapId;
+    return level;
+  };
+  const issuesOf = (level: CompiledLevel): ValidationIssue[] => {
+    const issues: ValidationIssue[] = [];
+    checkMechanisms(level, issues);
+    return issues;
+  };
+  const keysOf = (level: CompiledLevel): string[] => issuesOf(level).map((i) => i.i18nKey);
+
+  it('flags the unlinked trap on a CC1-flavour level whose brown button is linked to another trap', () => {
+    const issues = issuesOf(withSecondTrap({ rulesFlavor: 'cc', trapLinks: linkToFirstTrap }));
+    const issue = issues.find((i) => i.i18nKey === NEVER_OPENS_KEY);
+    expect(issue?.params).toEqual({ x: UNLINKED_TRAP.x, y: UNLINKED_TRAP.y, count: 1 });
+  });
+
+  it('flags the unlinked trap on a level with a cc2 record', () => {
+    expect(keysOf(withSecondTrap({ cc2: {} as CompiledLevel['cc2'], trapLinks: linkToFirstTrap }))).toContain(NEVER_OPENS_KEY);
+  });
+
+  it('is silent on a native Epoxy level', () => {
+    expect(keysOf(withSecondTrap({ trapLinks: linkToFirstTrap }))).not.toContain(NEVER_OPENS_KEY);
+  });
+
+  it('is silent when every trap is linked', () => {
+    expect(keysOf(makeLevel({ rulesFlavor: 'cc', trapLinks: linkToFirstTrap }))).not.toContain(NEVER_OPENS_KEY);
+  });
+
+  it('does not double trap_no_button when the level has no brown button', () => {
+    const level = makeLevel({ rulesFlavor: 'cc' });
+    level.terrain[1][1] = 'floor';
+    const keys = keysOf(level);
+    expect(keys).toContain(NO_BUTTON_KEY);
+    expect(keys).not.toContain(NEVER_OPENS_KEY);
+  });
+
+  it('is silent for a sealed trap', () => {
+    expect(keysOf(withSecondTrap({ rulesFlavor: 'cc', trapLinks: linkToFirstTrap }, 'trap_sealed'))).not.toContain(NEVER_OPENS_KEY);
+  });
+
+  it('is silent for a wired trap that a signal link ends on', () => {
+    const level = withSecondTrap(
+      { rulesFlavor: 'cc', trapLinks: linkToFirstTrap, signalLinks: [{ fromX: 2, fromY: 2, toX: UNLINKED_TRAP.x, toY: UNLINKED_TRAP.y }] },
+      'trap_wired'
+    );
+    expect(keysOf(level)).not.toContain(NEVER_OPENS_KEY);
   });
 });
 

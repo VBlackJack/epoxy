@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- The level validator now says when a trap on a classic Chip's Challenge 1 or 2 level has no brown button linked to it, since such a trap never opens there.
+
 ### Fixed
 
 - On imported Chip's Challenge 2 levels, a red button whose clone machine starts empty now works only that machine (cloning what later enters it) instead of firing every other clone machine.
