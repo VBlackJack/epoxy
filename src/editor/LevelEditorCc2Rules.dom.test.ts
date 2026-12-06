@@ -34,8 +34,9 @@ import { CC2_TEST_RECORD } from '../test/cc2Room';
 import { FakeIndexedDb } from '../test/FakeIndexedDb';
 import { mountModals } from '../test/domFixture';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { CONNECTIONS_KEYS } from './connectionRows';
+import { CONNECTIONS_KEYS, connectionCellName } from './connectionRows';
 import { LevelEditor } from './LevelEditor';
+import { EDITOR_CHECK_DEBOUNCE_MS } from '../ui/uiConstants';
 
 const WIDTH = 10;
 const HEIGHT = 7;
@@ -44,6 +45,9 @@ const MECHANISMS_CATEGORY = 'mechanisms';
 const NOTICE_ID = 'editor-ruleset-cc2-notice';
 const NOTICE_KEPT_KEY = 'editor.layout.rules.cc2_notice';
 const NOTICE_DROPPED_KEY = 'editor.layout.rules.cc2_notice_dropped';
+const STATUS_DROPPED_KEY = 'editor.toolbar.cc2_rules_dropped.label';
+const STATUS_RESTORED_KEY = 'editor.toolbar.cc2_rules_restored.label';
+const UNLINK_TAKEOVER_KEY = 'editor.connections.unlink.suffix_takeover';
 const RED_BUTTON = { x: 2, y: 2 };
 const MACHINE = { x: 6, y: 2 };
 const TRAP = { x: 4, y: 2 };
@@ -210,6 +214,64 @@ describe('the CC2 rules notice', () => {
   });
 });
 
+describe('the status line when the CC2 rules drop and come back', () => {
+  /** Lets the debounced check run, as it does a moment after an edit. */
+  const runCheck = (): void => void vi.advanceTimersByTime(EDITOR_CHECK_DEBOUNCE_MS + 1);
+  const statusCalls = (key: string): number => statusSpy.mock.calls.filter((call: unknown[]) => call[0] === t(key)).length;
+  let statusSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    statusSpy = vi.spyOn(editor as never, 'setStatusText' as never);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('says the rules are dropped after an edit and back after the undo', () => {
+    editor.loadCompiledLevel(cc2Room());
+    runCheck();
+    editMap();
+    runCheck();
+    expect(status()).toBe(t(STATUS_DROPPED_KEY));
+    editor.undo();
+    runCheck();
+    expect(status()).toBe(t(STATUS_RESTORED_KEY));
+  });
+
+  it('says nothing more when the undo and the redo both land inside the debounce window', () => {
+    editor.loadCompiledLevel(cc2Room());
+    runCheck();
+    editMap();
+    runCheck();
+    expect(statusCalls(STATUS_DROPPED_KEY)).toBe(1);
+    editor.undo();
+    editor.redo();
+    runCheck();
+    expect(statusCalls(STATUS_RESTORED_KEY)).toBe(0);
+    expect(statusCalls(STATUS_DROPPED_KEY)).toBe(1);
+  });
+
+  it('never says the rules are back on a level with no CC2 record', () => {
+    editor.loadCompiledLevel(cc2Room(false));
+    runCheck();
+    editMap();
+    runCheck();
+    editor.undo();
+    runCheck();
+    expect(statusCalls(STATUS_RESTORED_KEY)).toBe(0);
+    expect(status()).not.toContain(t(STATUS_RESTORED_KEY));
+  });
+
+  it('shows no restored text on a fresh load', () => {
+    editor.loadCompiledLevel(cc2Room());
+    runCheck();
+    expect(statusCalls(STATUS_RESTORED_KEY)).toBe(0);
+    expect(status()).not.toContain(t(STATUS_RESTORED_KEY));
+  });
+});
+
 describe('what an unlinked red button does on a CC2 level', () => {
   const firesAny = (): string => t('editor.cell_speech.fires_any_cloner.label');
   const firesNothing = (): string => t('editor.cell_speech.fires_nothing_classic.label');
@@ -319,6 +381,10 @@ describe('links the game ignores on a classic CC1 level', () => {
     return level;
   }
 
+  const cellName = (cell: { x: number; y: number }): string => {
+    const name = connectionCellName(editor['doc'], cell.x, cell.y);
+    return t(name.key, name.params);
+  };
   const controlRows = (): HTMLElement[] => Array.from(byId('editor-connections-controls').querySelectorAll<HTMLElement>('.editor-connection-row'));
 
   it('marks the ignored link in the Connections row, and Unlink removes it', () => {
@@ -334,6 +400,17 @@ describe('links the game ignores on a classic CC1 level', () => {
     const after = controlRows();
     expect(after).toHaveLength(1);
     expect(after[0].textContent).not.toContain(t(CONNECTIONS_KEYS.ignored));
+  });
+
+  it('says which link takes over when the working link is unlinked, and nothing for an ignored one', () => {
+    editor.loadCompiledLevel(twoTrapLinks());
+    cursorTo(BROWN_BUTTON);
+    controlRows()[0].querySelector<HTMLButtonElement>('button.hud-btn')?.click();
+    expect(status()).toContain(t(UNLINK_TAKEOVER_KEY, { target: cellName(SECOND_TRAP), targetX: SECOND_TRAP.x, targetY: SECOND_TRAP.y }));
+    editor.loadCompiledLevel(twoTrapLinks());
+    cursorTo(BROWN_BUTTON);
+    controlRows()[1].querySelector<HTMLButtonElement>('button.hud-btn')?.click();
+    expect(status()).not.toContain(t(UNLINK_TAKEOVER_KEY, { target: cellName(SECOND_TRAP), targetX: SECOND_TRAP.x, targetY: SECOND_TRAP.y }));
   });
 
   it('marks nothing on a level that keeps its CC2 rules', () => {

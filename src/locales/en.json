@@ -2863,6 +2863,7 @@
         "suffix_trap": "The trap now opens with any brown button.",
         "suffix_trap_classic": "The trap now stays shut.",
         "suffix_clone_classic": "The red button now fires nothing.",
+        "suffix_takeover": "Its link to {target} ({targetX}, {targetY}) now works.",
         "suffix_clone": "The red button now fires every clone machine with a creature.",
         "suffix_clone_none": "The red button now fires nothing: no clone machine holds a creature."
       }
@@ -3740,6 +3741,9 @@
       },
       "cc2_rules_dropped": {
         "label": "The map changed: this level no longer plays with its original CC2 rules."
+      },
+      "cc2_rules_restored": {
+        "label": "The map is back to its imported state: this level plays with its CC2 rules again."
       },
       "confirm_save_cc2_dropped": {
         "label": "The map of this level changed, so it will be saved without its original CC2 rules.\n\nSave it anyway?"

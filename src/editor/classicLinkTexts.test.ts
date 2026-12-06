@@ -145,6 +145,7 @@ describe('classic locale keys', () => {
     CONNECTIONS_KEYS.fallbackCloneNoneClassic,
     'editor.connections.unlink.suffix_trap_classic',
     'editor.connections.unlink.suffix_clone_classic',
+    'editor.connections.unlink.suffix_takeover',
     CONNECTIONS_KEYS.ignored,
     'editor.cell_speech.ignored_links.label',
     'editor.link.ignored_classic.label',
@@ -153,7 +154,7 @@ describe('classic locale keys', () => {
   ];
 
   it('are written in English and French', () => {
-    expect(keys.length).toBe(12);
+    expect(keys.length).toBe(13);
     for (const key of keys) {
       expect(typeof lookup(enLocale, key), `en ${key}`).toBe('string');
       expect(typeof lookup(frLocale, key), `fr ${key}`).toBe('string');
