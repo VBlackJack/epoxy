@@ -6258,7 +6258,7 @@
     "ghost": {
       "name": "Fantôme (Traverse les Murs)",
       "desc": {
-        "label": "Va tout droit, sinon tourne à gauche, à droite ou fait demi-tour. Il traverse les murs, les portes, les serrures et les murs fins, mais pas les murs d'acier, les machines à clones ni l'eau. La glace, les tapis de force, les rails, les pièges, les bombes, le feu et la bave n'ont aucun effet sur lui ; il ramasse les clés (sauf la rouge) et les outils qu'il croise, laisse en place les puces, les clés rouges et les bonus, et actionne les boutons qu'il croise. Il tue au contact."
+        "label": "Va tout droit, sinon tourne à gauche, à droite ou fait demi-tour. Il traverse les murs, les portes, les serrures et les murs fins, mais pas les murs d'acier, les machines à clones ni l'eau. La glace, les tapis de force, les rails, les pièges, les bombes, le feu et la bave n'ont aucun effet sur lui ; avec les règles Epoxy il passe sur tous les objets sans les prendre (dans les imports CC1 et CC2 il ramasse les clés, sauf la rouge, et les outils qu'il croise), et actionne les boutons qu'il croise. Il tue au contact."
       }
     },
     "rolling_ball": {
