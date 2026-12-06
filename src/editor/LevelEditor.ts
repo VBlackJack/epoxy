@@ -169,6 +169,7 @@ import {
   partnerCandidates,
   sessionClick,
   sessionSourceHolds,
+  sessionStartMessages,
   soleChangedCell,
   startLinkSession
 } from './linkSession';
@@ -357,6 +358,12 @@ const CONNECTIONS_UNLINK_SUFFIX_CLONE_NONE_KEY = 'editor.connections.unlink.suff
 const CONNECTIONS_UNLINK_SUFFIX_TRAP_CLASSIC_KEY = 'editor.connections.unlink.suffix_trap_classic';
 const CONNECTIONS_UNLINK_SUFFIX_CLONE_CLASSIC_KEY = 'editor.connections.unlink.suffix_clone_classic';
 const CELL_LIVE_ID = 'editor-cell-live';
+/** The notice under the engine select, and its two texts: the CC2 rules still apply, or a map edit dropped them. */
+const CC2_NOTICE_KEPT_KEY = 'editor.layout.rules.cc2_notice';
+const CC2_NOTICE_DROPPED_KEY = 'editor.layout.rules.cc2_notice_dropped';
+
+/** The editor document as the rules read it: with the CC2 record of the level it was opened from, while that still applies. */
+type RulesLevel = EditorDocument & Partial<Pick<CompiledLevel, 'cc2'>>;
 
 const ISSUES_LIST_ID = 'editor-issues-list';
 const ISSUES_NOTE_ID = 'editor-issues-note';
@@ -499,6 +506,10 @@ export class LevelEditor {
   private source: SaveSource = NO_SOURCE;
   /** The level as it was opened or last saved: what a save keeps from it (theme, keys, solution). */
   private originalLevel: CompiledLevel | null = null;
+  /** The document `doc` was when the level opened: it still has the CC2 record of `originalLevel` by definition. */
+  private loadedDoc: EditorDocument | null = null;
+  /** `rulesLevel` answers, per document; a new one starts with every load and rebind (`originalLevel` decides them). */
+  private rulesMemo = new WeakMap<EditorDocument, RulesLevel>();
   /** Whether the opened CC2 level still keeps its CC2 record, as of the last debounced check of that load. */
   private cc2KeptState: { generation: number; kept: boolean } | null = null;
   /** Title and hint texts shown when `originalLevel` was opened, to tell whether the player changed them. */
@@ -745,6 +756,7 @@ export class LevelEditor {
         this.source = { packId, levelId: saved.id };
         this.currentLevelId = saved.id;
         this.originalLevel = structuredClone(saved);
+        this.resetRulesLevel(null);
         this.syncCc2Notice();
         this.loadedTexts = {
           title: this.resolveLevelTitle(saved),
@@ -965,6 +977,7 @@ export class LevelEditor {
     this.currentLevelId = ConfigRegistry.newLevelId();
     this.source = { packId: options.packId ?? null, levelId: null };
     this.originalLevel = null;
+    this.resetRulesLevel(null);
     this.loadedTexts = null;
     this.afterDocumentReplaced(false);
   }
@@ -988,6 +1001,7 @@ export class LevelEditor {
     const hint = level.customHint || (level.hintKey ? t(level.hintKey) : '');
     this.loadedTexts = { title, hint };
     this.doc = documentFromLevel(level, this.loadedTexts);
+    this.resetRulesLevel(this.doc);
     this.afterDocumentReplaced(options.dirty ?? false);
     return true;
   }
@@ -2457,9 +2471,46 @@ export class LevelEditor {
     this.syncCc2Notice();
   }
 
-  /** Shows the persistent notice while the opened level holds a CC2 record that a map edit would drop. */
+  /** Forgets the rules answers of the previous level; `loaded` is the document the level opened as, if any. */
+  private resetRulesLevel(loaded: EditorDocument | null): void {
+    this.loadedDoc = loaded;
+    this.rulesMemo = new WeakMap();
+    this.connectionsCache = null;
+  }
+
+  /**
+   * The document as the rules see it: with the CC2 record of the level it was opened from while that record still
+   * describes it (the editor document never holds one), else the document itself. Only for reads of the rules (what an
+   * unlinked device does); an edit always starts from `doc`. Answered per document object: the history restores clones, so
+   * an undo or redo recomputes once for the restored document, and `DeviceRelations` memoises on the same object. A stroke in progress and a
+   * CC3D level are answered with the document itself: nothing is computed while a stroke changes it at every cell.
+   */
+  private rulesLevel(): RulesLevel {
+    const doc = this.doc;
+    const original = this.originalLevel;
+    if (original?.cc2 === undefined || this.stroke || doc.cc3d) return doc;
+    const cached = this.rulesMemo.get(doc);
+    if (cached) return cached;
+    // The export attaches the record exactly when `keepsCc2Record` holds for it.
+    const kept = doc === this.loadedDoc || this.compileDocument(doc).cc2 !== undefined;
+    const level: RulesLevel = kept ? { ...doc, cc2: original.cc2 } : doc;
+    this.rulesMemo.set(doc, level);
+    return level;
+  }
+
+  /**
+   * Shows the persistent notice while the opened level holds a CC2 record: the first text while the record still
+   * applies, the second once a map edit dropped it. Left as it is during a stroke (the answer is not computed then).
+   */
   private syncCc2Notice(): void {
-    byId('editor-ruleset-cc2-notice')?.classList.toggle('hidden', this.originalLevel?.cc2 === undefined);
+    const notice = byId('editor-ruleset-cc2-notice');
+    if (!notice) return;
+    const present = this.originalLevel?.cc2 !== undefined;
+    notice.classList.toggle('hidden', !present);
+    if (!present || this.stroke) return;
+    const key = this.rulesLevel().cc2 !== undefined ? CC2_NOTICE_KEPT_KEY : CC2_NOTICE_DROPPED_KEY;
+    notice.setAttribute('data-i18n', key);
+    notice.textContent = t(key);
   }
 
   // ---------------------------------------------------------------------------
@@ -2604,6 +2655,7 @@ export class LevelEditor {
     this.applyFit();
     this.updateUndoRedoButtons();
     this.syncMetadataInputs();
+    this.syncCc2Notice();
     updateContextTitle(this.doc.title);
     this.updateCanvasLabel();
     this.renderCategoryTabs();
@@ -2795,7 +2847,7 @@ export class LevelEditor {
     if (key === this.hoverTextKey) return;
     const level = this.doc.cc3d;
     const cc3dNames = level ? this.cc3dCellParts(level, cell.x, cell.y).map((part) => part.name) : undefined;
-    const [coords, ...rest] = describeEditorCell({ map: this.doc, x: cell.x, y: cell.y, cc3dNames }).map((part) => t(part.key, part.params));
+    const [coords, ...rest] = describeEditorCell({ map: this.rulesLevel(), x: cell.x, y: cell.y, cc3dNames }).map((part) => t(part.key, part.params));
     this.setCoordsText(rest.length > 0 ? t(COORDS_DESCRIPTION_KEY, { coords, details: rest.join(SEPARATOR_BETWEEN_PARTS) }) : coords);
     this.hoverTextKey = key;
   }
@@ -3310,7 +3362,7 @@ export class LevelEditor {
     if (document.activeElement !== this.canvas) return;
     const level = this.doc.cc3d;
     const cc3dNames = level ? this.cc3dCellParts(level, at.x, at.y).map((part) => part.name) : undefined;
-    const parts = describeEditorCell({ map: this.doc, x: at.x, y: at.y, cc3dNames });
+    const parts = describeEditorCell({ map: this.rulesLevel(), x: at.x, y: at.y, cc3dNames });
     const issueText = this.issueSpeechAt(at.x, at.y);
     const text = [...parts.map((part) => t(part.key, part.params)), ...(issueText ? [issueText] : [])].join(SEPARATOR_BETWEEN_MESSAGES);
     if (live.textContent !== text) {
@@ -3365,6 +3417,9 @@ export class LevelEditor {
     this.stroke = null;
     if (!stroke.changed) {
       this.refreshConnections();
+      // A description built while the stroke ran read the rules without the CC2 record: build it again.
+      this.hoverTextKey = '';
+      if (this.hoverCell) this.refreshHoverText();
       return;
     }
     this.recordChange(stroke.base);
@@ -3382,7 +3437,7 @@ export class LevelEditor {
     if (this.isCc3d() || this.tool !== 'brush' || stroke.forceErase || this.statusWrites !== stroke.statusWritesAtBegin) return;
     const cell = soleChangedCell(stroke.base, this.doc);
     if (!cell) return;
-    const messages = nudgeMessages(this.doc, cell.x, cell.y, this.linkRuleset());
+    const messages = nudgeMessages(this.rulesLevel(), cell.x, cell.y, this.linkRuleset());
     const role = JSON.stringify(messages[0]?.params ?? null);
     // The same role again with nothing else said since: the nudge is already on the status line, not repeated.
     if (messages.length > 0 && this.lastNudge?.writes === this.statusWrites && this.lastNudge.role === role) return;
@@ -3484,7 +3539,7 @@ export class LevelEditor {
     if (cached && cached.doc === this.doc && cached.x === x && cached.y === y) return cached.view;
     // A CC3D level derives its links from where things stand: the cached derivation of this version of it is passed on.
     const cc3d = this.doc.cc3d;
-    const view = cc3d ? cc3dConnectionRows(cc3d, x, y, this.cc3dLinksOf(cc3d)) : connectionRows(this.doc, x, y);
+    const view = cc3d ? cc3dConnectionRows(cc3d, x, y, this.cc3dLinksOf(cc3d)) : connectionRows(this.rulesLevel(), x, y);
     this.connectionsCache = { doc: this.doc, x, y, view };
     return view;
   }
@@ -3732,7 +3787,7 @@ export class LevelEditor {
       this.setStatusText(t(shotRefusal.reasonKey));
       return;
     }
-    const started = startLinkSession(this.doc, cell.x, cell.y, ruleset, only);
+    const started = startLinkSession(this.rulesLevel(), cell.x, cell.y, ruleset, only);
     if (!started.session) {
       this.announce(started.messages);
       return;
@@ -3758,7 +3813,7 @@ export class LevelEditor {
     this.linkSession = null;
     this.linkCandidatesCache = null;
     if (announce) {
-      const done = sessionClick(this.doc, session, { x: session.x, y: session.y }, this.activeDir, this.linkRuleset());
+      const done = sessionClick(this.rulesLevel(), session, { x: session.x, y: session.y }, this.activeDir, this.linkRuleset());
       this.announce(done.messages);
     }
     this.connectionsKey = '';
@@ -3778,7 +3833,7 @@ export class LevelEditor {
     const stillThere = holdsLinkEnd(this.doc, session.system, session.end, session.x, session.y);
     const messages = stillThere && !refusal.available
       ? [{ key: refusal.reasonKey }]
-      : sessionClick(this.doc, session, { x: session.x, y: session.y }, this.activeDir, ruleset).messages;
+      : sessionClick(this.rulesLevel(), session, { x: session.x, y: session.y }, this.activeDir, ruleset).messages;
     this.linkSession = null;
     this.linkCandidatesCache = null;
     this.announce(messages);
@@ -3800,8 +3855,10 @@ export class LevelEditor {
       this.doc = withEditedMap(base, outcome.map);
       this.recordChange(base);
     }
-    if (outcome.session && (outcome.session.x !== session.x || outcome.session.y !== session.y)) this.moveCursorTo(outcome.session, false);
-    this.announce(outcome.messages);
+    const moved = outcome.session !== null && (outcome.session.x !== session.x || outcome.session.y !== session.y);
+    if (outcome.session && moved) this.moveCursorTo(outcome.session, false);
+    // A session that moved to another device without an edit says what that device does unlinked under the rules the level plays with.
+    this.announce(!outcome.map && outcome.session && moved ? sessionStartMessages(this.rulesLevel(), outcome.session, this.linkRuleset()) : outcome.messages);
     this.connectionsKey = '';
     this.render();
   }
@@ -3859,8 +3916,8 @@ export class LevelEditor {
     if (unlink.system === 'clone' && !this.doc.cloneLinks.some((l) => l.buttonX === unlink.button.x && l.buttonY === unlink.button.y)) {
       // The red button now fires every machine with a creature, or nothing when no machine holds one; on a classic CC1 import it
       // fires nothing.
-      const firesAny = deviceRelations(this.doc, unlink.button.x, unlink.button.y).controls.some((r) => r.system === 'clone' && r.fallback === true);
-      const classicClone = isClassicCc1Level({ rulesFlavor: this.doc.rulesFlavor, cc2: undefined });
+      const firesAny = deviceRelations(this.rulesLevel(), unlink.button.x, unlink.button.y).controls.some((r) => r.system === 'clone' && r.fallback === true);
+      const classicClone = isClassicCc1Level(this.rulesLevel());
       messages.push(t(classicClone ? CONNECTIONS_UNLINK_SUFFIX_CLONE_CLASSIC_KEY : firesAny ? CONNECTIONS_UNLINK_SUFFIX_CLONE_KEY : CONNECTIONS_UNLINK_SUFFIX_CLONE_NONE_KEY));
     }
     this.setStatusText(messages.join(SEPARATOR_BETWEEN_MESSAGES));
@@ -4669,7 +4726,7 @@ export class LevelEditor {
     paintDeviceOverlay(
       this.ctx,
       {
-        doc: this.doc,
+        doc: this.rulesLevel(),
         session,
         partners,
         cursorCell: this.cursorCell,

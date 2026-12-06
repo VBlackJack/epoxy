@@ -24,6 +24,7 @@ import { MECHANISM_HELP_ROWS } from './mechanismsHelp';
 import enLocale from '../locales/en.json';
 import frLocale from '../locales/fr.json';
 import type { CompiledLevel } from '../core/types';
+import { CC2_TEST_RECORD } from '../test/cc2Room';
 
 const WIDTH = 8;
 const HEIGHT = 5;
@@ -66,6 +67,24 @@ describe('cell description of unlinked devices', () => {
   });
 });
 
+describe('cell description of unlinked devices on a CC2 level', () => {
+  const cc2Map = { ...makeMap(), rulesFlavor: 'cc' as const, cc2: CC2_TEST_RECORD };
+
+  it('keeps the classic wording for the trap: an unlinked trap stays shut', () => {
+    expect(keysOf(cc2Map, 5, 1)).toContain('editor.cell_speech.opens_with_none_classic.label');
+  });
+
+  it('says an unlinked red button fires every clone machine with a creature', () => {
+    expect(keysOf(cc2Map, 1, 3)).toContain('editor.cell_speech.fires_any_cloner.label');
+    expect(keysOf(cc2Map, 1, 3)).not.toContain('editor.cell_speech.fires_nothing_classic.label');
+  });
+
+  it('falls back to the classic CC1 wording once the CC2 record is gone', () => {
+    const dropped = { ...cc2Map, cc2: undefined };
+    expect(keysOf(dropped, 1, 3)).toContain('editor.cell_speech.fires_nothing_classic.label');
+  });
+});
+
 describe('connection notes of unlinked devices', () => {
   const levelOf = (flavor: boolean): CompiledLevel => ({
     id: 'classic_notes',
@@ -83,6 +102,12 @@ describe('connection notes of unlinked devices', () => {
     expect(connectionRows(levelOf(false), 1, 1).note?.key).toBe(CONNECTIONS_KEYS.fallbackTrapButton);
   });
 
+  it('says an unlinked trap stays shut and an unlinked red button fires every clone machine on a CC2 level', () => {
+    const level: CompiledLevel = { ...levelOf(true), cc2: CC2_TEST_RECORD };
+    expect(connectionRows(level, 5, 1).note?.key).toBe(CONNECTIONS_KEYS.fallbackTrapUnlinkedClassic);
+    expect(connectionRows(level, 1, 3).note?.key).toBe(CONNECTIONS_KEYS.fallbackCloneAny);
+  });
+
   it('says an unlinked trap stays shut and an unlinked red button fires nothing on a classic level', () => {
     expect(connectionRows(levelOf(true), 5, 1).note?.key).toBe(CONNECTIONS_KEYS.fallbackTrapUnlinkedClassic);
     expect(connectionRows(levelOf(true), 1, 3).note?.key).toBe(CONNECTIONS_KEYS.fallbackCloneNoneClassic);
@@ -95,6 +120,16 @@ describe('link session fallback wording', () => {
     const classic = { ...makeMap(), rulesFlavor: 'cc' as const };
     expect(nudgeMessages(classic, 5, 1, 'epoxy').map((m) => m.key)).toContain('editor.link.fallback_lynx.trap.label');
     expect(startLinkSession(classic, 1, 3, 'epoxy').messages.map((m) => m.key)).toContain('editor.link.fallback_lynx.clone_button.label');
+  });
+
+  it('keeps the native red button and clone machine text on a CC2 document, and the classic one for the trap', () => {
+    const cc2 = { ...makeMap(), rulesFlavor: 'cc' as const, cc2: CC2_TEST_RECORD };
+    expect(nudgeMessages(cc2, 5, 1, 'epoxy').map((m) => m.key)).toContain('editor.link.fallback_lynx.trap.label');
+    const buttonKeys = startLinkSession(cc2, 1, 3, 'epoxy').messages.map((m) => m.key);
+    expect(buttonKeys).toContain('editor.link.fallback.clone_button.label');
+    expect(buttonKeys).not.toContain('editor.link.fallback_lynx.clone_button.label');
+    expect(nudgeMessages(cc2, 1, 3, 'epoxy').map((m) => m.key)).toContain('editor.link.fallback.clone_button.label');
+    expect(nudgeMessages(cc2, 5, 3, 'epoxy').map((m) => m.key)).toContain('editor.link.fallback.clone_machine.label');
   });
 
   it('keeps the native text on an Epoxy document', () => {

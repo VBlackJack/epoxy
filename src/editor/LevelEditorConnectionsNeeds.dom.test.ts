@@ -338,7 +338,7 @@ describe('the nudge after placing a linkable device', () => {
     expect(status()).toBe(nudge('Trap', 'Unlinked, any brown button opens this trap.'));
     pick('clone_machine');
     click(FREE_NEXT);
-    expect(status()).toBe(nudge('Clone machine', 'Unlinked, any red button fires this clone machine once a creature stands on it.'));
+    expect(status()).toBe(nudge('Clone machine', 'Unlinked, any red button with no link of its own fires this clone machine once a creature stands on it.'));
   });
 
   it('nudges once for five traps in a row, and again after something else was said', () => {
@@ -358,7 +358,7 @@ describe('the nudge after placing a linkable device', () => {
     expect(status()).toBe(trapNudge);
     pick('clone_machine');
     click({ x: 2, y: 5 });
-    expect(status()).toBe(nudge('Clone machine', 'Unlinked, any red button fires this clone machine once a creature stands on it.'));
+    expect(status()).toBe(nudge('Clone machine', 'Unlinked, any red button with no link of its own fires this clone machine once a creature stands on it.'));
   });
 
   it('uses the Lynx wording under Lynx rules', () => {

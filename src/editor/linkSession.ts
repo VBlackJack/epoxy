@@ -16,8 +16,8 @@
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { FLOOR_TILE_ID } from '../core/coreConstants';
-import { usesCcRules } from '../core/epoxy/ccRules';
-import { Direction, RulesFlavor, Ruleset } from '../core/types';
+import { isClassicCc1Level, usesCcRules } from '../core/epoxy/ccRules';
+import { CompiledLevel, Direction, RulesFlavor, Ruleset } from '../core/types';
 import { t } from '../i18n/I18nManager';
 import { emptyClonerMessage } from './cellDescription';
 import { EditorMap } from './editorDocument';
@@ -96,15 +96,22 @@ const KEY_REFUSED_OTHER_SIGNAL = 'editor.link.refused.other_signal.label';
 const FALLBACK_KEY_PREFIX = 'editor.link.fallback.';
 const FALLBACK_LYNX_KEY_PREFIX = 'editor.link.fallback_lynx.';
 
-/** A map that may carry the rules flavor of its document (the editor passes its whole document). */
-export type LinkLevel = EditorMap & { rulesFlavor?: RulesFlavor };
+/** A map that may carry the rules flavor and the CC2 record of its document (the editor passes its whole document). */
+export type LinkLevel = EditorMap & { rulesFlavor?: RulesFlavor } & Partial<Pick<CompiledLevel, 'cc2'>>;
 
 /** Roles whose unlinked behaviour a classic CC import changes (the Lynx wording covers exactly these). */
 const CLASSIC_UNLINKED_ROLES: readonly string[] = ['trap_button', 'trap', 'clone_button', 'clone_machine'];
 
-/** The locale key of what an unlinked device does: the Lynx wording on Lynx and, for traps and red buttons, on classic CC imports (CC1 and CC2). */
+/** The roles among them that change on a classic CC1 import only: CC2 keeps the unlinked red button fallback. */
+const CLONE_UNLINKED_ROLES: readonly string[] = ['clone_button', 'clone_machine'];
+
+/**
+ * The locale key of what an unlinked device does: the Lynx wording on Lynx, for traps on every classic CC import (CC1 and
+ * CC2: an unlinked trap stays shut), and for red buttons and clone machines on a classic CC1 import only (on CC2 an
+ * unlinked red button fires every clone machine with a creature, as in the Epoxy rules).
+ */
 function unlinkedKey(level: LinkLevel, ruleset: Ruleset, role: string): string {
-  const classic = ruleset === 'lynx' || (CLASSIC_UNLINKED_ROLES.includes(role) && usesCcRules({ rulesFlavor: level.rulesFlavor, cc2: undefined }));
+  const classic = ruleset === 'lynx' || (CLASSIC_UNLINKED_ROLES.includes(role) && (CLONE_UNLINKED_ROLES.includes(role) ? isClassicCc1Level(level) : usesCcRules(level)));
   return `${classic ? FALLBACK_LYNX_KEY_PREFIX : FALLBACK_KEY_PREFIX}${role}${LABEL_SUFFIX}`;
 }
 const ROLE_KEY_PREFIX = 'editor.connections.role.';
