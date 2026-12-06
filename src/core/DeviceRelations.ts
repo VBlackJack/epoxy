@@ -267,6 +267,25 @@ export function classicIgnoredLinks(level: DeviceLevel): ClassicIgnoredLinks {
   return levelIndex(level).ignored;
 }
 
+/**
+ * The target a classic CC1 button's next link takes over after an edit: the target of the first link from that button
+ * in `after` that the game works and that it ignored in `before`. Null when no link changed from ignored to working
+ * (every link of the button was already working or ignored the same way, or the level is not a classic CC1 level).
+ */
+export function classicTakeover(before: DeviceLevel, after: DeviceLevel, system: 'trap' | 'clone', button: { x: number; y: number }): { x: number; y: number } | null {
+  const targetsOf = (level: DeviceLevel): Array<{ buttonX: number; buttonY: number; x: number; y: number; ignored: boolean }> => {
+    const ignored = classicIgnoredLinks(level)[system];
+    const links = system === 'trap'
+      ? (level.trapLinks ?? []).map((l) => ({ link: l, buttonX: l.buttonX, buttonY: l.buttonY, x: l.trapX, y: l.trapY }))
+      : (level.cloneLinks ?? []).map((l) => ({ link: l, buttonX: l.buttonX, buttonY: l.buttonY, x: l.clonerX, y: l.clonerY }));
+    return links.map((l) => ({ buttonX: l.buttonX, buttonY: l.buttonY, x: l.x, y: l.y, ignored: (ignored as Set<unknown>).has(l.link) }));
+  };
+  const wasIgnored = targetsOf(before).filter((l) => l.ignored && l.buttonX === button.x && l.buttonY === button.y);
+  const next = targetsOf(after).find((l) => l.buttonX === button.x && l.buttonY === button.y && !l.ignored);
+  if (next === undefined) return null;
+  return wasIgnored.some((l) => l.x === next.x && l.y === next.y) ? { x: next.x, y: next.y } : null;
+}
+
 function entityFacets(level: DeviceLevel): EntityFacet[] {
   return (level.entities ?? []).map((e) => ({ x: e.x, y: e.y, type: e.type, role: roleOfEntity(e.type) }));
 }

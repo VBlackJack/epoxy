@@ -17,7 +17,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { classicIgnoredLinks, deviceRelations } from './DeviceRelations';
+import { classicIgnoredLinks, classicTakeover, deviceRelations } from './DeviceRelations';
 import { firstValidLinksOf } from './epoxy/ccRules';
 import { checkButtonsWithoutEffect, checkMechanisms } from './mechanismChecks';
 import { checkLinkEndpoints } from './structureChecks';
@@ -276,5 +276,41 @@ describe('links the game ignores on a classic CC1 level', () => {
     const sealed = makeLevel({ rulesFlavor: 'cc', trapLinks: [trapLink(5, 1), trapLink(SECOND_TRAP.x, SECOND_TRAP.y)] });
     sealed.terrain[SECOND_TRAP.y][SECOND_TRAP.x] = 'trap_sealed';
     expect(infoOf(sealed)).toEqual([]);
+  });
+
+  describe('classicTakeover', () => {
+    const without = (level: CompiledLevel, system: 'trap' | 'clone', index: number): CompiledLevel =>
+      system === 'trap'
+        ? { ...level, trapLinks: level.trapLinks.filter((_, i) => i !== index) }
+        : { ...level, cloneLinks: level.cloneLinks.filter((_, i) => i !== index) };
+
+    it('names the second trap once the working link is removed', () => {
+      const before = doubleLinked({ rulesFlavor: 'cc' });
+      expect(classicTakeover(before, without(before, 'trap', 0), 'trap', { x: 1, y: 1 })).toEqual(SECOND_TRAP);
+    });
+
+    it('names the second clone machine once the working link is removed', () => {
+      const before = doubleLinked({ rulesFlavor: 'cc' });
+      expect(classicTakeover(before, without(before, 'clone', 0), 'clone', { x: 1, y: 3 })).toEqual(SECOND_MACHINE);
+    });
+
+    it('is null when the removed link was an ignored one', () => {
+      const before = doubleLinked({ rulesFlavor: 'cc' });
+      expect(classicTakeover(before, without(before, 'trap', 1), 'trap', { x: 1, y: 1 })).toBeNull();
+      expect(classicTakeover(before, without(before, 'clone', 1), 'clone', { x: 1, y: 3 })).toBeNull();
+    });
+
+    it('is null on a native level and on a level with a CC2 record', () => {
+      for (const before of [doubleLinked(), doubleLinked({ rulesFlavor: 'cc', cc2: {} as CompiledLevel['cc2'] })]) {
+        expect(classicTakeover(before, without(before, 'trap', 0), 'trap', { x: 1, y: 1 })).toBeNull();
+        expect(classicTakeover(before, without(before, 'clone', 0), 'clone', { x: 1, y: 3 })).toBeNull();
+      }
+    });
+
+    it('skips an invalid next target and names the first valid one', () => {
+      const before = makeLevel({ rulesFlavor: 'cc', trapLinks: [trapLink(5, 1), trapLink(2, 2), trapLink(SECOND_TRAP.x, SECOND_TRAP.y)] });
+      before.terrain[SECOND_TRAP.y][SECOND_TRAP.x] = 'trap';
+      expect(classicTakeover(before, without(before, 'trap', 0), 'trap', { x: 1, y: 1 })).toEqual(SECOND_TRAP);
+    });
   });
 });

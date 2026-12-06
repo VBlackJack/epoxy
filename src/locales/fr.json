@@ -2863,6 +2863,7 @@
         "suffix_trap": "Le piège s'ouvre maintenant avec n'importe quel bouton brun.",
         "suffix_trap_classic": "Le piège reste maintenant fermé.",
         "suffix_clone_classic": "Le bouton rouge n'active plus rien.",
+        "suffix_takeover": "Son lien vers {target} ({targetX}, {targetY}) fonctionne désormais.",
         "suffix_clone": "Le bouton rouge active maintenant toutes les machines à cloner qui portent une créature.",
         "suffix_clone_none": "Le bouton rouge n'active plus rien : aucune machine à cloner ne porte de créature."
       }
@@ -3740,6 +3741,9 @@
       },
       "cc2_rules_dropped": {
         "label": "La carte a changé : ce niveau ne se joue plus avec ses règles CC2 d'origine."
+      },
+      "cc2_rules_restored": {
+        "label": "La carte est revenue à son état importé : ce niveau se joue de nouveau avec ses règles CC2."
       },
       "confirm_save_cc2_dropped": {
         "label": "La carte de ce niveau a changé : il sera enregistré sans ses règles CC2 d'origine.\n\nL'enregistrer quand même ?"

@@ -3,6 +3,12 @@
 All notable changes to Epoxy are listed here. The format follows Keep a Changelog, and
 versions follow Semantic Versioning.
 
+## [Unreleased]
+
+### Changed
+
+- The level editor now says when an undo brings a Chip's Challenge 2 level back to its CC2 rules, and, on classic Chip's Challenge 1 levels, which link of a button starts working when you unlink the one that worked.
+
 ## [2.58.0] - 2026-12-06
 
 ### Added

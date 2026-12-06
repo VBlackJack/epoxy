@@ -229,7 +229,7 @@ import {
   type MechanismStamp,
   type StampLayout
 } from './mechanismStamps';
-import { deviceRelations } from '../core/DeviceRelations';
+import { classicTakeover, deviceRelations } from '../core/DeviceRelations';
 import {
   CellRect,
   clampMoveStep,
@@ -357,6 +357,7 @@ const CONNECTIONS_UNLINK_SUFFIX_CLONE_KEY = 'editor.connections.unlink.suffix_cl
 const CONNECTIONS_UNLINK_SUFFIX_CLONE_NONE_KEY = 'editor.connections.unlink.suffix_clone_none';
 const CONNECTIONS_UNLINK_SUFFIX_TRAP_CLASSIC_KEY = 'editor.connections.unlink.suffix_trap_classic';
 const CONNECTIONS_UNLINK_SUFFIX_CLONE_CLASSIC_KEY = 'editor.connections.unlink.suffix_clone_classic';
+const CONNECTIONS_UNLINK_SUFFIX_TAKEOVER_KEY = 'editor.connections.unlink.suffix_takeover';
 const CELL_LIVE_ID = 'editor-cell-live';
 /** The notice under the engine select, and its two texts: the CC2 rules still apply, or a map edit dropped them. */
 const CC2_NOTICE_KEPT_KEY = 'editor.layout.rules.cc2_notice';
@@ -1771,8 +1772,9 @@ export class LevelEditor {
   }
 
   /**
-   * Says once, in the status line, that an edit made a CC2 level fall back to CC1 rules. It reads the record the
-   * debounced check's export already carries, so no signature is computed here, and it re-arms on every load.
+   * Says once, in the status line, that an edit made a CC2 level fall back to CC1 rules, and says so again when an
+   * undo brings the rules back. It reads the record the debounced check's export already carries, so no signature is
+   * computed here, and it re-arms on every load.
    */
   private noticeCc2RulesDropped(compiled: CompiledLevel): void {
     if (this.originalLevel?.cc2 === undefined) {
@@ -1780,9 +1782,11 @@ export class LevelEditor {
       return;
     }
     const kept = compiled.cc2 !== undefined;
-    const flipped = this.cc2KeptState?.generation === this.loadGeneration && this.cc2KeptState.kept && !kept;
+    const dropped = this.cc2KeptState?.generation === this.loadGeneration && this.cc2KeptState.kept && !kept;
+    const restored = this.cc2KeptState?.generation === this.loadGeneration && !this.cc2KeptState.kept && kept;
     this.cc2KeptState = { generation: this.loadGeneration, kept };
-    if (flipped) this.setStatusText(t('editor.toolbar.cc2_rules_dropped.label'));
+    if (dropped) this.setStatusText(t('editor.toolbar.cc2_rules_dropped.label'));
+    else if (restored) this.setStatusText(t('editor.toolbar.cc2_rules_restored.label'));
   }
 
   /** The check the timer fires: off the UI thread, except for CC3D and for content already checked. */
@@ -3880,6 +3884,7 @@ export class LevelEditor {
     if (this.stroke || this.isCc3d()) return;
     // The removers copy the map they change, so the document before the edit is the history base as it stands.
     const base = this.doc;
+    const rulesBefore = this.rulesLevel();
     const result =
       unlink.system === 'trap'
         ? removeTrapLink(base, unlink.button, unlink.target)
@@ -3920,6 +3925,11 @@ export class LevelEditor {
       const firesAny = deviceRelations(this.rulesLevel(), unlink.button.x, unlink.button.y).controls.some((r) => r.system === 'clone' && r.fallback === true);
       const classicClone = isClassicCc1Level(this.rulesLevel());
       messages.push(t(classicClone ? CONNECTIONS_UNLINK_SUFFIX_CLONE_CLASSIC_KEY : firesAny ? CONNECTIONS_UNLINK_SUFFIX_CLONE_KEY : CONNECTIONS_UNLINK_SUFFIX_CLONE_NONE_KEY));
+    }
+    if (unlink.system === 'trap' || unlink.system === 'clone') {
+      // On a classic CC1 level the button's next link, until now ignored, is the one the game works from here on.
+      const takeover = classicTakeover(rulesBefore, this.rulesLevel(), unlink.system, unlink.button);
+      if (takeover !== null) messages.push(t(CONNECTIONS_UNLINK_SUFFIX_TAKEOVER_KEY, { target: nameOf(takeover), targetX: takeover.x, targetY: takeover.y }));
     }
     this.setStatusText(messages.join(SEPARATOR_BETWEEN_MESSAGES));
     // The redraw gives the focus to the row that took the place of the unlinked one, else the one above, else the caption.
