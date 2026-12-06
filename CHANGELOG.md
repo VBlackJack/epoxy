@@ -3,6 +3,12 @@
 All notable changes to Epoxy are listed here. The format follows Keep a Changelog, and
 versions follow Semantic Versioning.
 
+## [Unreleased]
+
+### Fixed
+
+- On CC2 levels, a block pushed out of a trap now crushes a player waiting in front of it, as in CC2, instead of staying stuck in the trap.
+
 ## [2.56.0] - 2026-12-06
 
 ### Changed

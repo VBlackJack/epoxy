@@ -96,7 +96,12 @@ export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, blockPres
   const e = getEntityAt(w, x, y);
   if (e === undefined || ConfigRegistry.getEntityDef(e.type)?.ignoresFloorEffects === true) return;
   if (e.kind === 'block') {
-    if (!e.isSliding && e.arrivalTicks === undefined) attemptPushBlock(ctx, e, e.dir, TRAP_EJECT_ALLOW_CHAIN, TRAP_EJECT_GUARD_PLAYER_CELL, undefined, TRAP_EJECT_BY_PLAYER);
+    // CC2 (Lexy tiletypes.js:1768-1777, game.js:2048-2060): an ejected block squishes any real player, parked or not. Known
+    // remaining differences: Lexy kills without moving the block (is_making_failure_move, game.js:1866-1875) while Epoxy moves it
+    // first (the level is lost either way); Lexy checks actors before items, so a block onto a player standing on an item still
+    // squishes there while isCanBlockEnter refuses it here. CC2 player pushes and sliding blocks onto parked players are not covered.
+    const crushParked = usesCc2Engine(w.level) && !w.cc3dPace;
+    if (!e.isSliding && e.arrivalTicks === undefined) attemptPushBlock(ctx, e, e.dir, TRAP_EJECT_ALLOW_CHAIN, TRAP_EJECT_GUARD_PLAYER_CELL, undefined, TRAP_EJECT_BY_PLAYER, crushParked);
     return;
   }
   if (e.kind !== 'monster' || e.cooldownTicks !== 0) return;
