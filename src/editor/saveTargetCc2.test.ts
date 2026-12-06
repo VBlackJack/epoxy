@@ -29,7 +29,8 @@ vi.mock('../ui/saveIntoDialog', () => ({ askSaveInto: vi.fn(async () => null) })
 import { GameEngine } from '../core/GameEngine';
 import type { EpoxyContext } from '../core/epoxy/epoxyWorld';
 import type { CompiledLevel } from '../core/types';
-import { cc2GridHash } from '../formats/cc2ToEpoxy';
+import { cc2GridHash, convertCc2Map } from '../formats/cc2ToEpoxy';
+import { makeMap, modTile, player, put } from '../formats/cc2TestMaps';
 import { ROOM_ROW, room } from '../test/cc2Room';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { confirmDialog } from '../ui/confirmDialog';
@@ -41,6 +42,12 @@ import { keepsCc2Record, levelMapChanged, prepareLevelForSave } from './saveTarg
 
 const CONTEXT = { id: 'saved', number: 1, password: 'TEST', fallbackTitle: 'Saved' };
 const TEXTS = { title: 'Original', hint: '' };
+const IMPORT_WIDTH = 6;
+const IMPORT_HEIGHT = 4;
+const SHA_BYTES = 32;
+/** The CC2 railroad tile code, and a modifier holding one track segment. */
+const CC2_TRACK_CODE = 0x4f;
+const CC2_TRACK_SEGMENT_MASK = 0x11;
 
 beforeEach(() => loadTestConfigs());
 
@@ -88,6 +95,19 @@ describe('keepsCc2Record', () => {
     expect(draft.cc2).toBeUndefined();
     expect(levelMapChanged(original, draft)).toBe(false);
     expect(cc2GridHash(original)).toBe(cc2GridHash(draft));
+    expect(keepsCc2Record(original, draft)).toBe(true);
+  });
+
+  it('holds for a fresh CC2 import that has an empty rail tile and a real one', () => {
+    const map = makeMap(IMPORT_WIDTH, IMPORT_HEIGHT, [
+      player(0, 0),
+      put(1, 0, modTile(CC2_TRACK_CODE, 0)),
+      put(2, 0, modTile(CC2_TRACK_CODE, CC2_TRACK_SEGMENT_MASK))
+    ]);
+    const original = convertCc2Map(map, { file: 'one.c2m', order: 1, sha256: 'ab'.repeat(SHA_BYTES) }).level;
+    expect(original.cc2).toBeDefined();
+    const draft = exported(original);
+    expect(levelMapChanged(original, draft)).toBe(false);
     expect(keepsCc2Record(original, draft)).toBe(true);
   });
 

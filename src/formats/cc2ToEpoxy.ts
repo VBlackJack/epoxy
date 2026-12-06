@@ -15,7 +15,7 @@
  */
 
 import { DEFAULT_LEVEL_PASSWORD } from '../config/constants';
-import { isSizeWithinBounds } from '../config/ConfigValidation';
+import { isSizeWithinBounds, normalizeRailTracks } from '../config/ConfigValidation';
 import type { LevelSizeBounds } from '../config/ConfigValidation';
 import {
   CC2_COVERAGE,
@@ -777,7 +777,9 @@ export function convertCc2Map(map: Cc2Map, options: Cc2ConvertOptions): Cc2Conve
   };
   if (edges.length > 0) level.cellEdges = edges;
   if (extraPlayers.length > 0) level.extraPlayers = extraPlayers;
-  if (railTracks.length > 0) level.railTracks = railTracks;
+  // Store the canonical form storage and the editor produce, so a fresh import equals its own round trip.
+  const canonicalTracks = normalizeRailTracks(railTracks, terrain, EPOXY_RULESET);
+  if (canonicalTracks) level.railTracks = canonicalTracks;
   const cellHints = assignHintBlocks(terrain, options.hintBlocks ?? []);
   if (cellHints.length > 0) level.cellHints = cellHints;
   if (signalLinks.length > 0) level.signalLinks = signalLinks;
