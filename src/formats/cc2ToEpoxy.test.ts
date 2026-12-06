@@ -649,14 +649,16 @@ describe('cloners and links', () => {
     expect(level.trapLinks).toEqual([{ buttonX: 4, buttonY: 2, trapX: 2, trapY: 0 }]);
   });
 
-  it('warns about a button with nothing to work and about a cloner with no template', () => {
+  it('warns about a button with nothing to work, and links a button to an empty clone machine with a placeholder template', () => {
     const lonely = convert([put(1, 0, { code: BROWN_BUTTON }), put(2, 0, { code: RED_BUTTON })]);
     expect(lonely.level.trapLinks).toEqual([]);
     expect(lonely.level.cloneLinks).toEqual([]);
     expect(lonely.report.warnings.length).toBe(2);
     const empty = convert([put(1, 0, { code: RED_BUTTON }), put(2, 0, { code: CLONER })]);
-    expect(empty.level.cloneLinks).toEqual([]);
-    expect(empty.report.warnings.some((w) => w.includes('no template'))).toBe(true);
+    expect(empty.level.cloneLinks).toEqual([
+      { buttonX: 1, buttonY: 0, clonerX: 2, clonerY: 0, templateType: 'dirt_block', templateDir: 'S' }
+    ]);
+    expect(empty.report.warnings.some((w) => w.includes('no template'))).toBe(false);
   });
 });
 

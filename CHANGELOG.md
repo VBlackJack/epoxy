@@ -7,6 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- On imported Chip's Challenge 2 levels, a red button whose clone machine starts empty now works only that machine (cloning what later enters it) instead of firing every other clone machine.
 - A Chip's Challenge 2 level opened in the level editor now keeps its CC2 rules when you save or test it without changing its map (title, hint or time only). Changing the map still turns it into a CC1 level: the editor now says so in the Rules section, in the status line when it happens, and asks before saving.
 - On a Chip's Challenge 2 level that still has its CC2 rules, the level editor no longer says that an unlinked red button fires nothing: the cell description, Connections, link session, Unlink message and link overlay now say it fires every clone machine with a creature, as the game does. Once a map edit removes the CC2 rules, the Rules section says so and that undoing the map edits brings them back, instead of still saying the level keeps them.
 
