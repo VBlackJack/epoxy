@@ -16,7 +16,7 @@
 
 /**
  * CC2 engine: an actor that takes a key keeps it and opens doors with it when its step ends (Lexy game.js:3221-3275 attempt_take,
- * tiletypes.js:38-56 door on_arrive take_key_from_actor). Off the CC2 engine a ghost takes a key and holds nothing.
+ * tiletypes.js:38-56 door on_arrive take_key_from_actor). Off the CC2 engine a ghost holds nothing: a classic ghost takes the key, a native ghost leaves it in place.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -78,5 +78,10 @@ describe('a ghost with a green key', () => {
       expect(keyring).toBeUndefined();
       expect(door).toBe(GREEN_DOOR);
     }
+  });
+
+  it('takes the key on a classic level and leaves it in place on a native level', () => {
+    expect(worldOf(ghostTakesKeyThenDoor('cc').engine).items[ROOM_ROW][KEY_X]).toBeNull();
+    expect(worldOf(ghostTakesKeyThenDoor('native').engine).items[ROOM_ROW][KEY_X]).toBe(GREEN_KEY);
   });
 });

@@ -36,6 +36,7 @@ import {
   CC3D_REST_PHASE_TICKS,
   CC3D_RESTING_TYPES,
   ccStepTicks,
+  CC_GHOST_TYPE,
   CHASE_PLAYER_PATTERN,
   DEFAULT_MONSTER_MOVE_INTERVAL_TICKS,
   FLEE_PLAYER_PATTERN,
@@ -1137,7 +1138,8 @@ export function resolveMonsterArrival(
     const lying = w.items[ny][nx];
     const takesBonuses = isRollingBallDef(def) || (usesCc2Engine(w.level) && def.movementPattern === EMULATE_CYCLE_PATTERN);
     if (lying && (takesBonuses ? rollingBallPicksUp(lying) : monsterPicksUp(lying))) {
-      w.items[ny][nx] = null;
+      // Native rules: the ghost walks over items without taking them; the classic and CC2 emulations keep the pickup.
+      if (!(def.id === CC_GHOST_TYPE && !w.ccRules && !w.cc3dPace && !usesCc2Engine(w.level))) w.items[ny][nx] = null;
       if (usesCc2Engine(w.level)) holdTool(w, entity, nx, ny, lying);
     }
   }
