@@ -180,7 +180,8 @@ function planPushLine(
   guardPlayerCell = false,
   refusal?: PushRefusal,
   head: RuntimeEntity = block,
-  dirsOut?: Direction[]
+  dirsOut?: Direction[],
+  crushParked = false
 ): RuntimeEntity[] | undefined {
   let vec = DIRECTION_VECTORS[dir];
   const line: RuntimeEntity[] = [block];
@@ -220,10 +221,13 @@ function planPushLine(
     // A player push never reaches this (the player stands behind the line) and puppets do not chain; slide pushes do.
     // A chain never ends on the live player; a lone block keeps its single-push behaviour.
     // A push made by a sliding block guards the lone block too: nothing is pushed onto the live player.
-    // A push never lands on a parked player. The controlled player stands behind the pushed line, so only the parked
-    // ones can be at the destination; the guard flags below keep covering the controlled player for slides and puppets.
-    if (w.parked.some((p) => p.alive && p.x === destX && p.y === destY)) return undefined;
-    if ((guardPlayerCell || line.length > 1) && playerAtCell(w, destX, destY) !== undefined) {
+    // A push never lands on a parked player. In a player push the controlled player stands behind the pushed line, so only
+    // the parked ones can be at the destination; the guard flags below keep covering the controlled player for slides,
+    // puppets and trap ejections.
+    // `crushParked` (an ejection from a trap on the CC2 engine) lets the block land on a parked player, who is then squished.
+    if (!crushParked && w.parked.some((p) => p.alive && p.x === destX && p.y === destY)) return undefined;
+    const atDest = playerAtCell(w, destX, destY);
+    if ((guardPlayerCell || line.length > 1) && atDest !== undefined && !(crushParked && atDest !== w.player)) {
       return undefined;
     }
     return line;
@@ -253,7 +257,8 @@ export function attemptPushBlock(
   allowChain = true,
   guardPlayerCell = false,
   slider?: RuntimeEntity,
-  byPlayer = false
+  byPlayer = false,
+  crushParked = false
 ): boolean {
   const w = ctx.world;
   // A block on a Chip's Challenge 2 track cell is turned onto the track when the push is one the tracks refuse.
@@ -268,7 +273,7 @@ export function attemptPushBlock(
       : undefined;
   const refusal: PushRefusal = {};
   const dirs: Direction[] = [];
-  const line = planPushLine(w, block, dir, allowChain, guardPlayerCell, refusal, slider ?? block, dirs);
+  const line = planPushLine(w, block, dir, allowChain, guardPlayerCell, refusal, slider ?? block, dirs, crushParked);
   if (!line) {
     revealBump(w, refusal);
     return false;
