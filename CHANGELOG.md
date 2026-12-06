@@ -5,13 +5,13 @@ versions follow Semantic Versioning.
 
 ## [2.58.0] - 2026-12-06
 
-### Changed
-
-- On classic Chip's Challenge 1 levels, the level editor now shows the button links the game ignores (a button works only its first valid link): they are drawn dashed, marked in Connections, left out of the cell description counts, and the validator lists them.
-
 ### Added
 
 - The level validator now says when a trap on a classic Chip's Challenge 1 or 2 level has no brown button linked to it, since such a trap never opens there.
+
+### Changed
+
+- On classic Chip's Challenge 1 levels, the level editor now shows the button links the game ignores (a button works only its first valid link): they are drawn dashed, marked in Connections, left out of the cell description counts, and the validator lists them.
 
 ### Fixed
 
