@@ -292,6 +292,48 @@ describe('leaving through the exit', () => {
     expect(engine.isLevelCompleted()).toBe(false);
   });
 
+  it('lets the parked player that takes control go on with its slide in the tick the leader slides into the exit', () => {
+    const level = room({
+      chip: { x: 1, y: 2 },
+      others: [{ x: 1, y: 4, character: 'melinda' }],
+      terrain: [
+        [2, 2, 'force_e'],
+        [3, 2, 'force_e'],
+        [4, 2, 'exit'],
+        [2, 4, 'force_e'],
+        [3, 4, 'force_e'],
+        [4, 4, 'force_e'],
+        [5, 4, 'force_e'],
+        [6, 4, 'force_e'],
+        [7, 4, 'force_e'],
+        [8, 4, 'force_e'],
+        [9, 4, 'force_e'],
+        [10, 4, 'force_e']
+      ]
+    });
+    const engine = start(level);
+    // Melinda steps onto her floor, then control returns to Chip: she is parked and carried on.
+    engine.swapPlayer();
+    expect(step(engine, 'E')).toBe(true);
+    engine.swapPlayer();
+    expect(step(engine, 'E')).toBe(true);
+    const melindaState = (): string => {
+      const melinda = [engine.getPlayer(), ...(engine.getParkedPlayers() ?? [])].find((p) => p.y === 4);
+      return melinda === undefined ? 'gone' : `${melinda.x},${melinda.moveCooldown},${melinda.slideCooldown},${melinda.isSliding}`;
+    };
+    let guard = 0;
+    while (engine.getExitedPlayers() === 0 && guard++ < SETTLE_TICKS) {
+      const before = melindaState();
+      engine.tick();
+      if (engine.getExitedPlayers() === 1) {
+        // The tick the leader left: Melinda, promoted to control during it, still advanced like every parked player.
+        expect(engine.getPlayerCharacter()).toBe('melinda');
+        expect(melindaState()).not.toBe(before);
+      }
+    }
+    expect(engine.getExitedPlayers()).toBe(1);
+  });
+
   it('gates the exits on the shared chips', () => {
     const level = room({
       chip: { x: 1, y: 2 },

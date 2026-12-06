@@ -6246,7 +6246,7 @@
     "floor_mimic": {
       "name": "Mimétique du sol (Ressemble au Sol)",
       "desc": {
-        "label": "Poursuit le joueur comme les dents, mais quatre fois plus lentement, et se dessine presque comme un simple sol (seule une marque discrète le signale dans l'éditeur). Il tue au contact."
+        "label": "Poursuit le joueur comme les dents, mais environ 2,7 fois plus lentement avec les règles Epoxy, et se dessine presque comme un simple sol (seule une marque discrète le signale dans l'éditeur). Il tue au contact."
       }
     },
     "timid_teeth": {
@@ -6258,7 +6258,7 @@
     "ghost": {
       "name": "Fantôme (Traverse les Murs)",
       "desc": {
-        "label": "Va tout droit, sinon tourne à gauche, à droite ou fait demi-tour. Il traverse les murs, les portes, les serrures et les murs fins, mais pas les murs d'acier, les machines à clones ni l'eau. La glace, les tapis de force, les rails, les pièges, les bombes, le feu et la bave n'ont aucun effet sur lui ; il passe sur les objets sans les ramasser et actionne les boutons qu'il croise. Il tue au contact."
+        "label": "Va tout droit, sinon tourne à gauche, à droite ou fait demi-tour. Il traverse les murs, les portes, les serrures et les murs fins, mais pas les murs d'acier, les machines à clones ni l'eau. La glace, les tapis de force, les rails, les pièges, les bombes, le feu et la bave n'ont aucun effet sur lui ; il ramasse les clés (sauf la rouge) et les outils qu'il croise, laisse en place les puces, les clés rouges et les bonus, et actionne les boutons qu'il croise. Il tue au contact."
       }
     },
     "rolling_ball": {

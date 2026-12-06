@@ -1304,6 +1304,8 @@ export class GameEngine {
     this.beginMirrorTick();
     // CC2 engine, actor order: the player's turn (his stored input, then the start-of-tick block below) is played by the entity pass at his place in the list.
     const actorOrder = this.w.cc2ActorOrder === true;
+    // Native rules: the players parked as the tick starts, so one that takes control when the leader slides out still acts in this tick.
+    const parkedAtStart: PlayerState[] | undefined = !this.w.ccRules && !this.w.cc3dPace && !usesCc2Engine(this.w.level) ? [...this.w.parked] : undefined;
     // No actor order: the frame-0 and frame-1 block moves of the tick come before the player's own moves (a no-op when the end of the
     // previous tick already ran them; actor-order levels run them at the start of the entity pass).
     if (!actorOrder && this.w.ccRules && !runFramePrePass(this.ctx)) {
@@ -1350,7 +1352,9 @@ export class GameEngine {
       }
     }
     // The players not controlled finish their forced moves (slides, force floors); they take no voluntary move.
-    if (this.w.parked.length > 0) tickParkedPlayers(this.ctx);
+    if (this.w.parked.length > 0 || (parkedAtStart?.length ?? 0) > 0) {
+      tickParkedPlayers(this.ctx, parkedAtStart?.filter((p) => p === this.w.player || this.w.parked.includes(p)));
+    }
 
     // A charge whose fuse ran out blasts first, before any creature or block moves.
     // Not once the level is won: a player who reached the exit this tick is out of the blast.
@@ -2144,6 +2148,7 @@ export class GameEngine {
     if (usesCc2Engine(this.w.level) && this.w.cc2PlayerView === undefined) this.w.cc2PlayerView = cc2PlayerViewOf(this.w);
     this.w.gridMutatedByMove = false;
     this.w.rejectedPushMovedBlocks = false;
+    this.w.mirrorsMovedByMove = false;
     // The mover may leave through an exit during the move, which hands control to the next player.
     const mover = this.w.player;
     const permissionBefore = mover.forcePermission;
@@ -2198,9 +2203,9 @@ export class GameEngine {
       // snapshot; the bump is not in moveHistory, only the timed history records it (below).
       // A chain push that stopped partway moved blocks: its snapshot stays so that undo puts them back.
       // A refused move on a soft pad still ended the forced exit: it keeps its undo step.
-      if (!this.w.rejectedPushMovedBlocks && !softOverride) this.dropLastUndoSnapshot(evictedSnapshot);
+      if (!this.w.rejectedPushMovedBlocks && !this.w.mirrorsMovedByMove && !softOverride) this.dropLastUndoSnapshot(evictedSnapshot);
       // A partial chain push that moved blocks settles like an accepted move: a block on a plate or in a beam acts now, not a tick later.
-      if (this.w.rejectedPushMovedBlocks && !usesCc2Engine(this.w.level)) {
+      if ((this.w.rejectedPushMovedBlocks || (this.w.mirrorsMovedByMove && !this.w.ccRules && !this.w.cc3dPace)) && !usesCc2Engine(this.w.level)) {
         const edges = this.w.signals !== undefined ? settleWorldSignals(this.w, false, SIGNAL_PHASE_MOVE) : [];
         setPoweredCells(this.ctx);
         setHoldDoors(this.ctx);
@@ -2208,7 +2213,7 @@ export class GameEngine {
         resolveLasers(this.ctx);
         this.checkTargetsWin();
       }
-      if (this.w.gridMutatedByMove || this.w.rejectedPushMovedBlocks || softOverride || this.w.player.dir !== dirBefore || mover.forcePermission !== permissionBefore) {
+      if (this.w.gridMutatedByMove || this.w.rejectedPushMovedBlocks || this.w.mirrorsMovedByMove || softOverride || this.w.player.dir !== dirBefore || mover.forcePermission !== permissionBefore) {
         this.timedMoveHistory.push({ tick: tickAtMove, dir });
       }
     }

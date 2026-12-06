@@ -365,6 +365,12 @@ function takeItemUnder(w: EpoxyWorld, entity: RuntimeEntity): void {
   else w.items[entity.y][entity.x] = null;
 }
 
+/** The direction opposite the push of a force floor under the mirror, or undefined when the floor has no fixed push. */
+function pushedAgainst(entity: RuntimeEntity, tile: TileDefinition): Direction | undefined {
+  const pushDir = tile.forceCycle === true ? entity.dir : tile.forceDirection !== undefined && tile.forceDirection !== 'RANDOM' ? tile.forceDirection : undefined;
+  return pushDir === undefined ? undefined : OPPOSITE_DIRECTION[pushDir];
+}
+
 /**
  * Every mirror of the player's character steps once in `dir`, the way the player just attempted to move (a blocked
  * attempt counts). A mirror that a floor carries (Chip's mirror on ice) goes on with the floor instead. Returns false
@@ -379,8 +385,14 @@ export function steerMirrors(ctx: EpoxyContext, dir: Direction): boolean {
     // Ice holds the mirror to its slide; a force floor can be walked off against its push.
     const tile = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
     if (tile.slideType === 'ice' && floorCarry(entity, def, tile, w) !== null) continue;
+    // Epoxy rules: a force floor refuses a step against its push, for a mirror as for the player (a random floor never
+    // refuses a mirror, which draws a new direction on every carried step).
+    if (tile.slideType === 'force' && !usesCc2Engine(w.level) && !w.ccRules && !w.cc3dPace && dir === pushedAgainst(entity, tile)) continue;
+    const facingBefore = entity.dir;
     const outcome = stepMirror(ctx, entity, def, dir);
     if (outcome !== 'stayed') w.beamDirty = true;
+    // A blocked mirror still turns, and its facing steers it on a turning floor: the move must be recorded too.
+    if (outcome !== 'stayed' || entity.dir !== facingBefore) w.mirrorsMovedByMove = true;
     if (outcome === 'killed') return false;
   }
   return true;
