@@ -75,9 +75,14 @@ describe('CC2 hint and blocks', () => {
     expect(block).toMatchObject({ x: TARGET_X, y: ROOM_ROW });
   });
 
-  it.each(['cc', 'native'] as RoomMode[])('leaves the dirt block free to enter a hint outside the CC2 engine (%s)', (mode) => {
-    const { block } = pushOnto(mode, DIRT_BLOCK, HINT, null);
+  it('leaves the dirt block free to enter a hint on a native level', () => {
+    const { block } = pushOnto('native', DIRT_BLOCK, HINT, null);
     expect(block).toMatchObject({ x: TARGET_X, y: ROOM_ROW });
+  });
+
+  it('bars the dirt block from a hint on a classic level (Lynx: the hint admits Chip only)', () => {
+    const { block } = pushOnto('cc', DIRT_BLOCK, HINT, null);
+    expect(block).toMatchObject({ x: BLOCK_X, y: ROOM_ROW });
   });
 });
 

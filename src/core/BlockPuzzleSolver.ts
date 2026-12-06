@@ -35,6 +35,7 @@ import {
   isWardTileId
 } from './RulesetFeatures';
 import { allowedPushDirs } from './epoxy/epoxyArrowBlocks';
+import { CC1_CHIP_ONLY_ITEMS, isClassicCc1Level } from './epoxy/ccRules';
 import { TileDefinition } from './types';
 
 /** Terrain ids of the two turn plates, whose quarter turn the search applies to an arrow block that lands on them. */
@@ -290,6 +291,7 @@ export class BlockPuzzleSolver {
     const keysOnMap = new Set<string>();
     for (const row of items) for (const item of row) if (item) keysOnMap.add(item);
     const opening: OpeningContext = { keysOnMap, heldKeys: player.keys, chipsLeft: engine.getChipsRemaining() > 0 };
+    const classicCc1 = isClassicCc1Level(engine.getLevel());
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {
         const k = y * this.width + x;
@@ -301,11 +303,13 @@ export class BlockPuzzleSolver {
         const plain = !tile.slideType && !tile.hazard && !tile.isTrap && !tile.isTeleporter && !tile.teleportsToSelf && !tile.swivelTurns && !itemHazard;
         // With a block that refuses items, a cell holding one is no ground for a block.
         const itemBars = anyBlockRefusesItems && item !== null;
+        // A classic CC1 level bars every block from a hint and from the items that admit Chip only (frozen Lynx tile rules).
+        const cc1Bars = classicCc1 && (tile.showsHint === true || (item !== null && CC1_CHIP_ONLY_ITEMS.includes(item)));
         const unlocked = !tile.requiredKey || (player.keys[tile.requiredKey] ?? 0) > 0;
         // monstersAsFloor: a monster moves on, so its cell is read as plain ground (optimistic read for isStuck).
         const monsterHere = !monstersAsFloor && monsters.has(k);
         this.playerOk[k] = plain && unlocked && tile.passableByPlayer === true && !monsterHere ? 1 : 0;
-        this.blockOk[k] = plain && !itemBars && tile.passableByBlock === true && !monsterHere ? 1 : 0;
+        this.blockOk[k] = plain && !itemBars && !cc1Bars && tile.passableByBlock === true && !monsterHere ? 1 : 0;
         this.plateTurn[k] = tile.facingTurn ?? 0;
         // A fish gate opens to a block once the chips are in, which the search does not play.
         this.blockUnmodelled[k] = ((!plain || itemBars) && tile.passableByBlock === true) || tile.fishGate === true ? 1 : 0;

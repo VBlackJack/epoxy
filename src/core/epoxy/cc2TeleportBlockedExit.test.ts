@@ -72,8 +72,9 @@ describe('CC2 teleport exit held by a pushable block', () => {
     expect(engine.getPlayer().x).toBe(NEAR_PAD);
   });
 
-  it('stays closed on a classic-rules level', () => {
+  // Classic CC1 imports follow the Lynx rule too (findLanding through canStep, rules/teleports.ts:34-46): see ccTeleportExitHeld.test.ts.
+  it('counts as open on a classic-rules level', () => {
     const engine = jump('cc');
-    expect(engine.getPlayer().x).not.toBe(FAR_PAD);
+    expect(engine.getPlayer().x).toBe(FAR_PAD);
   });
 });

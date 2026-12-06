@@ -610,6 +610,30 @@ export function ghostBarEdited(w: EpoxyWorld): boolean {
   return w.ghostBar !== undefined && w.ghostBar.size !== (w.ghostBarLoadSize ?? w.level.cc2?.ghostBarCells?.length ?? 0);
 }
 
+/** Classic CC1 import on the frozen Lynx engine: not the CC2 engine, not a converted CC3D level at its own pace. */
+export function isClassicCc1(w: EpoxyWorld): boolean {
+  return w.ccRules && !usesCc2Engine(w.level) && !w.cc3dPace;
+}
+
+/** Keeps, per button, only the first link whose target cell is in the map and holds the expected tile now (at load). */
+function firstValidLinks<T extends { buttonX: number; buttonY: number }>(
+  w: EpoxyWorld,
+  links: readonly T[],
+  targetOf: (link: T) => { x: number; y: number },
+  isExpectedTile: (tile: TileDefinition) => boolean
+): T[] {
+  const seen = new Set<string>();
+  const kept: T[] = [];
+  for (const link of links) {
+    const key = cellKey(link.buttonX, link.buttonY);
+    const target = targetOf(link);
+    if (seen.has(key) || !isExpectedTile(ConfigRegistry.getTile(w.terrain[target.y]?.[target.x]))) continue;
+    seen.add(key);
+    kept.push(link);
+  }
+  return kept;
+}
+
 export function buildLevelLookups(w: EpoxyWorld): void {
   w.edgeMask = cellEdgeMask(w.level);
   // Blasted walls, the mirror players' memory and the ghost bar of the last level must not leak into this one.
@@ -625,6 +649,11 @@ export function buildLevelLookups(w: EpoxyWorld): void {
   w.hasShots = false;
   w.ccRules = usesCcRules(w.level);
   w.cc3dPace = !w.ccRules && isConvertedCc3dLevel(w.level);
+  if (isClassicCc1(w)) {
+    // Frozen Lynx engine (buttons.ts): a button works only its first link whose target has the right tile at load.
+    w.trapLinks = firstValidLinks(w, w.trapLinks, (l) => ({ x: l.trapX, y: l.trapY }), (tile) => tile.isTrap === true);
+    w.cloneLinks = firstValidLinks(w, w.cloneLinks, (l) => ({ x: l.clonerX, y: l.clonerY }), (tile) => tile.isCloneMachine === true);
+  }
   // The actor order and the mirror cadence are decided here, once per level; the per-pass sets and the stored input start empty.
   const hasMirror = (type: string): boolean => ConfigRegistry.getEntityDef(type)?.mirrorsCharacter !== undefined;
   const cc2Level = usesCc2Engine(w.level) && !w.cc3dPace;
@@ -1488,7 +1517,8 @@ export function isCellClosedTrap(w: EpoxyWorld, tx: number, ty: number): boolean
   }
 
   // CC2 engine: a brown button works only the trap it is connected to (Lexy button_brown.connection): an unlinked trap stays shut.
-  if (usesCc2Engine(w.level)) return true;
+  // Classic CC1 imports too (frozen Lynx engine, buttons.ts: only a linked button works a trap).
+  if (usesCc2Engine(w.level) || isClassicCc1(w)) return true;
   // Unlinked trap: any held trap button releases it
   // A button hidden under a removable top is listed too, and presses nothing until the top is gone.
   return !w.holdTrapButtons.some(

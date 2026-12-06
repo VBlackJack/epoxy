@@ -46,10 +46,20 @@ describe('CC2 dirt block item bar', () => {
     expect(pushInto('cc2', item, 'dirt_block')).toBe(false);
   });
 
-  it.each(BARRING_ITEMS)('leaves %s open to the dirt block on a classic and a native level', (item) => {
-    expect(pushInto('cc', item, 'dirt_block')).toBe(true);
+  it.each(BARRING_ITEMS)('leaves %s open to the dirt block on a native level', (item) => {
     expect(pushInto('native', item, 'dirt_block')).toBe(true);
   });
+
+  it.each(['chip', 'key_yellow', 'key_green'])('keeps the dirt block out of %s on a classic level too (Lynx: Chip only)', (item) => {
+    expect(pushInto('cc', item, 'dirt_block')).toBe(false);
+  });
+
+  it.each(BARRING_ITEMS.filter((item) => !['chip', 'key_yellow', 'key_green'].includes(item)))(
+    'leaves the bonus item %s open to the dirt block on a classic level',
+    (item) => {
+      expect(pushInto('cc', item, 'dirt_block')).toBe(true);
+    }
+  );
 
   it('still lets the dirt block onto an item that does not bar it', () => {
     expect(pushInto('cc2', 'key_blue', 'dirt_block')).toBe(true);

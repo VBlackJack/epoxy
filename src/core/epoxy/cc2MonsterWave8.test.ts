@@ -182,8 +182,8 @@ describe('CC2 engine: a hint bars the monsters but the ghost (HT)', () => {
     expect(westmostX('cc2', 'ghost', { terrain: 'hint' })).toBeLessThan(HINT_X);
   });
 
-  it('leaves a classic level unchanged: the pink ball walks over the hint', () => {
-    expect(westmostX('cc', BALL, { terrain: 'hint' })).toBeLessThan(HINT_X + 1);
+  it('bars the pink ball from the hint on a classic level too (Lynx: the hint admits Chip only)', () => {
+    expect(westmostX('cc', BALL, { terrain: 'hint' })).toBe(HINT_X + 1);
   });
 });
 

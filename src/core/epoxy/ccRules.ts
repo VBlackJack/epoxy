@@ -32,3 +32,11 @@ export function usesCcRules(level: Pick<CompiledLevel, 'rulesFlavor' | 'cc2'>): 
 export function usesCc2Engine(level: Pick<CompiledLevel, 'cc2'>): boolean {
   return level.cc2 !== undefined;
 }
+
+/** True for a classic CC1 level (.DAT import or 'cc' flavour) played with the frozen Lynx engine's tile rules, not the CC2 engine. */
+export function isClassicCc1Level(level: Pick<CompiledLevel, 'rulesFlavor' | 'cc2'>): boolean {
+  return usesCcRules(level) && !usesCc2Engine(level);
+}
+
+/** Classic CC1 level: items that admit Chip only (Lynx tileRules: chip, boots and the yellow and green keys), so no block enters them. */
+export const CC1_CHIP_ONLY_ITEMS: readonly string[] = ['chip', 'boots_fire', 'boots_water', 'boots_ice', 'boots_force', 'key_yellow', 'key_green'];

@@ -75,10 +75,17 @@ describe('CC2 monsters and keys', () => {
     expect(result.furthest).toBeLessThanOrEqual(KEY_CELL - 1);
   });
 
-  it.each(['r', 'b'])('is stopped by a %s key on a native classic level', (glyph) => {
-    const result = play(level(`..${glyph}....`, 'cc'));
-    expect(result.furthest).toBeLessThan(FAR_CELL);
-    expect(result.furthest).toBeLessThanOrEqual(KEY_CELL - 1);
+  // Classic CC1 imports follow the frozen Lynx engine: red and blue keys admit monsters, a blue key is destroyed (tileRules.ts:162-180).
+  it('passes a red key and leaves it on a classic level', () => {
+    const result = play(level('..r....', 'cc'));
+    expect(result.furthest).toBeGreaterThan(KEY_CELL);
+    expect(result.key).toBe('key_red');
+  });
+
+  it('passes a blue key and destroys it on a classic level', () => {
+    const result = play(level('..b....', 'cc'));
+    expect(result.furthest).toBeGreaterThan(KEY_CELL);
+    expect(result.key).toBeNull();
   });
 
   it.each(['y', 'k'])('is still stopped by a %s key on a CC2 level', (glyph) => {

@@ -37,7 +37,8 @@ import {
   isInBounds,
   playerAtCell,
   CC2_WIRED_PAD_ID,
-  UNLISTED_ACTOR_ORDINAL
+  UNLISTED_ACTOR_ORDINAL,
+  isClassicCc1
 } from './epoxyWorld';
 
 /**
@@ -258,8 +259,15 @@ function teleportersLinkedTo(w: EpoxyWorld, x: number, y: number): GridPoint[] {
  * check); the step that leaves the pad pushes the block.
  */
 function exitHeldByPushableBlock(w: EpoxyWorld, exitX: number, exitY: number, dir: Direction, landOnPad: boolean): boolean {
-  if (!landOnPad || !usesCc2Engine(w.level)) return false;
+  if (!landOnPad) return false;
   const held = getEntityAt(w, exitX, exitY);
+  // Classic CC1 imports: Lynx's findLanding only asks canStep of the pad (teleports.ts:34-46) and Chip's entry check looks at
+  // remains and blocks only (Simulation.ts:621-626). A monster in the exit cell is accepted (the forced step kills Chip), and so
+  // is a block he can push.
+  if (isClassicCc1(w)) {
+    return held?.kind === 'monster' || (held?.kind === 'block' && canPushBlock(w, held, dir));
+  }
+  if (!usesCc2Engine(w.level)) return false;
   // A compensation for Epoxy's early frame-1 landing: Epoxy plays the player's frame-1 step end at the end of the previous tick, before
   // the coming pre-pass, while Lexy plays it after the frame-0 arrivals (and, in frame 1, after the blocks listed after the player). A
   // block whose held arrival ends in frame 0 of that pre-pass, or in frame 1 listed after the player, has therefore ended its step in

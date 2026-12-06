@@ -16,7 +16,8 @@
 
 /**
  * CC2 engine: a brown button works only the trap it is connected to (Lexy's Labyrinth button_brown.connection): a trap
- * with no link stays shut whoever holds a brown button. Other levels keep the rule that any held brown button opens it.
+ * with no link stays shut whoever holds a brown button. Classic CC1 imports follow the same rule (frozen Lynx engine); native levels keep
+ * the rule that any held brown button opens it.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -67,8 +68,16 @@ describe('CC2 engine: an unlinked trap is never opened by a brown button', () =>
   });
 });
 
-describe('a level not on the CC2 engine lets any held brown button open an unlinked trap', () => {
-  it.each(['cc', 'native'] as const)('%s level', (mode) => {
+describe('classic CC1 imports keep an unlinked trap shut (frozen Lynx engine)', () => {
+  it('stays shut with a brown button held', () => {
+    const engine = load('cc', false);
+    standOnButton(engine);
+    expect(engine.isCellClosedTrap(TRAP_X, TRAP_Y)).toBe(true);
+  });
+});
+
+describe('a native level lets any held brown button open an unlinked trap', () => {
+  it.each(['native'] as const)('%s level', (mode) => {
     const engine = load(mode, false);
     standOnButton(engine);
     expect(engine.isCellClosedTrap(TRAP_X, TRAP_Y)).toBe(false);

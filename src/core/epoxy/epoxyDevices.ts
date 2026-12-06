@@ -56,6 +56,7 @@ import {
   EpoxyWorld,
   getEntityAt,
   holdColorsOpen,
+  isClassicCc1,
   isInBounds,
   killPlayer,
   mapWidth,
@@ -130,8 +131,9 @@ export function triggerButton(ctx: EpoxyContext, bx: number, by: number, action:
           return false;
         }
       }
-    } else {
-      // Fallback: trigger any clone machine that has an entity template sitting on it
+    } else if (!isClassicCc1(w)) {
+      // Fallback: trigger any clone machine that has an entity template sitting on it. Classic CC1 imports fire only a linked
+      // cloner (frozen Lynx engine, buttons.ts): an unlinked red button does nothing.
       for (const ent of [...w.entities]) {
         if (ConfigRegistry.getTile(w.terrain[ent.y]?.[ent.x]).isCloneMachine && !isPhasingEntityType(ent.type)) {
           if (!spawnFromCloner(ctx, ent.x, ent.y, ent.type, ent.dir)) return false;

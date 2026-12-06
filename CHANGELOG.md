@@ -8,6 +8,10 @@ versions follow Semantic Versioning.
 ### Fixed
 
 - On classic Chip's Challenge 1 levels, a clone machine now releases its monster or block onto a player standing in front of it, who is killed as in the Lynx ruleset, instead of holding the clone back.
+- On classic Chip's Challenge 1 levels, a brown or red button now works only its first link that is valid at level start, an unlinked trap no longer opens from any brown button, and an unlinked red button no longer fires every clone machine, as in the Lynx ruleset.
+- On classic Chip's Challenge 1 levels, monsters and blocks can no longer enter a hint tile, as in the Lynx ruleset.
+- On classic Chip's Challenge 1 levels, a teleporter whose exit holds a block Chip can push, or a monster, now receives him (he pushes the block, or the monster kills him), as in the Lynx ruleset.
+- On classic Chip's Challenge 1 levels, monsters now cross red and blue keys (a blue key is destroyed, also by a block), and a block can no longer be pushed onto a computer chip, boots or a yellow or green key, as in the Lynx ruleset.
 - On CC2 levels, a block pushed out of a trap now crushes a player waiting in front of it, as in CC2, instead of staying stuck in the trap.
 
 ## [2.56.0] - 2026-12-06
