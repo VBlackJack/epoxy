@@ -686,7 +686,10 @@ function spawnFromClonerOneWay(
   const spawnX = clonerX + vec.dx;
   const spawnY = clonerY + vec.dy;
   if (!isInBounds(w, spawnX, spawnY)) return !report;
-  if (playersOf(w).some((p) => p.x === spawnX && p.y === spawnY)) return !report;
+  // Classic CC1 imports release onto a player standing in the exit, and the arrival kills him, as in Lynx (Simulation.ts:538-545).
+  // Known gap: Lynx's clone then dies on the machine, while here it stays on the player's cell (the board after a death only).
+  const ccClassicRelease = w.ccRules && !usesCc2Engine(w.level) && !w.cc3dPace;
+  if (!ccClassicRelease && playersOf(w).some((p) => p.x === spawnX && p.y === spawnY)) return !report;
 
   const def = ConfigRegistry.getEntityDef(templateType);
   // A phasing monster is never a clone template (the validator refuses it); a stray link spawns nothing.
@@ -862,5 +865,6 @@ function spawnFromClonerOneWay(
     }
     return resolveMonsterArrival(ctx, spawned, true, true);
   }
-  return true;
+  // A block clone released onto a classic CC1 player has just killed him: stop the button's remaining links, as for a monster.
+  return w.player.alive;
 }

@@ -7,6 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- On classic Chip's Challenge 1 levels, a clone machine now releases its monster or block onto a player standing in front of it, who is killed as in the Lynx ruleset, instead of holding the clone back.
 - On CC2 levels, a block pushed out of a trap now crushes a player waiting in front of it, as in CC2, instead of staying stuck in the trap.
 
 ## [2.56.0] - 2026-12-06
