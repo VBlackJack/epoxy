@@ -247,7 +247,7 @@ describe('BlockPuzzleSolver', () => {
   });
 
   /** A one-tile corridor on row 2: the player at (1, 2), a block at (2, 2) and a brown button at (4, 2). */
-  function corridorEngine(cells: Record<number, string> = {}): GameEngine {
+  function corridorEngine(cells: Record<number, string> = {}, extra: CompiledLevel['entities'] = []): GameEngine {
     const { mapWidth, mapHeight } = ConfigRegistry.getGame().grid;
     const terrain = Array.from({ length: mapHeight }, () => Array.from({ length: mapWidth }, () => 'wall'));
     for (let x = 1; x <= 5; x++) terrain[2][x] = cells[x] ?? 'floor';
@@ -261,7 +261,7 @@ describe('BlockPuzzleSolver', () => {
       playerStart: { x: 1, y: 2, dir: 'E' },
       terrain,
       items: Array.from({ length: mapHeight }, () => Array.from({ length: mapWidth }, () => null)),
-      entities: [{ x: 2, y: 2, type: 'dirt_block', dir: 'E' }],
+      entities: [{ x: 2, y: 2, type: 'dirt_block', dir: 'E' }, ...extra],
       trapLinks: [],
       cloneLinks: []
     };
@@ -269,6 +269,41 @@ describe('BlockPuzzleSolver', () => {
     engine.loadLevel(level);
     return engine;
   }
+
+  describe('monsters in the dead-end watch', () => {
+    it('does not call a solvable room stuck while a monster stands on the button', () => {
+      const engine = corridorEngine({}, [{ x: 4, y: 2, type: 'bug', dir: 'S' }]);
+      expect(BlockPuzzleSolver.isStuck(engine)).toBe(false);
+    });
+
+    it('does not call a solvable room stuck while a monster stands on the only way to the push position', () => {
+      // The player at (2, 1) reaches the push cell (1, 2) only through (1, 1), where the monster patrols.
+      const engine = corridorEngine({}, [{ x: 1, y: 1, type: 'bug', dir: 'S' }]);
+      engine.getTerrain()[1][1] = 'floor';
+      engine.getTerrain()[1][2] = 'floor';
+      const state = engine.captureState();
+      state.player.x = 2;
+      state.player.y = 1;
+      engine.restoreState(state);
+      expect(BlockPuzzleSolver.isStuck(engine)).toBe(false);
+    });
+
+    it('still calls a truly stuck puzzle stuck with a monster on the map', () => {
+      const engine = engineAt(
+        [
+          { x: 1, y: 5 },
+          { x: 3, y: 4 },
+          { x: 6, y: 5 }
+        ],
+        { x: 2, y: 5 }
+      );
+      const state = engine.captureState();
+      const template = state.entities[0];
+      state.entities.push({ ...template, uid: template.uid + 100, kind: 'monster', type: 'bug', x: 2, y: 2 });
+      engine.restoreState(state);
+      expect(BlockPuzzleSolver.isStuck(engine)).toBe(true);
+    });
+  });
 
   it('pushes a block along an open corridor onto the button', () => {
     const engine = corridorEngine();

@@ -109,14 +109,13 @@ describe('targets_unsolvable in the validator', () => {
     expect(warns(level, 'exhaustive')).toBe(true);
   });
 
-  it('does not warn when the quick test calls stuck a level holding a moving monster', () => {
-    // The bug sits in the corridor cell the block must cross; the quick test reads it as a wall.
-    // The monster is an entity the search does not model, so the check stays silent
-    // rather than claim anything about the level.
+  it('does not warn on a level holding a moving monster in the block lane', () => {
+    // The bug sits in the corridor cell the block must cross. It moves on, so the quick test reads its cell as
+    // ground and calls nothing stuck; the check, which does not model monsters, stays silent too.
     const level = room(['#######', '#.....#', '#.P$mT#', '#.....#', '#######']);
     const engine = new GameEngine();
     engine.loadLevel(level);
-    expect(BlockPuzzleSolver.isStuck(engine)).toBe(true);
+    expect(BlockPuzzleSolver.isStuck(engine)).toBe(false);
     expect(warns(level)).toBe(false);
     expect(warns(level, 'exhaustive')).toBe(false);
   });
