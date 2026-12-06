@@ -41,6 +41,10 @@ const BUTTON_X = 8;
 const BUTTON_Y = 8;
 const TEMPLATE_TYPE = 'dirt_block';
 const OTHER_TEMPLATE_TYPE = 'ice_block';
+const OTHER_CLONER_X = 10;
+const OTHER_EAST_X = OTHER_CLONER_X + 1;
+const PLACEHOLDER_TEMPLATE_TYPE = 'dirt_block';
+const PLACEHOLDER_TEMPLATE_DIR = 'S';
 
 const world = (engine: GameEngine): EpoxyWorld => (engine as unknown as { w: EpoxyWorld }).w;
 const ctxOf = (engine: GameEngine): EpoxyContext => (engine as unknown as { ctx: EpoxyContext }).ctx;
@@ -161,5 +165,42 @@ describe('CC2 wire-powered clone machine searches clockwise (Lexy tiletypes.js:1
     fireClonerAt(ctxOf(engine), CLONER_X, ROOM_ROW, true);
     expect(world(engine).entities.length).toBe(count);
     expect(at(engine, CLONER_X, ROOM_ROW + 1)).toBeUndefined();
+  });
+});
+
+describe('CC2 red button linked to a machine that starts empty (link the converter emits)', () => {
+  // The level is built by hand with the link cc2ToEpoxy now emits for an empty machine: a placeholder template, since the
+  // CC2 engine clones whatever stands on the machine at press time.
+  function emptyLinkedMachine(): GameEngine {
+    const level = room({
+      mode: 'cc2',
+      startX: 2,
+      terrain: {
+        [`${CLONER_X},${ROOM_ROW}`]: 'clone_machine',
+        [`${OTHER_CLONER_X},${ROOM_ROW}`]: 'clone_machine',
+        [`${BUTTON_X},${BUTTON_Y}`]: 'button_red'
+      },
+      entities: [{ type: OTHER_TEMPLATE_TYPE, x: OTHER_CLONER_X, y: ROOM_ROW, dir: 'E' }]
+    });
+    level.cloneLinks = [
+      { buttonX: BUTTON_X, buttonY: BUTTON_Y, clonerX: CLONER_X, clonerY: ROOM_ROW, templateType: PLACEHOLDER_TEMPLATE_TYPE, templateDir: PLACEHOLDER_TEMPLATE_DIR }
+    ];
+    const engine = new GameEngine();
+    engine.loadLevel(level);
+    return engine;
+  }
+
+  it('clones nothing and leaves the other machine alone, then clones what enters the empty machine', () => {
+    const engine = emptyLinkedMachine();
+    const count = world(engine).entities.length;
+    press(engine);
+    expect(world(engine).entities.length).toBe(count);
+    expect(at(engine, EAST_X)).toBeUndefined();
+    expect(at(engine, OTHER_EAST_X)).toBeUndefined();
+    const w = world(engine);
+    w.entities.push({ uid: w.nextEntityUid++, type: TEMPLATE_TYPE, kind: 'block', x: CLONER_X, y: ROOM_ROW, dir: 'E', cooldownTicks: 0, isSliding: false });
+    press(engine);
+    expect(at(engine, EAST_X)?.type).toBe(TEMPLATE_TYPE);
+    expect(at(engine, OTHER_EAST_X)).toBeUndefined();
   });
 });

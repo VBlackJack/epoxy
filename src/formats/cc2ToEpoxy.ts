@@ -32,7 +32,7 @@ import {
   KEY_WIRE_TUNNEL,
   classifyCc2Level
 } from '../core/cc2/cc2Coverage';
-import { CC2_ID_PREFIX, DEFAULT_PLAYER_CHARACTER, EXTRA_PLAYERS_MAX, LOCKED_ARROW_BLOCK_ID, MELINDA_CHARACTER, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, RAIL_JUNCTION_TILE_ID, SIGNAL_COUNTER_TILE_ID_PREFIX, SIGNAL_GATE_CC2_ID_SUFFIX, WIRE_FLOOR_TILE_ID } from '../core/coreConstants';
+import { CC2_ID_PREFIX, DEFAULT_CLONE_TEMPLATE_TYPE, DEFAULT_PLAYER_CHARACTER, EXTRA_PLAYERS_MAX, LOCKED_ARROW_BLOCK_ID, MELINDA_CHARACTER, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, RAIL_JUNCTION_TILE_ID, SIGNAL_COUNTER_TILE_ID_PREFIX, SIGNAL_GATE_CC2_ID_SUFFIX, WIRE_FLOOR_TILE_ID } from '../core/coreConstants';
 import type {
   Cc2Coverage,
   CellEdge,
@@ -702,17 +702,15 @@ export function convertCc2Map(map: Cc2Map, options: Cc2ConvertOptions): Cc2Conve
       warnings.push(`red button at ${button % width},${Math.floor(button / width)} has no clone machine to work`);
       continue;
     }
-    if (template === null || template === undefined) {
-      warnings.push(`clone machine at ${cloner % width},${Math.floor(cloner / width)} has no template`);
-      continue;
-    }
+    // The CC2 engine clones whatever stands on the machine at press time, so an empty machine still gets its link: the
+    // stored template is a placeholder. Without the link the button would fall back to firing every clone machine.
     cloneLinks.push({
       buttonX: button % width,
       buttonY: Math.floor(button / width),
       clonerX: cloner % width,
       clonerY: Math.floor(cloner / width),
-      templateType: template.type,
-      templateDir: template.dir
+      templateType: template?.type ?? DEFAULT_CLONE_TEMPLATE_TYPE,
+      templateDir: template?.dir ?? DEFAULT_ACTOR_DIR
     });
   }
 

@@ -2018,6 +2018,9 @@
       "trap_no_button": {
         "label": "Info : un piège en ({x}, {y}) (au total : {count}) ne peut jamais se déclencher : le niveau ne contient pas de bouton brun."
       },
+      "trap_never_opens": {
+        "label": "Info : sur ce niveau classique, aucun bouton brun n'est lié au piège en ({x}, {y}) (au total : {count}), il ne s'ouvre donc jamais."
+      },
       "teleport_alone": {
         "label": "Avertissement : le téléporteur {color} en ({x}, {y}) est le seul de sa couleur, il ne mène donc nulle part."
       },
