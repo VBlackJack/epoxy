@@ -83,6 +83,34 @@ describe('an item lying on a teleporter pad (native rules)', () => {
     expect(w.player.alive).toBe(false);
     expect(w.player.x).toBe(PAD_X);
   });
+
+  it('takes the item exactly once on a lone pad whose jump fails', () => {
+    const engine = new GameEngine();
+    engine.loadLevel(
+      room({
+        mode: 'native',
+        startX: 2,
+        terrain: { [`${PAD_X},${ROOM_ROW}`]: PAD },
+        items: { [`${PAD_X},${ROOM_ROW}`]: KEY },
+        chipsRequired: 1
+      })
+    );
+    const w = worldOf(engine);
+    engine.attemptPlayerMove('E');
+    expect(w.player.keys[KEY]).toBe(1);
+    expect(w.items[ROOM_ROW][PAD_X]).toBeNull();
+    expect(w.player.alive).toBe(true);
+  });
+
+  it('puts the item back on the pad when the move is undone', () => {
+    const engine = padRoom('native', KEY);
+    engine.attemptPlayerMove('E');
+    expect(engine.undo()).toBe(true);
+    const after = worldOf(engine);
+    expect(after.items[ROOM_ROW][PAD_X]).toBe(KEY);
+    expect(after.player.keys[KEY] ?? 0).toBe(0);
+    expect(after.player.x).toBe(2);
+  });
 });
 
 describe('an item lying on a teleporter pad (classic rules)', () => {

@@ -1132,7 +1132,8 @@ export function resolveMonsterArrival(
   openPassedTile(w, def, nx, ny);
   openDoorWithHeldKey(w, entity, nx, ny);
   const destTile = ConfigRegistry.getTile(w.terrain[ny][nx]);
-  // A ghost or a rover takes the keys and tools it walks over (the item leaves the map); a bomb is judged below.
+  // A rover, and a ghost outside Epoxy rules, takes the keys and tools it walks over (the item leaves the map); a native
+  // ghost leaves them in place. A bomb is judged below.
   // A rolling ball takes the score bonuses too, and so does a rover on a CC2-engine level (Lexy defs.js 118-125, normal pickup priority).
   if (def?.picksUpItems === true) {
     const lying = w.items[ny][nx];

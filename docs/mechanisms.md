@@ -85,7 +85,7 @@ The CC2 import (`.c2m` files, `.c2g` game scripts or a whole folder) maps these 
 
 - **Floor mimic.** Chases the player like teeth but about 2.7 times slower on Epoxy rules, and looks almost like plain floor (only a faint mark shows in the editor). Kills on contact.
 - **Timid teeth.** Run away from Chip and chase Melinda.
-- **Ghost.** Walks through walls, doors, sockets and thin walls, but not steel walls, clone machines, water or lily pads. Ice, force floors, rails, traps, bombs, fire and slime do nothing to it; on Epoxy rules it walks over every item without taking it (on CC1 and CC2 imports it picks up the keys, except red, and tools it walks over), and works the buttons it crosses.
+- **Ghost.** Walks through walls, doors, sockets and thin walls, but not steel walls, clone machines, water or lily pads. Ice, force floors, rails, traps, bombs, fire and slime do nothing to it; on Epoxy rules it walks over every item without taking it (on CC1 and CC2 imports and CC3D conversions it picks up the keys, except red, and tools it walks over), and works the buttons it crosses.
 - **Rover.** Moves like teeth, glider, bug, pink ball, timid teeth, fireball, paramecium and walker in turn, changing every 32 decisions.
 - **Placing.** Palette entries; `Shift+R` turns the creature under the cursor.
 

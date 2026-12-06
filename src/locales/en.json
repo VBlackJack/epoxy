@@ -6258,7 +6258,7 @@
     "ghost": {
       "name": "Ghost (Passes Walls)",
       "desc": {
-        "label": "Goes straight on, else turns left, right or back. It walks through walls, doors, sockets and thin walls, but not through steel walls, clone machines or water. Ice, force floors, rails, traps, bombs, fire and slime do not affect it; on Epoxy rules it walks over every item without taking it (on CC1 and CC2 imports it picks up the keys, except red, and tools it walks over), and works the buttons it crosses. It kills on contact."
+        "label": "Goes straight on, else turns left, right or back. It walks through walls, doors, sockets and thin walls, but not through steel walls, clone machines or water. Ice, force floors, rails, traps, bombs, fire and slime do not affect it; on Epoxy rules it walks over every item without taking it (on CC1 and CC2 imports and CC3D conversions it picks up the keys, except red, and tools it walks over), and works the buttons it crosses. It kills on contact."
       }
     },
     "rolling_ball": {

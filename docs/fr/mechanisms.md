@@ -85,7 +85,7 @@ L'import CC2 (fichiers `.c2m`, scripts de jeu `.c2g` ou dossier entier) converti
 
 - **Mimétique du sol.** Poursuit le joueur comme des dents mais environ 2,7 fois plus lentement avec les règles Epoxy, et ressemble presque à du sol ordinaire (seule une marque discrète le montre dans l'éditeur). Tue au contact.
 - **Dents timides.** Fuient Chip et poursuivent Melinda.
-- **Fantôme.** Traverse murs, portes, sockets et murs minces, mais pas les murs d'acier, les machines à cloner, l'eau ni les nénuphars. La glace, les sols de force, les rails, les pièges, les bombes, le feu et la boue ne lui font rien ; avec les règles Epoxy il passe sur tous les objets sans les prendre (dans les imports CC1 et CC2 il ramasse les clés, sauf la rouge, et les outils qu'il croise), et actionne les boutons qu'il croise.
+- **Fantôme.** Traverse murs, portes, sockets et murs minces, mais pas les murs d'acier, les machines à cloner, l'eau ni les nénuphars. La glace, les sols de force, les rails, les pièges, les bombes, le feu et la boue ne lui font rien ; avec les règles Epoxy il passe sur tous les objets sans les prendre (dans les imports CC1 et CC2 et les conversions CC3D il ramasse les clés, sauf la rouge, et les outils qu'il croise), et actionne les boutons qu'il croise.
 - **Rôdeur.** Se déplace tour à tour comme les dents, le planeur, l'insecte, la balle rose, les dents timides, la boule de feu, le paramécie et le marcheur, en changeant toutes les 32 décisions.
 - **Placement.** Entrées de palette ; `Maj+R` tourne la créature sous le curseur.
 
