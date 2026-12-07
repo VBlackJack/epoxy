@@ -7,6 +7,7 @@ versions follow Semantic Versioning.
 
 ### Added
 
+- `npm run report:compat` writes a compatibility matrix of the level packs present on the machine: for each pack, its format, how its ruleset is read, the engine that plays it, the levels imported and dropped, the CC2 and CC3D conversion coverage, the stored and Tile World replays that win, and the play aids each level keeps, plus the level-file formats the import refuses. Missing folders, licensed ones among them, are skipped with a note.
 - Pilot campaign level 45 "One Way" opens chapter 4, "Currents", with the first force floor and the first timed level (35 seconds). Three force floor lanes run east from the west hall and none can be walked back up: one ends in a closed pocket, one in the socket and the exit, and only the lane whose pocket holds the red key has a door home. Taking the exit lane before both chips are in hand, or the closed one at any time, strands the player, and the level is lost.
 - Pilot campaign level 44 "Black Ice" closes chapter 3: a lake of one water cell and one fire cell, three blocks and no spare. Ice made by the block that drops from above lets the next blocks slide on; paving the water first with the nearest ice sends the dropped block past it into the nook, and the level is lost. Its hint is shown from the first step. Timed levels still start at level 45.
 

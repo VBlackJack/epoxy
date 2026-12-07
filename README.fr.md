@@ -199,6 +199,7 @@ Outils d'import et de rapport, en local uniquement (ils écrivent dans `local/`,
 - `npm run import:diggy` : convertit des fichiers d'étage extraits de Diggy's Adventure en un pack Epoxy importable et un rapport (`EPOXY_DIGGY_DIR` et `EPOXY_DIGGY_PACK_NAME` facultatifs).
 - `npm run report:lexy-diff` : test différentiel du moteur Lynx face à une implémentation externe compatible Lynx (`EPOXY_LEXY_DIR` obligatoire).
 - `npm run report:fuzz` : niveau profond du fuzz du moteur sur toutes les familles de niveaux, les parcours en échec étant réduits puis listés (variables `ENGINE_FUZZ_*` facultatives, voir l'en-tête de `tools/engineFuzz.report.ts`).
+- `npm run report:compat` : matrice de compatibilité des packs de niveaux présents sur la machine (.DAT fournis, `local/levels/free` et `local/levels/licensed`) : par pack, format, lecture des règles, moteur, niveaux importés et écartés, couverture CC2 et CC3D, solutions rejouées avec succès (solutions stockées dans les .c2m, fichiers Tile World .tws sous `local/tws`) et aides de jeu, puis les formats de fichiers de niveaux que l'import refuse. Écrit `local/reports/compat-matrix.json` et `.md` ; un dossier absent est sauté avec une note (`COMPAT_LEVELS_DIR`, `COMPAT_TWS_DIR`, `COMPAT_OUT_DIR`, `COMPAT_FILTER`, `COMPAT_REPLAYS=0` facultatifs).
 
 ## Tests
 
