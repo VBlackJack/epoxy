@@ -71,6 +71,9 @@
       "force_n",
       "force_s",
       "force_w"
+    ],
+    "47": [
+      "boots_force"
     ]
   },
   "firstTimedLevel": 45,
