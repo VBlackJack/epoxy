@@ -7028,6 +7028,10 @@
       "level_46": {
         "title": "Compass Rose",
         "hint": "Lanes turn corners, and every one of them runs a single way. Follow each with your eyes to its end before you step on it: the order you visit the four rooms in is the puzzle, and a lane never takes you back."
+      },
+      "level_47": {
+        "title": "Suction Boots",
+        "hint": "Suction boots turn a force floor into plain ground in both directions, so a lane you could never walk back up becomes a way home. Until they are on your feet, ride no lane into a pocket you cannot leave."
       }
     },
     "chapter": {
