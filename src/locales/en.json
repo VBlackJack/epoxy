@@ -6944,6 +6944,10 @@
       "level_45": {
         "title": "One Way",
         "hint": "A force floor only runs one way, and you cannot walk back up it. Take one only when nothing you still need is left behind it, and read the lanes first: only one of them has a pocket with a way home."
+      },
+      "level_46": {
+        "title": "Compass Rose",
+        "hint": "Lanes turn corners, and every one of them runs a single way. Follow each with your eyes to its end before you step on it: the order you visit the four rooms in is the puzzle, and a lane never takes you back."
       }
     },
     "chapter": {
