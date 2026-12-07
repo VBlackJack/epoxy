@@ -3,6 +3,12 @@
 All notable changes to Epoxy are listed here. The format follows Keep a Changelog, and
 versions follow Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+
+- Pilot campaign level 44 "Black Ice" closes chapter 3: a lake of one water cell and one fire cell, three blocks and no spare. Ice made by the block that drops from above lets the next blocks slide on; paving the water first with the nearest ice sends the dropped block past it into the nook, and the level is lost. Its hint is shown from the first step. Timed levels still start at level 45.
+
 ## [2.61.0] - 2026-12-07
 
 ### Fixed
