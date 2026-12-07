@@ -1,5 +1,5 @@
 {
-  "placeholder": "firstTimedLevel is 45 so levels 1 to 44 stay untimed; minTimeMargin, raceLevels, minRaceMargin and baseline are copied from the campaign until the pilot pacing is set",
+  "placeholder": "Pilot pacing, current state: firstTimedLevel is 45 so levels 1 to 44 stay untimed; chapter 4 timers start at about 4 times the stored solution on the introduction levels, minTimeMargin 3 is the floor for every timed level, and no level is a race yet (raceLevels is empty); minRaceMargin and baseline are unchanged",
   "introduces": {
     "1": [
       "chip",
@@ -63,14 +63,14 @@
     ],
     "38": [
       "ice_block"
+    ],
+    "45": [
+      "force_e"
     ]
   },
   "firstTimedLevel": 45,
   "minTimeMargin": 3,
-  "raceLevels": [
-    18,
-    27
-  ],
+  "raceLevels": [],
   "minRaceMargin": 1.5,
   "baseline": [
     "floor",

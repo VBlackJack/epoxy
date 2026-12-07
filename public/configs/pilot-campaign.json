@@ -64,6 +64,14 @@
         "epoxy_p_43",
         "epoxy_p_44"
       ]
+    },
+    {
+      "id": "pilot_chapter_4",
+      "titleKey": "pilot.chapter.4.title",
+      "subtitleKey": "pilot.chapter.4.subtitle",
+      "levels": [
+        "epoxy_p_45"
+      ]
     }
   ]
 }
