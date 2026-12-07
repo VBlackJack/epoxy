@@ -16,16 +16,16 @@
 
 /**
  * CC2 wave 39 reference measurements: a parked player A (the swap key passed control to B at tic 2) that slides on a force floor.
- * Two gaps are pinned here as it.fails, not changed (and, in park_order_mfirst, where the killing glider ends up):
+ * Two gaps are pinned here as it.fails, not changed: ORDER and KILL CELL (where the killing glider ends up in park_order_mfirst):
  *
  * - ORDER: in the reference (Lexy) a non-controlled player is an ordinary actor, and the decision phase walks the actor list from its
  *   end (game.js do_decision_phase), so the actor listed last moves first. A monster that reaches the cell ahead of A in the same tic
  *   (tic 8) beats A when it is listed after A (park_order_mlast: glider in the row below) and loses to A when it is listed before A
  *   (park_order_mfirst: glider in the row above). Epoxy moves every parked player in tickParkedPlayers before the monsters, so A always
  *   wins: mfirst is met, mlast is pinned.
- * - PFF: in the reference the force floor's on_stand re-schedules a slide every tic (tiletypes.js 103-108), so A, parked on a force
- *   floor in front of a closed green wall, is carried on in the tic the wall opens (tic 16, B standing on the green button since tic 12).
- *   Epoxy never calls resumeForceCarry for a parked player, so A stays put.
+ * - PFF (gap closed): tickParkedPlayers re-carries a parked player standing on a fixed force floor, as the reference does (its on_stand
+ *   re-schedules a slide every tic, tiletypes.js 103-108), so A is carried on in the tic the wall opens (tic 16). The retry on a random
+ *   or cycling force floor is still a known gap (unmeasured).
  *
  * Played on the lanes of src/core/epoxy/__fixtures__/cc2-lanes (prefix w39_, built by the local script w39-lane.mjs). tick() call k plays
  * the Lexy tic k - 1: a lane is played like the Lexy harness plays it (keys held per tic, a fresh swap at cooldown 0 only), so harness tick
@@ -143,8 +143,7 @@ describe('CC2 wave 39: a parked slider is carried on once the cell ahead clears 
     expect(snaps.slice(4).every((s) => s.a[0] === CARRY_HALT_X && s.a[1] === 3)).toBe(true);
   });
 
-  // PFF gap: Epoxy never resumes the slide of a parked player whose step was refused, so A stays at (4,3).
-  it.fails('A is carried onto (5,3) at tic 16, the tic B opens the wall with the green button, and was at (4,3) at tic 15 (park_carry)', async () => {
+  it('A is carried onto (5,3) at tic 16, the tic B opens the wall with the green button, and was at (4,3) at tic 15 (park_carry)', async () => {
     const snaps = await playLane('park_carry', CARRY_LAST_TIC + 1);
     expect(snaps[SWAP_TIC].swapped).toBe(true);
     expect(snaps.slice(4, CARRY_OPEN_TIC).every((s) => s.a[0] === CARRY_HALT_X && s.a[1] === 3)).toBe(true);

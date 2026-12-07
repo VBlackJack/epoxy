@@ -1465,6 +1465,14 @@ export function tickParkedPlayers(ctx: EpoxyContext, players: readonly PlayerSta
       const stepEndsAtTickStart = judgesHazardsAtStepEnd(w);
       if (w.player.moveCooldown > 0) w.player.moveCooldown--;
       if (defersStepEffects(w) && !stepEndsAtTickStart) applyCc3dStepEnd(ctx);
+      // Lexy re-schedules a force floor's slide every tic from on_stand (tiletypes.js 103-108), for a parked player too, so a
+      // refused carry is tried again (wave 39, lane w39_park_carry). A random or cycling floor is left out on purpose: its
+      // on_stand (tiletypes.js 1110-1118) draws again from the cycle the whole level shares, and that timing for a parked
+      // player is unmeasured (a known gap).
+      if (usesCc2Engine(w.level) && !w.cc3dPace) {
+        const here = ConfigRegistry.getTile(w.terrain[w.player.y][w.player.x]);
+        if (here.forceDirection !== undefined && here.forceDirection !== 'RANDOM' && here.forceCycle !== true) resumeForceCarry(w);
+      }
       if (w.player.isSliding) {
         if (w.player.slideCooldown > 0) {
           w.player.slideCooldown--;
