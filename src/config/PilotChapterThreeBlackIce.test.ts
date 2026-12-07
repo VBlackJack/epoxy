@@ -63,6 +63,8 @@ const PROVEN_SHORTEST_WIN = 85;
 const EXPECTED_STATES = 62938;
 const EXPECTED_CAN_WIN = 27866;
 const EXPECTED_DEAD = 35072;
+/** States with the water paved while the shaft block is still in its column; all of them are lost. */
+const EXPECTED_PAVED_EARLY = 9029;
 /** The first move at which each step of the lake is done, in the stored solution. */
 const EXPECTED_MILESTONES: Record<string, number> = {
   'water paved': 18,
@@ -146,9 +148,32 @@ describe('pilot level 44 Black Ice', () => {
   describe('one pass over the whole state graph', () => {
     let graph: StateGraph;
 
+    /** States where the water is ice while the shaft block still stands in its column, and how many of them can win. */
+    const pavedEarly = { states: 0, canWin: 0 };
+
     beforeAll(() => {
-      graph = exploreStateGraph(engineFor(levelById(ICE_LEVEL)), { stateCap: STATE_CAP, allowDrops: true, trackDepth: true });
+      const start = engineFor(levelById(ICE_LEVEL));
+      // Only the shaft block can stand in the column x=15, y 2..5 (walls on both sides, entered from row 1 or the water cell).
+      const shaftUid = start.getEntities().find((e) => e.x === SHAFT_BLOCK.x && e.y === SHAFT_BLOCK.y)?.uid;
+      graph = exploreStateGraph(start, {
+        stateCap: STATE_CAP,
+        allowDrops: true,
+        trackDepth: true,
+        onResolved: (engine, canWin) => {
+          const shaft = engine.getEntities().find((e) => e.uid === shaftUid);
+          const inColumn = shaft !== undefined && shaft.x === WATER_X && shaft.y >= SHAFT_BLOCK.y && shaft.y < LANE_ROW;
+          if (!inColumn || engine.getTerrain()[LANE_ROW][WATER_X] !== 'ice') return;
+          pavedEarly.states++;
+          if (canWin) pavedEarly.canWin++;
+        }
+      });
     }, PROOF_TIMEOUT_MS);
+
+    it('loses every state where the water became ice while the shaft block was still in its column, so the shaft block can no longer pave it', () => {
+      expect(pavedEarly.states).toBeGreaterThan(0);
+      expect(pavedEarly.canWin).toBe(0);
+      expect(pavedEarly.states).toBe(EXPECTED_PAVED_EARLY);
+    });
 
     it('holds no win shorter than 85 moves, drops allowed, and the stored solution is that shortest win', () => {
       expect(graph.shortestWin).toBe(PROVEN_SHORTEST_WIN);

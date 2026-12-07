@@ -34,6 +34,11 @@ export interface StateGraphOptions {
   onState?: (engine: GameEngine) => void;
   /** Called once per dead state (see `StateGraph.dead`), with the engine standing in that state. */
   onDead?: (engine: GameEngine) => void;
+  /**
+   * Called once per distinct state after the win analysis, with the engine standing in that state and whether
+   * some sequence of actions wins from it (false for a dead state and for a state held back by `expandIf`).
+   */
+  onResolved?: (engine: GameEngine, canWin: boolean) => void;
   /** Record the breadth-first depth of every state and report `StateGraph.shortestWin`; off by default. */
   trackDepth?: boolean;
 }
@@ -133,6 +138,12 @@ export function exploreStateGraph(engine: GameEngine, options: StateGraphOptions
       if (wins || !expandable[id]) return;
       engine.restoreState(snapshots[id]);
       options.onDead?.(engine);
+    });
+  }
+  if (options.onResolved) {
+    canWin.forEach((wins, id) => {
+      engine.restoreState(snapshots[id]);
+      options.onResolved?.(engine, wins);
     });
   }
   return options.trackDepth
