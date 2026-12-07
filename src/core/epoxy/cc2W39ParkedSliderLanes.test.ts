@@ -16,7 +16,7 @@
 
 /**
  * CC2 wave 39 reference measurements: a parked player A (the swap key passed control to B at tic 2) that slides on a force floor.
- * One gap is pinned here as it.fails, not changed: KILL CELL (where the killing glider ends up in park_order_mfirst). ORDER is closed for the frame-2 phase:
+ * KILL CELL (where the killing glider ends up in park_order_mfirst) is closed: the glider kills A from its decision and stays out of its cell. ORDER is closed for the frame-2 phase:
  *
  * - ORDER (closed for the frame-2 phase): in the reference (Lexy) a non-controlled player is an ordinary actor, and the decision phase walks
  *   the actor list from its end (game.js do_decision_phase), so the actor listed last moves first. A monster that reaches the cell ahead
@@ -121,8 +121,8 @@ describe('CC2 wave 39: a parked slider and a monster reach the same cell (ORDER)
     expect(snaps[CONTEST_TIC].failed).toBe(true);
   });
 
-  // KILL-CELL gap (not order): the reference glider that kills A stays at (6,3), blocked; Epoxy's glider steps into A's cell (6,4).
-  it.fails('the glider that kills A stays at (6,3) at tic 8 (park_order_mfirst)', async () => {
+  // KILL-CELL (gap closed): the glider that kills A stays at (6,3), blocked, as the reference does; it never enters A's cell (6,4).
+  it('the glider that kills A stays at (6,3) at tic 8 (park_order_mfirst)', async () => {
     const snaps = await playLane('park_order_mfirst', CONTEST_TIC + 1);
     expect(snaps[CONTEST_TIC].glider).toEqual([6, 3]);
   });

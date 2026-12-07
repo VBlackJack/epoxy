@@ -25,8 +25,8 @@
  * - Frame order: at tic 4, frame 1, A steps (3,4) -> (4,4); the glider acts in frame 2, so A takes the cell first whatever the list order
  *   of the two. Moving parked players into the frame-2 monster pass by list order alone would break the mlast lane (mfirst is the
  *   control; the w39 order lanes are the frame-2 case, where list order does decide).
- * - KILL CELL (gap, pinned as it.fails): in the reference the glider kills A at (4,4) from its decision and turns away (to (3,5) in mlast,
- *   to (5,3) in mfirst); it never enters A's cell. Epoxy's glider ends in A's cell (4,4).
+ * - KILL CELL (gap closed): in the reference the glider kills A at (4,4) from its decision and turns away (to (3,5) in mlast,
+ *   to (5,3) in mfirst); it never enters A's cell. Epoxy's glider now does the same (the probe of a step into a player's cell kills him).
  *
  * Played on the lanes of src/core/epoxy/__fixtures__/cc2-lanes (prefix w40_, built by the local script w40-lane.mjs), with no input and
  * seed 0. tick() call k plays the Lexy tic k - 1, so the snapshot after call k holds the Lexy end of tic k - 1. The expected values are the
@@ -112,8 +112,8 @@ describe('CC2 wave 40: a parked slider stepping in frame 1 takes the cell before
       expect(snaps.slice(0, PRE_KILL_CALLS).map((s) => s.glider)).toEqual(glider.slice(0, PRE_KILL_CALLS));
     });
 
-    // KILL CELL gap: the reference glider kills A from its decision and turns away; Epoxy's glider steps into A's cell (4,4).
-    it.fails(`the glider that kills A turns away at tic 4 instead of entering its cell (${lane})`, async () => {
+    // KILL CELL (gap closed): the glider kills A from its decision and turns away, as the reference does; it never enters A's cell (4,4).
+    it(`the glider that kills A turns away at tic 4 instead of entering its cell (${lane})`, async () => {
       const snaps = await playLane(lane);
       expect(snaps[CALLS - 1].glider).toEqual(glider[CALLS - 1]);
     });

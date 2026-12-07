@@ -350,6 +350,12 @@ export interface EpoxyWorld {
    */
   cc2IceMelters?: Set<number>;
   /**
+   * CC2 engine: the players a monster's step probe has killed in the running pass (Lexy _check_for_player_death during the decision). They
+   * stay on the map, block every monster and take no turn until the pass ends, where they are killed. Recorded only inside the entity pass
+   * and cleared in the finally of updateEntities, so it is always empty between ticks: never saved in a snapshot nor read by the hidden key.
+   */
+  cc2ProbeKills?: PlayerState[];
+  /**
    * CC2 engine: the cell indices (ascending) of the brown buttons the players' steps ended on, held for the rest of the
    * tick even if they leave at once. Absent while none is held; saved with the undo snapshot and part of the search key.
    */
@@ -647,6 +653,7 @@ export function buildLevelLookups(w: EpoxyWorld): void {
   w.cc2PushedLate = undefined;
   w.cc2SkipTurn = undefined;
   delete w.cc2IceMelters;
+  delete w.cc2ProbeKills;
   delete w.cc2TurnAhead;
   delete w.cc2JetAtTurn;
   w.trapLatch = null;
