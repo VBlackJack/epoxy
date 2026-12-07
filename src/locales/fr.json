@@ -6944,6 +6944,10 @@
       "level_45": {
         "title": "Sens unique",
         "hint": "Un tapis ne se remonte pas. Ne prends une piste que lorsque plus rien dont tu as besoin ne reste derrière elle, et lis d'abord les pistes : une seule a une poche avec un chemin de retour."
+      },
+      "level_46": {
+        "title": "Rose des vents",
+        "hint": "Les pistes tournent aux coins et chacune ne va que dans un sens. Suis-les des yeux jusqu'au bout avant d'y mettre le pied : l'ordre dans lequel tu visites les quatre salles est toute l'énigme, et une piste ne ramène jamais en arrière."
       }
     },
     "chapter": {

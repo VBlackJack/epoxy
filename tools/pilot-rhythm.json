@@ -66,6 +66,11 @@
     ],
     "45": [
       "force_e"
+    ],
+    "46": [
+      "force_n",
+      "force_s",
+      "force_w"
     ]
   },
   "firstTimedLevel": 45,
