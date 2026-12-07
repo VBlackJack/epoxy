@@ -123,6 +123,7 @@ export const WORLD_FIELDS = {
   cc2ForcedStep: 'transient',
   cc2TrapEjection: 'transient',
   cc2IceMelters: 'transient',
+  cc2ProbeKills: 'transient',
   cc2BrownHeld: 'state',
   cc2ToggledButtonCells: 'state',
   cc2YellowPadsAreItems: 'static',

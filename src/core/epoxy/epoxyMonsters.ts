@@ -66,7 +66,7 @@ import { CC2_FRAMES_PER_TICK, PRE_PASS_END_FRAME_SHIFT, drawRffEntity, forceCycl
 import { stepMirrorFloor } from './epoxyMirrors';
 import { followRail } from './epoxyRails';
 import { railRedirect } from './epoxyRailsCc2';
-import { absorbMonsterContact, shieldedFromContact, shieldedPlayerAt } from './epoxyWard';
+import { absorbMonsterContact, shieldedFromContact, shieldedPlayerAt, wardBootsHeld } from './epoxyWard';
 import { bumpRollingBall, checkBallWay, isRollingBallDef } from './epoxyRollingBall';
 import { consumeShotAt, killMonsterByShot } from './epoxyShots';
 import { enterSwivel, leaveSwivel } from './epoxySwivels';
@@ -130,7 +130,10 @@ export function updateEntities(ctx: EpoxyContext): void {
     runEntityPass(ctx);
     // CC2 engine: a green toggle a monster's step queued is applied after the entity pass (Lexy do_post_actor_phase).
     if (w.ccRules && usesCc2Engine(w.level) && w.player.alive && !applyQueuedArrivals(ctx, undefined, passClock, true)) return;
+    // CC2 engine: the players a monster's probe doomed die now, the pass over.
+    if (w.cc2ProbeKills !== undefined) applyProbeKills(ctx);
   } finally {
+    delete w.cc2ProbeKills;
     delete w.cc2RffMain;
     w.ccPassOpen = false;
     closeFramePass(w);
@@ -390,7 +393,7 @@ function planClassicDecisions(ctx: EpoxyContext): boolean {
     const entity = decisionOrder[i];
     if (!playerDecided && playerOrdinal !== undefined && entity.listOrdinal !== undefined && entity.listOrdinal < playerOrdinal) {
       playerDecided = true;
-      ctx.cc2PlayerDecides?.();
+      if (!isProbeKilled(w, w.player)) ctx.cc2PlayerDecides?.();
       if (!w.player.alive) return false;
     }
     // A rolling ball that blows up takes the actor in its way, or the one that probed it, with it: that one decides nothing.
@@ -484,7 +487,7 @@ function planClassicDecisions(ctx: EpoxyContext): boolean {
   }
   // The player listed before every actor (or an unordered list) decides after the last one.
   if (w.cc2ActorOrder === true && !playerDecided) {
-    ctx.cc2PlayerDecides?.();
+    if (!isProbeKilled(w, w.player)) ctx.cc2PlayerDecides?.();
     if (!w.player.alive) return false;
   }
   return true;
@@ -618,6 +621,8 @@ function runEntityPass(ctx: EpoxyContext): void {
   const parkedActors = w.cc2ActorOrder === true ? [] : w.parked.filter((q) => q.cc2ParkFrame === CC2_PARK_FRAME).sort((a, b) => (b.listOrdinal ?? UNLISTED_ORDINAL) - (a.listOrdinal ?? UNLISTED_ORDINAL));
   const playParkedActor = (q: PlayerState): boolean => {
     if (!w.parked.includes(q)) return true;
+    // CC2 engine: a player a monster's probe has killed this pass takes no turn.
+    if (isProbeKilled(w, q)) return true;
     tickParkedPlayer(ctx, q);
     return w.player.alive && !w.levelCompleted;
   };
@@ -627,7 +632,7 @@ function runEntityPass(ctx: EpoxyContext): void {
     }
     if (!playerActed && playerOrdinal !== undefined && entity.listOrdinal !== undefined && entity.listOrdinal < playerOrdinal) {
       playerActed = true;
-      ctx.cc2PlayerActs?.();
+      if (!isProbeKilled(w, w.player)) ctx.cc2PlayerActs?.();
       if (!w.player.alive || w.levelCompleted) return;
     }
     // Wave 35: the turning-floor arrival draw due at this actor's slot of the frame.
@@ -711,7 +716,7 @@ function runEntityPass(ctx: EpoxyContext): void {
     if (entity.atLoadCell === true && (entity.x !== fromX || entity.y !== fromY)) delete entity.atLoadCell;
   }
   if (w.cc2ActorOrder === true && !playerActed) {
-    ctx.cc2PlayerActs?.();
+    if (!isProbeKilled(w, w.player)) ctx.cc2PlayerActs?.();
     if (!w.player.alive || w.levelCompleted) return;
   }
   for (const q of parkedActors) if (!playParkedActor(q)) return;
@@ -1625,16 +1630,18 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
   const floorFree = ownDef?.ignoresFloorEffects === true;
   // A monster that ice and force floors do not carry (a blinky, a screamer) treats them as plain floor.
   const slidesFree = ownDef?.ignoresSlidingFloors === true || slideImmune(w, monster, currentTile);
+  // CC2 engine: an actor that slides (ice, force floor, a ghost on ice) decides its way with no collision check (Lexy game.js 1713-1722),
+  // so these probes kill nobody (killCell false); the step probe of its move still does.
   if (floorFree) {
     if (currentTile.slideType === 'ice') {
-      if (canStep(w, monster, monster.dir)) return monster.dir;
+      if (canStep(w, monster, monster.dir, false)) return monster.dir;
       // CC2 engine (Lexy _possibly_bonk, game.js 1164-1207): a ghost without cleats bonks, turns round (an ice corner deflects it) and
       // tries the new way at once; with cleats it stays, facing the wall.
       if (usesCc2Engine(w.level) && !w.cc3dPace) {
         if (monster.heldTools?.includes('boots_ice') === true) return null;
         const back = (currentTile.deflectionMap?.[OPPOSITE_DIRECTION[monster.dir]] || OPPOSITE_DIRECTION[monster.dir]) as Direction;
         monster.dir = back;
-        return canStep(w, monster, back) ? back : null;
+        return canStep(w, monster, back, false) ? back : null;
       }
       // Blocked on ice, a ghost turns round (it moves on the next step); it cannot choose another way.
       monster.dir = OPPOSITE_DIRECTION[monster.dir];
@@ -1642,18 +1649,18 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
     }
   } else if (currentTile.slideType === 'ice' && !slidesFree) {
     const slideDir = currentTile.deflectionMap?.[monster.dir] || monster.dir;
-    if (canStep(w, monster, slideDir)) return slideDir;
+    if (canStep(w, monster, slideDir, false)) return slideDir;
     const back = OPPOSITE_DIRECTION[slideDir];
     // Classic and CC2 emulation keep the plain reversal; the native engine applies the corner deflection on the bounce.
     const native = !w.ccRules && !w.cc3dPace && !usesCc2Engine(w.level);
     const bounce = native && currentTile.cc3dCornerBounce !== true ? ((currentTile.deflectionMap?.[back] || back) as Direction) : back;
-    if (canStep(w, monster, bounce)) return bounce;
+    if (canStep(w, monster, bounce, false)) return bounce;
     return null;
   }
 
   // A turning force floor sets the facing on arrival (see resolveMonsterArrival); the monster keeps pushing that way.
   if (!floorFree && !slidesFree && currentTile.forceCycle === true) {
-    return canStep(w, monster, monster.dir) ? monster.dir : null;
+    return canStep(w, monster, monster.dir, false) ? monster.dir : null;
   }
 
   if (!floorFree && !slidesFree && currentTile.slideType === 'force' && currentTile.forceDirection) {
@@ -1661,7 +1668,7 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
       currentTile.forceDirection === 'RANDOM'
         ? ORDERED_DIRECTIONS[w.rng.nextInt(0, ORDERED_DIRECTIONS.length - 1)]
         : currentTile.forceDirection;
-    return canStep(w, monster, forceDir) ? forceDir : null;
+    return canStep(w, monster, forceDir, false) ? forceDir : null;
   }
 
   if (def.movementPattern === CHASE_PLAYER_PATTERN || def.movementPattern === FLEE_PLAYER_PATTERN) {
@@ -1770,7 +1777,9 @@ function chooseClassicRandomDirection(w: EpoxyWorld, monster: RuntimeEntity, gen
   } else {
     monster.dir = drawBlobDirection(generators);
   }
-  return canStep(w, monster, monster.dir) ? monster.dir : null;
+  // CC2 engine: the blob's decision makes no collision check (Lexy skip_decision_time_collision_check), so its probe here kills nobody;
+  // the step probe of its move still does.
+  return canStep(w, monster, monster.dir, !(monster.type === CC_BLOB_TYPE && usesCc2Engine(w.level))) ? monster.dir : null;
 }
 
 /**
@@ -1838,7 +1847,7 @@ function canopyStopsStep(w: EpoxyWorld, def: EntityDefinition | undefined, fromX
 }
 
 /** A step the monster takes on its own: a block in the way counts as free when the monster pushes and the push would succeed. */
-function canStep(w: EpoxyWorld, monster: RuntimeEntity, wanted: Direction): boolean {
+function canStep(w: EpoxyWorld, monster: RuntimeEntity, wanted: Direction, killCell = true): boolean {
   // CC2 engine: a monster that so much as considers stepping onto a block splash erases it (Lexy: any non-player actor).
   if (usesCc2Engine(w.level) && w.blockSplashes.size > 0) {
     const vec = DIRECTION_VECTORS[wanted];
@@ -1849,7 +1858,55 @@ function canStep(w: EpoxyWorld, monster: RuntimeEntity, wanted: Direction): bool
   if (!canMonsterEnter(w, monster, wanted, true, true, true)) return false;
   bumpRollingBall(w, monster, wanted);
   if (!w.entities.includes(monster)) return false;
-  return canMonsterEnter(w, monster, wanted, false, true, true);
+  if (!canMonsterEnter(w, monster, wanted, false, true, true)) return false;
+  return !killCell || !cc2KillCellRefuses(w, monster, wanted);
+}
+
+/**
+ * CC2 engine: a monster that so much as considers a step into a real player's cell kills that player during its decision, and the player
+ * still blocks it, so it tries its next way or stays (Lexy game.js 1840-1880, _check_for_player_death). Returns true when the step is
+ * refused: a player (alive, dead or already killed this pass) stands there. The living player without a helmet or a ward is recorded in
+ * `cc2ProbeKills`; the kill itself comes when the pass ends (see applyProbeKills). A ward absorbs the contact, so its player's cell stays
+ * open and the arrival handles it; a rolling ball keeps the step-in kill. Only inside the entity pass, and not for the out-of-turn steps of
+ * the frame pre-pass (cc2PrePassStepFrame is set there), which keep the step-in kill.
+ */
+function cc2KillCellRefuses(w: EpoxyWorld, monster: RuntimeEntity, wanted: Direction): boolean {
+  if (!w.ccPassOpen || !usesCc2Engine(w.level) || w.cc3dPace || w.cc2PrePassStepFrame !== undefined) return false;
+  const def = ConfigRegistry.getEntityDef(monster.type);
+  if (def?.killsShieldedPlayer === true) return false;
+  const dir = def?.ignoresFloorEffects === true ? wanted : railRedirect(w, monster.x, monster.y, wanted, 'walker');
+  const vec = DIRECTION_VECTORS[dir];
+  const nx = monster.x + vec.dx;
+  const ny = monster.y + vec.dy;
+  const standing = playersOf(w).find((p) => p.exited !== true && p.x === nx && p.y === ny);
+  if (standing === undefined) return false;
+  if (!standing.alive || w.cc2ProbeKills?.includes(standing) === true) return true;
+  if (shieldedFromContact(standing) || wardBootsHeld(standing.boots) !== undefined) return false;
+  (w.cc2ProbeKills ??= []).push(standing);
+  return true;
+}
+
+/** CC2 engine: whether a monster's probe has already killed this player in the running pass (he takes no turn until the pass ends). */
+function isProbeKilled(w: EpoxyWorld, p: PlayerState): boolean {
+  return w.cc2ProbeKills?.includes(p) === true;
+}
+
+/**
+ * CC2 engine: kills the players the monsters' probes doomed in this pass, once the whole monster pass has run so the kill does not cut it
+ * short (a dead player ends the pass at once). Clears the list. Returns false when a player died.
+ * Known gap: when one player is doomed and another reaches the exit later in the same pass, Epoxy honours the exit where Lexy has already failed the level.
+ */
+function applyProbeKills(ctx: EpoxyContext): boolean {
+  const w = ctx.world;
+  const doomed = w.cc2ProbeKills;
+  delete w.cc2ProbeKills;
+  if (doomed === undefined) return true;
+  for (const p of doomed) {
+    if (!p.alive || p.exited === true || w.levelCompleted) continue;
+    killPlayerAt(ctx, p, 'hud.messages.death_monster', 'death');
+    return false;
+  }
+  return true;
 }
 
 /**
