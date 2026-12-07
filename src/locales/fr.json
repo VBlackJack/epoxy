@@ -6936,6 +6936,10 @@
       "level_43": {
         "title": "Contre-feu",
         "hint": "Ne fais pas la course au scarabée pour la puce : le couloir est un cul-de-sac, il t'y rattrape toujours. Noie-le d'abord. Pousse la glace sur l'anneau et attends sur le gravier. Quand le scarabée rebondit sur la glace et repart, pousse la glace dans le feu : tu as environ deux secondes, et sinon il refait le tour. Si le feu est éteint et que le scarabée tourne encore, recommence."
+      },
+      "level_44": {
+        "title": "Verglas",
+        "hint": "Un bloc de glace jeté dans l'eau fait de la glace, et tout ce qui se pose dessus glisse plus loin. Combler le trou avec la glace la plus proche ressemble à un progrès, mais ce qui tombe ensuite file au-delà, dans la niche. Comble d'abord le trou par le haut."
       }
     },
     "chapter": {

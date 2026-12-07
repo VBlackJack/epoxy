@@ -6936,6 +6936,10 @@
       "level_43": {
         "title": "Backfire",
         "hint": "Never race the bug for the chip: the corridor is a dead end and it always catches you there. Drown it first. Push the ice onto the ring and wait on the gravel. When the bug bounces off the ice and walks away, push the ice into the fire: you have about two seconds, and if you miss it the bug comes back round. If the fire is out and the bug still circles, restart."
+      },
+      "level_44": {
+        "title": "Black Ice",
+        "hint": "Ice dropped into water makes ice, and whatever lands on ice slides on. Paving the hole with the nearest ice looks like progress, but anything that falls after it slides past into the nook. Pave the hole from above first."
       }
     },
     "chapter": {

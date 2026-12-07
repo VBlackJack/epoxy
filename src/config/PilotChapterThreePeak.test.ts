@@ -186,9 +186,9 @@ describe('pilot chapter 3 peak, every level', () => {
     expect(cellsOf(levelById(SWIM_LEVEL), 'fire')).toEqual(['12,4']);
   });
 
-  it('lists chapter 3 as levels 31 to 43, in order, with these four from the ninth to the twelfth', () => {
+  it('lists chapter 3 as levels 31 to 44, in order, with these four from the ninth to the twelfth', () => {
     const chapter = ConfigRegistry.getPilotChapters().find((c) => c.id === 'pilot_chapter_3');
-    expect(chapter?.levels).toEqual(Array.from({ length: 13 }, (_, i) => `epoxy_p_${31 + i}`));
+    expect(chapter?.levels).toEqual(Array.from({ length: 14 }, (_, i) => `epoxy_p_${31 + i}`));
     expect(chapter?.levels.slice(8, 12)).toEqual(PEAK_LEVELS);
   });
 });

@@ -475,6 +475,18 @@
       "requires": [
         "key_red"
       ]
+    },
+    "epoxy_p_44": {
+      "segments": [
+        "EEEEEEEEEEE",
+        "EEESSSSNNNN",
+        "WWWWWWWWWWW",
+        "WWWSSSSEEES",
+        "EEEEEEEEEEW",
+        "WWWWWWWWWNW",
+        "WSEEEEEEEEE",
+        "EEEEEEEE"
+      ]
     }
   }
 }
