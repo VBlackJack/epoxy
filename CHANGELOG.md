@@ -3,11 +3,11 @@
 All notable changes to Epoxy are listed here. The format follows Keep a Changelog, and
 versions follow Semantic Versioning.
 
-## [Unreleased]
+## [2.61.0] - 2026-12-07
 
 ### Fixed
 
-- On Chip's Challenge 2 levels, a creature that walks into a player kills him from where it stands and then turns away or stays, as in the original game, instead of entering his cell. Official replays won stay at 200 of 200 for CC2 and 149 of 149 for CC1 Steam .c2m. Replays recorded on CC2 and .c2m imports before this change are no longer offered (scores are kept) (CC2 rules version 37).
+- On Chip's Challenge 2 levels, a creature that walks into a player kills him from where it stands and then turns away or stays, as in the original game, instead of entering his cell. Official replays won stay at 200 of 200 for CC2 and 149 of 149 for CC1 Steam .c2m. Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 37).
 
 ## [2.60.0] - 2026-12-07
 
