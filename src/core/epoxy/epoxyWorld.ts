@@ -1103,8 +1103,8 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   const iceRefused = w.entities.filter((e) => e.cc2IceRefused === w.ccMonsterClock).map((e) => e.uid);
   if (iceRefused.length > 0) parts.push(`I${iceRefused.join(',')}`);
   const playerMark = (pl: PlayerState): string =>
-    pl.cc2SlideFrame !== undefined || pl.cc2FrameRetry === true || pl.cc2PrePassMoved === true
-      ? `${pl.cc2SlideFrame ?? ''}${pl.cc2FrameRetry === true ? 'r' : ''}${pl.cc2PrePassMoved === true ? 'm' : ''}`
+    pl.cc2SlideFrame !== undefined || pl.cc2FrameRetry === true || pl.cc2PrePassMoved === true || pl.cc2ParkFrame !== undefined
+      ? `${pl.cc2SlideFrame ?? ''}${pl.cc2FrameRetry === true ? 'r' : ''}${pl.cc2PrePassMoved === true ? 'm' : ''}${pl.cc2ParkFrame !== undefined ? 'k' : ''}`
       : '';
   const playerMarks = [w.player, ...w.parked].map(playerMark);
   if (playerMarks.some((m) => m !== '')) parts.push(`P${playerMarks.join(',')}`);
@@ -1262,12 +1262,18 @@ function pickPreviousPlayer(w: EpoxyWorld): void {
   w.parked.unshift(pick);
 }
 
+/** The frame phase (cc2ParkFrame) a parked player takes his turn in at his list slot among the monsters. */
+export const CC2_PARK_FRAME = 2;
+
 /** Drops the controlled player once it has left through an exit and hands control to the next one; true when it did. */
 export function dropExitedController(w: EpoxyWorld): boolean {
   if (w.player.exited !== true || w.swappedIn !== null) return false;
   pickPreviousPlayer(w);
   const next = w.parked.shift();
-  if (next !== undefined) w.player = next;
+  if (next !== undefined) {
+    w.player = next;
+    delete w.player.cc2ParkFrame;
+  }
   return true;
 }
 
@@ -1280,8 +1286,17 @@ export function rotatePlayers(w: EpoxyWorld): boolean {
   pickPreviousPlayer(w);
   const next = w.parked.shift();
   if (next === undefined) return false;
+  // CC2 engine, several players without actor order: a player leaving control while sliding in the frame-2 phase keeps taking his turn at
+  // his list slot among the monsters (wave 39/40). Read before the loop below deletes his frame marks. Not under actor order, nor when
+  // the leaver carries a frame retry or a pre-pass move: his phase is unknown there and he keeps today's early timing.
+  if (
+    usesCc2Engine(w.level) && !w.cc3dPace && w.player.isSliding && w.player.cc2SlideFrame === undefined &&
+    w.cc2ActorOrder !== true && w.player.cc2FrameRetry !== true && w.player.cc2PrePassMoved !== true
+  ) w.player.cc2ParkFrame = CC2_PARK_FRAME;
+  else delete w.player.cc2ParkFrame;
   w.parked.push(w.player);
   w.player = next;
+  delete w.player.cc2ParkFrame;
   // A swap ends the frame marks of every player (the marks belong to the controlled player in his own slot).
   for (const pl of [w.player, ...w.parked]) {
     delete pl.cc2SlideFrame;
@@ -1299,6 +1314,7 @@ export function killPlayerAt(ctx: EpoxyContext, p: PlayerState, reasonKey: strin
     if (index >= 0) {
       w.parked[index] = w.player;
       w.player = p;
+      delete p.cc2ParkFrame;
     }
   }
   killPlayer(ctx, reasonKey, sfxId);

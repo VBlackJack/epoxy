@@ -16,13 +16,15 @@
 
 /**
  * CC2 wave 39 reference measurements: a parked player A (the swap key passed control to B at tic 2) that slides on a force floor.
- * Two gaps are pinned here as it.fails, not changed: ORDER and KILL CELL (where the killing glider ends up in park_order_mfirst):
+ * One gap is pinned here as it.fails, not changed: KILL CELL (where the killing glider ends up in park_order_mfirst). ORDER is closed for the frame-2 phase:
  *
- * - ORDER: in the reference (Lexy) a non-controlled player is an ordinary actor, and the decision phase walks the actor list from its
- *   end (game.js do_decision_phase), so the actor listed last moves first. A monster that reaches the cell ahead of A in the same tic
- *   (tic 8) beats A when it is listed after A (park_order_mlast: glider in the row below) and loses to A when it is listed before A
- *   (park_order_mfirst: glider in the row above). Epoxy moves every parked player in tickParkedPlayers before the monsters, so A always
- *   wins: mfirst is met, mlast is pinned.
+ * - ORDER (closed for the frame-2 phase): in the reference (Lexy) a non-controlled player is an ordinary actor, and the decision phase walks
+ *   the actor list from its end (game.js do_decision_phase), so the actor listed last moves first. A monster that reaches the cell ahead
+ *   of A in the same tic (tic 8) beats A when it is listed after A (park_order_mlast: glider in the row below) and loses to A when it is
+ *   listed before A (park_order_mfirst: glider in the row above). A parked slider that started from an input step (frame 2) now takes
+ *   its turn at its list slot among the monsters (cc2ParkFrame). A parked slider resuming after a refused step keeps today's early
+ *   timing (before the monsters), unmeasured. The parked turn now runs inside the open pass (after the before-pass wire phase and the trap
+ *   marking of that tick), as the actor-order player's does; unmeasured beyond these lanes.
  * - PFF (gap closed): tickParkedPlayers re-carries a parked player standing on a fixed force floor, as the reference does (its on_stand
  *   re-schedules a slide every tic, tiletypes.js 103-108), so A is carried on in the tic the wall opens (tic 16). The retry on a random
  *   or cycling force floor is still a known gap (unmeasured).
@@ -125,8 +127,7 @@ describe('CC2 wave 39: a parked slider and a monster reach the same cell (ORDER)
     expect(snaps[CONTEST_TIC].glider).toEqual([6, 3]);
   });
 
-  // ORDER gap: Epoxy moves the parked A before every monster, so the glider listed after A never takes the cell first.
-  it.fails('a glider listed after A (row below) wins the contested cell: it is at (6,4) at tic 8 and A stays at (5,4) (park_order_mlast)', async () => {
+  it('a glider listed after A (row below) wins the contested cell: it is at (6,4) at tic 8 and A stays at (5,4) (park_order_mlast)', async () => {
     const snaps = await playLane('park_order_mlast', CONTEST_TIC + 1);
     expect(snaps.slice(0, CONTEST_TIC).map((s) => s.a)).toEqual(A_PATH_BEFORE_CONTEST);
     expect(snaps[SWAP_TIC].swapped).toBe(true);

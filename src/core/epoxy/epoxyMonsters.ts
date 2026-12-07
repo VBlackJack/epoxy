@@ -56,7 +56,7 @@ import {
 } from '../coreConstants';
 import { cellHasCanopy } from '../EdgeRules';
 import { isPhasingEntityType } from '../RulesetFeatures';
-import { ButtonAction, CcArrival, Direction, EntityDefinition, RelativeTurn, RuntimeEntity, TileDefinition } from '../types';
+import { ButtonAction, CcArrival, Direction, EntityDefinition, PlayerState, RelativeTurn, RuntimeEntity, TileDefinition } from '../types';
 import { isCc2YellowTank, markYellowButtonArrival } from './epoxySteering';
 import { CC2_BLOB_BEHAVIOR_DEFAULT, CcGenerators, drawBlobDirection, drawCc2BlobDirection, drawWalkerByte, drawWalkerTurn } from './ccGenerators';
 import { attemptPushBlock, canPushBlock, eraseSplash, leaveSplash, pruneSplashes, stepSlidingBlock } from './epoxyBlocks';
@@ -92,9 +92,11 @@ import {
   takeRevealedTerrain,
   withPlayer,
   killPlayerAt,
+  CC2_PARK_FRAME,
   isClassicCc1
 } from './epoxyWorld';
 import { CC2_DEFAULT_FRAME, turnMarkedTanks } from './epoxyDevices';
+import { tickParkedPlayer } from './epoxyPlayer';
 import { closeFramePass, finishFrameWirePhases, fixedForceFloor, frameModelOn, holdMainPassArrival, runFramePrePass, tagBoxedMainPassSlider } from './epoxyFrames';
 
 export function updateEntities(ctx: EpoxyContext): void {
@@ -591,6 +593,9 @@ function turnsBlockedOnForce(w: EpoxyWorld, entity: RuntimeEntity, def: EntityDe
   return here.slideType === 'force' && here.forceCycle === true && !slideImmune(w, entity, here);
 }
 
+/** List ordinal of a player without one: listed last, so he acts first in the reverse list walk. */
+const UNLISTED_ORDINAL = Number.MAX_SAFE_INTEGER;
+
 function runEntityPass(ctx: EpoxyContext): void {
   const w = ctx.world;
   w.removedUids.clear();
@@ -608,7 +613,18 @@ function runEntityPass(ctx: EpoxyContext): void {
   const playerOrdinal = w.cc2ActorOrder === true ? w.player.listOrdinal : undefined;
   let playerActed = false;
   if (w.cc2ActorOrder === true) w.cc2TurnSeen = new Set<number>();
+  // CC2 engine, several players without actor order: the players parked in the frame-2 phase take their turn at their list slot, the one
+  // listed last first (an unlisted one counts as listed last); the ones left when the walk ends go after the last actor.
+  const parkedActors = w.cc2ActorOrder === true ? [] : w.parked.filter((q) => q.cc2ParkFrame === CC2_PARK_FRAME).sort((a, b) => (b.listOrdinal ?? UNLISTED_ORDINAL) - (a.listOrdinal ?? UNLISTED_ORDINAL));
+  const playParkedActor = (q: PlayerState): boolean => {
+    if (!w.parked.includes(q)) return true;
+    tickParkedPlayer(ctx, q);
+    return w.player.alive && !w.levelCompleted;
+  };
   for (const entity of snapshotEntities) {
+    while (parkedActors.length > 0 && entity.listOrdinal !== undefined && entity.listOrdinal < (parkedActors[0].listOrdinal ?? UNLISTED_ORDINAL)) {
+      if (!playParkedActor(parkedActors.shift() as PlayerState)) return;
+    }
     if (!playerActed && playerOrdinal !== undefined && entity.listOrdinal !== undefined && entity.listOrdinal < playerOrdinal) {
       playerActed = true;
       ctx.cc2PlayerActs?.();
@@ -698,6 +714,7 @@ function runEntityPass(ctx: EpoxyContext): void {
     ctx.cc2PlayerActs?.();
     if (!w.player.alive || w.levelCompleted) return;
   }
+  for (const q of parkedActors) if (!playParkedActor(q)) return;
   // CC2 engine: the refusal is stamped with the pass clock (already incremented): the next pre-pass retries the slide in frames 0 and
   // 1 (monsterIceRetry). The refusal is a new decision, so the slide frame an earlier pre-pass step left no longer applies.
   for (const entity of refusedOnIce) {
