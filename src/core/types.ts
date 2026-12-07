@@ -2710,6 +2710,13 @@ export interface PlayerState {
   trapShutFresh?: true;
   /** CC2 engine: the frame (0 or 1) a forced step of the controlled player is due in, after a slide step of the last tick (Lexy game.js:869-888). Scalar, deleted when unused. */
   cc2SlideFrame?: 0 | 1;
+  /**
+   * CC2 engine, several players without actor order (wave 39/40): a parked player that was sliding in the frame-2 phase when he lost control.
+   * He takes his turn at his list slot among the monsters (reverse list walk) instead of before them. Not set under actor order, nor when the leaver
+   * carried a frame retry or a pre-pass move (phase unknown: he keeps the early timing). Deleted when he is at rest or leaves a
+   * teleporter, when he gets control back (swap, exit, death) and at a swap that finds him in another phase. Set only while 2.
+   */
+  cc2ParkFrame?: 2;
   /** CC2 engine: a forced step on a force floor stayed refused, so it retries in frames 0 and 1 of the next tick (Lexy game.js:1127-1162). Set only while true. */
   cc2FrameRetry?: true;
   /** CC2 engine: the pre-pass of this tick already moved the player, so the main turn skips his slide step and cooldown decrement (Lexy game.js:872-889). Set only while true. */
@@ -2806,6 +2813,8 @@ export interface PlayerSnapshot {
   cc2FrameRetry?: true;
   /** The player's cc2PrePassMoved; written only while true. */
   cc2PrePassMoved?: true;
+  /** The player's cc2ParkFrame; written only while set. */
+  cc2ParkFrame?: 2;
   /** The player's cc2RffStart; written only when set. */
   cc2RffStart?: number;
   /** The player's cc2RffDue; written only when set. */

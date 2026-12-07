@@ -589,7 +589,7 @@ export class GameEngine {
   /** Search state of the other players: the exit count, then each parked player's cell, facing, motion, inventory and character. */
   private playersStateKey(): string {
     const one = (p: PlayerState): string => {
-      const marks = `${p.cc2SlideFrame ?? ''}${p.cc2FrameRetry === true ? 'r' : ''}${p.cc2PrePassMoved === true ? 'm' : ''}`;
+      const marks = `${p.cc2SlideFrame ?? ''}${p.cc2FrameRetry === true ? 'r' : ''}${p.cc2PrePassMoved === true ? 'm' : ''}${p.cc2ParkFrame !== undefined ? 'k' : ''}`;
       return [
         p.x,
         p.y,
@@ -606,7 +606,7 @@ export class GameEngine {
         [...p.boots].sort().join('+'),
         p.belt !== undefined && p.belt.length > 0 ? p.belt.join('+') : '',
         p.softPadDue === true ? 'f' : '',
-        // CC2 engine: the frame marks of a parked player (cc2SlideFrame, cc2FrameRetry, cc2PrePassMoved); absent elsewhere.
+        // CC2 engine: the frame marks of a parked player (cc2SlideFrame, cc2FrameRetry, cc2PrePassMoved, cc2ParkFrame); absent elsewhere.
         ...(marks === '' ? [] : [marks])
       ].join(',');
     };
@@ -1068,6 +1068,7 @@ export class GameEngine {
       ...(p.cc2SlideFrame !== undefined ? { cc2SlideFrame: p.cc2SlideFrame } : {}),
       ...(p.cc2FrameRetry === true ? { cc2FrameRetry: true as const } : {}),
       ...(p.cc2PrePassMoved === true ? { cc2PrePassMoved: true as const } : {}),
+      ...(p.cc2ParkFrame !== undefined ? { cc2ParkFrame: p.cc2ParkFrame } : {}),
       ...(p.cc2RffStart !== undefined ? { cc2RffStart: p.cc2RffStart } : {}),
       ...(p.cc2RffDue !== undefined ? { cc2RffDue: p.cc2RffDue } : {}),
       ...(p.cc2TrapArrivalFrame !== undefined ? { cc2TrapArrivalFrame: p.cc2TrapArrivalFrame } : {}),
@@ -1101,6 +1102,7 @@ export class GameEngine {
       ...(snap.cc2SlideFrame !== undefined ? { cc2SlideFrame: snap.cc2SlideFrame } : {}),
       ...(snap.cc2FrameRetry === true ? { cc2FrameRetry: true as const } : {}),
       ...(snap.cc2PrePassMoved === true ? { cc2PrePassMoved: true as const } : {}),
+      ...(snap.cc2ParkFrame !== undefined ? { cc2ParkFrame: snap.cc2ParkFrame } : {}),
       ...(snap.cc2RffStart !== undefined ? { cc2RffStart: snap.cc2RffStart } : {}),
       ...(snap.cc2RffDue !== undefined ? { cc2RffDue: snap.cc2RffDue } : {}),
       ...(snap.cc2TrapArrivalFrame !== undefined ? { cc2TrapArrivalFrame: snap.cc2TrapArrivalFrame } : {}),

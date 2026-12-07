@@ -62,7 +62,8 @@ import {
   playerHaste,
   shotAt,
   takeRevealedTerrain,
-  withPlayer
+  withPlayer,
+  CC2_PARK_FRAME
 } from './epoxyWorld';
 
 /** Out-of-turn ejection from a trap: a block is pushed out its facing, chain allowed (Lexy attempt_step pushes of the ice block), not by the player. */
@@ -611,10 +612,14 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
         killPlayer(ctx, 'hud.messages.death_monster', 'death');
         return true;
       }
-      leaveSwivel(w, w.player.x, w.player.y, dir);
-      leaveCell(w, w.player.x, w.player.y, { leavingPlayer: w.player });
-      w.player.x = targetX;
-      w.player.y = targetY;
+      // CC2 engine: any real player stepping into a monster dies where he stands, the monster unharmed (Lexy _check_for_player_death).
+      const diesInPlace = usesCc2Engine(w.level);
+      if (!diesInPlace) {
+        leaveSwivel(w, w.player.x, w.player.y, dir);
+        leaveCell(w, w.player.x, w.player.y, { leavingPlayer: w.player });
+        w.player.x = targetX;
+        w.player.y = targetY;
+      }
       killPlayer(ctx, killsShielded ? STONE_DEATH_REASON_KEY : 'hud.messages.death_monster', 'death');
       // A rolling ball that a player walks into blows up with him (Lexy rolling_ball.on_bumped), helmet or not.
       if (isRollingBall(entityAtTarget)) explodeRollingBall(ctx, entityAtTarget);
@@ -1460,30 +1465,40 @@ export function tickParkedPlayers(ctx: EpoxyContext, players: readonly PlayerSta
   const w = ctx.world;
   for (const parked of players) {
     if (!w.player.alive || w.levelCompleted) return;
-    withPlayer(w, parked, () => {
-      // CC2 engine: the step ends of the parked players run at the start of the next tick (flushParkedStepEnds), not here.
-      const stepEndsAtTickStart = judgesHazardsAtStepEnd(w);
-      if (w.player.moveCooldown > 0) w.player.moveCooldown--;
-      if (defersStepEffects(w) && !stepEndsAtTickStart) applyCc3dStepEnd(ctx);
-      // Lexy re-schedules a force floor's slide every tic from on_stand (tiletypes.js 103-108), for a parked player too, so a
-      // refused carry is tried again (wave 39, lane w39_park_carry). A random or cycling floor is left out on purpose: its
-      // on_stand (tiletypes.js 1110-1118) draws again from the cycle the whole level shares, and that timing for a parked
-      // player is unmeasured (a known gap).
-      if (usesCc2Engine(w.level) && !w.cc3dPace) {
-        const here = ConfigRegistry.getTile(w.terrain[w.player.y][w.player.x]);
-        if (here.forceDirection !== undefined && here.forceDirection !== 'RANDOM' && here.forceCycle !== true) resumeForceCarry(w);
-      }
-      if (w.player.isSliding) {
-        if (w.player.slideCooldown > 0) {
-          w.player.slideCooldown--;
-          if (defersStepEffects(w) && !stepEndsAtTickStart && w.player.slideCooldown === 0) applyCc3dStepEnd(ctx);
-        } else {
-          processPlayerSlideStep(ctx);
-        }
-      }
-      processTeleportExit(ctx);
-    });
+    // A player parked in the frame-2 phase takes his turn at his list slot in the monster pass (runEntityPass), not here.
+    if (parked.cc2ParkFrame === CC2_PARK_FRAME && w.cc2ActorOrder !== true) continue;
+    tickParkedPlayer(ctx, parked);
   }
+}
+
+/** One tick of one parked player (see tickParkedPlayers); also played from the monster pass for a player parked in the frame-2 phase. */
+export function tickParkedPlayer(ctx: EpoxyContext, parked: PlayerState): void {
+  const w = ctx.world;
+  withPlayer(w, parked, () => {
+    // CC2 engine: the step ends of the parked players run at the start of the next tick (flushParkedStepEnds), not here.
+    const stepEndsAtTickStart = judgesHazardsAtStepEnd(w);
+    if (w.player.moveCooldown > 0) w.player.moveCooldown--;
+    if (defersStepEffects(w) && !stepEndsAtTickStart) applyCc3dStepEnd(ctx);
+    // Lexy re-schedules a force floor's slide every tic from on_stand (tiletypes.js 103-108), for a parked player too, so a
+    // refused carry is tried again (wave 39, lane w39_park_carry). A random or cycling floor is left out on purpose: its
+    // on_stand (tiletypes.js 1110-1118) draws again from the cycle the whole level shares, and that timing for a parked
+    // player is unmeasured (a known gap).
+    if (usesCc2Engine(w.level) && !w.cc3dPace) {
+      const here = ConfigRegistry.getTile(w.terrain[w.player.y][w.player.x]);
+      if (here.forceDirection !== undefined && here.forceDirection !== 'RANDOM' && here.forceCycle !== true) resumeForceCarry(w);
+    }
+    if (w.player.isSliding) {
+      if (w.player.slideCooldown > 0) {
+        w.player.slideCooldown--;
+        if (defersStepEffects(w) && !stepEndsAtTickStart && w.player.slideCooldown === 0) applyCc3dStepEnd(ctx);
+      } else {
+        processPlayerSlideStep(ctx);
+      }
+    }
+    processTeleportExit(ctx);
+    // At rest, or leaving a teleporter, his next forced step phase is unknown: back to the turn before the monsters.
+    if ((w.player.moveCooldown === 0 && !w.player.isSliding) || w.player.teleportExit !== undefined) delete w.player.cc2ParkFrame;
+  });
 }
 
 /**
