@@ -12,6 +12,10 @@ versions follow Semantic Versioning.
 - Pilot campaign level 45 "One Way" opens chapter 4, "Currents", with the first force floor and the first timed level (35 seconds). Three force floor lanes run east from the west hall and none can be walked back up: one ends in a closed pocket, one in the socket and the exit, and only the lane whose pocket holds the red key has a door home. Taking the exit lane before both chips are in hand, or the closed one at any time, strands the player, and the level is lost.
 - Pilot campaign level 44 "Black Ice" closes chapter 3: a lake of one water cell and one fire cell, three blocks and no spare. Ice made by the block that drops from above lets the next blocks slide on; paving the water first with the nearest ice sends the dropped block past it into the nook, and the level is lost. Its hint is shown from the first step. Timed levels still start at level 45.
 
+### Fixed
+
+- A Chip's Challenge 2 level imported from a .c2m file now counts its green bombs toward the chips the socket asks for, as the original game does: a green button turns them into green chips. Levels that hold green bombs no longer open their socket early. Stored replays won on CC2LP1 go from 113 to 115 of 200; official replays stay at 200 of 200 for CC2 and 149 of 149 for CC1 Steam .c2m. Levels imported before this version keep their count until imported again.
+
 ## [2.61.0] - 2026-12-07
 
 ### Fixed

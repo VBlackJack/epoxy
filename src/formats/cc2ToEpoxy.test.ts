@@ -712,6 +712,28 @@ describe('chips and metadata', () => {
     expect(noSocket.report.warnings).toContain('chips placed but no socket: chips required is 0');
   });
 
+  it('counts the green bombs toward the chips required, since a green button turns them into chips', () => {
+    const { level } = convert([
+      put(5, 0, { code: 0x2c }),
+      put(1, 0, { code: 0x83 }, { code: FLOOR_CODE }),
+      put(2, 0, { code: 0x83 }, { code: FLOOR_CODE }),
+      put(3, 0, { code: 0x84 }, { code: FLOOR_CODE })
+    ]);
+    expect(level.chipsRequired).toBe(3);
+    const withButton = convert([
+      put(0, 1, { code: 0x1f }),
+      put(4, 0, { code: 0x2c }),
+      put(5, 0, { code: 0x14 }),
+      put(1, 0, { code: 0x83 }, { code: FLOOR_CODE }),
+      put(2, 0, { code: 0x83 }, { code: FLOOR_CODE })
+    ]);
+    expect(withButton.level.chipsRequired).toBe(2);
+    const chipErrors = LevelValidator.validate(withButton.level).issues.filter((issue) =>
+      ['validator.issues.missing_chips.label', 'validator.issues.unreachable_chips.label'].includes(issue.i18nKey)
+    );
+    expect(chipErrors).toEqual([]);
+  });
+
   it('reads the time limit, title, author and hint from a file', () => {
     const file: Cc2File = {
       sections: [

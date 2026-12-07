@@ -147,8 +147,13 @@ const CODE_LIGHTNING_BOLT = 0x62;
 const COUNTER_MODIFIER_BASE = 0x1e;
 const KEY_COUNTER_GATE = 'counter_gate';
 const KEY_NAND_GATE = 'nand_gate';
-/** The CC2 green chip; counted toward the chip requirement like the computer chips [medium confidence]. */
+/** The CC2 green chip; counted toward the chip requirement like the computer chips (Lexy tiletypes.js green_chip is_required_chip). */
 const CODE_GREEN_CHIP = 0x84;
+/**
+ * The CC2 green bomb, the other face of the green chip (a green button swaps them): it counts toward the chip requirement
+ * too, as in the Lexy Labyrinth reference (tiletypes.js green_bomb is_required_chip, counted at load in game.js).
+ */
+const CODE_GREEN_BOMB = 0x83;
 const CODE_SOCKET = 0x2c;
 /** The custom floor and the custom wall: plain floor and wall tiles that bar ghosts, so their cells are listed. */
 const CODE_CUSTOM_FLOOR = 0x6b;
@@ -557,7 +562,7 @@ export function convertCc2Map(map: Cc2Map, options: Cc2ConvertOptions): Cc2Conve
         else if (mapping !== undefined) {
           itemId = mapping.id;
           keys.add(mapping.key);
-          if (code === CC2_CODE_COMPUTER_CHIP || code === CODE_GREEN_CHIP) chips += 1;
+          if (code === CC2_CODE_COMPUTER_CHIP || code === CODE_GREEN_CHIP || code === CODE_GREEN_BOMB) chips += 1;
         } else {
           keys.add(KEY_UNKNOWN);
           warnings.push(`item code 0x${code.toString(16)} at ${where} is not mapped`);
