@@ -250,7 +250,7 @@ describe('CC2 wave 35 (i, k): the pending draw is state', () => {
   });
 });
 
-describe('CC2 wave 35 (j): a level with a parked player keeps the old timing', () => {
+describe('CC2 wave 35 (j): a level with a parked player keeps its pinned timing', () => {
   it('draws at the step start when Melinda and a parked Chip share the level (Lexy lane w35_parked_a_m0p0)', async () => {
     const engine = await load('parked_a_m0p0', PREFIX_W35);
     const seen = sample(engine, NO_INPUT, [20, 21], (e) => ({
@@ -258,9 +258,11 @@ describe('CC2 wave 35 (j): a level with a parked player keeps the old timing', (
       sliding: e.getPlayer().isSliding,
       parked: (e.getParkedPlayers() ?? []).map((p) => ({ cell: [p.x, p.y] as Cell, dir: p.dir }))
     }));
-    // No rule of the wave acts here (cc2ActorOrder is false): the values are those of the old code.
-    expect(seen[0]).toMatchObject({ melinda: { cell: [6, 4], dir: 'E' }, sliding: true, parked: [{ cell: [10, 9], dir: 'S' }] });
-    expect(seen[1]).toMatchObject({ melinda: { cell: [6, 3], dir: 'S' }, parked: [{ cell: [10, 9], dir: 'S' }] });
+    // No rule of wave 35 acts here (cc2ActorOrder is off); the values are engine pins, not Lexy values: since wave 39 the parked Chip
+    // is carried on by his fixed force floor (Lexy has him at (10,10) facing south at these two calls too, but both players' traces
+    // diverge from Lexy elsewhere on this lane, through the random force floor cycle they share).
+    expect(seen[0]).toMatchObject({ melinda: { cell: [6, 4], dir: 'E' }, sliding: true, parked: [{ cell: [10, 10], dir: 'S' }] });
+    expect(seen[1]).toMatchObject({ melinda: { cell: [6, 3], dir: 'S' }, parked: [{ cell: [10, 10], dir: 'S' }] });
   });
 });
 
