@@ -3,12 +3,14 @@
 All notable changes to Epoxy are listed here. The format follows Keep a Changelog, and
 versions follow Semantic Versioning.
 
-## [Unreleased]
+## [2.60.0] - 2026-12-07
 
 ### Fixed
 
-- On Chip's Challenge 2 levels with several players, a player who is not controlled and stands on a force floor that pushes one way, with that way blocked, is carried on as soon as the way clears, as in the original game (random and turning force floors are unchanged). CC1 .DAT imports, native levels and CC3D levels are unchanged. Official replays won stay at 200 of 200 for CC2 and 149 of 149 for CC1 Steam .c2m. Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 35).
-- On Chip's Challenge 2 levels with several players, a player who is not controlled and slides in the same rhythm as the monsters now takes his turn at his place in the creature order, as in the original game, so a creature listed after him can reach a cell first. A player who walks or slides into a creature on a Chip's Challenge 2 level now dies where he stands instead of entering its cell. CC1 .DAT imports, native levels and CC3D levels are unchanged. Official replays won stay at 200 of 200 for CC2 and 149 of 149 for CC1 Steam .c2m. Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 36).
+- On Chip's Challenge 2 levels with several players, a player who is not controlled and stands on a force floor that pushes one way, with that way blocked, is carried on as soon as the way clears, as in the original game (random and turning force floors are unchanged).
+- On Chip's Challenge 2 levels with several players, a player who is not controlled and slides in the same rhythm as the monsters now takes his turn at his place in the creature order, as in the original game, so a creature listed after him can reach a cell first.
+- A player who walks or slides into a creature on a Chip's Challenge 2 level now dies where he stands instead of entering its cell.
+- CC1 .DAT imports, native levels and CC3D levels are unchanged. Official replays won stay at 200 of 200 for CC2 and 149 of 149 for CC1 Steam .c2m. Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 36).
 
 ## [2.59.0] - 2026-12-06
 
