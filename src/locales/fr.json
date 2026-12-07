@@ -6940,6 +6940,10 @@
       "level_44": {
         "title": "Verglas",
         "hint": "Un bloc de glace jeté dans l'eau fait de la glace, et tout ce qui se pose dessus glisse plus loin. Combler le trou avec la glace la plus proche ressemble à un progrès, mais ce qui tombe ensuite file au-delà, dans la niche. Comble d'abord le trou par le haut."
+      },
+      "level_45": {
+        "title": "Sens unique",
+        "hint": "Un tapis ne se remonte pas. Ne prends une piste que lorsque plus rien dont tu as besoin ne reste derrière elle, et lis d'abord les pistes : une seule a une poche avec un chemin de retour."
       }
     },
     "chapter": {
@@ -6954,6 +6958,10 @@
       "3": {
         "title": "Éléments",
         "subtitle": "Le feu, l'eau et la glace."
+      },
+      "4": {
+        "title": "Courants",
+        "subtitle": "Les tapis roulants, les téléporteurs et le chrono."
       }
     }
   },
