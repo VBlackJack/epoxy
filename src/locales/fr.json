@@ -978,7 +978,7 @@
         "action": "Importer un pack..."
       },
       "import_formats": {
-        "label": "Packs Chip's Challenge (.dat, .ccl), collections Sokoban (.xsb, .sok), niveaux Epoxy (.json), étages Diggy's Adventure (floors_*.json, .har), niveaux Chuck's Challenge 3D (.xml). Niveaux de Chip's Challenge 2 (.c2m, .c2g)."
+        "label": "Packs Chip's Challenge (.dat, .ccl), collections Sokoban (.xsb, .sok), niveaux Epoxy (.json), étages Diggy's Adventure (floors_*.json, .har), niveaux Chuck's Challenge 3D (.xml). Niveaux de Chip's Challenge 2 (.c2m, .c2g). Une archive .zip de l'un de ces formats, importée seule."
       },
       "export_dat_btn": {
         "action": "Exporter Pack (.CCL)"
@@ -1005,6 +1005,86 @@
       },
       "cc3d_default_name": {
         "label": "Niveaux importés"
+      },
+      "zip": {
+        "error": {
+          "with_other_files": {
+            "label": "Une archive .zip s'importe seule. Rien n'a été importé."
+          },
+          "archive_too_large": {
+            "label": "Cette archive dépasse la limite de {max} Mo. Rien n'a été importé."
+          },
+          "unsupported": {
+            "label": "Ce navigateur ne sait pas ouvrir les archives .zip. Extrayez l'archive et importez ses fichiers."
+          },
+          "invalid": {
+            "label": "Ce fichier n'est pas une archive .zip lisible. Rien n'a été importé."
+          },
+          "unsupported_archive": {
+            "label": "Ce type d'archive .zip (très volumineuse ou répartie sur plusieurs fichiers) n'est pas pris en charge. Rien n'a été importé."
+          },
+          "too_many_entries": {
+            "label": "Cette archive contient plus de {max} éléments. Rien n'a été importé."
+          },
+          "no_levels": {
+            "label": "Aucun niveau n'a pu être importé de cette archive."
+          },
+          "several_files": {
+            "label": "Cette archive contient {count} fichiers de niveaux qui s'importent un par un. Extrayez-la et importez-les séparément. Rien n'a été importé."
+          },
+          "mixed_formats": {
+            "label": "Cette archive mêle des étages Diggy et d'autres fichiers de niveaux, qui s'importent séparément. Extrayez-la et importez-les séparément. Rien n'a été importé."
+          }
+        },
+        "reason": {
+          "too_large": {
+            "label": "trop volumineux"
+          },
+          "ratio": {
+            "label": "taux de compression suspect"
+          },
+          "method": {
+            "label": "compression non prise en charge"
+          },
+          "encrypted": {
+            "label": "chiffré"
+          },
+          "crc": {
+            "label": "données endommagées"
+          },
+          "total": {
+            "label": "archive trop volumineuse une fois décompressée"
+          },
+          "corrupt": {
+            "label": "illisible"
+          },
+          "path": {
+            "label": "chemin dangereux"
+          },
+          "duplicate": {
+            "label": "chemin en double"
+          }
+        },
+        "report": {
+          "title": {
+            "label": "Rapport de l'archive"
+          },
+          "summary": {
+            "label": "{routed, plural, one {# fichier extrait} other {# fichiers extraits}}, {ignored, plural, one {# fichier ignoré} other {# fichiers ignorés}}, {junk, plural, one {# fichier annexe écarté} other {# fichiers annexes écartés}}, {refused, plural, one {# fichier refusé} other {# fichiers refusés}}."
+          },
+          "ignored_list": {
+            "label": "Ignorés par type : {list}."
+          },
+          "no_extension": {
+            "label": "sans extension"
+          },
+          "refused_item": {
+            "label": "Refusé {path} : {reason}."
+          },
+          "refused_more": {
+            "label": "{count, plural, one {# autre fichier a été refusé} other {# autres fichiers ont été refusés}}."
+          }
+        }
       },
       "import_one_file_only": {
         "label": "Un seul fichier de ce format peut être importé à la fois. Rien n'a été importé."

@@ -68,6 +68,7 @@ export { isDirection, isFiniteNumber, isInBounds, isPlayerCharacter, isRecord } 
 export {
   findBlockPuzzleConfigErrors,
   findTwsReplayConfigErrors,
+  findImportZipConfigErrors,
   findTouchConfigErrors,
   findGamepadConfigErrors,
   findCampaignGuardConfigErrors,

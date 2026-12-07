@@ -35,6 +35,14 @@ export function findTwsReplayConfigErrors(value: unknown): string[] {
     .map((key) => `twsReplay.${key}: not a positive integer`);
 }
 
+/** Problems of the game.json import.zip section: it is required and every limit must be a positive integer. */
+export function findImportZipConfigErrors(value: unknown): string[] {
+  if (!isRecord(value)) return ['import.zip: not an object'];
+  return ['maxArchiveBytes', 'maxEntries', 'maxTotalUncompressedBytes', 'maxCompressionRatio']
+    .filter((key) => !Number.isInteger(value[key]) || (value[key] as number) <= 0)
+    .map((key) => `import.zip.${key}: not a positive integer`);
+}
+
 /** touch fields that are pixel or millisecond lengths: finite numbers, zero or more. */
 const TOUCH_LENGTH_KEYS = [
   'swipeDeadzonePx',

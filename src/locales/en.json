@@ -978,7 +978,7 @@
         "action": "Import a pack..."
       },
       "import_formats": {
-        "label": "Chip's Challenge packs (.dat, .ccl), Sokoban collections (.xsb, .sok), Epoxy levels (.json), Diggy's Adventure floors (floors_*.json, .har), Chuck's Challenge 3D levels (.xml). Chip's Challenge 2 levels (.c2m, .c2g)."
+        "label": "Chip's Challenge packs (.dat, .ccl), Sokoban collections (.xsb, .sok), Epoxy levels (.json), Diggy's Adventure floors (floors_*.json, .har), Chuck's Challenge 3D levels (.xml). Chip's Challenge 2 levels (.c2m, .c2g). A .zip archive of any of these, imported on its own."
       },
       "export_dat_btn": {
         "action": "Export Pack (.CCL)"
@@ -1005,6 +1005,86 @@
       },
       "cc3d_default_name": {
         "label": "Imported levels"
+      },
+      "zip": {
+        "error": {
+          "with_other_files": {
+            "label": "A .zip archive must be imported on its own. Nothing was imported."
+          },
+          "archive_too_large": {
+            "label": "This archive is larger than the {max} MB limit. Nothing was imported."
+          },
+          "unsupported": {
+            "label": "This browser cannot open .zip archives. Extract the archive and import its files instead."
+          },
+          "invalid": {
+            "label": "This file is not a readable .zip archive. Nothing was imported."
+          },
+          "unsupported_archive": {
+            "label": "This kind of .zip archive (very large or split across several files) is not supported. Nothing was imported."
+          },
+          "too_many_entries": {
+            "label": "This archive holds more than {max} entries. Nothing was imported."
+          },
+          "no_levels": {
+            "label": "No level could be imported from this archive."
+          },
+          "several_files": {
+            "label": "This archive holds {count} level files that import one at a time. Extract it and import them separately. Nothing was imported."
+          },
+          "mixed_formats": {
+            "label": "This archive mixes Diggy floors with other level files, which import separately. Extract it and import them separately. Nothing was imported."
+          }
+        },
+        "reason": {
+          "too_large": {
+            "label": "too large"
+          },
+          "ratio": {
+            "label": "suspicious compression ratio"
+          },
+          "method": {
+            "label": "unsupported compression"
+          },
+          "encrypted": {
+            "label": "encrypted"
+          },
+          "crc": {
+            "label": "damaged data"
+          },
+          "total": {
+            "label": "archive too large once unpacked"
+          },
+          "corrupt": {
+            "label": "unreadable"
+          },
+          "path": {
+            "label": "unsafe path"
+          },
+          "duplicate": {
+            "label": "duplicate path"
+          }
+        },
+        "report": {
+          "title": {
+            "label": "Archive report"
+          },
+          "summary": {
+            "label": "{routed, plural, one {# file} other {# files}} extracted, {ignored, plural, one {# file} other {# files}} ignored, {junk, plural, one {# companion file} other {# companion files}} skipped, {refused, plural, one {# file} other {# files}} refused."
+          },
+          "ignored_list": {
+            "label": "Ignored by type: {list}."
+          },
+          "no_extension": {
+            "label": "no extension"
+          },
+          "refused_item": {
+            "label": "Refused {path}: {reason}."
+          },
+          "refused_more": {
+            "label": "{count, plural, one {# more file was} other {# more files were}} refused."
+          }
+        }
       },
       "import_one_file_only": {
         "label": "Only one file of this format can be imported at a time. Nothing was imported."

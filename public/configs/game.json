@@ -751,7 +751,13 @@
     "ratingMax": 5
   },
   "import": {
-    "maxFileBytes": 4194304
+    "maxFileBytes": 4194304,
+    "zip": {
+      "maxArchiveBytes": 33554432,
+      "maxEntries": 4096,
+      "maxTotalUncompressedBytes": 67108864,
+      "maxCompressionRatio": 200
+    }
   },
   "packMetadata": {
     "authorMaxLength": 60,
