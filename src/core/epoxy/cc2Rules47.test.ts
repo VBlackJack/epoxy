@@ -64,7 +64,7 @@ function unwired(kind: SignalNodeKind, gateDelay: boolean): SignalNetwork {
   );
 }
 
-/** The sink level after the prime settle and after each of the next settles, all sources off. */
+/** The gate and sink levels after the prime settle and after each of the next settles, all sources off. */
 function sinkTrace(network: SignalNetwork): { gate: boolean[]; sink: boolean[] } {
   let state: SignalState = createSignalState(network);
   const gate: boolean[] = [];
