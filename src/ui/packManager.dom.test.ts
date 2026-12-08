@@ -126,7 +126,9 @@ beforeEach(async () => {
     notify: vi.fn(),
     libraryChanged: vi.fn(),
     packDisplayName: (p) => p.name,
-    levelTitle: (l) => `Level ${l.id}`
+    levelTitle: (l) => `Level ${l.id}`,
+    records: () => ({}),
+    medalTier: () => null
   };
   manager = new PackManager(host);
 }, MODULE_RESET_HOOK_TIMEOUT_MS);
@@ -155,6 +157,91 @@ describe('PackManager (DOM)', () => {
   it('opens on the requested pack', () => {
     manager.open('u2');
     expect(nameInput().value).toBe('Mine A');
+  });
+
+  describe('progress and filters', () => {
+    function search(text: string): void {
+      const input = document.getElementById('packs-search-input') as HTMLInputElement;
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    it('shows the progress text and the bar width of a pack', () => {
+      host.records = () => ({ l1: { bestTimeRemaining: 1, minSteps: 1, bestScore: 1 } });
+      manager.open();
+      const row = document.querySelector('#packs-library-list .packs-row') as HTMLElement;
+      expect(row.querySelector('.packs-row-progress')?.textContent).toBe('1 / 3 finished');
+      const fill = row.querySelector('.packs-progress .packs-progress-fill') as HTMLElement;
+      expect(fill.style.width).toBe('33%');
+      expect(row.querySelector('.packs-progress')?.getAttribute('aria-hidden')).toBe('true');
+      expect(row.querySelector('.packs-row-scores')).not.toBeNull();
+    });
+
+    it('shows a medal count for each earned tier, with a label and the time arguments of the level', async () => {
+      const { i18n } = await import('../i18n/I18nManager');
+      const timeLimitSeconds = 40;
+      const bestTimeRemaining = 7;
+      packs = [{ ...packs[1], levels: [{ ...level('l1'), timeLimitSeconds } as CompiledLevel] } as LevelPack];
+      host.records = () => ({ l1: { bestTimeRemaining, minSteps: 1, bestScore: 1 } });
+      const calls: Array<[number, number]> = [];
+      host.medalTier = (timeRemaining, timeLimit) => {
+        calls.push([timeRemaining, timeLimit]);
+        return 'gold';
+      };
+      manager.open();
+      expect(calls).toContainEqual([bestTimeRemaining, timeLimitSeconds]);
+      const medal = document.querySelector('#packs-library-list .packs-row-medal') as HTMLElement;
+      const icon = i18n.t('hud.messages.medal_gold_icon.label');
+      const tierLabel = i18n.t('hud.messages.medal_gold.label');
+      expect(medal.textContent).toBe(`${icon} 1`);
+      expect(medal.title).toBe(tierLabel);
+      expect(medal.getAttribute('aria-label')).toBe(`${tierLabel}: 1`);
+    });
+
+    it('hides the scores of a pack with nothing finished', () => {
+      manager.open();
+      expect(document.querySelector('#packs-library-list .packs-row-scores')).toBeNull();
+    });
+
+    it('hides the rows that do not match the search, keeps the selected pack and shows a notice when none match', () => {
+      manager.open();
+      search('mine a');
+      expect(rowNames()).toEqual(['Mine A']);
+      expect(nameInput().value).toBe('Mine B');
+      search('zzz');
+      expect(rowNames()).toEqual([]);
+      expect(document.getElementById('packs-library-empty')?.classList.contains('hidden')).toBe(false);
+      expect(nameInput().value).toBe('Mine B');
+      search('');
+      expect(rowNames()).toEqual(['Mine B', 'Mine A', 'Imported one']);
+      expect(document.getElementById('packs-library-empty')?.classList.contains('hidden')).toBe(true);
+    });
+
+    it('sorts by name from the sort control and keeps its value across redraws', () => {
+      manager.open();
+      const sort = document.getElementById('packs-sort') as HTMLSelectElement;
+      sort.value = 'name';
+      sort.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(rowNames()).toEqual(['Imported one', 'Mine A', 'Mine B']);
+      selectRow('Mine A');
+      expect((document.getElementById('packs-sort') as HTMLSelectElement).value).toBe('name');
+    });
+
+    it('does not capture Tab in the search field or the selects', () => {
+      manager.open();
+      // Closed, the dialog no longer traps Tab itself: only a handler of the controls could prevent it.
+      manager.close();
+      for (const id of ['packs-search-input', 'packs-engine-filter', 'packs-sort']) {
+        const event = pressKey(document.getElementById(id) as HTMLElement, 'Tab', { code: 'Tab' });
+        expect(event.defaultPrevented).toBe(false);
+      }
+    });
+
+    it('hides the controls when the library is empty', () => {
+      packs = [];
+      manager.open();
+      expect(document.getElementById('packs-library-filters')?.classList.contains('hidden')).toBe(true);
+    });
   });
 
   describe('inline rename', () => {

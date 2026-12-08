@@ -22,9 +22,11 @@ import { LevelValidator } from '../core/LevelValidator';
 import { CompiledLevel, LevelPack } from '../core/types';
 import { IMPORTED_MODIFY_CHOICE, needsImportedConfirmation, pickSaveDestination, resolveSavedPassword } from '../editor/saveTarget';
 import { datRefusalReason } from '../formats/DatCodec';
-import { t } from '../i18n/I18nManager';
+import { i18n, t } from '../i18n/I18nManager';
 import { cleanPackAuthor, cleanPackDescription, PackMetadataLimits } from '../packs/packMetadata';
 import { normalizePackName } from '../packs/userPacks';
+import type { StoredHighScore } from '../storage/persistedState';
+import { medalIconKey, medalLabelKey, type MedalTier } from './medals';
 import { choiceDialog } from './choiceDialog';
 import { canShareNatively, copyShareLink, makeShareLink, shareEncodeErrorMessage, shareLinkNatively } from './shareActions';
 import { confirmDialog } from './confirmDialog';
@@ -44,18 +46,26 @@ import {
   buildLibraryRows,
   buildPackActions,
   convertedTitle,
+  DEFAULT_LIBRARY_VIEW,
   dropSlotAt,
   dropTargetIndex,
+  ENGINE_BADGES,
   EngineBadge,
   LevelRow,
   LibraryRow,
+  LibrarySort,
+  LibraryView,
   managerState,
+  MEDAL_TIERS,
   packFileName,
+  packProgress,
+  PackProgress,
   resolveSelection,
   selectionAfterRemoval,
   SHARE_REFUSAL_KEYS,
   shareRefusal,
-  transferTargets
+  transferTargets,
+  viewLibraryRows
 } from './packManagerModel';
 import {
   PACK_DRAG_HANDLE_GLYPH,
@@ -71,6 +81,9 @@ import {
 import { byId } from './domLookup';
 
 const MODAL_ID = 'packs-modal';
+/** Converts a finished/total ratio to the percentage the progress bar width uses. */
+const PERCENT = 100;
+const LIBRARY_SORTS: readonly LibrarySort[] = ['library', 'name', 'progress'];
 const DELETE_CHOICE_ID = 'delete';
 const EXPORT_CHOICE_ID = 'export';
 const CONVERT_OPEN_CHOICE_ID = 'open';
@@ -127,6 +140,10 @@ export interface PackManagerHost {
   libraryChanged(change: { deletedPackIds: readonly string[] }): void;
   packDisplayName(pack: LevelPack): string;
   levelTitle(level: CompiledLevel): string;
+  /** Stored high scores by level id. */
+  records(): Readonly<Record<string, StoredHighScore>>;
+  /** Medal earned for finishing with `timeRemaining` of `timeLimit` seconds; null when none. */
+  medalTier(timeRemaining: number, timeLimit: number): MedalTier | null;
 }
 
 function countText(count: number): string {
@@ -140,6 +157,8 @@ export class PackManager {
   private cc2SourcePackId: string | null = null;
   /** Level whose "Copy or move" panel is open. */
   private transferLevelId: string | null = null;
+  /** Search, engine filter and order of the library list; kept in memory only. */
+  private view: LibraryView = { ...DEFAULT_LIBRARY_VIEW };
   private renaming = false;
   private creating = false;
   /** True while an author or description change is being stored. */
@@ -212,7 +231,17 @@ export class PackManager {
   // -- Data ---------------------------------------------------------------------
 
   private libraryRows(): LibraryRow[] {
-    return buildLibraryRows(ConfigRegistry.getEditablePacks(), (pack) => this.host.packDisplayName(pack));
+    return buildLibraryRows(
+      ConfigRegistry.getEditablePacks(),
+      (pack) => this.host.packDisplayName(pack),
+      (pack) => this.progressOf(pack)
+    );
+  }
+
+  private progressOf(pack: LevelPack): PackProgress {
+    return packProgress(pack.levels, this.host.records(), (rec, level) =>
+      this.host.medalTier(rec.bestTimeRemaining, level.timeLimitSeconds)
+    );
   }
 
   private selectedPack(): LevelPack | undefined {
@@ -277,6 +306,19 @@ export class PackManager {
     byId('packs-close-btn')?.addEventListener('click', () => this.close());
     const packsModal = byId(MODAL_ID);
     if (packsModal) bindBackdropDismiss(packsModal, () => this.close());
+
+    byId<HTMLInputElement>('packs-search-input')?.addEventListener('input', (e) => {
+      this.view.query = (e.target as HTMLInputElement).value;
+      this.renderLibrary(this.libraryRows());
+    });
+    byId<HTMLSelectElement>('packs-engine-filter')?.addEventListener('change', (e) => {
+      this.view.engine = (e.target as HTMLSelectElement).value as LibraryView['engine'];
+      this.renderLibrary(this.libraryRows());
+    });
+    byId<HTMLSelectElement>('packs-sort')?.addEventListener('change', (e) => {
+      this.view.sort = (e.target as HTMLSelectElement).value as LibrarySort;
+      this.renderLibrary(this.libraryRows());
+    });
 
     byId('packs-new-btn')?.addEventListener('click', () => this.toggleNewPackForm());
     byId('packs-first-pack-btn')?.addEventListener('click', () => this.showNewPackForm());
@@ -371,7 +413,10 @@ export class PackManager {
     const thumbs = new ThumbnailBatch();
     this.libraryThumbs = thumbs;
     const packs = ConfigRegistry.getEditablePacks();
-    for (const row of rows) {
+    this.renderLibraryControls(rows.length);
+    const shown = viewLibraryRows(rows, this.view, i18n.getLocale());
+    byId('packs-library-empty')?.classList.toggle(HIDDEN_CLASS, rows.length === 0 || shown.length > 0);
+    for (const row of shown) {
       const item = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
@@ -394,6 +439,7 @@ export class PackManager {
         body.appendChild(author);
       }
       body.append(meta, this.badgesElement(row.badges));
+      if (row.progress) this.appendProgress(body, row.progress);
       if (row.imported) {
         const tag = document.createElement('span');
         tag.className = 'packs-badge packs-badge-imported';
@@ -410,6 +456,74 @@ export class PackManager {
       item.appendChild(button);
       list.appendChild(item);
     }
+  }
+
+  /** Shows or hides the search and filter controls and refills the options of the two selects, keeping their values. */
+  private renderLibraryControls(rowCount: number): void {
+    byId('packs-library-filters')?.classList.toggle(HIDDEN_CLASS, rowCount === 0);
+    const fill = (select: HTMLSelectElement | null, options: ReadonlyArray<[string, string]>, value: string): void => {
+      if (!select) return;
+      select.replaceChildren(
+        ...options.map(([optionValue, text]) => {
+          const option = document.createElement('option');
+          option.value = optionValue;
+          option.textContent = text;
+          return option;
+        })
+      );
+      select.value = value;
+    };
+    fill(
+      byId<HTMLSelectElement>('packs-engine-filter'),
+      [['all', t('app.packs.manager.library.engine_all.label')], ...ENGINE_BADGES.map((b): [string, string] => [b, t(badgeLabelKey(b))])],
+      this.view.engine
+    );
+    fill(
+      byId<HTMLSelectElement>('packs-sort'),
+      LIBRARY_SORTS.map((sort): [string, string] => [sort, t(`app.packs.manager.library.sort_${sort}.label`)]),
+      this.view.sort
+    );
+  }
+
+  /** Progress line, bar and score summary of a library row. */
+  private appendProgress(body: HTMLElement, progress: PackProgress): void {
+    if (progress.total <= 0) return;
+    const label = document.createElement('span');
+    label.className = 'packs-row-progress';
+    label.textContent = t('app.packs.manager.library.progress.label', { finished: progress.finished, total: progress.total });
+    const bar = document.createElement('span');
+    bar.className = 'packs-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    const fill = document.createElement('span');
+    fill.className = 'packs-progress-fill';
+    fill.style.width = `${Math.round((progress.finished * PERCENT) / progress.total)}%`;
+    bar.appendChild(fill);
+    body.append(label, bar);
+    if (progress.finished <= 0) return;
+    const scores = document.createElement('span');
+    scores.className = 'packs-row-scores';
+    for (const tier of MEDAL_TIERS) {
+      if (progress.medals[tier] <= 0) continue;
+      const medal = document.createElement('span');
+      medal.className = 'packs-row-medal';
+      medal.textContent = t('app.packs.manager.library.medal_count.label', {
+        icon: t(medalIconKey(tier)),
+        count: progress.medals[tier]
+      });
+      const tierLabel = t(medalLabelKey(tier));
+      medal.title = tierLabel;
+      medal.setAttribute(
+        'aria-label',
+        t('app.packs.manager.library.medal_aria.label', { medal: tierLabel, count: progress.medals[tier] })
+      );
+      scores.appendChild(medal);
+    }
+    if (progress.replays > 0) {
+      const replays = document.createElement('span');
+      replays.textContent = t('app.packs.manager.library.replays.label', { count: progress.replays });
+      scores.appendChild(replays);
+    }
+    body.appendChild(scores);
   }
 
   /** Same-size blank in place of the thumbnail of a pack with no level, so the rows stay aligned. */

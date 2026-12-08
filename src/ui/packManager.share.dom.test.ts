@@ -97,7 +97,9 @@ beforeEach(async () => {
     notify: vi.fn(),
     libraryChanged: vi.fn(),
     packDisplayName: (p) => p.name,
-    levelTitle: (l) => `Level ${l.id}`
+    levelTitle: (l) => `Level ${l.id}`,
+    records: () => ({}),
+    medalTier: () => null
   };
 });
 
