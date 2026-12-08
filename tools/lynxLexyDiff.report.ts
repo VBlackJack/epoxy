@@ -56,10 +56,10 @@ const OUTPUT_DIR = resolve(ROOT, 'local', 'lexy-diff');
 const REPORT_MD = resolve(OUTPUT_DIR, 'report.md');
 const REPORT_JSON = resolve(OUTPUT_DIR, 'report.json');
 
-/** The report covers every level of five packs and takes a few minutes. */
+/** The report covers every level of six packs and takes a few minutes. */
 const REPORT_TIMEOUT_MS = 1_800_000;
 
-const PACK_FILES = ['TW_INTRO.DAT', 'CCLP1.DAT', 'CCLP3.DAT', 'CCLP4.DAT', 'CCLP5.DAT'];
+const PACK_FILES = ['TW_INTRO.DAT', 'CCLP1.DAT', 'CCLXP2.DAT', 'CCLP3.DAT', 'CCLP4.DAT', 'CCLP5.DAT'];
 const PACK_DIR = resolve(ROOT, 'public', 'packs');
 const PACK_RULESET = 'lynx';
 const LEXY_RULESET = 'lynx';

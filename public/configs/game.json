@@ -652,6 +652,15 @@
       "rulesProfile": "cclp"
     },
     {
+      "id": "ccup_cclxp2",
+      "name": "CCLXP2",
+      "i18nKey": "app.packs.ccup_cclxp2.label",
+      "url": "./packs/CCLXP2.DAT",
+      "prefix": "cclxp2",
+      "ruleset": "lynx",
+      "rulesProfile": "cclp"
+    },
+    {
       "id": "ccup_cclp3",
       "name": "CCLP 3",
       "i18nKey": "app.packs.ccup_cclp3.label",
