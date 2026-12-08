@@ -126,6 +126,9 @@ export const RELAY_TELEPORT_GROUP = 'relay';
 /** Item id of the hurl stone a player carries and throws. */
 export const STONE_ITEM_ID = 'hurl_stone';
 
+/** Item id of the suction boots a player carries and may put down where they stand. */
+export const SUCTION_BOOTS_ITEM_ID = 'boots_force';
+
 /** Item id of the toll token a player carries and a thief takes instead of the boots or keys. */
 export const TOKEN_ITEM_ID = 'toll_token';
 

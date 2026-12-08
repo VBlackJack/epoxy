@@ -2397,7 +2397,7 @@ export interface CompiledLevel {
   blockBudget?: BlockBudget;
   /** Theme shown when the player lets the level choose; see game.json themes. */
   theme?: string;
-  /** A proven winning action list (N, E, S, W, '.' to wait, X to drop a blast charge, G to set down a pocket gate), for the solution replay. */
+  /** A proven winning action list (N, E, S, W, '.' to wait, X to drop a blast charge, G to set down a pocket gate, T to throw a hurl stone, B to put suction boots down), for the solution replay. */
   solution?: string;
   /** Win rule of the level; absent means 'exit'. */
   winRule?: WinRule;

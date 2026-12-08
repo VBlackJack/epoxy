@@ -17,15 +17,18 @@
 import { ORDERED_DIRECTIONS } from '../config/constants';
 import { GameEngine } from '../core/GameEngine';
 import { CompiledLevel, GridPoint, UndoSnapshot } from '../core/types';
-import { encodeActions, MoveAction, PieceSolver, SolverAction, WAIT_ACTION } from './PieceSolver';
+import { decodeActions, encodeActions, MoveAction, PieceSolver, SolverAction, WAIT_ACTION } from './PieceSolver';
 
 /** Default bound on states explored by one goto search. */
 export const DEFAULT_MAX_GOTO_STATES = 50000;
 
-/** A literal segment is made of moves and waits; a goto segment is "@x,y". */
-const LITERAL_PATTERN = /^[NESW.]+$/;
+/**
+ * A literal segment is made of moves, waits and the drop of suction boots (B); a goto segment is "@x,y".
+ * B is the only drop a pilot route needs (the boots of the Customs level); the charge, gate and stone
+ * drops (X, G, T) stay refused in a route.
+ */
+const LITERAL_PATTERN = /^[NESW.B]+$/;
 const GOTO_PATTERN = /^@(\d+),(\d+)$/;
-const WAIT_LETTER = '.';
 
 export type RouteSegment =
   | { kind: 'literal'; actions: SolverAction[] }
@@ -39,7 +42,7 @@ export interface RouteOptions {
 }
 
 export interface RouteResult {
-  /** The whole route as one action string (N, E, S, W and '.' for waits). */
+  /** The whole route as one action string (N, E, S, W, '.' for waits and B for putting the suction boots down). */
   solution: string;
   moves: number;
   /** Total over every goto search. */
@@ -64,12 +67,12 @@ export function parseSegment(text: string): RouteSegment {
   if (LITERAL_PATTERN.test(text)) {
     return {
       kind: 'literal',
-      actions: [...text].map((ch) => (ch === WAIT_LETTER ? WAIT_ACTION : (ch as MoveAction)))
+      actions: decodeActions(text)
     };
   }
   const goto = GOTO_PATTERN.exec(text);
   if (goto) return { kind: 'goto', target: { x: Number(goto[1]), y: Number(goto[2]) } };
-  throw new Error(`Unreadable route segment "${text}": expected moves of N, E, S, W and '.', or "@x,y"`);
+  throw new Error(`Unreadable route segment "${text}": expected moves of N, E, S, W, '.' and B, or "@x,y"`);
 }
 
 interface QueueEntry {

@@ -19,7 +19,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
 
 import { CampaignRouteError, expandRoute, parseSegment } from './CampaignRoute';
-import { decodeActions } from './PieceSolver';
+import { decodeActions, DROP_ACTION_ITEMS, DROP_BOOTS_FORCE_ACTION, encodeActions, isDropAction, WAIT_ACTION } from './PieceSolver';
 import { buildTestLevel } from '../test/buildTestLevel';
 import { replays } from '../test/levelChecks';
 import { loadTestConfigs } from '../test/loadTestConfigs';
@@ -36,6 +36,21 @@ function routeError(run: () => unknown): CampaignRouteError {
   }
   throw new Error('the route was expected to fail');
 }
+
+describe('solution letter B', () => {
+  it('encodes and decodes the letter B as the suction boots put down', () => {
+    expect(encodeActions(['N', DROP_BOOTS_FORCE_ACTION, WAIT_ACTION, 'W'])).toBe('NB.W');
+    expect(decodeActions('NB.W')).toEqual(['N', DROP_BOOTS_FORCE_ACTION, WAIT_ACTION, 'W']);
+    expect(isDropAction(DROP_BOOTS_FORCE_ACTION)).toBe(true);
+    expect(DROP_ACTION_ITEMS[DROP_BOOTS_FORCE_ACTION]).toBe('boots_force');
+  });
+
+  it('is accepted as a campaign route segment, while the charge and stone drops stay refused', () => {
+    expect(parseSegment('NB').kind).toBe('literal');
+    expect(() => parseSegment('NX')).toThrow();
+    expect(() => parseSegment('NT')).toThrow();
+  });
+});
 
 describe('parseSegment', () => {
   it('reads moves and waits', () => {
