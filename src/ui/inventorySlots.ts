@@ -82,6 +82,8 @@ export class InventorySlotView {
     if (this.state && next.owned && !this.state.owned) replayAnimation(this.slot, HUD_BUMP_CLASS);
     this.slot.classList.toggle('owned', next.owned);
     this.slot.classList.toggle('selected', next.selected === true);
+    if (next.selected === true) this.slot.setAttribute('aria-current', 'true');
+    else this.slot.removeAttribute('aria-current');
     this.slot.classList.toggle(INVENTORY_SLOT_HIDDEN_CLASS, next.hidden === true);
     this.slot.disabled = !next.owned;
     this.slot.title = next.label;
