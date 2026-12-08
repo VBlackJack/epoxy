@@ -127,8 +127,8 @@ describe('CC2-engine signature', () => {
     expect(isReplayPlayable(NATIVE, stored)).toBe(false);
   });
 
-  it('signs a CC2 import with the two-player push re-judge rules version 41', () => {
-    expect(CC2_RULES_VERSION).toBe(41);
+  it('signs a CC2 import with the two-sided gate and gate loop rules version 42', () => {
+    expect(CC2_RULES_VERSION).toBe(42);
   });
 
   it('a CC2 rules bump drops the CC2 replays and keeps the DAT ones', async () => {

@@ -78,6 +78,7 @@ import {
   KEY_NO_SIGN_NO_EFFECT,
   NO_SIGN_BLOCKED_TERRAIN,
   NO_SIGN_FORBID_MAP,
+  NO_SIGN_GHOST_TERRAIN,
   NO_SIGN_INERT_ITEMS,
   NO_SIGN_NEVER_CARRIED_ITEMS,
   TERRAIN_MAP,
@@ -583,8 +584,13 @@ export function convertCc2Map(map: Cc2Map, options: Cc2ConvertOptions): Cc2Conve
           itemId = null;
           keys.add(forbid.key);
         } else if (itemId === null) keys.add(KEY_NO_SIGN_EMPTY);
-        else if (NO_SIGN_BLOCKED_TERRAIN.has(terrainId) || NO_SIGN_NEVER_CARRIED_ITEMS.has(itemId)) {
-          // A wall stops everyone and no player carries a chip or a bomb: the sign bars nobody, so it is dropped.
+        else if (
+          NO_SIGN_BLOCKED_TERRAIN.has(terrainId) ||
+          NO_SIGN_NEVER_CARRIED_ITEMS.has(itemId) ||
+          (NO_SIGN_GHOST_TERRAIN.has(terrainId) && !NO_SIGN_ITEM_IDS.includes(itemId))
+        ) {
+          // A steel wall stops everyone, no player carries a chip or a bomb, and a ghost walking through a plain wall carries no
+          // bonus: the sign bars nobody, so it is dropped.
           keys.add(KEY_NO_SIGN_NO_EFFECT);
         } else if (
           NO_SIGN_ITEM_IDS.includes(itemId) &&

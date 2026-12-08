@@ -3,6 +3,12 @@
 All notable changes to Epoxy are listed here. The format follows Keep a Changelog, and
 versions follow Semantic Versioning.
 
+## [Unreleased]
+
+### Fixed
+
+- CC2 logic gates with two inputs (and, or, xor, nand) read one input per side, as the original game does: several wires reaching the same side count as one input, and a side no wire reaches is off. A loop of CC2 logic gates now runs, each gate passing the level on once per frame, where it used to stay off. A no-sign on a plain wall stops a ghost that carries the item shown under it. Stored replays won on CC2LP1 go from 127 to 131 of 200, with no level lost; official replays stay at 200 of 200 for CC2 and 149 of 149 for CC1 Steam .c2m. Gate sides and the no-sign on a wall come with a fresh import of the pack; a pack imported before keeps its old gate reading. Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 42).
+
 ## [2.62.0] - 2026-12-08
 
 ### Added

@@ -298,6 +298,9 @@ class DisjointSet {
   }
 }
 
+/** The CC2 gates with two inputs, one on each side next to the facing one (Lexy and, or, xor, nand). */
+const TWO_SIDED_GATE_KINDS: ReadonlySet<Cc2GateKind> = new Set<Cc2GateKind>(['and', 'or', 'xor', 'nand']);
+
 /**
  * The sides of a counter gate, which has no facing: it reads as if facing north, the overflow output on the west, the
  * underflow output on the north, the count-up input on the east and the count-down input on the south [Lexy's Labyrinth
@@ -311,13 +314,20 @@ const COUNTER_PORT_SIDES: ReadonlyMap<number, string> = new Map<number, string>(
 ]);
 
 /**
- * The port a data latch or a counter reads or drives on a side, as an Epoxy port name (see signalPorts.ts), or undefined
- * for a device without ordered ports. The Epoxy data latch takes its data on in0 and its clock on in1; a clockwise CC2
+ * The port a data latch, a counter or a two-input gate reads or drives on a side, as an Epoxy port name (see signalPorts.ts),
+ * or undefined for a device without ordered ports. The Epoxy data latch takes its data on in0 and its clock on in1; a clockwise CC2
  * latch has its clock on the side after its facing and its data on the side before, a counter-clockwise one the reverse.
  */
 function devicePortName(info: CellInfo, side: number): string | undefined {
   if (info.role !== 'gate' || info.gate === undefined) return undefined;
   if (info.gate.kind === 'counter') return COUNTER_PORT_SIDES.get(side);
+  if (TWO_SIDED_GATE_KINDS.has(info.gate.kind) && info.gate.facing !== undefined) {
+    // Lexy _gate_types: clockwise from the facing side come out0, in0, nothing, in1. Each side is one input, the wires
+    // meeting it are one net, so the gate reads that net and not every wire on its own.
+    if (side === (info.gate.facing + RIGHT_STEP) % SIDE_COUNT) return 'in0';
+    if (side === (info.gate.facing + LEFT_STEP) % SIDE_COUNT) return 'in1';
+    return undefined;
+  }
   if (info.gate.kind !== 'latch' || info.gate.facing === undefined) return undefined;
   const afterFacing = (info.gate.facing + RIGHT_STEP) % SIDE_COUNT;
   const clockwiseClock = side === afterFacing;

@@ -448,7 +448,7 @@ export function checkSignalWiring(level: CompiledLevel, issues: ValidationIssue[
     issues.push({ severity: 'warning', i18nKey: 'validator.issues.signal_counter_no_up.label', params: located(counterNoUp) });
   }
 
-  // A CC2 level delays its gates by a wire phase, so an OR or a NOT that reads its own output is no cycle there.
+  // A CC2 level delays its gates by a wire phase, so a gate that reads its own output, or a loop made only of gates, is no cycle there.
   const network = buildSignalNetwork(spec.nodes, spec.links, { gateDelay: level.cc2 !== undefined });
   const cyclic = network.cycles.flat().map((i) => cellOf(network.nodes[i].cell));
   if (cyclic.length > 0) {

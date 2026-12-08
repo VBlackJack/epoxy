@@ -122,6 +122,8 @@ function pressLane(gated: boolean, gateTile: string = GATE): CompiledLevel {
   const links: SignalLink[] = gated
     ? [
         { fromX: SOURCE_X, fromY: ROW, toX: GATE_X, toY: ROW, port: 'in0' },
+        // Rules 42: a two-input gate reads one input per side, so the AND is fed on both sides (a diode imports as an unported OR).
+        { fromX: SOURCE_X, fromY: ROW, toX: GATE_X, toY: ROW, port: 'in1' },
         { fromX: GATE_X, fromY: ROW, toX: CLONER_X, toY: ROW }
       ]
     : [{ fromX: SOURCE_X, fromY: ROW, toX: CLONER_X, toY: ROW }];
