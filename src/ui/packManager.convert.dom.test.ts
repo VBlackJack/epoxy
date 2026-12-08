@@ -119,7 +119,9 @@ beforeEach(async () => {
     notify: vi.fn(),
     libraryChanged: vi.fn(),
     packDisplayName: (p) => p.name,
-    levelTitle: (l) => l.customTitle ?? l.id
+    levelTitle: (l) => l.customTitle ?? l.id,
+    records: () => ({}),
+    medalTier: () => null
   };
   manager = new PackManager(host);
   manager.open(importedId);

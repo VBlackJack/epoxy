@@ -485,6 +485,42 @@
           },
           "author": {
             "label": "by {author}"
+          },
+          "progress": {
+            "label": "{finished} / {total} finished"
+          },
+          "medal_count": {
+            "label": "{icon} {count}"
+          },
+          "medal_aria": {
+            "label": "{medal}: {count}"
+          },
+          "replays": {
+            "label": "{count, plural, one {# replay} other {# replays}}"
+          },
+          "search": {
+            "label": "Search packs..."
+          },
+          "engine_filter": {
+            "label": "Engine"
+          },
+          "engine_all": {
+            "label": "All engines"
+          },
+          "sort": {
+            "label": "Sort"
+          },
+          "sort_library": {
+            "label": "Library order"
+          },
+          "sort_name": {
+            "label": "Name"
+          },
+          "sort_progress": {
+            "label": "Progress"
+          },
+          "no_match": {
+            "label": "No pack matches."
           }
         },
         "new_pack": {
@@ -657,6 +693,9 @@
           },
           "file": {
             "label": "File: {name}"
+          },
+          "file_coverage": {
+            "label": "{name}: {count} of {total, plural, one {# level} other {# levels}}"
           },
           "loading": {
             "label": "Reading the stored file..."

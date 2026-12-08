@@ -118,11 +118,21 @@ describe('the Tile World solutions section of the pack manager (DOM)', () => {
     section.render();
     await settleAsync();
     const row = rows().find((r) => r.dataset.packId === 'cclp_a');
-    expect(row?.querySelector('.packs-tws-status')?.textContent).toBe('File: mine.tws');
+    expect(row?.querySelector('.packs-tws-status')?.textContent).toBe('mine.tws: 1 of 2 levels');
     expect(row && button(row, 'load').textContent).toBe('Load another file');
     expect(row && button(row, 'forget').disabled).toBe(false);
     const other = rows().find((r) => r.dataset.packId === 'imported');
     expect(other && button(other, 'forget').disabled).toBe(true);
+  });
+
+  it('falls back to the plain file name when the file covers no level of the pack', async () => {
+    const bytes = twsFileBytes(1, [twsSolutionRecord({ number: 99, password: 'TEST', moves: [] })]);
+    const limits = { maxFileBytes: 4096, maxSolutionTicks: 1000, maxSetNameChars: 64 };
+    await files.adopt('cclp_a', 'other.tws', bytes, parseTwsIndex(bytes, limits));
+    section.render();
+    await settleAsync();
+    const row = rows().find((r) => r.dataset.packId === 'cclp_a');
+    expect(row?.querySelector('.packs-tws-status')?.textContent).toBe('File: other.tws');
   });
 
   it('forgets the file after a confirmation, and does nothing when the player cancels', async () => {

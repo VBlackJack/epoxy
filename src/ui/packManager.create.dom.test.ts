@@ -64,7 +64,9 @@ beforeEach(async () => {
     notify: vi.fn(),
     libraryChanged: vi.fn(),
     packDisplayName: (p) => p.name,
-    levelTitle: (l) => l.customTitle ?? l.id
+    levelTitle: (l) => l.customTitle ?? l.id,
+    records: () => ({}),
+    medalTier: () => null
   };
   new PackManager(host).open();
 }, MODULE_RESET_HOOK_TIMEOUT_MS);

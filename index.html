@@ -916,6 +916,12 @@
           <div class="packs-layout">
             <section class="packs-library" aria-labelledby="packs-library-title">
               <h4 id="packs-library-title" data-i18n="app.packs.manager.library.title.label"></h4>
+              <div id="packs-library-filters" class="packs-library-filters">
+                <input id="packs-search-input" type="search" class="editor-input" autocomplete="off" data-i18n-placeholder="app.packs.manager.library.search.label" data-i18n-aria-label="app.packs.manager.library.search.label" />
+                <select id="packs-engine-filter" class="editor-input" data-i18n-aria-label="app.packs.manager.library.engine_filter.label"></select>
+                <select id="packs-sort" class="editor-input" data-i18n-aria-label="app.packs.manager.library.sort.label"></select>
+              </div>
+              <p id="packs-library-empty" class="hint-text hidden" data-i18n="app.packs.manager.library.no_match.label"></p>
               <ul id="packs-library-list" class="packs-list"></ul>
               <form id="packs-new-form" class="packs-new-form hidden">
                 <label for="packs-new-input" data-i18n="app.packs.manager.new_pack.name.label"></label>

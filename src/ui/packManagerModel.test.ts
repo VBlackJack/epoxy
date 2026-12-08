@@ -25,18 +25,25 @@ import {
   buildPackActions,
   CONVERTED_TITLE_SUFFIX,
   convertedTitle,
+  DEFAULT_LIBRARY_VIEW,
   dropSlotAt,
   dropTargetIndex,
   engineBadgesOf,
+  LibraryRow,
   managerState,
   movedLevelIndex,
   packFileName,
+  packProgress,
+  PackProgress,
   resolveSelection,
   selectionAfterRemoval,
   SHARE_REFUSAL_KEYS,
   shareRefusal,
-  transferTargets
+  transferTargets,
+  viewLibraryRows
 } from './packManagerModel';
+import type { MedalTier } from './medals';
+import type { StoredHighScore } from '../storage/persistedState';
 
 const name = (pack: LevelPack): string => pack.name;
 
@@ -308,5 +315,139 @@ describe('shareRefusal', () => {
   it('gives each refusal its own translation key', () => {
     expect(SHARE_REFUSAL_KEYS.empty).toBe('app.packs.share.empty.label');
     expect(SHARE_REFUSAL_KEYS.cc2_content).toBe('app.packs.share.cc2.label');
+  });
+});
+
+const record = (extra: Partial<StoredHighScore> = {}): StoredHighScore =>
+  ({ bestTimeRemaining: 10, minSteps: 5, bestScore: 100, ...extra }) as StoredHighScore;
+
+const tierByTime = (rec: StoredHighScore): MedalTier | null => {
+  if (rec.bestTimeRemaining >= 20) return 'gold';
+  if (rec.bestTimeRemaining >= 10) return 'silver';
+  if (rec.bestTimeRemaining > 0) return 'bronze';
+  return null;
+};
+
+describe('packProgress', () => {
+  const levels = [{ id: 'a' }, { id: 'b' }, { id: 'c' }] as CompiledLevel[];
+  const recordsOf = (entries: Record<string, StoredHighScore>): Record<string, StoredHighScore> =>
+    Object.assign(Object.create(null) as Record<string, StoredHighScore>, entries);
+
+  it('is zero with no record', () => {
+    expect(packProgress(levels, recordsOf({}), tierByTime)).toEqual({
+      finished: 0,
+      total: 3,
+      medals: { gold: 0, silver: 0, bronze: 0 },
+      replays: 0
+    });
+  });
+
+  it('counts only the levels of the pack', () => {
+    const progress = packProgress(levels, recordsOf({ a: record(), other: record() }), tierByTime);
+    expect(progress.finished).toBe(1);
+    expect(progress.total).toBe(3);
+  });
+
+  it('counts a medal per tier and ignores a level without medal', () => {
+    const progress = packProgress(
+      levels,
+      recordsOf({ a: record({ bestTimeRemaining: 25 }), b: record({ bestTimeRemaining: 12 }), c: record({ bestTimeRemaining: 0 }) }),
+      tierByTime
+    );
+    expect(progress.medals).toEqual({ gold: 1, silver: 1, bronze: 0 });
+    expect(progress.finished).toBe(3);
+  });
+
+  it('does not count a replay without signature on a non-Epoxy level', () => {
+    const lynxLevels = [{ id: 'a', ruleset: 'lynx' }] as CompiledLevel[];
+    const timedMoves = [{ dir: 'up', at: 1 }] as unknown as StoredHighScore['replayTimedMoves'];
+    const progress = packProgress(lynxLevels, recordsOf({ a: record({ replayTimedMoves: timedMoves }) }), tierByTime);
+    expect(progress.replays).toBe(0);
+  });
+
+  it('counts a replay that plays on the level and not one recorded on another engine', () => {
+    const timedMoves = [{ dir: 'up', at: 1 }] as unknown as StoredHighScore['replayTimedMoves'];
+    const progress = packProgress(
+      levels,
+      recordsOf({
+        a: record({ replayTimedMoves: timedMoves }),
+        b: record({ replayTimedMoves: timedMoves, replaySignature: 'foreign:1' }),
+        c: record({ replayTimedMoves: [] })
+      }),
+      tierByTime
+    );
+    expect(progress.replays).toBe(1);
+  });
+});
+
+describe('library progress and view', () => {
+  beforeEach(() => {
+    loadTestConfigs();
+  });
+
+  const progress = (finished: number, total: number): PackProgress => ({
+    finished,
+    total,
+    medals: { gold: 0, silver: 0, bronze: 0 },
+    replays: 0
+  });
+
+  const row = (id: string, label: string, extra: Partial<LibraryRow> = {}): LibraryRow => ({
+    id,
+    label,
+    levelCount: 1,
+    badges: ['epoxy'],
+    imported: false,
+    ...extra
+  });
+
+  it('leaves progress out of the rows when no provider is given', () => {
+    const rows = buildLibraryRows([makeUserPack('u1', ['l1'])], name);
+    expect(rows[0].progress).toBeUndefined();
+  });
+
+  it('attaches the progress of each pack when a provider is given', () => {
+    const rows = buildLibraryRows([makeUserPack('u1', ['l1'])], name, () => progress(1, 1));
+    expect(rows[0].progress).toEqual(progress(1, 1));
+  });
+
+  it('keeps the input order with the default view', () => {
+    const rows = [row('b', 'Beta'), row('a', 'Alpha')];
+    expect(viewLibraryRows(rows, DEFAULT_LIBRARY_VIEW).map((r) => r.id)).toEqual(['b', 'a']);
+  });
+
+  it('searches the label and the author, ignoring case and accents', () => {
+    const rows = [row('a', 'Crème pack'), row('b', 'Other', { author: 'Zoé' }), row('c', 'Third')];
+    const ids = (query: string): string[] => viewLibraryRows(rows, { ...DEFAULT_LIBRARY_VIEW, query }).map((r) => r.id);
+    expect(ids('CREME')).toEqual(['a']);
+    expect(ids('zoe')).toEqual(['b']);
+    expect(ids('nothing')).toEqual([]);
+  });
+
+  it('filters by engine badge', () => {
+    const rows = [row('a', 'A'), row('b', 'B', { badges: ['epoxy', 'lynx'] })];
+    expect(viewLibraryRows(rows, { ...DEFAULT_LIBRARY_VIEW, engine: 'lynx' }).map((r) => r.id)).toEqual(['b']);
+  });
+
+  it('sorts by name without regard to case or accents', () => {
+    const rows = [row('b', 'beta'), row('a', 'Alpha'), row('e', 'Éclair')];
+    expect(viewLibraryRows(rows, { ...DEFAULT_LIBRARY_VIEW, sort: 'name' }).map((r) => r.id)).toEqual(['a', 'b', 'e']);
+  });
+
+  it('sorts by progress, packs without level last and ties in library order', () => {
+    const rows = [
+      row('empty', 'Empty', { progress: progress(0, 0) }),
+      row('half1', 'Half 1', { progress: progress(1, 2) }),
+      row('full', 'Full', { progress: progress(3, 3) }),
+      row('half2', 'Half 2', { progress: progress(2, 4) }),
+      row('none', 'None', { progress: progress(0, 5) })
+    ];
+    expect(viewLibraryRows(rows, { ...DEFAULT_LIBRARY_VIEW, sort: 'progress' }).map((r) => r.id)).toEqual([
+      'full',
+      'half1',
+      'half2',
+      'none',
+      'empty'
+    ]);
   });
 });
