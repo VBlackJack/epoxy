@@ -177,13 +177,25 @@ describe('PackManager (DOM)', () => {
       expect(row.querySelector('.packs-row-scores')).not.toBeNull();
     });
 
-    it('shows a medal count for each earned tier', () => {
-      host.records = () => ({ l1: { bestTimeRemaining: 1, minSteps: 1, bestScore: 1 } });
-      host.medalTier = () => 'gold';
+    it('shows a medal count for each earned tier, with a label and the time arguments of the level', async () => {
+      const { i18n } = await import('../i18n/I18nManager');
+      const timeLimitSeconds = 40;
+      const bestTimeRemaining = 7;
+      packs = [{ ...packs[1], levels: [{ ...level('l1'), timeLimitSeconds } as CompiledLevel] } as LevelPack];
+      host.records = () => ({ l1: { bestTimeRemaining, minSteps: 1, bestScore: 1 } });
+      const calls: Array<[number, number]> = [];
+      host.medalTier = (timeRemaining, timeLimit) => {
+        calls.push([timeRemaining, timeLimit]);
+        return 'gold';
+      };
       manager.open();
+      expect(calls).toContainEqual([bestTimeRemaining, timeLimitSeconds]);
       const medal = document.querySelector('#packs-library-list .packs-row-medal') as HTMLElement;
-      expect(medal.textContent?.endsWith(' 1')).toBe(true);
-      expect(medal.title).not.toBe('');
+      const icon = i18n.t('hud.messages.medal_gold_icon.label');
+      const tierLabel = i18n.t('hud.messages.medal_gold.label');
+      expect(medal.textContent).toBe(`${icon} 1`);
+      expect(medal.title).toBe(tierLabel);
+      expect(medal.getAttribute('aria-label')).toBe(`${tierLabel}: 1`);
     });
 
     it('hides the scores of a pack with nothing finished', () => {

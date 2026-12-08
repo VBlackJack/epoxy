@@ -123,6 +123,9 @@ export interface LibraryView {
   sort: LibrarySort;
 }
 
+/** Locale the name sort uses when the caller gives none. */
+const DEFAULT_SORT_LOCALE = 'en';
+
 export const DEFAULT_LIBRARY_VIEW: LibraryView = { query: '', engine: 'all', sort: 'library' };
 
 function finishedRatio(row: LibraryRow): number {
@@ -131,7 +134,7 @@ function finishedRatio(row: LibraryRow): number {
 }
 
 /** The rows that match the view, in its order. The default view returns the rows as given. */
-export function viewLibraryRows(rows: readonly LibraryRow[], view: LibraryView): LibraryRow[] {
+export function viewLibraryRows(rows: readonly LibraryRow[], view: LibraryView, locale: string = DEFAULT_SORT_LOCALE): LibraryRow[] {
   const needle = foldForSearch(view.query);
   let result = rows.filter(
     (row) =>
@@ -139,7 +142,7 @@ export function viewLibraryRows(rows: readonly LibraryRow[], view: LibraryView):
       foldForSearch(`${row.label} ${row.author ?? ''}`).includes(needle)
   );
   if (view.sort === 'name') {
-    result = [...result].sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }));
+    result = [...result].sort((a, b) => a.label.localeCompare(b.label, locale, { sensitivity: 'base' }));
   } else if (view.sort === 'progress') {
     // Array.prototype.sort is stable, so equal ratios keep the library order; packs without level go last.
     result = [...result].sort((a, b) => finishedRatio(b) - finishedRatio(a));

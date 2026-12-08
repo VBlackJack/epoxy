@@ -22,7 +22,7 @@ import { LevelValidator } from '../core/LevelValidator';
 import { CompiledLevel, LevelPack } from '../core/types';
 import { IMPORTED_MODIFY_CHOICE, needsImportedConfirmation, pickSaveDestination, resolveSavedPassword } from '../editor/saveTarget';
 import { datRefusalReason } from '../formats/DatCodec';
-import { t } from '../i18n/I18nManager';
+import { i18n, t } from '../i18n/I18nManager';
 import { cleanPackAuthor, cleanPackDescription, PackMetadataLimits } from '../packs/packMetadata';
 import { normalizePackName } from '../packs/userPacks';
 import type { StoredHighScore } from '../storage/persistedState';
@@ -414,7 +414,7 @@ export class PackManager {
     this.libraryThumbs = thumbs;
     const packs = ConfigRegistry.getEditablePacks();
     this.renderLibraryControls(rows.length);
-    const shown = viewLibraryRows(rows, this.view);
+    const shown = viewLibraryRows(rows, this.view, i18n.getLocale());
     byId('packs-library-empty')?.classList.toggle(HIDDEN_CLASS, rows.length === 0 || shown.length > 0);
     for (const row of shown) {
       const item = document.createElement('li');
@@ -510,7 +510,12 @@ export class PackManager {
         icon: t(medalIconKey(tier)),
         count: progress.medals[tier]
       });
-      medal.title = t(medalLabelKey(tier));
+      const tierLabel = t(medalLabelKey(tier));
+      medal.title = tierLabel;
+      medal.setAttribute(
+        'aria-label',
+        t('app.packs.manager.library.medal_aria.label', { medal: tierLabel, count: progress.medals[tier] })
+      );
       scores.appendChild(medal);
     }
     if (progress.replays > 0) {

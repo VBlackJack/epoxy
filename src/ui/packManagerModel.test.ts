@@ -358,6 +358,13 @@ describe('packProgress', () => {
     expect(progress.finished).toBe(3);
   });
 
+  it('does not count a replay without signature on a non-Epoxy level', () => {
+    const lynxLevels = [{ id: 'a', ruleset: 'lynx' }] as CompiledLevel[];
+    const timedMoves = [{ dir: 'up', at: 1 }] as unknown as StoredHighScore['replayTimedMoves'];
+    const progress = packProgress(lynxLevels, recordsOf({ a: record({ replayTimedMoves: timedMoves }) }), tierByTime);
+    expect(progress.replays).toBe(0);
+  });
+
   it('counts a replay that plays on the level and not one recorded on another engine', () => {
     const timedMoves = [{ dir: 'up', at: 1 }] as unknown as StoredHighScore['replayTimedMoves'];
     const progress = packProgress(

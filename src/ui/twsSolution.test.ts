@@ -224,6 +224,7 @@ describe('messages', () => {
       'app.packs.manager.tws_section.hint.label',
       'app.packs.manager.tws_section.none.label',
       'app.packs.manager.tws_section.file.label',
+      'app.packs.manager.tws_section.file_coverage.label',
       'app.packs.manager.tws_section.loading.label',
       'app.packs.manager.tws_section.error.label',
       'app.packs.manager.tws_load.action',

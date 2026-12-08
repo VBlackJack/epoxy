@@ -492,6 +492,9 @@
           "medal_count": {
             "label": "{icon} {count}"
           },
+          "medal_aria": {
+            "label": "{medal} : {count}"
+          },
           "replays": {
             "label": "{count, plural, one {# replay gardé} other {# replays gardés}}"
           },
@@ -692,7 +695,7 @@
             "label": "Fichier : {name}"
           },
           "file_coverage": {
-            "label": "{name} : {count} niveaux sur {total}"
+            "label": "{name} : {count} sur {total, plural, one {# niveau} other {# niveaux}}"
           },
           "loading": {
             "label": "Lecture du fichier enregistré..."

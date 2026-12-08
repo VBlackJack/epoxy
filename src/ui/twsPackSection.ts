@@ -115,11 +115,15 @@ export class TwsPackSection {
   private statusText(state: TwsFileState, pack: LevelPack): string {
     switch (state.kind) {
       case 'ready':
+      {
+        const count = countPlayableLevels(state.index, pack.levels);
+        if (count === 0) return t('app.packs.manager.tws_section.file.label', { name: state.fileName });
         return t('app.packs.manager.tws_section.file_coverage.label', {
           name: state.fileName,
-          count: countPlayableLevels(state.index, pack.levels),
+          count,
           total: pack.levels.filter((level) => isTwsLevel(level)).length
         });
+      }
       case 'error':
         return t('app.packs.manager.tws_section.error.label');
       case 'loading':

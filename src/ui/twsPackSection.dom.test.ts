@@ -125,6 +125,16 @@ describe('the Tile World solutions section of the pack manager (DOM)', () => {
     expect(other && button(other, 'forget').disabled).toBe(true);
   });
 
+  it('falls back to the plain file name when the file covers no level of the pack', async () => {
+    const bytes = twsFileBytes(1, [twsSolutionRecord({ number: 99, password: 'TEST', moves: [] })]);
+    const limits = { maxFileBytes: 4096, maxSolutionTicks: 1000, maxSetNameChars: 64 };
+    await files.adopt('cclp_a', 'other.tws', bytes, parseTwsIndex(bytes, limits));
+    section.render();
+    await settleAsync();
+    const row = rows().find((r) => r.dataset.packId === 'cclp_a');
+    expect(row?.querySelector('.packs-tws-status')?.textContent).toBe('File: other.tws');
+  });
+
   it('forgets the file after a confirmation, and does nothing when the player cancels', async () => {
     const bytes = twsFileBytes(1, [twsSolutionRecord({ number: 1, password: 'TEST', moves: [] })]);
     const limits = { maxFileBytes: 4096, maxSolutionTicks: 1000, maxSetNameChars: 64 };
