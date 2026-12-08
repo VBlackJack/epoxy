@@ -127,8 +127,8 @@ describe('CC2-engine signature', () => {
     expect(isReplayPlayable(NATIVE, stored)).toBe(false);
   });
 
-  it('signs a CC2 import with the frame block fire rules version 46', () => {
-    expect(CC2_RULES_VERSION).toBe(46);
+  it('signs a CC2 import with the unwired NOT or NAND gate rules version 47', () => {
+    expect(CC2_RULES_VERSION).toBe(47);
   });
 
   it('a CC2 rules bump drops the CC2 replays and keeps the DAT ones', async () => {

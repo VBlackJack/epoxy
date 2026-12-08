@@ -24,9 +24,10 @@
  *  - Every node of a cycle (a strongly connected component of more than one node, or a node linked to
  *    itself) outputs off. Nodes downstream of a cycle still evaluate, seeing it off.
  *  - A node reads the outputs of the nodes linked into it. A gate with no input is unpowered and outputs
- *    off, NOT included (the validator will refuse such a gate later). With inputs: AND is all on, OR is
+ *    off, NOT included, except on a gate-delay network, where an unwired NOT or NAND is on, as in the original game (the validator
+ *    will refuse such a gate later). With inputs: AND is all on, OR is
  *    any on, NOT is none on (a NOR when several inputs), XOR is an odd number of inputs on.
- *  - A NAND is off when all its inputs are on, on otherwise (a NAND with no input is unpowered, like every gate).
+ *  - A NAND is off when all its inputs are on, on otherwise (a NAND with no input is unpowered, like every gate, except on a gate-delay network, where it is on, as in the original game).
  *  - A data latch has a data input (port in0, the default) and a clock input (port in1). While the clock is on, its bit
  *    follows the data (the OR of the data wires); the bit is its output and it holds while the clock is off. A latch
  *    with no clock wire never changes. Level-sensitive, unlike the toggle latch.
@@ -366,7 +367,7 @@ export function cloneSignalState(state: SignalState): SignalState {
   };
 }
 
-/** The level a gate of this kind outputs for its inputs; a gate with no input is unpowered. */
+/** The level a gate of this kind outputs for its inputs; a gate with no input is unpowered, except on a gate-delay network, where an unwired NOT or NAND is on, as in the original game (see settleSignals). */
 function gateOutput(kind: SignalNodeKind, inputs: readonly boolean[]): boolean {
   if (inputs.length === 0) return false;
   switch (kind) {
@@ -552,7 +553,12 @@ export function settleSignals(
         outputs[i] = settleCounter(node, i, state, next, outputs, prime);
         break;
       default:
-        outputs[i] = readsTwoSides(network, node) ? twoSidedOutput(node, inputs) : gateOutput(node.kind, inputs);
+        if (network.gateDelay === true && node.wires.length === 0 && (node.kind === 'not' || node.kind === 'nand')) {
+          // Lexy output0 = !input0 (tiletypes.js 2554, 2584): with no wire into it, an inverting gate is on.
+          outputs[i] = true;
+        } else {
+          outputs[i] = readsTwoSides(network, node) ? twoSidedOutput(node, inputs) : gateOutput(node.kind, inputs);
+        }
     }
   }
   const sinkOutputs: SignalSinkOutput[] = [];
