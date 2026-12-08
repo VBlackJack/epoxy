@@ -18,6 +18,10 @@ import type { PackOperationResult } from '../config/ConfigRegistry';
 import { CompiledLevel, LevelPack } from '../core/types';
 import { isEditableRuleset } from '../editor/metadataFields';
 import { isUserOwnedPack } from '../editor/saveTarget';
+import { isReplayPlayable } from '../storage/replaySignature';
+import type { StoredHighScore } from '../storage/persistedState';
+import type { MedalTier } from './medals';
+import { foldForSearch } from './searchFold';
 
 /**
  * View model of the "My packs" manager: what each row shows and which of its
@@ -28,7 +32,7 @@ import { isUserOwnedPack } from '../editor/saveTarget';
 export type EngineBadge = 'epoxy' | 'lynx' | 'cc3d' | 'sokoban';
 
 /** Order the badges are listed in. */
-const BADGE_ORDER: readonly EngineBadge[] = ['epoxy', 'lynx', 'cc3d', 'sokoban'];
+export const ENGINE_BADGES: readonly EngineBadge[] = ['epoxy', 'lynx', 'cc3d', 'sokoban'];
 
 /** Translation key of the badge text. */
 export function badgeLabelKey(badge: EngineBadge): string {
@@ -42,7 +46,36 @@ export function engineBadgesOf(levels: ReadonlyArray<Pick<CompiledLevel, 'rulese
     found.add(level.ruleset === 'lynx' ? 'lynx' : level.ruleset === 'cc3d' ? 'cc3d' : 'epoxy');
     if (level.winRule === 'targets') found.add('sokoban');
   }
-  return BADGE_ORDER.filter((badge) => found.has(badge));
+  return ENGINE_BADGES.filter((badge) => found.has(badge));
+}
+
+/** The medal tiers, best first. */
+export const MEDAL_TIERS: readonly MedalTier[] = ['gold', 'silver', 'bronze'];
+
+/** What the player achieved on a pack: levels finished, medals per tier and replays that still play. */
+export interface PackProgress {
+  finished: number;
+  total: number;
+  medals: Record<MedalTier, number>;
+  replays: number;
+}
+
+/** Progress of a pack from the stored records; only the levels of the pack are counted. */
+export function packProgress(
+  levels: readonly CompiledLevel[],
+  records: Readonly<Record<string, StoredHighScore>>,
+  medalOf: (rec: StoredHighScore, level: CompiledLevel) => MedalTier | null
+): PackProgress {
+  const progress: PackProgress = { finished: 0, total: levels.length, medals: { gold: 0, silver: 0, bronze: 0 }, replays: 0 };
+  for (const level of levels) {
+    const rec = records[level.id];
+    if (!rec) continue;
+    progress.finished += 1;
+    const tier = medalOf(rec, level);
+    if (tier !== null) progress.medals[tier] += 1;
+    if ((rec.replayTimedMoves?.length ?? 0) > 0 && isReplayPlayable(level, rec.replaySignature)) progress.replays += 1;
+  }
+  return progress;
 }
 
 /** One pack of the library list. */
@@ -55,22 +88,63 @@ export interface LibraryRow {
   imported: boolean;
   /** Credit line of the pack, when it has one. */
   author?: string;
+  /** What the player achieved on the pack, when the caller supplied it. */
+  progress?: PackProgress;
 }
 
 /** The library rows: the packs the player created first, then the imported ones, each group in its own order. */
-export function buildLibraryRows(packs: readonly LevelPack[], displayName: (pack: LevelPack) => string): LibraryRow[] {
+export function buildLibraryRows(
+  packs: readonly LevelPack[],
+  displayName: (pack: LevelPack) => string,
+  progressOf?: (pack: LevelPack) => PackProgress
+): LibraryRow[] {
   const toRow = (pack: LevelPack): LibraryRow => ({
     id: pack.id,
     label: displayName(pack),
     levelCount: pack.levels.length,
     badges: engineBadgesOf(pack.levels),
     imported: !isUserOwnedPack(pack),
-    ...(pack.author ? { author: pack.author } : {})
+    ...(pack.author ? { author: pack.author } : {}),
+    ...(progressOf ? { progress: progressOf(pack) } : {})
   });
   return [
     ...packs.filter(isUserOwnedPack).map(toRow),
     ...packs.filter((pack) => !isUserOwnedPack(pack)).map(toRow)
   ];
+}
+
+/** Orders of the library list. */
+export type LibrarySort = 'library' | 'name' | 'progress';
+
+/** How the library list is narrowed and ordered; it never changes which pack is selected. */
+export interface LibraryView {
+  query: string;
+  engine: EngineBadge | 'all';
+  sort: LibrarySort;
+}
+
+export const DEFAULT_LIBRARY_VIEW: LibraryView = { query: '', engine: 'all', sort: 'library' };
+
+function finishedRatio(row: LibraryRow): number {
+  const progress = row.progress;
+  return progress && progress.total > 0 ? progress.finished / progress.total : -1;
+}
+
+/** The rows that match the view, in its order. The default view returns the rows as given. */
+export function viewLibraryRows(rows: readonly LibraryRow[], view: LibraryView): LibraryRow[] {
+  const needle = foldForSearch(view.query);
+  let result = rows.filter(
+    (row) =>
+      (view.engine === 'all' || row.badges.includes(view.engine)) &&
+      foldForSearch(`${row.label} ${row.author ?? ''}`).includes(needle)
+  );
+  if (view.sort === 'name') {
+    result = [...result].sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }));
+  } else if (view.sort === 'progress') {
+    // Array.prototype.sort is stable, so equal ratios keep the library order; packs without level go last.
+    result = [...result].sort((a, b) => finishedRatio(b) - finishedRatio(a));
+  }
+  return result;
 }
 
 /** Which screen the detail column shows. */

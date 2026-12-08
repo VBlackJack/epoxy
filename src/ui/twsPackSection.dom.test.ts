@@ -118,7 +118,7 @@ describe('the Tile World solutions section of the pack manager (DOM)', () => {
     section.render();
     await settleAsync();
     const row = rows().find((r) => r.dataset.packId === 'cclp_a');
-    expect(row?.querySelector('.packs-tws-status')?.textContent).toBe('File: mine.tws');
+    expect(row?.querySelector('.packs-tws-status')?.textContent).toBe('mine.tws: 1 of 2 levels');
     expect(row && button(row, 'load').textContent).toBe('Load another file');
     expect(row && button(row, 'forget').disabled).toBe(false);
     const other = rows().find((r) => r.dataset.packId === 'imported');

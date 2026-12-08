@@ -941,7 +941,9 @@ class EpoxyApplication {
       notify: (message) => this.showTransientStatus(message),
       libraryChanged: (change) => this.packFlows.handleLibraryChange(change.deletedPackIds),
       packDisplayName: (pack) => this.getPackDisplayName(pack),
-      levelTitle: (level) => this.resolveLevelTitle(level)
+      levelTitle: (level) => this.resolveLevelTitle(level),
+      records: () => this.highScores,
+      medalTier: (timeRemaining, timeLimit) => this.getMedalTierFor(timeRemaining, timeLimit)
     });
   }
 

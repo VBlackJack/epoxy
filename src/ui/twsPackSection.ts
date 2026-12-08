@@ -15,7 +15,7 @@
  */
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
-import { isTwsLevel } from '../core/cclp/twsReplay';
+import { countPlayableLevels, isTwsLevel } from '../core/cclp/twsReplay';
 import type { LevelPack } from '../core/types';
 import { t } from '../i18n/I18nManager';
 import { TwsFiles, TwsFileState } from '../storage/TwsFiles';
@@ -78,7 +78,7 @@ export class TwsPackSection {
     label.id = `tws-pack-name-${nameIdCounter}`;
     const status = document.createElement('span');
     status.className = 'hint-text packs-tws-status';
-    status.textContent = this.statusText(state);
+    status.textContent = this.statusText(state, pack);
 
     const hasFile = state.kind === 'ready' || state.kind === 'error';
     const load = this.button(pack.id, 'load', t(hasFile ? 'app.packs.manager.tws_load_other.action' : 'app.packs.manager.tws_load.action'));
@@ -112,10 +112,14 @@ export class TwsPackSection {
     return TwsFiles.peek(packId) ?? { kind: 'loading' };
   }
 
-  private statusText(state: TwsFileState): string {
+  private statusText(state: TwsFileState, pack: LevelPack): string {
     switch (state.kind) {
       case 'ready':
-        return t('app.packs.manager.tws_section.file.label', { name: state.fileName });
+        return t('app.packs.manager.tws_section.file_coverage.label', {
+          name: state.fileName,
+          count: countPlayableLevels(state.index, pack.levels),
+          total: pack.levels.filter((level) => isTwsLevel(level)).length
+        });
       case 'error':
         return t('app.packs.manager.tws_section.error.label');
       case 'loading':
