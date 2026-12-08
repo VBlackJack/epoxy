@@ -261,7 +261,8 @@ export function buildSignalNetwork(
 
   const { comp, size } = stronglyConnected(count, successors);
   const looping = size.map(() => false);
-  // A gate-delay network reads a gate's own wire from the last settle, so an OR or a NOT linked only to itself is no cycle.
+  // A gate-delay network reads a gate's own wire from the last settle, so an OR or a NOT linked only to itself is no cycle
+  // (the block below frees the self loop of any delayed kind, and a loop of several).
   for (let i = 0; i < count; i++) {
     if (size[comp[i]] > 1 || (selfLoop[i] && !(gateDelay && SELF_LOOP_KINDS.has(sorted[i].kind)))) looping[comp[i]] = true;
   }
