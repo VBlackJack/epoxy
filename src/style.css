@@ -376,6 +376,10 @@ button:disabled {
   margin-right: 0.35rem;
 }
 
+.pack-box label {
+  white-space: nowrap;
+}
+
 .drop-overlay {
   position: fixed;
   inset: 0;
@@ -2355,6 +2359,14 @@ body.fullscreen-mode .view-section {
 
   .hud-nav-row {
     grid-column: span 2;
+  }
+
+  /* WCAG 2.5.8: keep these targets at least 24 px tall */
+  #hud-btn-prev,
+  #hud-btn-pause,
+  #hud-btn-next,
+  #hud-password-badge {
+    min-height: 24px;
   }
 }
 
