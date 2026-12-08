@@ -689,6 +689,9 @@ export function slidePushesAhead(ctx: EpoxyContext, slider: RuntimeEntity, nx: n
   if (isEdgeBlocked(w, slider.x, slider.y, nx, ny, dir, false, 'block')) return false;
   const ahead = getEntityAt(w, nx, ny);
   if (!ahead || ahead.kind !== 'block' || ahead.isSliding || !chainsInto(slider, ahead)) return false;
+  // CC2 engine: the slider must be let into the cell's terrain before the block standing there is pushed (a block resting on a closed
+  // toggle wall stays: Lexy can_actor_enter_cell is refused by the terrain before it reaches the pushables, game.js:1813-1935).
+  if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, slider, nx, ny, dir)) return false;
   const flagBefore = w.rejectedPushMovedBlocks;
   const countBefore = w.chainPushCount;
   const pushed = attemptPushBlock(ctx, ahead, dir, true, true, slider);

@@ -127,8 +127,8 @@ describe('CC2-engine signature', () => {
     expect(isReplayPlayable(NATIVE, stored)).toBe(false);
   });
 
-  it('signs a CC2 import with the wave 41 rules version 37', () => {
-    expect(CC2_RULES_VERSION).toBe(37);
+  it('signs a CC2 import with the CC2LP1 mirror rules version 38', () => {
+    expect(CC2_RULES_VERSION).toBe(38);
   });
 
   it('a CC2 rules bump drops the CC2 replays and keeps the DAT ones', async () => {

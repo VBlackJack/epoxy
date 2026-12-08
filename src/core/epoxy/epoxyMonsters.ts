@@ -1223,7 +1223,9 @@ export function resolveMonsterArrival(
   // A CC2 transmogrifier changes only the monster that arrives: the one kind its table names, or for a blob a kind drawn
   // by the walker byte of a CC2 level (the level random stream of a native one), drawn only here, so a level without this tile
   // draws nothing more.
-  if (!floorFree && destTile.transmogrifyTable === 'cc2') {
+  // A mirror player is turned on the CC2 engine only (its pair is a CC2 rule; a native level keeps its mirror as it is).
+  const mirrorKept = def?.mirrorsCharacter !== undefined && !(usesCc2Engine(w.level) && !w.cc3dPace);
+  if (!floorFree && destTile.transmogrifyTable === 'cc2' && !mirrorKept) {
     const pool = def?.transmogrifiesToCc2Pool;
     if (def?.transmogrifiesToCc2 !== undefined) entity.type = def.transmogrifiesToCc2;
     else if (pool !== undefined && pool.length > 0 && usesCc2Engine(w.level) && w.ccGenerators !== null) entity.type = pool[drawWalkerByte(w.ccGenerators) % pool.length];
@@ -1966,7 +1968,7 @@ export function canMonsterEnter(
   // passesTiles lets a monster enter a tile it otherwise could not (undefined for every monster that exists today).
   // A socket is passed only once no chip is missing (it is a wall until then, for the rover as for anyone).
   const passesTile =
-    def?.passesTiles?.includes(destTileId) === true ||
+    (def?.passesTiles?.includes(destTileId) === true && !(def.passesTilesNotCc2?.includes(destTileId) === true && usesCc2Engine(w.level) && !w.cc3dPace)) ||
     entersBarredTile(w, def, destTileId) ||
     (def?.entersTurtles === true && destTileId === TURTLE_TILE_ID) ||
     // A door whose key the monster holds lets it in (a rolling ball that took the key).
@@ -2012,7 +2014,10 @@ export function canMonsterEnter(
     if (monster.heldKeys?.includes(destTile.forbiddenItem) === true || monster.heldTools?.includes(destTile.forbiddenItem) === true) return false;
   }
   const signPasses = forbidden !== undefined && usesCc2Engine(w.level) && !w.cc3dPace;
-  if (!keyPasses && !signPasses && def?.passesItems !== true && itemId && ConfigRegistry.getTile(itemId).hazard !== 'bomb' && !isLitChargeItem(itemId)) {
+  // CC2 engine: a mirror player is a player to the items (Lexy doppelganger item_pickup_priority player), so an item never bars it,
+  // on the exit of a teleporter as on its own steps (enterAhead).
+  const mirrorPasses = def?.mirrorsCharacter !== undefined && usesCc2Engine(w.level) && !w.cc3dPace;
+  if (!keyPasses && !signPasses && !mirrorPasses && def?.passesItems !== true && itemId && ConfigRegistry.getTile(itemId).hazard !== 'bomb' && !isLitChargeItem(itemId)) {
     return false;
   }
 

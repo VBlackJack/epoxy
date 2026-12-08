@@ -1137,8 +1137,13 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   if (mirror !== undefined) {
     const exit = mirror.exitStep !== undefined ? `x${mirror.exitStep.character}.${mirror.exitStep.ordinal ?? '-'}.${mirror.exitStep.ticks}` : '';
     const swap = mirror.swap !== undefined ? `s${mirror.swap.ordinal ?? '-'}.${mirror.swap.newOrdinal ?? '-'}.${mirror.swap.oldCharacter ?? '-'}.${mirror.swap.oldSnapshot ?? '-'}.${mirror.swap.newFree === true ? 1 : 0}` : '';
-    parts.push(`M${mirror.remembered ?? '-'}${mirror.snapshot ?? '-'}${mirror.attempted ? 1 : 0}${exit}${swap}`);
+    // The character that decided a move matters only while that move is there to copy.
+    const deciders = `${mirror.remembered !== null ? (mirror.rememberedCharacter ?? '-') : ''}.${mirror.snapshot !== null ? (mirror.snapshotCharacter ?? '-') : ''}`;
+    parts.push(`M${mirror.remembered ?? '-'}${mirror.snapshot ?? '-'}${mirror.attempted ? 1 : 0}${exit}${swap}${deciders !== '.' ? `c${deciders}` : ''}`);
   }
+  // A block still walking a step a mirror pushed it on (only while ahead of the clock).
+  const pushedSteps = w.entities.flatMap((e) => (e.cc2PushedStepEndPass !== undefined && e.cc2PushedStepEndPass > pass ? [`${e.uid}.${e.cc2PushedStepEndPass - pass}`] : []));
+  if (pushedSteps.length > 0) parts.push(`k${pushedSteps.join(',')}`);
   const held = w.entities.filter((e) => e.trapHeld === true).map((e) => e.uid);
   if (held.length > 0) parts.push(`h${held.join(',')}`);
   // A record older than the running pass and the one before it no longer matters (the monster step drops it), so it is left out.

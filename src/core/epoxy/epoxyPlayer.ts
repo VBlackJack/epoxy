@@ -21,7 +21,7 @@ import { stepTerrainOf } from '../../audio/stepTerrain';
 import { BLOCK_TARGET_TILE_ID, BRIBE_ITEM_ID, CC2_TOOL_BELT_CAPACITY, CC3D_SLIDE_END_WAIT_TICKS, CC3D_TELEPORT_LANDING_WAIT_TICKS, CC3D_SLIDE_ENTRY_COOLDOWN_TICKS, CC3D_SLIDE_STEP_COOLDOWN_TICKS, CC_FORCE_SLIDE_COOLDOWN_TICKS, CC_ICE_SLIDE_COOLDOWN_TICKS, CC_TELEPORT_SLIDE_WAIT_TICKS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, OPPOSITE_DIRECTION, STONE_DEATH_REASON_KEY, TOKEN_ITEM_ID, transmogrifiedCharacter } from '../coreConstants';
 import { usesCc2Engine } from './ccRules';
 import { bootsPullBlocks } from '../RulesetFeatures';
-import { Cc2PlayerView, Cc3dPlayerArrival, Direction, PlayerState, RuntimeEntity, TileDefinition } from '../types';
+import { Cc2PlayerView, Cc3dPlayerArrival, Direction, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
 import { STEP_TICKS } from '../cc3d/cc3dConstants';
 import { attemptPushBlock, isCc3dPush, splashBarsPlayer } from './epoxyBlocks';
 import { bribeThief, foilBumpedWall, toggleTimerOnStep } from './epoxyCc2Items';
@@ -229,6 +229,9 @@ export function executePlayerMove(ctx: EpoxyContext, requestedDir: Direction, fr
   drawRffPlayer(w, true);
   if (w.ccRules) updateForcePermission(w, fromSlide);
   const controller = w.player;
+  // His character when he decides: a transmogrifier on the cell entered turns him during the step, and the mirrors of his old
+  // character still copy this move (Lexy turns him at the step end).
+  const decidingCharacter = playerCharacterOf(w);
   const moved = attemptPlayerStep(ctx, requestedDir, fromSlide);
   if (moved && controller.alive) markTrapArrivalFrame(w, controller, fromSlide);
   // The step onto an exit lasts the leaver's walking step (read before control changes hands).
@@ -247,7 +250,7 @@ export function executePlayerMove(ctx: EpoxyContext, requestedDir: Direction, fr
   // They copy the requested direction, before any track redirect of the player's own cell.
   // A parked player's forced steps (w.swappedIn set) are not copied: the mirrors follow the controlled player's moves.
   // A two-key move steers the mirrors once with its decision (steerMirrorsOnce), not once per attempt.
-  if (!w.mirrorsHeldBack) steerMirrorsOnce(ctx, requestedDir);
+  if (!w.mirrorsHeldBack) steerMirrorsOnce(ctx, requestedDir, decidingCharacter);
   return moved;
 }
 
@@ -257,16 +260,17 @@ function exitHandsControlLater(w: EpoxyWorld): boolean {
 }
 
 /** Steers the mirror players toward `dir` when the controlled player is still on the map and not parked: the one copy of a step. */
-export function steerMirrorsOnce(ctx: EpoxyContext, dir: Direction): void {
+export function steerMirrorsOnce(ctx: EpoxyContext, dir: Direction, decidingCharacter: PlayerCharacter = playerCharacterOf(ctx.world)): void {
   const w = ctx.world;
   // CC2 engine: the mirrors are actors with their own cadence; they read the move the player decided (Lexy
   // remember_player_move), a blocked try included, at their own pace.
   if (hasCc2MirrorCadence(w)) {
     // Wave 31: a forced out-of-turn step (the release from a trap) is no decision: the mirrors do not copy it (Lexy calls
     // remember_player_move only for a decision).
-    if (copiesControllerMove(w)) rememberPlayerMove(w, dir);
-    // The leaver of a swap: his forced slide decided in the swap tick is remembered for the new controller.
-    else if (isSwapLeaverStep(w)) rememberPlayerMove(w, dir);
+    if (copiesControllerMove(w)) rememberPlayerMove(w, dir, decidingCharacter);
+    // The leaver of a swap: his forced slide decided in the swap tick is remembered for the new controller, whose character the
+    // mirrors read when they copy it (null: no deciding character is kept).
+    else if (isSwapLeaverStep(w)) rememberPlayerMove(w, dir, null);
     return;
   }
   if (w.player.alive && !w.levelCompleted && w.player.exited !== true && w.swappedIn === null) steerMirrors(ctx, dir);
