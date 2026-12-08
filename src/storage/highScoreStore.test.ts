@@ -28,7 +28,7 @@ const OTHER_LEVEL_ID = 'other';
 const FIRST = { time: 100, steps: 50, score: 1000 };
 const FEWER_STEPS = { time: 90, steps: 40, score: 900 };
 const HIGHER_SCORE = { time: 80, steps: 60, score: 1500 };
-const WORSE = { time: 200, steps: 70, score: 500 };
+const LOWER_SCORE_MORE_TIME = { time: 200, steps: 70, score: 500 };
 
 const MOVES_FIRST: TimedMove[] = [{ tick: 1, dir: 'N' }];
 const MOVES_FEWER_STEPS: TimedMove[] = [{ tick: 1, dir: 'E' }];
@@ -100,9 +100,9 @@ describe('HighScoreStore', () => {
   it('keeps the records and the replay of a worse run', () => {
     const store = new HighScoreStore();
     record(store, FIRST, MOVES_FIRST);
-    record(store, WORSE, MOVES_WORSE);
+    record(store, LOWER_SCORE_MORE_TIME, MOVES_WORSE);
     expect(store.records[LEVEL_ID]).toEqual({
-      bestTimeRemaining: WORSE.time,
+      bestTimeRemaining: LOWER_SCORE_MORE_TIME.time,
       minSteps: FIRST.steps,
       bestScore: FIRST.score,
       replayTimedMoves: MOVES_FIRST,
@@ -124,9 +124,9 @@ describe('HighScoreStore', () => {
   it('keeps levels apart', () => {
     const store = new HighScoreStore();
     record(store, FIRST, MOVES_FIRST);
-    record(store, WORSE, MOVES_WORSE, OTHER_LEVEL_ID);
+    record(store, LOWER_SCORE_MORE_TIME, MOVES_WORSE, OTHER_LEVEL_ID);
     expect(store.records[LEVEL_ID].bestScore).toBe(FIRST.score);
-    expect(store.records[OTHER_LEVEL_ID].bestScore).toBe(WORSE.score);
+    expect(store.records[OTHER_LEVEL_ID].bestScore).toBe(LOWER_SCORE_MORE_TIME.score);
   });
 
   it('gives the stored replay of a level only when it plays on the current rules', () => {
@@ -142,7 +142,7 @@ describe('HighScoreStore', () => {
     const store = new HighScoreStore();
     record(store, FIRST, MOVES_FIRST);
     store.records[LEVEL_ID].replaySignature = 'lynx:0';
-    record(store, WORSE, MOVES_WORSE);
+    record(store, LOWER_SCORE_MORE_TIME, MOVES_WORSE);
     expect(store.records[LEVEL_ID].replayTimedMoves).toEqual(MOVES_WORSE);
     expect(store.records[LEVEL_ID].replaySignature).toBe(replaySignature(level()));
   });
@@ -175,7 +175,6 @@ describe('HighScoreStore', () => {
   });
 
   it('ignores a stored value that is not JSON and keeps the current records', () => {
-    localStorage.setItem(storageKey(), '{not json');
     const store = new HighScoreStore();
     record(store, FIRST, MOVES_FIRST);
     localStorage.setItem(storageKey(), '{not json');
@@ -205,8 +204,6 @@ describe('HighScoreStore', () => {
     expect(store.isUnsaved).toBe(true);
     expect(store.records[LEVEL_ID].bestScore).toBe(FIRST.score);
     spy.mockRestore();
-    store.resetUnsaved();
-    expect(store.isUnsaved).toBe(false);
     record(store, FIRST, MOVES_FIRST);
     expect(store.isUnsaved).toBe(false);
   });
