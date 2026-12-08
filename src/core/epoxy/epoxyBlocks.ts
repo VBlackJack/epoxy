@@ -19,7 +19,7 @@ import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
 import { CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK_SLIDE_COOLDOWN_TICKS, DIRT_BLOCK_ENTITY_ID, FLOOR_TILE_ID, OPPOSITE_DIRECTION, SUNK_BLOCK_TILE_ID } from '../coreConstants';
 import { turnClockwise } from '../lynx/directions';
-import { Direction, RuntimeEntity, TileDefinition } from '../types';
+import { Direction, EntityDefinition, RuntimeEntity, TileDefinition } from '../types';
 import { isPushAllowed } from './epoxyArrowBlocks';
 import { CC1_CHIP_ONLY_ITEMS, usesCc2Engine } from './ccRules';
 import { forceCycleArrival, rffActive, rffDefer, rffStepStart } from './epoxyForceCycle';
@@ -72,6 +72,18 @@ const NO_ORDINAL_BEFORE = -1;
 
 /** The block type the CC2 item bar (blocksDirtBlock) applies to. */
 const CC2_DIRT_BLOCK_TYPE = DIRT_BLOCK_ENTITY_ID;
+
+/**
+ * CC2 engine: whether a block of this definition is destroyed by fire although its definition says it is not, which is the
+ * frame (arrow) block. Lexy fire.on_arrive kills every actor that is not fireproof, ghost and ice block aside
+ * (tiletypes.js 954-973) and flame_jet_on.on_stand does the same (2163-2168); only the dirt block is fireproof (1359), the
+ * frame block is not (1399). Off the CC2 engine the definition alone decides. The frame blocks are the six with push arrows,
+ * arrow_block_none included. Known gap: a block already resting on a lit jet at level start is not killed here (Lexy kills it at
+ * its first idle on_stand, game.js 1351-1356).
+ */
+export function cc2FrameBlockBurns(w: EpoxyWorld, def: EntityDefinition | undefined): boolean {
+  return def?.pushArrows !== undefined && usesCc2Engine(w.level) && !w.cc3dPace;
+}
 
 /** Classic CC1 import: the key a block arriving on it destroys. */
 const CC1_BLOCK_DESTROYED_KEY = 'key_blue';
@@ -613,14 +625,16 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
     return;
   }
 
-  if (tile.hazard === 'fire' && blockDef?.destroyedByFire) {
-    if (blockDef.meltsInFireTo) {
-      w.terrain[destY][destX] = blockDef.meltsInFireTo;
+  if (tile.hazard === 'fire' && (blockDef?.destroyedByFire || cc2FrameBlockBurns(w, blockDef))) {
+    const meltsTo = blockDef?.destroyedByFire ? blockDef.meltsInFireTo : undefined;
+    if (meltsTo) {
+      w.terrain[destY][destX] = meltsTo;
       // CC2 engine: the melt transmutes the block into a splash on the new water, which bars the real player alone.
       if (usesCc2Engine(w.level)) leaveSplash(w, destX, destY);
     }
     removeEntity(w, block.uid);
     AudioManager.playSfx('burn');
+    if (!blockDef?.destroyedByFire) ctx.emitVisual('explosion', destX, destY);
     return;
   }
 

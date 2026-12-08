@@ -204,7 +204,7 @@ const APPROX_ENTRIES: Readonly<Record<string, string>> = {
   // Epoxy: flame_jet_wired_off, flame_jet_wired_on.
   wired_flame_jet: 'A CC2 wired flame jet defines only a power-on reaction in the Lexy Labyrinth engine (on_power): it toggles once when its signal rises. Epoxy flips a wired jet on both edges of its signal, so it also flips when the signal falls.',
   // Epoxy: flame_jet_cc2_on/off.
-  flame_jet: 'Epoxy plays the CC2 flame jet as flame_jet_cc2_on/off: a lit jet burns the actors standing in it (fire boots protect) and monsters may walk in. Known difference: the Lexy Labyrinth engine also burns blocks standing in a lit jet (on_stand); that Epoxy does so is not confirmed. A jet changes state only by an orange button (link made at import) or a wire.',
+  flame_jet: 'Epoxy plays the CC2 flame jet as flame_jet_cc2_on/off: a lit jet burns the actors standing in it (fire boots protect) and monsters may walk in. A frame block (any arrow block) standing in a lit jet burns up, and the dirt block resists, as in the Lexy Labyrinth engine (on_stand). A jet changes state only by an orange button (link made at import) or a wire.',
   // Epoxy: appearing_wall (the CC2 wall that turns solid when bumped).
   appearing_wall: 'Epoxy plays the CC2 appearing wall as appearing_wall: the player and a pushed block that bump it make it solid. Known difference: in the Lexy Labyrinth engine the wall is also revealed by ice, frame and glass blocks, boulders, rovers and rolling balls (can_reveal_walls); Epoxy lets no monster reveal it (appearing_wall_any, used by the CC3D import, does not match that set either), so a wall bumped only by such an actor stays hidden.',
   // Epoxy: button_orange_cc2 linked to the jet found by the diamond search.

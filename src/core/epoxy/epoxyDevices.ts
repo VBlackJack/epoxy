@@ -42,7 +42,7 @@ import { isPhasingEntityType } from '../RulesetFeatures';
 import { ButtonAction, ChannelColor, Direction, PlayerState, RuntimeEntity, TileDefinition } from '../types';
 import { hasEntityFacing } from './epoxyArrowBlocks';
 import { initialEmulationState } from './epoxyEmulation';
-import { isCanBlockEnter, leaveBlockSplash, moveBlockTo, slidePushesAhead } from './epoxyBlocks';
+import { cc2FrameBlockBurns, isCanBlockEnter, leaveBlockSplash, moveBlockTo, slidePushesAhead } from './epoxyBlocks';
 import { advanceRailSwitch } from './epoxyRailsCc2';
 import { CC2_FRAMES_PER_TICK } from './epoxyForceCycle';
 import { holdFrameArrival, tagSlideFrame } from './epoxyFrames';
@@ -466,11 +466,11 @@ function burnEntitiesOnFire(ctx: EpoxyContext): void {
     if (realFireSpares(w, tile)) continue;
     const def = ConfigRegistry.getEntityDef(entity.type);
     if (entity.kind === 'block') {
-      if (!def?.destroyedByFire) continue;
+      if (!def?.destroyedByFire && !cc2FrameBlockBurns(w, def)) continue;
       // CC2 engine: a lit flame jet kills the block standing on it and leaves the floor as it is (Lexy flame_jet_on on_stand
       // kill_actor, tiletypes.js:2163-2168); only real fire melts an ice block into water (tiletypes.js:941-969).
       const litJetKills = usesCc2Engine(w.level) && !w.cc3dPace && tile.burnsOccupants === true;
-      if (def.meltsInFireTo && !litJetKills) {
+      if (def?.destroyedByFire && def.meltsInFireTo && !litJetKills) {
         w.terrain[entity.y][entity.x] = def.meltsInFireTo;
       }
     } else if (def?.immuneToFire) {

@@ -127,8 +127,8 @@ describe('CC2-engine signature', () => {
     expect(isReplayPlayable(NATIVE, stored)).toBe(false);
   });
 
-  it('signs a CC2 import with the block admission, swivel re-judge and player hook rules version 45', () => {
-    expect(CC2_RULES_VERSION).toBe(45);
+  it('signs a CC2 import with the frame block fire rules version 46', () => {
+    expect(CC2_RULES_VERSION).toBe(46);
   });
 
   it('a CC2 rules bump drops the CC2 replays and keeps the DAT ones', async () => {

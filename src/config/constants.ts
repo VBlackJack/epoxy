@@ -542,7 +542,7 @@ export const CC_RULES_VERSION = 9;
  * Rules version of Epoxy levels imported from a CC2-engine source (.c2m), which carry rules of their own; bumping it
  * drops only their stored replays, never those of .DAT or native classic levels (CC_RULES_VERSION).
  */
-export const CC2_RULES_VERSION = 45;
+export const CC2_RULES_VERSION = 46;
 // Version 3: the wave 4 rules (brown button held by a step, step-end pulse sources) change what a recorded replay plays to.
 // Version 3 also covers the wave 5 rules (green teleporter and transmogrifier draws, tools held by ghosts and rovers, the
 // rolling ball), unreleased together with wave 4; bump again if a release ships between two rule changes.
@@ -679,6 +679,8 @@ export const CC2_RULES_VERSION = 45;
 // Version 45: a CC2 ice or frame block enters the exit and a socket with no chip left, which it opens; a step the player chose is
 // refused by a swivel door wall the push turned into his way; a player holding the hook cannot step away from an actor still moving
 // behind him.
+// Version 46: a CC2 frame block (any arrow block, the arrowless one included) burns on fire and on a lit flame jet; the dirt
+// block stays fireproof.
 // CC2_RULES_VERSION is the replay signature, not a runtime switch: the rules above run for every CC2-engine level off the CC3D pace.
 // Note: a later change to the two-key rules of the CC2 engine (the slap, the choice between two held keys) changes what a
 // recorded {dir, alt} move replays to, so it needs a bump of CC2_RULES_VERSION.
