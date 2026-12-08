@@ -454,7 +454,7 @@ export function stepMirrorFloor(ctx: EpoxyContext, entity: RuntimeEntity): boole
   if (cc2 && carried === null) return decideMirrorStep(ctx, entity, def);
   if (carried === null) return true;
   const slideCooldown = ConfigRegistry.getGame().timing.slideCooldownTicks;
-  const hasteBefore = mirrorHaste(entity);
+  const hasteBefore = heldToolHaste(entity);
   // CC2 engine: the step's own cooldown is set before the arrival, so a pulse arrival it queues gets the right due.
   entity.cooldownTicks = cc2 ? mirrorWalkCooldown(hasteBefore) : tile.slideType === 'force' ? slideCooldown + FORCE_SLIDE_EXTRA_COOLDOWN_TICKS : slideCooldown;
   let outcome = stepMirror(ctx, entity, def, carried);
@@ -488,14 +488,14 @@ function mirrorWalkCooldown(haste: number): number {
   return Math.max(0, Math.ceil((CC2_MIRROR_WALK_COOLDOWN_TICKS + 1) / haste) - 1);
 }
 
-/** Step factor of a mirror holding no hasting tool. */
-const NORMAL_MIRROR_HASTE = 1;
+/** Step factor of an actor holding no hasting tool. */
+const NORMAL_ACTOR_HASTE = 1;
 
-/** CC2 engine: how many times faster a mirror walks, from the tools it holds (the speed boots), 1 when none hastes it. */
-function mirrorHaste(entity: RuntimeEntity): number {
-  let factor = NORMAL_MIRROR_HASTE;
+/** CC2 engine: how many times faster an actor (a mirror, a monster) steps, from the tools it holds (the speed boots), 1 when none hastes it. */
+export function heldToolHaste(entity: RuntimeEntity): number {
+  let factor = NORMAL_ACTOR_HASTE;
   for (const toolId of entity.heldTools ?? []) {
-    factor = Math.max(factor, ConfigRegistry.getTile(toolId).hastesPlayer ?? NORMAL_MIRROR_HASTE);
+    factor = Math.max(factor, ConfigRegistry.getTile(toolId).hastesPlayer ?? NORMAL_ACTOR_HASTE);
   }
   return factor;
 }
@@ -547,7 +547,7 @@ function decideMirrorStep(ctx: EpoxyContext, entity: RuntimeEntity, def: EntityD
   const forcedExit = entity.teleportExit;
   delete entity.teleportExit;
   if (forcedExit !== undefined && !ejected) {
-    const hasteBefore = mirrorHaste(entity);
+    const hasteBefore = heldToolHaste(entity);
     entity.cooldownTicks = mirrorWalkCooldown(hasteBefore);
     const exitOutcome = stepMirror(ctx, entity, def, forcedExit);
     entity.cooldownTicks = exitOutcome === 'moved' ? mirrorStepCooldown(w, entity, hasteBefore) : 0;
@@ -570,7 +570,7 @@ function decideMirrorStep(ctx: EpoxyContext, entity: RuntimeEntity, def: EntityD
   }
   if (want === null) return true;
   // The step's own cooldown is set before the arrival, so a button press it queues lands when the step ends.
-  const hasteBefore = mirrorHaste(entity);
+  const hasteBefore = heldToolHaste(entity);
   entity.cooldownTicks = mirrorWalkCooldown(hasteBefore);
   const outcome = stepMirror(ctx, entity, def, want);
   entity.cooldownTicks = outcome === 'moved' ? mirrorStepCooldown(w, entity, hasteBefore) : 0;

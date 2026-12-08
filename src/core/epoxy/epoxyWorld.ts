@@ -1186,6 +1186,9 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   // A bowling ball a monster's pickup pushed off its belt waits for that step's end to roll off.
   const drops = w.ccArrivals.filter((a) => a.dropBall !== undefined).map((a) => `${a.uid}@${a.due - pass}${a.dropBall}`);
   if (drops.length > 0) parts.push(`D${drops.join(',')}`);
+  // A mirror's burn on a lit jet held for the player's press decides whether that mirror lives.
+  const heldBurns = w.ccArrivals.filter((a) => a.jetHeld === true).map((a) => `${a.uid}@${a.due - pass}`);
+  if (heldBurns.length > 0) parts.push(`J${heldBurns.join(',')}`);
   // Thin walls removed by a blast, and the custom cells a blast turned to floor.
   if (w.blastedEdgeMask !== undefined) parts.push(`E${blastedEdgeDiff(w).join(',')}`);
   if (ghostBarEdited(w)) parts.push(`g${[...(w.ghostBar as Set<number>)].sort((a, b) => a - b).join(',')}`);

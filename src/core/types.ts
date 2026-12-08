@@ -2417,6 +2417,11 @@ export interface CcArrival {
    * ends and rolls off the way the monster faces (Lexy attempt_take at on_arrive). Absent otherwise.
    */
   dropBall?: string;
+  /**
+   * CC2 engine: the burn of a mirror player on a lit flame jet, held past its step end for the press of a player who acts first
+   * (see mirrorJetDelay). It still burns the mirror if it stepped off meanwhile and the jet is still lit. Set only when true.
+   */
+  jetHeld?: true;
 }
 
 /** The start of a player beyond the first on a level with several. */
