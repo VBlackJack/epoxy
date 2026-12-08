@@ -29,7 +29,7 @@ import { applyRulesProfile } from './rulesProfile';
 import { isLazyLevelsDecoded } from './lazyLevels';
 
 const PUBLIC_DIR = resolve(__dirname, '..', '..', 'public');
-const EXPECTED_PACK_COUNT = 6;
+const EXPECTED_PACK_COUNT = 7;
 const DAT_EXTENSION = '.DAT';
 const TW_INTRO_PACK_ID = 'ccup_tw_intro';
 const CCLP1_PACK_ID = 'ccup_cclp1';
