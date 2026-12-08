@@ -1356,7 +1356,7 @@
         "action": "⛶ Quitter le plein écran"
       },
       "gesture_hint": {
-        "label": "Glissez pour bouger, touchez pour aller"
+        "label": "Glissez ou maintenez pour bouger, touchez une case pour y aller"
       }
     },
     "touch_overlay": {
