@@ -268,6 +268,9 @@ export function findFormat14ConfigErrors(
   }
   const sources = new Map<string, string>();
   for (const entity of Object.values(entities)) {
+    if (entity.transmogrifiesCc2EngineOnly !== undefined && (entity.transmogrifiesCc2EngineOnly !== true || entity.transmogrifiesToCc2 === undefined)) {
+      monsterErrors.push(`${entity.id}.transmogrifiesCc2EngineOnly: expected true, beside transmogrifiesToCc2`);
+    }
     const pool = entity.transmogrifiesToCc2Pool;
     if (pool !== undefined) {
       if (entity.kind !== 'monster') monsterErrors.push(`${entity.id}.transmogrifiesToCc2Pool: only a monster has a pool`);

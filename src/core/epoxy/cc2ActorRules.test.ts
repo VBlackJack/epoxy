@@ -281,8 +281,8 @@ describe('transmogrifier_cc2', () => {
   });
 
   it('leaves a monster without a CC2 entry unchanged', () => {
-    expect(ConfigRegistry.getEntityDef('tank')?.transmogrifiesToCc2).toBeUndefined();
-    expect(arriveOn('tank', TRANSMOG_CC2).type).toBe('tank');
+    expect(ConfigRegistry.getEntityDef('skitter')?.transmogrifiesToCc2).toBeUndefined();
+    expect(arriveOn('skitter', TRANSMOG_CC2).type).toBe('skitter');
   });
 
   it('does not change a monster that ignores floor effects, even one that names a CC2 target', () => {
