@@ -71,6 +71,16 @@ export const CONFIG_ENDPOINTS = {
   TEMPLATES: `${ENV_CONFIG.CONFIG_BASE_URL}/templates.json`
 } as const;
 
+/**
+ * Service worker settings. The message must equal the one src/pwa/swRoutes.ts
+ * gives the worker, which cannot import this file (a test keeps them equal).
+ */
+export const PWA_CONFIG = {
+  SW_URL: './sw.js',
+  SW_SCOPE: './',
+  SKIP_WAITING_MESSAGE: 'epoxy-skip-waiting'
+} as const;
+
 export const DIRECTION_VECTORS = {
   N: { dx: 0, dy: -1 },
   E: { dx: 1, dy: 0 },

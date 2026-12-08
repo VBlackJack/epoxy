@@ -1,5 +1,16 @@
 {
   "app": {
+    "update": {
+      "banner": {
+        "label": "A new version of Epoxy is ready."
+      },
+      "reload": {
+        "action": "Reload"
+      },
+      "later": {
+        "action": "Later"
+      }
+    },
     "header": {
       "title": {
         "label": "EPOXY"
