@@ -820,6 +820,9 @@
       "ccup_cclp2": {
         "label": "Community levels 2 (CCLP)"
       },
+      "ccup_cclxp2": {
+        "label": "Community levels 2, Lynx version (CCLXP2)"
+      },
       "ccup_cclp3": {
         "label": "Community levels 3 (CCLP)"
       },
