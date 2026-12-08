@@ -25,7 +25,7 @@ import { DatCodec } from './DatCodec';
 
 const PACKS_DIR = resolve(__dirname, '..', '..', 'public', 'packs');
 
-/** Bundled packs whose Epoxy and Lynx readings hold the same map; CCLP2 and CCLXP2 are read differently on purpose. */
+/** Bundled packs whose Epoxy and Lynx readings hold the same map; CCLP2 is read differently on purpose, and the two readings of CCLXP2 differ on 21 levels (the Lynx one plays). */
 const SAME_MAP_PACKS = ['TW_INTRO', 'CCLP1', 'CCLP3', 'CCLP4', 'CCLP5'] as const;
 
 /** The compared fields of a level, each reduced to a short digest so a failure never prints map content. */
