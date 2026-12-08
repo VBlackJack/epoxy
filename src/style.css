@@ -4319,3 +4319,26 @@ body.touch-overlay.touch-drawers .play-shell .lcd-screen .status-toast {
 body.touch-overlay.touch-drawers .play-shell .lcd-screen .hint-banner {
   top: calc(var(--safe-top) + var(--touch-strip-top) + var(--touch-strip-height) + var(--overlay-gap) + 3rem);
 }
+
+/* Offer to reload when a new version of the app is ready */
+.update-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  margin-inline: auto;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  z-index: 250;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.8rem;
+  background: rgba(18, 21, 28, 0.96);
+  border: 2px solid var(--led-amber);
+  border-radius: 6px;
+  color: #ffe082;
+  font-size: 0.85rem;
+}

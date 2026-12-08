@@ -70,7 +70,7 @@ const ARROWS_RANGE: readonly [number, number] = [0x2190, 0x21ff];
 const BOX_DRAWING_RANGE: readonly [number, number] = [0x2500, 0x257f];
 
 /** Extensions of the tracked files that are scanned. */
-const SCANNED_EXTENSIONS: ReadonlySet<string> = new Set(['.ts', '.json', '.md', '.html', '.css', '.yml', '.mjs', '.mts']);
+const SCANNED_EXTENSIONS: ReadonlySet<string> = new Set(['.ts', '.json', '.md', '.html', '.css', '.yml', '.mjs', '.mts', '.webmanifest']);
 /** Extension-less files that are scanned by name. */
 const SCANNED_FILE_NAMES: ReadonlySet<string> = new Set(['.env.example', '.nvmrc']);
 /** Tracked files that are never scanned: binary packs and generated lock data. */

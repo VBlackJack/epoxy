@@ -213,6 +213,8 @@ import { DisplaySelectors } from './ui/displaySelectors';
 import { DROP_BUTTONS, InventoryHud } from './ui/inventoryHud';
 import { captureConfigBundle as captureConfigBundleFromRegistry } from './config/configBundle';
 import { byId } from './ui/domLookup';
+import { registerServiceWorker, type WorkerContainer } from './pwa/registerServiceWorker';
+import { requestPersistentStorage } from './pwa/persistStorage';
 
 /** Separates the notices of one .CCL pack export. */
 const EXPORT_NOTICE_SEPARATOR = ' ';
@@ -4073,9 +4075,37 @@ class EpoxyApplication {
   }
 }
 
+/** Offline support and install behaviour; runs once the game is up, and never blocks it. */
+function startInstallableApp(): void {
+  const reloadButton = byId('btn-update-reload');
+  const laterButton = byId('btn-update-later');
+  const banner = byId('update-banner');
+  void registerServiceWorker({
+    production: import.meta.env.PROD,
+    secureContext: window.isSecureContext,
+    container: 'serviceWorker' in navigator ? (navigator.serviceWorker as unknown as WorkerContainer) : null,
+    banner: {
+      show: () => banner?.classList.remove('hidden'),
+      hide: () => banner?.classList.add('hidden'),
+      onReload: (handler) => reloadButton?.addEventListener('click', handler),
+      onLater: (handler) => laterButton?.addEventListener('click', handler)
+    },
+    reload: () => window.location.reload(),
+    onVisible: (handler) =>
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') handler();
+      })
+  });
+  requestPersistentStorage({
+    matchMedia: (query) => window.matchMedia(query),
+    storage: navigator.storage,
+    onInstalled: (handler) => window.addEventListener('appinstalled', handler)
+  });
+}
+
 window.addEventListener('DOMContentLoaded', () => {
   const app = new EpoxyApplication();
-  app.init().catch((err: unknown) => {
+  app.init().then(startInstallableApp).catch((err: unknown) => {
     console.error('Initialization failed:', err);
     showFatalErrorScreen(err);
   });

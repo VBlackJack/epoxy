@@ -1,5 +1,16 @@
 {
   "app": {
+    "update": {
+      "banner": {
+        "label": "Une nouvelle version d'Epoxy est prête."
+      },
+      "reload": {
+        "action": "Recharger"
+      },
+      "later": {
+        "action": "Plus tard"
+      }
+    },
     "header": {
       "title": {
         "label": "EPOXY"
