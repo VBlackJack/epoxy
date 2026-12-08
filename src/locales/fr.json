@@ -7044,6 +7044,10 @@
       "level_50": {
         "title": "Passe-muraille",
         "hint": "Un téléporteur t'envoie vers l'autre, et tu en ressors du côté vers lequel tu marchais. La sortie est de l'autre côté du mur : vers où dois-tu marcher en y entrant ?"
+      },
+      "level_51": {
+        "title": "Aiguillage",
+        "hint": "Un bloc posé sur la case où tu ressortirais ferme ce côté, et tu prends le premier côté libre dans l'ordre nord, est, sud, ouest. Un bloc poussé dans un téléporteur ressort tout droit de l'autre : où veux-tu qu'il atterrisse ?"
       }
     },
     "chapter": {

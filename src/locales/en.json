@@ -7044,6 +7044,10 @@
       "level_50": {
         "title": "Through the Wall",
         "hint": "A teleporter sends you to the other one, and you come out on the side you were walking toward. The exit is on the far side of the wall: which way must you walk when you step in?"
+      },
+      "level_51": {
+        "title": "Switching",
+        "hint": "A block standing on the cell where you would come out closes that side, and you take the first free side in north, east, south, west order. A block pushed into a teleporter comes out straight ahead of the other one: where do you want it to land?"
       }
     },
     "chapter": {
