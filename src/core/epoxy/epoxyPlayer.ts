@@ -592,7 +592,11 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       // CC2 engine: the cell he steps into was judged once, before the push, and is entered whatever the push made of it: a popwall
       // the block left is a wall by now and he still walks in (Lexy attempt_step: check_movement, then move_to, game.js:2020-2036;
       // steam-strict emulate_spring_mining, defs.js:294-297). Blocks in a push chain keep their re-check (epoxyBlocks planPushLine).
-      const judgedBefore = usesCc2Engine(w.level) && !w.cc3dPace;
+      // Off actor order (a level with several players) there is no separate decision push: a step he chose himself stands for
+      // Lexy's decision-time push, after which the move is judged again (game.js:2020-2036 comment). A slide step and a trap
+      // ejection (attempt_out_of_turn_step) push at step time and keep the spring mining. Known gap: a block moving at his
+      // decision, which Lexy turns into a pending push, is re-judged here when the step pushes it.
+      const judgedBefore = usesCc2Engine(w.level) && !w.cc3dPace && (w.cc2ActorOrder === true || fromSlide || w.cc2ForcedStep === true);
       // The push itself may have killed the player (the block lit a flame jet under him): the dead player does not step on, and
       // when another player took the controlled slot he does not move in the dead one's place.
       if (!judgedBefore && !w.ccRules && !w.cc3dPace && (!controller.alive || w.player !== controller)) return true;
