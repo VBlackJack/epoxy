@@ -2656,7 +2656,8 @@ body.fullscreen-mode .view-section {
   flex-direction: column;
   gap: 0.25rem;
   overflow-y: auto;
-  min-height: 4rem;
+  /* Room for one whole row with its progress bar. */
+  min-height: 5.5rem;
 }
 
 .packs-tws {
@@ -2765,6 +2766,38 @@ body.fullscreen-mode .view-section {
   display: inline-block;
   background: transparent;
   border-style: dashed;
+}
+
+.packs-library-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.packs-row-progress,
+.packs-row-scores {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.packs-row-scores {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.packs-progress {
+  flex: 1 1 100%;
+  height: 4px;
+  background: #333b4d;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.packs-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent-orange);
 }
 
 .packs-row-meta {

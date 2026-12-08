@@ -496,6 +496,42 @@
           },
           "author": {
             "label": "par {author}"
+          },
+          "progress": {
+            "label": "{finished} / {total} terminés"
+          },
+          "medal_count": {
+            "label": "{icon} {count}"
+          },
+          "medal_aria": {
+            "label": "{medal} : {count}"
+          },
+          "replays": {
+            "label": "{count, plural, one {# replay gardé} other {# replays gardés}}"
+          },
+          "search": {
+            "label": "Chercher un pack..."
+          },
+          "engine_filter": {
+            "label": "Moteur"
+          },
+          "engine_all": {
+            "label": "Tous les moteurs"
+          },
+          "sort": {
+            "label": "Tri"
+          },
+          "sort_library": {
+            "label": "Ordre de la bibliothèque"
+          },
+          "sort_name": {
+            "label": "Nom"
+          },
+          "sort_progress": {
+            "label": "Progression"
+          },
+          "no_match": {
+            "label": "Aucun pack ne correspond."
           }
         },
         "new_pack": {
@@ -668,6 +704,9 @@
           },
           "file": {
             "label": "Fichier : {name}"
+          },
+          "file_coverage": {
+            "label": "{name} : {count} sur {total, plural, one {# niveau} other {# niveaux}}"
           },
           "loading": {
             "label": "Lecture du fichier enregistré..."
