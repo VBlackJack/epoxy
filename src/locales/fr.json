@@ -7040,6 +7040,10 @@
       "level_49": {
         "title": "Fret",
         "hint": "Un tapis emporte un bloc là où tes mains ne peuvent pas le pousser, et le jette dans l'eau au bout de la piste. Tu n'as que deux blocs : compte les eaux qu'il te faut franchir avant d'envoyer le premier."
+      },
+      "level_50": {
+        "title": "Passe-muraille",
+        "hint": "Un téléporteur t'envoie vers l'autre, et tu en ressors du côté vers lequel tu marchais. La sortie est de l'autre côté du mur : vers où dois-tu marcher en y entrant ?"
       }
     },
     "chapter": {
