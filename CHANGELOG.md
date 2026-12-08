@@ -8,6 +8,7 @@ versions follow Semantic Versioning.
 ### Fixed
 
 - On Chip's Challenge 2 levels, a NOT or NAND logic gate with no wire into it sends power out from the start, as in the original game, so a circuit that a lone NOT gate keeps running now runs. Stored replays won on CC2LP1 go from 141 to 142 of 200, with no level lost; official replays stay at 200 of 200 for CC2 and 149 of 149 for CC1 Steam .c2m. Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 47).
+- Error messages in dialogs use a lighter red that is easier to read on the dark panels; on a phone held sideways the level code badge is at least 24 pixels tall; and the My packs library no longer leaves an empty gap above its buttons when it has no pack to show.
 
 ## [2.63.0] - 2026-12-08
 
