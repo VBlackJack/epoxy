@@ -31,7 +31,7 @@ import { wakeLurkersNearPlayer } from './epoxyLurkers';
 import { absorbMonsterContact, shieldedFromContact, wardBootsHeld } from './epoxyWard';
 import { killPlayerByShot, spendShotAt } from './epoxyShots';
 import { copiesControllerMove, hasCc2MirrorCadence, isSwapLeaverStep, rememberExitStep, rememberPlayerMove, steerMirrors } from './epoxyMirrors';
-import { isHeldSignalButton } from './epoxySignals';
+import { actorAtRest, isHeldSignalButton } from './epoxySignals';
 import { playerRailActor, railRedirect } from './epoxyRailsCc2';
 import { droppedActorId, explodeRollingBall, isRollingBall, launchRollingBall } from './epoxyRollingBall';
 import { setDownDynamite } from './epoxyDynamite';
@@ -42,6 +42,7 @@ import {
   EpoxyContext,
   EpoxyWorld,
   canPlayerEnter,
+  currentEntityPass,
   entityPressesPlate,
   getEntityAt,
   holdsItem,
@@ -482,6 +483,13 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
     return false;
   }
 
+  // CC2 engine: the hook holds him back (playerHookHeldBack) before the cell ahead acts on his step, so a door keeps its key and a
+  // socket stays shut (Lexy check_movement runs before on_arrive). A block ahead is pushed first and judged below, after the push.
+  if (!fromSlide && getEntityAt(w, targetX, targetY)?.kind !== 'block' && playerHookHeldBack(w, dir)) {
+    AudioManager.playSfx('blocked');
+    return false;
+  }
+
   // True when opening the target shows terrain the level hid under it (see the entry pass below).
   let revealedUnder = false;
   // True when this step opened a socket or a door (CC2 engine: the cell stays closed to monsters until the step ends).
@@ -558,6 +566,8 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
 
   let entityAtTarget = getEntityAt(w, targetX, targetY);
   let wardSpent = false;
+  // Whether this step pushed a block, which a later refusal keeps (with its undo step).
+  let pushedBlock = false;
   // A helmet shields from monster contact and the monster keeps its cell: the player is simply blocked (a rolling ball kills through it).
   const killsShielded = entityAtTarget !== undefined && ConfigRegistry.getEntityDef(entityAtTarget.type)?.killsShieldedPlayer === true;
   if (entityAtTarget?.kind === 'monster' && shieldedFromContact(w.player) && !killsShielded) {
@@ -583,6 +593,7 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
         if (!fromSlide) AudioManager.playSfx('blocked');
         return false;
       }
+      pushedBlock = true;
       // The push may have pressed a button that changed the cell (a toggle wall closing): judge the cell again, and stay
       // put when it no longer lets the player in. The block stays where the push left it, so the bump keeps its undo step.
       // A CC3D block is the exception: the player's step was planned before the push, and the cell the block leaves acts
@@ -600,6 +611,19 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       // The push itself may have killed the player (the block lit a flame jet under him): the dead player does not step on, and
       // when another player took the controlled slot he does not move in the dead one's place.
       if (!judgedBefore && !w.ccRules && !w.cc3dPace && (!controller.alive || w.player !== controller)) return true;
+      // CC2 engine: a step he chose himself is still refused by a thin wall the push turned into his way (the swivel door the block
+      // left turns as it departs, Lexy swivel on_depart, tiletypes.js 606-647): the reference pushes at decision time and judges the
+      // move again when it is made (game.js:1985-2010, then attempt_step check_movement, 2153-2165). This holds in actor order too,
+      // where the cell itself stays judged before the push (judgedBefore); a slide or forced step pushes in that same judgement and
+      // keeps the spring mining. Only the edges are judged again here (CC2LP1 200, t4031).
+      if (
+        usesCc2Engine(w.level) && !w.cc3dPace && !fromSlide && w.cc2ForcedStep !== true && controller.alive && w.player === controller &&
+        isEdgeBlocked(w, controller.x, controller.y, targetX, targetY, dir, false, rail)
+      ) {
+        w.rejectedPushMovedBlocks = true;
+        AudioManager.playSfx('blocked');
+        return false;
+      }
       // A red button the block pressed may have cloned a monster into the cell it left (a clone machine next to that cell, releasing toward it): refuse then too.
       if (
         !judgedBefore &&
@@ -633,6 +657,17 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       if (isRollingBall(entityAtTarget)) explodeRollingBall(ctx, entityAtTarget);
       return true;
     }
+  }
+
+  // CC2 engine: holding the hook, he cannot step away from an actor behind him that is still in motion (Lexy check_movement, legacy
+  // hooking, game.js:2127-2146: after the pushes, the movement cooldown of the actor behind refuses the move), the same rule a monster
+  // holding the hook follows (hookHeldBack, epoxyMonsters). A block he pushed stays pushed, with its undo step (CC2LP1 185, t3406).
+  // Known gaps: Lexy judges slide steps too and only an actor he could pull (can_pull, game.js:145-155: no frame block whose arrows
+  // miss the direction); Epoxy keeps both to the measured case, a step he takes himself.
+  if (!fromSlide && playerHookHeldBack(w, dir)) {
+    if (pushedBlock) w.rejectedPushMovedBlocks = true;
+    AudioManager.playSfx('blocked');
+    return false;
   }
 
   const prevX = w.player.x;
@@ -682,6 +717,22 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
     }
   }
   return true;
+}
+
+/** CC2 engine: whether the controlled player holds the hook and the actor behind him, the way he steps away from, is still in motion. */
+function playerHookHeldBack(w: EpoxyWorld, dir: Direction): boolean {
+  if (!usesCc2Engine(w.level) || w.cc3dPace || !bootsPullBlocks(w.player.boots)) return false;
+  const vec = DIRECTION_VECTORS[dir];
+  const bx = w.player.x - vec.dx;
+  const by = w.player.y - vec.dy;
+  const other = playerAtCell(w, bx, by);
+  if (other !== undefined && other !== w.player && other.alive && other.moveCooldown > 0) return true;
+  const behind = getEntityAt(w, bx, by);
+  if (behind === undefined || (behind.kind !== 'block' && behind.kind !== 'monster')) return false;
+  // A monster whose step ends in this pass is still under way: the reference ends it at its next turn (as for a brown button,
+  // restsOnButton in epoxyWorld).
+  if (behind.kind === 'monster' && behind.stepEndedPass === currentEntityPass(w)) return true;
+  return !actorAtRest(behind);
 }
 
 /**

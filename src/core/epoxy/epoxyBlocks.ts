@@ -48,7 +48,8 @@ import {
   killPlayerAt,
   mapWidth,
   UNLISTED_ACTOR_ORDINAL,
-  isClassicCc1
+  isClassicCc1,
+  takeRevealedTerrain
 } from './epoxyWorld';
 
 /**
@@ -379,11 +380,14 @@ export function isCc3dPush(block: RuntimeEntity): boolean {
 }
 
 /**
- * CC2 engine: a clone machine bars the dirt block only among the blocks (Lexy cloner blocks_collision holds block_cc1;
- * tiletypes.js:1693, defs.js:104-107). The type check stays in code: the tile carries no typed list.
+ * CC2 engine: a clone machine, the exit and a socket with no chip left bar the dirt block only among the blocks (Lexy cloner, exit and
+ * socket blocks_collision hold block_cc1 and not block_cc2; tiletypes.js:1693, 3509-3521, defs.js:92-93; the socket blocks every
+ * actor but a ghost while chips remain), so an ice or frame block is pushed onto them. The type check stays in code: the tile carries
+ * no typed list.
  */
-function clonerAdmitsBlock(w: EpoxyWorld, destTile: TileDefinition, block: RuntimeEntity): boolean {
-  return destTile.isCloneMachine === true && usesCc2Engine(w.level) && !w.cc3dPace && block.type !== CC2_DIRT_BLOCK_TYPE;
+function cc2AdmitsBlock(w: EpoxyWorld, destTile: TileDefinition, block: RuntimeEntity): boolean {
+  if (!usesCc2Engine(w.level) || w.cc3dPace || block.type === CC2_DIRT_BLOCK_TYPE) return false;
+  return destTile.isCloneMachine === true || destTile.isLevelExit === true || (destTile.requiresAllChips === true && w.chipsRemaining <= 0);
 }
 
 /** Whether the terrain of a cell (tile, thin walls, swivel edges) lets a block in, with its items and occupants left aside. */
@@ -392,7 +396,7 @@ function terrainLetsBlockIn(w: EpoxyWorld, block: RuntimeEntity, destX: number, 
   if (isEdgeBlocked(w, block.x, block.y, destX, destY, dir, false, 'block')) return false;
   const destTile = ConfigRegistry.getTile(w.terrain[destY][destX]);
   const slidesOver = ConfigRegistry.getEntityDef(block.type)?.slidesOverTiles?.includes(destTile.id) === true;
-  if (!destTile.passableByBlock && !isOpenFishGate(w, destTile) && !slidesOver && !clonerAdmitsBlock(w, destTile, block)) return false;
+  if (!destTile.passableByBlock && !isOpenFishGate(w, destTile) && !slidesOver && !cc2AdmitsBlock(w, destTile, block)) return false;
   if (destTile.barsBlocks?.includes(block.type) === true) return false;
   return destTile.blocksBlocks !== true;
 }
@@ -412,7 +416,7 @@ export function isCanBlockEnter(
   const destItem = w.items[destY][destX];
   // A block of the CC3D ice kind slides over some tiles that refuse the others (the thieves), without changing them.
   const slidesOver = ConfigRegistry.getEntityDef(block.type)?.slidesOverTiles?.includes(destTile.id) === true;
-  if (!destTile.passableByBlock && !isOpenFishGate(w, destTile) && !slidesOver && !clonerAdmitsBlock(w, destTile, block)) return false;
+  if (!destTile.passableByBlock && !isOpenFishGate(w, destTile) && !slidesOver && !cc2AdmitsBlock(w, destTile, block)) return false;
   // A tile may bar some blocks although it admits the others (the CC3D dirt and slime bar mirrors and turrets).
   if (destTile.barsBlocks?.includes(block.type) === true) return false;
   // CC2 engine: a hint bars the dirt block only (Lexy: hint blocks_collision holds block_cc1, which the other blocks lack).
@@ -535,6 +539,16 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
 
   // Classic CC1 import (Lynx tileRules keyBlue arrival): a block arriving on a blue key destroys it; a red key stays.
   if (itemId === CC1_BLOCK_DESTROYED_KEY && isClassicCc1(w)) w.items[destY][destX] = null;
+
+  // CC2 engine: a block that enters a socket with no chip left opens it, as the player does (Lexy socket.on_arrive, tiletypes.js
+  // 3514-3519). Only an ice or frame block gets in (cc2AdmitsBlock). An open fish gate is consumed below, as it was.
+  if (tile.requiresAllChips === true && usesCc2Engine(w.level) && !w.cc3dPace && w.chipsRemaining <= 0 && !isOpenFishGate(w, tile)) {
+    w.terrain[destY][destX] = takeRevealedTerrain(w, destX, destY) ?? (tile.transformsToOnUnlock || FLOOR_TILE_ID);
+    w.gridMutatedByMove = true;
+    w.beamDirty = true;
+    AudioManager.playSfx('socket');
+    ctx.emitVisual('unlock', destX, destY, 'yellow');
+  }
 
   // Format 15, the CC3D dirt: a block it admits clears it and survives, unless the tile keeps it as it is for that block.
   if (tile.blockClearsTo !== undefined && tile.keptBy?.includes(block.type) !== true) {
