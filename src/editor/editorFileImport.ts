@@ -113,7 +113,7 @@ export class EditorFileImport {
           packName = pack.name;
           skipped = pack.dropped ?? 0;
         } else {
-          levels = [ConfigRegistry.compileBlueprint(JSON.parse(text) as LevelBlueprint)];
+          levels = [ConfigRegistry.compileImportedBlueprint(JSON.parse(text) as LevelBlueprint)];
         }
       }
     } catch (err) {

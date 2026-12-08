@@ -244,3 +244,20 @@ describe('size cap while expanding', () => {
     expect(levels).toHaveLength(1);
   });
 });
+
+describe('parseXsbCollection input hardening', () => {
+  /** Spaces in the pathological line: enough to take seconds with a quadratic trim. */
+  const LONG_SPACE_RUN = 200000;
+  /** Generous wall-clock bound for parsing the pathological line, in milliseconds. */
+  const MAX_PARSE_MS = 500;
+
+  it('parses a long run of spaces followed by text in linear time', () => {
+    const spaces = ' '.repeat(LONG_SPACE_RUN);
+    const text = ['#####', '#@$.#', '#####', '', `${spaces}x`, `#${spaces}x`, `; ${spaces}x`].join('\n');
+    const started = performance.now();
+    const levels = parseXsbCollection(text);
+    const elapsed = performance.now() - started;
+    expect(levels).toHaveLength(1);
+    expect(elapsed).toBeLessThan(MAX_PARSE_MS);
+  });
+});

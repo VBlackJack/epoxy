@@ -165,7 +165,7 @@ function expandGroups(line: string): string | null {
 /** The board part of a line when it is a level row (a trailing ';' comment is dropped), else null. */
 function boardPart(raw: string): string | null {
   const commentAt = raw.indexOf(XSB_COMMENT_PREFIX);
-  const body = (commentAt >= 0 ? raw.slice(0, commentAt) : raw).replace(/\s+$/, '');
+  const body = (commentAt >= 0 ? raw.slice(0, commentAt) : raw).trimEnd();
   return body.length > 0 && XSB_LEVEL_CHARS.test(body) && body.includes(XSB_WALL) ? body : null;
 }
 
@@ -219,14 +219,14 @@ export function parseXsbCollection(text: string, maxSize: number = XSB_DEFAULT_M
           tooLarge = true;
           lines = [];
         } else {
-          for (const row of rows) lines.push(row.replace(/\s+$/, ''));
+          for (const row of rows) lines.push(row.trimEnd());
         }
       }
       afterBoard = true;
       continue;
     }
     flush();
-    const line = raw.replace(/\s+$/, '');
+    const line = raw.trimEnd();
     if (line.toLowerCase().startsWith(XSB_TITLE_PREFIX)) offerTitle(line.slice(XSB_TITLE_PREFIX.length).trim());
     else if (line.startsWith(XSB_COMMENT_PREFIX)) offerTitle(line.slice(XSB_COMMENT_PREFIX.length).trim());
     if (line.length === 0 || !line.includes(':')) afterBoard = false;

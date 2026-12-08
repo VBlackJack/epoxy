@@ -72,6 +72,8 @@ import {
   findBlockPuzzleConfigErrors,
   findTwsReplayConfigErrors,
   findImportZipConfigErrors,
+  clampLevelText,
+  ImportLimitError,
   findCampaignGuardConfigErrors,
   findTouchConfigErrors,
   findGamepadConfigErrors,
@@ -403,6 +405,10 @@ class ConfigRegistryService {
     const maxFileBytes: unknown = bundle.game.import?.maxFileBytes;
     if (typeof maxFileBytes !== 'number' || !Number.isInteger(maxFileBytes) || maxFileBytes <= 0) {
       throw new ConfigLoadError(CONFIG_ENDPOINTS.GAME, 'import.maxFileBytes must be a positive integer');
+    }
+    const maxLevels: unknown = bundle.game.import.maxLevels;
+    if (typeof maxLevels !== 'number' || !Number.isInteger(maxLevels) || maxLevels <= 0) {
+      throw new ConfigLoadError(CONFIG_ENDPOINTS.GAME, 'import.maxLevels must be a positive integer');
     }
     const importZipErrors = findImportZipConfigErrors(bundle.game.import.zip);
     if (importZipErrors.length > 0) {
@@ -1823,8 +1829,10 @@ class ConfigRegistryService {
     if (bp.terrain) {
       for (let y = 0; y < mapHeight; y++) {
         for (let x = 0; x < mapWidth; x++) {
-          terrain[y][x] = bp.terrain[y]?.[x] || 'floor';
-          items[y][x] = itemGrid?.[y]?.[x] || null;
+          const cell: unknown = bp.terrain[y]?.[x];
+          terrain[y][x] = typeof cell === 'string' && cell ? cell : 'floor';
+          const item: unknown = itemGrid?.[y]?.[x];
+          items[y][x] = typeof item === 'string' && item ? item : null;
         }
       }
     } else if (bp.rows) {
@@ -1845,7 +1853,7 @@ class ConfigRegistryService {
 
     if (bp.terrainOverrides) {
       for (const ov of bp.terrainOverrides) {
-        if (ov.y >= 0 && ov.y < mapHeight && ov.x >= 0 && ov.x < mapWidth) {
+        if (typeof ov.id === 'string' && ov.id && ov.y >= 0 && ov.y < mapHeight && ov.x >= 0 && ov.x < mapWidth) {
           terrain[ov.y][ov.x] = ov.id;
         }
       }
@@ -1916,6 +1924,21 @@ class ConfigRegistryService {
         .filter((l) => inGrid(l.buttonX, l.buttonY) && inGrid(l.clonerX, l.clonerY))
         .map((l) => ({ ...l }))
     };
+  }
+
+  /**
+   * Compiles the blueprints of a JSON import. A list longer than `import.maxLevels` is refused
+   * before any of it is compiled; the text of every compiled level is cut to the level text limits.
+   */
+  public compileImportedBlueprints(list: readonly LevelBlueprint[]): CompiledLevel[] {
+    const max = this.gameConfig.import.maxLevels;
+    if (list.length > max) throw new ImportLimitError(max);
+    return list.map((bp) => this.compileImportedBlueprint(bp));
+  }
+
+  /** Compiles one imported blueprint, its text fields cut to the level text limits. */
+  public compileImportedBlueprint(bp: LevelBlueprint): CompiledLevel {
+    return clampLevelText(this.compileBlueprint(bp), this.gameConfig.levelText);
   }
 
   /** Longest author and description a pack keeps. */

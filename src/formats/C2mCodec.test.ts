@@ -514,3 +514,42 @@ describe('extra tile codes', () => {
     expect(decoded.sections[2]).toMatchObject({ kind: 'text', text: 'Test' });
   });
 });
+
+describe('repeated map sections', () => {
+  /** Extra packed map sections appended after the first one. */
+  const EXTRA_MAP_SECTIONS = 3;
+
+  it('decodes only the first map section and keeps later ones raw and byte exact', () => {
+    const first = mapOf(3, 2, () => cellOf({ code: FLOOR }));
+    const second = mapOf(2, 2, () => cellOf({ code: WALL }));
+    const extra = packC2m(encodeC2mMapBytes(second));
+    const sections: Cc2Section[] = [
+      { kind: 'map', tag: C2M_TAGS.packedMap, map: first },
+      ...Array.from({ length: EXTRA_MAP_SECTIONS }, (): Cc2Section => ({ kind: 'raw', tag: C2M_TAGS.packedMap, data: extra })),
+      endSection()
+    ];
+    const bytes = encodeC2m({ sections, trailing: emptyTail() });
+    const decoded = decodeC2m(bytes);
+    expect(decoded.sections.map((s) => s.kind)).toEqual(['map', 'raw', 'raw', 'raw', 'raw']);
+    const later = decoded.sections[1];
+    expect(later).toMatchObject({ kind: 'raw', tag: C2M_TAGS.packedMap, data: extra });
+    expect(cc2Map(decoded)?.width).toBe(first.width);
+    expect(encodeC2m(decoded)).toEqual(bytes);
+  });
+
+  it('does not let a corrupt first map section hide a later valid one', () => {
+    const valid = mapOf(3, 2, () => cellOf({ code: FLOOR }));
+    const corrupt = Uint8Array.of(0x10, 0x00, 0x81, 0x01);
+    const bytes = encodeC2m({
+      sections: [
+        { kind: 'raw', tag: C2M_TAGS.packedMap, data: corrupt },
+        { kind: 'map', tag: C2M_TAGS.packedMap, map: valid },
+        endSection()
+      ],
+      trailing: emptyTail()
+    });
+    const decoded = decodeC2m(bytes);
+    expect(decoded.sections.map((s) => s.kind)).toEqual(['raw', 'map', 'raw']);
+    expect(cc2Map(decoded)?.width).toBe(valid.width);
+  });
+});

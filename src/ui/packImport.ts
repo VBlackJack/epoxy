@@ -16,7 +16,7 @@
 
 import { t } from '../i18n/I18nManager';
 import { ConfigRegistry } from '../config/ConfigRegistry';
-import { InvalidLevelError } from '../config/ConfigValidation';
+import { ImportLimitError, InvalidLevelError } from '../config/ConfigValidation';
 import { decodeImportedDat } from '../packs/datProfiles';
 import { decodeXsbCollection, XSB_EXTENSIONS } from '../formats/XsbCodec';
 import { decodeDiggyJson, isDiggyJson } from '../formats/DiggyCodec';
@@ -235,7 +235,9 @@ async function handleImportedFile(host: PackImportHost, file: ImportFileLike, pa
     host.showStatus(
       err instanceof InvalidLevelError
         ? t('app.packs.invalid_level_error.label', { id: err.levelId })
-        : importErrorMessage()
+        : err instanceof ImportLimitError
+          ? t('app.packs.import_too_many_levels.label', { max: err.max })
+          : importErrorMessage()
     );
     return false;
   }
@@ -295,5 +297,5 @@ function compileJsonLevels(parsed: unknown): CompiledLevel[] {
   const rawList = (
     Array.isArray(parsed) ? parsed : Array.isArray(container?.levels) ? container.levels : [parsed]
   ) as LevelBlueprint[];
-  return rawList.map((item) => ConfigRegistry.compileBlueprint(item));
+  return ConfigRegistry.compileImportedBlueprints(rawList);
 }
