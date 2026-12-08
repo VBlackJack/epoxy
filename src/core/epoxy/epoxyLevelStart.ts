@@ -177,6 +177,7 @@ export function startLevelWorld(ctx: EpoxyContext, level: CompiledLevel, seed?: 
   w.chipsRemaining = level.chipsRequired;
   w.playStartTick = NO_PLAY_START_TICK;
   w.extraTimeSeconds = 0;
+  w.extraTimeTicks = 0;
   w.levelBonusPoints = 0;
   w.levelScoreMultiplier = BASE_LEVEL_SCORE_MULTIPLIER;
   w.levelCompleted = false;

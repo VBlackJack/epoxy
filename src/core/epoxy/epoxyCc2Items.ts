@@ -64,9 +64,10 @@ export function toggleTimerOnStep(w: EpoxyWorld): void {
   AudioManager.playSfx('item');
 }
 
-/** Counts one tick the timer stood paused; called once per engine tick, and does nothing while the timer runs. */
+/** Counts one engine tick on the level timer: a paused tick, or a tick the timer ran. Called once per engine tick. */
 export function countPausedTick(w: EpoxyWorld): void {
   if (w.timerPaused) w.pausedTicks++;
+  else w.timerTicksRun++;
 }
 
 /**

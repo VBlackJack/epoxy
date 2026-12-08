@@ -2889,6 +2889,8 @@ export interface UndoSnapshot {
   totalScore: number;
   /** Seconds gained from stopwatch items, net of penalties. */
   extraTimeSeconds: number;
+  /** CC2 engine: ticks a stopwatch clamp added to the timer; written only when not 0, absent otherwise. */
+  extraTimeTicks?: number;
   /** Points from bonus flags, paid with the level score at the exit. */
   levelBonusPoints: number;
   /** Factor applied to the level score at the exit. */

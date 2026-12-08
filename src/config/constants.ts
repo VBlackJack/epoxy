@@ -542,7 +542,7 @@ export const CC_RULES_VERSION = 9;
  * Rules version of Epoxy levels imported from a CC2-engine source (.c2m), which carry rules of their own; bumping it
  * drops only their stored replays, never those of .DAT or native classic levels (CC_RULES_VERSION).
  */
-export const CC2_RULES_VERSION = 39;
+export const CC2_RULES_VERSION = 40;
 // Version 3: the wave 4 rules (brown button held by a step, step-end pulse sources) change what a recorded replay plays to.
 // Version 3 also covers the wave 5 rules (green teleporter and transmogrifier draws, tools held by ghosts and rovers, the
 // rolling ball), unreleased together with wave 4; bump again if a release ships between two rule changes.
@@ -665,6 +665,8 @@ export const CC2_RULES_VERSION = 39;
 // still walking a step it pushed a wall; a sliding block no longer pushes a block out of a cell whose terrain bars it.
 // Version 39: a CC2 transmogrifier turns a monster and the player when the step onto it ends, not when it starts, and turns the blue tank and
 // the yellow tank into each other.
+// Version 40: a CC2 stopwatch never leaves less than one tick on the timer (Lexy adjust_timer), so a penalty taken while a toggle clock
+// holds the timer no longer ends the level, and a later bonus counts from that one tick.
 // CC2_RULES_VERSION is the replay signature, not a runtime switch: the rules above run for every CC2-engine level off the CC3D pace.
 // Note: a later change to the two-key rules of the CC2 engine (the slap, the choice between two held keys) changes what a
 // recorded {dir, alt} move replays to, so it needs a bump of CC2_RULES_VERSION.

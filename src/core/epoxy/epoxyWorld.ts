@@ -172,9 +172,19 @@ export interface EpoxyWorld {
   timerPaused: boolean;
   /** Ticks the level timer stood paused so far; they do not count toward the time spent. 0 at load. */
   pausedTicks: number;
+  /**
+   * Ticks the level timer has run so far: ticks elapsed minus the paused ones. 0 at load. Kept apart from the engine's
+   * tick count because a stored input replays with that count set to the tick it was recorded at.
+   */
+  timerTicksRun: number;
   chipsRemaining: number;
   /** Seconds gained from stopwatch items in this level, net of penalties. */
   extraTimeSeconds: number;
+  /**
+   * CC2 engine: ticks added on top of extraTimeSeconds when a stopwatch clamps the timer (Lexy `adjust_timer` never
+   * leaves less than one tick, game.js 2919-2926). 0 at load and on any other level.
+   */
+  extraTimeTicks: number;
   /** Points from bonus flags, paid with the level score at the exit. */
   levelBonusPoints: number;
   /** Factor applied to the level score at the exit, raised by multiplier items. */
@@ -490,8 +500,10 @@ export function createEpoxyWorld(): EpoxyWorld {
     hasToggleClock: false,
     timerPaused: false,
     pausedTicks: 0,
+    timerTicksRun: 0,
     chipsRemaining: 0,
     extraTimeSeconds: 0,
+    extraTimeTicks: 0,
     levelBonusPoints: 0,
     levelScoreMultiplier: BASE_LEVEL_SCORE_MULTIPLIER,
     levelCompleted: false,
@@ -686,6 +698,7 @@ export function buildLevelLookups(w: EpoxyWorld): void {
   w.hasToggleClock = false;
   w.timerPaused = false;
   w.pausedTicks = 0;
+  w.timerTicksRun = 0;
   w.trapLinksByTrap.clear();
   for (const link of w.trapLinks) {
     const key = cellKey(link.trapX, link.trapY);
