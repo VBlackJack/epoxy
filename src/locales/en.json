@@ -7036,6 +7036,10 @@
       "level_48": {
         "title": "Customs",
         "hint": "The boots do not pass the sign: where will you pick them up again? Every force floor you ride down without them is one you may have to climb later."
+      },
+      "level_49": {
+        "title": "Freight",
+        "hint": "A force floor carries a block where your hands cannot push it, and drops it into the water at the end of the lane. You have two blocks: count the waters you must cross before you send the first one."
       }
     },
     "chapter": {

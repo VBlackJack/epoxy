@@ -7036,6 +7036,10 @@
       "level_48": {
         "title": "Douane",
         "hint": "Les bottes ne passent pas le panneau : où les reprendras-tu ? Chaque tapis que tu descends sans elles est un tapis que tu devras peut-être remonter."
+      },
+      "level_49": {
+        "title": "Fret",
+        "hint": "Un tapis emporte un bloc là où tes mains ne peuvent pas le pousser, et le jette dans l'eau au bout de la piste. Tu n'as que deux blocs : compte les eaux qu'il te faut franchir avant d'envoyer le premier."
       }
     },
     "chapter": {
