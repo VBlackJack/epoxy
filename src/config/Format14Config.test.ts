@@ -151,7 +151,7 @@ describe('findFormat14ConfigErrors', () => {
     expect(findFormat14ConfigErrors({ ...tiles, helmet: both }, entities).tiles).toEqual(['helmet.shieldsFromContact: a boot does not also absorb monster contact']);
   });
 
-  it('keeps the CC2 table a permutation: the cycle of the four flyers and walkers, and the pairs (the mirror players since CC2 rules 38)', () => {
+  it('keeps the CC2 table a permutation: the cycle of the four flyers and walkers, and the pairs (the mirror players since CC2 rules 38, the blue and yellow tanks since 39)', () => {
     const { entities } = clones();
     const table = Object.fromEntries(
       Object.values(entities)
@@ -170,7 +170,9 @@ describe('findFormat14ConfigErrors', () => {
       dirt_block: 'ice_block',
       ice_block: 'dirt_block',
       mirror_chip: 'mirror_melinda',
-      mirror_melinda: 'mirror_chip'
+      mirror_melinda: 'mirror_chip',
+      tank: 'puppet',
+      puppet: 'tank'
     });
   });
 });

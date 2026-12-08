@@ -1654,6 +1654,11 @@ export interface EntityDefinition {
    */
   transmogrifiesToCc2?: string;
   /**
+   * `transmogrifiesToCc2` applies on the CC2 engine only (off the CC3D pace): a native or CC3D level keeps this actor as it is on a CC2
+   * transmogrifier (the blue and yellow tank pair, which native levels play as a roaming tank and a steered puppet). Set only when true.
+   */
+  transmogrifiesCc2EngineOnly?: true;
+  /**
    * Instead of `transmogrifiesToCc2`: the monsters this one may become on a CC2 transmogrifier, one drawn from the level
    * random source (the CC2 blob). Exclusive with `transmogrifiesToCc2`.
    */
@@ -2402,6 +2407,11 @@ export interface CcArrival {
   cc2EndFrame?: 0 | 1 | 2;
   /** CC2 engine: a teleport onto the green pad, applied at the frame point of cc2EndFrame instead of in the monster's own turn. Set only when true. */
   greenPad?: true;
+  /**
+   * CC2 engine: the monster's step ended on a CC2 transmogrifier; it is turned when that step ends (Lexy transmogrifier.on_arrive),
+   * before it decides again, not when the step starts. Set only when true.
+   */
+  transmogrify?: true;
 }
 
 /** The start of a player beyond the first on a level with several. */
@@ -2665,6 +2675,8 @@ export interface Cc3dPlayerArrival {
   brown?: GridPoint;
   /** CC2 engine: the bomb stepped onto: it goes off when the step ends. */
   bomb?: GridPoint;
+  /** CC2 engine: the transmogrifier stepped onto: it turns him into the other character when the step ends (Lexy transmogrifier.on_arrive). */
+  transmogrify?: GridPoint;
   /** CC2 engine: the cell of a hazard stepped onto (fire, water, slime or a lit jet), or of a jet lit under a step that runs: it is judged when the step ends. */
   hazard?: GridPoint;
   /**

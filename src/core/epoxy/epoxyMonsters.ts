@@ -203,6 +203,23 @@ function applyQueuedPassStartArrivals(ctx: EpoxyContext): boolean {
 }
 
 /**
+ * Turns a monster on a CC2 transmogrifier: the one kind its table names, or for a blob a kind drawn by the walker byte of a CC2
+ * level (the level random stream of a native one), drawn only here, so a level without this tile draws nothing more. Nothing
+ * happens when the cell no longer holds a CC2 transmogrifier.
+ */
+function transmogrifyCc2(w: EpoxyWorld, entity: RuntimeEntity, tile: TileDefinition): void {
+  if (tile.transmogrifyTable !== 'cc2') return;
+  const def = ConfigRegistry.getEntityDef(entity.type);
+  const pool = def?.transmogrifiesToCc2Pool;
+  if (def?.transmogrifiesCc2EngineOnly === true && !(usesCc2Engine(w.level) && !w.cc3dPace)) return;
+  if (def?.transmogrifiesToCc2 !== undefined) entity.type = def.transmogrifiesToCc2;
+  else if (pool !== undefined && pool.length > 0 && usesCc2Engine(w.level) && w.ccGenerators !== null) entity.type = pool[drawWalkerByte(w.ccGenerators) % pool.length];
+  else if (pool !== undefined && pool.length > 0) entity.type = pool[w.rng.nextInt(0, pool.length - 1)];
+  else return;
+  delete entity.tankTurn;
+}
+
+/**
  * Classic rules, start of an entity pass: applies the monster button presses whose time has come, in the order they
  * were queued. A press is void when its monster is gone or has left the button. Returns false when a press killed
  * the player (the pass then stops).
@@ -226,7 +243,7 @@ function applyQueuedArrivals(
   // decide in), whatever the step length (a clone's out-of-turn step included). A bomb and a lit flame jet (burnsOccupants, a ghost's
   // burn) keep the old arithmetic. Undefined: this arrival is not a hazard removal of that kind.
   const hazardStepEnded = (a: CcArrival): boolean | undefined => {
-    if (!cc2 || w.cc3dPace || a.removal === undefined || a.removal === 'bomb') return undefined;
+    if (!cc2 || w.cc3dPace || ((a.removal === undefined || a.removal === 'bomb') && a.transmogrify !== true)) return undefined;
     if (a.removal === 'burn' && ConfigRegistry.getTile(w.terrain[a.y]?.[a.x]).burnsOccupants === true) return undefined;
     const monster = w.entities.find((e) => e.uid === a.uid);
     // A monster that is gone or has left the cell makes the arrival void: the old arithmetic drops it.
@@ -252,7 +269,7 @@ function applyQueuedArrivals(
     a.greenPad === true
       // A green pad teleport runs at the frame point its step ended in, or after the pass when that frame is the last.
       ? !onlyRemovals && ownerUid === undefined && a.due <= pass && greenPoint?.kind !== 'toggle' && (greenPoint !== undefined ? (a.cc2EndFrame ?? 1) <= greenPoint.frame : endOfPass)
-      : (!onlyRemovals || a.removal !== undefined) &&
+      : (!onlyRemovals || a.removal !== undefined || a.transmogrify === true) &&
         (stepEndDue(a) ?? hazardStepEnded(a) ?? a.due <= pass) &&
         (ownerUid === undefined || a.uid === ownerUid) &&
         (!cc2 || (a.teleport === true) === (ownerUid !== undefined)) &&
@@ -291,6 +308,10 @@ function applyQueuedArrivals(
       }
       if (arrival.pulse === true) {
         notePulseArrival(w, arrival.x, arrival.y, monster);
+        continue;
+      }
+      if (arrival.transmogrify === true) {
+        transmogrifyCc2(w, monster, ConfigRegistry.getTile(w.terrain[arrival.y]?.[arrival.x]));
         continue;
       }
       if (arrival.teleport === true) {
@@ -1225,12 +1246,12 @@ export function resolveMonsterArrival(
   // draws nothing more.
   // A mirror player is turned on the CC2 engine only (its pair is a CC2 rule; a native level keeps its mirror as it is).
   const mirrorKept = def?.mirrorsCharacter !== undefined && !(usesCc2Engine(w.level) && !w.cc3dPace);
-  if (!floorFree && destTile.transmogrifyTable === 'cc2' && !mirrorKept) {
-    const pool = def?.transmogrifiesToCc2Pool;
-    if (def?.transmogrifiesToCc2 !== undefined) entity.type = def.transmogrifiesToCc2;
-    else if (pool !== undefined && pool.length > 0 && usesCc2Engine(w.level) && w.ccGenerators !== null) entity.type = pool[drawWalkerByte(w.ccGenerators) % pool.length];
-    else if (pool !== undefined && pool.length > 0) entity.type = pool[w.rng.nextInt(0, pool.length - 1)];
-    delete entity.tankTurn;
+  // CC2 engine, a monster's own step in a tick: the turn happens when the step ends (Lexy transmogrifier.on_arrive), so it is queued.
+  const turnsAtStepEnd = usesCc2Engine(w.level) && !w.cc3dPace && w.inTick && entity.kind === 'monster';
+  if (!floorFree && destTile.transmogrifyTable === 'cc2' && !mirrorKept && turnsAtStepEnd) {
+    w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, transmogrify: true, due: (w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1) + entity.cooldownTicks - 1 });
+  } else if (!floorFree && destTile.transmogrifyTable === 'cc2' && !mirrorKept) {
+    transmogrifyCc2(w, entity, destTile);
   }
 
   // The first monster into an open fish gate turns it into what it hid. CC3D judges the arrival on the gate and does

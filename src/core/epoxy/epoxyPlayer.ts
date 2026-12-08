@@ -1070,13 +1070,10 @@ function resolvePlayerArrival(ctx: EpoxyContext, entryDir: Direction, allowTelep
     }
   }
 
-  // A transmogrifier turns the player into the other character on arrival (Lexy's Labyrinth tiletypes.js `transmogrifier`).
-  if (tile.transmogrifies) {
-    const switched = transmogrifiedCharacter(playerCharacterOf(w));
-    // With one player the character stays unwritten while it is the level's, so state shapes stay canonical after a round trip.
-    if ((w.level.extraPlayers?.length ?? 0) === 0 && switched === (w.level.character ?? DEFAULT_PLAYER_CHARACTER)) delete w.player.character;
-    else w.player.character = switched;
-  }
+  // A transmogrifier turns the player into the other character on arrival (Lexy's Labyrinth tiletypes.js `transmogrifier`). CC2 engine:
+  // when the step onto it ends (on_arrive), so until then he is still the character that took the step (the teeth read it).
+  if (tile.transmogrifies && usesCc2Engine(w.level) && !w.cc3dPace && !atStepEnd) cc3dArrivalOf(w.player).transmogrify = { x, y };
+  else if (tile.transmogrifies) switchPlayerCharacter(w);
 
   if (arrivalItem && !arrivalItemTaken && !applyArrivalItem(ctx, x, y, arrivalItem, tile, entryDir, allowTeleport, atStepEnd)) return;
 
@@ -1236,6 +1233,14 @@ function takeChip(ctx: EpoxyContext, x: number, y: number, itemDef: TileDefiniti
   ctx.emitVisual('chip', x, y, 'green');
 }
 
+/** Turns the player into the other character. */
+function switchPlayerCharacter(w: EpoxyWorld): void {
+  const switched = transmogrifiedCharacter(playerCharacterOf(w));
+  // With one player the character stays unwritten while it is the level's, so state shapes stay canonical after a round trip.
+  if ((w.level.extraPlayers?.length ?? 0) === 0 && switched === (w.level.character ?? DEFAULT_PLAYER_CHARACTER)) delete w.player.character;
+  else w.player.character = switched;
+}
+
 /**
  * Converted CC3D level: acts on what the controlled player's step left pending once that step has ended (CC3D acts on
  * arrival, Cc3dSimulation.onArrival) - a clone switch he stands on, the chip of the cell, the teleporter he stopped on.
@@ -1272,6 +1277,9 @@ export function applyCc3dStepEnd(ctx: EpoxyContext): boolean {
         if (!isCellClosedTrap(w, l.trapX, l.trapY)) ejectFromTrap(ctx, l.trapX, l.trapY);
       }
     }
+  }
+  if (pending.transmogrify !== undefined && p.x === pending.transmogrify.x && p.y === pending.transmogrify.y && ConfigRegistry.getTile(w.terrain[p.y][p.x]).transmogrifies === true) {
+    switchPlayerCharacter(w);
   }
   if (pending.pulse !== undefined && p.x === pending.pulse.x && p.y === pending.pulse.y) notePulseArrival(w, pending.pulse.x, pending.pulse.y, null);
   if (pending.press !== undefined) {
