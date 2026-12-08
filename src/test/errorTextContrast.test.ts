@@ -26,14 +26,26 @@ const CSS = readFileSync(resolve(__dirname, '../style.css'), 'utf8');
 const TEXT_MIN_RATIO = 4.5;
 
 /** Body of the first rule whose selector line is exactly `selector`, searched from `from`. */
-function ruleBody(selector: string, from = 0): string {
-  const start = CSS.indexOf(`${selector} {`, from);
+function ruleBody(selector: string, text = CSS): string {
+  const start = text.indexOf(`${selector} {`);
   if (start < 0) throw new Error(`Rule not found: ${selector}`);
-  return CSS.slice(CSS.indexOf('{', start) + 1, CSS.indexOf('}', start));
+  return text.slice(text.indexOf('{', start) + 1, text.indexOf('}', start));
+}
+
+/** The whole `@media` block that opens with `prelude`, up to its matching closing brace. */
+function mediaBlock(prelude: string): string {
+  const start = CSS.indexOf(prelude);
+  if (start < 0) throw new Error(`Media block not found: ${prelude}`);
+  let depth = 0;
+  for (let i = CSS.indexOf('{', start); i < CSS.length; i++) {
+    if (CSS[i] === '{') depth++;
+    else if (CSS[i] === '}' && --depth === 0) return CSS.slice(start, i + 1);
+  }
+  throw new Error(`Unclosed media block: ${prelude}`);
 }
 
 function declared(body: string, property: string): string | undefined {
-  return new RegExp(`${property}:\s*([^;]+);`).exec(body)?.[1].trim();
+  return new RegExp(String.raw`(?:^|[;\s])${property}\s*:\s*([^;]+)`).exec(body)?.[1].trim();
 }
 
 function rgb(hex: string): [number, number, number] {
@@ -74,13 +86,12 @@ describe('error text contrast', () => {
 });
 
 describe('landscape and library list rules', () => {
-  const LANDSCAPE_AT = CSS.indexOf(
-    '@media (max-width: 980px) and (orientation: landscape), (max-height: 600px) and (orientation: landscape) {',
+  const LANDSCAPE = mediaBlock(
+    '@media (max-width: 980px) and (orientation: landscape), (max-height: 600px) and (orientation: landscape)',
   );
 
   it('keeps the level code badge at least 24 px tall in landscape', () => {
-    expect(LANDSCAPE_AT).toBeGreaterThan(0);
-    const badge = ruleBody('  #hud-password-badge', LANDSCAPE_AT);
+    const badge = ruleBody('  #hud-password-badge', LANDSCAPE);
     expect(declared(badge, 'min-height')).toBe('24px');
   });
 

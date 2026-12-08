@@ -7,7 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
-- Error messages in dialogs use a lighter red that is easier to read on the dark panels; on a phone held sideways the level code badge is at least 24 pixels tall; and the My packs library no longer leaves an empty gap above its buttons when it holds no pack.
+- Error messages in dialogs use a lighter red that is easier to read on the dark panels; on a phone held sideways the level code badge is at least 24 pixels tall; and the My packs library no longer leaves an empty gap above its buttons when it has no pack to show.
 
 ## [2.63.0] - 2026-12-08
 
