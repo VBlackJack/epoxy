@@ -13,7 +13,7 @@ Merci de tester Epoxy. Le mode playtest enregistre, sur votre appareil uniquemen
 
 Le mode est désactivé par défaut et reste actif jusqu'à ce que vous le coupiez.
 
-Avec le mode activé, le pack tutoriel intégré (19 niveaux, une salle par mécanique) est aussi proposé : lancez-le avec le bouton "Tutoriel" du menu tactile et de l'aide, ou "Commencer le tutoriel" sur la carte du premier lancement.
+Avec le mode activé, le pack tutoriel intégré (19 niveaux : les bases, puis une salle par mécanique classique) est aussi proposé : lancez-le avec le bouton "Tutoriel" du menu tactile et de l'aide, ou "Commencer le tutoriel" sur la carte du premier lancement.
 
 ## 2. Jouer normalement
 

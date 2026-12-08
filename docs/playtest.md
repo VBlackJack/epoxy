@@ -13,7 +13,7 @@ Thank you for testing Epoxy. Playtest mode records, on your device only, how you
 
 The mode is off by default and stays on until you turn it off.
 
-With the mode on, the built-in tutorial pack (19 levels, a room per mechanic) is also listed: start it with the "Tutorial" button of the touch menu and help dialog, or "Start the tutorial" on the first-launch card.
+With the mode on, the built-in tutorial pack (19 levels: the basics, then one room per classic mechanic) is also listed: start it with the "Tutorial" button of the touch menu and help dialog, or "Start the tutorial" on the first-launch card.
 
 ## 2. Play normally
 
