@@ -543,7 +543,8 @@
       "steeredBy": "steer_monsters",
       "pressesPlates": true,
       "pushesBlocks": true,
-      "passesTiles": ["gravel", "fire"]
+      "passesTiles": ["gravel", "fire"],
+      "passesTilesNotCc2": ["gravel"]
     },
     "skitter": {
       "id": "skitter",
@@ -726,6 +727,7 @@
       "pushesBlocks": true,
       "mirrorsCharacter": "chip",
       "mirrorKey": "key_green",
+      "transmogrifiesToCc2": "mirror_melinda",
       "passesCc2Hints": true,
       "epoxyOnly": true
     },
@@ -743,6 +745,7 @@
       "pushesBlocks": true,
       "mirrorsCharacter": "melinda",
       "mirrorKey": "key_yellow",
+      "transmogrifiesToCc2": "mirror_chip",
       "passesCc2Hints": true,
       "epoxyOnly": true
     },

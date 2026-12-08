@@ -167,6 +167,9 @@ export function effectiveDynamiteFuseTicks(configuredFuseTicks: number, cc2Engin
 /** CC2 engine: the cooldown (ticks after the move tick) of a mirror player's walking step, four ticks in all. */
 export const CC2_MIRROR_WALK_COOLDOWN_TICKS = 3;
 
+/** CC2 engine: the length in entity passes of a pushed block's walking step (Lexy: 12 frames, four ticks). */
+export const CC2_BLOCK_WALK_STEP_PASSES = 4;
+
 /** CC2 engine: the cooldown (ticks after the move tick) of a mirror player's step onto ice or a force floor, two ticks in all. */
 export const CC2_MIRROR_SLIDE_COOLDOWN_TICKS = 1;
 

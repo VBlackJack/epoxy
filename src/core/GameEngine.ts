@@ -2061,6 +2061,8 @@ export class GameEngine {
     let moved = false;
     let decision = order[0];
     if (this.w.player.alive && !this.w.levelCompleted) {
+      // His character when he decides, before a transmogrifier on the cell entered turns him (read by the mirrors).
+      const decidingCharacter = playerCharacterOf(this.w);
       this.w.mirrorsHeldBack = true;
       try {
         for (const dir of order) {
@@ -2079,7 +2081,7 @@ export class GameEngine {
         this.w.mirrorsHeldBack = false;
       }
       // The controlled player stays in place unless he left through an exit, which hands control on without a copy.
-      if (this.w.player === player && player.exited !== true) steerMirrorsOnce(this.ctx, decision);
+      if (this.w.player === player && player.exited !== true) steerMirrorsOnce(this.ctx, decision, decidingCharacter);
     }
     const changed = slapped || moved || mutated || softOverride || player.dir !== dirBefore || player.forcePermission !== permissionBefore;
     // The attempts recorded and pushed snapshots of their own; the hold keeps one of each, or none.

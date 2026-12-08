@@ -1661,6 +1661,11 @@ export interface EntityDefinition {
   /** Tile ids a monster may enter although the tile is not passable by monsters (hazards still apply on arrival). */
   passesTiles?: string[];
   /**
+   * Tile ids of `passesTiles` that bar this monster on a level played by the CC2 engine off the CC3D pace (the yellow tank is in
+   * Lexy's monster_typical set, which gravel bars: tiletypes.js:842-844, defs.js:103-107).
+   */
+  passesTilesNotCc2?: string[];
+  /**
    * Format 15, the CC3D ice block: tile ids this block may enter, pushed or sliding, where blocks are otherwise refused
    * (the security gates), without changing them. A block only.
    */
@@ -2314,6 +2319,13 @@ export interface Cc2MirrorMove {
   snapshot: Direction | null;
   attempted: boolean;
   /**
+   * The character of the controlled player when he decided the remembered move (and the one of the snapshot): a mirror copies a
+   * move of its own character only, even when the player changes character during the step (Lexy remember_player_move fills the
+   * slot of the deciding player's type, and a transmogrifier turns him at the step end). Unset before the first decision.
+   */
+  rememberedCharacter?: PlayerCharacter;
+  snapshotCharacter?: PlayerCharacter;
+  /**
    * The remembered move is the decided step of a controlled player onto an exit: his character, his list ordinal and the ticks left
    * until that step ends (the memory is cleared then). Written only while such a step runs.
    */
@@ -2615,6 +2627,13 @@ export interface RuntimeEntity {
   stepEndedPass?: number;
   /** CC2 engine: the cell index (y * width + x) the step recorded in `stepEndedPass` ended on. Set and cleared together with it. */
   stepEndedCell?: number;
+  /**
+   * CC2 engine: the entity pass (ccMonsterClock) in which the walking step of a block a mirror pushed onto a floor that does not slide
+   * ends. Until then the block is in motion and no mirror pushes it again (Lexy attempt_out_of_turn_step refuses an actor whose
+   * movement cooldown runs, game.js:2155; a block moving onto a plain floor is a wall, game.js:1980-1984), which a mirror with the speed
+   * boots meets. Left on the block once past: a stale pass is never ahead of the clock.
+   */
+  cc2PushedStepEndPass?: number;
   /** CC2 engine: the pass clock (ccMonsterClock) of the frame-2 decision that refused this monster's ice slide; the next frame pre-pass
    * retries the slide in frames 0 and 1 and deletes the stamp at its end. Set on every monster refused on ice by a frame-2 decision;
    * only one the ice carries is retried. Never on cc3dPace. */

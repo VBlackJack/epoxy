@@ -690,6 +690,17 @@ export function findSteeringConfigErrors(
         }
       }
     }
+    if (entity.passesTilesNotCc2 !== undefined) {
+      if (!Array.isArray(entity.passesTilesNotCc2)) {
+        errors.push(`${id}.passesTilesNotCc2: expected a list of tile ids`);
+      } else {
+        for (const tileId of entity.passesTilesNotCc2) {
+          if (typeof tileId !== 'string' || !Array.isArray(entity.passesTiles) || !entity.passesTiles.includes(tileId)) {
+            errors.push(`${id}.passesTilesNotCc2: "${String(tileId)}" is not in passesTiles`);
+          }
+        }
+      }
+    }
   }
   return errors;
 }

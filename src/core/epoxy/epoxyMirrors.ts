@@ -37,8 +37,8 @@
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
-import { CC2_MIRROR_SLIDE_COOLDOWN_TICKS, CC2_MIRROR_WALK_COOLDOWN_TICKS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, OPPOSITE_DIRECTION, RAILROAD_SIGN_ITEM_ID } from '../coreConstants';
-import { Cc2MirrorMove, Direction, EntityDefinition, PlayerState, RuntimeEntity, TileDefinition } from '../types';
+import { CC2_BLOCK_WALK_STEP_PASSES, CC2_MIRROR_SLIDE_COOLDOWN_TICKS, CC2_MIRROR_WALK_COOLDOWN_TICKS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, OPPOSITE_DIRECTION, RAILROAD_SIGN_ITEM_ID } from '../coreConstants';
+import { Cc2MirrorMove, Direction, EntityDefinition, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
 import { attemptPushBlock } from './epoxyBlocks';
 import { isLitChargeItem } from './epoxyCharges';
 import { usesCc2Engine } from './ccRules';
@@ -83,12 +83,18 @@ function mirrorMoveOf(w: EpoxyWorld): Cc2MirrorMove {
   return w.mirrorMove;
 }
 
-/** CC2 engine: the controlled player decided to move `dir` (a blocked try too): the mirrors read it from now on. */
-export function rememberPlayerMove(w: EpoxyWorld, dir: Direction): void {
+/**
+ * CC2 engine: the controlled player decided to move `dir` (a blocked try too): the mirrors read it from now on. `character` is his
+ * character when he decided, before the step a transmogrifier may have turned him on (his character now by default); null keeps
+ * none, so the mirrors read the controlled player's character when they copy the move.
+ */
+export function rememberPlayerMove(w: EpoxyWorld, dir: Direction, character: PlayerCharacter | null = playerCharacterOf(w)): void {
   // While a leaver's exit step runs, Lexy's controlled player is still the leaver: the next player's moves are not his.
   if (w.mirrorMove?.exitStep !== undefined) return;
   const move = mirrorMoveOf(w);
   move.remembered = dir;
+  if (character !== null) move.rememberedCharacter = character;
+  else delete move.rememberedCharacter;
   move.attempted = true;
 }
 
@@ -158,6 +164,7 @@ export function rememberExitStep(w: EpoxyWorld, dir: Direction, leaver: PlayerSt
   if (!hasCc2MirrorCadence(w) || !copiesControllerMove(w)) return;
   const move = mirrorMoveOf(w);
   move.remembered = dir;
+  move.rememberedCharacter = leaver.character ?? w.level.character ?? DEFAULT_PLAYER_CHARACTER;
   move.attempted = true;
   move.exitStep = { character: leaver.character ?? w.level.character ?? DEFAULT_PLAYER_CHARACTER, ...(leaver.listOrdinal !== undefined ? { ordinal: leaver.listOrdinal } : {}), ticks };
 }
@@ -180,6 +187,8 @@ export function endCc2MirrorTick(w: EpoxyWorld): void {
   const swap = move.swap;
   if (newControllerDecidesAfterLeaver(swap)) move.remembered = null;
   move.snapshot = move.remembered;
+  if (move.rememberedCharacter !== undefined) move.snapshotCharacter = move.rememberedCharacter;
+  else delete move.snapshotCharacter;
   move.attempted = false;
   delete move.swap;
   // The leaver's step onto the exit ends before the next tick's moves (its arrival comes before that tick's decisions):
@@ -270,8 +279,16 @@ function enterAhead(ctx: EpoxyContext, entity: RuntimeEntity, def: EntityDefinit
     }
     return false;
   }
-  // A socket never opens for a mirror: it picks up no chip. A fish gate that is already open admits it, as any mover.
-  if (tile.requiresAllChips && !isOpenFishGate(w, tile)) return false;
+  // A socket bars a mirror while a chip is missing (a mirror picks up no chip). A fish gate that is already open admits it, as any mover.
+  // CC2 engine: once no chip is missing the socket bars no one and opens for any actor that enters it, a mirror too (Lexy socket blocks
+  // and on_arrive, tiletypes.js:3507-3519).
+  if (tile.requiresAllChips && !isOpenFishGate(w, tile)) {
+    if (!cc2 || w.chipsRemaining > 0) return false;
+    w.terrain[ny][nx] = takeRevealedTerrain(w, nx, ny) ?? (tile.transformsToOnUnlock ?? FLOOR_TILE_ID);
+    w.beamDirty = true;
+    w.gridMutatedByMove = true;
+    tile = ConfigRegistry.getTile(w.terrain[ny][nx]);
+  }
   if (tile.requiredKey && cc2) {
     // CC2 engine: a mirror opens a door only with a key it holds (Lexy door blocks an actor without the key); it never spends
     // the key of its own colour (infinite_items) and spends any other.
@@ -334,8 +351,11 @@ function stepMirror(ctx: EpoxyContext, entity: RuntimeEntity, def: EntityDefinit
     if (occupant.kind !== 'block' || def.pushesBlocks !== true) return 'stayed';
     // The cell behind the block: the live player is never pushed onto.
     if (playerAtCell(w, nx + vec.dx, ny + vec.dy) !== undefined) return 'stayed';
+    // CC2 engine: a block still walking onto a plain floor from an earlier mirror push is a wall (a mirror with the speed boots).
+    if (cc2BlockInMotion(w, occupant)) return 'stayed';
     if (!attemptPushBlock(ctx, occupant, dir, false)) return 'stayed';
     if (!w.player.alive) return 'killed';
+    markCc2PushedStep(w, occupant);
     // The pushed block may have sunk, burned or slid on, but it never stays in the cell.
     if (getEntityAt(w, nx, ny)) return 'stayed';
   }
@@ -363,6 +383,19 @@ function takeItemUnder(w: EpoxyWorld, entity: RuntimeEntity): void {
   // CC2 engine: it keeps what it takes (keys, boots, dynamite, stones), up to four tools; a refused pickup stays on the floor.
   if (hasCc2MirrorCadence(w)) mirrorTakesItem(w, entity, entity.x, entity.y, itemId);
   else w.items[entity.y][entity.x] = null;
+}
+
+/** CC2 engine: whether the block walks a step a mirror pushed it on, onto a floor that does not slide (see cc2PushedStepEndPass). */
+function cc2BlockInMotion(w: EpoxyWorld, block: RuntimeEntity): boolean {
+  if (!hasCc2MirrorCadence(w) || block.cc2PushedStepEndPass === undefined) return false;
+  if (ConfigRegistry.getTile(w.terrain[block.y]?.[block.x]).slideType !== undefined) return false;
+  return currentEntityPass(w) < block.cc2PushedStepEndPass;
+}
+
+/** CC2 engine: a mirror pushed the block one cell on: its walking step ends CC2_BLOCK_WALK_STEP_PASSES passes later. */
+function markCc2PushedStep(w: EpoxyWorld, block: RuntimeEntity): void {
+  if (!hasCc2MirrorCadence(w)) return;
+  block.cc2PushedStepEndPass = currentEntityPass(w) + CC2_BLOCK_WALK_STEP_PASSES;
 }
 
 /** The direction opposite the push of a force floor under the mirror, or undefined when the floor has no fixed push. */
@@ -421,11 +454,12 @@ export function stepMirrorFloor(ctx: EpoxyContext, entity: RuntimeEntity): boole
   if (cc2 && carried === null) return decideMirrorStep(ctx, entity, def);
   if (carried === null) return true;
   const slideCooldown = ConfigRegistry.getGame().timing.slideCooldownTicks;
+  const hasteBefore = mirrorHaste(entity);
   // CC2 engine: the step's own cooldown is set before the arrival, so a pulse arrival it queues gets the right due.
-  entity.cooldownTicks = cc2 ? CC2_MIRROR_WALK_COOLDOWN_TICKS : tile.slideType === 'force' ? slideCooldown + FORCE_SLIDE_EXTRA_COOLDOWN_TICKS : slideCooldown;
+  entity.cooldownTicks = cc2 ? mirrorWalkCooldown(hasteBefore) : tile.slideType === 'force' ? slideCooldown + FORCE_SLIDE_EXTRA_COOLDOWN_TICKS : slideCooldown;
   let outcome = stepMirror(ctx, entity, def, carried);
   // CC2 engine: the step time comes from the cell entered (half a walking step onto ice or a force floor), as any actor's.
-  if (cc2) entity.cooldownTicks = mirrorStepCooldown(w, entity);
+  if (cc2) entity.cooldownTicks = mirrorStepCooldown(w, entity, hasteBefore);
   if (outcome === 'stayed' && tile.slideType === 'ice') {
     // Blocked on ice, the mirror bounces back the way it came.
     const bounce = OPPOSITE_DIRECTION[carried];
@@ -437,10 +471,33 @@ export function stepMirrorFloor(ctx: EpoxyContext, entity: RuntimeEntity): boole
   return outcome !== 'killed';
 }
 
-/** CC2 engine: the cooldown a mirror's step ends with, read from the cell it entered: half a walking step onto ice or a force floor. */
-function mirrorStepCooldown(w: EpoxyWorld, entity: RuntimeEntity): number {
+/**
+ * CC2 engine: the cooldown a mirror's step ends with, read from the cell it entered: half a walking step onto ice or a force
+ * floor. Otherwise a mirror holding speed boots walks faster, as any hasty actor does in the Lexy reference (game.js
+ * attempt_out_of_turn_step: the speed is halved unless the step speeds up through a slide). The haste is the one held when
+ * the step started: boots taken on the cell entered speed the next step only, since Lexy takes an item when the step ends.
+ */
+function mirrorStepCooldown(w: EpoxyWorld, entity: RuntimeEntity, haste: number): number {
   const tile = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
-  return tile.slideType !== undefined && !holdsProtectionFor(entity, tile) ? CC2_MIRROR_SLIDE_COOLDOWN_TICKS : CC2_MIRROR_WALK_COOLDOWN_TICKS;
+  if (tile.slideType !== undefined && !holdsProtectionFor(entity, tile)) return CC2_MIRROR_SLIDE_COOLDOWN_TICKS;
+  return mirrorWalkCooldown(haste);
+}
+
+/** CC2 engine: the cooldown of a mirror's walking step for a haste factor (four ticks in all, two with the speed boots). */
+function mirrorWalkCooldown(haste: number): number {
+  return Math.max(0, Math.ceil((CC2_MIRROR_WALK_COOLDOWN_TICKS + 1) / haste) - 1);
+}
+
+/** Step factor of a mirror holding no hasting tool. */
+const NORMAL_MIRROR_HASTE = 1;
+
+/** CC2 engine: how many times faster a mirror walks, from the tools it holds (the speed boots), 1 when none hastes it. */
+function mirrorHaste(entity: RuntimeEntity): number {
+  let factor = NORMAL_MIRROR_HASTE;
+  for (const toolId of entity.heldTools ?? []) {
+    factor = Math.max(factor, ConfigRegistry.getTile(toolId).hastesPlayer ?? NORMAL_MIRROR_HASTE);
+  }
+  return factor;
 }
 
 /**
@@ -449,7 +506,7 @@ function mirrorStepCooldown(w: EpoxyWorld, entity: RuntimeEntity): number {
  * and reads the decision of this tick, one listed after him (a clone spawned later counts as after) reads the previous
  * tick's.
  */
-function decidedMoveFor(w: EpoxyWorld, entity: RuntimeEntity): Direction | null {
+function decidedMoveFor(w: EpoxyWorld, entity: RuntimeEntity): MirrorRead | null {
   const move = w.mirrorMove;
   if (move === undefined) return null;
   const playerOrdinal = move.exitStep !== undefined ? move.exitStep.ordinal : move.swap !== undefined ? move.swap.ordinal : w.player.listOrdinal;
@@ -457,7 +514,16 @@ function decidedMoveFor(w: EpoxyWorld, entity: RuntimeEntity): Direction | null 
   // Listed before a new controller who is himself listed before the leaver: read after his (null) decision.
   const swap = move.swap;
   if (newControllerDecidesAfterLeaver(swap) && entity.listOrdinal !== undefined && entity.listOrdinal < swap!.newOrdinal!) return null;
-  return listedBeforePlayer ? move.remembered : move.snapshot;
+  const dir = listedBeforePlayer ? move.remembered : move.snapshot;
+  if (dir === null) return null;
+  const character = listedBeforePlayer ? move.rememberedCharacter : move.snapshotCharacter;
+  return { dir, ...(character !== undefined ? { character } : {}) };
+}
+
+/** A move a mirror reads, with the character of the player who decided it when known. */
+interface MirrorRead {
+  dir: Direction;
+  character?: PlayerCharacter;
 }
 
 /**
@@ -475,21 +541,39 @@ function decideMirrorStep(ctx: EpoxyContext, entity: RuntimeEntity, def: EntityD
       ejected = true;
     }
   }
+  // A teleporter that put the mirror on its destination pad sends it out by the forced exit, whatever the player decided (Lexy
+  // teleport-hard slide: the actor leaves the pad the way it faces). A blocked exit spends the decision: the mirror copies
+  // nothing in that pass (Lexy make_actor_decision takes the pending slide's direction and returns, game.js:1715-1719).
+  const forcedExit = entity.teleportExit;
+  delete entity.teleportExit;
+  if (forcedExit !== undefined && !ejected) {
+    const hasteBefore = mirrorHaste(entity);
+    entity.cooldownTicks = mirrorWalkCooldown(hasteBefore);
+    const exitOutcome = stepMirror(ctx, entity, def, forcedExit);
+    entity.cooldownTicks = exitOutcome === 'moved' ? mirrorStepCooldown(w, entity, hasteBefore) : 0;
+    if (exitOutcome === 'moved' && isCellClosedTrap(w, entity.x, entity.y)) entity.trapHeld = true;
+    if (exitOutcome !== 'stayed') w.beamDirty = true;
+    return exitOutcome !== 'killed';
+  }
   let want: Direction | null;
   if (ejected) want = entity.dir;
   else {
     // Listed after a leaver who just swapped, a mirror decides before him in Lexy's pass: it reads the old memory, his character.
     const swap = w.mirrorMove?.swap;
     const readsOld = swap?.oldCharacter !== undefined && swap.ordinal !== undefined && entity.listOrdinal !== undefined && entity.listOrdinal > swap.ordinal;
-    const copied = readsOld ? swap.oldCharacter : (w.mirrorMove?.exitStep?.character ?? playerCharacterOf(w));
+    const read = readsOld ? null : decidedMoveFor(w, entity);
+    // The character that decided the move read, not the player's character now: a transmogrifier that turns the player during his
+    // step (Epoxy at its start, Lexy at its end) leaves the decided move to the mirrors of his old character.
+    const copied = readsOld ? swap.oldCharacter : (w.mirrorMove?.exitStep?.character ?? read?.character ?? playerCharacterOf(w));
     if (def.mirrorsCharacter !== copied || !w.player.alive || w.levelCompleted) return true;
-    want = readsOld ? (swap.oldSnapshot ?? null) : decidedMoveFor(w, entity);
+    want = readsOld ? (swap.oldSnapshot ?? null) : (read?.dir ?? null);
   }
   if (want === null) return true;
   // The step's own cooldown is set before the arrival, so a button press it queues lands when the step ends.
-  entity.cooldownTicks = CC2_MIRROR_WALK_COOLDOWN_TICKS;
+  const hasteBefore = mirrorHaste(entity);
+  entity.cooldownTicks = mirrorWalkCooldown(hasteBefore);
   const outcome = stepMirror(ctx, entity, def, want);
-  entity.cooldownTicks = outcome === 'moved' ? mirrorStepCooldown(w, entity) : 0;
+  entity.cooldownTicks = outcome === 'moved' ? mirrorStepCooldown(w, entity, hasteBefore) : 0;
   if (outcome === 'moved' && isCellClosedTrap(w, entity.x, entity.y)) entity.trapHeld = true;
   if (outcome !== 'stayed') w.beamDirty = true;
   return outcome !== 'killed';
