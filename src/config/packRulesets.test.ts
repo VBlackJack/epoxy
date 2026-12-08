@@ -31,13 +31,14 @@ const EXPECTED_PACK_RULESETS: Record<string, Ruleset | undefined> = {
   ccup_tw_intro: 'lynx',
   ccup_cclp1: 'lynx',
   ccup_cclp2: 'lynx',
+  ccup_cclxp2: 'lynx',
   ccup_cclp3: 'lynx',
   ccup_cclp4: 'lynx',
   ccup_cclp5: 'lynx'
 };
 
 /** Every bundled .DAT pack plays the CCLP engine (no official CC1 set is bundled). */
-const CCLP_PROFILED_PACKS = ['ccup_tw_intro', 'ccup_cclp1', 'ccup_cclp2', 'ccup_cclp3', 'ccup_cclp4', 'ccup_cclp5'];
+const CCLP_PROFILED_PACKS = ['ccup_tw_intro', 'ccup_cclp1', 'ccup_cclp2', 'ccup_cclxp2', 'ccup_cclp3', 'ccup_cclp4', 'ccup_cclp5'];
 
 describe('bundled pack rulesets', () => {
   beforeAll(() => {
