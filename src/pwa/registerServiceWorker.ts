@@ -22,12 +22,14 @@ export interface WorkerRegistration {
   readonly installing: ServiceWorker | null;
   addEventListener(type: 'updatefound', listener: () => void): void;
   update(): Promise<unknown>;
+  unregister(): Promise<unknown>;
 }
 
 /** The members of navigator.serviceWorker this module uses. */
 export interface WorkerContainer {
   readonly controller: ServiceWorker | null;
   register(url: string, options: { scope: string }): Promise<WorkerRegistration>;
+  getRegistration(scope: string): Promise<WorkerRegistration | undefined>;
   addEventListener(type: 'controllerchange', listener: () => void): void;
 }
 
@@ -54,14 +56,25 @@ export interface RegisterDeps {
  * Registers the worker and offers the player a reload when a new version is
  * ready. The page never reloads by itself: a reload happens only after the
  * player clicks Reload. The first install shows no banner, because nothing is
- * outdated yet. Returns false when the worker is not used.
+ * outdated yet. In development an existing worker of this scope is removed, so
+ * a preview build cannot answer for the dev server. Returns false when the
+ * worker is not registered.
  */
 export async function registerServiceWorker(deps: RegisterDeps): Promise<boolean> {
   const { container, banner } = deps;
-  if (!deps.production || !deps.secureContext || !container) return false;
+  if (!container) return false;
+  if (!deps.production) {
+    try {
+      await (await container.getRegistration(PWA_CONFIG.SW_SCOPE))?.unregister();
+    } catch (error) {
+      console.error('Service worker removal failed:', error);
+    }
+    return false;
+  }
+  if (!deps.secureContext) return false;
 
   // The first install claims the page without a controller before it: that is not an update.
-  const hadController = container.controller !== null;
+  let hadController = container.controller !== null;
   let reloadRequested = false;
   let registration: WorkerRegistration;
   try {
@@ -72,29 +85,37 @@ export async function registerServiceWorker(deps: RegisterDeps): Promise<boolean
   }
 
   banner.onReload(() => {
+    const waiting = registration.waiting;
+    if (!waiting) {
+      // Another tab already activated the update: this page only has to reload.
+      deps.reload();
+      return;
+    }
     reloadRequested = true;
-    registration.waiting?.postMessage({ type: PWA_CONFIG.SKIP_WAITING_MESSAGE });
+    waiting.postMessage({ type: PWA_CONFIG.SKIP_WAITING_MESSAGE });
   });
   banner.onLater(() => banner.hide());
 
-  // A controller means the page is already served by a worker: a new one waiting is an update.
-  const offerWhenUpdate = (): void => {
-    if (registration.waiting && container.controller) banner.show();
+  // A controller means the page is already served by a worker: a new one is an update.
+  const watch = (incoming: ServiceWorker): void => {
+    incoming.addEventListener('statechange', () => {
+      if (incoming.state === 'installed' && container.controller) banner.show();
+    });
   };
 
   container.addEventListener('controllerchange', () => {
     if (reloadRequested) deps.reload();
     else if (hadController) banner.show();
+    hadController = true;
   });
   registration.addEventListener('updatefound', () => {
-    const incoming = registration.installing;
-    incoming?.addEventListener('statechange', () => {
-      if (incoming.state === 'installed' && container.controller) banner.show();
-    });
+    if (registration.installing) watch(registration.installing);
   });
+  // An update can already be installing before the listener above exists.
+  if (registration.installing) watch(registration.installing);
   deps.onVisible(() => {
     void registration.update().catch(() => undefined);
   });
-  offerWhenUpdate();
+  if (registration.waiting && container.controller) banner.show();
   return true;
 }

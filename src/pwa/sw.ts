@@ -24,7 +24,7 @@ import { routeFor, SHELL_PAGE, SKIP_WAITING_MESSAGE, SW_CACHE_PREFIX } from './s
 const PRECACHE_LIST = '__EPOXY_PRECACHE__' as unknown as readonly string[];
 /** Replaced at build time by a digest of the precached files, so any change renames the cache. */
 const BUILD_DIGEST = '__EPOXY_BUILD_DIGEST__';
-const CACHE_NAME = `${SW_CACHE_PREFIX}${__APP_VERSION__ ?? 'dev'}-${BUILD_DIGEST}`;
+const CACHE_NAME = [SW_CACHE_PREFIX + (__APP_VERSION__ ?? 'dev'), BUILD_DIGEST].join('-');
 
 interface SwEvent {
   waitUntil(promise: Promise<unknown>): void;

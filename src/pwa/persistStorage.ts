@@ -31,8 +31,9 @@ export interface PersistDeps {
 export function requestPersistentStorage(deps: PersistDeps): void {
   const ask = async (): Promise<void> => {
     const { storage } = deps;
-    if (!storage || !deps.matchMedia(STANDALONE_DISPLAY_QUERY).matches) return;
+    if (!storage) return;
     try {
+      if (!deps.matchMedia(STANDALONE_DISPLAY_QUERY).matches) return;
       if (!(await storage.persisted())) await storage.persist();
     } catch {
       // Persistence is a request, never a requirement.

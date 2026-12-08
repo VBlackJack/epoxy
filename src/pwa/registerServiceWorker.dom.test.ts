@@ -39,12 +39,16 @@ class FakeRegistration implements WorkerRegistration {
   waiting: ServiceWorker | null = null;
   installing: ServiceWorker | null = null;
   updates = 0;
+  unregistered = 0;
   private readonly listeners: Listener[] = [];
   addEventListener(_type: 'updatefound', listener: Listener): void {
     this.listeners.push(listener);
   }
   async update(): Promise<void> {
     this.updates += 1;
+  }
+  async unregister(): Promise<void> {
+    this.unregistered += 1;
   }
   foundUpdate(worker: FakeWorker): void {
     this.installing = worker as unknown as ServiceWorker;
@@ -57,6 +61,9 @@ class FakeContainer implements WorkerContainer {
   readonly registration = new FakeRegistration();
   readonly registered: Array<{ url: string; scope: string }> = [];
   private readonly listeners: Listener[] = [];
+  async getRegistration(): Promise<WorkerRegistration | undefined> {
+    return this.registration;
+  }
   async register(url: string, options: { scope: string }): Promise<WorkerRegistration> {
     this.registered.push({ url, scope: options.scope });
     return this.registration;
@@ -111,9 +118,13 @@ describe('registerServiceWorker', () => {
     visible = null;
   });
 
-  it('ships the banner hidden, with its three texts', () => {
+  it('ships the banner hidden, with a status label that is filled when shown and two translated buttons', () => {
     expect(banner().classList.contains(HIDDEN_CLASS)).toBe(true);
-    expect(banner().querySelectorAll('[data-i18n]')).toHaveLength(3);
+    expect(banner().getAttribute('role')).toBeNull();
+    const label = document.getElementById('update-banner-label') as HTMLElement;
+    expect(label.getAttribute('role')).toBe('status');
+    expect(label.textContent).toBe('');
+    expect(banner().querySelectorAll('[data-i18n]')).toHaveLength(2);
   });
 
   it('registers the worker with the configured url and scope', async () => {
@@ -161,6 +172,34 @@ describe('registerServiceWorker', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it('reloads at once on Reload when another tab already activated the update', async () => {
+    container.controller = new FakeWorker() as unknown as ServiceWorker;
+    await registerServiceWorker(deps());
+    container.changeController();
+    expect(banner().classList.contains(HIDDEN_CLASS)).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    click('btn-update-reload');
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers the banner for an update from another tab after the first install claimed the page', async () => {
+    await registerServiceWorker(deps());
+    container.changeController();
+    expect(banner().classList.contains(HIDDEN_CLASS)).toBe(true);
+    container.changeController();
+    expect(banner().classList.contains(HIDDEN_CLASS)).toBe(false);
+  });
+
+  it('watches an update that was already installing when the page registered', async () => {
+    container.controller = new FakeWorker() as unknown as ServiceWorker;
+    const installing = new FakeWorker();
+    container.registration.installing = installing as unknown as ServiceWorker;
+    await registerServiceWorker(deps());
+    expect(banner().classList.contains(HIDDEN_CLASS)).toBe(true);
+    installing.setState('installed');
+    expect(banner().classList.contains(HIDDEN_CLASS)).toBe(false);
+  });
+
   it('never reloads on a controller change that no click asked for', async () => {
     container.controller = new FakeWorker() as unknown as ServiceWorker;
     await registerServiceWorker(deps());
@@ -185,10 +224,16 @@ describe('registerServiceWorker', () => {
     expect(container.registration.updates).toBe(1);
   });
 
-  it('does not register in development, outside a secure context or without service worker support', async () => {
+  it('removes an existing worker in development and does not register', async () => {
     expect(await registerServiceWorker(deps({ production: false }))).toBe(false);
+    expect(container.registration.unregistered).toBe(1);
+    expect(container.registered).toEqual([]);
+  });
+
+  it('does not register outside a secure context or without service worker support', async () => {
     expect(await registerServiceWorker(deps({ secureContext: false }))).toBe(false);
     expect(await registerServiceWorker(deps({ container: null }))).toBe(false);
     expect(container.registered).toEqual([]);
+    expect(container.registration.unregistered).toBe(0);
   });
 });

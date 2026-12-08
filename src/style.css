@@ -4325,7 +4325,7 @@ body.touch-overlay.touch-drawers .play-shell .lcd-screen .hint-banner {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 12px;
+  bottom: calc(var(--safe-bottom) + 12px);
   margin-inline: auto;
   width: max-content;
   max-width: calc(100% - 16px);
@@ -4336,9 +4336,9 @@ body.touch-overlay.touch-drawers .play-shell .lcd-screen .hint-banner {
   justify-content: center;
   gap: 0.6rem;
   padding: 0.5rem 0.8rem;
-  background: rgba(18, 21, 28, 0.96);
+  background: var(--bg-dark);
   border: 2px solid var(--led-amber);
   border-radius: 6px;
-  color: #ffe082;
+  color: var(--text-main);
   font-size: 0.85rem;
 }

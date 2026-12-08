@@ -33,8 +33,6 @@ const SW_SOURCE_URL = new URL('../pwa/sw.ts', import.meta.url);
 /** Placeholders written in the worker source and replaced in the built file. */
 export const PRECACHE_PLACEHOLDER = '__EPOXY_PRECACHE__';
 export const DIGEST_PLACEHOLDER = '__EPOXY_BUILD_DIGEST__';
-/** Entry that stands for the app root (the shell page served at the scope URL). */
-const ROOT_ENTRY = './';
 /** Length of the digest kept in the cache name. */
 const DIGEST_LENGTH = 8;
 /** Entries that must never reach a user's cache. */
@@ -42,7 +40,7 @@ const FORBIDDEN_PREFIXES: readonly string[] = ['/', 'local/', 'dist/'];
 const MAP_SUFFIX = '.map';
 
 function assertSafeEntry(entry: string): void {
-  if (entry.includes('..') || FORBIDDEN_PREFIXES.some((prefix) => entry.startsWith(prefix))) {
+  if (entry.split('/').includes('..') || FORBIDDEN_PREFIXES.some((prefix) => entry.startsWith(prefix))) {
     throw new Error(`Refusing to precache "${entry}": it is outside the published files.`);
   }
 }
@@ -53,7 +51,7 @@ function assertSafeEntry(entry: string): void {
  * Sorted and without duplicates, so the same build always gives the same list.
  */
 export function buildPrecacheList(bundleFiles: readonly string[], publicFiles: readonly string[]): string[] {
-  const entries = new Set<string>([ROOT_ENTRY]);
+  const entries = new Set<string>();
   for (const file of bundleFiles) {
     if (file === SW_OUTPUT_NAME || file.endsWith(MAP_SUFFIX)) continue;
     entries.add(file);
@@ -75,14 +73,14 @@ export function listPublicFiles(publicDir: string): string[] {
 }
 
 /**
- * Short digest of the precache list and of the bytes of the public files in it.
- * Bundle files carry a content hash in their name, so the list covers them.
+ * Short digest of the precache list and of the bytes of each file in it, bundle
+ * files included: index.html has no content hash in its name.
  */
-export function precacheDigest(list: readonly string[], readPublic: (file: string) => Uint8Array | null): string {
+export function precacheDigest(list: readonly string[], readContent: (file: string) => Uint8Array | string | null): string {
   const hash = createHash('sha256');
   for (const entry of list) {
     hash.update(`${entry}\n`);
-    const bytes = readPublic(entry);
+    const bytes = readContent(entry);
     if (bytes) hash.update(bytes);
   }
   return hash.digest('hex').slice(0, DIGEST_LENGTH);
@@ -122,7 +120,12 @@ export function pwaPlugin(): Plugin {
         const root = resolve(publicDir);
         const list = buildPrecacheList(Object.keys(bundle), listPublicFiles(root));
         const publicSet = new Set(listPublicFiles(root));
-        const digest = precacheDigest(list, (file) => (publicSet.has(file) ? readFileSync(join(root, file)) : null));
+        const digest = precacheDigest(list, (file) => {
+          if (publicSet.has(file)) return readFileSync(join(root, file));
+          const output = bundle[file];
+          if (!output) return null;
+          return output.type === 'chunk' ? output.code : output.source;
+        });
         worker.code = replacePlaceholder(worker.code, PRECACHE_PLACEHOLDER, JSON.stringify(list));
         worker.code = replacePlaceholder(worker.code, DIGEST_PLACEHOLDER, JSON.stringify(digest));
       }
