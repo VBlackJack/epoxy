@@ -2489,6 +2489,38 @@
         "targets": 0
       },
       "solution": "NWNNEEESEWWWWWWSSSSSNWWSSEEESEWWWWWWWWSSSSSSWSWS"
+    },
+    {
+      "id": "epoxy_p_50",
+      "theme": "cyber_neon",
+      "number": 50,
+      "titleKey": "pilot.levels.level_50.title",
+      "hintKey": "pilot.levels.level_50.hint",
+      "password": "THRU",
+      "timeLimitSeconds": 26,
+      "chipsRequired": 3,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "N"
+      },
+      "rows": [
+        "################",
+        "#C##############",
+        "#.##############",
+        "#.#....#####.###",
+        "#H..##.###.#^###",
+        "##.O.R.#ES.<O>.#",
+        "#..C######C#v###",
+        "#.##########.###",
+        "#r##############",
+        "################"
+      ],
+      "items": [],
+      "entities": [],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNNSSSESSEWWSSNNENNENEEESSWWWSNWW"
     }
   ]
 }

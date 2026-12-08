@@ -7040,6 +7040,10 @@
       "level_49": {
         "title": "Freight",
         "hint": "A force floor carries a block where your hands cannot push it, and drops it into the water at the end of the lane. You have two blocks: count the waters you must cross before you send the first one."
+      },
+      "level_50": {
+        "title": "Through the Wall",
+        "hint": "A teleporter sends you to the other one, and you come out on the side you were walking toward. The exit is on the far side of the wall: which way must you walk when you step in?"
       }
     },
     "chapter": {
