@@ -762,7 +762,7 @@ function fedStraight(runtime: SignalRuntime, cell: number, on: boolean): boolean
 
 /**
  * Whether every node behind a sink is a source or a gate the gate delay times (DELAYED_GATE_KINDS, or a data latch or a counter:
- * settleSignals delays them on a gate-delay network too), none in a loop, and no source that is on is wired straight into the sink: a
+ * settleSignals delays them on a gate-delay network too), none in a loop holding an undelayed kind, and no source that is on is wired straight into the sink: a
  * mixed sink (a source wired straight in as well as gates) none of whose straight-wired sources is on rose through its gates and is
  * gate-timed, one a straight-wired source raised keeps the before-pass deferral (Lexy lanes mixed, mixed2). Only the native toggle
  * latch is not delayed, so the deferral still carries its phase there.

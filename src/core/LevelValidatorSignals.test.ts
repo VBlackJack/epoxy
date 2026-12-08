@@ -415,13 +415,14 @@ describe('gates wired to their own input on a CC2 level (wave 17)', () => {
     expect(signalIssues(cc2(level, [GATE]))).toEqual([]);
   });
 
-  it('still reports the cycle of two gates, on a CC2 level and a native one', () => {
+  // Rules 42: on the CC2 engine every gate reads the wires of the last wire phase, so a ring of gates steps instead of looping.
+  it('reports the cycle of two gates on a native level, not on a CC2 import', () => {
     const loop = room(
       [[P1, PLATE], [GATE, OR], [GATE_B, OR], [DOOR_CELL, DOOR]],
       [link(P1, GATE), link(GATE, GATE_B), link(GATE_B, GATE), link(GATE_B, DOOR_CELL)]
     );
     expect(find(loop, 'signal_cycle')?.severity).toBe('error');
-    expect(find(cc2(loop, [GATE]), 'signal_cycle')?.severity).toBe('error');
+    expect(find(cc2(loop, [GATE]), 'signal_cycle')).toBeUndefined();
   });
 
   // Lexy plays a NOT wired to its own output as a clock: its only input is that wire (crazy1d shape).

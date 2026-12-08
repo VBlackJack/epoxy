@@ -188,16 +188,31 @@ describe('signal network: cycles', () => {
     }
   });
 
-  it('keeps an AND, XOR or NAND self-loop a cycle even with the gate-delay option', () => {
+  it('keeps an AND, XOR or NAND self-loop off the cycle list only with the gate-delay option (rules 42)', () => {
     for (const kind of ['and', 'xor', 'nand'] as const) {
-      const network = buildSignalNetwork([node(1, 'source'), node(2, kind), node(3, 'sink')], [link(1, 2), link(2, 2), link(2, 3)], { gateDelay: true });
-      expect(network.cycles, kind).toHaveLength(1);
+      const specs = [node(1, 'source'), node(2, kind), node(3, 'sink')];
+      const links = [link(1, 2), link(2, 2), link(2, 3)];
+      expect(buildSignalNetwork(specs, links).cycles, kind).toHaveLength(1);
+      expect(buildSignalNetwork(specs, links, { gateDelay: true }).cycles, kind).toEqual([]);
     }
   });
 
-  it('keeps a loop of two gates a cycle with the gate-delay option', () => {
-    const network = buildSignalNetwork([node(1, 'source'), node(2, 'or'), node(3, 'or'), node(4, 'sink')], [link(1, 2), link(2, 3), link(3, 2), link(3, 4)], { gateDelay: true });
-    expect(network.cycles).toHaveLength(1);
+  it('keeps a loop made only of delayed kinds off the cycle list only with the gate-delay option (rules 42)', () => {
+    const links = [link(1, 2), link(2, 3), link(3, 2), link(3, 4)];
+    const gates = [node(1, 'source'), node(2, 'or'), node(3, 'or'), node(4, 'sink')];
+    expect(buildSignalNetwork(gates, links).cycles).toHaveLength(1);
+    expect(buildSignalNetwork(gates, links, { gateDelay: true }).cycles).toEqual([]);
+    const memory = [node(1, 'source'), node(2, 'or'), node(3, 'dlatch'), node(4, 'sink')];
+    expect(buildSignalNetwork(memory, links, { gateDelay: true }).cycles).toEqual([]);
+  });
+
+  it('keeps a loop holding a kind that is not delayed a cycle with the gate-delay option', () => {
+    const mixed = buildSignalNetwork(
+      [node(1, 'source'), node(2, 'or'), node(3, 'latch'), node(4, 'sink')],
+      [link(1, 2), link(2, 3), link(3, 2), link(3, 4)],
+      { gateDelay: true }
+    );
+    expect(mixed.cycles).toHaveLength(1);
   });
 
   it('leaves the gate-delay flag off a network built without the option', () => {

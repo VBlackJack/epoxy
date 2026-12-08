@@ -90,6 +90,8 @@ export interface SignalWire {
   fromPort: 0 | 1;
   /** 1 when the wire enters the second input (a data latch clock, a counter down), else 0. */
   toPort: 0 | 1;
+  /** True when the link names the input it enters (`in0` or `in1`): a CC2 import names the side of a two-input gate. */
+  namedIn?: true;
 }
 
 export interface SignalNode extends SignalNodeSpec {
@@ -141,8 +143,8 @@ const COUNTER_SEEN_DECREMENT = 2;
 export const DELAYED_MEMORY_KINDS: ReadonlySet<SignalNodeKind> = new Set<SignalNodeKind>(['dlatch', 'counter']);
 
 /**
- * The gate kinds whose self loop is no cycle on a gate-delay network (the kinds a CC2 level wires to their own output). The one set the
- * stored self links (signalLinks.ts), the CC2 wire reader (cc2Wires.ts) and the network build read.
+ * The gate kinds a CC2 level wires to their own output: the one set the stored self links (signalLinks.ts) and the CC2 wire reader
+ * (cc2Wires.ts) keep. On a gate-delay network the self loop of any delayed gate is no cycle (a loop made only of delayed kinds).
  */
 export const SELF_LOOP_KINDS: ReadonlySet<string> = new Set<string>(['or', 'not']);
 
@@ -259,9 +261,20 @@ export function buildSignalNetwork(
 
   const { comp, size } = stronglyConnected(count, successors);
   const looping = size.map(() => false);
-  // A gate-delay network reads a gate's own wire from the last settle, so an OR or a NOT linked only to itself is no cycle.
+  // A gate-delay network reads a gate's own wire from the last settle, so an OR or a NOT linked only to itself is no cycle
+  // (the block below frees the self loop of any delayed kind, and a loop of several).
   for (let i = 0; i < count; i++) {
     if (size[comp[i]] > 1 || (selfLoop[i] && !(gateDelay && SELF_LOOP_KINDS.has(sorted[i].kind)))) looping[comp[i]] = true;
+  }
+  // A gate-delay network reads every wire of a delayed gate from the last settle too, so a loop made only of delayed gates is no
+  // cycle either: each gate steps once per settle from what the others left (Lexy logic_gate reads the powered edges of the last
+  // wire phase, so a ring of gates passes a level on by one gate per frame). A loop holding any other kind still outputs off.
+  if (gateDelay) {
+    const onlyDelayed = size.map(() => true);
+    for (let i = 0; i < count; i++) {
+      if (!DELAYED_GATE_KINDS.has(sorted[i].kind) && !DELAYED_MEMORY_KINDS.has(sorted[i].kind)) onlyDelayed[comp[i]] = false;
+    }
+    for (let c = 0; c < size.length; c++) if (onlyDelayed[c]) looping[c] = false;
   }
 
   // Kahn over the components. A component ranks by its smallest cell; the ready component of least rank goes first.
@@ -298,7 +311,12 @@ export function buildSignalNetwork(
     nodes[to].inputs.push(from);
     const ports = parseSignalPort(link.port);
     // Only a counter has a second output; a port naming one elsewhere is read as the first.
-    nodes[to].wires.push({ from, fromPort: nodes[from].kind === 'counter' && ports.out === 1 ? 1 : 0, toPort: ports.in === 1 ? 1 : 0 });
+    nodes[to].wires.push({
+      from,
+      fromPort: nodes[from].kind === 'counter' && ports.out === 1 ? 1 : 0,
+      toPort: ports.in === 1 ? 1 : 0,
+      ...(ports.in === undefined ? {} : { namedIn: true as const })
+    });
   }
   for (const node of nodes) {
     node.inputs.sort((a, b) => a - b);
@@ -365,6 +383,40 @@ function gateOutput(kind: SignalNodeKind, inputs: readonly boolean[]): boolean {
       return inputs.filter(Boolean).length % 2 === 1;
     default:
       return false;
+  }
+}
+
+/** The gates that read two inputs, one per side, when a CC2 import names the sides (Lexy and, or, xor, nand). */
+const TWO_SIDED_GATE_KINDS: ReadonlySet<SignalNodeKind> = new Set<SignalNodeKind>(['and', 'or', 'xor', 'nand']);
+
+/**
+ * Whether a gate reads its two inputs by side: on a gate-delay (CC2 engine) network, a two-input gate at least one of whose links
+ * names the input it enters. Each input is then the net of its side, on when any wire of it is on (Lexy logic_gate reads one wire
+ * per edge), and a side no wire reaches is off; a wire naming no input enters the first (a link the editor added, or one whose
+ * `in0` text a duplicate link replaced). A level imported before the sides were named keeps reading every wire on its own.
+ */
+function readsTwoSides(network: SignalNetwork, node: SignalNode): boolean {
+  return network.gateDelay === true && TWO_SIDED_GATE_KINDS.has(node.kind) && node.wires.some((wire) => wire.namedIn === true);
+}
+
+/** The output of a two-input gate from its two sides; `inputs` holds the level of each wire, in the order of node.wires. */
+function twoSidedOutput(node: SignalNode, inputs: readonly boolean[]): boolean {
+  let first = false;
+  let second = false;
+  node.wires.forEach((wire, k) => {
+    if (!inputs[k]) return;
+    if (wire.toPort === 1) second = true;
+    else first = true;
+  });
+  switch (node.kind) {
+    case 'and':
+      return first && second;
+    case 'nand':
+      return !(first && second);
+    case 'xor':
+      return first !== second;
+    default:
+      return first || second;
   }
 }
 
@@ -500,7 +552,7 @@ export function settleSignals(
         outputs[i] = settleCounter(node, i, state, next, outputs, prime);
         break;
       default:
-        outputs[i] = gateOutput(node.kind, inputs);
+        outputs[i] = readsTwoSides(network, node) ? twoSidedOutput(node, inputs) : gateOutput(node.kind, inputs);
     }
   }
   const sinkOutputs: SignalSinkOutput[] = [];

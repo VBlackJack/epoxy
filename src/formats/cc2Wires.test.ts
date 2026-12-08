@@ -38,6 +38,8 @@ const button = (x: number, y: number, mod: number) => put(x, y, modTile(PINK, mo
 const cloner = (x: number, y: number) => put(x, y, modTile(CLONER, E));
 
 const link = (fromX: number, fromY: number, toX: number, toY: number) => ({ fromX, fromY, toX, toY });
+/** A link into one side of a two-input gate: `in0` clockwise after its facing, `in1` the other side (Lexy _gate_types). */
+const sideLink = (fromX: number, fromY: number, toX: number, toY: number, port: 'in0' | 'in1') => ({ fromX, fromY, toX, toY, port });
 
 describe('gate modifier', () => {
   it('reads the kind and the facing', () => {
@@ -165,9 +167,9 @@ describe('wire networks', () => {
 
 describe('logic gates', () => {
   it('links the inputs of an AND gate to it and it to its output', () => {
-    // An AND gate facing east: inputs on its north and south sides.
+    // An AND gate facing east: inputs on its north and south sides, the south one first (clockwise after the facing).
     const map = makeMap(3, 3, [button(1, 0, S), button(1, 2, N), put(1, 1, modTile(GATE, 0x05)), cloner(2, 1)]);
-    expect(buildCc2Wires(map).links).toEqual([link(1, 0, 1, 1), link(1, 1, 2, 1), link(1, 2, 1, 1)]);
+    expect(buildCc2Wires(map).links).toEqual([sideLink(1, 0, 1, 1, 'in1'), link(1, 1, 2, 1), sideLink(1, 2, 1, 1, 'in0')]);
   });
 
   it('reads a NOT gate from behind only', () => {
@@ -184,13 +186,13 @@ describe('logic gates', () => {
       wire(2, 1, E | W),
       cloner(3, 1)
     ]);
-    expect(buildCc2Wires(map).links).toEqual([link(1, 0, 1, 1), link(1, 1, 3, 1), link(1, 2, 1, 1)]);
+    expect(buildCc2Wires(map).links).toEqual([sideLink(1, 0, 1, 1, 'in1'), link(1, 1, 3, 1), sideLink(1, 2, 1, 1, 'in0')]);
   });
 
   it('links a NAND gate like the other two-input gates, now that Epoxy plays it', () => {
     const map = makeMap(3, 3, [button(0, 1, E), put(1, 1, modTile(GATE, 0x16)), cloner(1, 2)]);
     const result = buildCc2Wires(map);
-    expect(result.links).toEqual([link(0, 1, 1, 1), link(1, 1, 1, 2)]);
+    expect(result.links).toEqual([sideLink(0, 1, 1, 1, 'in0'), link(1, 1, 1, 2)]);
     expect(result.unsupported).toEqual([]);
   });
 });

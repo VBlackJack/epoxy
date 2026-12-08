@@ -542,7 +542,7 @@ export const CC_RULES_VERSION = 9;
  * Rules version of Epoxy levels imported from a CC2-engine source (.c2m), which carry rules of their own; bumping it
  * drops only their stored replays, never those of .DAT or native classic levels (CC_RULES_VERSION).
  */
-export const CC2_RULES_VERSION = 41;
+export const CC2_RULES_VERSION = 42;
 // Version 3: the wave 4 rules (brown button held by a step, step-end pulse sources) change what a recorded replay plays to.
 // Version 3 also covers the wave 5 rules (green teleporter and transmogrifier draws, tools held by ghosts and rovers, the
 // rolling ball), unreleased together with wave 4; bump again if a release ships between two rule changes.
@@ -669,6 +669,9 @@ export const CC2_RULES_VERSION = 41;
 // holds the timer no longer ends the level, and a later bonus counts from that one tick.
 // Version 41: on a CC2 level with several players, a step the player chose himself is judged again after the block it pushed has
 // left, so a pop-up wall that block left bars him; a slide step and a trap ejection still walk in.
+// Version 42: a CC2 two-input logic gate (and, or, xor, nand) reads one input per side, the net of its wires, so several wires on
+// one side count as one input and a side no wire reaches is off; a loop of CC2 logic gates is played, each gate stepping from the
+// last wire phase, where it used to output off; a no-sign on a plain wall bars a ghost that carries its item.
 // CC2_RULES_VERSION is the replay signature, not a runtime switch: the rules above run for every CC2-engine level off the CC3D pace.
 // Note: a later change to the two-key rules of the CC2 engine (the slap, the choice between two held keys) changes what a
 // recorded {dir, alt} move replays to, so it needs a bump of CC2_RULES_VERSION.

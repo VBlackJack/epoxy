@@ -220,14 +220,26 @@ describe('terrain, items and entities', () => {
     expect(coverage).toEqual({ verdict: 'exact', lost: [], approx: [] });
   });
 
-  it('drops a no-sign on a wall or a steel wall and keeps the cell, approximately', () => {
-    const { level, coverage } = convert([
-      put(1, 0, { code: 0x7f }, { code: 0x26 }, { code: WALL }),
-      put(2, 0, { code: 0x7f }, { code: 0x26 }, { code: STEEL_WALL })
-    ]);
-    expect(level.terrain[0].slice(1, 3)).toEqual(['wall', 'steel_wall']);
-    expect(level.items[0].slice(1, 3)).toEqual(['key_red', 'key_red']);
+  it('drops a no-sign on a steel wall and keeps the cell, approximately', () => {
+    const { level, coverage } = convert([put(2, 0, { code: 0x7f }, { code: 0x26 }, { code: STEEL_WALL })]);
+    expect(level.terrain[0][2]).toBe('steel_wall');
+    expect(level.items[0][2]).toBe('key_red');
     expect(coverage.lost).toEqual([]);
+    expect(coverage.approx).toEqual(['no_sign_no_effect']);
+  });
+
+  it('keeps a no-sign on a plain wall on the item layer, since a ghost walks through the wall (CC2LP1 172)', () => {
+    const { level, coverage } = convert([put(1, 0, { code: 0x7f }, { code: 0x26 }, { code: WALL })]);
+    expect(level.terrain[0][1]).toBe('wall');
+    expect(level.items[0][1]).toBe('no_sign_key_red');
+    expect(coverage.lost).toEqual([]);
+    expect(coverage.approx).not.toContain('no_sign_no_effect');
+  });
+
+  it('drops a no-sign on a plain wall over a bonus, which no ghost carries, and keeps the bonus', () => {
+    const { level, coverage } = convert([put(1, 0, { code: 0x7f }, { code: 0x7a }, { code: WALL })]);
+    expect(level.terrain[0][1]).toBe('wall');
+    expect(level.items[0][1]).toBe('score_10');
     expect(coverage.approx).toEqual(['no_sign_no_effect']);
   });
 

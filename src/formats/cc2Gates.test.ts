@@ -34,6 +34,7 @@ const LIGHTNING_BOLT = 0x62;
 /** Gate modifiers: the kind plus the facing (0 north, 1 east, 2 south, 3 west). */
 const NAND_FACING_E = 0x15;
 const LATCH_CW_FACING_E = 0x11;
+const DIODE_FACING_E = 0x19;
 const LATCH_CCW_FACING_E = 0x41;
 const COUNTER_FIRST = 0x1e;
 const COUNTER_SEVEN = COUNTER_FIRST + 7;
@@ -80,11 +81,22 @@ describe('CC2 gates the converter now plays', () => {
     }
   });
 
-  it('keeps the other gates and their links free of ports', () => {
+  // Rules 42: Lexy reads a two-input gate one side at a time (_gate_types: out0, in0, null, in1 clockwise from the facing).
+  it('names the input side of a two-input gate, not its output', () => {
     // Two buttons on the north and south inputs of an AND gate facing east, a clone machine on its output.
     const map = makeMap(4, 3, [player(0, 2), button(2, 0, S), gate(2, 1, 0x05), button(2, 2, N), put(3, 1, { code: CLONER })]);
     const { links } = buildCc2Wires(map);
     expect(links).toHaveLength(3);
+    expect(links.find((l) => l.fromY === 2)?.port).toBe('in0');
+    expect(links.find((l) => l.fromY === 0)?.port).toBe('in1');
+    expect(links.find((l) => l.toX === 3)?.port).toBeUndefined();
+  });
+
+  it('keeps a one-input gate and its links free of ports', () => {
+    // A button on the west input of a diode facing east, a clone machine on its output.
+    const map = makeMap(4, 3, [player(0, 2), button(1, 1, E), gate(2, 1, DIODE_FACING_E), put(3, 1, { code: CLONER })]);
+    const { links } = buildCc2Wires(map);
+    expect(links).toHaveLength(2);
     for (const l of links) expect(l.port).toBeUndefined();
   });
 });
