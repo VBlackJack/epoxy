@@ -24,6 +24,8 @@
   --led-green: #00e676;
   --led-amber: #ffab00;
   --danger: #ff1744;
+  /* Danger red for text on dark panels (WCAG 1.4.3, 5.96:1 on #1b202b); --danger stays for fills */
+  --danger-text: #ff6b81;
   /* Accent of the biome on screen, set from game.json themes when the theme changes */
   --biome-accent: #00e5ff;
   --biome-accent-soft: color-mix(in srgb, var(--biome-accent) 35%, transparent);
@@ -2068,7 +2070,7 @@ button.editor-issue-row:focus-visible {
 }
 
 .error-text {
-  color: var(--danger);
+  color: var(--danger-text);
   font-size: 0.8rem;
   text-align: center;
 }
@@ -2516,6 +2518,11 @@ body.fullscreen-mode .view-section {
     min-height: var(--land-touch-min);
   }
 
+  /* WCAG 2.5.8: the level code badge stays at least 24 px tall, as in portrait */
+  #hud-password-badge {
+    min-height: 24px;
+  }
+
   .hud-mini-stats {
     padding: 0.15rem 0.4rem;
   }
@@ -2670,6 +2677,11 @@ body.fullscreen-mode .view-section {
   overflow-y: auto;
   /* Room for one whole row with its progress bar. */
   min-height: 5.5rem;
+}
+
+/* An empty library list takes no room above the actions */
+.packs-list:empty {
+  display: none;
 }
 
 .packs-tws {
