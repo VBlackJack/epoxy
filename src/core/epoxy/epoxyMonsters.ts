@@ -55,10 +55,11 @@ import {
   TURTLE_TILE_ID
 } from '../coreConstants';
 import { cellHasCanopy } from '../EdgeRules';
-import { isPhasingEntityType } from '../RulesetFeatures';
+import { bootsPullBlocks, isPhasingEntityType } from '../RulesetFeatures';
 import { ButtonAction, CcArrival, Direction, EntityDefinition, PlayerState, RelativeTurn, RuntimeEntity, TileDefinition } from '../types';
 import { isCc2YellowTank, markYellowButtonArrival } from './epoxySteering';
 import { CC2_BLOB_BEHAVIOR_DEFAULT, CcGenerators, drawBlobDirection, drawCc2BlobDirection, drawWalkerByte, drawWalkerTurn } from './ccGenerators';
+import { actorAtRest } from './epoxySignals';
 import { attemptPushBlock, canPushBlock, eraseSplash, leaveSplash, pruneSplashes, stepSlidingBlock } from './epoxyBlocks';
 import { isLitChargeItem } from './epoxyCharges';
 import { advanceEmulation, emulatedDef } from './epoxyEmulation';
@@ -67,7 +68,7 @@ import { stepMirrorFloor } from './epoxyMirrors';
 import { followRail } from './epoxyRails';
 import { railRedirect } from './epoxyRailsCc2';
 import { absorbMonsterContact, shieldedFromContact, shieldedPlayerAt, wardBootsHeld } from './epoxyWard';
-import { bumpRollingBall, checkBallWay, isRollingBallDef } from './epoxyRollingBall';
+import { bumpRollingBall, checkBallWay, droppedActorId, isRollingBallDef, launchRollingBall } from './epoxyRollingBall';
 import { consumeShotAt, killMonsterByShot } from './epoxyShots';
 import { enterSwivel, leaveSwivel } from './epoxySwivels';
 import {
@@ -243,7 +244,7 @@ function applyQueuedArrivals(
   // decide in), whatever the step length (a clone's out-of-turn step included). A bomb and a lit flame jet (burnsOccupants, a ghost's
   // burn) keep the old arithmetic. Undefined: this arrival is not a hazard removal of that kind.
   const hazardStepEnded = (a: CcArrival): boolean | undefined => {
-    if (!cc2 || w.cc3dPace || ((a.removal === undefined || a.removal === 'bomb') && a.transmogrify !== true)) return undefined;
+    if (!cc2 || w.cc3dPace || ((a.removal === undefined || a.removal === 'bomb') && a.transmogrify !== true && a.dropBall === undefined)) return undefined;
     if (a.removal === 'burn' && ConfigRegistry.getTile(w.terrain[a.y]?.[a.x]).burnsOccupants === true) return undefined;
     const monster = w.entities.find((e) => e.uid === a.uid);
     // A monster that is gone or has left the cell makes the arrival void: the old arithmetic drops it.
@@ -269,7 +270,7 @@ function applyQueuedArrivals(
     a.greenPad === true
       // A green pad teleport runs at the frame point its step ended in, or after the pass when that frame is the last.
       ? !onlyRemovals && ownerUid === undefined && a.due <= pass && greenPoint?.kind !== 'toggle' && (greenPoint !== undefined ? (a.cc2EndFrame ?? 1) <= greenPoint.frame : endOfPass)
-      : (!onlyRemovals || a.removal !== undefined || a.transmogrify === true) &&
+      : (!onlyRemovals || a.removal !== undefined || a.transmogrify === true || a.dropBall !== undefined) &&
         (stepEndDue(a) ?? hazardStepEnded(a) ?? a.due <= pass) &&
         (ownerUid === undefined || a.uid === ownerUid) &&
         (!cc2 || (a.teleport === true) === (ownerUid !== undefined)) &&
@@ -301,7 +302,11 @@ function applyQueuedArrivals(
         continue;
       }
       const monster = w.entities.find((e) => e.uid === arrival.uid);
-      if (monster === undefined || monster.x !== arrival.x || monster.y !== arrival.y) continue;
+      if (monster === undefined || monster.x !== arrival.x || monster.y !== arrival.y) {
+        // The tool already left the belt: a monster gone or moved before its step ended leaves the ball lying where it took the new tool.
+        if (arrival.dropBall !== undefined && w.items[arrival.y][arrival.x] === null) w.items[arrival.y][arrival.x] = arrival.dropBall;
+        continue;
+      }
       if (arrival.removal !== undefined) {
         applyPendingRemoval(ctx, monster);
         continue;
@@ -312,6 +317,14 @@ function applyQueuedArrivals(
       }
       if (arrival.transmogrify === true) {
         transmogrifyCc2(w, monster, ConfigRegistry.getTile(w.terrain[arrival.y]?.[arrival.x]));
+        continue;
+      }
+      if (arrival.dropBall !== undefined) {
+        // Set down where the monster stands, a ball rolls off at once. A cell that holds an item by now keeps the ball off it (Lexy
+        // _place_dropped_item refuses a cell with an item): it is lost.
+        if (w.items[arrival.y][arrival.x] === null) launchRollingBall(ctx, arrival.x, arrival.y, monster.dir, arrival.dropBall);
+        // A ball that is blocked as it is set down kills what blocks it, the player included.
+        if (!w.player.alive) return false;
         continue;
       }
       if (arrival.teleport === true) {
@@ -1077,11 +1090,30 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   if (def?.trailTile !== undefined) leaveTrail(w, entity, def.trailTile);
   // A monster that may enter turtles sinks the one it leaves, unless it leaves turtles afloat.
   if (!phases) monsterLeavesCell(w, entity);
+  const fromX = entity.x;
+  const fromY = entity.y;
   entity.x = nx;
   entity.y = ny;
   entity.dir = moveDir;
 
-  return phases ? resolvePhasedArrival(ctx, entity) : resolveMonsterArrival(ctx, entity, true);
+  if (phases) return resolvePhasedArrival(ctx, entity);
+  const alive = resolveMonsterArrival(ctx, entity, true);
+  if (alive && w.entities.includes(entity)) pullBlockBehind(ctx, entity, fromX, fromY, moveDir);
+  return alive;
+}
+
+/**
+ * CC2 engine: a monster holding the hook (a ghost that picked it up) pulls the resting block behind the cell it left, one step
+ * the way it went (Lexy check_movement, adhesive trait: the pulled block moves in the same tick).
+ */
+function pullBlockBehind(ctx: EpoxyContext, entity: RuntimeEntity, fromX: number, fromY: number, dir: Direction): void {
+  const w = ctx.world;
+  if (!usesCc2Engine(w.level) || w.cc3dPace || !bootsPullBlocks(entity.heldTools ?? [])) return;
+  const vec = DIRECTION_VECTORS[dir];
+  const behind = getEntityAt(w, fromX - vec.dx, fromY - vec.dy);
+  if (behind === undefined || behind.kind !== 'block' || behind.isSliding) return;
+  // The pull is the block's own move of this tick (Lexy gives it the holder's direction as its decision): it takes no other turn in the pass.
+  if (attemptPushBlock(ctx, behind, dir, false)) w.turnSpent.set(behind.uid, w.ccMonsterClock);
 }
 
 /**
@@ -1185,7 +1217,7 @@ export function resolveMonsterArrival(
     if (lying && (takesBonuses ? rollingBallPicksUp(lying) : monsterPicksUp(lying))) {
       // Native rules: the ghost walks over items without taking them; the classic and CC2 emulations keep the pickup.
       if (!(def.id === CC_GHOST_TYPE && !w.ccRules && !w.cc3dPace && !usesCc2Engine(w.level))) w.items[ny][nx] = null;
-      if (usesCc2Engine(w.level)) holdTool(w, entity, nx, ny, lying);
+      if (usesCc2Engine(w.level)) holdTool(w, entity, nx, ny, lying, ctx);
     }
   }
   // CC2: a monster walks over a blue key and takes it, and walks over a red key and leaves it.
@@ -1514,7 +1546,7 @@ function holdsProtection(w: EpoxyWorld, entity: RuntimeEntity): boolean {
  * one more drops the oldest on the cell it just emptied (Lexy game.js:3245-3256). On the CC2 engine any actor keeps the keys
  * it takes on its keyring and opens doors with them; elsewhere only a rolling ball keeps keys.
  */
-function holdTool(w: EpoxyWorld, entity: RuntimeEntity, x: number, y: number, itemId: string): void {
+function holdTool(w: EpoxyWorld, entity: RuntimeEntity, x: number, y: number, itemId: string, ctx?: EpoxyContext): void {
   const collectible = ConfigRegistry.getTile(itemId).collectible;
   if (collectible === TOOL_EXCLUDED_COLLECTIBLE) {
     // A rolling ball keeps the keys it takes: they open the doors it rolls into. On the CC2 engine any actor does (Lexy attempt_take
@@ -1526,8 +1558,17 @@ function holdTool(w: EpoxyWorld, entity: RuntimeEntity, x: number, y: number, it
   if (collectible === SCORE_BONUS_COLLECTIBLE) return;
   const held = entity.heldTools ?? [];
   held.push(itemId);
-  if (held.length > CC2_ENTITY_TOOL_CAPACITY) w.items[y][x] = held.shift() ?? null;
+  const pushedOut = held.length > CC2_ENTITY_TOOL_CAPACITY ? held.shift() : undefined;
   entity.heldTools = held;
+  if (pushedOut === undefined) return;
+  // CC2 engine: a bowling ball pushed off the belt is set down as a ball that rolls off the way the monster faces (Lexy attempt_take
+  // places it through _place_dropped_item, game.js:3236-3280 and 2538-2580, as for the player).
+  const rollsOff = ctx !== undefined && !w.cc3dPace && w.inTick && ConfigRegistry.getTile(pushedOut).collectible === 'stone' && droppedActorId(pushedOut) !== undefined;
+  if (rollsOff) {
+    w.ccArrivals.push({ uid: entity.uid, x, y, dropBall: pushedOut, due: (w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1) + entity.cooldownTicks - 1 });
+    return;
+  }
+  w.items[y][x] = pushedOut;
 }
 
 /** Collectible kinds a mirror player holds as tools on its belt (Lexy gives a doppelganger the same toolbelt as the player). */
@@ -1658,11 +1699,12 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
   if (floorFree) {
     if (currentTile.slideType === 'ice') {
       if (canStep(w, monster, monster.dir, false)) return monster.dir;
-      // CC2 engine (Lexy _possibly_bonk, game.js 1164-1207): a ghost without cleats bonks, turns round (an ice corner deflects it) and
-      // tries the new way at once; with cleats it stays, facing the wall.
+      // CC2 engine (Lexy _possibly_bonk, game.js 1164-1207): a ghost without cleats bonks, turns round and tries the new way at once;
+      // with cleats it stays, facing the wall. An ice corner does not deflect it: the ghost is iceproof, so the corner's on_stand
+      // leaves its direction alone (Lexy _define_ice_corner).
       if (usesCc2Engine(w.level) && !w.cc3dPace) {
         if (monster.heldTools?.includes('boots_ice') === true) return null;
-        const back = (currentTile.deflectionMap?.[OPPOSITE_DIRECTION[monster.dir]] || OPPOSITE_DIRECTION[monster.dir]) as Direction;
+        const back = OPPOSITE_DIRECTION[monster.dir];
         monster.dir = back;
         return canStep(w, monster, back, false) ? back : null;
       }
@@ -1882,7 +1924,24 @@ function canStep(w: EpoxyWorld, monster: RuntimeEntity, wanted: Direction, killC
   bumpRollingBall(w, monster, wanted);
   if (!w.entities.includes(monster)) return false;
   if (!canMonsterEnter(w, monster, wanted, false, true, true)) return false;
+  if (hookHeldBack(w, monster, wanted)) return false;
   return !killCell || !cc2KillCellRefuses(w, monster, wanted);
+}
+
+/**
+ * CC2 engine: a monster holding the hook cannot step away from an actor behind it that is still in motion (Lexy check_movement,
+ * legacy hooking: the hooked actor's movement cooldown refuses the step, at the decision and at the move).
+ */
+function hookHeldBack(w: EpoxyWorld, monster: RuntimeEntity, wanted: Direction): boolean {
+  if (!usesCc2Engine(w.level) || w.cc3dPace || !bootsPullBlocks(monster.heldTools ?? [])) return false;
+  const vec = DIRECTION_VECTORS[wanted];
+  const bx = monster.x - vec.dx;
+  const by = monster.y - vec.dy;
+  // A player behind still walking his step holds it back too (Lexy get_actor finds any actor, the player included).
+  const player = playerAtCell(w, bx, by);
+  if (player !== undefined && player.alive && player.moveCooldown > 0) return true;
+  const behind = getEntityAt(w, bx, by);
+  return behind !== undefined && (behind.kind === 'block' || behind.kind === 'monster') && !actorAtRest(behind);
 }
 
 /**
