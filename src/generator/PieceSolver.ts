@@ -16,7 +16,7 @@
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { DIRECTION_VECTORS, MAX_SOLVER_CACHE_ENTRIES, ORDERED_DIRECTIONS } from '../config/constants';
-import { CHARGE_ITEM_ID, EXIT_TILE_ID, FLOOR_TILE_ID, GATE_ITEM_ID, OPPOSITE_DIRECTION, STONE_ITEM_ID, WALL_TILE_ID } from '../core/coreConstants';
+import { CHARGE_ITEM_ID, EXIT_TILE_ID, FLOOR_TILE_ID, GATE_ITEM_ID, OPPOSITE_DIRECTION, STONE_ITEM_ID, SUCTION_BOOTS_ITEM_ID, WALL_TILE_ID } from '../core/coreConstants';
 import { GameEngine } from '../core/GameEngine';
 import { CompiledLevel, Direction, EntityPlacement, GridPoint, UndoSnapshot } from '../core/types';
 import { CompiledPiece } from './PieceTypes';
@@ -40,8 +40,10 @@ export const DROP_CHARGE_ACTION = 'DROP_CHARGE';
 export const DROP_GATE_ACTION = 'DROP_GATE';
 /** Throwing a held hurl stone one cell ahead in the direction faced. */
 export const DROP_STONE_ACTION = 'DROP_STONE';
+/** Putting held suction boots down on the player's cell. */
+export const DROP_BOOTS_FORCE_ACTION = 'DROP_BOOTS_FORCE';
 /** The actions that put a held item down or throw it. */
-export type DropAction = typeof DROP_CHARGE_ACTION | typeof DROP_GATE_ACTION | typeof DROP_STONE_ACTION;
+export type DropAction = typeof DROP_CHARGE_ACTION | typeof DROP_GATE_ACTION | typeof DROP_STONE_ACTION | typeof DROP_BOOTS_FORCE_ACTION;
 /** The swap key: control passes to the next player of a level with several. */
 export const SWAP_ACTION = 'SWAP';
 /** Turning in place, one action per direction faced: the player faces it without stepping (to aim a thrown stone). */
@@ -78,11 +80,12 @@ export type MoveAction = Direction | typeof WAIT_ACTION;
 export const DROP_ACTION_ITEMS: Readonly<Record<DropAction, string>> = {
   [DROP_CHARGE_ACTION]: CHARGE_ITEM_ID,
   [DROP_GATE_ACTION]: GATE_ITEM_ID,
-  [DROP_STONE_ACTION]: STONE_ITEM_ID
+  [DROP_STONE_ACTION]: STONE_ITEM_ID,
+  [DROP_BOOTS_FORCE_ACTION]: SUCTION_BOOTS_ITEM_ID
 };
 
 export function isDropAction(action: SolverAction): action is DropAction {
-  return action === DROP_CHARGE_ACTION || action === DROP_GATE_ACTION || action === DROP_STONE_ACTION;
+  return action === DROP_CHARGE_ACTION || action === DROP_GATE_ACTION || action === DROP_STONE_ACTION || action === DROP_BOOTS_FORCE_ACTION;
 }
 
 export function isMoveAction(action: SolverAction): action is MoveAction {
@@ -104,11 +107,15 @@ export const DROP_GATE_LETTER = 'G';
 /** Letter standing for throwing a hurl stone in a written action list. */
 export const DROP_STONE_LETTER = 'T';
 
+/** Letter standing for putting suction boots down in a written action list. */
+export const DROP_BOOTS_FORCE_LETTER = 'B';
+
 /** The letter of each drop action in a written action list. */
 const DROP_ACTION_LETTERS: Readonly<Record<DropAction, string>> = {
   [DROP_CHARGE_ACTION]: DROP_CHARGE_LETTER,
   [DROP_GATE_ACTION]: DROP_GATE_LETTER,
-  [DROP_STONE_ACTION]: DROP_STONE_LETTER
+  [DROP_STONE_ACTION]: DROP_STONE_LETTER,
+  [DROP_BOOTS_FORCE_ACTION]: DROP_BOOTS_FORCE_LETTER
 };
 
 export function encodeActions(actions: readonly SolverAction[]): string {
@@ -134,6 +141,7 @@ export function decodeActions(text: string): SolverAction[] {
     if (ch === DROP_CHARGE_LETTER) return DROP_CHARGE_ACTION;
     if (ch === DROP_GATE_LETTER) return DROP_GATE_ACTION;
     if (ch === DROP_STONE_LETTER) return DROP_STONE_ACTION;
+    if (ch === DROP_BOOTS_FORCE_LETTER) return DROP_BOOTS_FORCE_ACTION;
     const turn = TURN_ACTION_BY_LETTER[ch];
     if (turn !== undefined) return turn;
     return ch as Direction;

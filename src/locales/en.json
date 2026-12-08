@@ -7032,6 +7032,10 @@
       "level_47": {
         "title": "Suction Boots",
         "hint": "Suction boots turn a force floor into plain ground in both directions, so a lane you could never walk back up becomes a way home. Until they are on your feet, ride no lane into a pocket you cannot leave."
+      },
+      "level_48": {
+        "title": "Customs",
+        "hint": "The boots do not pass the sign: where will you pick them up again? Every force floor you ride down without them is one you may have to climb later."
       }
     },
     "chapter": {
