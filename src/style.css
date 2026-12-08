@@ -2656,7 +2656,8 @@ body.fullscreen-mode .view-section {
   flex-direction: column;
   gap: 0.25rem;
   overflow-y: auto;
-  min-height: 4rem;
+  /* Room for one whole row with its progress bar. */
+  min-height: 5.5rem;
 }
 
 .packs-tws {
