@@ -130,7 +130,7 @@
         "action": "⚙️ Menu & Packs"
       },
       "drawer_title": {
-        "label": "⚙️ Options & Packs"
+        "label": "⚙️ Menu & Packs"
       },
       "drawer_close": {
         "action": "✕ Close"
@@ -1356,7 +1356,7 @@
         "action": "⛶ Exit Fullscreen"
       },
       "gesture_hint": {
-        "label": "Swipe/Hold to move - Tap to pathfind"
+        "label": "Swipe or hold to move, tap to pathfind"
       }
     },
     "touch_overlay": {

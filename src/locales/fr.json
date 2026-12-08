@@ -130,7 +130,7 @@
         "action": "⚙️ Menu & Packs"
       },
       "drawer_title": {
-        "label": "⚙️ Options & Packs"
+        "label": "⚙️ Menu & Packs"
       },
       "drawer_close": {
         "action": "✕ Fermer"
@@ -1356,7 +1356,7 @@
         "action": "⛶ Quitter le plein écran"
       },
       "gesture_hint": {
-        "label": "Glissez pour bouger - Tap pour aller"
+        "label": "Glissez pour bouger, touchez pour aller"
       }
     },
     "touch_overlay": {
