@@ -38,6 +38,13 @@ export interface ImportableFile {
   arrayBuffer(): Promise<ArrayBuffer>;
 }
 
+/** What every importer needs of a file: a browser File satisfies it, and so does an entry read out of a zip archive. */
+export interface ImportFileLike extends ImportableFile {
+  /** Path from the picked folder or archive root; absent for a file at the top level. */
+  readonly webkitRelativePath?: string;
+  text(): Promise<string>;
+}
+
 /** How a selection of files is to be imported. */
 export type ImportSelectionKind = 'cc3d' | 'cc2' | 'diggy' | 'single' | 'several' | 'mixed';
 

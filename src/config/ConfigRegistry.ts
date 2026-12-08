@@ -71,6 +71,7 @@ import {
   LevelSizeBounds,
   findBlockPuzzleConfigErrors,
   findTwsReplayConfigErrors,
+  findImportZipConfigErrors,
   findCampaignGuardConfigErrors,
   findTouchConfigErrors,
   findGamepadConfigErrors,
@@ -402,6 +403,10 @@ class ConfigRegistryService {
     const maxFileBytes: unknown = bundle.game.import?.maxFileBytes;
     if (typeof maxFileBytes !== 'number' || !Number.isInteger(maxFileBytes) || maxFileBytes <= 0) {
       throw new ConfigLoadError(CONFIG_ENDPOINTS.GAME, 'import.maxFileBytes must be a positive integer');
+    }
+    const importZipErrors = findImportZipConfigErrors(bundle.game.import.zip);
+    if (importZipErrors.length > 0) {
+      throw new ConfigLoadError(CONFIG_ENDPOINTS.GAME, importZipErrors.join('; '));
     }
     const blockPuzzleErrors = findBlockPuzzleConfigErrors(bundle.game.blockPuzzle);
     if (blockPuzzleErrors.length > 0) {

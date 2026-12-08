@@ -38,7 +38,8 @@
     "report:lexy-diff": "vitest run --config vitest.report.config.ts tools/lynxLexyDiff.report.ts",
     "report:cc1fidelity": "vitest run --config vitest.report.config.ts tools/cc1Fidelity.report.ts",
     "report:fuzz": "vitest run --config vitest.report.config.ts tools/engineFuzz.report.ts",
-    "report:compat": "vitest run --config vitest.report.config.ts tools/compatMatrix.report.ts"
+    "report:compat": "vitest run --config vitest.report.config.ts tools/compatMatrix.report.ts",
+    "report:zip": "vitest run --config vitest.report.config.ts tools/zipImport.report.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

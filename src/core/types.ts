@@ -135,6 +135,20 @@ export interface StorageConfig {
 export interface ImportConfig {
   /** Largest file read for import, in bytes. */
   maxFileBytes: number;
+  /** Limits of a zip archive read for import. */
+  zip: ImportZipConfig;
+}
+
+/** Limits that keep a zip archive from exhausting memory: each one is checked before or while the data is read. */
+export interface ImportZipConfig {
+  /** Largest archive file read, in bytes. */
+  maxArchiveBytes: number;
+  /** Most entries (files and folders) the central directory may list. */
+  maxEntries: number;
+  /** Most bytes all the entries of one archive may inflate to together. */
+  maxTotalUncompressedBytes: number;
+  /** Largest ratio of inflated to compressed bytes accepted for one entry. */
+  maxCompressionRatio: number;
 }
 
 /** Longest optional author and description kept on a pack, in characters. */
