@@ -1190,7 +1190,7 @@ body.editor-mode #app {
 
 .editor-check-badge[data-state='errors'] {
   background: var(--danger);
-  color: #fff;
+  color: #111;
 }
 
 .editor-check-badge[data-state='checking'] {

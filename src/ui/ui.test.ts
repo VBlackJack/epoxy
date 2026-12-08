@@ -130,4 +130,14 @@ describe('inventory slot change detection', () => {
     expect(optional.classList.contains('inv-slot-hidden')).toBe(true);
     expect(regular.classList.contains('inv-slot-hidden')).toBe(false);
   });
+
+  it('marks the selected slot with aria-current', () => {
+    const container = document.createElement('div');
+    const view = new InventorySlotView(container);
+    const slot = container.children[0];
+    view.update({ ...base, owned: true, selected: true });
+    expect(slot.getAttribute('aria-current')).toBe('true');
+    view.update({ ...base, owned: true, selected: false });
+    expect(slot.hasAttribute('aria-current')).toBe(false);
+  });
 });
