@@ -382,7 +382,9 @@
       "immuneToWater": false,
       "immuneToFire": false,
       "avoidsFire": false,
-      "reversedByButton": true
+      "reversedByButton": true,
+      "transmogrifiesToCc2": "puppet",
+      "transmogrifiesCc2EngineOnly": true
     },
     "blob": {
       "id": "blob",
@@ -544,7 +546,9 @@
       "pressesPlates": true,
       "pushesBlocks": true,
       "passesTiles": ["gravel", "fire"],
-      "passesTilesNotCc2": ["gravel"]
+      "passesTilesNotCc2": ["gravel"],
+      "transmogrifiesToCc2": "tank",
+      "transmogrifiesCc2EngineOnly": true
     },
     "skitter": {
       "id": "skitter",
