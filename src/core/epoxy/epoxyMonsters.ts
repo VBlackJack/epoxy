@@ -64,7 +64,7 @@ import { attemptPushBlock, canPushBlock, eraseSplash, leaveSplash, pruneSplashes
 import { isLitChargeItem } from './epoxyCharges';
 import { advanceEmulation, emulatedDef } from './epoxyEmulation';
 import { CC2_FRAMES_PER_TICK, PRE_PASS_END_FRAME_SHIFT, drawRffEntity, forceCycleArrival, isRffYellowTank, rffActive, rffDefer, rffHolds, rffStepStart } from './epoxyForceCycle';
-import { stepMirrorFloor } from './epoxyMirrors';
+import { heldToolHaste, stepMirrorFloor } from './epoxyMirrors';
 import { followRail } from './epoxyRails';
 import { railRedirect } from './epoxyRailsCc2';
 import { absorbMonsterContact, shieldedFromContact, shieldedPlayerAt, wardBootsHeld } from './epoxyWard';
@@ -302,6 +302,11 @@ function applyQueuedArrivals(
         continue;
       }
       const monster = w.entities.find((e) => e.uid === arrival.uid);
+      if (monster !== undefined && arrival.jetHeld === true && (monster.x !== arrival.x || monster.y !== arrival.y)) {
+        // The mirror stepped off before its held burn came due: it would have burnt when its step ended, unless the jet went out since.
+        burnHeldMirror(ctx, monster, arrival);
+        continue;
+      }
       if (monster === undefined || monster.x !== arrival.x || monster.y !== arrival.y) {
         // The tool already left the belt: a monster gone or moved before its step ended leaves the ball lying where it took the new tool.
         if (arrival.dropBall !== undefined && w.items[arrival.y][arrival.x] === null) w.items[arrival.y][arrival.x] = arrival.dropBall;
@@ -841,6 +846,10 @@ function stepClassicMonster(ctx: EpoxyContext, entity: RuntimeEntity, clock: num
   const y = entity.y;
   // Wave 35: an arrival draw still pending when the monster is ready is drawn first.
   if (ready && rffHolds(entity)) drawRffEntity(ctx.world, entity, true);
+  // The speed boots haste the step from the tools held when it starts: Epoxy takes an item when the step starts, the reference when it
+  // ends, so the step onto the boots is a walking one.
+  const haste = heldToolHaste(entity);
+  const queuedBefore = ready && haste > 1 ? new Set(ctx.world.ccArrivals) : undefined;
   const alive = stepMonster(ctx, entity);
   // The first step away from the load cell forgets it: the ice there is an ordinary slide from now on.
   if (entity.atLoadCell === true && (entity.x !== x || entity.y !== y)) delete entity.atLoadCell;
@@ -852,7 +861,17 @@ function stepClassicMonster(ctx: EpoxyContext, entity: RuntimeEntity, clock: num
   if (ready && entity.x === x && entity.y === y && entity.cooldownTicks > 0) entity.cooldownTicks = 0;
   else if (ready && alive && usesCc2Engine(ctx.world.level) && entity.cooldownTicks > 0 && !ctx.world.removedUids.has(entity.uid)) {
     // CC2 takes the step time from the destination: a step onto ice or a force floor lasts a share of the plain step.
+    // Off a slide, a monster holding the speed boots steps twice as fast (Lexy attempt_step, the hasty trait, game.js:2188-2192).
     if (entersSlide(ctx.world, entity, entity.x, entity.y)) entity.cooldownTicks = cc2EntryStepTicks(ctx.world, entity, entity.x, entity.y) - 1;
+    else if (!ctx.world.cc3dPace && haste > 1 && ConfigRegistry.getEntityDef(entity.type)?.mirrorsCharacter === undefined) {
+      const hasted = Math.ceil(cc2EntryStepTicks(ctx.world, entity, entity.x, entity.y) / haste) - 1;
+      // What this step queued for its end (a press, a teleport, a removal) comes due as much earlier as the step got shorter.
+      const earlier = entity.cooldownTicks - hasted;
+      for (const arrival of ctx.world.ccArrivals) {
+        if (arrival.uid === entity.uid && queuedBefore?.has(arrival) !== true) arrival.due -= earlier;
+      }
+      entity.cooldownTicks = hasted;
+    }
   }
   return alive;
 }
@@ -1097,18 +1116,21 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   entity.dir = moveDir;
 
   if (phases) return resolvePhasedArrival(ctx, entity);
+  // The hook is judged before the arrival: Epoxy takes an item when the step starts, the reference when it ends, so a hook pushed off
+  // a full belt by this step's pickup still pulls, and one picked up by it does not yet (CC2LP1 140).
+  const holdsHook = bootsPullBlocks(entity.heldTools ?? []);
   const alive = resolveMonsterArrival(ctx, entity, true);
-  if (alive && w.entities.includes(entity)) pullBlockBehind(ctx, entity, fromX, fromY, moveDir);
+  if (alive && holdsHook && w.entities.includes(entity)) pullBlockBehind(ctx, fromX, fromY, moveDir);
   return alive;
 }
 
 /**
- * CC2 engine: a monster holding the hook (a ghost that picked it up) pulls the resting block behind the cell it left, one step
- * the way it went (Lexy check_movement, adhesive trait: the pulled block moves in the same tick).
+ * CC2 engine: a monster that held the hook when it stepped (a ghost that picked it up) pulls the resting block behind the cell it
+ * left, one step the way it went (Lexy check_movement, adhesive trait: the pulled block moves in the same tick).
  */
-function pullBlockBehind(ctx: EpoxyContext, entity: RuntimeEntity, fromX: number, fromY: number, dir: Direction): void {
+function pullBlockBehind(ctx: EpoxyContext, fromX: number, fromY: number, dir: Direction): void {
   const w = ctx.world;
-  if (!usesCc2Engine(w.level) || w.cc3dPace || !bootsPullBlocks(entity.heldTools ?? [])) return;
+  if (!usesCc2Engine(w.level) || w.cc3dPace) return;
   const vec = DIRECTION_VECTORS[dir];
   const behind = getEntityAt(w, fromX - vec.dx, fromY - vec.dy);
   if (behind === undefined || behind.kind !== 'block' || behind.isSliding) return;
@@ -1244,8 +1266,9 @@ export function resolveMonsterArrival(
       if (w.cc3dPace || (usesCc2Engine(w.level) && w.inTick && entity.kind === 'monster')) {
         // CC3D, and a bomb, water, fire or slime on a CC2-engine level (Lexy on_arrive kills when the step ends), keep the monster
         // in the cell for the whole step and remove it, and the bomb, when the step ends (see applyQueuedArrivals for the due time).
-        const removalDue = (w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1) + entity.cooldownTicks - 1;
-        w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, removal, due: removalDue });
+        const jetDelay = mirrorJetDelay(w, entity, def, destTile);
+        const removalDue = (w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1) + entity.cooldownTicks - 1 + jetDelay;
+        w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, removal, due: removalDue, ...(jetDelay > 0 ? { jetHeld: true as const } : {}) });
         // Lexy step_on_cell walks every layer (game.js:2316-2365): the bomb kills in on_stand and the button under it is still pressed.
         // Partial: buttons only (the yellow button, a light switch or pulse source and a hold trap are not modelled). The press is a
         // queued action arrival at the same due, flagged afterRemoval, so it takes the normal action path (pass start with
@@ -1622,6 +1645,32 @@ function hazardRemoval(w: EpoxyWorld, entity: RuntimeEntity, def: EntityDefiniti
   if (hazard === 'fire' && !def?.immuneToFire && !holdsProtection(w, entity)) return 'burn';
   if (hazard === 'slime' && !def?.immuneToSlime) return 'splash';
   return null;
+}
+
+/**
+ * Passes a lit flame jet waits before burning a mirror player listed before the player [approx]. The reference burns at step end
+ * (flame_jet_on on_stand from step_on_cell, tiletypes.js 2163-2168, game.js 2365-2366), but walks its actors in reverse list order: a
+ * player listed after the mirror ends his step of the same tick first, and the button he presses there can turn the jet off before
+ * the mirror's step ends. Epoxy ends the player's step and applies his press after the mirror's removal pass, two passes later
+ * (CC2LP1 140, t315). Measured, not derived: one pass is not enough there.
+ */
+const CC2_MIRROR_JET_DELAY_PLAYER_FIRST = 2;
+
+/** The extra passes the burn of a mirror on a lit flame jet waits for (see CC2_MIRROR_JET_DELAY_PLAYER_FIRST); 0 for any other case. */
+function mirrorJetDelay(w: EpoxyWorld, entity: RuntimeEntity, def: EntityDefinition | undefined, tile: TileDefinition): number {
+  if (def?.mirrorsCharacter === undefined || tile.burnsOccupants !== true) return 0;
+  const playerActsFirst = (w.player.listOrdinal ?? -1) > (entity.listOrdinal ?? -1);
+  return playerActsFirst ? CC2_MIRROR_JET_DELAY_PLAYER_FIRST : 0;
+}
+
+/** Removes a mirror whose held burn came due after it left the jet, when that jet is still lit and the tools it holds do not protect from it. */
+function burnHeldMirror(ctx: EpoxyContext, monster: RuntimeEntity, arrival: CcArrival): void {
+  const w = ctx.world;
+  const jet = ConfigRegistry.getTile(w.terrain[arrival.y]?.[arrival.x]);
+  if (jet.burnsOccupants !== true || heldToolProtects(monster, jet)) return;
+  removeEntity(w, monster.uid);
+  w.beamDirty = true;
+  AudioManager.playSfx('burn');
 }
 
 /** Removes a monster the hazard of its cell destroys, spending the bomb, with the sound of that hazard. */

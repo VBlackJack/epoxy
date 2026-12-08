@@ -127,8 +127,8 @@ describe('CC2-engine signature', () => {
     expect(isReplayPlayable(NATIVE, stored)).toBe(false);
   });
 
-  it('signs a CC2 import with the hook, ice corner and belt drop rules version 43', () => {
-    expect(CC2_RULES_VERSION).toBe(43);
+  it('signs a CC2 import with the mirror jet, monster haste and hook timing rules version 44', () => {
+    expect(CC2_RULES_VERSION).toBe(44);
   });
 
   it('a CC2 rules bump drops the CC2 replays and keeps the DAT ones', async () => {

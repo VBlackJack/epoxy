@@ -151,7 +151,7 @@ const MECHANIC_KEYS: readonly string[] = [
 
 /** What the two mirror players share: how Epoxy plays them and where it differs from CC2 [unverified]. */
 const MIRROR_REASON =
-  'Epoxy plays the mirror player as an actor with its own walking pace (a step every four ticks, two onto ice or a force floor) that reads the move the player last decided (a blocked one too) while the player is the character it mirrors, one tick later or in the same tick as the actor order of the level says, and does nothing otherwise. It obeys the terrain rules of its character, pushes blocks, presses buttons when its step ends, is pushed out of a trap when it opens, keeps the keys, boots, dynamite and stones it takes (four tools at most, the oldest put down) and opens a door only with a key it holds, spending every colour but its own, reveals no wall by touching it (Lexy can_reveal_walls is not modelled), dies in water, fire and bombs without ending the level unless it holds the boots, is barred by lit dynamite, and kills the player on contact, as the Lexy Labyrinth engine does. Known differences: the floors it ignores are turning force floors and teleport rules other than the plain ones, and a mirror holding the lightning bolt does not power wires [unverified].';
+  'Epoxy plays the mirror player as an actor with its own walking pace (a step every four ticks, two onto ice or a force floor) that reads the move the player last decided (a blocked one too) while the player is the character it mirrors, one tick later or in the same tick as the actor order of the level says, and does nothing otherwise. It obeys the terrain rules of its character, pushes blocks, presses buttons when its step ends, is pushed out of a trap when it opens, keeps the keys, boots, dynamite and stones it takes (four tools at most, the oldest put down) and opens a door only with a key it holds, spending every colour but its own, reveals no wall by touching it (Lexy can_reveal_walls is not modelled), dies in water, fire and bombs without ending the level unless it holds the boots (on a lit flame jet, a mirror listed before the player waits for the press of the player who acts first, a measured delay [approx]), is barred by lit dynamite, and kills the player on contact, as the Lexy Labyrinth engine does. Known differences: the floors it ignores are turning force floors and teleport rules other than the plain ones, and a mirror holding the lightning bolt does not power wires [unverified].';
 
 /** Exact keys that carry their own reason instead of the generic one. */
 const EXACT_REASONS: Readonly<Record<string, string>> = {
@@ -170,7 +170,7 @@ const EXACT_REASONS: Readonly<Record<string, string>> = {
   gender_sign_female: GENDER_SIGN_REASON,
   wire_tunnel: 'Epoxy matches tunnels like brackets with nesting, as the Lexy Labyrinth engine does (algorithms.js tunnel matching).',
   secret_eye: 'Epoxy plays the secret eye as the eye boots; the Lexy Labyrinth engine uses the perceptive trait nowhere in game rules (visual only), and the eye boots only reveal hidden walls in the renderer.',
-  speed_boots: 'Epoxy halves the walk cooldown of the holder and leaves ice and force floor timing untouched, as the hasty trait does in the Lexy Labyrinth engine (attempt_step).',
+  speed_boots: 'Epoxy halves the walk cooldown of the holder, a monster that picked them up included, from the step after the one that took them, and leaves ice and force floor timing untouched, as the hasty trait does in the Lexy Labyrinth engine (attempt_step).',
   steel_foil: STEEL_FOIL_REASON,
   no_sign_key: NO_SIGN_REASON,
   no_sign_boots: NO_SIGN_REASON,
@@ -218,7 +218,7 @@ const APPROX_ENTRIES: Readonly<Record<string, string>> = {
   // Epoxy: dynamite and dynamite_lit.
   dynamite: DYNAMITE_REASON,
   // Epoxy: boots_pull.
-  hook: 'Epoxy plays the hook as its pull boots: the block directly behind the holder is pulled one step after a voluntary step, as the adhesive trait does in the Lexy Labyrinth engine. A monster holding it (a ghost that picked it up) pulls the block behind it too, and cannot step away from a block, monster or player behind it that is still moving. Edge rules differ: the player in Epoxy does not pull a block off a matching plate, nor when he steps onto a teleporter, nor on forced slide steps; the pull of a monster moves the block at once, where the reference queues it for the own turn of the block; a mirror player does not pull.',
+  hook: 'Epoxy plays the hook as its pull boots: the block directly behind the holder is pulled one step after a voluntary step, as the adhesive trait does in the Lexy Labyrinth engine. A monster holding it (a ghost that picked it up) when its step starts pulls the block behind it too, and cannot step away from a block, monster or player behind it that is still moving. Edge rules differ: the player in Epoxy does not pull a block off a matching plate, nor when he steps onto a teleporter, nor on forced slide steps; the pull of a monster moves the block at once, where the reference queues it for the own turn of the block; a mirror player does not pull.',
   // Epoxy: hint.
   // Epoxy: floor.
   letter: 'The glyph is lost; the cell plays as floor.',
