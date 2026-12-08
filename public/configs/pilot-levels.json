@@ -2388,6 +2388,55 @@
       "trapLinks": [],
       "cloneLinks": [],
       "solution": "NWNNNEEESSNNWWWWWSSWWWWWWEEEEESSSSESEEEEWWWWNWWWWWWNSEEEESSWWWWW"
+    },
+    {
+      "id": "epoxy_p_48",
+      "theme": "cyber_neon",
+      "number": 48,
+      "titleKey": "pilot.levels.level_48.title",
+      "hintKey": "pilot.levels.level_48.hint",
+      "password": "CUST",
+      "timeLimitSeconds": 50,
+      "chipsRequired": 4,
+      "playerStart": {
+        "x": 2,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "###############",
+        "###.>>>>>>...C#",
+        "###^###########",
+        "###^#E>>S>>.###",
+        "###^#######v###",
+        "##..##.C.#..###",
+        "##...>..C...###",
+        "##H.##.C.#..###",
+        "##..######..###",
+        "##..>>>>>>..###",
+        "###############"
+      ],
+      "items": [
+        {
+          "x": 10,
+          "y": 1,
+          "id": "boots_force"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "no_sign_boots_force"
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "id": "no_sign_boots_force"
+        }
+      ],
+      "entities": [],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNENEEEEWWWWWWWWWWSSSSSSSSEEEEEEENNNBWWNWSSNEEENENNWWWWWW"
     }
   ]
 }

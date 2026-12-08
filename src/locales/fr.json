@@ -6952,6 +6952,10 @@
       "level_47": {
         "title": "Ventouses",
         "hint": "Des bottes ventouses font d'un tapis un sol ordinaire dans les deux sens : une piste que tu ne pouvais jamais remonter devient un chemin de retour. Tant que tu ne les portes pas, ne prends aucune piste qui mène à une poche sans issue."
+      },
+      "level_48": {
+        "title": "Douane",
+        "hint": "Les bottes ne passent pas le panneau : où les reprendras-tu ? Chaque tapis que tu descends sans elles est un tapis que tu devras peut-être remonter."
       }
     },
     "chapter": {
