@@ -2412,6 +2412,11 @@ export interface CcArrival {
    * before it decides again, not when the step starts. Set only when true.
    */
   transmogrify?: true;
+  /**
+   * CC2 engine: the bowling ball a monster's pickup pushed off its full belt (the item id); it is set down when the monster's step
+   * ends and rolls off the way the monster faces (Lexy attempt_take at on_arrive). Absent otherwise.
+   */
+  dropBall?: string;
 }
 
 /** The start of a player beyond the first on a level with several. */

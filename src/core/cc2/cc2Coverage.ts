@@ -218,7 +218,7 @@ const APPROX_ENTRIES: Readonly<Record<string, string>> = {
   // Epoxy: dynamite and dynamite_lit.
   dynamite: DYNAMITE_REASON,
   // Epoxy: boots_pull.
-  hook: 'Epoxy plays the hook as its pull boots: the block directly behind the holder is pulled one step after a voluntary step, as the adhesive trait does in the Lexy Labyrinth engine. Edge rules differ: Epoxy does not pull a block off a matching plate, nor when the holder steps onto a teleporter, nor on forced slide steps.',
+  hook: 'Epoxy plays the hook as its pull boots: the block directly behind the holder is pulled one step after a voluntary step, as the adhesive trait does in the Lexy Labyrinth engine. A monster holding it (a ghost that picked it up) pulls the block behind it too, and cannot step away from a block, monster or player behind it that is still moving. Edge rules differ: the player in Epoxy does not pull a block off a matching plate, nor when he steps onto a teleporter, nor on forced slide steps; the pull of a monster moves the block at once, where the reference queues it for the own turn of the block; a mirror player does not pull.',
   // Epoxy: hint.
   // Epoxy: floor.
   letter: 'The glyph is lost; the cell plays as floor.',

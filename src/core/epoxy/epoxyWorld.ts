@@ -1183,6 +1183,9 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   // A light switch or pulse source worked by a monster waits for the next settle.
   const pulses = w.ccArrivals.filter((a) => a.pulse === true).map((a) => `${a.uid}@${a.due - pass}`);
   if (pulses.length > 0) parts.push(`u${pulses.join(',')}`);
+  // A bowling ball a monster's pickup pushed off its belt waits for that step's end to roll off.
+  const drops = w.ccArrivals.filter((a) => a.dropBall !== undefined).map((a) => `${a.uid}@${a.due - pass}${a.dropBall}`);
+  if (drops.length > 0) parts.push(`D${drops.join(',')}`);
   // Thin walls removed by a blast, and the custom cells a blast turned to floor.
   if (w.blastedEdgeMask !== undefined) parts.push(`E${blastedEdgeDiff(w).join(',')}`);
   if (ghostBarEdited(w)) parts.push(`g${[...(w.ghostBar as Set<number>)].sort((a, b) => a - b).join(',')}`);
