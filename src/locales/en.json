@@ -1154,6 +1154,9 @@
       "import_too_large": {
         "label": "File too large (limit: {max} MB)."
       },
+      "import_too_many_levels": {
+        "label": "Too many levels in this file (limit: {max})."
+      },
       "imported_session_only_toast": {
         "label": "Pack \"{name}\" imported, but it could not be saved: it will only last for this session."
       },

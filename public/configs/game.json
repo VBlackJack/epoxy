@@ -761,6 +761,7 @@
   },
   "import": {
     "maxFileBytes": 4194304,
+    "maxLevels": 1000,
     "zip": {
       "maxArchiveBytes": 33554432,
       "maxEntries": 4096,

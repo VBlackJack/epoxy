@@ -86,3 +86,35 @@ describe('createC2gResolver', () => {
     expect(resolve(entry('missing.c2m'))).toBeNull();
   });
 });
+
+describe('createC2gResolver with shared base names', () => {
+  /** Files and lookups of the large case: enough to be slow when every lookup scans all paths. */
+  const LARGE_FILE_COUNT = 20000;
+  /** Generous wall-clock bound for the large case, in milliseconds. */
+  const MAX_LARGE_MS = 1000;
+  const entry = (path: string) => ({ path, key: c2gPathKey(path) });
+
+  it('keeps picking the unique suffix match among paths sharing a base name', () => {
+    const resolve = createC2gResolver(['a/one/x.c2m', 'a/two/x.c2m', 'b/two/x.c2m']);
+    expect(resolve(entry('one/x.c2m'))).toBe('a/one/x.c2m');
+    expect(resolve(entry('a/two/x.c2m'))).toBe('a/two/x.c2m');
+    expect(resolve(entry('two/x.c2m'))).toBeNull();
+    expect(resolve(entry('x.c2m'))).toBeNull();
+  });
+
+  it('prefers the first of two identical paths on an exact key match', () => {
+    const resolve = createC2gResolver(['Dir/X.c2m', 'dir/x.c2m']);
+    expect(resolve(entry('dir/x.c2m'))).toBe('Dir/X.c2m');
+  });
+
+  it('resolves a large script quickly', () => {
+    const files = Array.from({ length: LARGE_FILE_COUNT }, (_, i) => `pack/dir${i}/level${i}.c2m`);
+    const resolve = createC2gResolver(files);
+    const started = performance.now();
+    const resolved: (string | null)[] = [];
+    for (let i = 0; i < LARGE_FILE_COUNT; i++) resolved.push(resolve(entry(`elsewhere/level${i}.c2m`)));
+    const elapsed = performance.now() - started;
+    expect(resolved).toEqual(files);
+    expect(elapsed).toBeLessThan(MAX_LARGE_MS);
+  });
+});

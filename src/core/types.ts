@@ -135,6 +135,8 @@ export interface StorageConfig {
 export interface ImportConfig {
   /** Largest file read for import, in bytes. */
   maxFileBytes: number;
+  /** Most levels a JSON level list may hold before it is compiled. */
+  maxLevels: number;
   /** Limits of a zip archive read for import. */
   zip: ImportZipConfig;
 }

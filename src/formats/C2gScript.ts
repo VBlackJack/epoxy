@@ -128,14 +128,23 @@ export function createC2gResolver(available: readonly string[]): (entry: C2gMapE
   const exact = new Map<string, string>();
   for (const { path, key } of keys) if (!exact.has(key)) exact.set(key, path);
   const baseName = (key: string): string => key.slice(key.lastIndexOf('/') + 1);
+  // Every path is grouped once by base name, in input order, so a lookup never scans all paths.
+  const byBase = new Map<string, { path: string; key: string }[]>();
+  for (const item of keys) {
+    const base = baseName(item.key);
+    const group = byBase.get(base);
+    if (group === undefined) byBase.set(base, [item]);
+    else group.push(item);
+  }
   return (entry) => {
     const direct = exact.get(entry.key);
     if (direct !== undefined) return direct;
-    const suffix = '/' + entry.key;
-    const suffixMatches = keys.filter(({ key }) => key.endsWith(suffix));
-    if (suffixMatches.length === 1) return suffixMatches[0].path;
     const base = baseName(entry.key);
-    const baseMatches = keys.filter(({ key }) => baseName(key) === base);
+    const baseMatches = byBase.get(base) ?? [];
+    // A path ending with the entry key necessarily shares its base name.
+    const suffix = '/' + entry.key;
+    const suffixMatches = baseMatches.filter(({ key }) => key.endsWith(suffix));
+    if (suffixMatches.length === 1) return suffixMatches[0].path;
     return baseMatches.length === 1 ? baseMatches[0].path : null;
   };
 }

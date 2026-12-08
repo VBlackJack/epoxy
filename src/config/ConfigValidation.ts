@@ -195,6 +195,14 @@ export class InvalidLevelError extends Error {
   }
 }
 
+/** Thrown when a JSON import holds more levels than `import.maxLevels` allows. */
+export class ImportLimitError extends Error {
+  constructor(public readonly max: number) {
+    super(`import holds more than ${max} levels`);
+    this.name = 'ImportLimitError';
+  }
+}
+
 /**
  * Checks that every listed top-level key exists on a parsed config object.
  * Only presence is checked: the goal is a clear failure at load time instead

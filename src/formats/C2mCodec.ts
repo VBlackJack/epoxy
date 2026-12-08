@@ -263,6 +263,7 @@ export function decodeC2m(bytes: Uint8Array): Cc2File {
   const sections: Cc2Section[] = [];
   let at = 0;
   let trailing = new Uint8Array(0);
+  let mapSectionSeen = false;
   while (at < bytes.length) {
     if (at + C2M_SECTION_HEADER_BYTES > bytes.length) {
       trailing = bytes.slice(at);
@@ -272,7 +273,16 @@ export function decodeC2m(bytes: Uint8Array): Cc2File {
     const length = readUint32(bytes, at + C2M_TAG_BYTES);
     const start = at + C2M_SECTION_HEADER_BYTES;
     if (start + length > bytes.length) throw new C2mFormatError(C2M_ERROR_CODES.truncatedSection, tag);
-    sections.push(decodeSection(tag, bytes.subarray(start, start + length)));
+    const data = bytes.subarray(start, start + length);
+    const isMapTag = tag === C2M_TAGS.map || tag === C2M_TAGS.packedMap;
+    // Only the first map block is unpacked; later ones stay raw so a crafted file cannot exhaust memory.
+    if (isMapTag && mapSectionSeen) sections.push({ kind: 'raw', tag, data: data.slice() });
+    else {
+      const section = decodeSection(tag, data);
+      sections.push(section);
+      // A corrupt map block stays raw and does not hide a later valid one.
+      if (section.kind === 'map') mapSectionSeen = true;
+    }
     at = start + length;
     if (tag === C2M_TAGS.end) {
       trailing = bytes.slice(at);
