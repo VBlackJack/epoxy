@@ -132,6 +132,9 @@ export const SUCTION_BOOTS_ITEM_ID = 'boots_force';
 /** Item id of the toll token a player carries and a thief takes instead of the boots or keys. */
 export const TOKEN_ITEM_ID = 'toll_token';
 
+/** CC2 engine: the fewest ticks a stopwatch leaves on the timer (Lexy `adjust_timer` sets a timer at 0 to one tick). */
+export const CC2_TIMER_MIN_TICKS = 1;
+
 /** Counted items that are spent at a thief and never set down: the toll token, the bribe and the lightning bolt. */
 export const THIEF_PAYMENT_ITEM_IDS: ReadonlySet<string> = new Set([TOKEN_ITEM_ID, BRIBE_ITEM_ID]);
 

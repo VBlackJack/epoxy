@@ -18,7 +18,7 @@ import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { CC2_SLAP_REVEALED_TILE_IDS, DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
 import { stepTerrainOf } from '../../audio/stepTerrain';
-import { BLOCK_TARGET_TILE_ID, BRIBE_ITEM_ID, CC2_TOOL_BELT_CAPACITY, CC3D_SLIDE_END_WAIT_TICKS, CC3D_TELEPORT_LANDING_WAIT_TICKS, CC3D_SLIDE_ENTRY_COOLDOWN_TICKS, CC3D_SLIDE_STEP_COOLDOWN_TICKS, CC_FORCE_SLIDE_COOLDOWN_TICKS, CC_ICE_SLIDE_COOLDOWN_TICKS, CC_TELEPORT_SLIDE_WAIT_TICKS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, OPPOSITE_DIRECTION, STONE_DEATH_REASON_KEY, TOKEN_ITEM_ID, transmogrifiedCharacter } from '../coreConstants';
+import { BLOCK_TARGET_TILE_ID, BRIBE_ITEM_ID, CC2_TIMER_MIN_TICKS, CC2_TOOL_BELT_CAPACITY, CC3D_SLIDE_END_WAIT_TICKS, CC3D_TELEPORT_LANDING_WAIT_TICKS, CC3D_SLIDE_ENTRY_COOLDOWN_TICKS, CC3D_SLIDE_STEP_COOLDOWN_TICKS, CC_FORCE_SLIDE_COOLDOWN_TICKS, CC_ICE_SLIDE_COOLDOWN_TICKS, CC_TELEPORT_SLIDE_WAIT_TICKS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, OPPOSITE_DIRECTION, STONE_DEATH_REASON_KEY, TOKEN_ITEM_ID, transmogrifiedCharacter } from '../coreConstants';
 import { usesCc2Engine } from './ccRules';
 import { bootsPullBlocks } from '../RulesetFeatures';
 import { Cc2PlayerView, Cc3dPlayerArrival, Direction, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
@@ -1376,11 +1376,27 @@ function collectBonus(w: EpoxyWorld, itemDef: TileDefinition): void {
   }
   if (itemDef.timeBonusSeconds) {
     if (w.level.timeLimitSeconds > 0) {
+      if (usesCc2Engine(w.level) && !w.cc3dPace) clampCc2TimerAdjust(w, itemDef.timeBonusSeconds);
       w.extraTimeSeconds += itemDef.timeBonusSeconds;
     }
     w.statusBannerKey =
       itemDef.timeBonusSeconds > 0 ? 'hud.messages.time_bonus_picked' : 'hud.messages.time_penalty_picked';
   }
+}
+
+/**
+ * CC2 engine: a stopwatch never leaves the timer below one tick (Lexy `adjust_timer`, game.js 2919-2926). The ticks left
+ * after the change are floored at 0, then a timer at 0 is set to one tick, which runs out at the end of the tick unless a
+ * toggle clock holds it. The difference to the plain change goes to extraTimeTicks; extraTimeSeconds gets the plain change.
+ * Known gap: Epoxy takes a stopwatch when the step starts and Lexy when it ends, so a penalty taken on the step onto the exit
+ * with the timer running and under ten seconds left still times out before the step-end win that Lexy grants.
+ */
+function clampCc2TimerAdjust(w: EpoxyWorld, seconds: number): void {
+  const { ticksPerSecond } = ConfigRegistry.getGame().timing;
+  const left = (w.level.timeLimitSeconds + w.extraTimeSeconds) * ticksPerSecond + w.extraTimeTicks - w.timerTicksRun;
+  const plain = left + seconds * ticksPerSecond;
+  const clamped = Math.max(CC2_TIMER_MIN_TICKS, plain);
+  w.extraTimeTicks += clamped - plain;
 }
 
 /** Ticks a player waits after a plain walking step: the base cadence shortened by speed boots. */

@@ -127,8 +127,8 @@ describe('CC2-engine signature', () => {
     expect(isReplayPlayable(NATIVE, stored)).toBe(false);
   });
 
-  it('signs a CC2 import with the transmogrifier step-end rules version 39', () => {
-    expect(CC2_RULES_VERSION).toBe(39);
+  it('signs a CC2 import with the stopwatch clamp rules version 40', () => {
+    expect(CC2_RULES_VERSION).toBe(40);
   });
 
   it('a CC2 rules bump drops the CC2 replays and keeps the DAT ones', async () => {

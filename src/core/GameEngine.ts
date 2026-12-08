@@ -650,14 +650,20 @@ export class GameEngine {
 
   public getTimeRemainingSeconds(): number {
     const { ticksPerSecond } = ConfigRegistry.getGame().timing;
-    // The ticks a toggle clock held the timer do not count (always 0 on a level without one).
-    const elapsedSec = Math.floor((this.ticksElapsed - this.w.pausedTicks) / ticksPerSecond);
-    return Math.max(0, this.w.level.timeLimitSeconds + this.w.extraTimeSeconds - elapsedSec);
+    // The ticks a toggle clock held the timer do not count (always 0 on a level without one); a started second counts whole.
+    // Equal to the former whole-second formula while extraTimeTicks is 0, as long as ticksPerSecond and the stopwatch seconds are integers.
+    const left = (this.w.level.timeLimitSeconds + this.w.extraTimeSeconds) * ticksPerSecond + this.w.extraTimeTicks - (this.ticksElapsed - this.w.pausedTicks);
+    return Math.max(0, Math.ceil(left / ticksPerSecond));
   }
 
   /** Seconds gained from stopwatch items in this level, net of penalties. */
   public getExtraTimeSeconds(): number {
     return this.w.extraTimeSeconds;
+  }
+
+  /** CC2 engine: ticks a stopwatch clamp added on top of getExtraTimeSeconds; 0 on any other level. */
+  public getExtraTimeTicks(): number {
+    return this.w.extraTimeTicks;
   }
 
   /** Factor the level score is multiplied by at the exit. */
@@ -978,6 +984,7 @@ export class GameEngine {
       stepsCount: this.stepsCount,
       totalScore: this.totalScore,
       extraTimeSeconds: this.w.extraTimeSeconds,
+      ...(this.w.extraTimeTicks !== 0 ? { extraTimeTicks: this.w.extraTimeTicks } : {}),
       levelBonusPoints: this.w.levelBonusPoints,
       levelScoreMultiplier: this.w.levelScoreMultiplier,
       rngState: this.w.rng.getState(),
@@ -1142,6 +1149,7 @@ export class GameEngine {
     this.stepsCount = snap.stepsCount;
     this.totalScore = snap.totalScore;
     this.w.extraTimeSeconds = snap.extraTimeSeconds;
+    this.w.extraTimeTicks = snap.extraTimeTicks ?? 0;
     this.w.levelBonusPoints = snap.levelBonusPoints;
     this.w.levelScoreMultiplier = snap.levelScoreMultiplier;
     this.w.rng.setState(snap.rngState);
@@ -1154,6 +1162,7 @@ export class GameEngine {
     this.w.forceCycleTurn = snap.forceCycleTurn ?? 0;
     this.w.timerPaused = snap.timerPaused ?? false;
     this.w.pausedTicks = snap.pausedTicks ?? 0;
+    this.w.timerTicksRun = snap.ticksElapsed - this.w.pausedTicks;
     this.w.ccMonsterClock = snap.ccMonsterClock ?? 0;
     // The pre-pass transients never cross a snapshot; only the done mark does.
     resetFrameWorld(this.w);
@@ -1481,11 +1490,13 @@ export class GameEngine {
     if (this.w.level.timeLimitSeconds <= 0) return false;
     const ticks = this.ticksElapsed;
     const paused = this.w.pausedTicks;
+    const run = this.w.timerTicksRun;
     this.ticksElapsed++;
     countPausedTick(this.w);
     const out = this.getTimeRemainingSeconds() <= 0;
     this.ticksElapsed = ticks;
     this.w.pausedTicks = paused;
+    this.w.timerTicksRun = run;
     return out;
   }
 

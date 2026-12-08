@@ -324,7 +324,8 @@ export class DifficultyMetrics {
     // Ticks a toggle clock held the timer do not count against the time limit (0 without a clock).
     const solutionSeconds = (engine.getTick() - engine.getPausedTicks()) / timing.ticksPerSecond;
     const timed = level.timeLimitSeconds > 0;
-    const allowance = level.timeLimitSeconds + engine.getExtraTimeSeconds();
+    // A CC2 stopwatch clamp adds ticks on top of the whole seconds (0 on any other level).
+    const allowance = level.timeLimitSeconds + engine.getExtraTimeSeconds() + engine.getExtraTimeTicks() / timing.ticksPerSecond;
     const mechanics = structure.mechanics;
     const irreversibleEvents = IRREVERSIBLE_KINDS.reduce((sum, k) => sum + kinds[k], 0);
     const positions = played + 1;
