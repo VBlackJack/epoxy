@@ -156,11 +156,63 @@ describe('CC2 rules 61: a ghost holding the hiking boots', () => {
   }
 
   it('packs the dirt down to floor', () => {
-    expect(dirtAfterGhost([HIKING_BOOTS_ITEM_ID])).not.toBe(DIRT);
+    expect(dirtAfterGhost([HIKING_BOOTS_ITEM_ID])).toBe(FLOOR);
   });
 
   it('leaves the dirt when it holds no hiking boots', () => {
     expect(dirtAfterGhost(undefined)).toBe(DIRT);
     expect(dirtAfterGhost([])).toBe(DIRT);
+  });
+});
+
+describe('CC2 rules 61: a monster among several yellow teleporters', () => {
+  it('takes the pad it stands on when every other exit fails', () => {
+    const padX = MONSTER_X - 2;
+    const walls: Record<string, string> = {};
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) walls[`${PAD_B.x + dx},${PAD_B.y + dy}`] = WALL;
+    const engine = new GameEngine();
+    engine.loadLevel({
+      ...room({ mode: 'cc2', terrain: { [`${padX},${ROOM_ROW}`]: PAD, [`${PAD_B.x},${PAD_B.y}`]: PAD, ...walls } }),
+      entities: [{ type: 'pink_ball', x: MONSTER_X, y: ROOM_ROW, dir: 'W' }]
+    });
+    for (let i = 0; i < MONSTER_TICKS; i++) engine.tick();
+    expect(worldOf(engine).terrain[ROOM_ROW][padX]).toBe(FLOOR);
+    expect(worldOf(engine).terrain[PAD_B.y][PAD_B.x]).toBe(PAD);
+    expect(engine.getEntities()[0].heldTools).toContain(PAD_ITEM);
+  });
+});
+
+describe('CC2 rules 61: a full belt whose oldest tool is a yellow pad', () => {
+  const FULL = [PAD_ITEM, ...Array.from({ length: CC2_ENTITY_TOOL_CAPACITY - 1 }, () => FULL_BELT_FILLER)];
+  const ITEM_X = MONSTER_X - 1;
+
+  function rollOver(item: string, ground: string): { engine: GameEngine } {
+    const engine = new GameEngine();
+    engine.loadLevel({
+      ...room({ mode: 'cc2', terrain: { [`${ITEM_X},${ROOM_ROW}`]: ground }, items: { [`${ITEM_X},${ROOM_ROW}`]: item } }),
+      entities: [{ type: 'rolling_ball', x: MONSTER_X, y: ROOM_ROW, dir: 'W' }]
+    });
+    engine.getEntities()[0].heldTools = [...FULL];
+    for (let i = 0; i < MONSTER_TICKS; i++) engine.tick();
+    return { engine };
+  }
+
+  it('takes a new tool on floor and sets the pad down as terrain', () => {
+    const { engine } = rollOver('boots_force', FLOOR);
+    const tools = engine.getEntities()[0].heldTools ?? [];
+    expect(tools).toContain('boots_force');
+    expect(tools).not.toContain(PAD_ITEM);
+    expect(worldOf(engine).terrain[ROOM_ROW][ITEM_X]).toBe(PAD);
+  });
+
+  it('refuses a new tool off plain floor', () => {
+    const { engine } = rollOver('boots_force', 'gravel');
+    expect(engine.getEntities()[0].heldTools).toEqual(FULL);
+  });
+
+  it('takes a key even off plain floor', () => {
+    const { engine } = rollOver('key_blue', 'gravel');
+    expect(engine.getEntities()[0].heldKeys).toContain('key_blue');
+    expect(engine.getEntities()[0].heldTools).toEqual(FULL);
   });
 });

@@ -394,9 +394,6 @@ export function teleportEntity(
       ? cc2PadPlan(w, origin, teleporters, startIdx, dir)
       : nativePadPlan(teleporters, startIdx, origin, exitDirs);
   for (const { pad: candidate, dirs: tryDirs } of entityPlan) {
-    // CC2 engine: a monster that finds no other pad takes the yellow pad it stands on before trying its own exit (Lexy
-    // attempt_teleport, game.js:2441-2452).
-    if (candidate.x === fromX && candidate.y === fromY && !selfPad && takesYellowPad(ctx, entity, origin, fromX, fromY)) return false;
     if (!(candidate.x === fromX && candidate.y === fromY) && padRefusesLanding(w, origin, candidate, false)) continue;
     // Landing on the pad (a monster of a converted CC3D level): a pad another entity or a player stands on is skipped.
     if (landOnPad && !(candidate.x === fromX && candidate.y === fromY)) {
@@ -453,6 +450,9 @@ export function teleportEntity(
       return true;
     }
   }
+  // CC2 engine: every other exit failed, so a monster takes the yellow pad it stands on before giving up (Lexy attempt_teleport,
+  // game.js:2420-2431); the lone-pad case was taken above.
+  if (!selfPad && teleporters.length > 1 && takesYellowPad(ctx, entity, origin, fromX, fromY)) return false;
   return false;
 }
 
@@ -461,7 +461,7 @@ function takesYellowPad(ctx: EpoxyContext, entity: RuntimeEntity, origin: TileDe
   const w = ctx.world;
   if (entity.kind !== 'monster' || !usesCc2Engine(w.level) || w.cc3dPace) return false;
   const padItem = yellowPadItemOf(w, origin);
-  if (padItem === undefined || padDropBlocked(w, entity, x, y)) return false;
+  if (padItem === undefined || padDropBlocked(w, entity, x, y, padItem.id)) return false;
   w.terrain[y][x] = FLOOR_TILE_ID;
   w.gridMutatedByMove = true;
   w.beamDirty = true;

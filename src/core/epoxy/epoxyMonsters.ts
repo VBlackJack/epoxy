@@ -1278,7 +1278,7 @@ export function resolveMonsterArrival(
   if (def?.picksUpItems === true) {
     const lying = w.items[ny][nx];
     const takesBonuses = isRollingBallDef(def) || (usesCc2Engine(w.level) && def.movementPattern === EMULATE_CYCLE_PATTERN);
-    if (lying && (takesBonuses ? rollingBallPicksUp(lying) : monsterPicksUp(lying)) && !(usesCc2Engine(w.level) && padDropBlocked(w, entity, nx, ny))) {
+    if (lying && (takesBonuses ? rollingBallPicksUp(lying) : monsterPicksUp(lying)) && !(usesCc2Engine(w.level) && padDropBlocked(w, entity, nx, ny, lying))) {
       // Native rules: the ghost walks over items without taking them; the classic and CC2 emulations keep the pickup.
       if (!(def.id === CC_GHOST_TYPE && !w.ccRules && !w.cc3dPace && !usesCc2Engine(w.level))) w.items[ny][nx] = null;
       if (usesCc2Engine(w.level)) holdTool(w, entity, nx, ny, lying, ctx);
@@ -1657,11 +1657,19 @@ export function holdTool(w: EpoxyWorld, entity: RuntimeEntity, x: number, y: num
   w.items[y][x] = pushedOut;
 }
 
+/** Whether a picked-up item joins the tool belt: keys and score bonuses do not. */
+function isBeltTool(itemId: string): boolean {
+  const collectible = ConfigRegistry.getTile(itemId).collectible;
+  return collectible !== TOOL_EXCLUDED_COLLECTIBLE && collectible !== SCORE_BONUS_COLLECTIBLE;
+}
+
 /**
  * CC2 engine: with a full belt whose oldest tool is a yellow pad, a pickup is refused unless the cell is plain floor, since the
  * pad could not be put down there (Lexy attempt_take, game.js:3246-3250).
  */
-export function padDropBlocked(w: EpoxyWorld, entity: RuntimeEntity, x: number, y: number): boolean {
+export function padDropBlocked(w: EpoxyWorld, entity: RuntimeEntity, x: number, y: number, itemId?: string): boolean {
+  // Keys and score bonuses never reach the belt, so they skip the check (Lexy attempt_take, game.js:3221-3236).
+  if (itemId !== undefined && !isBeltTool(itemId)) return false;
   const held = entity.heldTools ?? [];
   return held.length >= CC2_ENTITY_TOOL_CAPACITY && ConfigRegistry.getTile(held[0]).cc2YellowPadItem === true && !isCc2FloorLike(w, w.terrain[y][x]);
 }
