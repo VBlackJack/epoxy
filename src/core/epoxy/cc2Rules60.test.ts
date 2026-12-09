@@ -17,7 +17,8 @@
 /**
  * CC2 rules 60: on the CC2 engine (a) a voluntary step onto a force floor or ice is timed by the goal cell and the boots held when the step
  * started, also when the boots are picked up on that cell (Lexy game.js:2177-2194); (b) a mirror released from a cloner takes the item it
- * comes out on (game.js attempt_take). The classic rules and the boots held at the start keep their timing.
+ * comes out on (game.js attempt_take); (c) a mirror whose belt is full and whose oldest tool is a bowling ball rolls that ball off when it
+ * takes one more tool (game.js attempt_take through _place_dropped_item). The classic rules and the boots held at the start keep their timing.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,6 +28,9 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 import { ROOM_ROW, room } from '../../test/cc2Room';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
+import { CC2_ENTITY_TOOL_CAPACITY } from '../coreConstants';
+import { mirrorTakesItem } from './epoxyMonsters';
+import type { CcArrival, RuntimeEntity } from '../types';
 import { CC2_FORCE_ENTRY_MOVE_COOLDOWN_TICKS, CC2_SLIDE_ENTRY_EXTRA_TICKS } from './epoxyPlayer';
 import { CC_ICE_SLIDE_COOLDOWN_TICKS } from '../coreConstants';
 import type { EpoxyContext, EpoxyWorld } from './epoxyWorld';
@@ -45,6 +49,8 @@ const TICK_DECREMENT = 1;
 const ICE_ENTRY_WAIT = CC_ICE_SLIDE_COOLDOWN_TICKS + CC2_SLIDE_ENTRY_EXTRA_TICKS - TICK_DECREMENT;
 const FORCE_ENTRY_WAIT = CC2_FORCE_ENTRY_MOVE_COOLDOWN_TICKS - TICK_DECREMENT;
 const PLAIN_TILE = 'floor';
+/** The classic rules time the step by the boots the cell holds before the pick-up counts: the plain walk wait, measured. */
+const CLASSIC_WALK_WAIT = 3;
 
 interface StepSetup {
   tile: string;
@@ -78,7 +84,7 @@ describe('CC2 rules 60: the step onto a force floor holding the suction boots', 
   });
 
   it('walks normally with the boots held at the start', () => {
-    expect(waitAfterStep({ tile: 'force_e', held: 'boots_force' })).not.toBe(FORCE_ENTRY_WAIT);
+    expect(waitAfterStep({ tile: 'force_e', held: 'boots_force' })).toBe(waitAfterStep({ tile: PLAIN_TILE }));
   });
 });
 
@@ -96,7 +102,8 @@ describe('CC2 rules 60: the step onto ice holding the cleats', () => {
   });
 
   it('keeps the classic timing on the classic rules', () => {
-    expect(waitAfterStep({ tile: 'ice', pickup: 'boots_ice' }, 'cc')).not.toBe(ICE_ENTRY_WAIT);
+    expect(waitAfterStep({ tile: 'ice', pickup: 'boots_ice' }, 'cc')).toBe(CLASSIC_WALK_WAIT);
+    expect(waitAfterStep({ tile: PLAIN_TILE }, 'cc')).toBe(CLASSIC_WALK_WAIT);
   });
 });
 
@@ -116,12 +123,12 @@ const MIRROR = 'mirror_chip';
 const TOOL = 'boots_force';
 
 /** A mirror template on a clone machine whose exit cell holds a tool, released by its button. */
-function releaseMirror(mode: 'cc2' | 'cc'): GameEngine {
+function releaseMirror(mode: 'cc2' | 'cc', exitItem: string | null = TOOL): GameEngine {
   const level = room({
     mode,
     startX: START_X,
     terrain: { [`${CLONER_X},${ROOM_ROW}`]: 'clone_machine', [`${BUTTON_X},${BUTTON_Y}`]: 'button_red' },
-    items: { [`${OUT_X},${ROOM_ROW}`]: TOOL },
+    items: exitItem === null ? {} : { [`${OUT_X},${ROOM_ROW}`]: exitItem },
     entities: [{ type: MIRROR, x: CLONER_X, y: ROOM_ROW, dir: 'E' }]
   });
   level.cloneLinks = [{ buttonX: BUTTON_X, buttonY: BUTTON_Y, clonerX: CLONER_X, clonerY: ROOM_ROW, templateType: MIRROR, templateDir: 'E' }];
@@ -143,6 +150,48 @@ describe('CC2 rules 60: a mirror released from a cloner', () => {
 
   it('leaves the item on the classic rules', () => {
     const engine = releaseMirror('cc');
+    // On the classic rules an item on the exit cell blocks the clone, so the release leaves one mirror; the same release onto a bare cell
+    // clones, which shows the setup does release something and the blocked clone is the item's doing.
+    expect(releaseMirror('cc', null).getEntities().filter((e) => e.type === MIRROR).length).toBe(2);
+    expect(engine.getEntities().filter((e) => e.type === MIRROR).length).toBe(1);
     expect(engine.getEntities().some((m) => m.heldTools?.includes(TOOL) === true)).toBe(false);
+    expect(world(engine).items[ROOM_ROW][OUT_X]).toBe(TOOL);
+  });
+});
+
+const BALL_ITEM = 'hurl_stone';
+const BELT_FILLERS = ['boots_ice', 'boots_water', 'boots_fire'];
+
+describe('CC2 rules 60: a mirror with a full belt takes one more tool', () => {
+  /** A mirror holding a full belt, the bowling ball its oldest tool, taking the tool lying under it inside a tick. */
+  function takeWithFullBelt(mode: 'cc2' | 'cc'): { engine: GameEngine; mirror: RuntimeEntity; taken: boolean } {
+    const engine = new GameEngine();
+    engine.loadLevel(
+      room({
+        mode,
+        startX: START_X,
+        entities: [{ type: MIRROR, x: OUT_X, y: ROOM_ROW, dir: 'E' }],
+        items: { [`${OUT_X},${ROOM_ROW}`]: TOOL }
+      })
+    );
+    const w = world(engine);
+    const mirror = w.entities.find((e) => e.type === MIRROR) as RuntimeEntity;
+    mirror.heldTools = [BALL_ITEM, ...BELT_FILLERS];
+    expect(mirror.heldTools.length).toBe(CC2_ENTITY_TOOL_CAPACITY);
+    w.inTick = true;
+    const ctx = (engine as unknown as { ctx: EpoxyContext }).ctx;
+    const taken = mirrorTakesItem(w, mirror, OUT_X, ROOM_ROW, TOOL, ctx);
+    w.inTick = false;
+    return { engine, mirror, taken };
+  }
+
+  it('rolls the oldest bowling ball off the belt as a ball set down when its step ends', () => {
+    const { engine, mirror, taken } = takeWithFullBelt('cc2');
+    const w = world(engine) as EpoxyWorld & { ccArrivals: CcArrival[] };
+    expect(taken).toBe(true);
+    expect(mirror.heldTools).toEqual([...BELT_FILLERS, TOOL]);
+    expect(w.ccArrivals.filter((a) => a.dropBall === BALL_ITEM && a.uid === mirror.uid)).toHaveLength(1);
+    // The ball is off the floor until the step ends: it is not lying on the cell.
+    expect(w.items[ROOM_ROW][OUT_X]).toBeNull();
   });
 });

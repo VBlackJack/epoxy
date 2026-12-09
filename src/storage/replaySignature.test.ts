@@ -127,7 +127,7 @@ describe('CC2-engine signature', () => {
     expect(isReplayPlayable(NATIVE, stored)).toBe(false);
   });
 
-  it('signs a CC2 import with thieves, teleport exits and splashes rules version 60', () => {
+  it('signs a CC2 import with thieves, teleport exits, splashes and foil-holding monsters rules version 60', () => {
     expect(CC2_RULES_VERSION).toBe(60);
   });
 
