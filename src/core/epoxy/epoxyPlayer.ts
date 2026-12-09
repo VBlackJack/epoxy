@@ -162,7 +162,11 @@ function updateForcePermission(w: EpoxyWorld, fromSlide: boolean): void {
     if (!isCarriedByForceFloor(w, tile)) return;
     w.player.forcePermission = fromSlide;
   } else if (tile.slideType !== 'ice' || playerGripsTile(w, tile)) {
-    w.player.forcePermission = false;
+    // CC2 engine: only a conscious move clears the override permission (Lexy game.js:1693); a forced move that is not an ice slide
+    // keeps it when it leaves a soft pad and clears it only after a hard pad exit.
+    const cc2Lexy = usesCc2Engine(w.level) && !w.cc3dPace;
+    if (!fromSlide || !cc2Lexy) w.player.forcePermission = false;
+    else if (tile.teleportSoftCc2 === true) w.player.forcePermission = true;
   }
 }
 
@@ -1668,6 +1672,7 @@ export function processPlayerSlideStep(ctx: EpoxyContext): void {
   const mover = w.player;
   // CC2 engine: speed boots taken by this step act from the next one, so the walking wait is read before it.
   const walkWaitAtStart = playerWalkCooldown(w);
+  const bootsAtStart = new Set(w.player.boots);
   const moved = executePlayerMove(ctx, dir, true);
   let steppedOff = moved;
   if (!moved) {
@@ -1727,7 +1732,14 @@ export function processPlayerSlideStep(ctx: EpoxyContext): void {
     // step time comes from the cell entered (Lexy game.js:2177-2194, the speed of the goal cell): a pad is plain floor, so the
     // slide onto it lasts a walking step.
     const cc2WalkWait = usesCc2Engine(w.level) && !w.cc3dPace ? walkWaitAtStart : playerWalkCooldown(w);
-    const wait = w.player.teleportExit !== undefined && !slideOntoPadWalks(w) ? CC_TELEPORT_SLIDE_WAIT_TICKS : cc2WalkWait;
+    let wait = w.player.teleportExit !== undefined && !slideOntoPadWalks(w) ? CC_TELEPORT_SLIDE_WAIT_TICKS : cc2WalkWait;
+    // CC2 engine: the step is timed by the goal cell unless the actor is already proof against it before the move (Lexy game.js:2177-2194);
+    // boots picked up on arrival act from the next step.
+    if (usesCc2Engine(w.level) && !w.cc3dPace && w.player.teleportExit === undefined) {
+      const goal = ConfigRegistry.getTile(w.terrain[w.player.y][w.player.x]);
+      const proof = (goal.protectedByItem !== undefined && bootsAtStart.has(goal.protectedByItem)) || (goal.slideType === 'ice' && playerGripsTile(w, goal));
+      if ((goal.slideType === 'ice' || goal.slideType === 'force') && !proof) wait = CC2_SLIDING_STEP_MOVE_COOLDOWN_TICKS + CC2_SLIDE_END_WAIT_REDUCTION_TICKS;
+    }
     w.player.moveCooldown = Math.max(w.player.moveCooldown, wait);
     // CC2 engine: the slide step that ends on plain floor is an in-tick move, so the wait is one tick shorter. A slide that ends on a
     // pad keeps the whole walking wait: measured on the official CC2 replays, taking that tick off the pad slide as well wins one level
