@@ -571,7 +571,7 @@ const CC2_FRAMES_PER_TIC = 3;
 /** CC2 engine: frames from the press to the end of a cloned block's 12-frame plain step (a new actor is not visited again in that frame). */
 export const PLAIN_CLONE_STEP_END_FRAMES = 11;
 /** CC2 engine: ticks before the first slide step of a block cloned onto a slide. */
-const CLONE_SLIDE_TICKS = 2;
+export const CLONE_SLIDE_TICKS = 2;
 
 /** CC2 engine: gives a clone released at press frame p the frame (p + 2) mod 3 its step ends at, unless that is the default one. */
 function tagCloneFrame(clone: RuntimeEntity, releaseFrame: 0 | 1 | 2): void {
@@ -711,7 +711,13 @@ function spawnFromClonerOneWay(
   // tiletypes.js:1716-1731, the template's out-of-turn step; ice_block pushes, dirt does not, :1381-1385).
   const cc2Clone = usesCc2Engine(w.level) && !w.cc3dPace;
   if (cc2Clone && kind === 'block' && !isCanBlockEnter(w, probe, spawnX, spawnY, templateDir)) {
-    slidePushesAhead(ctx, probe, spawnX, spawnY, templateDir);
+    // The block pushed ahead takes the press frame of this release (read by attemptPushBlock, which cannot see the local value).
+    if (releaseFrame !== undefined) w.cc2ReleaseFrame = releaseFrame;
+    try {
+      slidePushesAhead(ctx, probe, spawnX, spawnY, templateDir);
+    } finally {
+      delete w.cc2ReleaseFrame;
+    }
   }
   const canEnter =
     kind === 'block'

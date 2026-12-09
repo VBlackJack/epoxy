@@ -34,7 +34,7 @@ import {
 import { applyCc3dStepEnd, isCarriedByForceFloor, processPlayerSlideStep, recordCc2PlayerView, resumeForceCarry, stepStillRuns } from './epoxyPlayer';
 import { usesCc2Engine } from './ccRules';
 import { settleBlockArrival, stepSlidingBlock } from './epoxyBlocks';
-import { setHoldDoors, setPoweredCells } from './epoxyDevices';
+import { CLONE_SLIDE_TICKS, PLAIN_CLONE_STEP_END_FRAMES, setHoldDoors, setPoweredCells } from './epoxyDevices';
 import {
   fireSignalSinks,
   fireSinksBeforePass,
@@ -139,8 +139,18 @@ export function holdMainPassArrival(w: EpoxyWorld, block: RuntimeEntity): void {
  * Frame arithmetic (game.js:2218-2242): a decision push onto a plain cell ends 10 frames after frame 2 (frame 0 of t+4); onto
  * ice the first slide step is in frame 1 two ticks later; a slider of frame s pushes: s + 6 - d (ice) or s + 11 - d (plain).
  */
-export function tagPushedBlock(w: EpoxyWorld, block: RuntimeEntity, byPlayer: boolean, playerSliding: boolean, later: boolean, sliderFrame: 0 | 1 | 2 | undefined): void {
+export function tagPushedBlock(w: EpoxyWorld, block: RuntimeEntity, byPlayer: boolean, playerSliding: boolean, later: boolean, sliderFrame: 0 | 1 | 2 | undefined, clone?: { press: number; later: number }): void {
   if (!frameModelOn(w) || !w.entities.includes(block)) return;
+  if (clone !== undefined) {
+    // Pushed ahead by a clone machine's release: timed as the clone's own step (epoxyDevices spawnFromCloner).
+    if (block.arrivalTicks !== undefined) {
+      const total = clone.press + PLAIN_CLONE_STEP_END_FRAMES - clone.later;
+      holdFrameArrival(w, block, total);
+      const endFrame = total % CC2_FRAMES_PER_TICK;
+      if (endFrame === 1) delete block.cc2Frame; else block.cc2Frame = endFrame as 0 | 2;
+    } else if (block.isSliding) tagSlideFrame(w, block, (clone.press - clone.later) as 0 | 1 | 2, CLONE_SLIDE_TICKS);
+    return;
+  }
   const d = later ? 1 : 0;
   // A push made by the player's forced step in the pre-pass happens in that step's frame, not in frame 2.
   const inPrePass = w.cc2PrePassPlayer === true && w.cc2PrePassFrame !== undefined;
