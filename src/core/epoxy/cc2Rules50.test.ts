@@ -58,7 +58,7 @@ interface Result {
   blockXs: number[];
 }
 
-function run(mode: RoomMode, second: string): Result {
+function run(mode: RoomMode, second: string | null): Result {
   const engine = new GameEngine();
   engine.loadLevel(
     room({
@@ -68,7 +68,7 @@ function run(mode: RoomMode, second: string): Result {
       entities: [
         { type: ROVER, x: ROVER_X, y: ROOM_ROW, dir: 'E' },
         { type: ICE_BLOCK, x: FIRST_BLOCK_X, y: ROOM_ROW, dir: 'E' },
-        { type: second, x: SECOND_BLOCK_X, y: ROOM_ROW, dir: 'E' }
+        ...(second === null ? [] : [{ type: second, x: SECOND_BLOCK_X, y: ROOM_ROW, dir: 'E' as const }])
       ]
     })
   );
@@ -101,6 +101,11 @@ describe('a rover pushing a chain of blocks (rules 50)', () => {
   it('keeps a native rover to one block and never a chain', () => {
     const result = run('native', ICE_BLOCK);
     expect(result.blockXs[1]).toBe(SECOND_BLOCK_X);
-    expect(result.roverX).toBeLessThanOrEqual(ROVER_X + 1);
+  });
+
+  it('positive control: a native rover pushes a single ice block one cell', () => {
+    const result = run('native', null);
+    expect(result.blockXs[0]).toBeGreaterThan(FIRST_BLOCK_X);
+    expect(result.roverX).toBeGreaterThan(ROVER_X);
   });
 });

@@ -1638,7 +1638,7 @@ export interface EntityDefinition {
   /**
    * Present on a block: the block ids this block may push along in a line when the player pushes it (CC2 chain
    * pushing). A wall, the map edge, a sliding block or a block that cannot yield refuses the whole push (the plan is checked before anything moves); a line that a move then breaks up may stop partway. Absent: the
-   * block pushes no other block. Not `pushesBlocks`, which lets a monster push one block, or a chain on the CC2 engine (off the CC3D pace).
+   * block pushes no other block. Not `pushesBlocks`, which lets a monster push blocks (the rover chains them on the CC2 engine off the CC3D pace; mirror players and other engines push one).
    */
   chainPushes?: string[];
   /**
@@ -1646,7 +1646,7 @@ export interface EntityDefinition {
    * (see ButtonAction 'steer_monsters'), one step in the direction the player moved.
    */
   steeredBy?: ButtonAction;
-  /** Whether a monster pushes a block it walks into (a chain of blocks on the CC2 engine off the CC3D pace, one block elsewhere). */
+  /** Whether a monster pushes a block it walks into. The rover chains blocks on the CC2 engine off the CC3D pace; mirror players (mirror_chip, mirror_melinda) and other engines push one block only. */
   pushesBlocks?: boolean;
   /** A monster kind that swaps for this one on a transmogrifier tile (the pairing is symmetric). */
   transmogrifiesTo?: string;
