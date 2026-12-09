@@ -100,6 +100,11 @@ import { CC2_DEFAULT_FRAME, turnMarkedTanks } from './epoxyDevices';
 import { tickParkedPlayer } from './epoxyPlayer';
 import { closeFramePass, finishFrameWirePhases, fixedForceFloor, frameModelOn, holdMainPassArrival, runFramePrePass, tagBoxedMainPassSlider } from './epoxyFrames';
 
+/** Whether a monster that pushes blocks (the CC2 rover) pushes a chain of blocks, as the player does: on the CC2 engine, off the CC3D pace. */
+function monsterChainsPush(w: EpoxyWorld): boolean {
+  return usesCc2Engine(w.level) && !w.cc3dPace;
+}
+
 export function updateEntities(ctx: EpoxyContext): void {
   const w = ctx.world;
   if (w.ccRules) turnMarkedTanks(w);
@@ -1086,7 +1091,7 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   if (def?.pushesBlocks === true) {
     const occupant = getEntityAt(w, nx, ny);
     if (occupant !== undefined && occupant.kind === 'block') {
-      attemptPushBlock(ctx, occupant, moveDir, false, true);
+      attemptPushBlock(ctx, occupant, moveDir, monsterChainsPush(w), true);
       if (!w.player.alive) return false;
       if (getEntityAt(w, nx, ny) !== undefined) {
         delete entity.cc2ExitFrame;
@@ -2175,7 +2180,7 @@ export function canMonsterEnter(
   const occupant = getEntityAt(w, nx, ny);
   if (occupant === undefined) return true;
   // A monster that pushes (the CC2 rover) enters the cell of a block it could push out of the way, never onto a live player.
-  return mayPush && def?.pushesBlocks === true && occupant.kind === 'block' && canPushBlock(w, occupant, dir, false, true);
+  return mayPush && def?.pushesBlocks === true && occupant.kind === 'block' && canPushBlock(w, occupant, dir, monsterChainsPush(w), true);
 }
 
 /** Whether a monster that picks things up (a ghost, a rover) takes this item: the keys but the red one, and the tools. */

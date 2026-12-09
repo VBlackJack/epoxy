@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Chip's Challenge 2 levels, a rover now pushes a whole line of blocks, as the player does and as in the original game; level 156 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 144 -> 145 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 50).
+
 ## [2.65.0] - 2026-12-09
 
 ### Fixed

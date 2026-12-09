@@ -127,8 +127,8 @@ describe('CC2-engine signature', () => {
     expect(isReplayPlayable(NATIVE, stored)).toBe(false);
   });
 
-  it('signs a CC2 import with mirror players on random force floors and rails rules version 49', () => {
-    expect(CC2_RULES_VERSION).toBe(49);
+  it('signs a CC2 import with rovers pushing a chain of blocks rules version 50', () => {
+    expect(CC2_RULES_VERSION).toBe(50);
   });
 
   it('a CC2 rules bump drops the CC2 replays and keeps the DAT ones', async () => {
