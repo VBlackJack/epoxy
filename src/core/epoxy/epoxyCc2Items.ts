@@ -37,12 +37,12 @@ const TIMER_RESUMED_BANNER = 'hud.messages.timer_resumed';
  * A bumped wall under the steel foil: when a held boot item lists the wall in `turnsWallsTo`, the wall becomes the tile
  * it names. The player does not move and the foil stays held (Lexy: `wall.on_bumped` turns the wall into steel for an
  * actor with the foiled trait, and nothing is consumed). A thin wall in the way stops the step before this runs, so the
- * foil never reaches a wall behind one. Returns true when a wall was turned.
+ * foil never reaches a wall behind one. `tools` is what the prober holds: the player's boots by default, a monster's held tools
+ * when it probes the wall (Lexy fires the bump in the decision, move and teleport checks alike). Returns true when a wall was turned.
  */
-export function foilBumpedWall(w: EpoxyWorld, x: number, y: number): boolean {
-  if (w.player.boots.size === 0) return false;
+export function foilBumpedWall(w: EpoxyWorld, x: number, y: number, tools: Iterable<string> = w.player.boots): boolean {
   const wallId = w.terrain[y][x];
-  for (const bootId of w.player.boots) {
+  for (const bootId of tools) {
     const turned = ConfigRegistry.getTile(bootId).turnsWallsTo?.[wallId];
     if (turned === undefined) continue;
     w.terrain[y][x] = turned;
