@@ -28,6 +28,7 @@ import {
   SPENT_REVEAL_KEY_PREFIX,
   PLAYER_CHARACTER_KEY_PREFIX,
   CC3D_ARRIVAL_KEY_PREFIX,
+  CC_ICE_SLIDE_COOLDOWN_TICKS,
   CC2_PLAYER_VIEW_KEY_PREFIX,
   CC2_HIDDEN_STATE_KEY_PREFIX,
   PLAYERS_KEY_PREFIX,
@@ -70,6 +71,7 @@ import { CC2_HORIZONTAL_DIRECTIONS, CC2_MAX_HELD_KEYS, hasOpposingPair, resolveC
 import {
   CC2_FORCE_ENTRY_MOVE_COOLDOWN_TICKS,
   CC2_SLIDE_ENTRY_EXTRA_TICKS,
+  cc2GoalSlideAtStart,
   FORCE_FLOOR_MOVE_COOLDOWN_TICKS,
   executePlayerMove,
   decisionPush,
@@ -2182,6 +2184,7 @@ export class GameEngine {
     const fromY = mover.y;
     // CC2 engine: the speed boots a step takes act from the next step (Lexy game.js:2170-2195), so the walk is timed before it.
     const walkWaitAtStart = playerWalkCooldown(this.w);
+    const bootsAtStart = new Set(this.w.player.boots);
     const moved = executePlayerMove(this.ctx, dir, false);
     this.w.beamDirty = true;
     // A converted CC3D level: a step into a monster kills the player where he stands; it counts as a step (Cc3dSimulation.decidePlayer) but leaves nothing behind.
@@ -2214,12 +2217,23 @@ export class GameEngine {
             ? walkWaitAtStart
             : playerWalkCooldown(this.w);
         // CC2 engine: a voluntary step onto ice or a force floor lasts the time of the tile it enters; boots do not shorten it.
-        if (usesCc2Engine(this.w.level) && this.w.ccRules && this.w.player.isSliding && this.w.player.alive) {
-          this.w.player.slideCooldown += CC2_SLIDE_ENTRY_EXTRA_TICKS;
-          if (isCarriedByForceFloor(this.w, destTile)) this.w.player.moveCooldown = CC2_FORCE_ENTRY_MOVE_COOLDOWN_TICKS;
-          // The same for ice: the step lasts the time of the ice (Lexy speed_factor 0.5, game.js:2177-2194), so the walk wait ends with the
-          // slide wait and the teeth of the tick he arrives read his cell.
-          else if (destTile.slideType === 'ice') this.w.player.moveCooldown = this.w.player.slideCooldown;
+        if (usesCc2Engine(this.w.level) && this.w.ccRules && this.w.player.alive) {
+          if (this.w.cc3dPace) {
+            if (this.w.player.isSliding) {
+              this.w.player.slideCooldown += CC2_SLIDE_ENTRY_EXTRA_TICKS;
+              if (isCarriedByForceFloor(this.w, destTile)) this.w.player.moveCooldown = CC2_FORCE_ENTRY_MOVE_COOLDOWN_TICKS;
+              else if (destTile.slideType === 'ice') this.w.player.moveCooldown = this.w.player.slideCooldown;
+            }
+          } else {
+            // The speed of the step is decided from the goal cell and the boots held when it started (Lexy game.js:2177-2194): boots picked up
+            // on the cell act from the next step, so a step onto a force floor or ice that grants its own boots still takes the entry wait.
+            const goalSlide = cc2GoalSlideAtStart(this.w, destTile, bootsAtStart);
+            if (this.w.player.isSliding) this.w.player.slideCooldown += CC2_SLIDE_ENTRY_EXTRA_TICKS;
+            if (goalSlide === 'force') this.w.player.moveCooldown = CC2_FORCE_ENTRY_MOVE_COOLDOWN_TICKS;
+            // The same for ice: the step lasts the time of the ice, so the walk wait ends with the slide wait and the teeth of the tick he
+            // arrives read his cell. Cleats picked up on arrival leave no slide: the wait is the entry value of a slide.
+            else if (goalSlide === 'ice') this.w.player.moveCooldown = this.w.player.isSliding ? this.w.player.slideCooldown : CC_ICE_SLIDE_COOLDOWN_TICKS + CC2_SLIDE_ENTRY_EXTRA_TICKS;
+          }
         }
       }
       resolveLasers(this.ctx);

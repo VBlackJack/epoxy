@@ -51,6 +51,7 @@ import { usesCc2Engine } from './ccRules';
 import { canMonsterEnter, cc2EntryStepTicks, cc3dReleaseCooldown, resolveMonsterArrival } from './epoxyMonsters';
 import { fireLauncherAt, fireLaunchers } from './epoxyShots';
 import { steerMonsters } from './epoxySteering';
+import { mirrorDefOf, takeItemUnder } from './epoxyMirrors';
 import {
   EpoxyContext,
   EpoxyWorld,
@@ -856,6 +857,8 @@ function spawnFromClonerOneWay(
       tagSlideFrame(w, spawned, (pressFrame - later) as 0 | 1 | 2, CLONE_SLIDE_TICKS);
     }
   } else {
+    // A mirror released from a cloner takes the item it comes out on, as any actor does at the end of its step (Lexy game.js attempt_take).
+    if (cc2Clone && mirrorDefOf(spawned) !== undefined) takeItemUnder(w, spawned, ctx);
     // The same out-of-turn rule for a monster clone, before it resolves its arrival.
     if (cc2Clone && releaseFrame !== undefined) {
       if (releaseFrame === CC2_LATE_RELEASE_FRAME && spawned.cooldownTicks > 0) spawned.cooldownTicks -= 1;
