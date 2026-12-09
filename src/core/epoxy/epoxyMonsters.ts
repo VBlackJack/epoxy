@@ -740,6 +740,7 @@ function runEntityPass(ctx: EpoxyContext): void {
     const fromY = entity.y;
     const wasReady = entity.cooldownTicks === 0;
     const classic = w.ccRules && followsCcCadence(entity.type, usesCc2Engine(w.level));
+    const arrivalsBeforeStep = w.ccArrivals.length;
     if (!(classic ? stepClassicMonster(ctx, entity, clock) : stepMonster(ctx, entity))) return;
     if (wasReady && classic && refusedOnIcePass(w, entity, fromX, fromY)) refusedOnIce.push(entity);
     // A yellow tank takes its step time from the destination, as every CC2 actor (Lexy attempt_step, game.js 2177-2194): onto ice or a
@@ -750,7 +751,7 @@ function runEntityPass(ctx: EpoxyContext): void {
       && (entity.x !== fromX || entity.y !== fromY) && w.entities.includes(entity) && entity.cooldownTicks > 0
       && entersSlide(w, entity, entity.x, entity.y)
     ) {
-      entity.cooldownTicks = cc2EntryStepTicks(w, entity, entity.x, entity.y) - 1;
+      shortenStepArrivals(w, entity, cc2EntryStepTicks(w, entity, entity.x, entity.y) - 1, arrivalsBeforeStep);
     }
     // Wave 35 (RFY): a yellow tank refused on a turning floor stays ready: it bonks again in every frame (as stepClassicMonster resets a classic one).
     if (
@@ -860,6 +861,7 @@ function stepClassicMonster(ctx: EpoxyContext, entity: RuntimeEntity, clock: num
   // ends, so the step onto the boots is a walking one.
   const haste = heldToolHaste(entity);
   const queuedBefore = ready && haste > 1 ? new Set(ctx.world.ccArrivals) : undefined;
+  const arrivalsBeforeStep = ctx.world.ccArrivals.length;
   const alive = stepMonster(ctx, entity);
   // The first step away from the load cell forgets it: the ice there is an ordinary slide from now on.
   if (entity.atLoadCell === true && (entity.x !== x || entity.y !== y)) delete entity.atLoadCell;
@@ -872,7 +874,7 @@ function stepClassicMonster(ctx: EpoxyContext, entity: RuntimeEntity, clock: num
   else if (ready && alive && usesCc2Engine(ctx.world.level) && entity.cooldownTicks > 0 && !ctx.world.removedUids.has(entity.uid)) {
     // CC2 takes the step time from the destination: a step onto ice or a force floor lasts a share of the plain step.
     // Off a slide, a monster holding the speed boots steps twice as fast (Lexy attempt_step, the hasty trait, game.js:2188-2192).
-    if (entersSlide(ctx.world, entity, entity.x, entity.y)) entity.cooldownTicks = cc2EntryStepTicks(ctx.world, entity, entity.x, entity.y) - 1;
+    if (entersSlide(ctx.world, entity, entity.x, entity.y)) shortenStepArrivals(ctx.world, entity, cc2EntryStepTicks(ctx.world, entity, entity.x, entity.y) - 1, arrivalsBeforeStep);
     else if (!ctx.world.cc3dPace && haste > 1 && ConfigRegistry.getEntityDef(entity.type)?.mirrorsCharacter === undefined) {
       const hasted = Math.ceil(cc2EntryStepTicks(ctx.world, entity, entity.x, entity.y) / haste) - 1;
       // What this step queued for its end (a press, a teleport, a removal) comes due as much earlier as the step got shorter.
@@ -884,6 +886,22 @@ function stepClassicMonster(ctx: EpoxyContext, entity: RuntimeEntity, clock: num
     }
   }
   return alive;
+}
+
+/**
+ * CC2 engine: shortens the step cooldown of `entity` to `newCooldown` and brings every arrival this step queued for its end (a bomb
+ * removal, the ball drop of a pickup pushing a tool out, a press) due as much earlier. Lexy fires the step-end effects when
+ * movement_cooldown reaches 0 (game.js 1262-1264, 1346-1358), and the step length comes from the destination (game.js 2177-2194), so
+ * the effects follow the shortened step. `queuedCount` is the length of ccArrivals before the step.
+ */
+function shortenStepArrivals(w: EpoxyWorld, entity: RuntimeEntity, newCooldown: number, queuedCount: number): void {
+  const earlier = entity.cooldownTicks - newCooldown;
+  if (earlier !== 0 && usesCc2Engine(w.level) && !w.cc3dPace) {
+    for (let i = queuedCount; i < w.ccArrivals.length; i++) {
+      if (w.ccArrivals[i].uid === entity.uid) w.ccArrivals[i].due -= earlier;
+    }
+  }
+  entity.cooldownTicks = newCooldown;
 }
 
 /**
