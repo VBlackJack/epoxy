@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Chip's Challenge 2 levels with two players, the player who is not being controlled keeps pressing the pink or orange button he stands on while the other one moves, as in the original game; levels 105 and 128 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 149 -> 151 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 53).
+
 ## [2.66.0] - 2026-12-09
 
 ### Fixed
