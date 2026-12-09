@@ -18,7 +18,7 @@ import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { CC2_SLAP_REVEALED_TILE_IDS, DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
 import { stepTerrainOf } from '../../audio/stepTerrain';
-import { BLOCK_TARGET_TILE_ID, BRIBE_ITEM_ID, CC2_TIMER_MIN_TICKS, CC2_TOOL_BELT_CAPACITY, CC3D_SLIDE_END_WAIT_TICKS, CC3D_TELEPORT_LANDING_WAIT_TICKS, CC3D_SLIDE_ENTRY_COOLDOWN_TICKS, CC3D_SLIDE_STEP_COOLDOWN_TICKS, CC_FORCE_SLIDE_COOLDOWN_TICKS, CC_ICE_SLIDE_COOLDOWN_TICKS, CC_TELEPORT_SLIDE_WAIT_TICKS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, OPPOSITE_DIRECTION, STONE_DEATH_REASON_KEY, TOKEN_ITEM_ID, transmogrifiedCharacter } from '../coreConstants';
+import { BLOCK_TARGET_TILE_ID, BRIBE_ITEM_ID, MELINDA_CHARACTER, CC2_TIMER_MIN_TICKS, CC2_TOOL_BELT_CAPACITY, CC3D_SLIDE_END_WAIT_TICKS, CC3D_TELEPORT_LANDING_WAIT_TICKS, CC3D_SLIDE_ENTRY_COOLDOWN_TICKS, CC3D_SLIDE_STEP_COOLDOWN_TICKS, CC_FORCE_SLIDE_COOLDOWN_TICKS, CC_ICE_SLIDE_COOLDOWN_TICKS, CC_TELEPORT_SLIDE_WAIT_TICKS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, OPPOSITE_DIRECTION, STONE_DEATH_REASON_KEY, TOKEN_ITEM_ID, transmogrifiedCharacter } from '../coreConstants';
 import { usesCc2Engine } from './ccRules';
 import { bootsPullBlocks } from '../RulesetFeatures';
 import { Cc2PlayerView, Cc3dPlayerArrival, Direction, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
@@ -156,6 +156,19 @@ export function isCarriedByForceFloor(w: EpoxyWorld, tile: TileDefinition, playe
  * ice (or ice he grips) takes it away, and an attempt from ice he slides on leaves it as it was. Boots that cancel the push
  * leave it alone, since the floor does not carry him.
  */
+/** CC2: the step still runs (Lexy movement_cooldown > 0); a hard pad exit onto a slide leaves its wait in slideCooldown. */
+export function cc2OverrideWaits(w: EpoxyWorld, p: PlayerState): boolean {
+  return usesCc2Engine(w.level) && !w.cc3dPace && p.isSliding && p.slideCooldown > 0;
+}
+
+/** CC2: the slide a goal tile puts the player on, judged from the boots held at the start of the step (boots picked up on arrival act from the next step). */
+export function cc2GoalSlideAtStart(w: EpoxyWorld, tile: TileDefinition, bootsAtStart: ReadonlySet<string>): 'force' | 'ice' | undefined {
+  const booted = tile.protectedByItem !== undefined && bootsAtStart.has(tile.protectedByItem);
+  if (tile.slideType === 'force') return booted ? undefined : 'force';
+  if (tile.slideType === 'ice') return booted || playerCharacterOf(w) === MELINDA_CHARACTER ? undefined : 'ice';
+  return undefined;
+}
+
 function updateForcePermission(w: EpoxyWorld, fromSlide: boolean): void {
   const tile = ConfigRegistry.getTile(w.terrain[w.player.y][w.player.x]);
   if (tile.slideType === 'force') {
@@ -331,7 +344,7 @@ export function decisionPush(ctx: EpoxyContext, dirs: readonly Direction[], movi
   // The decision push is an actor-order rule.
   if (w.cc2ActorOrder !== true) return;
   // A player carried by a force floor who may override it decides (and pushes) too (Lexy may_move, game.js:1576-1579).
-  const overridesForce = p.isSliding && p.forcePermission === true && ConfigRegistry.getTile(w.terrain[p.y][p.x]).slideType === 'force';
+  const overridesForce = p.isSliding && p.forcePermission === true && ConfigRegistry.getTile(w.terrain[p.y][p.x]).slideType === 'force' && !cc2OverrideWaits(w, p);
   if (!p.alive || w.levelCompleted || p.moveCooldown > 0 || (p.isSliding && !overridesForce) || isCellClosedTrap(w, p.x, p.y)) return;
   for (const entity of w.entities) {
     if (entity.kind === 'block' && (entity.arrivalTicks !== undefined || (entity.isSliding && entity.cooldownTicks > 0))) {
@@ -1737,8 +1750,7 @@ export function processPlayerSlideStep(ctx: EpoxyContext): void {
     // boots picked up on arrival act from the next step.
     if (usesCc2Engine(w.level) && !w.cc3dPace && w.player.teleportExit === undefined) {
       const goal = ConfigRegistry.getTile(w.terrain[w.player.y][w.player.x]);
-      const proof = (goal.protectedByItem !== undefined && bootsAtStart.has(goal.protectedByItem)) || (goal.slideType === 'ice' && playerGripsTile(w, goal));
-      if ((goal.slideType === 'ice' || goal.slideType === 'force') && !proof) wait = CC2_SLIDING_STEP_MOVE_COOLDOWN_TICKS + CC2_SLIDE_END_WAIT_REDUCTION_TICKS;
+      if (cc2GoalSlideAtStart(w, goal, bootsAtStart) !== undefined) wait = CC2_SLIDING_STEP_MOVE_COOLDOWN_TICKS + CC2_SLIDE_END_WAIT_REDUCTION_TICKS;
     }
     w.player.moveCooldown = Math.max(w.player.moveCooldown, wait);
     // CC2 engine: the slide step that ends on plain floor is an in-tick move, so the wait is one tick shorter. A slide that ends on a

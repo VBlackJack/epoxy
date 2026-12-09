@@ -25,8 +25,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
 import { ROOM_ROW, room } from '../../test/cc2Room';
+import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
+import { cc2GoalSlideAtStart, cc2OverrideWaits } from './epoxyPlayer';
 import type { EpoxyContext, EpoxyWorld } from './epoxyWorld';
 
 beforeEach(() => {
@@ -88,7 +90,8 @@ describe('CC2 rules 58: the override permission after a pad exit', () => {
 const ICE_FIRST_X = 3;
 const ICE_BOOTS_X = 4;
 const ICE_LAST_X = 9;
-const CC2_PICKUP_STEP_WAIT = 3;
+/** The step is judged from the boots held at its start, so the cleats picked up on the ice cell do not shorten it: the sliding step wait less the slide end reduction. */
+const CC2_PICKUP_STEP_WAIT = 1;
 
 /** Slides east over ice and stops on the cell that holds the cleats; returns his wait on the tick he lands there. */
 function waitAfterPickup(mode: 'cc2' | 'cc'): number | undefined {
@@ -105,7 +108,7 @@ function waitAfterPickup(mode: 'cc2' | 'cc'): number | undefined {
 }
 
 describe('CC2 rules 58: the step onto ice that grants its own cleats', () => {
-  it('takes the ice step timing on the CC2 engine, the cleats act from the next step', () => {
+  it('times the step by the ice cell entered, the cleats picked up there act from the next step', () => {
     expect(waitAfterPickup('cc2')).toBe(CC2_PICKUP_STEP_WAIT);
   });
 
@@ -167,5 +170,80 @@ describe('CC2 rules 58: a block pushed ahead by a clone release', () => {
   it('is not tagged on the classic rules', () => {
     const engine = releaseOntoBlock('cc');
     expect(engine.getEntities().some((e) => e.cc2Frame !== undefined)).toBe(false);
+  });
+});
+
+describe('CC2 rules 58: no force floor override while the step still runs', () => {
+  const LANE_END_X = 9;
+  const CARRIED_X = 5;
+  const WAIT_LEFT = 5;
+  const MAX_SETTLE_TICKS = 20;
+
+  /** Carried east by a force lane until the floor granted the override, the step wait over, then a hard pad exit wait left in slideCooldown. */
+  function carried(waitLeft: number): GameEngine {
+    const terrain: Record<string, string> = {};
+    for (let x = FORCE_X; x <= LANE_END_X; x++) terrain[`${x},${ROOM_ROW}`] = 'force_e';
+    const engine = new GameEngine();
+    engine.loadLevel(room({ mode: 'cc2', startX: START_X, terrain }));
+    engine.attemptPlayerMove('E');
+    for (let i = 0; i < MAX_SETTLE_TICKS && world(engine).player.x < CARRIED_X; i++) engine.tick();
+    for (let i = 0; i < MAX_SETTLE_TICKS && !(world(engine).player.forcePermission === true && world(engine).player.moveCooldown === 0); i++) engine.tick();
+    const p = world(engine).player;
+    expect(p.forcePermission).toBe(true);
+    expect(p.moveCooldown).toBe(0);
+    p.slideCooldown = waitLeft;
+    return engine;
+  }
+
+  const yAfter = (engine: GameEngine, press: (e: GameEngine) => void): number => {
+    press(engine);
+    engine.tick();
+    return world(engine).player.y;
+  };
+
+  it('refuses the override while a hard pad exit wait is left', () => {
+    expect(world(carried(WAIT_LEFT)).player.slideCooldown).toBe(WAIT_LEFT);
+    expect(cc2OverrideWaits(world(carried(WAIT_LEFT)), world(carried(WAIT_LEFT)).player)).toBe(true);
+    expect(yAfter(carried(WAIT_LEFT), (e) => e.attemptPlayerMove('N'))).toBe(ROOM_ROW);
+    const held = carried(WAIT_LEFT);
+    const xBefore = world(held).player.x;
+    held.attemptPlayerMoveHeld(['N', 'W']);
+    held.tick();
+    expect(world(held).player.x).toBeGreaterThanOrEqual(xBefore);
+  });
+
+  it('allows the override once the wait is over', () => {
+    const turned = ROOM_ROW - 1;
+    expect(cc2OverrideWaits(world(carried(0)), world(carried(0)).player)).toBe(false);
+    expect(yAfter(carried(0), (e) => e.attemptPlayerMove('N'))).toBe(turned);
+    const held = carried(0);
+    const xBefore = world(held).player.x;
+    held.attemptPlayerMoveHeld(['N', 'W']);
+    held.tick();
+    expect(world(held).player.x).toBeLessThan(xBefore);
+  });
+});
+describe('CC2 rules 58: the goal slide judged from the boots held at the start of the step', () => {
+  const engineOf = (character?: 'melinda'): EpoxyWorld => {
+    const engine = new GameEngine();
+    engine.loadLevel(room({ mode: 'cc2', startX: START_X }));
+    if (character !== undefined) world(engine).player.character = character;
+    return world(engine);
+  };
+  const force = () => ConfigRegistry.getTile('force_e');
+  const ice = () => ConfigRegistry.getTile('ice');
+
+  it('force: slides without the suction boots, not with them', () => {
+    expect(cc2GoalSlideAtStart(engineOf(), force(), new Set())).toBe('force');
+    expect(cc2GoalSlideAtStart(engineOf(), force(), new Set(['boots_force']))).toBeUndefined();
+  });
+
+  it('ice: not with the cleats held at the start, still slides with cleats picked up on arrival', () => {
+    expect(cc2GoalSlideAtStart(engineOf(), ice(), new Set(['boots_ice']))).toBeUndefined();
+    expect(cc2GoalSlideAtStart(engineOf(), ice(), new Set())).toBe('ice');
+  });
+
+  it('ice: Melinda grips it', () => {
+    expect(cc2GoalSlideAtStart(engineOf('melinda'), ice(), new Set())).toBeUndefined();
   });
 });
