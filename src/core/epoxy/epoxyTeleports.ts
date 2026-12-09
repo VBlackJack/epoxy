@@ -400,7 +400,9 @@ export function teleportEntity(
       // Same entry rules as a regular step, evaluated as if the entity stood on the candidate pad.
       const probe: RuntimeEntity = { ...entity, x: candidate.x, y: candidate.y, dir: exitDir };
       // CC2 engine: a block leaving the pad pushes the block held on its exit cell, by its own pushes table and only a block at rest
-      // (Lexy attempt_teleport bumps the occupant). A dirt block pushes nothing.
+      // (Lexy attempt_teleport only checks with check_movement(..., 'bump') that the occupant could be pushed, game.js:2370-2470;
+      // the real push happens on the block's step out of the pad. Epoxy folds that exit step into the teleport, so the push
+      // happens at teleport time). A dirt block pushes nothing.
       const held = entity.kind === 'block' && !landOnPad && usesCc2Engine(w.level) && !w.cc3dPace ? getEntityAt(w, exitX, exitY) : undefined;
       const pushHeld =
         held !== undefined && held !== entity && held.kind === 'block' && !held.isSliding && chainsInto(entity, held) ? held : undefined;
