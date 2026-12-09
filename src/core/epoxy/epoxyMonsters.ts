@@ -1719,12 +1719,12 @@ function queuesButtonPress(w: EpoxyWorld, entity: RuntimeEntity, action: ButtonA
 
 /**
  * CC2 engine, off the CC3D pace: whether the step a monster just ended its arrival for is its own step of the main pass (Lexy frame 2),
- * which ends in frame 1 of the fourth tick after. Not a pre-pass step (frames 0 and 1), a clone's release step, a trap ejection or a
- * dropped ball's launch: those keep the timing they have.
+ * which ends in frame 1 of the fourth tick after. Not a pre-pass step (frames 0 and 1), a clone's release step, a trap ejection, a
+ * dropped ball's launch or a mirror player's step: those keep the timing they have.
  */
 function cc2MainPassStep(w: EpoxyWorld, entity: RuntimeEntity, cloneRelease: boolean): boolean {
-  return usesCc2Engine(w.level) && !w.cc3dPace && w.ccPassOpen && w.cc2PrePassMonsterFrame === undefined && !cloneRelease &&
-    w.cc2TrapEject !== true && w.cc2BallLaunchUid !== entity.uid;
+  return usesCc2Engine(w.level) && !w.cc3dPace && w.ccPassOpen && w.cc2PrePassStepFrame === undefined && !cloneRelease &&
+    w.cc2TrapEject !== true && w.cc2BallLaunchUid !== entity.uid && ConfigRegistry.getEntityDef(entity.type)?.mirrorsCharacter === undefined;
 }
 
 function isPlayerOpening(w: EpoxyWorld, x: number, y: number): boolean {

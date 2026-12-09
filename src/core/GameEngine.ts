@@ -1534,6 +1534,7 @@ export class GameEngine {
       const loadEdges = settleWorldSignals(this.w, false, SIGNAL_PHASE_TICK, GATE_SETTLE_TIC0);
       setPoweredCells(this.ctx);
       setHoldDoors(this.ctx);
+      // Gate-fed edges already queued in cc2DeferredSinkEdges before tic 0 stay queued until the end of tick 1.
       // The load edges are a frame-0 wire phase: a gate-timed clone machine is released at frame 0 (Lexy game.js:871-888).
       fireSignalSinks(this.ctx, loadEdges, SIGNAL_PHASE_TICK, undefined, 0);
       fireSinksBeforePass(this.ctx, CC2_LOAD_PRESS_FRAME);

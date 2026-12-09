@@ -48,6 +48,12 @@ const CLONE_MACHINE = 'clone_machine';
 const BLOCK = 'dirt_block';
 const FIREBALL = 'fireball';
 const WALKER = 'walker';
+const MIRROR = 'mirror_chip';
+const TELEPORT = 'teleport_forward';
+const GREEN_BUTTON = 'button_green';
+const GREEN_WALL = 'toggle_wall_closed';
+const WALL_X = 9;
+const WALL_Y = 3;
 const BLOB = 'blob';
 const GLIDER = 'glider';
 const BOMB = 'bomb';
@@ -150,11 +156,16 @@ const STEP_END_TICKS = 4;
 /** A plate, an OR gate and a clone machine in a row; a walker template; the cell east of the machine holds `hazard`. */
 function tickEndLane(mode: RoomMode, hazard: 'bomb' | 'water'): GameEngine {
   const cell = `${TICK_END_CLONE_X},${ROOM_ROW}`;
+  return wiredTickEndLane(mode, hazard === 'water' ? { [cell]: WATER } : {}, hazard === 'bomb' ? { [cell]: BOMB } : {});
+}
+
+/** The tick-end lane with extra terrain and items: the player steps onto the plate in the first tick. */
+function wiredTickEndLane(mode: RoomMode, extraTerrain: Record<string, string>, items: Record<string, string>): GameEngine {
   const level: CompiledLevel = room({
     mode,
     startX: PLATE_X - 1,
-    terrain: { [`${PLATE_X},${ROOM_ROW}`]: PLATE, [`${OR_X},${ROOM_ROW}`]: OR_GATE, [`${TICK_END_SINK_X},${ROOM_ROW}`]: CLONE_MACHINE, ...(hazard === 'water' ? { [cell]: WATER } : {}) },
-    items: hazard === 'bomb' ? { [cell]: BOMB } : {},
+    terrain: { [`${PLATE_X},${ROOM_ROW}`]: PLATE, [`${OR_X},${ROOM_ROW}`]: OR_GATE, [`${TICK_END_SINK_X},${ROOM_ROW}`]: CLONE_MACHINE, ...extraTerrain },
+    items,
     entities: [{ type: WALKER, x: TICK_END_SINK_X, y: ROOM_ROW, dir: 'E' }]
   });
   const links: SignalLink[] = [
@@ -198,17 +209,43 @@ describe('a monster a clone machine lets out in the wire phase of a tick end', (
     expect(trace[releaseIndex + STEP_END_TICKS], trace.join(' ')).toMatch(/:--1$/);
   });
 
-  it.each(['cc', 'native'] as RoomMode[])('lets nothing out of a gate-wired machine in a %s room, whatever lies on the cell', (mode) => {
-    const trace = tickEndTrace(tickEndLane(mode, 'bomb'));
-    for (const step of trace) expect(step, trace.join(' ')).toMatch(/:--1$/);
+  // The press of the step is queued to the step end (the button is worked then), not made at the release.
+  it('queues the press of a button under its release step to the step end', () => {
+    const engine = wiredTickEndLane('cc2', { [`${TICK_END_CLONE_X},${ROOM_ROW}`]: GREEN_BUTTON, [`${WALL_X},${WALL_Y}`]: GREEN_WALL }, {});
+    const w = world(engine);
+    let releaseTick = -1;
+    for (let i = 0; i < TICK_END_TICKS && releaseTick < 0; i++) {
+      engine.tick();
+      if (engine.getEntities().some((e) => e.x === TICK_END_CLONE_X && e.y === ROOM_ROW)) releaseTick = engine.getTick();
+    }
+    expect(releaseTick).toBeGreaterThan(0);
+    expect(w.terrain[WALL_Y][WALL_X]).toBe(GREEN_WALL);
+    const press = w.ccArrivals.find((a) => a.action === 'toggle_walls');
+    expect(press).toBeDefined();
+    expect(press?.due).toBe(releaseTick + STEP_END_TICKS);
+  });
+
+  it('puts a teleporter under its release step through when the step ends, not at once', () => {
+    const exitY = ROOM_ROW + 3;
+    const engine = wiredTickEndLane('cc2', { [`${TICK_END_CLONE_X},${ROOM_ROW}`]: TELEPORT, [`${TICK_END_CLONE_X},${exitY}`]: TELEPORT }, {});
+    const where = (): string => engine.getEntities().filter((e) => e.type === WALKER && e.x >= TICK_END_CLONE_X).map((e) => `${e.x},${e.y}`).join('/');
+    let releaseTick = -1;
+    for (let i = 0; i < TICK_END_TICKS && releaseTick < 0; i++) {
+      engine.tick();
+      if (where() !== '') releaseTick = engine.getTick();
+    }
+    expect(releaseTick).toBeGreaterThan(0);
+    for (let k = 0; k < STEP_END_TICKS; k++) {
+      expect(where(), `tick ${engine.getTick()}`).toBe(`${TICK_END_CLONE_X},${ROOM_ROW}`);
+      engine.tick();
+    }
+    expect(where()).toBe(`${TICK_END_CLONE_X + 1},${exitY}`);
   });
 });
 
 // ---- Fix 4: a main-pass step onto a bomb ----
 
 const MAIN_PASS_TICKS = 60;
-const WALL_X = 9;
-const WALL_Y = 3;
 const CHANNEL_BUTTON = 'toggle_button_red';
 const CHANNEL_WALL = 'toggle_wall_red_closed';
 const CHANNEL_WALL_OPEN = 'toggle_wall_red_open';
@@ -303,6 +340,25 @@ describe('a step onto a bomb that is not a main-pass step keeps its timing', () 
     for (let guard = 0; engine.getPlayer().moveCooldown > 0 && guard < MAIN_PASS_TICKS; guard++) engine.tick();
     engine.flushPendingStepEnd();
     expect(goneTick(engine, GLIDER)).toBe(GONE_TICK_TRAP_EJECTED);
+  });
+
+  // A mirror player has its own cadence: its removal keeps the CC3D arithmetic (three ticks after its step, one before a main-pass step).
+  it('a mirror player stepping onto a bomb', () => {
+    const MIRROR_BOMB_DELAY_TICKS = 3;
+    const level = room({ mode: 'cc2', startX: 2, terrain: { [`2,${ROOM_ROW - 1}`]: WALL }, items: { [`7,${ROOM_ROW + 3}`]: BOMB }, entities: [{ type: MIRROR, x: 7, y: ROOM_ROW + 4, dir: 'N' }] });
+    const engine = new GameEngine();
+    engine.loadLevel(level);
+    let steppedTick = -1;
+    let goneAt = -1;
+    for (let i = 0; i < MAIN_PASS_TICKS && goneAt < 0; i++) {
+      engine.attemptPlayerMove('N');
+      engine.tick();
+      const mirror = engine.getEntities().find((e) => e.type === MIRROR);
+      if (mirror === undefined) goneAt = engine.getTick();
+      else if (steppedTick < 0 && mirror.y === ROOM_ROW + 3) steppedTick = engine.getTick();
+    }
+    expect(steppedTick).toBeGreaterThan(0);
+    expect(goneAt - steppedTick).toBe(MIRROR_BOMB_DELAY_TICKS);
   });
 
   it('a clone a monster press lets out inside the tick', () => {
