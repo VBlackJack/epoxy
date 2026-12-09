@@ -7,6 +7,8 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- On Chip's Challenge 2 levels, a player standing on a force floor that a button flips now slides the new way at once, and a monster held in its cell by a thin wall no longer clears the blast a bomb leaves in front of it, as in the original game; level 069 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 157 -> 158 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 57).
+
 - On Chip's Challenge 2 levels, the slime a blob leaves behind is now the Chip's Challenge 2 kind, which a dirt or ice block cleans and survives, and a blob no longer slimes a custom floor, as in the original game; level 039 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 156 -> 157 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 56).
 
 ## [2.67.0] - 2026-12-09
