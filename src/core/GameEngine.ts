@@ -2190,7 +2190,7 @@ export class GameEngine {
       // wire: Lexy runs no wire phase between the actions, so what he pressed reaches the wires at the settle of the tick, and the
       // wires of his tick settled once before the pass (see settleBeforeActorPass).
       if (!(this.playingStored && this.w.cc2ActorOrder === true)) {
-        const edges = this.w.signals !== undefined ? settleWorldSignals(this.w, false, SIGNAL_PHASE_MOVE) : [];
+        const edges = this.w.signals !== undefined ? settleWorldSignals(this.w, false, SIGNAL_PHASE_MOVE, undefined, undefined, undefined, mover) : [];
         // The relay pads follow the signals after the move: a jump made during the move read each pad as it stood before it.
         setPoweredCells(this.ctx);
         setHoldDoors(this.ctx);

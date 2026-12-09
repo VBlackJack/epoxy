@@ -16,7 +16,7 @@
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import type { TerrainTileLookup } from '../../config/ConfigValidation';
-import type { ChannelColor, SignalLink, SignalNodeDef, SignalPulseState, SignalSpec, TileDefinition } from '../types';
+import type { ChannelColor, PlayerState, SignalLink, SignalNodeDef, SignalPulseState, SignalSpec, TileDefinition } from '../types';
 import {
   BUTTON_ORANGE_CC2_TILE_ID,
   DYNAMITE_FIRE_TILE_ID,
@@ -143,8 +143,8 @@ export function actorAtRest(e: EpoxyWorld['entities'][number]): boolean {
  * On a CC2 level the pink and the orange button read only an actor at rest: the player once he has settled (the settle right after his own
  * move, the move phase, finds his step only begun), a block or monster once its step is over.
  */
-function cellOccupied(w: EpoxyWorld, x: number, y: number, phase: SignalPhase): boolean {
-  const occupied = actorsOccupyCell(w, x, y, phase);
+function cellOccupied(w: EpoxyWorld, x: number, y: number, phase: SignalPhase, mover?: PlayerState): boolean {
+  const occupied = actorsOccupyCell(w, x, y, phase, mover);
   // CC2 engine: a button an actor was removed from in place with no departure (a rolling ball that blew up on it) reads
   // the opposite of what stands on it, for good: an exclusive or with the toggled set (Lexy add_press without remove_press).
   if (!usesCc2Engine(w.level) || w.cc2ToggledButtonCells.length === 0) return occupied;
@@ -155,14 +155,14 @@ function cellOccupied(w: EpoxyWorld, x: number, y: number, phase: SignalPhase): 
  * What actually stands on the cell, before the toggled set of a CC2 level is applied (see cellOccupied). On a CC2 level (not
  * cc3dPace) the pink and the orange button read an actor at rest only.
  */
-function actorsOccupyCell(w: EpoxyWorld, x: number, y: number, phase: SignalPhase): boolean {
+function actorsOccupyCell(w: EpoxyWorld, x: number, y: number, phase: SignalPhase, mover?: PlayerState): boolean {
   // CC2 engine: the orange button works on arrival and departure (Lexy button_orange on_arrive / on_depart: toggled at the end of
   // the arriving step, and at the start of the leaving one, tiletypes.js:2332-2341, game.js:2350-2357, 2257-2273), so it reads an
   // actor at rest, as the pink button does.
   const anyActor = ConfigRegistry.getTile(w.terrain[y][x]).pressedByAnyActor === true;
   const atRestOnly = usesCc2Engine(w.level) && (w.terrain[y][x] === PINK_BUTTON_TILE_ID || (anyActor && !w.cc3dPace));
   const player = playerAtCell(w, x, y);
-  if (player !== undefined && (!atRestOnly || (player.moveCooldown === 0 && phase !== SIGNAL_PHASE_MOVE))) return true;
+  if (player !== undefined && (!atRestOnly || (player.moveCooldown === 0 && (phase !== SIGNAL_PHASE_MOVE || player !== mover)))) return true;
   return w.entities.some((e) => {
     if (e.x !== x || e.y !== y) return false;
     // CC3D: a mob still taking its step presses nothing (Cc3dDevices isPressed asks for remaining 0).
@@ -226,7 +226,7 @@ function sourceBlastedAway(w: EpoxyWorld, x: number, y: number): boolean {
 }
 
 /** Samples every source of the network, by cell index. A receiver reads litReceiverCells, so the beams must be fresh. */
-function sampleSources(w: EpoxyWorld, runtime: SignalRuntime, prime: boolean, phase: SignalPhase, pure = false): Map<number, boolean> {
+function sampleSources(w: EpoxyWorld, runtime: SignalRuntime, prime: boolean, phase: SignalPhase, pure = false, mover?: PlayerState): Map<number, boolean> {
   const width = mapWidth(w);
   const lit = new Set(w.litReceiverCells.map((cell) => cell.y * width + cell.x));
   const levels = new Map<number, boolean>();
@@ -241,7 +241,7 @@ function sampleSources(w: EpoxyWorld, runtime: SignalRuntime, prime: boolean, ph
     else if (def.sample === 'pulse') levels.set(cell, pure ? runtime.state.lastOutputs[index] === true : samplePulse(runtime, index, cell, prime));
     else if (def.sample === 'receiver') levels.set(cell, lit.has(cell));
     // A black button is powered unless something presses it.
-    else if (def.sample === 'inverted') levels.set(cell, !cellOccupied(w, x, y, phase));
+    else if (def.sample === 'inverted') levels.set(cell, !cellOccupied(w, x, y, phase, mover));
     // A toggle switch is powered while its terrain is the powered form; the arrivals flipped the terrain already.
     else if (def.sample === 'toggle') levels.set(cell, ConfigRegistry.getTile(w.terrain[y][x]).signalToggleOn === true);
     // A wire floor is powered while the player stands on it holding the lightning bolt: the whole wire net it feeds is on.
@@ -249,7 +249,7 @@ function sampleSources(w: EpoxyWorld, runtime: SignalRuntime, prime: boolean, ph
     // monsters decide before the wire phase and see a power drop (or rise) caused by that move only afterwards.
     else if (def.sample === 'charged' && phase === SIGNAL_PHASE_MOVE && usesCc2Engine(w.level)) levels.set(cell, runtime.state.lastOutputs[index] === true);
     else if (def.sample === 'charged') levels.set(cell, chargedCellOccupied(w, x, y, phase));
-    else levels.set(cell, cellOccupied(w, x, y, phase));
+    else levels.set(cell, cellOccupied(w, x, y, phase, mover));
   }
   return levels;
 }
@@ -472,7 +472,8 @@ export function settleWorldSignals(
   phase: SignalPhase = SIGNAL_PHASE_TICK,
   gates: GateSettle = GATE_SETTLE_HOLD,
   subOf?: Map<SignalEdge, number>,
-  frameStart?: ReadonlyMap<number, boolean>
+  frameStart?: ReadonlyMap<number, boolean>,
+  mover?: PlayerState
 ): SignalEdge[] {
   const runtime = w.signals;
   if (runtime === undefined) return [];
@@ -491,7 +492,7 @@ export function settleWorldSignals(
     }
     return held.edges;
   }
-  const sampled = sampleSources(w, runtime, prime, phase);
+  const sampled = sampleSources(w, runtime, prime, phase, false, mover);
   // The load prime steps no gate phase (see above); every later settle of a gate-delay network does.
   const stepsGates = runtime.network.gateDelay === true && !prime;
   const subLevels = stepsGates ? gateSubSettleLevels(w, runtime, gates, sampled, frameStart) : undefined;

@@ -7,6 +7,10 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- On Chip's Challenge 2 levels with two players, the player who is not being controlled keeps pressing the pink or orange button he stands on while the other one moves, as in the original game; levels 105 and 128 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 149 -> 151 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 53).
+
+### Fixed
+
 - On Chip's Challenge 2 levels, a yellow tank that arrives on a teleporter now drives out of it at once, and a rover or yellow tank can arrive on a teleporter whose exit is held by a block it can push, as in the original game; level 055 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 148 -> 149 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 52).
 
 - On Chip's Challenge 2 levels, ice and frame blocks can now be pushed onto a thief, a block coming out of a teleporter pushes a block waiting on the exit, and a player cannot come out of a teleporter onto a splash, as in the original game; levels 108, 129 and 195 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 145 -> 148 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 51).
