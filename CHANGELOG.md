@@ -7,6 +7,8 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- On Chip's Challenge 2 levels, a floor carrying wires now behaves as floor: a fireball melts an ice block on it, a teleporter can be dropped on it, a blast leaves it in place when nothing stands on it, and an actor holding the lightning bolt stops powering it once the cell turns to ice, as in the original game; level 141 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 151 -> 152 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 54).
+
 - On Chip's Challenge 2 levels with two players, the player who is not being controlled keeps pressing the pink or orange button he stands on while the other one moves, as in the original game; levels 105 and 128 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 149 -> 151 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 53).
 
 ## [2.66.0] - 2026-12-09
