@@ -430,6 +430,7 @@ describe('gates wired to their own input on a CC2 level (wave 17)', () => {
     const level = room([[GATE, NOT], [DOOR_CELL, DOOR]], [link(GATE, DOOR_CELL)]);
     expect(find(level, 'signal_not_inputs')?.severity).toBe('error');
     expect(find(cc2(level), 'signal_not_inputs')).toBeUndefined();
+    expect(signalIssues(cc2(level))).toEqual([]);
     expect(find(cc2(level, [GATE]), 'signal_not_inputs')).toBeUndefined();
     expect(find(cc2(level, [GATE]), 'signal_cycle')).toBeUndefined();
   });
@@ -439,6 +440,7 @@ describe('gates wired to their own input on a CC2 level (wave 17)', () => {
     const nand = room([[GATE, NAND], [DOOR_CELL, DOOR]], [link(GATE, DOOR_CELL)]);
     expect(find(nand, 'signal_gate_no_input')?.severity).toBe('error');
     expect(find(cc2(nand), 'signal_gate_no_input')).toBeUndefined();
+    expect(signalIssues(cc2(nand))).toEqual([]);
     const and = room([[GATE, AND], [DOOR_CELL, DOOR]], [link(GATE, DOOR_CELL)]);
     expect(find(cc2(and), 'signal_gate_no_input')?.severity).toBe('error');
   });
