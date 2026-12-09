@@ -2016,10 +2016,25 @@ function canopyStopsStep(w: EpoxyWorld, def: EntityDefinition | undefined, fromX
 
 /** A step the monster takes on its own: a block in the way counts as free when the monster pushes and the push would succeed. */
 function canStep(w: EpoxyWorld, monster: RuntimeEntity, wanted: Direction, killCell = true): boolean {
-  // CC2 engine: a monster that so much as considers stepping onto a block splash erases it (Lexy: any non-player actor).
+  // CC2 engine: a monster that considers stepping onto a block splash erases it (Lexy: any non-player actor). On CC2 pace it must be
+  // able to leave its own cell first (Lexy check_movement runs can_actor_leave_cell before can_actor_enter_cell: thin walls, closed
+  // traps, track redirect) and no canopy may stop the entry (the canopy layer comes before the actor layer holding the splash).
   if (usesCc2Engine(w.level) && w.blockSplashes.size > 0) {
-    const vec = DIRECTION_VECTORS[wanted];
-    eraseSplash(w, monster.x + vec.dx, monster.y + vec.dy);
+    if (w.cc3dPace) {
+      const vec = DIRECTION_VECTORS[wanted];
+      eraseSplash(w, monster.x + vec.dx, monster.y + vec.dy);
+    } else {
+      const def = ConfigRegistry.getEntityDef(monster.type);
+      const splashDir = def?.ignoresFloorEffects === true ? wanted : railRedirect(w, monster.x, monster.y, wanted, 'walker');
+      const vec = DIRECTION_VECTORS[splashDir];
+      const nx = monster.x + vec.dx;
+      const ny = monster.y + vec.dy;
+      const left = isInBounds(w, nx, ny)
+        && (def?.ignoresCellEdges === true || !isEdgeBlocked(w, monster.x, monster.y, nx, ny, splashDir))
+        && !(def?.ignoresFloorEffects !== true && isCellClosedTrap(w, monster.x, monster.y))
+        && !canopyStopsStep(w, def, monster.x, monster.y, nx, ny);
+      if (left) eraseSplash(w, nx, ny);
+    }
   }
   // CC2 engine: a rolling ball bumped by the probe blows up with the actor that probed it (the entry test below does not do this).
   // Lexy tests the canopy, thin wall, item and terrain layers before the actor layer: a ball is bumped only once those admit the monster.
