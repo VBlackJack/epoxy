@@ -134,7 +134,7 @@ export function eraseSplash(w: EpoxyWorld, x: number, y: number): void {
  * the push started from: when it pushes a transitive chain (the CC3D ice block) its list governs every block of the
  * line, whatever the blocks behind it would push themselves; otherwise each block pushes by its own list.
  */
-function chainsInto(pusher: RuntimeEntity, neighbour: RuntimeEntity, head: RuntimeEntity = pusher): boolean {
+export function chainsInto(pusher: RuntimeEntity, neighbour: RuntimeEntity, head: RuntimeEntity = pusher): boolean {
   const headDef = ConfigRegistry.getEntityDef(head.type);
   const governing = headDef?.chainPushesTransitive === true ? headDef : ConfigRegistry.getEntityDef(pusher.type);
   return governing?.chainPushes?.includes(neighbour.type) === true;
@@ -395,11 +395,12 @@ export function isCc3dPush(block: RuntimeEntity): boolean {
  * CC2 engine: a clone machine, the exit and a socket with no chip left bar the dirt block only among the blocks (Lexy cloner, exit and
  * socket blocks_collision hold block_cc1 and not block_cc2; tiletypes.js:1693, 3509-3521, defs.js:92-93; the socket blocks every
  * actor but a ghost while chips remain), so an ice or frame block is pushed onto them. The type check stays in code: the tile carries
- * no typed list.
+ * no typed list. The thieves (boots and keys) admit them too: Lexy thief_tools and thief_keys bar only block_cc1 and monster_typical
+ * (tiletypes.js:1236-1261). A block takes nothing from a thief: only the player's step runs the theft.
  */
 function cc2AdmitsBlock(w: EpoxyWorld, destTile: TileDefinition, block: RuntimeEntity): boolean {
   if (!usesCc2Engine(w.level) || w.cc3dPace || block.type === CC2_DIRT_BLOCK_TYPE) return false;
-  return destTile.isCloneMachine === true || destTile.isLevelExit === true || (destTile.requiresAllChips === true && w.chipsRemaining <= 0);
+  return destTile.isCloneMachine === true || destTile.isLevelExit === true || destTile.stealsBoots === true || destTile.stealsKeys === true || (destTile.requiresAllChips === true && w.chipsRemaining <= 0);
 }
 
 /** Whether the terrain of a cell (tile, thin walls, swivel edges) lets a block in, with its items and occupants left aside. */
