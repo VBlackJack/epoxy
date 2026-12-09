@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- The level editor no longer reports a NOT or NAND logic gate with no wire into it as an error on Chip's Challenge 2 levels, where the game now powers it.
+
 ## [2.64.0] - 2026-12-09
 
 ### Fixed

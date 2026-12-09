@@ -402,9 +402,12 @@ export function checkSignalWiring(level: CompiledLevel, issues: ValidationIssue[
     } else if (node.kind === 'not') {
       // Lexy plays a NOT whose only input is its own output as a clock, so on a CC2 level that wire counts as the one input.
       const effective = count === 0 && selfLinked.has(node.cell) ? 1 : count;
-      if (effective !== 1) notBad.push(cellOf(node.cell));
+      // The CC2 engine powers a NOT with no wire at all (rules 47), so that one is no error there.
+      const unwiredOnCc2 = cc2Level && count === 0 && !selfLinked.has(node.cell);
+      if (effective !== 1 && !unwiredOnCc2) notBad.push(cellOf(node.cell));
     } else if (node.kind !== 'source' && count === 0) {
-      noInput.push(cellOf(node.cell));
+      // Likewise a NAND with no wire at all is powered on a CC2 level; every other gate with no input stays an error.
+      if (!(cc2Level && node.kind === 'nand' && !selfLinked.has(node.cell))) noInput.push(cellOf(node.cell));
     } else if (node.kind === 'dlatch' || node.kind === 'counter') {
       // A gate with ordered ports and some input, but not the one that makes it work: a data latch needs data (first
       // input) and a clock (second); a counter that is only wired to count down never counts up.

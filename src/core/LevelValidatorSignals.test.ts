@@ -426,12 +426,21 @@ describe('gates wired to their own input on a CC2 level (wave 17)', () => {
   });
 
   // Lexy plays a NOT wired to its own output as a clock: its only input is that wire (crazy1d shape).
-  it('counts the self link of a CC2 NOT as its one input when it has no other', () => {
+  it('accepts an unwired CC2 NOT, and counts the self link of a CC2 NOT as its one input', () => {
     const level = room([[GATE, NOT], [DOOR_CELL, DOOR]], [link(GATE, DOOR_CELL)]);
     expect(find(level, 'signal_not_inputs')?.severity).toBe('error');
-    expect(find(cc2(level), 'signal_not_inputs')?.severity).toBe('error');
+    expect(find(cc2(level), 'signal_not_inputs')).toBeUndefined();
     expect(find(cc2(level, [GATE]), 'signal_not_inputs')).toBeUndefined();
     expect(find(cc2(level, [GATE]), 'signal_cycle')).toBeUndefined();
+  });
+
+  it('accepts an unwired NAND on a CC2 level only, and still refuses an unwired AND there', () => {
+    const NAND = 'signal_gate_nand';
+    const nand = room([[GATE, NAND], [DOOR_CELL, DOOR]], [link(GATE, DOOR_CELL)]);
+    expect(find(nand, 'signal_gate_no_input')?.severity).toBe('error');
+    expect(find(cc2(nand), 'signal_gate_no_input')).toBeUndefined();
+    const and = room([[GATE, AND], [DOOR_CELL, DOOR]], [link(GATE, DOOR_CELL)]);
+    expect(find(cc2(and), 'signal_gate_no_input')?.severity).toBe('error');
   });
 
   it('skips the self link when the CC2 NOT has another input, and still refuses two', () => {

@@ -25,7 +25,7 @@
  *    itself) outputs off. Nodes downstream of a cycle still evaluate, seeing it off.
  *  - A node reads the outputs of the nodes linked into it. A gate with no input is unpowered and outputs
  *    off, NOT included, except on a gate-delay (CC2) network, where an unwired NOT or NAND is on, as in the
- *    original game. The validator still reports such a gate as an error on every level. With inputs: AND is
+ *    original game. The validator accepts such a gate on CC2 levels and still reports it as an error on native levels. With inputs: AND is
  *    all on, OR is any on, NOT is none on (a NOR when several inputs), XOR is an odd number of inputs on.
  *  - A NAND is off when all its inputs are on, on otherwise.
  *  - A data latch has a data input (port in0, the default) and a clock input (port in1). While the clock is on, its bit
