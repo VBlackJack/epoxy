@@ -1377,8 +1377,9 @@ export class GameEngine {
       return;
     }
     // CC2 engine, with or without actor order (a level with parked players has none): the wire phase before the decisions.
-    // Tic 0 has its own (Lexy _advance_tic_lynx60, game.js:872-876, steam-strict emulate_60fps): the wires settle once as at a
-    // tick end and what rose fires at once, with the press frame forced to 0. Later ticks fire the press made at a step end.
+    // Tic 0 has its own (Lexy _advance_tic_lynx60, game.js:871-888, steam-strict emulate_60fps, which has no tic-0 double wire phase: the
+    // first wire phase of tic 0 is the frame-0 one): the wires settle once as at a tick end and what rose is released as a frame-0 wire
+    // phase, then the press frame is forced to 0. Later ticks fire the press made at a step end.
     // Without actor order the tic-0 phase runs here, after the player's cooldown, slide, teleport exit and the parked players, where Lexy
     // runs it before every actor of the tic: an approximation of game.js:872-876 (measured neutral on the 190 levels won).
     if (usesCc2Engine(this.w.level)) {
@@ -1427,7 +1428,13 @@ export class GameEngine {
     setPoweredCells(this.ctx);
     setHoldDoors(this.ctx);
     // The launchers and clone machines wired to a signal fire after the doors, sharing the per-tick launcher cap with the buttons.
-    fireSignalSinks(this.ctx, edges, SIGNAL_PHASE_TICK, subOf);
+    // A monster a clone machine lets out in this wire phase is a step under way (see EpoxyWorld.cc2TickEndSinkFire).
+    this.w.cc2TickEndSinkFire = true;
+    try {
+      fireSignalSinks(this.ctx, edges, SIGNAL_PHASE_TICK, subOf);
+    } finally {
+      delete this.w.cc2TickEndSinkFire;
+    }
     if (framePhases) this.w.cc2WireFrameNext = 0;
     // A new tick lets every launcher fire again; a move made before it counts with it. Cleared only now, so a launcher
     // fired by a signal in this pass counts with the buttons of the pass.
@@ -1519,7 +1526,7 @@ export class GameEngine {
 
   /**
    * CC2 engine: the wire phase that precedes the decisions of a pass (game.js:869-888). At tic 0 the wires settle once as at a tick
-   * end and what rose fires at once with the press frame forced to 0 (game.js:872-876); at any later tic a press made at a step end
+   * end and what rose is released as a frame-0 wire phase, the press frame forced to 0 (game.js:871-888); at any later tic a press made at a step end
    * fires its directly wired clone machines and launchers first.
    */
   private runBeforePassWirePhase(): void {
@@ -1527,7 +1534,8 @@ export class GameEngine {
       const loadEdges = settleWorldSignals(this.w, false, SIGNAL_PHASE_TICK, GATE_SETTLE_TIC0);
       setPoweredCells(this.ctx);
       setHoldDoors(this.ctx);
-      fireSignalSinks(this.ctx, loadEdges, SIGNAL_PHASE_TICK);
+      // The load edges are a frame-0 wire phase: a gate-timed clone machine is released at frame 0 (Lexy game.js:871-888).
+      fireSignalSinks(this.ctx, loadEdges, SIGNAL_PHASE_TICK, undefined, 0);
       fireSinksBeforePass(this.ctx, CC2_LOAD_PRESS_FRAME);
     } else {
       fireSinksBeforePass(this.ctx);

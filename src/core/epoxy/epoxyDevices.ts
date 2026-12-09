@@ -863,7 +863,8 @@ function spawnFromClonerOneWay(
       const r = releaseFrame ?? (w.cc2BeforePass === true ? CC2_DEFAULT_FRAME : CC2_LATE_RELEASE_FRAME);
       const pressOrdinal = w.cc2PressOrdinal ?? w.cc2ReleaserOrdinal;
       const later = r === CC2_DEFAULT_FRAME && pressOrdinal !== undefined && spawned.listOrdinal !== undefined && spawned.listOrdinal < pressOrdinal ? 1 : 0;
-      return resolveMonsterArrival(ctx, spawned, true, true, ((r + PLAIN_CLONE_STEP_END_FRAMES - later) % CC2_FRAMES_PER_TICK) as 0 | 1 | 2);
+      // A clone machine fired by the wire phase of a tick end lets its monster out as a step under way (arrival effects at the step end).
+      return resolveMonsterArrival(ctx, spawned, true, true, ((r + PLAIN_CLONE_STEP_END_FRAMES - later) % CC2_FRAMES_PER_TICK) as 0 | 1 | 2, w.cc2TickEndSinkFire === true);
     }
     return resolveMonsterArrival(ctx, spawned, true, true);
   }

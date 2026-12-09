@@ -7,6 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- On Chip's Challenge 2 levels, monsters made by a clone machine on the first tick or at the end of a tick, and monsters stepping onto a bomb, now follow the original game's timing; level 077 of the CC2 Level Pack 1 can be won. Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 48).
 - The level editor no longer reports a NOT or NAND logic gate with no wire into it as an error on Chip's Challenge 2 levels, where the game now powers it.
 
 ## [2.64.0] - 2026-12-09

@@ -242,7 +242,8 @@ function applyQueuedArrivals(
   // CC2 engine: water, slime and fire tiles kill a monster when its step ends (Lexy on_arrive: fire 954-972, water 980-1010,
   // slime 1123-1137), so the removal is due at the start of the pass after the one its step ended in (the pass the monster would
   // decide in), whatever the step length (a clone's out-of-turn step included). A bomb and a lit flame jet (burnsOccupants, a ghost's
-  // burn) keep the old arithmetic. Undefined: this arrival is not a hazard removal of that kind.
+  // burn) keep the due they were queued with (a bomb's own main-pass step is queued one pass later, as its plain button press: see
+  // cc2MainPassStep). Undefined: this arrival is not a hazard removal of that kind.
   const hazardStepEnded = (a: CcArrival): boolean | undefined => {
     if (!cc2 || w.cc3dPace || ((a.removal === undefined || a.removal === 'bomb') && a.transmogrify !== true && a.dropBall === undefined)) return undefined;
     if (a.removal === 'burn' && ConfigRegistry.getTile(w.terrain[a.y]?.[a.x]).burnsOccupants === true) return undefined;
@@ -1195,9 +1196,12 @@ export function resolveMonsterArrival(
   entity: RuntimeEntity,
   allowTeleport: boolean,
   cloneRelease = false,
-  cloneEndFrame?: 0 | 1 | 2
+  cloneEndFrame?: 0 | 1 | 2,
+  stepStartedAtTickEnd = false
 ): boolean {
   const w = ctx.world;
+  // CC2 engine: a monster a clone machine let out in the wire phase of a tick end (inTick already false) is still a step under way.
+  const stepUnderWay = w.inTick || stepStartedAtTickEnd;
   const nx = entity.x;
   const ny = entity.y;
   const def = ConfigRegistry.getEntityDef(entity.type);
@@ -1256,18 +1260,22 @@ export function resolveMonsterArrival(
 
   // CC2 engine: a lit flame jet burns a ghost when its step ends. Only the fire tile spares it (Lexy fire.on_arrive); the jet
   // kills every actor that is not fireproof (flame_jet_on on_stand), and fire boots keep the ghost alive.
-  if (floorFree && usesCc2Engine(w.level) && !w.cc3dPace && w.inTick && entity.kind === 'monster' && destTile.burnsOccupants === true && !w.cc3dPace && !holdsProtection(w, entity)) {
+  if (floorFree && usesCc2Engine(w.level) && !w.cc3dPace && stepUnderWay && entity.kind === 'monster' && destTile.burnsOccupants === true && !w.cc3dPace && !holdsProtection(w, entity)) {
     w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, removal: 'burn', due: (w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1) + entity.cooldownTicks - 1 });
   }
   // Bombs, water, fire and slime do nothing to a monster the floor does not affect: a ghost sets off no bomb.
   if (!floorFree) {
     const removal = hazardRemoval(w, entity, def);
     if (removal !== null) {
-      if (w.cc3dPace || (usesCc2Engine(w.level) && w.inTick && entity.kind === 'monster')) {
+      if (w.cc3dPace || (usesCc2Engine(w.level) && stepUnderWay && entity.kind === 'monster')) {
         // CC3D, and a bomb, water, fire or slime on a CC2-engine level (Lexy on_arrive kills when the step ends), keep the monster
         // in the cell for the whole step and remove it, and the bomb, when the step ends (see applyQueuedArrivals for the due time).
         const jetDelay = mirrorJetDelay(w, entity, def, destTile);
-        const removalDue = (w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1) + entity.cooldownTicks - 1 + jetDelay;
+        // A monster's own main-pass step onto a bomb ends in frame 1 of the fourth tick after (Lexy), at the start of the pass its plain button
+        // press is applied in (passesCounted + cooldown), one pass after the CC3D arithmetic (passesCounted + cooldown - 1) every other
+        // bomb removal keeps.
+        const mainPassBomb = removal === 'bomb' && jetDelay === 0 && cc2MainPassStep(w, entity, cloneRelease);
+        const removalDue = (w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1) + entity.cooldownTicks - (mainPassBomb ? 0 : 1) + jetDelay;
         w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, removal, due: removalDue, ...(jetDelay > 0 ? { jetHeld: true as const } : {}) });
         // Lexy step_on_cell walks every layer (game.js:2316-2365): the bomb kills in on_stand and the button under it is still pressed.
         // Partial: buttons only (the yellow button, a light switch or pulse source and a hold trap are not modelled). The press is a
@@ -1302,7 +1310,7 @@ export function resolveMonsterArrival(
   // A mirror player is turned on the CC2 engine only (its pair is a CC2 rule; a native level keeps its mirror as it is).
   const mirrorKept = def?.mirrorsCharacter !== undefined && !(usesCc2Engine(w.level) && !w.cc3dPace);
   // CC2 engine, a monster's own step in a tick: the turn happens when the step ends (Lexy transmogrifier.on_arrive), so it is queued.
-  const turnsAtStepEnd = usesCc2Engine(w.level) && !w.cc3dPace && w.inTick && entity.kind === 'monster';
+  const turnsAtStepEnd = usesCc2Engine(w.level) && !w.cc3dPace && stepUnderWay && entity.kind === 'monster';
   if (!floorFree && destTile.transmogrifyTable === 'cc2' && !mirrorKept && turnsAtStepEnd) {
     w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, transmogrify: true, due: (w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1) + entity.cooldownTicks - 1 });
   } else if (!floorFree && destTile.transmogrifyTable === 'cc2' && !mirrorKept) {
@@ -1315,7 +1323,7 @@ export function resolveMonsterArrival(
 
   // CC2 engine: a monster works a light switch or pulse source when its step onto it ends (Lexy on_arrive, any actor, flyers
   // included); the next settle reads it, so monsters deciding in the arrival pass still see the old wire state.
-  const worksAtStepEnd = usesCc2Engine(w.level) && !w.cc3dPace && w.inTick && entity.kind === 'monster' && def?.pressesPlates !== false &&
+  const worksAtStepEnd = usesCc2Engine(w.level) && !w.cc3dPace && stepUnderWay && entity.kind === 'monster' && def?.pressesPlates !== false &&
     (ConfigRegistry.getTile(w.terrain[ny][nx]).signalSource === 'toggle' || w.signals?.pulseCells.has(ny * mapWidth(w) + nx) === true);
   if (worksAtStepEnd) w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, due: currentEntityPass(w) + entity.cooldownTicks, pulse: true });
   else notePulseArrival(w, nx, ny, entity);
@@ -1348,7 +1356,7 @@ export function resolveMonsterArrival(
     if (cloneStepEnd) {
       const passesCounted = w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1;
       w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, action: destTile.buttonAction, due: passesCounted + entity.cooldownTicks, stepEnd: true });
-    } else if (queuesButtonPress(w, entity, destTile.buttonAction)) {
+    } else if (queuesButtonPress(w, entity, destTile.buttonAction, stepUnderWay)) {
       // A converted CC3D level applies the press when the step ends (the wrapper of stepMonster sets the final time).
       // CC2 engine: every monster press but the green and blue buttons lands when the step ends, at the start of the pass after its
       // cooldown ran out (Lexy on_arrive). The two exceptions are Lexy's pending_green_toggle (applied after the actor pass) and
@@ -1389,7 +1397,7 @@ export function resolveMonsterArrival(
     }
   }
 
-  if ((destTile.isTeleporter || destTile.teleportsToSelf) && allowTeleport && usesCc2Engine(w.level) && (w.inTick || w.cc2BallLaunchUid === entity.uid) && entity.kind === 'monster' && (!destTile.teleportJumpsAtStepStartCc2 || !w.cc3dPace)) {
+  if ((destTile.isTeleporter || destTile.teleportsToSelf) && allowTeleport && usesCc2Engine(w.level) && (stepUnderWay || w.cc2BallLaunchUid === entity.uid) && entity.kind === 'monster' && (!destTile.teleportJumpsAtStepStartCc2 || !w.cc3dPace)) {
     // CC2 engine: the monster goes through in its own turn of the pass where its step ends, not when it starts. The green pad
     // (which draws its destination) goes through at the frame point its step ends in; blocks keep the jump at the start of the step.
     if (destTile.teleportJumpsAtStepStartCc2 === true) {
@@ -1697,16 +1705,26 @@ function applyPendingRemoval(ctx: EpoxyContext, entity: RuntimeEntity): void {
  * CC_MONSTER_BUTTON_DELAY_PASSES). On a level imported from Chip's Challenge 2 the green button (toggle walls) is queued like
  * the others: the reference toggles when the monster's step ends.
  */
-function queuesButtonPress(w: EpoxyWorld, entity: RuntimeEntity, action: ButtonAction): boolean {
+function queuesButtonPress(w: EpoxyWorld, entity: RuntimeEntity, action: ButtonAction, stepUnderWay: boolean): boolean {
   // CC3D works the blue golem control (reverse_tanks) when the press step starts and a trap by occupancy, so
   // neither waits for the step to end.
   if (w.cc3dPace) return w.inTick && action !== 'hold_trap' && action !== 'reverse_tanks';
   // CC2 engine: a mirror player has its own cadence and presses when its step ends, like the monsters.
-  if (usesCc2Engine(w.level) && w.inTick && ConfigRegistry.getEntityDef(entity.type)?.mirrorsCharacter !== undefined) return true;
+  if (usesCc2Engine(w.level) && stepUnderWay && ConfigRegistry.getEntityDef(entity.type)?.mirrorsCharacter !== undefined) return true;
   // CC2 engine: a monster a trap ejects out of turn presses when its step ends, whatever the phase that opened the trap (Lexy
   // attempt_out_of_turn_step then on_arrive at the step end; map070 t941 / t945).
   if (usesCc2Engine(w.level) && w.cc2TrapEject === true && followsCcCadence(entity.type, true)) return true;
-  return w.ccRules && w.inTick && followsCcCadence(entity.type, usesCc2Engine(w.level));
+  return w.ccRules && stepUnderWay && followsCcCadence(entity.type, usesCc2Engine(w.level));
+}
+
+/**
+ * CC2 engine, off the CC3D pace: whether the step a monster just ended its arrival for is its own step of the main pass (Lexy frame 2),
+ * which ends in frame 1 of the fourth tick after. Not a pre-pass step (frames 0 and 1), a clone's release step, a trap ejection or a
+ * dropped ball's launch: those keep the timing they have.
+ */
+function cc2MainPassStep(w: EpoxyWorld, entity: RuntimeEntity, cloneRelease: boolean): boolean {
+  return usesCc2Engine(w.level) && !w.cc3dPace && w.ccPassOpen && w.cc2PrePassMonsterFrame === undefined && !cloneRelease &&
+    w.cc2TrapEject !== true && w.cc2BallLaunchUid !== entity.uid;
 }
 
 function isPlayerOpening(w: EpoxyWorld, x: number, y: number): boolean {
