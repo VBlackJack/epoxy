@@ -59,7 +59,7 @@ const MIRROR_TAKES_COLLECTIBLES: readonly string[] = ['key', 'charge', 'gate', '
 type MirrorStep = 'moved' | 'stayed' | 'killed';
 
 /** The definition of a mirror player entity, or undefined for any other entity. */
-function mirrorDefOf(entity: RuntimeEntity): EntityDefinition | undefined {
+export function mirrorDefOf(entity: RuntimeEntity): EntityDefinition | undefined {
   if (entity.kind !== 'monster') return undefined;
   const def = ConfigRegistry.getEntityDef(entity.type);
   return def?.mirrorsCharacter !== undefined ? def : undefined;
@@ -375,18 +375,21 @@ function stepMirror(ctx: EpoxyContext, entity: RuntimeEntity, def: EntityDefinit
     w.terrain[ny][nx] = arrivedOn.transformsToOnStep;
     w.gridMutatedByMove = true;
   }
-  takeItemUnder(w, entity);
+  takeItemUnder(w, entity, ctx);
   return resolveMonsterArrival(ctx, entity, true) ? 'moved' : 'killed';
 }
 
-/** A mirror picks up what it steps on, except the chips and the bonus flags the player collects. */
-function takeItemUnder(w: EpoxyWorld, entity: RuntimeEntity): void {
+/**
+ * A mirror picks up what it steps on, except the chips and the bonus flags the player collects. The context lets a full belt roll the
+ * bowling ball it pushes out (Lexy tiletypes.js:3218, game.js:3236-3280).
+ */
+export function takeItemUnder(w: EpoxyWorld, entity: RuntimeEntity, ctx: EpoxyContext): void {
   const itemId = w.items[entity.y][entity.x];
   if (!itemId) return;
   const kind = ConfigRegistry.getTile(itemId).collectible;
   if (kind === undefined || !MIRROR_TAKES_COLLECTIBLES.includes(kind)) return;
   // CC2 engine: it keeps what it takes (keys, boots, dynamite, stones), up to four tools; a refused pickup stays on the floor.
-  if (hasCc2MirrorCadence(w)) mirrorTakesItem(w, entity, entity.x, entity.y, itemId);
+  if (hasCc2MirrorCadence(w)) mirrorTakesItem(w, entity, entity.x, entity.y, itemId, ctx);
   else w.items[entity.y][entity.x] = null;
 }
 

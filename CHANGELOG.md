@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Chip's Challenge 2 levels, a mirror creature with a full belt that picks up an item sends a bowling ball it drops rolling, a mirror creature leaving a cloner picks up the item it lands on, and a step onto ice or a force floor that holds the matching boots moves at the speed of that floor, as in the original game; level 066 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 161 -> 162 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 60).
+
 ## [2.68.0] - 2026-12-10
 
 ### Fixed

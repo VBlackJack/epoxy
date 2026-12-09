@@ -1679,7 +1679,7 @@ const CC1_BOOT_ITEM_IDS: readonly string[] = ['boots_ice', 'boots_force', 'boots
  * a full belt whose oldest tool is a pad refuses the pickup there. Epoxy keeps no item modifier layer, so Lexy's item_mod
  * ignore has nothing to read. Returns true when the item was taken (the cell no longer holds it), false when it stays.
  */
-export function mirrorTakesItem(w: EpoxyWorld, entity: RuntimeEntity, x: number, y: number, itemId: string): boolean {
+export function mirrorTakesItem(w: EpoxyWorld, entity: RuntimeEntity, x: number, y: number, itemId: string, ctx?: EpoxyContext): boolean {
   const collectible = ConfigRegistry.getTile(itemId).collectible;
   if (collectible === undefined) return false;
   if (collectible === TOOL_EXCLUDED_COLLECTIBLE) {
@@ -1704,7 +1704,7 @@ export function mirrorTakesItem(w: EpoxyWorld, entity: RuntimeEntity, x: number,
     if (oldest.cc2YellowPadItem === true && !isCc2FloorLike(w, w.terrain[y][x])) return false;
   }
   w.items[y][x] = null;
-  holdTool(w, entity, x, y, itemId);
+  holdTool(w, entity, x, y, itemId, ctx);
   return true;
 }
 
