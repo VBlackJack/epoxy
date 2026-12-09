@@ -45,7 +45,16 @@ const ENTRY_X = 3;
 const EXIT_PAD_X = 9;
 const EXIT_CELL_X = EXIT_PAD_X + 1;
 const BEYOND_X = EXIT_PAD_X + 2;
+/** Ticks that cover a pad step, the teleport and the exit step with margin; the tank tests only need the first steps. */
 const RUN_TICKS = 40;
+/** Ticks for a tank already on a pad to finish its forced exit step. */
+const TANK_STEP_TICKS = 3;
+const YELLOW_BUTTON = 'puppet_control';
+const BUTTON_X = 4;
+const GLIDER = 'glider';
+const STEERED_ROW = 2;
+const STEERED_ENTRY_X = 5;
+const STEERED_PAD_X = 6;
 
 const find = (engine: GameEngine, type: string): RuntimeEntity => {
   const found = engine.getEntities().find((e) => e.type === type);
@@ -72,7 +81,7 @@ describe('a yellow tank on a teleport pad (rules 52)', () => {
 
   it('leaves the pad by the forced exit on its next step', () => {
     const engine = tankOnPad(false);
-    for (let i = 0; i < 3; i++) engine.tick();
+    for (let i = 0; i < TANK_STEP_TICKS; i++) engine.tick();
     const tank = find(engine, TANK);
     expect(tank.x).toBe(TANK_X + 1);
     expect(tank.y).toBe(ROOM_ROW);
@@ -81,11 +90,33 @@ describe('a yellow tank on a teleport pad (rules 52)', () => {
 
   it('takes the exit before a pending steer, and keeps that steer', () => {
     const engine = tankOnPad(true);
-    for (let i = 0; i < 3; i++) engine.tick();
+    for (let i = 0; i < TANK_STEP_TICKS; i++) engine.tick();
     const tank = find(engine, TANK);
     expect(tank.x).toBe(TANK_X + 1);
     expect(tank.y).toBe(ROOM_ROW);
     expect(tank.pendingSteer).toBe('N');
+    expect(tank.teleportExit).toBeUndefined();
+  });
+});
+
+describe('a steered yellow tank driven onto a teleport pad (rules 52)', () => {
+  it('comes out of the exit pad and keeps going', () => {
+    const engine = new GameEngine();
+    engine.loadLevel(
+      room({
+        mode: 'cc2',
+        startX: 1,
+        terrain: { [`${BUTTON_X},${ROOM_ROW}`]: YELLOW_BUTTON, [`${STEERED_PAD_X},${STEERED_ROW}`]: PAD, [`${EXIT_PAD_X},${STEERED_ROW}`]: PAD },
+        entities: [
+          { type: GLIDER, x: BUTTON_X - 1, y: ROOM_ROW, dir: 'E' },
+          { type: TANK, x: STEERED_ENTRY_X, y: STEERED_ROW, dir: 'N' }
+        ]
+      })
+    );
+    for (let i = 0; i < RUN_TICKS; i++) engine.tick();
+    const tank = find(engine, TANK);
+    expect(tank.y).toBe(STEERED_ROW);
+    expect(tank.x).toBeGreaterThan(EXIT_PAD_X);
   });
 });
 
@@ -123,6 +154,6 @@ describe('a monster sent to a pad whose exit holds a block (rules 52)', () => {
     const engine = run(true);
     expect(blockX(engine)).toBe(EXIT_CELL_X);
     const rover = find(engine, ROVER);
-    expect(!(rover.x === EXIT_CELL_X && rover.y === ROOM_ROW)).toBe(true);
+    expect([rover.x, rover.y]).not.toEqual([EXIT_CELL_X, ROOM_ROW]);
   });
 });
