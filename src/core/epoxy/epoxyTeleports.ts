@@ -26,7 +26,8 @@ import { Direction, GridPoint, RuntimeEntity, TeleportExitOrder, TileDefinition 
 import { attemptPushBlock, canPushBlock, chainsInto, isCanBlockEnter, moveBlockTo, splashBarsPlayer } from './epoxyBlocks';
 import { usesCc2Engine } from './ccRules';
 import { drawWalkerByte } from './ccGenerators';
-import { canMonsterEnter } from './epoxyMonsters';
+import { canMonsterEnter, holdTool, padDropBlocked } from './epoxyMonsters';
+import { foilBumpedWall } from './epoxyCc2Items';
 import {
   DEFAULT_TELEPORT_GROUP,
   EpoxyContext,
@@ -324,6 +325,11 @@ export function teleportPlayer(
       const exitX = candidate.x + vec.dx;
       const exitY = candidate.y + vec.dy;
       if (isInBounds(w, exitX, exitY)) {
+        // CC2 engine: the foil he holds bumps the wall of every exit the search checks, even when the jump then fails
+        // (Lexy attempt_teleport -> check_movement 'bump' -> wall.on_bumped, game.js:2405-2418, tiletypes.js:393-400).
+        if (usesCc2Engine(w.level) && !w.cc3dPace && !isEdgeBlocked(w, candidate.x, candidate.y, exitX, exitY, tryDir, false, playerRailActor(w))) {
+          foilBumpedWall(w, exitX, exitY, w.player.boots);
+        }
         const exitTile = ConfigRegistry.getTile(w.terrain[exitY][exitX]);
         // A door he holds the key of is open to him: the exit step after the landing spends the key.
         const openedDoor = landOnPad ? doorOpenedByHeldKey(w, exitTile) : undefined;
@@ -378,6 +384,8 @@ export function teleportEntity(
   const startIdx = teleporters.findIndex((t) => t.x === fromX && t.y === fromY);
   if (!selfPad && startIdx < 0) return false;
 
+  // CC2 engine: the only pad of its group, the search reaches the entered pad at once (Lexy find_terrain_linear yields it last, game.js:2441).
+  if (!selfPad && teleporters.length <= 1 && takesYellowPad(ctx, entity, origin, fromX, fromY)) return false;
   if (!selfPad && teleporters.length <= 1 && !isCc2Order(origin)) return false;
   const exitDirs = namedExitDirections(origin, dir) ?? [dir];
   const entityPlan = selfPad
@@ -386,6 +394,9 @@ export function teleportEntity(
       ? cc2PadPlan(w, origin, teleporters, startIdx, dir)
       : nativePadPlan(teleporters, startIdx, origin, exitDirs);
   for (const { pad: candidate, dirs: tryDirs } of entityPlan) {
+    // CC2 engine: a monster that finds no other pad takes the yellow pad it stands on before trying its own exit (Lexy
+    // attempt_teleport, game.js:2441-2452).
+    if (candidate.x === fromX && candidate.y === fromY && !selfPad && takesYellowPad(ctx, entity, origin, fromX, fromY)) return false;
     if (!(candidate.x === fromX && candidate.y === fromY) && padRefusesLanding(w, origin, candidate, false)) continue;
     // Landing on the pad (a monster of a converted CC3D level): a pad another entity or a player stands on is skipped.
     if (landOnPad && !(candidate.x === fromX && candidate.y === fromY)) {
@@ -443,4 +454,17 @@ export function teleportEntity(
     }
   }
   return false;
+}
+
+/** CC2 engine: a monster takes the yellow pad it stands on onto its belt (Lexy attempt_take, game.js:3219-3280); false when the pad stays. */
+function takesYellowPad(ctx: EpoxyContext, entity: RuntimeEntity, origin: TileDefinition, x: number, y: number): boolean {
+  const w = ctx.world;
+  if (entity.kind !== 'monster' || !usesCc2Engine(w.level) || w.cc3dPace) return false;
+  const padItem = yellowPadItemOf(w, origin);
+  if (padItem === undefined || padDropBlocked(w, entity, x, y)) return false;
+  w.terrain[y][x] = FLOOR_TILE_ID;
+  w.gridMutatedByMove = true;
+  w.beamDirty = true;
+  holdTool(w, entity, x, y, padItem.id, ctx);
+  return true;
 }
