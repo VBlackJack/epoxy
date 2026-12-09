@@ -880,7 +880,7 @@ export function takeYellowPadOntoBelt(ctx: EpoxyContext, x: number, y: number, i
   return true;
 }
 
-/** A pad is set down only on plain floor with nothing hidden under it. */
+/** A pad is set down only on floor (on the CC2 engine, a floor carrying wires too) with nothing hidden under it. */
 function canSetDownPad(w: EpoxyWorld, x: number, y: number): boolean {
   return isCc2FloorLike(w, w.terrain[y][x]) && !isCovered(w, x, y);
 }

@@ -89,7 +89,7 @@ export function inDynamiteBlast(dx: number, dy: number): boolean {
   );
 }
 
-/** True when dynamite leaves the terrain as it is: floor itself, a blast-proof wall, the socket and the logic gates. */
+/** True when dynamite leaves the terrain as it is: floor (on the CC2 engine, a floor carrying wires too), a blast-proof wall, the socket and the logic gates. */
 function terrainSurvives(w: EpoxyWorld, terrainId: string): boolean {
   if (isCc2FloorLike(w, terrainId)) return true;
   const tile = ConfigRegistry.getTile(terrainId);
@@ -142,7 +142,7 @@ export function blastDynamite(ctx: EpoxyContext, charge: LitCharge, pending: Set
 
       const terrainId = w.terrain[y][x];
       if (actorHere) {
-        // A creature protects the terrain under it, but plain floor catches fire (water under an ice block).
+        // A creature protects the terrain under it, but floor catches fire (on the CC2 engine, a floor carrying wires too; water under an ice block).
         // A ghost-barred cell (an imported custom floor) neither burns nor loses its bar under an actor.
         if (isCc2FloorLike(w, terrainId) && w.ghostBar?.has(y * width + x) !== true) {
           const overIce = creatures.some((e) => e.type === DYNAMITE_ICE_BLOCK_TYPE);

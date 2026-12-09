@@ -759,7 +759,7 @@ export class GameEngine {
     }
 
     const def = ConfigRegistry.getTile(itemId);
-    // A pocket gate is set down as a pad on plain floor only: no other terrain, and nothing hidden under the floor.
+    // A pocket gate is set down as a pad on floor only (on the CC2 engine, a floor carrying wires too): no other terrain, and nothing hidden under the floor.
     if (def.collectible === 'gate' && (!isCc2FloorLike(this.w, this.w.terrain[y][x]) || isCovered(this.w, x, y))) {
       this.w.statusBannerKey = 'hud.messages.drop_not_floor';
       AudioManager.playSfx('blocked');

@@ -30,6 +30,7 @@ import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { DYNAMITE_ITEM_ID, LIGHTNING_BOLT_ITEM_ID } from '../coreConstants';
 import { GameEngine } from '../GameEngine';
 import type { CompiledLevel, Direction, EntityPlacement, SignalLink } from '../types';
+import { mirrorTakesItem } from './epoxyMonsters';
 import type { EpoxyContext } from './epoxyWorld';
 
 beforeEach(() => {
@@ -138,6 +139,39 @@ describe('CC2 rules 54: the wire floor acts as floor', () => {
 
   it('the player sets a yellow teleporter down on a wire floor', () => {
     const engine = load(room([[CENTRE, WIRE_FLOOR]]));
+    engine.getPlayer().keys[YELLOW_PAD_ITEM] = 1;
+    expect(playDrop(engine, YELLOW_PAD_ITEM)).toBe(true);
+    expect(terrainAt(engine, CENTRE)).toBe(YELLOW_PAD_TERRAIN);
+  });
+
+  it('a monster with a full belt whose oldest tool is a yellow pad puts it down on a wire floor', () => {
+    const cell = { x: 5, y: ROW };
+    const engine = load(room([[cell, WIRE_FLOOR]], [{ type: 'rover', x: cell.x, y: cell.y, dir: 'E' }]));
+    const monster = engine.getEntities().find((e) => e.type === 'rover');
+    if (monster === undefined) throw new Error('the rover is missing');
+    monster.heldTools = [YELLOW_PAD_ITEM, 'boots_ice', 'boots_force', 'boots_fire'];
+    expect(mirrorTakesItem(ctxOf(engine).world, monster, cell.x, cell.y, 'boots_water')).toBe(true);
+  });
+
+  it('a monster with a full belt whose oldest tool is a yellow pad refuses a pickup on a cell that is not floor', () => {
+    const cell = { x: 5, y: ROW };
+    const engine = load(room([[cell, ICE]], [{ type: 'rover', x: cell.x, y: cell.y, dir: 'E' }]));
+    const monster = engine.getEntities().find((e) => e.type === 'rover');
+    if (monster === undefined) throw new Error('the rover is missing');
+    monster.heldTools = [YELLOW_PAD_ITEM, 'boots_ice', 'boots_force', 'boots_fire'];
+    expect(mirrorTakesItem(ctxOf(engine).world, monster, cell.x, cell.y, 'boots_water')).toBe(false);
+  });
+
+  it('on a native level a wire floor is no floor: a yellow teleporter cannot be set down on it', () => {
+    const level = { ...room([[CENTRE, WIRE_FLOOR]]), cc2: undefined };
+    const engine = load(level);
+    engine.getPlayer().keys[YELLOW_PAD_ITEM] = 1;
+    expect(playDrop(engine, YELLOW_PAD_ITEM)).toBe(false);
+    expect(terrainAt(engine, CENTRE)).toBe(WIRE_FLOOR);
+  });
+
+  it('on a native level the same drop works on a plain floor', () => {
+    const engine = load({ ...room([]), cc2: undefined });
     engine.getPlayer().keys[YELLOW_PAD_ITEM] = 1;
     expect(playDrop(engine, YELLOW_PAD_ITEM)).toBe(true);
     expect(terrainAt(engine, CENTRE)).toBe(YELLOW_PAD_TERRAIN);
