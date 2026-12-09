@@ -2232,7 +2232,8 @@
       "passableByPlayer": true,
       "passableByMonster": true,
       "passableByBlock": true,
-      "signalSource": "charged"
+      "signalSource": "charged",
+      "cc2FloorLike": true
     },
     "purple_wall": {
       "id": "purple_wall",

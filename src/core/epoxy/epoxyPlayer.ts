@@ -64,7 +64,8 @@ import {
   shotAt,
   takeRevealedTerrain,
   withPlayer,
-  CC2_PARK_FRAME
+  CC2_PARK_FRAME,
+  isCc2FloorLike
 } from './epoxyWorld';
 
 /** Out-of-turn ejection from a trap: a block is pushed out its facing, chain allowed (Lexy attempt_step pushes of the ice block), not by the player. */
@@ -881,7 +882,7 @@ export function takeYellowPadOntoBelt(ctx: EpoxyContext, x: number, y: number, i
 
 /** A pad is set down only on plain floor with nothing hidden under it. */
 function canSetDownPad(w: EpoxyWorld, x: number, y: number): boolean {
-  return w.terrain[y][x] === FLOOR_TILE_ID && !isCovered(w, x, y);
+  return isCc2FloorLike(w, w.terrain[y][x]) && !isCovered(w, x, y);
 }
 
 /**

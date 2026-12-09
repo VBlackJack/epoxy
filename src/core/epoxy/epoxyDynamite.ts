@@ -31,7 +31,7 @@ import {
   effectiveDynamiteFuseTicks
 } from '../coreConstants';
 import { LitCharge, PlayerState } from '../types';
-import { EpoxyContext, EpoxyWorld, isInBounds, mapWidth, rebuildDeviceLookups, releaseButtonUnder, removeEntity, playerAtCell, playersOf, killPlayerAt } from './epoxyWorld';
+import { EpoxyContext, EpoxyWorld, isCc2FloorLike, isInBounds, mapWidth, rebuildDeviceLookups, releaseButtonUnder, removeEntity, playerAtCell, playersOf, killPlayerAt } from './epoxyWorld';
 
 /**
  * Chip's Challenge 2 dynamite, after the rules of the Lexy's Labyrinth engine (tiletypes.js `dynamite`, `dynamite_lit`):
@@ -90,8 +90,8 @@ export function inDynamiteBlast(dx: number, dy: number): boolean {
 }
 
 /** True when dynamite leaves the terrain as it is: floor itself, a blast-proof wall, the socket and the logic gates. */
-function terrainSurvives(terrainId: string): boolean {
-  if (terrainId === FLOOR_TILE_ID) return true;
+function terrainSurvives(w: EpoxyWorld, terrainId: string): boolean {
+  if (isCc2FloorLike(w, terrainId)) return true;
   const tile = ConfigRegistry.getTile(terrainId);
   return tile.blastProof === true || tile.survivesDynamite === true;
 }
@@ -144,12 +144,12 @@ export function blastDynamite(ctx: EpoxyContext, charge: LitCharge, pending: Set
       if (actorHere) {
         // A creature protects the terrain under it, but plain floor catches fire (water under an ice block).
         // A ghost-barred cell (an imported custom floor) neither burns nor loses its bar under an actor.
-        if (terrainId === FLOOR_TILE_ID && w.ghostBar?.has(y * width + x) !== true) {
+        if (isCc2FloorLike(w, terrainId) && w.ghostBar?.has(y * width + x) !== true) {
           const overIce = creatures.some((e) => e.type === DYNAMITE_ICE_BLOCK_TYPE);
           w.terrain[y][x] = overIce ? DYNAMITE_WATER_TILE_ID : DYNAMITE_FIRE_TILE_ID;
           terrainChanged = true;
         }
-      } else if (!terrainSurvives(terrainId)) {
+      } else if (!terrainSurvives(w, terrainId)) {
         w.terrain[y][x] = FLOOR_TILE_ID;
         // A cell whose terrain is blasted away reveals nothing later.
         w.revealedCells.add(y * width + x);

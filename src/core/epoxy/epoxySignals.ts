@@ -30,7 +30,7 @@ import { usesCc2Engine } from './ccRules';
 import { CC2_DEFAULT_FRAME, CC2_LATE_RELEASE_FRAME, PLAIN_CLONE_STEP_END_FRAMES, fireClonerAt, flipCellAt, flipWiredCellAt, type GateRelease } from './epoxyDevices';
 import { refreshBeams } from './epoxyLasers';
 import { fireLauncherAt } from './epoxyShots';
-import { EpoxyContext, EpoxyWorld, closeOpenTrapAt, entityPressesPlate, mapWidth, playerAtCell } from './epoxyWorld';
+import { EpoxyContext, EpoxyWorld, closeOpenTrapAt, entityPressesPlate, isCc2FloorLike, mapWidth, playerAtCell } from './epoxyWorld';
 import {
   DELAYED_GATE_KINDS,
   DELAYED_MEMORY_KINDS,
@@ -248,6 +248,9 @@ function sampleSources(w: EpoxyWorld, runtime: SignalRuntime, prime: boolean, ph
     // CC2 engine: in the settle right after the player's own move the bolt source keeps its last level, since Lexy's
     // monsters decide before the wire phase and see a power drop (or rise) caused by that move only afterwards.
     else if (def.sample === 'charged' && phase === SIGNAL_PHASE_MOVE && usesCc2Engine(w.level)) levels.set(cell, runtime.state.lastOutputs[index] === true);
+    // CC2 engine: a holder at rest powers the cell only while it is floor or a wire floor (Lexy can_be_powered_by_actor): the cell
+    // turned into ice under a pushed ice block powers nothing.
+    else if (def.sample === 'charged' && usesCc2Engine(w.level) && !w.cc3dPace && !isCc2FloorLike(w, w.terrain[y][x])) levels.set(cell, false);
     else if (def.sample === 'charged') levels.set(cell, chargedCellOccupied(w, x, y, phase));
     else levels.set(cell, cellOccupied(w, x, y, phase, mover));
   }

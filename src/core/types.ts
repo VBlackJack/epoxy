@@ -1185,6 +1185,11 @@ export interface TileDefinition {
   /** The tile that stands in for this one where a block leaves it behind on a level of the CC2 engine (sunk dirt becomes dirt_cc2). */
   cc2Twin?: string;
   /**
+   * True for a terrain that is plain floor with wires on a level of the CC2 engine (the wire floor): the floor rules (melting an ice block,
+   * setting a pad down, a blast catching fire under an actor, a bolt holder powering it) apply to it as to the floor tile itself.
+   */
+  cc2FloorLike?: boolean;
+  /**
    * Block ids that survive entering this tile and clear it (format 14, the CC2 slime: dirt and ice blocks). The tile
    * turns into its `blockTransformsTo` terrain as the block arrives; any other block is destroyed as usual.
    */
