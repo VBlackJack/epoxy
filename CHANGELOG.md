@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.65.0] - 2026-12-09
+
 ### Fixed
 
 - On Chip's Challenge 2 levels, mirror players standing on a random force floor now follow the floor (and try again when blocked), and mirror players on rails now follow the track; level 085 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 143 -> 144 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 49).
