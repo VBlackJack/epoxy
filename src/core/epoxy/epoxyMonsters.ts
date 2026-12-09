@@ -43,6 +43,7 @@ import {
   FLEE_PLAYER_PATTERN,
   FLOOR_TILE_ID,
   FORWARD_ELSE_DRAW_PATTERN,
+  HIKING_BOOTS_ITEM_ID,
   MONSTER_IGNORED_KEY_COLOR,
   MONSTER_PICKUP_COLLECTIBLES,
   OPPOSITE_DIRECTION,
@@ -1270,18 +1271,27 @@ export function resolveMonsterArrival(
 
   openPassedTile(w, def, nx, ny);
   openDoorWithHeldKey(w, entity, nx, ny);
-  const destTile = ConfigRegistry.getTile(w.terrain[ny][nx]);
+  let destTile = ConfigRegistry.getTile(w.terrain[ny][nx]);
   // A rover, and a ghost outside Epoxy rules, takes the keys and tools it walks over (the item leaves the map); a native
   // ghost leaves them in place. A bomb is judged below.
   // A rolling ball takes the score bonuses too, and so does a rover on a CC2-engine level (Lexy defs.js 118-125, normal pickup priority).
   if (def?.picksUpItems === true) {
     const lying = w.items[ny][nx];
     const takesBonuses = isRollingBallDef(def) || (usesCc2Engine(w.level) && def.movementPattern === EMULATE_CYCLE_PATTERN);
-    if (lying && (takesBonuses ? rollingBallPicksUp(lying) : monsterPicksUp(lying))) {
+    if (lying && (takesBonuses ? rollingBallPicksUp(lying) : monsterPicksUp(lying)) && !(usesCc2Engine(w.level) && padDropBlocked(w, entity, nx, ny, lying))) {
       // Native rules: the ghost walks over items without taking them; the classic and CC2 emulations keep the pickup.
       if (!(def.id === CC_GHOST_TYPE && !w.ccRules && !w.cc3dPace && !usesCc2Engine(w.level))) w.items[ny][nx] = null;
       if (usesCc2Engine(w.level)) holdTool(w, entity, nx, ny, lying, ctx);
+      // A yellow pad set down by the overflow is the terrain the monster now stands on.
+      destTile = ConfigRegistry.getTile(w.terrain[ny][nx]);
     }
+  }
+  // CC2 engine: a ghost holding the hiking boots packs down the dirt it arrives on (Lexy dirt.on_arrive, tiletypes.js:832-840).
+  if (usesCc2Engine(w.level) && !w.cc3dPace && def?.passesSolidTiles === true && destTile.clearsOnArriveCc2 === true && entity.heldTools?.includes(HIKING_BOOTS_ITEM_ID) === true) {
+    w.terrain[ny][nx] = ConfigRegistry.getTile(destTile.transformsToOnStep ?? FLOOR_TILE_ID).cc2Twin || destTile.transformsToOnStep || FLOOR_TILE_ID;
+    w.gridMutatedByMove = true;
+    w.beamDirty = true;
+    destTile = ConfigRegistry.getTile(w.terrain[ny][nx]);
   }
   // CC2: a monster walks over a blue key and takes it, and walks over a red key and leaves it.
   // Classic CC1 import: a monster arriving on a blue key destroys it (Lynx tileRules keyBlue arrival), a red key stays.
@@ -1614,7 +1624,7 @@ function holdsProtection(w: EpoxyWorld, entity: RuntimeEntity): boolean {
  * one more drops the oldest on the cell it just emptied (Lexy game.js:3245-3256). On the CC2 engine any actor keeps the keys
  * it takes on its keyring and opens doors with them; elsewhere only a rolling ball keeps keys.
  */
-function holdTool(w: EpoxyWorld, entity: RuntimeEntity, x: number, y: number, itemId: string, ctx?: EpoxyContext): void {
+export function holdTool(w: EpoxyWorld, entity: RuntimeEntity, x: number, y: number, itemId: string, ctx?: EpoxyContext): void {
   const collectible = ConfigRegistry.getTile(itemId).collectible;
   if (collectible === TOOL_EXCLUDED_COLLECTIBLE) {
     // A rolling ball keeps the keys it takes: they open the doors it rolls into. On the CC2 engine any actor does (Lexy attempt_take
@@ -1636,7 +1646,32 @@ function holdTool(w: EpoxyWorld, entity: RuntimeEntity, x: number, y: number, it
     w.ccArrivals.push({ uid: entity.uid, x, y, dropBall: pushedOut, due: (w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1) + entity.cooldownTicks - 1 });
     return;
   }
+  // CC2 engine: a yellow pad pushed off the belt is set down as the terrain it was (Lexy _place_dropped_item, game.js:2539-2547).
+  const pushedDef = ConfigRegistry.getTile(pushedOut);
+  if (pushedDef.cc2YellowPadItem === true && pushedDef.dropsAsTerrain !== undefined) {
+    w.terrain[y][x] = pushedDef.dropsAsTerrain;
+    w.gridMutatedByMove = true;
+    w.beamDirty = true;
+    return;
+  }
   w.items[y][x] = pushedOut;
+}
+
+/** Whether a picked-up item joins the tool belt: keys and score bonuses do not. */
+function isBeltTool(itemId: string): boolean {
+  const collectible = ConfigRegistry.getTile(itemId).collectible;
+  return collectible !== TOOL_EXCLUDED_COLLECTIBLE && collectible !== SCORE_BONUS_COLLECTIBLE;
+}
+
+/**
+ * CC2 engine: with a full belt whose oldest tool is a yellow pad, a pickup is refused unless the cell is plain floor, since the
+ * pad could not be put down there (Lexy attempt_take, game.js:3246-3250).
+ */
+export function padDropBlocked(w: EpoxyWorld, entity: RuntimeEntity, x: number, y: number, itemId?: string): boolean {
+  // Keys and score bonuses never reach the belt, so they skip the check (Lexy attempt_take, game.js:3221-3236).
+  if (itemId !== undefined && !isBeltTool(itemId)) return false;
+  const held = entity.heldTools ?? [];
+  return held.length >= CC2_ENTITY_TOOL_CAPACITY && ConfigRegistry.getTile(held[0]).cc2YellowPadItem === true && !isCc2FloorLike(w, w.terrain[y][x]);
 }
 
 /** Collectible kinds a mirror player holds as tools on its belt (Lexy gives a doppelganger the same toolbelt as the player). */

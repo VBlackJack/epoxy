@@ -727,7 +727,8 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       const behindTile = ConfigRegistry.getTile(behindTileId);
       const lockedOnPlate =
         (behindTile.plateColor !== undefined && entityPressesPlate(blockBehind.type, 'block', behindTile.plateColor)) ||
-        isHeldSignalButton(behindTile) ||
+        // CC2 engine: the hook pulls a block off a brown button (Lexy can_pull has no plate check, game.js:2197-2208).
+        (!(usesCc2Engine(w.level) && !w.cc3dPace) && isHeldSignalButton(behindTile)) ||
         behindTileId === BLOCK_TARGET_TILE_ID;
       if (!lockedOnPlate) {
         attemptPushBlock(ctx, blockBehind, dir, false);
