@@ -127,7 +127,7 @@ describe('CC2-engine signature', () => {
     expect(isReplayPlayable(NATIVE, stored)).toBe(false);
   });
 
-  it('signs a CC2 import with the clone and bomb step timing rules version 49', () => {
+  it('signs a CC2 import with mirror players on random force floors and rails rules version 49', () => {
     expect(CC2_RULES_VERSION).toBe(49);
   });
 

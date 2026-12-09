@@ -468,6 +468,7 @@ export function stepMirrorFloor(ctx: EpoxyContext, entity: RuntimeEntity): boole
   // CC2 engine: refused on a turning floor, the mirror bonks: the floor turns it and it tries the new way at once (Lexy _possibly_bonk,
   // game.js:1127-1162). A mirror that stays still sets no cooldown, as Lexy sets one on a successful step only.
   if (cc2 && outcome === 'stayed' && tile.forceCycle === true) {
+    // Lexy's bonk re-runs the whole step_on_cell (item bestowal, on_arrive); Epoxy only redraws the floor.
     const redraw = forceCycleArrival(w, tile);
     if (redraw !== null) {
       entity.dir = redraw;
