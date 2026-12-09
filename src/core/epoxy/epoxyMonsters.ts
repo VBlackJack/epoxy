@@ -15,6 +15,7 @@
  */
 
 import { usesCc2Engine } from './ccRules';
+import { foilBumpedWall } from './epoxyCc2Items';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
@@ -2140,6 +2141,9 @@ export function canMonsterEnter(
   // his step ends; a ghost, which passes solid tiles, is not held (Lexy tiletypes.js:43-45, 3510-3517).
   if (def?.passesSolidTiles !== true && usesCc2Engine(w.level) && isPlayerOpening(w, nx, ny)) return false;
 
+  // CC2 engine: a monster holding the steel foil that probes a wall turns it to steel, as the player does (Lexy wall.on_bumped fires in
+  // the decision, move and teleport checks, game.js:1765, 2166, 2439; tiletypes.js:393-400). The terrain is read after the bump.
+  if (usesCc2Engine(w.level) && !w.cc3dPace && monster.heldTools !== undefined) foilBumpedWall(w, nx, ny, monster.heldTools);
   const destTileId = w.terrain[ny][nx];
   const destTile = ConfigRegistry.getTile(destTileId);
   // CC2 engine: a hint bars every monster but the ghost, the rover, the rolling ball and the mirrors (Lexy hint blocks_collision
