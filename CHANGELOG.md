@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.69.0] - 2026-12-10
+
 ### Fixed
 
 - On Chip's Challenge 2 levels, the hook pulls a block off a brown button, a player carrying the steel foil turns the walls next to the teleporters he tries into steel, a monster can pick up a yellow teleporter, and a ghost wearing hiking boots packs down the dirt it crosses, as in the original game; levels 092, 118 and 194 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 162 -> 165 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 61).
