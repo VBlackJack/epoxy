@@ -150,12 +150,6 @@ export function isCarriedByForceFloor(w: EpoxyWorld, tile: TileDefinition, playe
   return tile.slideType === 'force' && (!tile.protectedByItem || !player.boots.has(tile.protectedByItem));
 }
 
-/**
- * Classic rules: the player's permission to choose his direction on a force floor follows his step attempts. A carried
- * attempt from a force floor grants it, his own attempt from a force floor or from a floor that is neither force nor
- * ice (or ice he grips) takes it away, and an attempt from ice he slides on leaves it as it was. Boots that cancel the push
- * leave it alone, since the floor does not carry him.
- */
 /** CC2: the step still runs (Lexy movement_cooldown > 0); a hard pad exit onto a slide leaves its wait in slideCooldown. */
 export function cc2OverrideWaits(w: EpoxyWorld, p: PlayerState): boolean {
   return usesCc2Engine(w.level) && !w.cc3dPace && p.isSliding && p.slideCooldown > 0;
@@ -169,14 +163,20 @@ export function cc2GoalSlideAtStart(w: EpoxyWorld, tile: TileDefinition, bootsAt
   return undefined;
 }
 
+/**
+ * Classic rules: the player's permission to choose his direction on a force floor follows his step attempts. A carried
+ * attempt from a force floor grants it, his own attempt from a force floor or from a floor that is neither force nor
+ * ice (or ice he grips) takes it away, and an attempt from ice he slides on leaves it as it was. Boots that cancel the push
+ * leave it alone, since the floor does not carry him.
+ */
 function updateForcePermission(w: EpoxyWorld, fromSlide: boolean): void {
   const tile = ConfigRegistry.getTile(w.terrain[w.player.y][w.player.x]);
   if (tile.slideType === 'force') {
     if (!isCarriedByForceFloor(w, tile)) return;
     w.player.forcePermission = fromSlide;
   } else if (tile.slideType !== 'ice' || playerGripsTile(w, tile)) {
-    // CC2 engine: only a conscious move clears the override permission (Lexy game.js:1693); a forced move that is not an ice slide
-    // keeps it when it leaves a soft pad and clears it only after a hard pad exit.
+    // CC2 engine: only a conscious move clears the override permission (Lexy game.js:1693). A forced step from a soft (red or yellow) pad
+    // sets it; a hard (blue or green) pad exit or an ice slide leaves it as it was.
     const cc2Lexy = usesCc2Engine(w.level) && !w.cc3dPace;
     if (!fromSlide || !cc2Lexy) w.player.forcePermission = false;
     else if (tile.teleportSoftCc2 === true) w.player.forcePermission = true;

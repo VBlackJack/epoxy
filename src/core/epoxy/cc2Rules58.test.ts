@@ -202,8 +202,9 @@ describe('CC2 rules 58: no force floor override while the step still runs', () =
   };
 
   it('refuses the override while a hard pad exit wait is left', () => {
-    expect(world(carried(WAIT_LEFT)).player.slideCooldown).toBe(WAIT_LEFT);
-    expect(cc2OverrideWaits(world(carried(WAIT_LEFT)), world(carried(WAIT_LEFT)).player)).toBe(true);
+    const waiting = carried(WAIT_LEFT);
+    expect(world(waiting).player.slideCooldown).toBe(WAIT_LEFT);
+    expect(cc2OverrideWaits(world(waiting), world(waiting).player)).toBe(true);
     expect(yAfter(carried(WAIT_LEFT), (e) => e.attemptPlayerMove('N'))).toBe(ROOM_ROW);
     const held = carried(WAIT_LEFT);
     const xBefore = world(held).player.x;
@@ -223,6 +224,7 @@ describe('CC2 rules 58: no force floor override while the step still runs', () =
     expect(world(held).player.x).toBeLessThan(xBefore);
   });
 });
+
 describe('CC2 rules 58: the goal slide judged from the boots held at the start of the step', () => {
   const engineOf = (character?: 'melinda'): EpoxyWorld => {
     const engine = new GameEngine();
