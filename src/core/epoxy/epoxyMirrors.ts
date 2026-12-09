@@ -41,6 +41,8 @@ import { CC2_BLOCK_WALK_STEP_PASSES, CC2_MIRROR_SLIDE_COOLDOWN_TICKS, CC2_MIRROR
 import { Cc2MirrorMove, Direction, EntityDefinition, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
 import { attemptPushBlock } from './epoxyBlocks';
 import { isLitChargeItem } from './epoxyCharges';
+import { forceCycleArrival } from './epoxyForceCycle';
+import { railRedirect } from './epoxyRailsCc2';
 import { usesCc2Engine } from './ccRules';
 import { mirrorTakesItem, resolveMonsterArrival } from './epoxyMonsters';
 import { shieldedPlayerAt } from './epoxyWard';
@@ -230,8 +232,9 @@ function floorCarry(entity: RuntimeEntity, def: EntityDefinition, tile: TileDefi
     if (def.mirrorsCharacter === MELINDA_CHARACTER) return null;
     return tile.deflectionMap?.[entity.dir] ?? entity.dir;
   }
-  // A turning force floor has no fixed direction: the arrival already advanced the shared turn and set entity.dir.
-  if (tile.slideType === 'force' && tile.forceCycle === true && !hasCc2MirrorCadence(w)) return entity.dir;
+  // A turning force floor has no fixed direction: the arrival already advanced the shared turn and set entity.dir. On the CC2 engine
+  // the floor carries the mirror too (Lexy force floor random, tiletypes.js).
+  if (tile.slideType === 'force' && tile.forceCycle === true) return entity.dir;
   if (tile.slideType === 'force' && tile.forceDirection !== undefined) {
     if (tile.forceDirection !== 'RANDOM') return tile.forceDirection;
     return ORDERED_DIRECTIONS[w.rng.nextInt(0, ORDERED_DIRECTIONS.length - 1)];
@@ -340,6 +343,8 @@ function stepMirror(ctx: EpoxyContext, entity: RuntimeEntity, def: EntityDefinit
   // A mirror on a clone machine is a template, and a trap holds it.
   if (here.isCloneMachine) return 'stayed';
   if (isCellClosedTrap(w, entity.x, entity.y)) return 'stayed';
+  // CC2 engine: a mirror on a track cell leaves it as any walker does, or any way with the railroad sign (Lexy railroad redirect_exit).
+  if (hasCc2MirrorCadence(w)) dir = railRedirect(w, entity.x, entity.y, dir, entity.heldTools?.includes(RAILROAD_SIGN_ITEM_ID) === true ? 'railproof' : 'walker');
   entity.dir = dir;
   if (!enterAhead(ctx, entity, def, dir)) return 'stayed';
 
@@ -460,6 +465,20 @@ export function stepMirrorFloor(ctx: EpoxyContext, entity: RuntimeEntity): boole
   let outcome = stepMirror(ctx, entity, def, carried);
   // CC2 engine: the step time comes from the cell entered (half a walking step onto ice or a force floor), as any actor's.
   if (cc2) entity.cooldownTicks = mirrorStepCooldown(w, entity, hasteBefore);
+  // CC2 engine: refused on a turning floor, the mirror bonks: the floor turns it and it tries the new way at once (Lexy _possibly_bonk,
+  // game.js:1127-1162). A mirror that stays still sets no cooldown, as Lexy sets one on a successful step only.
+  if (cc2 && outcome === 'stayed' && tile.forceCycle === true) {
+    const redraw = forceCycleArrival(w, tile);
+    if (redraw !== null) {
+      entity.dir = redraw;
+      if (redraw !== carried) {
+        entity.cooldownTicks = mirrorWalkCooldown(hasteBefore);
+        outcome = stepMirror(ctx, entity, def, redraw);
+        entity.cooldownTicks = mirrorStepCooldown(w, entity, hasteBefore);
+      }
+    }
+    if (outcome === 'stayed') entity.cooldownTicks = 0;
+  }
   if (outcome === 'stayed' && tile.slideType === 'ice') {
     // Blocked on ice, the mirror bounces back the way it came.
     const bounce = OPPOSITE_DIRECTION[carried];

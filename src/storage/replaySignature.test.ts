@@ -127,8 +127,8 @@ describe('CC2-engine signature', () => {
     expect(isReplayPlayable(NATIVE, stored)).toBe(false);
   });
 
-  it('signs a CC2 import with the clone and bomb step timing rules version 48', () => {
-    expect(CC2_RULES_VERSION).toBe(48);
+  it('signs a CC2 import with the clone and bomb step timing rules version 49', () => {
+    expect(CC2_RULES_VERSION).toBe(49);
   });
 
   it('a CC2 rules bump drops the CC2 replays and keeps the DAT ones', async () => {
