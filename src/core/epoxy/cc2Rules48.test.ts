@@ -52,6 +52,7 @@ const MIRROR = 'mirror_chip';
 const TELEPORT = 'teleport_forward';
 const GREEN_BUTTON = 'button_green';
 const GREEN_WALL = 'toggle_wall_closed';
+const GREEN_WALL_OPEN = 'toggle_wall_open';
 const WALL_X = 9;
 const WALL_Y = 3;
 const BLOB = 'blob';
@@ -209,20 +210,13 @@ describe('a monster a clone machine lets out in the wire phase of a tick end', (
     expect(trace[releaseIndex + STEP_END_TICKS], trace.join(' ')).toMatch(/:--1$/);
   });
 
-  // The press of the step is queued to the step end (the button is worked then), not made at the release.
-  it('queues the press of a button under its release step to the step end', () => {
+  // A button under the release step is still pressed at the release (only the bomb, water, fire, slime, flame jet, transmogrifier, light
+  // switch and teleporter wait for the step end): the press is not lost to a clone that has moved on by then.
+  it('still works a green button under its release step', () => {
     const engine = wiredTickEndLane('cc2', { [`${TICK_END_CLONE_X},${ROOM_ROW}`]: GREEN_BUTTON, [`${WALL_X},${WALL_Y}`]: GREEN_WALL }, {});
     const w = world(engine);
-    let releaseTick = -1;
-    for (let i = 0; i < TICK_END_TICKS && releaseTick < 0; i++) {
-      engine.tick();
-      if (engine.getEntities().some((e) => e.x === TICK_END_CLONE_X && e.y === ROOM_ROW)) releaseTick = engine.getTick();
-    }
-    expect(releaseTick).toBeGreaterThan(0);
-    expect(w.terrain[WALL_Y][WALL_X]).toBe(GREEN_WALL);
-    const press = w.ccArrivals.find((a) => a.action === 'toggle_walls');
-    expect(press).toBeDefined();
-    expect(press?.due).toBe(releaseTick + STEP_END_TICKS);
+    for (let i = 0; i < TICK_END_TICKS && w.terrain[WALL_Y][WALL_X] === GREEN_WALL; i++) engine.tick();
+    expect(w.terrain[WALL_Y][WALL_X]).toBe(GREEN_WALL_OPEN);
   });
 
   it('puts a teleporter under its release step through when the step ends, not at once', () => {

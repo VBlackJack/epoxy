@@ -1356,7 +1356,7 @@ export function resolveMonsterArrival(
     if (cloneStepEnd) {
       const passesCounted = w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1;
       w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, action: destTile.buttonAction, due: passesCounted + entity.cooldownTicks, stepEnd: true });
-    } else if (queuesButtonPress(w, entity, destTile.buttonAction, stepUnderWay)) {
+    } else if (queuesButtonPress(w, entity, destTile.buttonAction)) {
       // A converted CC3D level applies the press when the step ends (the wrapper of stepMonster sets the final time).
       // CC2 engine: every monster press but the green and blue buttons lands when the step ends, at the start of the pass after its
       // cooldown ran out (Lexy on_arrive). The two exceptions are Lexy's pending_green_toggle (applied after the actor pass) and
@@ -1705,16 +1705,16 @@ function applyPendingRemoval(ctx: EpoxyContext, entity: RuntimeEntity): void {
  * CC_MONSTER_BUTTON_DELAY_PASSES). On a level imported from Chip's Challenge 2 the green button (toggle walls) is queued like
  * the others: the reference toggles when the monster's step ends.
  */
-function queuesButtonPress(w: EpoxyWorld, entity: RuntimeEntity, action: ButtonAction, stepUnderWay: boolean): boolean {
+function queuesButtonPress(w: EpoxyWorld, entity: RuntimeEntity, action: ButtonAction): boolean {
   // CC3D works the blue golem control (reverse_tanks) when the press step starts and a trap by occupancy, so
   // neither waits for the step to end.
   if (w.cc3dPace) return w.inTick && action !== 'hold_trap' && action !== 'reverse_tanks';
   // CC2 engine: a mirror player has its own cadence and presses when its step ends, like the monsters.
-  if (usesCc2Engine(w.level) && stepUnderWay && ConfigRegistry.getEntityDef(entity.type)?.mirrorsCharacter !== undefined) return true;
+  if (usesCc2Engine(w.level) && w.inTick && ConfigRegistry.getEntityDef(entity.type)?.mirrorsCharacter !== undefined) return true;
   // CC2 engine: a monster a trap ejects out of turn presses when its step ends, whatever the phase that opened the trap (Lexy
   // attempt_out_of_turn_step then on_arrive at the step end; map070 t941 / t945).
   if (usesCc2Engine(w.level) && w.cc2TrapEject === true && followsCcCadence(entity.type, true)) return true;
-  return w.ccRules && stepUnderWay && followsCcCadence(entity.type, usesCc2Engine(w.level));
+  return w.ccRules && w.inTick && followsCcCadence(entity.type, usesCc2Engine(w.level));
 }
 
 /**
