@@ -127,8 +127,8 @@ describe('CC2-engine signature', () => {
     expect(isReplayPlayable(NATIVE, stored)).toBe(false);
   });
 
-  it('signs a CC2 import with thieves, teleport exits and splashes rules version 54', () => {
-    expect(CC2_RULES_VERSION).toBe(54);
+  it('signs a CC2 import with thieves, teleport exits and splashes rules version 55', () => {
+    expect(CC2_RULES_VERSION).toBe(55);
   });
 
   it('a CC2 rules bump drops the CC2 replays and keeps the DAT ones', async () => {
