@@ -18,7 +18,7 @@ import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { CC2_SLAP_REVEALED_TILE_IDS, DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
 import { stepTerrainOf } from '../../audio/stepTerrain';
-import { BLOCK_TARGET_TILE_ID, BRIBE_ITEM_ID, CC2_TIMER_MIN_TICKS, CC2_TOOL_BELT_CAPACITY, CC3D_SLIDE_END_WAIT_TICKS, CC3D_TELEPORT_LANDING_WAIT_TICKS, CC3D_SLIDE_ENTRY_COOLDOWN_TICKS, CC3D_SLIDE_STEP_COOLDOWN_TICKS, CC_FORCE_SLIDE_COOLDOWN_TICKS, CC_ICE_SLIDE_COOLDOWN_TICKS, CC_TELEPORT_SLIDE_WAIT_TICKS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, OPPOSITE_DIRECTION, STONE_DEATH_REASON_KEY, TOKEN_ITEM_ID, transmogrifiedCharacter } from '../coreConstants';
+import { BLOCK_TARGET_TILE_ID, BRIBE_ITEM_ID, MELINDA_CHARACTER, CC2_TIMER_MIN_TICKS, CC2_TOOL_BELT_CAPACITY, CC3D_SLIDE_END_WAIT_TICKS, CC3D_TELEPORT_LANDING_WAIT_TICKS, CC3D_SLIDE_ENTRY_COOLDOWN_TICKS, CC3D_SLIDE_STEP_COOLDOWN_TICKS, CC_FORCE_SLIDE_COOLDOWN_TICKS, CC_ICE_SLIDE_COOLDOWN_TICKS, CC_TELEPORT_SLIDE_WAIT_TICKS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, OPPOSITE_DIRECTION, STONE_DEATH_REASON_KEY, TOKEN_ITEM_ID, transmogrifiedCharacter } from '../coreConstants';
 import { usesCc2Engine } from './ccRules';
 import { bootsPullBlocks } from '../RulesetFeatures';
 import { Cc2PlayerView, Cc3dPlayerArrival, Direction, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
@@ -150,6 +150,19 @@ export function isCarriedByForceFloor(w: EpoxyWorld, tile: TileDefinition, playe
   return tile.slideType === 'force' && (!tile.protectedByItem || !player.boots.has(tile.protectedByItem));
 }
 
+/** CC2: the step still runs (Lexy movement_cooldown > 0); a hard pad exit onto a slide leaves its wait in slideCooldown. */
+export function cc2OverrideWaits(w: EpoxyWorld, p: PlayerState): boolean {
+  return usesCc2Engine(w.level) && !w.cc3dPace && p.isSliding && p.slideCooldown > 0;
+}
+
+/** CC2: the slide a goal tile puts the player on, judged from the boots held at the start of the step (boots picked up on arrival act from the next step). */
+export function cc2GoalSlideAtStart(w: EpoxyWorld, tile: TileDefinition, bootsAtStart: ReadonlySet<string>): 'force' | 'ice' | undefined {
+  const booted = tile.protectedByItem !== undefined && bootsAtStart.has(tile.protectedByItem);
+  if (tile.slideType === 'force') return booted ? undefined : 'force';
+  if (tile.slideType === 'ice') return booted || playerCharacterOf(w) === MELINDA_CHARACTER ? undefined : 'ice';
+  return undefined;
+}
+
 /**
  * Classic rules: the player's permission to choose his direction on a force floor follows his step attempts. A carried
  * attempt from a force floor grants it, his own attempt from a force floor or from a floor that is neither force nor
@@ -162,7 +175,11 @@ function updateForcePermission(w: EpoxyWorld, fromSlide: boolean): void {
     if (!isCarriedByForceFloor(w, tile)) return;
     w.player.forcePermission = fromSlide;
   } else if (tile.slideType !== 'ice' || playerGripsTile(w, tile)) {
-    w.player.forcePermission = false;
+    // CC2 engine: only a conscious move clears the override permission (Lexy game.js:1693). A forced step from a soft (red or yellow) pad
+    // sets it; a hard (blue or green) pad exit or an ice slide leaves it as it was.
+    const cc2Lexy = usesCc2Engine(w.level) && !w.cc3dPace;
+    if (!fromSlide || !cc2Lexy) w.player.forcePermission = false;
+    else if (tile.teleportSoftCc2 === true) w.player.forcePermission = true;
   }
 }
 
@@ -327,7 +344,7 @@ export function decisionPush(ctx: EpoxyContext, dirs: readonly Direction[], movi
   // The decision push is an actor-order rule.
   if (w.cc2ActorOrder !== true) return;
   // A player carried by a force floor who may override it decides (and pushes) too (Lexy may_move, game.js:1576-1579).
-  const overridesForce = p.isSliding && p.forcePermission === true && ConfigRegistry.getTile(w.terrain[p.y][p.x]).slideType === 'force';
+  const overridesForce = p.isSliding && p.forcePermission === true && ConfigRegistry.getTile(w.terrain[p.y][p.x]).slideType === 'force' && !cc2OverrideWaits(w, p);
   if (!p.alive || w.levelCompleted || p.moveCooldown > 0 || (p.isSliding && !overridesForce) || isCellClosedTrap(w, p.x, p.y)) return;
   for (const entity of w.entities) {
     if (entity.kind === 'block' && (entity.arrivalTicks !== undefined || (entity.isSliding && entity.cooldownTicks > 0))) {
@@ -1668,6 +1685,7 @@ export function processPlayerSlideStep(ctx: EpoxyContext): void {
   const mover = w.player;
   // CC2 engine: speed boots taken by this step act from the next one, so the walking wait is read before it.
   const walkWaitAtStart = playerWalkCooldown(w);
+  const bootsAtStart = new Set(w.player.boots);
   const moved = executePlayerMove(ctx, dir, true);
   let steppedOff = moved;
   if (!moved) {
@@ -1727,7 +1745,13 @@ export function processPlayerSlideStep(ctx: EpoxyContext): void {
     // step time comes from the cell entered (Lexy game.js:2177-2194, the speed of the goal cell): a pad is plain floor, so the
     // slide onto it lasts a walking step.
     const cc2WalkWait = usesCc2Engine(w.level) && !w.cc3dPace ? walkWaitAtStart : playerWalkCooldown(w);
-    const wait = w.player.teleportExit !== undefined && !slideOntoPadWalks(w) ? CC_TELEPORT_SLIDE_WAIT_TICKS : cc2WalkWait;
+    let wait = w.player.teleportExit !== undefined && !slideOntoPadWalks(w) ? CC_TELEPORT_SLIDE_WAIT_TICKS : cc2WalkWait;
+    // CC2 engine: the step is timed by the goal cell unless the actor is already proof against it before the move (Lexy game.js:2177-2194);
+    // boots picked up on arrival act from the next step.
+    if (usesCc2Engine(w.level) && !w.cc3dPace && w.player.teleportExit === undefined) {
+      const goal = ConfigRegistry.getTile(w.terrain[w.player.y][w.player.x]);
+      if (cc2GoalSlideAtStart(w, goal, bootsAtStart) !== undefined) wait = CC2_SLIDING_STEP_MOVE_COOLDOWN_TICKS + CC2_SLIDE_END_WAIT_REDUCTION_TICKS;
+    }
     w.player.moveCooldown = Math.max(w.player.moveCooldown, wait);
     // CC2 engine: the slide step that ends on plain floor is an in-tick move, so the wait is one tick shorter. A slide that ends on a
     // pad keeps the whole walking wait: measured on the official CC2 replays, taking that tick off the pad slide as well wins one level

@@ -76,6 +76,7 @@ import {
   slapBlockAhead,
   steerMirrorsOnce,
   isCarriedByForceFloor,
+  cc2OverrideWaits,
   playerWalkCooldown,
   processPlayerSlideStep,
   applyCc3dStepEnd,
@@ -2057,7 +2058,7 @@ export class GameEngine {
       return false;
     }
     // The force-floor refusal of attemptPlayerMove: a player still being carried has no choice yet, so nothing turns.
-    if (this.w.ccRules && player.forcePermission !== true && isCarriedByForceFloor(this.w, ConfigRegistry.getTile(this.w.terrain[player.y][player.x]))) {
+    if (this.w.ccRules && (player.forcePermission !== true || cc2OverrideWaits(this.w, player)) && isCarriedByForceFloor(this.w, ConfigRegistry.getTile(this.w.terrain[player.y][player.x]))) {
       return false;
     }
     const order = this.orderWithBlockedKeys(resolveCc2HeldOrder(keys, player.dir), keys, blockedAtDecision);
@@ -2137,6 +2138,7 @@ export class GameEngine {
     if (isCarriedByForceFloor(this.w, currentTile)) {
       // Classic rules: the floor carries the player until it has carried him once; only then may he choose a direction.
       if (this.w.ccRules && this.w.player.forcePermission !== true) return false;
+      if (cc2OverrideWaits(this.w, this.w.player)) return false;
       const activeForceDir: Direction | null =
         currentTile.forceDirection && currentTile.forceDirection !== 'RANDOM'
           ? currentTile.forceDirection

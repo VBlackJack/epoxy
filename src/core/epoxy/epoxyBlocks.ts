@@ -29,6 +29,7 @@ import { enterSwivel, leaveSwivel } from './epoxySwivels';
 import { getTurretDef, turnsOnPush } from './epoxyTurrets';
 import { shieldedFromContact, shieldedPlayerAt } from './epoxyWard';
 import { frameModelOn, steppingFrame, tagPushedBlock } from './epoxyFrames';
+import { CC2_DEFAULT_FRAME, CC2_LATE_RELEASE_FRAME } from './epoxyDevices';
 import { ejectFromTrap } from './epoxyPlayer';
 import {
   EpoxyContext,
@@ -337,7 +338,11 @@ export function attemptPushBlock(
       const later = byPlayer
         ? (member.listOrdinal ?? UNLISTED_ACTOR_ORDINAL) < (w.player.listOrdinal ?? -1)
         : w.entities.indexOf(member) < w.entities.indexOf(slider as RuntimeEntity);
-      tagPushedBlock(w, member, byPlayer, w.player.isSliding, later, byPlayer ? undefined : steppingFrame(w, slider));
+      // A slider that is not in the entity list is the probe of a clone machine releasing its block: the pushed block takes the clone's frame.
+      const cloneProbe = !byPlayer && slider !== undefined && !w.entities.includes(slider);
+      const press = cloneProbe ? (w.cc2ReleaseFrame ?? (w.cc2BeforePass === true ? CC2_DEFAULT_FRAME : CC2_LATE_RELEASE_FRAME)) : undefined;
+      const cloneLater = cloneProbe && press === CC2_DEFAULT_FRAME && w.cc2PressOrdinal !== undefined && member.listOrdinal !== undefined && member.listOrdinal < w.cc2PressOrdinal ? 1 : 0;
+      tagPushedBlock(w, member, byPlayer, w.player.isSliding, later, cloneProbe ? undefined : (byPlayer ? undefined : steppingFrame(w, slider)), cloneProbe ? { press: press as number, later: cloneLater } : undefined);
     }
     movedCount++;
     if (i === 0) directMoved = true;
