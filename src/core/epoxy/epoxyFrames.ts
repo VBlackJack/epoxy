@@ -31,7 +31,7 @@ import {
   rffDueFromTag,
   rffHolds
 } from './epoxyForceCycle';
-import { applyCc3dStepEnd, isCarriedByForceFloor, processPlayerSlideStep, recordCc2PlayerView, resumeForceCarry, stepStillRuns } from './epoxyPlayer';
+import { applyCc3dStepEnd, isCarriedByForceFloor, pendingJetHazard, processPlayerSlideStep, recordCc2PlayerView, resumeForceCarry, stepStillRuns } from './epoxyPlayer';
 import { usesCc2Engine } from './ccRules';
 import { settleBlockArrival, stepSlidingBlock } from './epoxyBlocks';
 import { CLONE_SLIDE_TICKS, PLAIN_CLONE_STEP_END_FRAMES, setHoldDoors, setPoweredCells } from './epoxyDevices';
@@ -408,7 +408,7 @@ function pendingPlayerPress(w: EpoxyWorld): boolean {
   if (!frameModelOn(w) || w.cc2ActorOrder !== true || w.parked.length > 0) return false;
   const p = w.player;
   const press = p.cc3dArrival?.press;
-  if (press === undefined || p.x !== press.x || p.y !== press.y) return false;
+  if ((press === undefined || p.x !== press.x || p.y !== press.y) && !pendingJetHazard(w)) return false;
   // The level gate, a press, the player on its cell; the step must have ended (else the press is not due at all).
   return !stepStillRuns(p);
 }

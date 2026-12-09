@@ -688,6 +688,36 @@ function tickEndGateRelease(runtime: SignalRuntime, edge: SignalEdge, subOf: Rea
 }
 
 /**
+ * CC2 engine, frame pre-pass: an actor whose step ends on an orange button works the flame jets linked to it at that arrival, not at the
+ * frame wire phase (Lexy button_orange on_arrive toggles the jet at once, tiletypes.js 2318-2341, from step_on_cell, game.js 2357). An
+ * actor listed after the presser has already acted in the frame (the actors act in reverse list order, game.js 1074-1088), so a block that
+ * arrives on that jet later in the same frame finds it dark, while one listed before the presser still finds it lit.
+ * Only that button's own sinks flip; the source and its sinks are recorded at their new level, so the frame wire phase sees no edge for
+ * them and does not toggle the jet a second time. A button that feeds anything but flame jets, one already held, or one whose jet is
+ * already on through another input keeps the wire phase.
+ */
+export function pressOrangeButtonAtArrival(ctx: EpoxyContext, x: number, y: number): void {
+  const w = ctx.world;
+  const runtime = w.signals;
+  if (runtime === undefined || !usesCc2Engine(w.level) || w.cc3dPace || w.cc2ActorOrder !== true) return;
+  if (!BUTTON_LINK_SOURCE_TILE_IDS.has(w.terrain[y]?.[x] ?? '')) return;
+  const net = runtime.network;
+  const index = net.indexOfCell.get(y * mapWidth(w) + x);
+  if (index === undefined || net.nodes[index].kind !== 'source' || runtime.state.lastOutputs[index] === true) return;
+  const fed = net.nodes.map((node, i) => ({ node, i })).filter(({ node }) => node.wires.some((wire) => wire.from === index));
+  if (fed.length === 0 || fed.some(({ node, i }) => node.kind !== 'sink' || runtime.defs.get(i)?.fires !== 'flip_edges')) return;
+  const edges: SignalEdge[] = [];
+  runtime.state.lastOutputs[index] = true;
+  for (const { node, i } of fed) {
+    if (runtime.state.lastOutputs[i] === true) continue;
+    runtime.state.lastOutputs[i] = true;
+    runtime.edgeCounts.rising++;
+    edges.push({ cell: node.cell, rising: true });
+  }
+  fireEdges(ctx, edges);
+}
+
+/**
  * Fires the sinks of `edges` in order, now (no deferral): the shared firing loop of fireSignalSinks and fireSinksBeforePass. `frameRelease`:
  * the edges come from a frame-0 or frame-1 wire phase (see spawnFromCloner).
  */

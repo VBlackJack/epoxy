@@ -30,6 +30,7 @@ import { getTurretDef, turnsOnPush } from './epoxyTurrets';
 import { shieldedFromContact, shieldedPlayerAt } from './epoxyWard';
 import { frameModelOn, steppingFrame, tagPushedBlock } from './epoxyFrames';
 import { CC2_DEFAULT_FRAME, CC2_LATE_RELEASE_FRAME } from './epoxyDevices';
+import { pressOrangeButtonAtArrival } from './epoxySignals';
 import { ejectFromTrap } from './epoxyPlayer';
 import {
   EpoxyContext,
@@ -660,6 +661,12 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
   }
 
   notePulseArrival(w, destX, destY, block);
+
+  // CC2 engine, frame pre-pass: a block that arrives on an orange button works its flame jet at once (see pressOrangeButtonAtArrival).
+  if ((w.cc2SettleFrame !== undefined || w.cc2PrePassStepping === true) && usesCc2Engine(w.level) && !w.cc3dPace) {
+    pressOrangeButtonAtArrival(ctx, destX, destY);
+    if (!w.player.alive) return;
+  }
 
   // CC2 engine: a block arriving on the yellow button sets the pending decision of the yellow tanks, at its step end.
   if (tile.buttonAction === STEER_MONSTERS_ACTION && usesCc2Engine(w.level)) {
