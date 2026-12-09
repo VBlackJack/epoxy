@@ -1182,7 +1182,7 @@ export interface TileDefinition {
   hazard?: 'water' | 'fire' | 'bomb' | 'slime';
   protectedByItem?: string;
   blockTransformsTo?: string;
-  /** The tile that stands in for this one where a block leaves it behind on a level of the CC2 engine (sunk dirt becomes dirt_cc2). */
+  /** The tile that stands in for this one where a block or a monster trail leaves it behind on a level of the CC2 engine (sunk dirt becomes dirt_cc2, a blob's slime trail becomes slime_cc2). */
   cc2Twin?: string;
   /**
    * True for a terrain that is plain floor with wires on a level of the CC2 engine (the wire floor): the floor rules (melting an ice block,

@@ -90,6 +90,14 @@ describe('findFormat14ConfigErrors', () => {
     expect(findFormat14ConfigErrors({ ...tiles, slime_cc2: { ...tiles.slime_cc2, clearedByBlocks: [] } }, entities).tiles).toHaveLength(1);
   });
 
+  it('refuses a cc2Twin that names no existing tile', () => {
+    const { tiles, entities } = clones();
+    expect(findFormat14ConfigErrors({ ...tiles, slime: { ...tiles.slime, cc2Twin: 'no_such_tile' } }, entities).tiles).toEqual([
+      'slime.cc2Twin: "no_such_tile" is not the id of an existing tile'
+    ]);
+    expect(findFormat14ConfigErrors(tiles, entities).tiles).toEqual([]);
+  });
+
   it('refuses barsMonsters on a tile monsters cannot enter, or naming a non-monster', () => {
     const { tiles, entities } = clones();
     expect(findFormat14ConfigErrors({ ...tiles, turtle_cc2: { ...tiles.turtle_cc2, passableByMonster: false } }, entities).tiles).toEqual([

@@ -629,6 +629,7 @@
       "passableByBlock": true,
       "hazard": "slime",
       "blockTransformsTo": "floor",
+      "cc2Twin": "slime_cc2",
       "laserTransparent": true
     },
     "ice": {
