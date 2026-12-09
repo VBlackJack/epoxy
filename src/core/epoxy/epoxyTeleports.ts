@@ -409,7 +409,9 @@ export function teleportEntity(
       const canExit =
         entity.kind === 'block'
           ? isCanBlockEnter(w, probe, exitX, exitY, exitDir, pushHeld)
-          : canMonsterEnter(w, probe, exitDir);
+          : // CC2 engine: a monster landing on a pad may be sent to one whose exit holds a pushable block; it pushes it on its exit step
+            // (Lexy attempt_teleport check_movement(..., 'bump'), game.js:2439).
+            canMonsterEnter(w, probe, exitDir, false, landOnPad && usesCc2Engine(w.level) && !w.cc3dPace);
       if (!canExit) continue;
       if (pushHeld !== undefined && !attemptPushBlock(ctx, pushHeld, exitDir, true, true, entity)) continue;
 

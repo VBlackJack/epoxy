@@ -447,6 +447,9 @@ function planClassicDecisions(ctx: EpoxyContext): boolean {
     if (entity.cooldownTicks === 0 && rffHolds(entity)) drawRffEntity(w, entity, true);
     if (isCc2YellowTank(w, entity)) {
       promoteSteerQueue(entity, clock);
+      // CC2 engine: a yellow tank on a teleport pad leaves by the forced exit before any pending decision (Lexy make_actor_decision
+      // takes schedule_actor_slide(teleporter.slide_mode) first, game.js:1713-1720); the pending steer is kept.
+      if (entity.teleportExit !== undefined && !w.cc3dPace) continue;
       if (!planYellowTankCarried(w, entity)) planYellowTank(w, entity, clock);
       continue;
     }
@@ -985,7 +988,7 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
       }
       return true;
     }
-    if (!w.ccPlans.has(entity.uid)) return true;
+    if (!w.ccPlans.has(entity.uid) && (entity.teleportExit === undefined || w.cc3dPace)) return true;
   } else if (ConfigRegistry.getEntityDef(entity.type)?.steeredBy !== undefined) return true;
   // A mirror player moves with the player; on its own it is only carried by the floor (ice, a force floor).
   if (ConfigRegistry.getEntityDef(entity.type)?.mirrorsCharacter !== undefined) return stepMirrorFloor(ctx, entity);
