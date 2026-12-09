@@ -1651,8 +1651,18 @@ function refusedOnTurningForceFloor(w: EpoxyWorld, tile: TileDefinition, mover: 
 export function processPlayerSlideStep(ctx: EpoxyContext): void {
   const w = ctx.world;
   drawRffPlayer(w, true);
-  const dir = w.player.slideDir || w.player.dir;
   const currentTile = ConfigRegistry.getTile(w.terrain[w.player.y][w.player.x]);
+  // CC2 engine: a force floor re-reads its own direction every tic under the player (Lexy force_floor.on_stand), so a floor flipped
+  // under him redirects him.
+  if (
+    usesCc2Engine(w.level) && !w.cc3dPace && currentTile.slideType === 'force'
+    && currentTile.forceDirection && currentTile.forceDirection !== 'RANDOM' && currentTile.forceCycle !== true
+    && isCarriedByForceFloor(w, currentTile)
+  ) {
+    w.player.slideDir = currentTile.forceDirection;
+    w.player.dir = currentTile.forceDirection;
+  }
+  const dir = w.player.slideDir || w.player.dir;
 
   // The mover may leave through an exit during the step, which hands control to the next player.
   const mover = w.player;

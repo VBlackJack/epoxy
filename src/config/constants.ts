@@ -542,7 +542,7 @@ export const CC_RULES_VERSION = 9;
  * Rules version of Epoxy levels imported from a CC2-engine source (.c2m), which carry rules of their own; bumping it
  * drops only their stored replays, never those of .DAT or native classic levels (CC_RULES_VERSION).
  */
-export const CC2_RULES_VERSION = 56;
+export const CC2_RULES_VERSION = 57;
 // Version 3: the wave 4 rules (brown button held by a step, step-end pulse sources) change what a recorded replay plays to.
 // Version 3 also covers the wave 5 rules (green teleporter and transmogrifier draws, tools held by ghosts and rovers, the
 // rolling ball), unreleased together with wave 4; bump again if a release ships between two rule changes.
@@ -693,6 +693,7 @@ export const CC2_RULES_VERSION = 56;
 // Version 54: on the CC2 engine the wire floor acts as floor: a fireball melts an ice block on it, a pad is set down on it, a blast under an actor sets it afire while an empty one survives, and a bolt holder powers it only while it is floor or wire floor.
 // Version 55: on the CC2 engine a monster stepping onto ice or a force floor ends its step-end effects, such as a bomb under it, when its shortened step ends, not when the plain step would have.
 // Version 56: on the CC2 engine a blob's slime trail is never written on a custom floor cell, and it is the CC2 slime (slime_cc2) that a dirt or ice block clears and survives, not the slime that destroys the block.
+// Version 57: on the CC2 engine a force floor flipped under the player redirects him (the floor re-reads its direction each tic), and a monster erases a block splash only when it can actually leave its cell (thin wall, closed trap, track redirect, canopy).
 // CC2_RULES_VERSION is the replay signature, not a runtime switch: the rules above run for every CC2-engine level off the CC3D pace.
 // Note: a later change to the two-key rules of the CC2 engine (the slap, the choice between two held keys) changes what a
 // recorded {dir, alt} move replays to, so it needs a bump of CC2_RULES_VERSION.
