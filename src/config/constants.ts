@@ -542,7 +542,7 @@ export const CC_RULES_VERSION = 9;
  * Rules version of Epoxy levels imported from a CC2-engine source (.c2m), which carry rules of their own; bumping it
  * drops only their stored replays, never those of .DAT or native classic levels (CC_RULES_VERSION).
  */
-export const CC2_RULES_VERSION = 58;
+export const CC2_RULES_VERSION = 60;
 // Version 3: the wave 4 rules (brown button held by a step, step-end pulse sources) change what a recorded replay plays to.
 // Version 3 also covers the wave 5 rules (green teleporter and transmogrifier draws, tools held by ghosts and rovers, the
 // rolling ball), unreleased together with wave 4; bump again if a release ships between two rule changes.
@@ -695,6 +695,7 @@ export const CC2_RULES_VERSION = 58;
 // Version 56: on the CC2 engine a blob's slime trail is never written on a custom floor cell, and it is the CC2 slime (slime_cc2) that a dirt or ice block clears and survives, not the slime that destroys the block.
 // Version 57: on the CC2 engine a force floor flipped under the player redirects him (the floor re-reads its direction each tic), and a monster erases a block splash only when it can actually leave its cell (thin wall, closed trap, track redirect, canopy).
 // Version 58: on the CC2 engine a forced exit from a soft pad sets the force floor override permission, there is no force floor override while the step still runs (slideCooldown > 0), the step onto ice or a force floor is timed by the goal cell and the boots held before the pickup, and a block pushed ahead by a clone machine's release takes the clone's frame timing.
+// Version 60: on the CC2 engine a mirror pushing a bowling ball off its full belt rolls it, a mirror released from a cloner takes the item it comes out on, and the voluntary step onto a force floor or ice is timed by the goal cell and the boots held at step start, also when the boots are picked up there.
 // CC2_RULES_VERSION is the replay signature, not a runtime switch: the rules above run for every CC2-engine level off the CC3D pace.
 // Note: a later change to the two-key rules of the CC2 engine (the slap, the choice between two held keys) changes what a
 // recorded {dir, alt} move replays to, so it needs a bump of CC2_RULES_VERSION.
