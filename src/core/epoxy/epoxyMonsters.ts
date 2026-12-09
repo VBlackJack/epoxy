@@ -94,7 +94,8 @@ import {
   withPlayer,
   killPlayerAt,
   CC2_PARK_FRAME,
-  isClassicCc1
+  isClassicCc1,
+  isCc2FloorLike
 } from './epoxyWorld';
 import { CC2_DEFAULT_FRAME, turnMarkedTanks } from './epoxyDevices';
 import { tickParkedPlayer } from './epoxyPlayer';
@@ -1645,7 +1646,7 @@ export function mirrorTakesItem(w: EpoxyWorld, entity: RuntimeEntity, x: number,
   }
   if (held.length >= CC2_ENTITY_TOOL_CAPACITY) {
     const oldest = ConfigRegistry.getTile(held[0]);
-    if (oldest.cc2YellowPadItem === true && w.terrain[y][x] !== FLOOR_TILE_ID) return false;
+    if (oldest.cc2YellowPadItem === true && !isCc2FloorLike(w, w.terrain[y][x])) return false;
   }
   w.items[y][x] = null;
   holdTool(w, entity, x, y, itemId);
@@ -1938,7 +1939,7 @@ function meltIceBlockAhead(w: EpoxyWorld, monster: RuntimeEntity, dir: Direction
   const melted = ConfigRegistry.getEntityDef(block.type)?.meltsInFireTo;
   if (melted === undefined) return false;
   const terrainId = w.terrain[ny][nx];
-  if (cc2 && terrainId !== FLOOR_TILE_ID && ConfigRegistry.getTile(terrainId).forbiddenItem === undefined) return false;
+  if (cc2 && !isCc2FloorLike(w, terrainId) && ConfigRegistry.getTile(terrainId).forbiddenItem === undefined) return false;
   if (cc2 || terrainId === FLOOR_TILE_ID) w.terrain[ny][nx] = melted;
   removeEntity(w, block.uid);
   if (cc2) leaveSplash(w, nx, ny);

@@ -1730,6 +1730,14 @@ export function mapHeight(w: EpoxyWorld): number {
   return w.terrain.length;
 }
 
+/**
+ * True when the terrain acts as plain floor: the floor tile, or on a level of the CC2 engine a terrain flagged `cc2FloorLike`
+ * (the wire floor, which Lexy keeps as a floor tile carrying wires).
+ */
+export function isCc2FloorLike(w: { level: Pick<CompiledLevel, 'cc2'> }, terrainId: string): boolean {
+  return terrainId === FLOOR_TILE_ID || (usesCc2Engine(w.level) && ConfigRegistry.getTile(terrainId).cc2FloorLike === true);
+}
+
 export function isInBounds(w: EpoxyWorld, x: number, y: number): boolean {
   return x >= 0 && x < mapWidth(w) && y >= 0 && y < mapHeight(w);
 }
