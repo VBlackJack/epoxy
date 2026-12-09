@@ -23,7 +23,7 @@ import { AudioManager } from '../../audio/AudioManager';
 import { turnClockwise } from '../lynx/directions';
 import { FLOOR_TILE_ID } from '../coreConstants';
 import { Direction, GridPoint, RuntimeEntity, TeleportExitOrder, TileDefinition } from '../types';
-import { canPushBlock, isCanBlockEnter, moveBlockTo } from './epoxyBlocks';
+import { attemptPushBlock, canPushBlock, chainsInto, isCanBlockEnter, moveBlockTo, splashBarsPlayer } from './epoxyBlocks';
 import { usesCc2Engine } from './ccRules';
 import { drawWalkerByte } from './ccGenerators';
 import { canMonsterEnter } from './epoxyMonsters';
@@ -330,6 +330,8 @@ export function teleportPlayer(
         if (
           canPlayerEnter(w, openedDoor ?? socketOpenedByChips(w, exitTile) ?? exitTile, w.items[exitY][exitX]) &&
           (!getEntityAt(w, exitX, exitY) || exitHeldByPushableBlock(w, exitX, exitY, tryDir, landOnPad)) &&
+          // CC2 engine: a splash on the exit cell bars the real player (Lexy splash blocks_collision, tiletypes.js:3543).
+          !(usesCc2Engine(w.level) && splashBarsPlayer(w, exitX, exitY)) &&
           // Only another player bars the exit: the teleporting one stands on the source cell, which may be an exit cell too.
           [undefined, w.player].includes(playerAtCell(w, exitX, exitY)) &&
           !isEdgeBlocked(w, candidate.x, candidate.y, exitX, exitY, tryDir, false, playerRailActor(w))
@@ -397,11 +399,17 @@ export function teleportEntity(
       if (origin.teleportExitOrder !== undefined && playerAtCell(w, exitX, exitY) !== undefined) continue;
       // Same entry rules as a regular step, evaluated as if the entity stood on the candidate pad.
       const probe: RuntimeEntity = { ...entity, x: candidate.x, y: candidate.y, dir: exitDir };
+      // CC2 engine: a block leaving the pad pushes the block held on its exit cell, by its own pushes table and only a block at rest
+      // (Lexy attempt_teleport bumps the occupant). A dirt block pushes nothing.
+      const held = entity.kind === 'block' && !landOnPad && usesCc2Engine(w.level) && !w.cc3dPace ? getEntityAt(w, exitX, exitY) : undefined;
+      const pushHeld =
+        held !== undefined && held !== entity && held.kind === 'block' && !held.isSliding && chainsInto(entity, held) ? held : undefined;
       const canExit =
         entity.kind === 'block'
-          ? isCanBlockEnter(w, probe, exitX, exitY, exitDir)
+          ? isCanBlockEnter(w, probe, exitX, exitY, exitDir, pushHeld)
           : canMonsterEnter(w, probe, exitDir);
       if (!canExit) continue;
+      if (pushHeld !== undefined && !attemptPushBlock(ctx, pushHeld, exitDir, true, true, entity)) continue;
 
       if (landOnPad) {
         // The entity stands on the pad; the exit is a forced step it takes on the next tick (entity.teleportExit).
