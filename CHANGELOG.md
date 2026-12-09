@@ -7,7 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
-- On Chip's Challenge 2 levels, a monster that steps onto ice or a force floor now sets off what lies there (a bomb, a tool it pushes out) when its shorter step ends, as in the original game; levels 029, 097, 100 and 178 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 152 -> 156 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 55).
+- On Chip's Challenge 2 levels, a monster that steps onto ice or a force floor now sets off what lies there (such as a bomb) when its shorter step ends, as in the original game; levels 029, 097, 100 and 178 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 152 -> 156 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 55).
 
 - On Chip's Challenge 2 levels, a floor carrying wires now behaves as floor: a fireball melts an ice block on it, a teleporter can be dropped on it, a blast leaves it in place when nothing stands on it, and an actor holding the lightning bolt stops powering it once the cell turns to ice, as in the original game; level 141 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 151 -> 152 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 54).
 
