@@ -1182,9 +1182,18 @@ function revealOnAttempt(w: EpoxyWorld, def: EntityDefinition | undefined, x: nu
   return true;
 }
 
-/** A monster with a trail that has stood on slime turns the plain, itemless floor cell it leaves into the trail tile (the CC3D omni leaves slime). */
+/**
+ * A monster with a trail that has stood on slime turns the plain, itemless floor cell it leaves into the trail tile (the CC3D omni leaves slime).
+ * CC2 engine: a custom floor cell (one of the ghost bar) is never slimed (Lexy floor.on_approach, floor_custom_*), and the trail is the CC2 form of
+ * the tile, the slime a dirt or ice block clears and survives (Lexy slime).
+ */
 function leaveTrail(w: EpoxyWorld, entity: RuntimeEntity, trailTile: string): void {
   if (entity.slimed !== true || w.terrain[entity.y][entity.x] !== FLOOR_TILE_ID || w.items[entity.y][entity.x]) return;
+  if (usesCc2Engine(w.level) && !w.cc3dPace) {
+    if (w.ghostBar?.has(entity.y * mapWidth(w) + entity.x) === true) return;
+    w.terrain[entity.y][entity.x] = ConfigRegistry.getTile(trailTile).cc2Twin || trailTile;
+    return;
+  }
   w.terrain[entity.y][entity.x] = trailTile;
 }
 

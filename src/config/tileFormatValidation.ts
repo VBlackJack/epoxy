@@ -240,6 +240,9 @@ export function findFormat14ConfigErrors(
         }
       }
     }
+    if (tile.cc2Twin !== undefined && (typeof tile.cc2Twin !== 'string' || tiles[tile.cc2Twin] === undefined)) {
+      tileErrors.push(`${id}.cc2Twin: "${String(tile.cc2Twin)}" is not the id of an existing tile`);
+    }
     if (tile.barsMonsters !== undefined) {
       if (tile.passableByMonster !== true) tileErrors.push(`${id}.barsMonsters: only a tile monsters may enter bars some of them`);
       if (!Array.isArray(tile.barsMonsters) || tile.barsMonsters.length === 0) {
