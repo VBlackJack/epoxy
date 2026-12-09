@@ -256,6 +256,12 @@ export interface EpoxyWorld {
    */
   cc2TrapEject?: true;
   /**
+   * CC2 engine: true while the wire phase of a tick end fires its clone machines and launchers (after the pass, with inTick already
+   * false), so a monster a clone machine lets out then is resolved as a step under way: its arrival effects wait for the step end
+   * (Lexy game.js:2218-2242). Transient: set and deleted inside one call (GameEngine tick end), never saved in a snapshot.
+   */
+  cc2TickEndSinkFire?: true;
+  /**
    * CC2 engine, frame pre-pass: true once the frames 0 and 1 of the coming tick have run (Lexy runs them right after the cleanup
    * of the tic before, game.js:872-889), deleted at the end of the tick's entity pass. Saved in an undo snapshot while set.
    */

@@ -100,6 +100,7 @@ export const WORLD_FIELDS = {
   cc2ReleaseFrame: 'transient',
   cc2SettleFrame: 'transient',
   cc2TrapEject: 'transient',
+  cc2TickEndSinkFire: 'transient',
   cc2PrePassDone: 'state',
   cc2PrePassFire: 'transient',
   cc2PressOrdinal: 'transient',
