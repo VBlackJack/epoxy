@@ -1484,7 +1484,7 @@ export function signalSinkOn(w: EpoxyWorld, index: number): boolean {
 }
 
 /** Whether the cell holds a wired trap whose signal is on now (see signalSinkOn). */
-function isWiredTrapPowered(w: EpoxyWorld, tx: number, ty: number): boolean {
+export function isWiredTrapPowered(w: EpoxyWorld, tx: number, ty: number): boolean {
   const runtime = w.signals;
   if (runtime === undefined) return false;
   const cell = ty * mapWidth(w) + tx;

@@ -23,7 +23,7 @@ import { usesCc2Engine } from './ccRules';
 import { bootsPullBlocks } from '../RulesetFeatures';
 import { Cc2PlayerView, Cc3dPlayerArrival, Direction, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
 import { STEP_TICKS } from '../cc3d/cc3dConstants';
-import { attemptPushBlock, isCc3dPush, splashBarsPlayer } from './epoxyBlocks';
+import { attemptPushBlock, isCc3dPush, refusesPrePassEjection, splashBarsPlayer } from './epoxyBlocks';
 import { bribeThief, foilBumpedWall, toggleTimerOnStep } from './epoxyCc2Items';
 import { triggerButton } from './epoxyDevices';
 import { CC2_FRAMES_PER_TICK, PRE_PASS_END_FRAME_SHIFT, drawRffPlayer, forceCycleArrival, rffActive, rffDefer, rffStepStart } from './epoxyForceCycle';
@@ -37,7 +37,7 @@ import { droppedActorId, explodeRollingBall, isRollingBall, launchRollingBall } 
 import { setDownDynamite } from './epoxyDynamite';
 import { enterSwivel, leaveSwivel } from './epoxySwivels';
 import { teleportPlayer } from './epoxyTeleports';
-import { stepClassicMonsterOutOfTurn } from './epoxyMonsters';
+import { dueBrownPressCells, markFreedByPress, stepClassicMonsterOutOfTurn } from './epoxyMonsters';
 import {
   EpoxyContext,
   EpoxyWorld,
@@ -51,6 +51,7 @@ import {
   isCovered,
   isEdgeBlocked,
   isInBounds,
+  isWiredTrapPowered,
   dropExitedController,
   killPlayer,
   mapWidth,
@@ -84,15 +85,16 @@ const TRAP_EJECT_EXTRA_COOLDOWN_TICKS = 1;
  * A parked player in the trap is not ejected here, where Lexy ejects any actor (tiletypes.js:1771-1777): on a multi-player CC2 level
  * (no actor order, off the CC3D pace) the engine's release at the tick start and before the input steps him out (wave 33).
  *
- * Wave 31, `blockPress` (CC2 engine, off the CC3D pace): the opening press is a block's arrival on a brown button. The controlled
- * player standing in the trap at rest is then ejected too, through the engine's forced step in his facing (the ejection hook), and
- * the extra cooldown tick also applies inside the tick when `blockPress.extraTick` says the arrival settled in the frame pre-pass (a
- * monster is ejected at most once per tic: its step leaves it a cooldown, which bars a second ejection). A teeth so ejected steps out
- * whatever its phase (the world transient cc2TrapEjection, read by stepClassicMonster).
+ * Wave 31, `press` (CC2 engine, off the CC3D pace; see ejectTrapsOpenedBy): the opening press is a block's arrival on a brown button
+ * or a monster's step end there. With `press.lead` (a block's press) the controlled player standing in the trap at rest is then
+ * ejected too, through the engine's forced step in his facing (the ejection hook). The extra cooldown tick also applies inside the
+ * tick when `press.extraTick` says the press came at the start of the pass or settled in the frame pre-pass (a monster is ejected at
+ * most once per tic: its step leaves it a cooldown, which bars a second ejection). A teeth so ejected steps out whatever its phase
+ * (the world transient cc2TrapEjection, read by stepClassicMonster).
  */
-export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, blockPress?: { extraTick: boolean }): void {
+export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: { extraTick: boolean; lead: boolean; blockedDecides?: boolean }): void {
   const w = ctx.world;
-  if (blockPress !== undefined && w.player.alive && w.player.x === x && w.player.y === y && w.player.moveCooldown === 0 && !w.player.isSliding) {
+  if (press?.lead === true && w.player.alive && w.player.x === x && w.player.y === y && w.player.moveCooldown === 0 && !w.player.isSliding) {
     ctx.cc2ReleaseTrappedPlayer?.();
     return;
   }
@@ -111,9 +113,10 @@ export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, blockPres
   w.ccPlans.set(e.uid, e.dir);
   const fromX = e.x;
   const fromY = e.y;
+  const facingBefore = e.dir;
   // The step's button press is queued to its step end (queuesButtonPress reads the flag), as for any monster step.
   w.cc2TrapEject = true;
-  if (blockPress !== undefined) w.cc2TrapEjection = true;
+  if (press !== undefined) w.cc2TrapEjection = true;
   try {
     stepClassicMonsterOutOfTurn(ctx, e);
   } finally {
@@ -121,8 +124,87 @@ export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, blockPres
     delete w.cc2TrapEjection;
   }
   w.ccPlans.delete(e.uid);
-  const extraTick = !w.inTick || blockPress?.extraTick === true;
+  // A monster press: the ejection is a bare attempt in the facing (Lexy attempt_step, game.js:2218-2230), so a refused one costs the
+  // monster nothing: no wait, no turn. It decides as usual in this pass (the trap is open now), which the blocked step must not spend.
+  if (press?.blockedDecides === true && e.x === fromX && e.y === fromY) {
+    e.cooldownTicks = 0;
+    e.dir = facingBefore;
+    markFreedByPress(w, e.uid);
+    return;
+  }
+  const extraTick = !w.inTick || press?.extraTick === true;
   if (extraTick && (e.x !== fromX || e.y !== fromY) && e.cooldownTicks > 0) e.cooldownTicks += TRAP_EJECT_EXTRA_COOLDOWN_TICKS;
+}
+
+/** What presses a brown button and so opens the traps linked to it (ejectTrapsOpenedBy). */
+export interface TrapOpeningPress {
+  readonly presser: 'block' | 'player' | 'monster';
+  /** A block's press: the controlled player at rest in the trap is released too, and an early frame of his arrival tic may refuse it. */
+  readonly lead: boolean;
+  /** The extra cooldown tick of an ejected monster applies inside the tick (the press came at the start of the pass or in the pre-pass). */
+  readonly extraTick: boolean;
+  /** The listOrdinal of the pressing block, read before any bomb kill (undefined = listed last). */
+  readonly presserOrdinal?: number;
+  /** Brown buttons whose presses are due in this same pass but not applied yet: they do not hold a trap against the press being applied. */
+  readonly waiting?: ReadonlyArray<{ readonly x: number; readonly y: number }>;
+  /** The press latches the button for good (a block destroyed by a bomb on it keeps the press): the latch is set here, once the trap is judged. */
+  readonly latches?: boolean;
+}
+
+/** Per world: how deep the presses are nested (a block ejected by one press can press another button) and the traps already ejected by the outermost one. */
+const trapEjectionRuns = new WeakMap<EpoxyWorld, { depth: number; done: Set<number> }>();
+
+/**
+ * CC2 engine, off the CC3D pace: a press at (x, y) on a brown button ejects at once what the traps it takes from closed to open hold,
+ * whoever pressed (Lexy trap add_press -> attempt_out_of_turn_step, tiletypes.js:1764-1779, game.js:2218-2230). Ejected: a block (pushed
+ * out its facing) and an ordinary monster (it steps out its facing, or decides as usual when that is blocked, and keeps the extra
+ * cooldown tick). Not ejected here: the controlled player and a parked one (releaseTrappedPlayer, releaseTrappedParked and releaseAllowed
+ * judge them) and a mirror (decideMirrorStep frees it).
+ *
+ * A trap is skipped when it was open before this press: by a wire signal (Lexy add_press with is_wire does not eject, and a second press
+ * opens nothing), by a latched button (cc2ToggledButtonCells, this one or another linked one), or while another linked button holds it.
+ * A press due in the same pass but not applied yet (`waiting`) does not count as holding it: two monsters arriving together eject on the
+ * first press, as Lexy does.
+ *
+ * Known approximations: each trap ejects at most once per outermost press. Lexy ejects the second trap of a chain four tics later, here
+ * it goes at once; and an ejected block lands at once, where Lexy lands it at T+8 frame 0.
+ */
+export function ejectTrapsOpenedBy(ctx: EpoxyContext, x: number, y: number, press: TrapOpeningPress): void {
+  const w = ctx.world;
+  if (!usesCc2Engine(w.level) || w.cc3dPace) return;
+  const cell = y * mapWidth(w) + x;
+  // A button latched before this press holds its traps open already.
+  const latchedBefore = (w.cc2ToggledButtonCells ?? []).includes(cell);
+  if (press.latches === true && !latchedBefore) w.cc2ToggledButtonCells = [...(w.cc2ToggledButtonCells ?? []), cell];
+  if (latchedBefore) return;
+  const waiting = [...(press.waiting ?? []), ...dueBrownPressCells(w)];
+  const isWaiting = (bx: number, by: number): boolean => waiting.some((c) => c.x === bx && c.y === by);
+  let run = trapEjectionRuns.get(w);
+  if (run === undefined) {
+    run = { depth: 0, done: new Set<number>() };
+    trapEjectionRuns.set(w, run);
+  }
+  if (run.depth === 0) run.done.clear();
+  run.depth++;
+  try {
+    for (const l of w.trapLinks) {
+      if (l.buttonX !== x || l.buttonY !== y) continue;
+      const trapCell = l.trapY * mapWidth(w) + l.trapX;
+      if (run.done.has(trapCell)) continue;
+      if (w.trapLinks.some((o) => o.trapX === l.trapX && o.trapY === l.trapY && (o.buttonX !== x || o.buttonY !== y) && !isWaiting(o.buttonX, o.buttonY) && isButtonPressed(w, o.buttonX, o.buttonY))) continue;
+      if (isCellClosedTrap(w, l.trapX, l.trapY)) continue;
+      if (ConfigRegistry.getTile(w.terrain[l.trapY]?.[l.trapX]).wiredTrap === true && isWiredTrapPowered(w, l.trapX, l.trapY)) continue;
+      if (press.lead && refusesPrePassEjection(w, l.trapX, l.trapY, press.presserOrdinal)) continue;
+      if (press.presser === 'monster') {
+        const held = getEntityAt(w, l.trapX, l.trapY);
+        if (held?.kind === 'monster' && ConfigRegistry.getEntityDef(held.type)?.mirrorsCharacter !== undefined) continue;
+      }
+      run.done.add(trapCell);
+      ejectFromTrap(ctx, l.trapX, l.trapY, press.presser === 'player' ? undefined : { extraTick: press.extraTick, lead: press.lead, blockedDecides: press.presser === 'monster' });
+    }
+  } finally {
+    run.depth--;
+  }
 }
 
 /** Move cooldown after stepping onto a force floor, so the floor can carry the player. */
@@ -1399,13 +1481,7 @@ export function applyCc3dStepEnd(ctx: EpoxyContext): boolean {
     if (!held.includes(cell)) w.cc2BrownHeld = [...held, cell].sort((a, b) => a - b);
     // CC2 engine: the traps this press opens eject what they hold. He has stood on the button since his step began (Epoxy presses by
     // occupancy), so the trap reads open already: the press is the opening one when no other button linked to the trap is held.
-    if (usesCc2Engine(w.level) && !w.cc3dPace) {
-      for (const l of w.trapLinks) {
-        if (l.buttonX !== p.x || l.buttonY !== p.y) continue;
-        if (w.trapLinks.some((o) => o.trapX === l.trapX && o.trapY === l.trapY && (o.buttonX !== p.x || o.buttonY !== p.y) && isButtonPressed(w, o.buttonX, o.buttonY))) continue;
-        if (!isCellClosedTrap(w, l.trapX, l.trapY)) ejectFromTrap(ctx, l.trapX, l.trapY);
-      }
-    }
+    ejectTrapsOpenedBy(ctx, p.x, p.y, { presser: 'player', lead: false, extraTick: false });
   }
   if (pending.transmogrify !== undefined && p.x === pending.transmogrify.x && p.y === pending.transmogrify.y && ConfigRegistry.getTile(w.terrain[p.y][p.x]).transmogrifies === true) {
     switchPlayerCharacter(w);
