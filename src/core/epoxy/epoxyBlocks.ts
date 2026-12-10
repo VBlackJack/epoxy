@@ -280,7 +280,8 @@ export function attemptPushBlock(
   slider?: RuntimeEntity,
   byPlayer = false,
   crushParked = false,
-  byMonsterDecision = false
+  byMonsterDecision = false,
+  exitFrame?: 0 | 1 | 2
 ): boolean {
   const w = ctx.world;
   // A block on a Chip's Challenge 2 track cell is turned onto the track when the push is one the tracks refuse.
@@ -349,7 +350,7 @@ export function attemptPushBlock(
       const cloneProbe = !byPlayer && slider !== undefined && !w.entities.includes(slider);
       const press = cloneProbe ? (w.cc2ReleaseFrame ?? (w.cc2BeforePass === true ? CC2_DEFAULT_FRAME : CC2_LATE_RELEASE_FRAME)) : undefined;
       const cloneLater = cloneProbe && press === CC2_DEFAULT_FRAME && w.cc2PressOrdinal !== undefined && member.listOrdinal !== undefined && member.listOrdinal < w.cc2PressOrdinal ? 1 : 0;
-      tagPushedBlock(w, member, byPlayer || byMonsterDecision, byMonsterDecision ? false : w.player.isSliding, later, cloneProbe ? undefined : (byPlayer || byMonsterDecision ? undefined : steppingFrame(w, slider)), cloneProbe ? { press: press as number, later: cloneLater } : undefined);
+      tagPushedBlock(w, member, byPlayer || byMonsterDecision, byMonsterDecision ? false : w.player.isSliding, later, cloneProbe ? undefined : (byPlayer || byMonsterDecision ? undefined : (exitFrame ?? steppingFrame(w, slider))), cloneProbe ? { press: press as number, later: cloneLater } : undefined, exitFrame !== undefined);
     }
     movedCount++;
     if (i === 0) directMoved = true;
