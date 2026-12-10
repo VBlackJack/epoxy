@@ -662,7 +662,7 @@ export function fireSignalSinks(
       // Each edge is a release of frame `framePhase` (cc2ReleaseFrame): the clone carries that press frame (a monster's step ends in
       // frame f - 1, see tagCloneFrame) and a block clone's 12-frame step ends PLAIN_CLONE_STEP_END_FRAMES after it (spawnFromCloner).
       for (const edge of edgesNow.filter((e) => !deferredF.includes(e))) {
-        if (!w.player.alive || w.levelCompleted) return;
+        if (phaseEnded(w, runtime, edge)) return;
         w.cc2ReleaseFrame = framePhase;
         try {
           fireEdges(ctx, [edge], undefined, true);
@@ -735,6 +735,20 @@ export function pressOrangeButtonAtArrival(ctx: EpoxyContext, x: number, y: numb
 }
 
 /**
+ * Whether the phase stops before `edge`: always once the level is won, and once the player is dead, except that on the CC2 engine a flip
+ * tile still flips. Lexy tells every wired sink of the phase whoever has died on the way (game.js 2678-2685), so a jet later in the order
+ * still lights after the player burned on an earlier one. A cloner or launcher after a death, and any edge off the CC2 engine, stop it.
+ */
+function phaseEnded(w: EpoxyWorld, runtime: SignalRuntime, edge: SignalEdge): boolean {
+  if (w.levelCompleted) return true;
+  if (w.player.alive) return false;
+  if (!usesCc2Engine(w.level) || w.cc3dPace) return true;
+  const index = runtime.network.indexOfCell.get(edge.cell);
+  const fires = index === undefined ? undefined : runtime.defs.get(index)?.fires;
+  return fires !== 'flip' && fires !== 'flip_edges';
+}
+
+/**
  * Fires the sinks of `edges` in order, now (no deferral): the shared firing loop of fireSignalSinks and fireSinksBeforePass. `frameRelease`:
  * the edges come from a frame-0 or frame-1 wire phase (see spawnFromCloner).
  */
@@ -749,9 +763,9 @@ function fireEdges(
   if (runtime === undefined) return;
   const width = mapWidth(w);
   for (const edge of edges) {
-    if (!w.player.alive || w.levelCompleted) return;
     const index = runtime.network.indexOfCell.get(edge.cell);
     const fires = index === undefined ? undefined : runtime.defs.get(index)?.fires;
+    if (phaseEnded(w, runtime, edge)) return;
     const x = edge.cell % width;
     const y = Math.floor(edge.cell / width);
     // The first fall of the input of an open trap closes it (for ever: it is a trap from now on).

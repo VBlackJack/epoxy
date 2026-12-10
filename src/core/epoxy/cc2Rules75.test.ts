@@ -268,3 +268,47 @@ describe('the order of the other rule sets', () => {
     expect(winner(build({ layout: HORIZONTAL, mode: 'cc' }), true)).toBe(TYPE_LOW);
   });
 });
+
+describe('a flip tile after the burning of a player in the same wire phase', () => {
+  // One plate lit by a glider lights two flame jets; the higher cell fires first and burns the player parked on it. Lexy tells every
+  // wired sink of the phase whoever has died (game.js 2678-2685), so the lower jet still lights.
+  const JET_OFF = 'flame_jet_cc2_off';
+  const JET_ON = 'flame_jet_cc2_on';
+  const LOW_JET = { x: 3, y: ROOM_ROW };
+  const HIGH_JET = { x: 9, y: 8 };
+  const PLATE_AT = { x: 6, y: 7 };
+
+  function load(mode: RoomMode): GameEngine {
+    const level = {
+      ...room({
+        mode,
+        startX: PLAYER_X,
+        terrain: { [`${LOW_JET.x},${LOW_JET.y}`]: JET_OFF, [`${HIGH_JET.x},${HIGH_JET.y}`]: JET_OFF, [`${PLATE_AT.x},${PLATE_AT.y}`]: PLATE },
+        entities: [{ type: 'glider', x: PLATE_AT.x + 1, y: PLATE_AT.y, dir: 'W' }]
+      }),
+      extraPlayers: [{ x: HIGH_JET.x, y: HIGH_JET.y, dir: 'E' as Direction, character: 'chip' as const }]
+    };
+    level.signalLinks = [
+      { fromX: PLATE_AT.x, fromY: PLATE_AT.y, toX: LOW_JET.x, toY: LOW_JET.y },
+      { fromX: PLATE_AT.x, fromY: PLATE_AT.y, toX: HIGH_JET.x, toY: HIGH_JET.y }
+    ];
+    const engine = new GameEngine();
+    engine.loadLevel(level, SEED);
+    return engine;
+  }
+
+  function lowJetLit(engine: GameEngine): boolean {
+    for (let t = 0; t < MAX_TICKS; t++) {
+      engine.tick();
+      if (world(engine).terrain[LOW_JET.y][LOW_JET.x] === JET_ON) return true;
+    }
+    return false;
+  }
+
+  it('still flips the lower jet', () => {
+    const engine = load('cc2');
+    expect(lowJetLit(engine)).toBe(true);
+    const burned = [world(engine).player, ...world(engine).parked].some((p) => p.x === HIGH_JET.x && !p.alive);
+    expect(burned).toBe(true);
+  });
+});
