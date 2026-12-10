@@ -169,6 +169,11 @@ interface CellInfo {
   latchCcw?: boolean;
   /** A plain floor (not a steel wall) that carries a wire: a player holding the lightning bolt powers its nets from here. */
   floor?: boolean;
+  /**
+   * A source only: how the device carries a wire through itself. 'cross' (the black button in Lexy) conducts between opposite
+   * wired sides, north with south and east with west; an absent value means the device only starts or ends a wire.
+   */
+  conducts?: 'cross';
 }
 
 /** A device the wires touch that Epoxy cannot play as a link end. */
@@ -228,7 +233,7 @@ function classify(code: number, mod: number | undefined): CellInfo | null {
   if (code === CODE_TOGGLE_SWITCH_OFF || code === CODE_TOGGLE_SWITCH_ON) {
     return { role: 'source', kind: 'toggle_switch', supported: true, mask: wires, tunnels: 0 };
   }
-  if (code === CODE_BLACK_BUTTON) return { role: 'source', kind: 'black_button', supported: true, mask: wires, tunnels: 0 };
+  if (code === CODE_BLACK_BUTTON) return { role: 'source', kind: 'black_button', supported: true, mask: wires, tunnels: 0, conducts: 'cross' };
   if (code === CODE_LOGIC_GATE) {
     const gate = decodeCc2Gate(mod);
     const supported = gate.kind !== 'unknown';
@@ -373,6 +378,11 @@ function devicePorts(info: CellInfo): Map<number, PortKind> {
   return ports;
 }
 
+/** Whether a cell carries wire nets of its own sides: a wire, or a device that conducts a wire through itself. */
+function hasSideNets(info: CellInfo | null | undefined): info is CellInfo {
+  return info !== null && info !== undefined && (info.role === 'wire' || info.conducts !== undefined);
+}
+
 /** What buildCc2Wires is asked for besides the wires. */
 export interface Cc2WireOptions {
   /** Make every wire floor on a net that something reads a source of that net (the lightning bolt powers the cell it stands on). */
@@ -397,9 +407,10 @@ export function buildCc2Wires(map: Cc2Map, options: Cc2WireOptions = {}): Cc2Wir
   // Net ids: one per cell and axis group. A non-crossing wire cell uses the main group for every side.
   const netOf = (index: number, side: number): number | undefined => {
     const info = cells[index];
-    if (info === null || info === undefined || info.role !== 'wire') return undefined;
+    if (!hasSideNets(info)) return undefined;
     if ((info.mask & (1 << side)) === 0) return undefined;
-    const crossing = info.mask === ALL_SIDES_MASK;
+    // A wire splits its axes only as a full crossing; a conducting device always keeps its two axes apart.
+    const crossing = info.mask === ALL_SIDES_MASK || info.conducts === 'cross';
     const group = crossing && (side === SIDE_E || side === SIDE_W) ? GROUP_CROSS : GROUP_MAIN;
     return index * GROUPS_PER_CELL + group;
   };
@@ -416,6 +427,16 @@ export function buildCc2Wires(map: Cc2Map, options: Cc2WireOptions = {}): Cc2Wir
     if (info.tunnels !== 0) result.hasTunnels = true;
     if (info.role === 'source' || info.role === 'gate') {
       if (info.mask !== 0) result.hasWires = true;
+    }
+  }
+
+  // A device that conducts is also a driver of every net of its wired sides.
+  for (let index = 0; index < total; index++) {
+    const info = cells[index];
+    if (info === null || info === undefined || info.conducts === undefined) continue;
+    for (let side = 0; side < SIDE_COUNT; side++) {
+      const net = netOf(index, side);
+      if (net !== undefined) attachments.push({ net, node: index, port: 'out' });
     }
   }
 
@@ -437,10 +458,10 @@ export function buildCc2Wires(map: Cc2Map, options: Cc2WireOptions = {}): Cc2Wir
       if (neighbour === null || neighbour === undefined) continue;
       const back = (side + OPPOSITE_STEP) % SIDE_COUNT;
       if (neighbour.role === 'wire' && (neighbour.tunnels & (1 << back)) !== 0) continue;
-      const mine = info.role === 'wire' ? netOf(index, side) : ports?.has(side) ? ports.get(side) : undefined;
+      const mine = hasSideNets(info) ? netOf(index, side) : ports?.has(side) ? ports.get(side) : undefined;
       if (mine === undefined) continue;
       const theirs =
-        neighbour.role === 'wire' ? netOf(neighbourIndex, back) : devicePorts(neighbour).get(back);
+        hasSideNets(neighbour) ? netOf(neighbourIndex, back) : devicePorts(neighbour).get(back);
       if (theirs === undefined) continue;
       if (typeof mine === 'number' && typeof theirs === 'number') nets.union(mine, theirs);
       else if (typeof theirs === 'number' && typeof mine === 'string') {
