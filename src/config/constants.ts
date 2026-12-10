@@ -553,7 +553,7 @@ export const CC_RULES_VERSION = 9;
  * Rules version of Epoxy levels imported from a CC2-engine source (.c2m), which carry rules of their own; bumping it
  * drops only their stored replays, never those of .DAT or native classic levels (CC_RULES_VERSION).
  */
-export const CC2_RULES_VERSION = 77;
+export const CC2_RULES_VERSION = 78;
 // Version 3: the wave 4 rules (brown button held by a step, step-end pulse sources) change what a recorded replay plays to.
 // Version 3 also covers the wave 5 rules (green teleporter and transmogrifier draws, tools held by ghosts and rovers, the
 // rolling ball), unreleased together with wave 4; bump again if a release ships between two rule changes.
@@ -725,6 +725,7 @@ export const CC2_RULES_VERSION = 77;
 // Version 75: on the CC2 engine the outputs of one wire phase fire from the last cell to the first (Lexy sorts the wired outputs by descending x + y * width), the phase order kept.
 // Version 76: on the CC2 engine a black button is pressed by an actor at rest only and is a two-bit register: it emits one wire phase after it reads (Lexy emitting = next, next = not pressed), so the press of a step played in tick T is read at T+4 frame 1 and reaches the circuit at frame 2.
 // Version 77: on the CC2 engine a settle between two ticks (the move settle of a level with several players, the settle of tick 1) matches no Lexy wire phase, so it keeps what every source emitted at the last wire phase, whatever its readers (an orange button and a pulse source apart): a door wired to a button follows the wire phase, not the move. The import keeps a counter output wired to its own input (cc2.selfWires), played on the CC2 engine only.
+// Version 78: on the CC2 engine a jet that lights spares a block still in mid-step and judges it when it arrives; a block pushed by the decision of a yellow tank or a rover onto a sliding floor slides on the same frame as one the player pushed; a block pushed by an exit from a teleporter is held for its step; a teleporter exit held by a line of blocks looks at the step of each block of the line, not only the first.
 // CC2_RULES_VERSION is the replay signature, not a runtime switch: the rules above run for every CC2-engine level off the CC3D pace.
 // Note: a later change to the two-key rules of the CC2 engine (the slap, the choice between two held keys) changes what a
 // recorded {dir, alt} move replays to, so it needs a bump of CC2_RULES_VERSION.
