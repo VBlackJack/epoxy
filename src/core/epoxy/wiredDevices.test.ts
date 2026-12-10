@@ -20,7 +20,7 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { findSignalConfigErrors, findWiredDeviceConfigErrors, normalizeUnderlays } from '../../config/ConfigValidation';
-import { PACK_JSON_MAX_VERSION, PACK_JSON_VERSION_V19, PACK_JSON_VERSION_V13, PACK_JSON_VERSION_V13_IDS } from '../../config/constants';
+import { PACK_JSON_MAX_VERSION, PACK_JSON_VERSION_V20, PACK_JSON_VERSION_V13, PACK_JSON_VERSION_V13_IDS } from '../../config/constants';
 import { connectionRows } from '../../editor/connectionRows';
 import { signalTileHoldsEnd, signalTileTakesOneInput } from '../../editor/editorSignalLinks';
 import { tileAvailability } from '../../editor/paletteAvailability';
@@ -29,7 +29,7 @@ import { DatCodec, datRefusalReason } from '../../formats/DatCodec';
 import en from '../../locales/en.json';
 import fr from '../../locales/fr.json';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
-import { GRAY_BUTTON_RADIUS, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX } from '../coreConstants';
+import { GRAY_BUTTON_RADIUS, NO_SIGN_ITEM_PREFIX, NO_SIGN_LEGACY_ITEM_IDS } from '../coreConstants';
 import { GameEngine } from '../GameEngine';
 import { LevelValidator } from '../LevelValidator';
 import { isEpoxyOnlyItemId, isEpoxyOnlyTileId, isWiredDeviceTileId } from '../RulesetFeatures';
@@ -225,8 +225,8 @@ describe('wired devices: configuration', () => {
   });
 
   it('adds pack format 13 for exactly these ids', () => {
-    expect(PACK_JSON_MAX_VERSION).toBe(PACK_JSON_VERSION_V19);
-    const noSigns = NO_SIGN_ITEM_IDS.map((id) => `${NO_SIGN_ITEM_PREFIX}${id}`);
+    expect(PACK_JSON_MAX_VERSION).toBe(PACK_JSON_VERSION_V20);
+    const noSigns = NO_SIGN_LEGACY_ITEM_IDS.map((id) => `${NO_SIGN_ITEM_PREFIX}${id}`);
     expect([...PACK_JSON_VERSION_V13_IDS].sort()).toEqual(
       [...NEW_IDS, ...CC2_SWIVEL_IDS, ...CC2_ITEM_IDS, ...CC2_MONSTER_IDS, ...CC3D_MONSTER_IDS, ...CC2_SIGNAL_IDS, ...CC2_BLOCK_IDS, ...CC2_RAIL_IDS, ...CC3D_IDS, ...noSigns].sort()
     );

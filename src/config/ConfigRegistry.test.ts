@@ -26,8 +26,8 @@ import {
   InvalidLevelError,
   isCompiledLevelShape
 } from './ConfigValidation';
-import { DEFAULT_LEVEL_PASSWORD, PACK_JSON_VERSION_V13_IDS } from './constants';
-import { NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX } from '../core/coreConstants';
+import { DEFAULT_LEVEL_PASSWORD, PACK_JSON_VERSION_V13_IDS, PACK_JSON_VERSION_V20_IDS } from './constants';
+import { NO_SIGN_EMPTY_ID, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, NO_SIGN_LEGACY_ITEM_IDS } from '../core/coreConstants';
 import { LevelBlueprint, MusicTrackConfig } from '../core/types';
 import { createTestBundle, loadTestConfigs } from '../test/loadTestConfigs';
 
@@ -299,18 +299,23 @@ describe('tiles.json mechanics', () => {
     }
   });
 
-  it('has one item-layer no-sign per carried item, each a pack format 13 id', () => {
+  it('has one item-layer no-sign per carried item, each a pack format 13 id (the helmet one a format 20 id)', () => {
     for (const itemId of NO_SIGN_ITEM_IDS) {
       const sign = ConfigRegistry.getTile(`${NO_SIGN_ITEM_PREFIX}${itemId}`);
       expect(sign.layer, itemId).toBe('item');
       expect(sign.forbiddenItem, itemId).toBe(itemId);
       expect(sign.collectible, itemId).toBeUndefined();
-      expect(PACK_JSON_VERSION_V13_IDS.has(sign.id), itemId).toBe(true);
+      expect(PACK_JSON_VERSION_V13_IDS.has(sign.id), itemId).toBe(NO_SIGN_LEGACY_ITEM_IDS.includes(itemId));
+      expect(PACK_JSON_VERSION_V20_IDS.has(sign.id), itemId).toBe(!NO_SIGN_LEGACY_ITEM_IDS.includes(itemId));
       // A sign can only name something the player holds: a key, boots or another counted collectible.
       expect(['key', 'boot', 'charge', 'gate', 'stone', 'token'], itemId).toContain(ConfigRegistry.getTile(itemId).collectible);
     }
     const signs = Object.keys(ConfigRegistry.getTiles().tiles).filter((id) => id.startsWith(NO_SIGN_ITEM_PREFIX));
-    expect(signs.length).toBe(NO_SIGN_ITEM_IDS.length);
+    // One sign per carried item, and the empty sign that names none.
+    expect(signs.length).toBe(NO_SIGN_ITEM_IDS.length + 1);
+    expect(signs).toContain(NO_SIGN_EMPTY_ID);
+    expect(ConfigRegistry.getTile(NO_SIGN_EMPTY_ID).forbiddenItem).toBeUndefined();
+    expect(PACK_JSON_VERSION_V20_IDS.has(NO_SIGN_EMPTY_ID)).toBe(true);
   });
 
   it('points every tile reference at an existing tile', () => {

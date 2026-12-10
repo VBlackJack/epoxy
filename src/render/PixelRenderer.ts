@@ -2173,7 +2173,7 @@ export class PixelRenderer {
     // A green chip or bomb and the hiking boots are the item they resemble with a mark over it, in every style.
     const itemVariant = cc2VariantOf(CC2_ITEM_VARIANTS, itemId);
     if (itemVariant) {
-      this.drawItem(ctx, itemVariant.base, x, y, size);
+      if (itemVariant.base !== null) this.drawItem(ctx, itemVariant.base, x, y, size);
       if (drawsMark(itemVariant.mark, { isEditor: !this.inFrame, importedLevel: this.frameImportedLevel })) {
         paintCc2Mark(ctx, itemVariant.mark, x, y, size, paletteMarkColours(this.pal() as unknown as MarkPalette, itemVariant.mark));
       }

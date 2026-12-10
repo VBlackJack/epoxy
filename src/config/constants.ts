@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { CC2_GATE_BASE_IDS, DEFAULT_RULESET, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, SIGNAL_GATE_CC2_ID_SUFFIX } from '../core/coreConstants';
+import { CC2_GATE_BASE_IDS, DEFAULT_RULESET, NO_SIGN_EMPTY_ID, NO_SIGN_ITEM_PREFIX, NO_SIGN_LEGACY_ITEM_IDS, HELMET_ITEM_ID, SIGNAL_GATE_CC2_ID_SUFFIX } from '../core/coreConstants';
 import type { Ruleset, RulesProfile } from '../core/types';
 
 export const ENV_CONFIG = {
@@ -362,8 +362,8 @@ export const PACK_JSON_VERSION_V13_IDS: ReadonlySet<string> = new Set([
   'fish_gate',
   'teleport_forward',
   'teleport_turning',
-  // The item-layer no-signs: one per item a player can carry.
-  ...NO_SIGN_ITEM_IDS.map((id) => `${NO_SIGN_ITEM_PREFIX}${id}`)
+  // The item-layer no-signs: one per item a player could carry before format 20 (the helmet's sign is a format 20 id).
+  ...NO_SIGN_LEGACY_ITEM_IDS.map((id) => `${NO_SIGN_ITEM_PREFIX}${id}`)
 ]);
 
 /**
@@ -464,6 +464,16 @@ export const PACK_JSON_VERSION_V18_IDS: ReadonlySet<string> = new Set([
 export const PACK_JSON_VERSION_V19 = 19;
 
 /**
+ * Version of a pack file that holds at least one level using an id introduced with format 20 (see
+ * PACK_JSON_VERSION_V20_IDS): the empty no-sign, which takes the item dropped on it, and the no-sign of the helmet. An older
+ * build would read the empty sign as an ordinary tile that bars monsters and the helmet's sign as floor, so it must refuse the file.
+ */
+export const PACK_JSON_VERSION_V20 = 20;
+
+/** Ids that only exist from pack format 20; matched by name like the format 7 ids. */
+export const PACK_JSON_VERSION_V20_IDS: ReadonlySet<string> = new Set([NO_SIGN_EMPTY_ID, `${NO_SIGN_ITEM_PREFIX}${HELMET_ITEM_ID}`]);
+
+/**
  * The pack format that introduced each set of ids, lowest first. A file is written in the highest version whose ids
  * one of its levels uses, so a later format only has to add a row here.
  */
@@ -479,14 +489,15 @@ export const PACK_JSON_ID_SET_VERSIONS: ReadonlyArray<{ version: number; ids: Re
   { version: PACK_JSON_VERSION_V15, ids: PACK_JSON_VERSION_V15_IDS },
   { version: PACK_JSON_VERSION_V16, ids: PACK_JSON_VERSION_V16_IDS },
   { version: PACK_JSON_VERSION_V17, ids: PACK_JSON_VERSION_V17_IDS },
-  { version: PACK_JSON_VERSION_V18, ids: PACK_JSON_VERSION_V18_IDS }
+  { version: PACK_JSON_VERSION_V18, ids: PACK_JSON_VERSION_V18_IDS },
+  { version: PACK_JSON_VERSION_V20, ids: PACK_JSON_VERSION_V20_IDS }
 ];
 
 /**
  * Highest pack file version this build reads; a file with a higher version is refused. Every id of
- * PACK_JSON_ID_SET_VERSIONS exists in the configs, so this build reads version 19.
+ * PACK_JSON_ID_SET_VERSIONS exists in the configs, so this build reads version 20.
  */
-export const PACK_JSON_MAX_VERSION = PACK_JSON_VERSION_V19;
+export const PACK_JSON_MAX_VERSION = PACK_JSON_VERSION_V20;
 
 /** Fragment parameter of a pack share link: `#pack=<version>.<payload>`. */
 export const SHARE_LINK_PARAM = 'pack';

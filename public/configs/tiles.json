@@ -2878,6 +2878,21 @@
       "laserTransparent": true,
       "forbiddenItem": "lightning_bolt"
     },
+    "no_sign_helmet": {
+      "id": "no_sign_helmet",
+      "category": "items",
+      "layer": "item",
+      "i18nKey": "tiles.no_sign_helmet.name",
+      "laserTransparent": true,
+      "forbiddenItem": "helmet"
+    },
+    "no_sign_empty": {
+      "id": "no_sign_empty",
+      "category": "items",
+      "layer": "item",
+      "i18nKey": "tiles.no_sign_empty.name",
+      "laserTransparent": true
+    },
     "dynamite": {
       "id": "dynamite",
       "category": "items",
