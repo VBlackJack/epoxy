@@ -604,6 +604,13 @@ describe('cloners and links', () => {
       expect(level.cloneLinks[0].templateDir).toBe('N');
     });
 
+    it('warns on the release direction, not on the arrows', () => {
+      const clonerArrow = (arrows: number, dir: number, arrow: number) =>
+        convert([put(1, 0, { code: RED_BUTTON }), put(3, 0, { code: DIRECTIONAL_BLOCK, dir, arrows }, modTile(CLONER, arrow))]).report.warnings;
+      expect(clonerArrow(E, DIR_N, N).some((w) => w.includes('differs'))).toBe(false);
+      expect(clonerArrow(E, DIR_N, S).some((w) => w.includes('differs'))).toBe(true);
+    });
+
     it('records no heading when the own direction is the arrow side', () => {
       const { level } = framed(E, DIR_E, CLONER);
       expect(level.entities[0]).toEqual({ x: 3, y: 0, type: 'arrow_block_one', dir: 'E' });
