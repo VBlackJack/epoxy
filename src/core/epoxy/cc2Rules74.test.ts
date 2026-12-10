@@ -15,8 +15,8 @@
  */
 
 /**
- * CC2 rules 74: on the CC2 engine the hook pulls a block on every attempted step, a forced one included (ice, force floor, pad exit:
- * Lexy check_movement, game.js:2122-2142), and a trailing block that slides with its movement cooldown spent holds the hooked player
+ * CC2 rules 74: on the CC2 engine the hook pulls a block on a successful step, a forced one included (ice, force floor, pad exit:
+ * Lexy check_movement, game.js:2122-2142; a step that pushes a block does not pull yet), and a trailing block that slides with its movement cooldown spent holds the hooked player
  * back no more (the hold-back tests only the cooldown, game.js:2127-2132). Native, classic and CC3D-pace levels keep their rules.
  */
 
@@ -105,7 +105,7 @@ describe('the hook on a step forced by a force floor', () => {
     }
   });
 
-  it('pulls nothing without the hook', () => {
+  it('leaves the block where it is without the hook', () => {
     for (const dir of ['E', 'W'] as const) {
       const f = FORCE[dir];
       expect(blocksOnceLeft(forceLoad(dir, { hook: false }), f.left), dir).toEqual([f.unpulled]);
@@ -129,7 +129,7 @@ describe('the hook on a step forced by ice', () => {
     expect(blocksOnceLeft(engine, 3)).toEqual([3]);
   });
 
-  it('leaves the block pulled by his own step alone without the hook', () => {
+  it('leaves the block where it is without the hook, his own step included', () => {
     const engine = load({ ...ICE, hook: false });
     engine.attemptPlayerMove('E');
     blocksOnceLeft(engine, ICE.startX);
@@ -168,7 +168,7 @@ describe('the hook on a pad exit', () => {
     expect([playerX(west), ...blocks(west)]).toEqual([7, 8]);
   });
 
-  it('pulls only onto the pad without the hook', () => {
+  it('leaves the block where it is without the hook, the pad entry included', () => {
     const engine = load({ startX: 2, terrain: { [key(3)]: 'teleport_blue' }, blocks: [1], hook: false });
     playMove(engine, 'E');
     idleTicks(engine, SETTLE_TICKS);
@@ -190,8 +190,9 @@ describe('the hook on a pad exit', () => {
 });
 
 describe('a trailing block that slides with its cooldown spent', () => {
-  // He holds the hook on plain floor and steps east with a block west of him. That block is loaded before him, so in the pass it has
-  // not had its turn yet when he decides: the flags set by hand are the ones he reads.
+  // He holds the hook and steps east with a block west of him. The state set by hand (sliding, cooldown spent) occurs on ice or a force
+  // floor between two slide steps, not at rest on plain floor; the floor here only keeps the scene simple. That block is loaded before
+  // him, so in the pass it has not had its turn yet when he decides: the flags set by hand are the ones he reads.
   const START_X = 5;
   const BLOCK_X = 4;
 
@@ -227,5 +228,31 @@ describe('a trailing block that slides with its cooldown spent', () => {
       b.arrivalTicks = 2;
     });
     expect(result).toEqual({ moved: false, x: START_X });
+  });
+});
+
+describe('a block hooked by a step of the pre-pass', () => {
+  // Two players: no actor order, the forced step of the controlled player is made at the end of a tick, before the next pass. A block
+  // listed after him has not had its turn in that pass yet, so it takes the pull inside the next tick (Lexy pending_push, game.js:1703).
+  const terrain = { [key(9)]: 'force_w', [key(8)]: 'force_w' };
+
+  function twoPlayers(): GameEngine {
+    const base = room({ mode: 'cc2', startX: 9, dir: 'W', terrain, entities: [DIRT(10)] });
+    const engine = new GameEngine();
+    engine.loadLevel({
+      ...base,
+      cc2: base.cc2 ?? CC2_TEST_RECORD,
+      extraPlayers: [{ x: 8, y: ROOM_ROW, dir: 'W', character: 'chip' }]
+    });
+    engine.getPlayer().boots.add('boots_pull');
+    return engine;
+  }
+
+  it('moves a block listed after him on the next tick, not the one after', () => {
+    const engine = twoPlayers();
+    engine.tick();
+    expect([playerX(engine), ...blocks(engine)]).toEqual([8, 10]);
+    engine.tick();
+    expect(blocks(engine)).toEqual([9]);
   });
 });
