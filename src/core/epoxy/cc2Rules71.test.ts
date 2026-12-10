@@ -65,6 +65,10 @@ const FAR_X = 9;
 const MAX_WAIT_TICKS = 40;
 const SETTLE_TICKS = 12;
 const FUSE_TICKS = 85;
+/** A rolling ball takes four ticks per cell: after twelve ticks it stands two cells past the sign. */
+const BALL_TICKS = 12;
+const BALL_CELL_AFTER = SIGN_X + 4;
+const SLIME_TRAIL = 'slime_cc2';
 const PAD = 'teleport_forward';
 const PAD_ITEM = 'teleport_yellow_item';
 const PAD_A = { x: 3, y: ROOM_ROW };
@@ -161,11 +165,22 @@ describe('rules 71: the empty no-sign', () => {
   it('lets a rolling ball roll over it and leaves the sign in place, picking nothing up', () => {
     const engine = monsterBeside('rolling_ball', EMPTY);
     const ball = monsterOf(engine, 'rolling_ball');
-    tickN(engine, FUSE_TICKS);
-    // The ball has crossed the sign (it is past it or has ended further on) and took nothing.
-    expect(ball.x === undefined || ball.x > SIGN_X + 2 || !world(engine).entities.includes(ball)).toBe(true);
+    tickN(engine, BALL_TICKS);
+    // The ball started one cell before the sign and has crossed it: it is at an exact cell past it, not gone.
+    expect(world(engine).entities.includes(ball)).toBe(true);
+    expect(ball.x).toBe(BALL_CELL_AFTER);
+    expect(ball.y).toBe(ROOM_ROW);
     expect(itemAt(engine, SIGN_X + 2)).toBe(EMPTY);
     expect(ball.heldTools ?? []).toEqual([]);
+  });
+
+  it.each([[EMPTY, SLIME_TRAIL], [ICE_SIGN, 'floor']])('leaves a slime trail on a cell holding %s only when it is empty', (sign, expected) => {
+    const engine = start({ items: { [cellKey(SIGN_X + 1)]: sign }, entities: [{ type: 'blob', x: SIGN_X + 1, y: ROOM_ROW, dir: 'E' }] });
+    const blob = monsterOf(engine, 'blob');
+    blob.slimed = true;
+    for (let i = 0; i < FUSE_TICKS && blob.x === SIGN_X + 1 && blob.y === ROOM_ROW; i++) engine.tick();
+    expect(blob.x === SIGN_X + 1 && blob.y === ROOM_ROW).toBe(false);
+    expect(engine.getTerrain()[ROOM_ROW][SIGN_X + 1]).toBe(expected);
   });
 
   it('lets a dirt block be pushed onto it', () => {
@@ -312,10 +327,50 @@ describe('rules 71: an item dropped on the empty no-sign', () => {
     expect(noSignVariantOf(PAD_ITEM)).toBeUndefined();
   });
 
+  it('really drops every droppable item on the empty sign and checks the cell that results', () => {
+    const droppable = Object.values(ConfigRegistry.getTiles().tiles).filter(
+      (tile) => ['key', 'boot', 'charge', 'stone', 'token', 'gate'].includes(tile.collectible ?? '') && tile.litCharge !== true
+    );
+    expect(droppable.length).toBeGreaterThan(NO_SIGN_ITEM_IDS.length);
+    for (const tile of droppable) {
+      const engine = start({ items: { [cellKey(PLAYER_X)]: EMPTY } });
+      // A belt level holds the bribe and the pads as tools; the toll token is never set down.
+      if (tile.id === 'toll_token') {
+        giveItem(engine, tile.id);
+        waitReady(engine);
+        engine.dropItem(tile.id);
+        engine.tick();
+        expect(itemAt(engine, PLAYER_X), tile.id).toBe(EMPTY);
+        continue;
+      }
+      giveItem(engine, tile.id);
+      waitReady(engine);
+      engine.dropItem(tile.id);
+      engine.tick();
+      if (tile.collectible === 'gate') {
+        expect(engine.getTerrain()[ROOM_ROW][PLAYER_X], tile.id).toBe(tile.dropsAsTerrain);
+        expect(itemAt(engine, PLAYER_X), tile.id).toBe(EMPTY);
+      } else if (tile.collectible === 'stone') {
+        expect(itemAt(engine, PLAYER_X), tile.id).toBe(EMPTY);
+        expect(world(engine).entities.some((e) => e.type === 'rolling_ball'), tile.id).toBe(true);
+      } else {
+        expect(itemAt(engine, PLAYER_X), tile.id).toBe(`${NO_SIGN_ITEM_PREFIX}${tile.id}`);
+        expect(world(engine).litCharges, tile.id).toHaveLength(0);
+      }
+    }
+  });
+
   it('gives the helmet a sign, which bars a player holding a helmet', () => {
     const engine = start({ items: { [cellKey(PLAYER_X)]: EMPTY } });
     dropOnCell(engine, HELMET_ITEM_ID);
     expect(itemAt(engine, PLAYER_X)).toBe(`${NO_SIGN_ITEM_PREFIX}${HELMET_ITEM_ID}`);
+    walk(engine, 'E');
+    giveItem(engine, HELMET_ITEM_ID);
+    walk(engine, 'W');
+    expect(engine.getPlayer().x).toBe(SIGN_X);
+    world(engine).player.boots.delete(HELMET_ITEM_ID);
+    walk(engine, 'W');
+    expect(engine.getPlayer().x).toBe(PLAYER_X);
   });
 
   it('restores the empty sign and the item in the pocket on undo', () => {

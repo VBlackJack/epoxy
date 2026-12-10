@@ -5152,13 +5152,13 @@
     "no_sign_helmet": {
       "name": "No Sign: Helmet",
       "desc": {
-        "label": "No-sign for the item \"Helmet\": it cannot be picked up here, and a player who carries one cannot enter this cell. The terrain under the sign keeps working; blocks pass, monsters do not."
+        "label": "No-sign for the item \"Helmet\": it cannot be picked up here, and a player who carries one cannot enter this cell. The terrain under the sign keeps working; blocks pass. Monsters do not on Epoxy levels; on CC2 levels only monsters holding the item are barred."
       }
     },
     "no_sign_empty": {
       "name": "No Sign: Empty",
       "desc": {
-        "label": "A no-sign with no item named yet. Everyone passes and nothing is picked up here. The first item a player drops on it becomes the item the sign names, for good: from then on a player or monster who carries that item cannot enter this cell, and no one can pick it up."
+        "label": "A no-sign with no item named yet. Nothing is picked up here, and on CC2 levels everyone passes (on Epoxy levels monsters do not). The first item a player drops on it becomes the item the sign names for good, and from then on anyone carrying that item cannot enter."
       }
     },
     "door_red": {

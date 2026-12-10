@@ -580,8 +580,7 @@ export function convertCc2Map(map: Cc2Map, options: Cc2ConvertOptions): Cc2Conve
           // and a placeholder cell holds nothing to play.
           keys.add(KEY_NO_SIGN_EMPTY);
           if (!NO_SIGN_BLOCKED_TERRAIN.has(terrainId) && !terrainId.startsWith(CC2_ID_PREFIX)) itemId = NO_SIGN_EMPTY_ID;
-        }
-        else if (
+        } else if (
           NO_SIGN_BLOCKED_TERRAIN.has(terrainId) ||
           NO_SIGN_NEVER_CARRIED_ITEMS.has(itemId) ||
           (NO_SIGN_GHOST_TERRAIN.has(terrainId) && !NO_SIGN_ITEM_IDS.includes(itemId))
