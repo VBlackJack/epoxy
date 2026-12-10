@@ -17,7 +17,7 @@
 import { compareCodeUnits } from '../core/compareCodeUnits';
 import { formatSignalPort } from '../core/signalPorts';
 import { SELF_LOOP_KINDS } from '../core/epoxy/signalNetwork';
-import type { SignalLink } from '../core/types';
+import type { Cc2SelfWire, SignalLink } from '../core/types';
 import type { Cc2Map } from './cc2Model';
 import { Cc2Layer } from './cc2Model';
 import { cc2TileInfo } from './cc2TileTable';
@@ -214,6 +214,12 @@ export interface Cc2WireResult {
    * when there is none.
    */
   selfLinks?: number[];
+  /**
+   * The supported counters whose output wire reaches one of their own inputs, one entry per output and input pair: the cell index
+   * and the full port text (`out1>in0`). Sorted by cell, then by port text. Never in the links; absent when there is none. The OR and
+   * NOT gates keep selfLinks; an AND, XOR or NAND self link is dropped (a stated gap).
+   */
+  selfWires?: Cc2SelfWire[];
 }
 
 function terrainTile(cell: { tiles: { code: number; mod?: number }[] }): { code: number; mod?: number } | undefined {
@@ -543,6 +549,7 @@ export function buildCc2Wires(map: Cc2Map, options: Cc2WireOptions = {}): Cc2Wir
 
   const seen = new Set<string>();
   const selfLinks = new Set<number>();
+  const selfWires = new Map<string, Cc2SelfWire>();
   const unsupportedSeen = new Set<string>();
   const links: SignalLink[] = [];
   const note = (index: number, end: 'source' | 'sink'): void => {
@@ -557,9 +564,13 @@ export function buildCc2Wires(map: Cc2Map, options: Cc2WireOptions = {}): Cc2Wir
   };
   const emit = (from: number, to: number, fromName?: string, toName?: string): void => {
     if (from === to) {
-      // Only a supported OR or NOT gate keeps its self link; the other kinds drop it, as before.
+      // Only a supported OR or NOT gate keeps its self link, and a supported counter its self wires; the other kinds drop it, as before.
       const own = cells[from] as CellInfo;
       if (own.role === 'gate' && own.supported && SELF_LOOP_KINDS.has(own.gate?.kind as string)) selfLinks.add(from);
+      else if (own.role === 'gate' && own.supported && own.gate?.kind === 'counter') {
+        const port = formatSignalPort({ out: outPortOf(fromName ?? '').out ?? 0, in: inPortOf(toName ?? '').in ?? 0 }) as string;
+        selfWires.set(`${from}:${port}`, { cell: from, port });
+      }
       return;
     }
     const source = cells[from] as CellInfo;
@@ -596,6 +607,7 @@ export function buildCc2Wires(map: Cc2Map, options: Cc2WireOptions = {}): Cc2Wir
   }
   for (const edge of direct) emit(edge.from, edge.to, edge.fromName, edge.toName);
   if (selfLinks.size > 0) result.selfLinks = [...selfLinks].sort((a, b) => a - b);
+  if (selfWires.size > 0) result.selfWires = [...selfWires.values()].sort((a, b) => a.cell - b.cell || compareCodeUnits(a.port, b.port));
 
   // Every sink a wire touches, whether or not a source feeds it: such a device is played in its wired form.
   const reached = new Set<number>();

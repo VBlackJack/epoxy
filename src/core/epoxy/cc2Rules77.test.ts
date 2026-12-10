@@ -19,7 +19,7 @@
  * of tick 1) matches no Lexy wire phase, so it keeps what every source emitted at the last wire phase, whatever its readers: a door
  * wired to a pink button does not follow the step off it before the wire phase of the tick. An orange button (Lexy works its flame jet in
  * the action phase) and a pulse source are sampled as they always were. The CC3D pace, the native levels and the classic .DAT levels keep
- * the direct reading.
+ * the direct reading. The counter output wired to its own input (cc2.selfWires) is played on the CC2 engine only.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,7 +29,7 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 import { ROOM_ROW, ROOM_SIZE, room, type RoomMode } from '../../test/cc2Room';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
-import type { EntityPlacement, SignalLink } from '../types';
+import type { Cc2SelfWire, EntityPlacement, SignalLink } from '../types';
 import { cc2HiddenStateKey, type EpoxyWorld } from './epoxyWorld';
 
 beforeEach(() => {
@@ -43,6 +43,7 @@ const ORANGE = 'button_orange_cc2';
 const JET_OFF = 'flame_jet_cc2_off';
 const JET_ON = 'flame_jet_cc2_on';
 const COUNTER_0 = 'signal_counter_0_cc2';
+const COUNTER_9 = 'signal_counter_9_cc2';
 const DOOR_CLOSED = 'hold_door_red_closed';
 const DOOR_OPEN = 'hold_door_red_open';
 const PURPLE_WALL = 'purple_wall';
@@ -355,5 +356,68 @@ describe('the levels that keep the direct reading', () => {
     expect(tileAt(engine, SINK)).toBe(DOOR_OPEN);
     engine.tick();
     expect(tileAt(engine, SINK)).toBe(DOOR_CLOSED);
+  });
+});
+
+/** A counter at (6, 5) fed up (or down) by the pink button at (3, 5) and wired to its own input by `selfWires`. */
+function counterLane(tile: string, selfWires: Cc2SelfWire[] | undefined, port?: string): GameEngine {
+  const at = { x: 5, y: ROOM_ROW };
+  const level = room({ mode: 'cc2', startX: START_OFF, terrain: { [`${SOURCE.x},${SOURCE.y}`]: PINK, [`${at.x},${at.y}`]: tile } });
+  level.signalLinks = [{ fromX: SOURCE.x, fromY: SOURCE.y, toX: at.x, toY: at.y, ...(port === undefined ? {} : { port }) }];
+  if (selfWires !== undefined) level.cc2 = { ...(level.cc2 as NonNullable<typeof level.cc2>), selfWires };
+  const engine = new GameEngine();
+  engine.loadLevel(level, SEED);
+  return engine;
+}
+
+const COUNTER_CELL = ROOM_ROW * ROOM_SIZE + 5;
+const wireOf = (port: string): Cc2SelfWire => ({ cell: COUNTER_CELL, port });
+
+/** The count (and a star while the counter is lit) after each tick of 22, the step onto the button played in the third. */
+function counts(engine: GameEngine): string[] {
+  const seen: string[] = [];
+  for (let t = 0; t < 22; t++) {
+    if (t === 2) expect(engine.attemptPlayerMove('E')).toBe(true);
+    engine.tick();
+    seen.push(`${engine.getCounterValues()?.get(COUNTER_CELL)}${engine.getPoweredSignalCells()?.has(COUNTER_CELL) === true ? '*' : ''}`);
+  }
+  return seen;
+}
+
+describe('a counter wired to its own input (cc2.selfWires)', () => {
+  it('at 9, the overflow wired to the count-down input: 0 with the overflow pulse, then 9 with the underflow held', () => {
+    const seen = counts(counterLane(COUNTER_9, [wireOf('out0>in1')]));
+    expect(seen.slice(0, 5)).toEqual(['9', '9', '9', '9', '9']);
+    expect(seen.slice(5, 9)).toEqual(['9', '0*', '9*', '9*']);
+    expect(seen[seen.length - 1]).toBe('9*');
+  });
+
+  it('at 9 without the field: the counter stays at 0 after the overflow', () => {
+    const seen = counts(counterLane(COUNTER_9, undefined));
+    expect(seen.slice(5, 9)).toEqual(['9', '0*', '0', '0']);
+    expect(seen[seen.length - 1]).toBe('0');
+  });
+
+  it('at 0, the underflow wired to the count-up input: 9 with the underflow, then 0', () => {
+    const seen = counts(counterLane(COUNTER_0, [wireOf('out1>in0')], 'in1'));
+    expect(seen.slice(5, 9)).toEqual(['0', '9*', '0', '0']);
+    const without = counts(counterLane(COUNTER_0, undefined, 'in1'));
+    expect(without.slice(5, 9)).toEqual(['0', '9*', '9*', '9*']);
+  });
+
+  it('at 0, the overflow wired to the count-down input is never raised by a count up', () => {
+    const seen = counts(counterLane(COUNTER_0, [wireOf('out0>in1')]));
+    expect(seen[seen.length - 1]).toBe('1');
+    expect(counts(counterLane(COUNTER_0, undefined))).toEqual(seen);
+  });
+
+  it('both inputs together at 9: the same as the count-down wire alone', () => {
+    const both = counts(counterLane(COUNTER_9, [wireOf('out0>in0'), wireOf('out0>in1')]));
+    expect(both).toEqual(counts(counterLane(COUNTER_9, [wireOf('out0>in1')])));
+  });
+
+  it('a wire on a cell that holds no counter is skipped alone', () => {
+    const engine = counterLane(COUNTER_9, [{ cell: SOURCE.y * ROOM_SIZE + SOURCE.x, port: 'out0>in1' }, wireOf('out0>in1')]);
+    expect(counts(engine).slice(5, 9)).toEqual(['9', '0*', '9*', '9*']);
   });
 });

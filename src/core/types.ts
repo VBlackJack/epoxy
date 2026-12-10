@@ -2327,6 +2327,21 @@ export interface Cc2LevelData {
    * unless the cell is in the grid, listed once and holds an OR or a NOT gate of the network.
    */
   selfLinks?: number[];
+  /**
+   * The counter outputs wired to a counter input of the same counter (Lexy powers the circuit from the output, so the input reads it
+   * one wire phase later): the cell index (y * width + x) of the counter and the full port text of the wire, an output and an input
+   * (`out1>in0`). Sorted by cell, then by port text, no pair twice. Never in signalLinks (the grid hash, the editor and an older build
+   * never see them), and not in selfLinks (an older build would drop that whole list, the OR and NOT gates with it). Absent when there is
+   * none; a level imported before this field existed gets it only after a re-import. Ignored at load unless the cell is in the grid
+   * and holds a counter of the network.
+   */
+  selfWires?: Cc2SelfWire[];
+}
+
+/** One counter output wired to an input of the same counter (see Cc2LevelData.selfWires). */
+export interface Cc2SelfWire {
+  cell: number;
+  port: string;
 }
 
 /**
