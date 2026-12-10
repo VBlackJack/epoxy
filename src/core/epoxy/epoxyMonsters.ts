@@ -107,7 +107,9 @@ import { closeFramePass, finishFrameWirePhases, fixedForceFloor, frameModelOn, h
 /**
  * CC2 engine: the monsters a brown press freed from a trap whose ejection was refused, for the rest of the pass that applied the press
  * (never serialized; emptied when the pass ends). Lexy decides such a monster in its own turn with the trap open (the presser has not
- * left yet), while the button of an arrival applied at the pass start reads released again by the time the decision pass runs.
+ * left yet), while the button of an arrival applied at the pass start reads released again by the time the decision pass runs. It then
+ * moves only if the button is still held when its turn comes (trapHeldOpenAtItsTurn): a presser that acts first and leaves shuts the
+ * trap again, and the monster stays.
  */
 const freedByPress = new WeakMap<EpoxyWorld, Set<number>>();
 
@@ -126,6 +128,30 @@ export function dueBrownPressCells(w: EpoxyWorld): Array<{ x: number; y: number 
   return w.ccArrivals
     .filter((a) => a.action === 'hold_trap' && a.due <= w.ccMonsterClock && w.entities.some((e) => e.uid === a.uid && e.x === a.x && e.y === a.y))
     .map((a) => ({ x: a.x, y: a.y }));
+}
+
+/**
+ * Whether a button linked to the trap at (x, y) still holds it open at this point of the move pass: a latched button, an entity resting
+ * on it (a monster whose cooldown is spent has not left it; a block at rest, but not one still sliding or arriving: it presses after this
+ * monster's turn), or a player whose step onto it has ended. A button a monster left earlier in the pass does not, although
+ * isButtonPressed keeps reading it as pressed for the whole pass.
+ */
+function trapHeldOpenAtItsTurn(w: EpoxyWorld, x: number, y: number): boolean {
+  const width = mapWidth(w);
+  return w.trapLinks.some((l) => {
+    if (l.trapX !== x || l.trapY !== y) return false;
+    if ((w.cc2ToggledButtonCells ?? []).includes(l.buttonY * width + l.buttonX)) return true;
+    const p = w.player;
+    if (p.x === l.buttonX && p.y === l.buttonY && !(p.cc3dArrival?.brown?.x === l.buttonX && p.cc3dArrival.brown.y === l.buttonY)) return true;
+    return w.entities.some((e) => e.x === l.buttonX && e.y === l.buttonY && (e.kind === 'block' ? !e.isSliding && e.arrivalTicks === undefined : e.cooldownTicks === 0));
+  });
+}
+
+/** Whether a monster a press freed in this pass is held again at its turn: its trap is linked to a button that nothing holds any more. */
+function refrozenAtItsTurn(w: EpoxyWorld, entity: RuntimeEntity): boolean {
+  if (freedByPress.get(w)?.has(entity.uid) !== true) return false;
+  if (!w.trapLinks.some((l) => l.trapX === entity.x && l.trapY === entity.y)) return false;
+  return !trapHeldOpenAtItsTurn(w, entity.x, entity.y);
 }
 
 /** Whether the closed trap under this monster holds it: a monster a press freed in this pass is not held. */
@@ -1105,7 +1131,7 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   const phases = def?.movementPattern === PHASE_LINE_PATTERN;
   // A monster the floor does not affect (a ghost) is not held by a trap and turns no swivel door either.
   const floorFree = def?.ignoresFloorEffects === true;
-  if (!phases && !floorFree && heldByTrap(w, entity)) {
+  if (!phases && !floorFree && (heldByTrap(w, entity) || refrozenAtItsTurn(w, entity))) {
     return true;
   }
 
