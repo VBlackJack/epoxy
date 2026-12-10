@@ -1292,6 +1292,26 @@ export function deferPlayerClonePress(w: EpoxyWorld, p: PlayerState, action: str
   return p.cc2SlideFrame === undefined && p.cc2FrameRetry !== true;
 }
 
+/**
+ * Whether the hazard of a lit flame jet his step ended on waits for his slot in frame 1 of the pre-pass (Lexy runs flame_jet_on on_stand
+ * from step_on_cell in his own action, after the actors listed after him have acted in that frame, game.js 2365, tiletypes.js 2163-2167):
+ * an orange button one of them stands on has put the jet out by then. Not for a jet that is dark when the step ends, nor while the
+ * pre-pass fires it (cc2PrePassFire), nor while he slides or retries a forced step, nor with parked players.
+ */
+export function deferPlayerJetHazard(w: EpoxyWorld, p: PlayerState, at: { x: number; y: number }): boolean {
+  if (p !== w.player || w.cc2ActorOrder !== true || w.cc3dPace || !usesCc2Engine(w.level)) return false;
+  if (w.parked.length > 0 || w.cc2PrePassFire === true) return false;
+  if (p.cc2SlideFrame !== undefined || p.cc2FrameRetry === true) return false;
+  return p.x === at.x && p.y === at.y && ConfigRegistry.getTile(w.terrain[at.y]?.[at.x]).burnsOccupants === true;
+}
+
+/** Whether the player holds a flame jet hazard that waits for his slot in the pre-pass (see deferPlayerJetHazard). */
+export function pendingJetHazard(w: EpoxyWorld): boolean {
+  const p = w.player;
+  const at = p.cc3dArrival?.hazard;
+  return at !== undefined && p.alive && p.x === at.x && p.y === at.y;
+}
+
 /** The step-end effects waiting on `p`, created on first use. */
 function cc3dArrivalOf(p: PlayerState): Cc3dPlayerArrival {
   p.cc3dArrival ??= {};
@@ -1371,7 +1391,12 @@ export function applyCc3dStepEnd(ctx: EpoxyContext): boolean {
     explodePlayerBomb(ctx, p.x, p.y);
     return true;
   }
-  if (pending.hazard !== undefined && !judgeHazardAtStepEnd(ctx, pending.hazard)) return true;
+  if (pending.hazard !== undefined) {
+    if (deferPlayerJetHazard(w, p, pending.hazard)) {
+      // The jet is judged at his slot in frame 1 of the pre-pass (runPrePass), on the terrain it has then.
+      cc3dArrivalOf(p).hazard = pending.hazard;
+    } else if (!judgeHazardAtStepEnd(ctx, pending.hazard)) return true;
+  }
   if (pending.bomb !== undefined && p.x === pending.bomb.x && p.y === pending.bomb.y) {
     const itemId = w.items[p.y]?.[p.x];
     const itemDef = itemId ? ConfigRegistry.getTile(itemId) : undefined;
