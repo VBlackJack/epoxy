@@ -160,7 +160,9 @@ function actorsOccupyCell(w: EpoxyWorld, x: number, y: number, phase: SignalPhas
   // the arriving step, and at the start of the leaving one, tiletypes.js:2332-2341, game.js:2350-2357, 2257-2273), so it reads an
   // actor at rest, as the pink button does.
   const anyActor = ConfigRegistry.getTile(w.terrain[y][x]).pressedByAnyActor === true;
-  const atRestOnly = usesCc2Engine(w.level) && (w.terrain[y][x] === PINK_BUTTON_TILE_ID || (anyActor && !w.cc3dPace));
+  // The black button reads an actor at rest as well (Lexy button_black is_emitting, the same rule as the pink one).
+  const atRestOnly = usesCc2Engine(w.level) &&
+    (w.terrain[y][x] === PINK_BUTTON_TILE_ID || (anyActor && !w.cc3dPace) || (!w.cc3dPace && ConfigRegistry.getTile(w.terrain[y][x]).signalSource === 'inverted'));
   const player = playerAtCell(w, x, y);
   if (player !== undefined && (!atRestOnly || (player.moveCooldown === 0 && (phase !== SIGNAL_PHASE_MOVE || player !== mover)))) return true;
   return w.entities.some((e) => {
@@ -386,7 +388,7 @@ function gateSubSettleLevels(
       const cell = network.nodes[i].cell;
       const now = sampled.get(cell) === true;
       const before = frameStart === undefined ? now : frameStart.get(cell) === true;
-      const was = runtime.state.lastOutputs[i] === true;
+      const was = lastReadOf(w, runtime, i);
       const frameEvent = now !== was && arrivalFrameAt(w, cell) === 0;
       const toggle = runtime.defs.get(i)?.sample === 'toggle';
       f0.set(cell, (now !== before || frameEvent) && !toggle ? now : was);
@@ -397,7 +399,7 @@ function gateSubSettleLevels(
   const width = mapWidth(w);
   for (const i of network.sourceIndexes) {
     const cell = network.nodes[i].cell;
-    const was = runtime.state.lastOutputs[i] === true;
+    const was = lastReadOf(w, runtime, i);
     const now = sampled.get(cell) === true;
     const sample = runtime.defs.get(i)?.sample;
     const vacated = was !== now && (sample === 'inverted' ? now : sample === 'held' || sample === 'charged' ? !now : false);
@@ -413,6 +415,52 @@ function gateSubSettleLevels(
   }
   if (settle === GATE_SETTLE_FRAME2) return [early];
   return [...Array.from({ length: TICK_END_SUB_SETTLES - 1 }, () => early), sampled];
+}
+
+/** True when the black buttons of this world are the two-bit register of Lexy (CC2 engine, off the CC3D pace). */
+function blackRegisterApplies(w: EpoxyWorld): boolean {
+  return usesCc2Engine(w.level) && !w.cc3dPace;
+}
+
+/**
+ * The level a source read at its last wire phase, the `was` of the frame decisions. A black button of the register reads its second
+ * bit (the level it will emit next), every other source its emitted level.
+ */
+function lastReadOf(w: EpoxyWorld, runtime: SignalRuntime, i: number): boolean {
+  if (runtime.defs.get(i)?.sample === 'inverted' && blackRegisterApplies(w)) return runtime.state.blackNext?.[i] !== false;
+  return runtime.state.lastOutputs[i] === true;
+}
+
+/**
+ * CC2 engine: the two-bit register of the black buttons (Lexy, every wire phase: emitting = next; next = !(actor && cooldown 0), and the
+ * circuits read emitting, tiletypes.js 2415-2441, game.js 2626, 2657). Each gate sub-settle emits the bit read at the one before and
+ * keeps the level it reads now for the next; the first one emits the bit kept by the last settle (on at load). A button whose terrain
+ * was blasted away emits off at once. Returns the levels the sub-settles feed and the new second bits; the world state is not touched.
+ */
+function stepBlackRegister(
+  w: EpoxyWorld,
+  runtime: SignalRuntime,
+  subLevels: ReadonlyMap<number, boolean>[]
+): { levels: ReadonlyMap<number, boolean>[]; blackNext: boolean[] | undefined } {
+  const blacks = runtime.network.sourceIndexes.filter((i) => runtime.defs.get(i)?.sample === 'inverted');
+  if (!blackRegisterApplies(w) || blacks.length === 0) return { levels: subLevels, blackNext: undefined };
+  const width = mapWidth(w);
+  const next = runtime.network.nodes.map((_, i) => runtime.state.blackNext?.[i] !== false);
+  const levels = subLevels.map((sub) => {
+    const emitted = new Map<number, boolean>(sub);
+    for (const i of blacks) {
+      const { cell } = runtime.network.nodes[i];
+      if (sourceBlastedAway(w, cell % width, Math.floor(cell / width))) {
+        emitted.set(cell, false);
+        next[i] = false;
+        continue;
+      }
+      emitted.set(cell, next[i]);
+      next[i] = sub.get(cell) === true;
+    }
+    return emitted;
+  });
+  return { levels, blackNext: next };
 }
 
 /** The earliest end frame (cc2Frame, absent = 1) of the actors at rest on a cell, undefined when none stands there. */
@@ -514,14 +562,23 @@ export function settleWorldSignals(
   let result: SettleResult;
   if (stepsGates) {
     if (subLevels === undefined) {
-      const single = settleSignals(runtime.network, runtime.state, sampled, false, true);
+      // A settle that holds the gates keeps the emitted level of a black button too (its register steps in the wire phases only).
+      let held = sampled;
+      if (blackRegisterApplies(w)) {
+        held = new Map(sampled);
+        for (const i of runtime.network.sourceIndexes) {
+          if (runtime.defs.get(i)?.sample === 'inverted') held.set(runtime.network.nodes[i].cell, runtime.state.lastOutputs[i] === true);
+        }
+      }
+      const single = settleSignals(runtime.network, runtime.state, held, false, true);
       result = { ...single, edges: fireOrderOf(w, single.edges) };
     } else {
       let current = runtime.state;
       const edges: SignalEdge[] = [];
       let last: SettleResult | undefined;
       let sub = 0;
-      for (const levels of subLevels) {
+      const register = stepBlackRegister(w, runtime, subLevels);
+      for (const levels of register.levels) {
         sub++;
         // Tic 0, frame-0 wire phase: it runs from all-off wires, so every source and delayed gate (and latch, data latch, counter) reads off.
         const from = gates === GATE_SETTLE_TIC0 && sub === TIC0_ALL_OFF_SUB_SETTLE ? allOffState(runtime.network, current) : current;
@@ -532,6 +589,8 @@ export function settleWorldSignals(
         current = last.state;
       }
       const done = last as SettleResult;
+      // The settle returns a fresh state, so the register is written to that copy, never to the shared one.
+      if (register.blackNext !== undefined) done.state.blackNext = register.blackNext;
       result = { state: done.state, sinkOutputs: done.sinkOutputs, edges };
     }
   } else {
@@ -868,6 +927,7 @@ function isDirectSink(runtime: SignalRuntime, cell: number): boolean {
 /**
  * The frame of the press that raised a directly wired sink: the earliest frame among the actors at rest on its sources (a clone
  * carries the frame its out-of-turn step ends in, `cc2Frame`; any other actor ends its step in frame 1).
+ * Known gap: a cloner wired directly to a released black button gets press frame 1 here, while Lexy fires it in frame 0.
  */
 function pressFrameOfSink(w: EpoxyWorld, runtime: SignalRuntime, cell: number): 0 | 1 | 2 {
   const net = runtime.network;

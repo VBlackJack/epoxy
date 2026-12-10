@@ -1077,6 +1077,15 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
       parts.push(`c${counters.join(',')}`);
     }
   }
+  // A black button of a gate-delay network is a two-bit register (the level it emits and the level it read, see blackNext): both bits are
+  // state. Omitted while every bit is on, so a level without a black button, or one at rest, keeps the key it had.
+  if (network?.gateDelay === true && !w.cc3dPace && w.signals !== undefined) {
+    const { lastOutputs, blackNext } = w.signals.state;
+    const blackBits = network.sourceIndexes
+      .filter((i) => w.signals?.defs.get(i)?.sample === 'inverted')
+      .map((i) => `${lastOutputs[i] === true ? '1' : '0'}${blackNext?.[i] !== false ? '1' : '0'}`);
+    if (blackBits.some((bits) => bits !== '11')) parts.push(`K${blackBits.join(',')}`);
+  }
   // A deferred edge keeps the choice made when it was raised: a straight one fires with the direct sinks, the others with the gates.
   if (w.cc2DeferredSinkEdges.length > 0) parts.push(`d${w.cc2DeferredSinkEdges.map((e) => `${e.cell}${e.rising ? '+' : '-'}${e.straight === true ? 's' : ''}`).join(',')}`);
   const steers = w.entities.filter((e) => e.pendingSteer !== undefined).map((e) => `${e.uid}${e.pendingSteer}${e.pendingSteerDue !== undefined ? e.pendingSteerDue - pass : ''}`);

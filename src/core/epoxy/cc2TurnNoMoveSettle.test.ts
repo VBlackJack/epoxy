@@ -18,36 +18,35 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
-// The pass is wrapped so the world can be read right after the player's turn, before any other actor of the pass acts. Both hooks
-// play once per tick, so the calls the pass makes itself find them done.
-const probe: { afterTurn?: () => void } = vi.hoisted(() => ({}));
-vi.mock('./epoxyMonsters', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./epoxyMonsters')>();
-  return {
-    ...actual,
-    updateEntities: (ctx: import('./epoxyWorld').EpoxyContext): void => {
-      ctx.cc2PlayerDecides?.();
-      ctx.cc2PlayerActs?.();
-      probe.afterTurn?.();
-      actual.updateEntities(ctx);
-    }
-  };
-});
-
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { room, ROOM_ROW, type RoomMode } from '../../test/cc2Room';
 import { GameEngine } from '../GameEngine';
+import type { EpoxyContext } from './epoxyWorld';
 
 beforeEach(() => {
   loadTestConfigs();
-  probe.afterTurn = undefined;
 });
+
+/** Calls `sample` right after the player's turn of each pass (the real call of the pass, so the order of the pass is the real one). */
+function sampleAfterTurn(engine: GameEngine, sample: () => void): void {
+  const ctx = (engine as unknown as { ctx: EpoxyContext }).ctx;
+  const playTurn = ctx.cc2PlayerActs;
+  expect(playTurn).toBeTypeOf('function');
+  ctx.cc2PlayerActs = () => {
+    playTurn?.();
+    sample();
+  };
+}
 
 const BLACK_BUTTON = 'black_button';
 const PURPLE_WALL = 'purple_wall';
 const PURPLE_FLOOR = 'purple_floor';
 const BUTTON = { x: 3, y: ROOM_ROW };
 const SINK = { x: 8, y: 3 };
+const PINK_PLATE = 'signal_plate';
+/** Ticks from the tick of a step to the one that shows its black button emitting. */
+const STEP_READ_TICKS = 4;
+const SETTLE_TICKS = 6;
 
 function load(mode: RoomMode): GameEngine {
   const level = room({ mode, terrain: { [`${BUTTON.x},${BUTTON.y}`]: BLACK_BUTTON, [`${SINK.x},${SINK.y}`]: PURPLE_WALL } });
@@ -68,14 +67,37 @@ describe('CC2 engine, actor order: the move of the player\'s turn settles no wir
     expect(sinkTile(engine)).toBe(PURPLE_FLOOR);
     let afterTurn: string | undefined;
     let movedAtTurn = false;
-    probe.afterTurn = (): void => {
+    sampleAfterTurn(engine, () => {
       afterTurn = sinkTile(engine);
       movedAtTurn = engine.getPlayer().x === BUTTON.x;
-    };
+    });
     expect(engine.attemptPlayerMove('E')).toBe(true);
     engine.tick();
     expect(movedAtTurn).toBe(true);
     // Lexy runs no wire phase between the actions of a frame: the black button the step pressed cuts the wire at the wire phase.
+    expect(afterTurn).toBe(PURPLE_FLOOR);
+    // A step played in tick T is read at T + 4 (frame 1) and emitted at frame 2 (rules 76): the wall holds after T to T + 3 and falls after T + 4.
+    expect(sinkTile(engine)).toBe(PURPLE_FLOOR);
+    for (let after = 1; after <= STEP_READ_TICKS - 1; after++) {
+      engine.tick();
+      expect(sinkTile(engine), `after T + ${after}`).toBe(PURPLE_FLOOR);
+    }
+    engine.tick();
+    expect(sinkTile(engine)).toBe(PURPLE_WALL);
+  });
+
+  it('settles the departure from a pink plate at the end of the tick, not with the move of the turn', () => {
+    const level = room({ mode: 'cc2', startX: BUTTON.x, terrain: { [`${BUTTON.x},${BUTTON.y}`]: PINK_PLATE, [`${SINK.x},${SINK.y}`]: PURPLE_WALL } });
+    const engine = new GameEngine();
+    engine.loadLevel({ ...level, signalLinks: [{ fromX: BUTTON.x, fromY: BUTTON.y, toX: SINK.x, toY: SINK.y }] });
+    for (let i = 0; i < SETTLE_TICKS; i++) engine.tick();
+    expect(sinkTile(engine)).toBe(PURPLE_FLOOR);
+    let afterTurn: string | undefined;
+    sampleAfterTurn(engine, () => {
+      afterTurn = sinkTile(engine);
+    });
+    expect(engine.attemptPlayerMove('E')).toBe(true);
+    engine.tick();
     expect(afterTurn).toBe(PURPLE_FLOOR);
     expect(sinkTile(engine)).toBe(PURPLE_WALL);
   });
