@@ -24,6 +24,9 @@
  * step onto the button ends there). The values are the end-of-tic values of the Lexy lane named next to each case (actor oracle), read
  * from the lane run, not from the engine.
  *
+ * Left out (a lane confirms the difference, the change is not small): a clone released at the tick end onto the button. Lexy ejects at
+ * tic 3 (lane l109_clone_bug), the engine one tic later when the press is queued as a step end, and not at all without it.
+ *
  * Known approximations, where the engine differs from Lexy and the test pins the engine:
  *   - a chain (row 10): Lexy ejects the second trap four tics later (tic 8), the engine at once; an ejected block lands at once, Lexy
  *     lands it in frame 0 of T + 8;
@@ -142,6 +145,14 @@ describe('CC2 level 109: a monster that presses a brown button ejects what the t
   it('ejects a bug that a force floor carried onto the button (row 9, Lexy lane l109_force)', async () => {
     const engine = await load('force');
     expect(track(engine, 'bug', AROUND_PRESS)).toEqual([IN_TRAP, OUT_EAST, OUT_EAST, [7, 5]]);
+  });
+
+  it('ejects a bug when a bomb kills the fireball on the button, and keeps the press for good (row 8, Lexy lane l109_bomb)', async () => {
+    const engine = await load('bomb');
+    expect(world(engine).terrain[2][3]).toBe('button_brown');
+    // The fireball dies at tic 4 and the bug leaves at once. The button stays pressed with nothing on it: the bug walks back into the
+    // trap at tic 16 and leaves it again at tic 20.
+    expect(track(engine, 'bug', [4, 5, 9, 13, 17, 21])).toEqual([IN_TRAP, OUT_EAST, [7, 5], [6, 5], IN_TRAP, OUT_EAST]);
   });
 
   it('ejects the second trap of a chain at once; Lexy waits four tics (row 10, Lexy lane l109_chain)', async () => {

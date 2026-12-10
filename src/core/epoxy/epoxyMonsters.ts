@@ -339,6 +339,13 @@ function applyQueuedArrivals(
         if (applied?.delete(arrival.uid) !== true) continue;
         const under = ConfigRegistry.getTile(w.terrain[arrival.y]?.[arrival.x]);
         if (arrival.action !== undefined && under.buttonAction !== undefined && under.buttonWorkedBy !== 'player' && !ctx.triggerButton(arrival.x, arrival.y, under.buttonAction)) return false;
+        // A brown button keeps the press of the monster the bomb killed for good (Lexy add_press without remove_press) and the traps it
+        // opens eject what they hold, as for a block the bomb destroyed (Lexy lane l109_bomb).
+        if (arrival.action === 'hold_trap' && under.buttonAction === 'hold_trap') {
+          const waiting = due.slice(dueIndex + 1).filter((a) => a.action === 'hold_trap').map((a) => ({ x: a.x, y: a.y }));
+          ejectTrapsOpenedBy(ctx, arrival.x, arrival.y, { presser: 'monster', lead: false, extraTick: !endOfPass, waiting, latches: true });
+          if (!w.player.alive) return false;
+        }
         continue;
       }
       const monster = w.entities.find((e) => e.uid === arrival.uid);
