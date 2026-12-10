@@ -133,7 +133,14 @@ export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: {
     return;
   }
   const extraTick = !w.inTick || press?.extraTick === true;
-  if (extraTick && (e.x !== fromX || e.y !== fromY) && e.cooldownTicks > 0) e.cooldownTicks += TRAP_EJECT_EXTRA_COOLDOWN_TICKS;
+  if (extraTick && (e.x !== fromX || e.y !== fromY) && e.cooldownTicks > 0) {
+    e.cooldownTicks += TRAP_EJECT_EXTRA_COOLDOWN_TICKS;
+    // The step lasts a tick longer, so the removals it queued for its end (a bomb under the landing cell, and the press under a
+    // monster that bomb takes) fall a tick later too.
+    for (const a of w.ccArrivals) {
+      if (a.uid === e.uid && a.x === e.x && a.y === e.y && (a.removal !== undefined || a.afterRemoval === true)) a.due += TRAP_EJECT_EXTRA_COOLDOWN_TICKS;
+    }
+  }
 }
 
 /** What presses a brown button and so opens the traps linked to it (ejectTrapsOpenedBy). */

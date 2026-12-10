@@ -155,6 +155,47 @@ describe('CC2 level 109: a monster that presses a brown button ejects what the t
     expect(track(engine, 'bug', [4, 5, 9, 13, 17, 21])).toEqual([IN_TRAP, OUT_EAST, [7, 5], [6, 5], IN_TRAP, OUT_EAST]);
   });
 
+  it('ejects a block when two fireballs press together: the first press opens the trap, the second must not hold it (Lexy lane l109_two_block)', async () => {
+    // Both presses fall in tic 4. Each one sees the other button as held; the presses due in the same pass do not count against it.
+    const engine = await load('two_block');
+    expect(track(engine, 'dirt_block', [4, 5, 9])).toEqual([IN_TRAP, OUT_EAST, OUT_EAST]);
+  });
+
+  it('keeps a monster in its trap when the presser has already left by its turn (Lexy lane l109_held_after)', async () => {
+    // The bug faces a wall, so the ejection is refused and it is freed to decide in its own turn. The fireball that pressed acts before it
+    // and has stepped off the button by then: the trap is shut again, the bug stays (Lexy: at (4,1) from tic 0 to the end of the lane).
+    // Lexy also turns the bug west at tic 4; the engine keeps its facing north.
+    const engine = await load('held_after');
+    let at = 0;
+    const bugAt = (call: number): Cell => {
+      play(engine, call, {}, at);
+      at = call;
+      return cellOf(engine, 'bug');
+    };
+    expect([4, 5, 8, 9, 13, 21].map(bugAt)).toEqual([[4, 1], [4, 1], [4, 1], [4, 1], [4, 1], [4, 1]]);
+  });
+
+  it('lets a bug ejected onto a bomb die when its longer step ends, as Lexy (Lexy lane l109_bomb_land)', async () => {
+    // The ejected monster waits one tick more (its first step out of the trap): the bomb takes it at tic 8, not tic 7.
+    const engine = await load('bomb_land');
+    play(engine, 5);
+    expect(cellOf(engine, 'bug')).toEqual(OUT_EAST);
+    play(engine, 8, {}, 5);
+    expect(engine.getEntities().some((e) => e.type === 'bug')).toBe(true);
+    play(engine, 9, {}, 8);
+    expect(engine.getEntities().some((e) => e.type === 'bug')).toBe(false);
+  });
+
+  it('does the same for a block press: the bug dies at tic 7 (Lexy lane l109_bomb_land_block)', async () => {
+    const engine = await load('bomb_land_block');
+    play(engine, 5, { 0: E });
+    expect(cellOf(engine, 'bug')).toEqual(OUT_EAST);
+    play(engine, 7, { 0: E }, 5);
+    expect(engine.getEntities().some((e) => e.type === 'bug')).toBe(true);
+    play(engine, 8, { 0: E }, 7);
+    expect(engine.getEntities().some((e) => e.type === 'bug')).toBe(false);
+  });
+
   it('ejects the second trap of a chain at once; Lexy waits four tics (row 10, Lexy lane l109_chain)', async () => {
     const engine = await load('chain');
     expect(track(engine, 'dirt_block', [4, 5, 9])).toEqual([IN_TRAP, OUT_EAST, OUT_EAST]);
