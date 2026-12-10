@@ -2547,9 +2547,9 @@ export interface RuntimeEntity {
   dir: Direction;
   cooldownTicks: number;
   isSliding: boolean;
-  /** CC2 only: the tool item ids this entity picked up, oldest first, at most CC2_ENTITY_TOOL_CAPACITY (keys are never held). Set only when non-empty; snapshots copy the array. */
+  /** CC2 only: the tool item ids this entity picked up, oldest first, at most CC2_ENTITY_TOOL_CAPACITY (keys sit in heldKeys). Set only when non-empty; snapshots copy the array. */
   heldTools?: string[];
-  /** CC2 only: the key item ids this entity (a rolling ball) picked up, oldest first. Set only when non-empty; snapshots copy the array. */
+  /** CC2 only: the key item ids this entity (a rolling ball, a ghost, a rover or a mirror, and a typical monster that took a blue key) picked up, oldest first. Set only when non-empty; snapshots copy the array. */
   heldKeys?: string[];
   /** A CC3D block the player pushed, still finishing its step: the ticks left before its cell acts on it. */
   arrivalTicks?: number;

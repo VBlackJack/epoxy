@@ -1310,10 +1310,12 @@ export function resolveMonsterArrival(
     w.beamDirty = true;
     destTile = ConfigRegistry.getTile(w.terrain[ny][nx]);
   }
-  // CC2: a monster walks over a blue key and takes it, and walks over a red key and leaves it.
+  // CC2: a monster walks over a blue key and takes it onto its keyring (Lexy game.js:2333-2340, 3261-3275), and walks over a red key and leaves it.
+  // The keyring bars it at a blue-key no-sign; it opens no door with it (holdsKeyOf). The CC3D pace keeps no key.
   // Classic CC1 import: a monster arriving on a blue key destroys it (Lynx tileRules keyBlue arrival), a red key stays.
   if (def?.picksUpItems !== true && entity.kind === 'monster' && (usesCc2Engine(w.level) || isClassicCc1(w)) && w.items[ny][nx] === CC2_MONSTER_PICKED_KEY) {
     w.items[ny][nx] = null;
+    if (usesCc2Engine(w.level) && !w.cc3dPace) (entity.heldKeys ??= []).push(CC2_MONSTER_PICKED_KEY);
   }
 
   // CC2: a monster that erases a hazard with the tool that protects from it (a ghost with fire boots on fire, Lexy fire.on_arrive)
@@ -1574,8 +1576,14 @@ const CC2_BLUE_REVERSE_ACTION: ButtonAction = 'reverse_tanks';
 /** The collectible kind of a score bonus: a ball that takes one holds nothing. */
 const SCORE_BONUS_COLLECTIBLE = 'bonus';
 
-/** Whether the entity holds the key a door needs (a rolling ball opens the door of a key it took). */
+/**
+ * Whether the entity holds the key a door needs (a rolling ball opens the door of a key it took). A typical monster never enters a
+ * door, even with the key on its keyring (Lexy tiletypes.js:38-43, game.js:91 tests that mask before the keyring): only an entity
+ * that picks items up or mirrors the player does.
+ */
 function holdsKeyOf(entity: RuntimeEntity, tile: TileDefinition): boolean {
+  const def = ConfigRegistry.getEntityDef(entity.type);
+  if (def?.picksUpItems !== true && def?.mirrorsCharacter === undefined) return false;
   return tile.requiredKey !== undefined && entity.heldKeys?.includes(tile.requiredKey) === true;
 }
 
@@ -1639,13 +1647,13 @@ function holdsProtection(w: EpoxyWorld, entity: RuntimeEntity): boolean {
 /**
  * CC2: an entity that picks things up (a ghost, a rover) keeps the tools it takes, up to CC2_ENTITY_TOOL_CAPACITY; taking
  * one more drops the oldest on the cell it just emptied (Lexy game.js:3245-3256). On the CC2 engine any actor keeps the keys
- * it takes on its keyring and opens doors with them; elsewhere only a rolling ball keeps keys.
+ * it takes on its keyring, but only an entity that picks up items or mirrors the player opens doors with them (holdsKeyOf); elsewhere only a rolling ball keeps keys.
  */
 export function holdTool(w: EpoxyWorld, entity: RuntimeEntity, x: number, y: number, itemId: string, ctx?: EpoxyContext): void {
   const collectible = ConfigRegistry.getTile(itemId).collectible;
   if (collectible === TOOL_EXCLUDED_COLLECTIBLE) {
     // A rolling ball keeps the keys it takes: they open the doors it rolls into. On the CC2 engine any actor does (Lexy attempt_take
-    // game.js:3221-3275, door on_arrive take_key_from_actor tiletypes.js:38-56); the CC3D pace keeps its own rule.
+    // game.js:3221-3275; a door is opened only by an entity that holds the key and passes holdsKeyOf, tiletypes.js:38-56); the CC3D pace keeps its own rule.
     if (isRollingBallDef(ConfigRegistry.getEntityDef(entity.type)) || (usesCc2Engine(w.level) && !w.cc3dPace)) (entity.heldKeys ??= []).push(itemId);
     return;
   }
@@ -2262,8 +2270,7 @@ export function canMonsterEnter(
   const keyPasses = itemId !== null && CC2_MONSTER_PASSABLE_KEYS.includes(itemId) && (usesCc2Engine(w.level) || isClassicCc1(w));
   // CC2 engine: an item under an item modifier (a no-sign, forbiddenItem) does not bar collision (Lexy game.js:69-71); the no-sign bars only
   // an actor that holds the forbidden item, a key or a held tool (tiletypes.js:1283-1290; defs.js:118-125). gift_bow (item_modifier pickup) is not modelled.
-  // Gaps: the keys a typical monster picked up are not recorded here (Lexy tiletypes.js:3018-3025), so such a monster is never barred by a
-  // key no-sign; and a mirror player ignores no-signs.
+  // Gap: a mirror player ignores no-signs.
   const forbidden = itemId !== null ? ConfigRegistry.getTile(itemId).forbiddenItem : undefined;
   if (forbidden !== undefined && usesCc2Engine(w.level) && !w.cc3dPace) {
     if (monster.heldKeys?.includes(forbidden) === true || monster.heldTools?.includes(forbidden) === true) return false;
