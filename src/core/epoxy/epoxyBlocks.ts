@@ -628,6 +628,8 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
   // CC2 engine: a lit flame jet burns every block that is not fireproof (Lexy flame_jet_on on_stand; the dirt block is
   // fireproof, tiletypes.js dirt_block). The ice block explodes like the others, it does not melt to water on a jet.
   if (tile.burnsOccupants === true && block.type !== CC2_DIRT_BLOCK_TYPE && usesCc2Engine(w.level) && !w.cc3dPace) {
+    // The block dies as an explosion actor (Lexy kill_actor 'explosion'), which bars the real player like a bomb kill.
+    leaveBlockSplash(w, destX, destY, true);
     removeEntity(w, block.uid);
     AudioManager.playSfx('burn');
     ctx.emitVisual('explosion', destX, destY);
