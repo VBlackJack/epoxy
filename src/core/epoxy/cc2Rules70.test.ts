@@ -176,6 +176,28 @@ describe('a resting block that takes a queued push holds its arrival', () => {
     expect(block.cc2ArrivalFrame).toBe(HELD_FRAME);
   });
 
+  it('holds nothing when the queued push is refused by a wall ahead', () => {
+    const engine = new GameEngine();
+    engine.loadLevel(
+      room({
+        mode: 'cc2',
+        startX: START_X,
+        terrain: { [`${BLOCK_X},${ROOM_ROW}`]: 'force_e', [`${WALL_X},${ROOM_ROW}`]: 'wall', [`${BLOCK_X},${ROOM_ROW + 1}`]: 'wall' },
+        entities: [{ type: BLOCK_TYPE, x: BLOCK_X, y: ROOM_ROW, dir: 'E' }]
+      })
+    );
+    const block = blockOf(engine);
+    block.isSliding = false;
+    block.cooldownTicks = 0;
+    block.cc2SlideArrived = true;
+    delete block.cc2SlideFrame;
+    delete block.cc2SlideDue;
+    block.cc2PendingPush = 'S';
+    engine.tick();
+    expect({ x: block.x, y: block.y }).toEqual({ x: BLOCK_X, y: ROOM_ROW });
+    expect(block.cc2ArrivalWait).toBeUndefined();
+  });
+
   it('leaves the native, classic and CC3D-pace levels as they were', () => {
     for (const mode of ['cc', 'native'] as const) {
       const engine = loadJammed(mode);

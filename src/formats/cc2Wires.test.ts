@@ -347,9 +347,7 @@ describe('a black button conducts straight through (Lexy wire_propagation_mode c
     expect(pairs(map)).toEqual(['1,1>0,1', '1,1>1,0', '1,1>1,2']);
     const carried = makeMap(3, 3, [button(1, 0, S), black(1, 1, ALL_SIDES), cloner(1, 2), cloner(0, 1), cloner(2, 1)]);
     // The pink button drives the north-south axis only: it feeds the sink to the south, not the sinks east and west.
-    expect(pairs(carried)).toContain('1,0>1,2');
-    expect(pairs(carried)).not.toContain('1,0>0,1');
-    expect(pairs(carried)).not.toContain('1,0>2,1');
+    expect(pairs(carried)).toEqual(['1,0>1,2', '1,1>0,1', '1,1>1,2', '1,1>2,1']);
   });
 
   it('does not conduct around a corner (an L-shaped mask)', () => {
