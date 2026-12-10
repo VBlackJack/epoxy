@@ -457,6 +457,19 @@ function allOffState(network: SignalNetwork, state: SignalState): SignalState {
 }
 
 /**
+ * CC2 engine (off the CC3D pace): the outputs of one wire phase fire from the last cell to the first. Lexy fires the wired sinks in one
+ * loop over `wired_outputs`, sorted by descending x + y * size_x (game.js 743, 2678-2685), the same value as the cell index. The sort is
+ * stable and works on a copy: the array of a settle is never shared with a cached network or a snapshot. Every wire phase is sorted on
+ * its own, so the phase order is kept wherever the edges are used later. Known gap: flips and gate-timed sinks (cloners and
+ * launchers) fire before the direct cloners and launchers of the same phase, whatever their cell (see runFrameWirePhase, also the frame-2
+ * phase and tic 0), whereas Lexy interleaves them in one loop. This was already so before the sort.
+ */
+function fireOrderOf(w: EpoxyWorld, edges: SignalEdge[]): SignalEdge[] {
+  if (edges.length < 2 || !usesCc2Engine(w.level) || w.cc3dPace) return edges;
+  return [...edges].sort((a, b) => b.cell - a.cell);
+}
+
+/**
  * Settles the level's signal network from the world as it is now and keeps the new state. Does nothing on a
  * level without signals. The beams are refreshed first (a trace only when something moved), so a receiver
  * source never reads the trace of the pass before. With `prime` (level load) it only records, no edge. Settle before the hold doors are set, so a door follows
@@ -493,7 +506,7 @@ export function settleWorldSignals(
       if (edge.rising) runtime.edgeCounts.rising++;
       else runtime.edgeCounts.falling++;
     }
-    return held.edges;
+    return fireOrderOf(w, held.edges);
   }
   const sampled = sampleSources(w, runtime, prime, phase, false, mover);
   // The load prime steps no gate phase (see above); every later settle of a gate-delay network does.
@@ -501,8 +514,10 @@ export function settleWorldSignals(
   const subLevels = stepsGates ? gateSubSettleLevels(w, runtime, gates, sampled, frameStart) : undefined;
   let result: SettleResult;
   if (stepsGates) {
-    if (subLevels === undefined) result = settleSignals(runtime.network, runtime.state, sampled, false, true);
-    else {
+    if (subLevels === undefined) {
+      const single = settleSignals(runtime.network, runtime.state, sampled, false, true);
+      result = { ...single, edges: fireOrderOf(w, single.edges) };
+    } else {
       let current = runtime.state;
       const edges: SignalEdge[] = [];
       let last: SettleResult | undefined;
@@ -513,14 +528,16 @@ export function settleWorldSignals(
         const from = gates === GATE_SETTLE_TIC0 && sub === TIC0_ALL_OFF_SUB_SETTLE ? allOffState(runtime.network, current) : current;
         last = settleSignals(runtime.network, from, levels);
         if (subOf !== undefined) for (const edge of last.edges) subOf.set(edge, sub);
-        edges.push(...last.edges);
+        // Each wire phase keeps its place; inside one the sinks fire from the last cell to the first (see fireOrderOf).
+        edges.push(...fireOrderOf(w, last.edges));
         current = last.state;
       }
       const done = last as SettleResult;
       result = { state: done.state, sinkOutputs: done.sinkOutputs, edges };
     }
   } else {
-    result = settleSignals(runtime.network, runtime.state, sampled, prime);
+    const plain = settleSignals(runtime.network, runtime.state, sampled, prime);
+    result = { ...plain, edges: fireOrderOf(w, plain.edges) };
   }
   runtime.state = result.state;
   // CC2 engine: every wired sink starts off (Lexy recalculate_circuitry), so one whose source is held at load rises on the first
@@ -595,7 +612,7 @@ export function copySignalState(w: EpoxyWorld): SignalState | undefined {
 }
 
 /**
- * Fires the launchers, clone machines and flip tiles whose sink rose at the last settle, in evaluation order: a
+ * Fires the launchers, clone machines and flip tiles whose sink rose at the last settle, in the order of `edgesNow` (from the last cell to the first within one wire phase, see fireOrderOf): a
  * launcher shoots and a clone machine spawns once, with the rules of a trigger (the per-tick launcher cap, the tile
  * check, the entity cap); a flip tile swaps to its other form. Call it after the settle and the hold doors. Stops as
  * soon as the player is dead or the level is completed. Only a rising edge fires, except a wired flip tile (a purple wall or a
@@ -645,7 +662,7 @@ export function fireSignalSinks(
       // Each edge is a release of frame `framePhase` (cc2ReleaseFrame): the clone carries that press frame (a monster's step ends in
       // frame f - 1, see tagCloneFrame) and a block clone's 12-frame step ends PLAIN_CLONE_STEP_END_FRAMES after it (spawnFromCloner).
       for (const edge of edgesNow.filter((e) => !deferredF.includes(e))) {
-        if (!w.player.alive || w.levelCompleted) return;
+        if (phaseEnded(w, runtime, edge)) return;
         w.cc2ReleaseFrame = framePhase;
         try {
           fireEdges(ctx, [edge], undefined, true);
@@ -718,6 +735,20 @@ export function pressOrangeButtonAtArrival(ctx: EpoxyContext, x: number, y: numb
 }
 
 /**
+ * Whether the phase stops before `edge`: always once the level is won, and once the player is dead, except that on the CC2 engine a flip
+ * tile still flips. Lexy tells every wired sink of the phase whoever has died on the way (game.js 2678-2685), so a jet later in the order
+ * still lights after the player burned on an earlier one. A cloner or launcher after a death, and any edge off the CC2 engine, stop it.
+ */
+function phaseEnded(w: EpoxyWorld, runtime: SignalRuntime, edge: SignalEdge): boolean {
+  if (w.levelCompleted) return true;
+  if (w.player.alive) return false;
+  if (!usesCc2Engine(w.level) || w.cc3dPace) return true;
+  const index = runtime.network.indexOfCell.get(edge.cell);
+  const fires = index === undefined ? undefined : runtime.defs.get(index)?.fires;
+  return fires !== 'flip' && fires !== 'flip_edges';
+}
+
+/**
  * Fires the sinks of `edges` in order, now (no deferral): the shared firing loop of fireSignalSinks and fireSinksBeforePass. `frameRelease`:
  * the edges come from a frame-0 or frame-1 wire phase (see spawnFromCloner).
  */
@@ -732,9 +763,9 @@ function fireEdges(
   if (runtime === undefined) return;
   const width = mapWidth(w);
   for (const edge of edges) {
-    if (!w.player.alive || w.levelCompleted) return;
     const index = runtime.network.indexOfCell.get(edge.cell);
     const fires = index === undefined ? undefined : runtime.defs.get(index)?.fires;
+    if (phaseEnded(w, runtime, edge)) return;
     const x = edge.cell % width;
     const y = Math.floor(edge.cell / width);
     // The first fall of the input of an open trap closes it (for ever: it is a trap from now on).
