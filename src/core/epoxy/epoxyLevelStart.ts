@@ -120,7 +120,8 @@ export function startLevelWorld(ctx: EpoxyContext, level: CompiledLevel, seed?: 
       kind: def?.kind || 'monster',
       x: e.x,
       y: e.y,
-      dir: e.dir,
+      // A directional block imported on a clone machine starts in its own direction, the one its clone leaves in.
+      dir: e.heading ?? e.dir,
       // A classic-rules monster, a CC2 yellow tank and a monster of a converted CC3D level decide at tick 0; any other monster waits out its first interval.
       cooldownTicks: (usesCc2Engine(level) && def?.steeredBy !== undefined) || (ccCadence && followsCcCadence(e.type, usesCc2Engine(level))) || (cc3dLevel && (def?.kind ?? 'monster') === 'monster') ? 0 : def?.moveIntervalTicks || DEFAULT_MONSTER_MOVE_INTERVAL_TICKS,
       isSliding: false,

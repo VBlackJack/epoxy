@@ -483,6 +483,11 @@ describe('cell and entity checks of a strict level', () => {
     expect(isCompiledLevelShape(ok, BOUNDS, true)).toBe(true);
   });
 
+  it('accepts an entity with a known heading', () => {
+    const ok = { ...withField('terrain', gridOf('')), entities: [{ type: 'block', x: 1, y: 1, dir: 'E', heading: 'N' }] };
+    expect(isCompiledLevelShape(ok, BOUNDS, true)).toBe(true);
+  });
+
   it('rejects a non-string terrain cell in strict mode only', () => {
     const bad = withField('terrain', gridOf('floor', [1, 1, 1]));
     expect(isCompiledLevelShape(bad, BOUNDS, true)).toBe(false);
@@ -496,7 +501,8 @@ describe('cell and entity checks of a strict level', () => {
   it.each([
     ['out of bounds', { type: 'block', x: SIZE, y: 0 }],
     ['fractional', { type: 'block', x: 0.5, y: 0 }],
-    ['with a bad direction', { type: 'block', x: 0, y: 0, dir: 'Q' }]
+    ['with a bad direction', { type: 'block', x: 0, y: 0, dir: 'Q' }],
+    ['with a bad heading', { type: 'block', x: 0, y: 0, dir: 'E', heading: 'Q' }]
   ])('rejects an entity %s in strict mode', (_name, entity) => {
     expect(isCompiledLevelShape(withField('entities', [entity]), BOUNDS, true)).toBe(false);
   });
