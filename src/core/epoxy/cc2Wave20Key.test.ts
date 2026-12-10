@@ -157,9 +157,11 @@ describe('the delayed outputs of data latches and counters in the gate part (F3)
     const source = nodeIndex(w, 'source');
     const state = w.signals?.state;
     (state?.lastOutputs as boolean[])[source] = false;
-    const off = cc2HiddenStateKey(w);
+    const off = partStarting(w, GATE_PART);
+    expect(partStarting(w, /^H/)).toBeUndefined();
     (state?.lastOutputs as boolean[])[source] = true;
-    expect(cc2HiddenStateKey(w)).toBe(off);
+    expect(partStarting(w, GATE_PART)).toBe(off);
+    expect(partStarting(w, /^H/)).toBe('H10');
   });
 });
 

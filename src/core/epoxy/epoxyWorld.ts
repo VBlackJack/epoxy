@@ -1086,9 +1086,10 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
       .map((i) => `${lastOutputs[i] === true ? '1' : '0'}${blackNext?.[i] !== false ? '1' : '0'}`);
     if (blackBits.some((bits) => bits !== '11')) parts.push(`K${blackBits.join(',')}`);
   }
-  // Between two ticks a source keeps the level it emitted at the last wire phase (see keepEmittedLevels), so a source a delayed gate reads is
-  // state once it is on: the gate reads that level, not the position, at its next step. Black buttons have their own part (K above). Omitted
-  // while every such source is off, which a position alone gives, and off the CC3D pace.
+  // A source keeps the level it emitted at the last wire phase: between two ticks (see keepEmittedLevels), and with one player too, since an
+  // arrival at rest emits only at the next frame-1 phase, so the level and the position differ at a tick end. A source a delayed gate reads
+  // is therefore state once it is on: the gate reads that level at its next step. Black buttons have their own part (K above). Omitted
+  // while every such source is off, and off the CC3D pace.
   if (network?.gateDelay === true && !w.cc3dPace && w.signals !== undefined) {
     const { lastOutputs } = w.signals.state;
     const feedsDelayed = (i: number): boolean =>
