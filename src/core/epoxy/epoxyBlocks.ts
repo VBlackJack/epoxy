@@ -31,13 +31,12 @@ import { shieldedFromContact, shieldedPlayerAt } from './epoxyWard';
 import { frameModelOn, steppingFrame, tagPushedBlock } from './epoxyFrames';
 import { CC2_DEFAULT_FRAME, CC2_LATE_RELEASE_FRAME } from './epoxyDevices';
 import { pressOrangeButtonAtArrival } from './epoxySignals';
-import { ejectFromTrap } from './epoxyPlayer';
+import { ejectTrapsOpenedBy } from './epoxyPlayer';
 import {
   EpoxyContext,
   EpoxyWorld,
   consumeFishGate,
   getEntityAt,
-  isButtonPressed,
   isCellClosedTrap,
   isEdgeBlocked,
   isInBounds,
@@ -608,9 +607,7 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
     // Wave 31: a brown button keeps the press of the destroyed block for good (no departure) and the traps it opens eject (Lexy
     // button_brown on_arrive still runs after the bomb killed the block).
     if (tile.buttonAction === 'hold_trap' && usesCc2Engine(w.level) && !w.cc3dPace) {
-      const cell = destY * mapWidth(w) + destX;
-      if (!(w.cc2ToggledButtonCells ?? []).includes(cell)) w.cc2ToggledButtonCells = [...(w.cc2ToggledButtonCells ?? []), cell];
-      ejectTrapsOfButton(ctx, destX, destY, bombedPresserOrdinal);
+      ejectTrapsOpenedBy(ctx, destX, destY, { presser: 'block', lead: true, extraTick: blockPressExtraTick(w), presserOrdinal: bombedPresserOrdinal, latches: true });
     }
     return;
   }
@@ -708,7 +705,7 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
   }
   // Wave 31: the brown press of the arrival ejects what the traps it opens hold, out of turn (Lexy trap add_press, tiletypes.js:1764-1779).
   if (tile.buttonAction === 'hold_trap' && usesCc2Engine(w.level) && !w.cc3dPace) {
-    ejectTrapsOfButton(ctx, destX, destY, block.listOrdinal);
+    ejectTrapsOpenedBy(ctx, destX, destY, { presser: 'block', lead: true, extraTick: blockPressExtraTick(w), presserOrdinal: block.listOrdinal });
     if (!w.player.alive) return;
   }
 
@@ -969,22 +966,11 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
 }
 
 /**
- * CC2 engine, wave 31: the traps a brown press at (buttonX, buttonY) opens eject what they hold, out of turn. A trap another linked
- * button still holds, or one that reads closed, ejects nothing. The extra cooldown tick of an ejected monster applies inside the tick
- * only when the arrival settled in the frame pre-pass.
- *
- * presserOrdinal: the listOrdinal of the block that pressed, read by the caller before any bomb kill (undefined = listed last).
+ * CC2 engine, wave 31: whether the extra cooldown tick of a monster ejected by a block's brown press applies inside the tick, which is
+ * the case when the arrival settled in the frame pre-pass (see ejectTrapsOpenedBy in epoxyPlayer.ts, where the ejection itself is done).
  */
-function ejectTrapsOfButton(ctx: EpoxyContext, buttonX: number, buttonY: number, presserOrdinal: number | undefined): void {
-  const w = ctx.world;
-  const extraTick = w.cc2SettleFrame !== undefined || w.cc2PrePassStepping === true;
-  for (const l of w.trapLinks) {
-    if (l.buttonX !== buttonX || l.buttonY !== buttonY) continue;
-    if (w.trapLinks.some((o) => o.trapX === l.trapX && o.trapY === l.trapY && (o.buttonX !== buttonX || o.buttonY !== buttonY) && isButtonPressed(w, o.buttonX, o.buttonY))) continue;
-    if (isCellClosedTrap(w, l.trapX, l.trapY)) continue;
-    if (usesCc2Engine(w.level) && !w.cc3dPace && refusesPrePassEjection(w, l.trapX, l.trapY, presserOrdinal)) continue;
-    ejectFromTrap(ctx, l.trapX, l.trapY, { extraTick });
-  }
+function blockPressExtraTick(w: EpoxyWorld): boolean {
+  return w.cc2SettleFrame !== undefined || w.cc2PrePassStepping === true;
 }
 
 /**
@@ -998,7 +984,7 @@ function ejectTrapsOfButton(ctx: EpoxyContext, buttonX: number, buttonY: number,
  * press (he is at rest by then and Lexy ejects). A walking lead (mark 1) and an unknown one (no mark) keep the wave 36 rule above, which is
  * what releaseAllowed (GameEngine.ts) does for a monster presser too: the two paths agree on every arrival frame.
  */
-function refusesPrePassEjection(w: EpoxyWorld, trapX: number, trapY: number, presserOrdinal: number | undefined): boolean {
+export function refusesPrePassEjection(w: EpoxyWorld, trapX: number, trapY: number, presserOrdinal: number | undefined): boolean {
   const p = w.player;
   if (p.x !== trapX || p.y !== trapY || p.trapShutAtTurn !== true || p.trapShutFresh !== true) return false;
   const frame = w.cc2SettleFrame ?? (w.cc2PrePassStepping === true ? w.cc2PrePassFrame : undefined);

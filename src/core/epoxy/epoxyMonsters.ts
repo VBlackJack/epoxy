@@ -101,8 +101,63 @@ import {
   isCc2FloorLike
 } from './epoxyWorld';
 import { CC2_DEFAULT_FRAME, turnMarkedTanks } from './epoxyDevices';
-import { tickParkedPlayer } from './epoxyPlayer';
+import { ejectTrapsOpenedBy, tickParkedPlayer } from './epoxyPlayer';
 import { closeFramePass, finishFrameWirePhases, fixedForceFloor, frameModelOn, holdMainPassArrival, runFramePrePass, tagBoxedMainPassSlider } from './epoxyFrames';
+
+/**
+ * CC2 engine: the monsters a brown press freed from a trap whose ejection was refused, for the rest of the pass that applied the press
+ * (never serialized; emptied when the pass ends). Lexy decides such a monster in its own turn with the trap open (the presser has not
+ * left yet), while the button of an arrival applied at the pass start reads released again by the time the decision pass runs. It then
+ * moves only if the button is still held when its turn comes (trapHeldOpenAtItsTurn): a presser that acts first and leaves shuts the
+ * trap again, and the monster stays.
+ */
+const freedByPress = new WeakMap<EpoxyWorld, Set<number>>();
+
+/** Records that a press has just opened the trap this monster stands in and could not eject it: it decides and moves as if the trap were open. */
+export function markFreedByPress(w: EpoxyWorld, uid: number): void {
+  const set = freedByPress.get(w) ?? new Set<number>();
+  set.add(uid);
+  freedByPress.set(w, set);
+}
+
+/**
+ * CC2 engine: the cells of the brown presses of monsters that are due by the pass about to start and not applied yet. A press applied
+ * before them (the player's, at the tick start) must not count them as holding a trap: the first press of the pass is the opening one.
+ */
+export function dueBrownPressCells(w: EpoxyWorld): Array<{ x: number; y: number }> {
+  return w.ccArrivals
+    .filter((a) => a.action === 'hold_trap' && a.due <= w.ccMonsterClock && w.entities.some((e) => e.uid === a.uid && e.x === a.x && e.y === a.y))
+    .map((a) => ({ x: a.x, y: a.y }));
+}
+
+/**
+ * Whether a button linked to the trap at (x, y) still holds it open at this point of the move pass: a latched button, an entity resting
+ * on it (a monster whose cooldown is spent has not left it; a block at rest, but not one still sliding or arriving: it presses after this
+ * monster's turn), or a player whose step onto it has ended. A button a monster left earlier in the pass does not, although
+ * isButtonPressed keeps reading it as pressed for the whole pass.
+ */
+function trapHeldOpenAtItsTurn(w: EpoxyWorld, x: number, y: number): boolean {
+  const width = mapWidth(w);
+  return w.trapLinks.some((l) => {
+    if (l.trapX !== x || l.trapY !== y) return false;
+    if ((w.cc2ToggledButtonCells ?? []).includes(l.buttonY * width + l.buttonX)) return true;
+    const p = w.player;
+    if (p.x === l.buttonX && p.y === l.buttonY && !(p.cc3dArrival?.brown?.x === l.buttonX && p.cc3dArrival.brown.y === l.buttonY)) return true;
+    return w.entities.some((e) => e.x === l.buttonX && e.y === l.buttonY && (e.kind === 'block' ? !e.isSliding && e.arrivalTicks === undefined : e.cooldownTicks === 0));
+  });
+}
+
+/** Whether a monster a press freed in this pass is held again at its turn: its trap is linked to a button that nothing holds any more. */
+function refrozenAtItsTurn(w: EpoxyWorld, entity: RuntimeEntity): boolean {
+  if (freedByPress.get(w)?.has(entity.uid) !== true) return false;
+  if (!w.trapLinks.some((l) => l.trapX === entity.x && l.trapY === entity.y)) return false;
+  return !trapHeldOpenAtItsTurn(w, entity.x, entity.y);
+}
+
+/** Whether the closed trap under this monster holds it: a monster a press freed in this pass is not held. */
+function heldByTrap(w: EpoxyWorld, entity: RuntimeEntity): boolean {
+  return isCellClosedTrap(w, entity.x, entity.y) && freedByPress.get(w)?.has(entity.uid) !== true;
+}
 
 /** Whether a monster that pushes blocks (the CC2 rover) pushes a chain of blocks, as the player does: on the CC2 engine, off the CC3D pace. */
 function monsterChainsPush(w: EpoxyWorld): boolean {
@@ -152,6 +207,7 @@ export function updateEntities(ctx: EpoxyContext): void {
     w.cc2SkipTurn = undefined;
     delete w.cc2IceMelters;
     w.ccPlans.clear();
+    freedByPress.delete(w);
     w.entityPassSeen.clear();
     w.turnSpent.clear();
     pruneSplashes(w);
@@ -300,7 +356,7 @@ function applyQueuedArrivals(
   w.ccArrivals = w.ccArrivals.filter((a) => !isDue(a));
   w.ccArrivalsRunning = true;
   try {
-    for (const arrival of due) {
+    for (const [dueIndex, arrival] of due.entries()) {
       // The press queued behind a bomb removal: its monster is gone by now, so the presence check is skipped. The button fires what it is now.
       if (arrival.afterRemoval === true) {
         // The press goes only with a bomb removal that was applied: a monster that still stands (its removal is void, or it left the
@@ -309,6 +365,13 @@ function applyQueuedArrivals(
         if (applied?.delete(arrival.uid) !== true) continue;
         const under = ConfigRegistry.getTile(w.terrain[arrival.y]?.[arrival.x]);
         if (arrival.action !== undefined && under.buttonAction !== undefined && under.buttonWorkedBy !== 'player' && !ctx.triggerButton(arrival.x, arrival.y, under.buttonAction)) return false;
+        // A brown button keeps the press of the monster the bomb killed for good (Lexy add_press without remove_press) and the traps it
+        // opens eject what they hold, as for a block the bomb destroyed (Lexy lane l109_bomb).
+        if (arrival.action === 'hold_trap' && under.buttonAction === 'hold_trap') {
+          const waiting = due.slice(dueIndex + 1).filter((a) => a.action === 'hold_trap').map((a) => ({ x: a.x, y: a.y }));
+          ejectTrapsOpenedBy(ctx, arrival.x, arrival.y, { presser: 'monster', lead: false, extraTick: !endOfPass, waiting, latches: true });
+          if (!w.player.alive) return false;
+        }
         continue;
       }
       const monster = w.entities.find((e) => e.uid === arrival.uid);
@@ -364,6 +427,14 @@ function applyQueuedArrivals(
           if (savedFrame === undefined) delete w.cc2ReleaseFrame;
           else w.cc2ReleaseFrame = savedFrame;
         }
+      }
+      // A brown press opens the traps linked to the button and ejects what they hold, whoever pressed (Lexy trap add_press,
+      // tiletypes.js:1764-1779). Run after the finally above, so the releaser's ordinal does not leak into the presses an ejection starts.
+      // The presses still due in this pass are not held yet: they must not keep a trap shut against this one.
+      if (tile.buttonAction === 'hold_trap') {
+        const waiting = due.slice(dueIndex + 1).filter((a) => a.action === 'hold_trap').map((a) => ({ x: a.x, y: a.y }));
+        ejectTrapsOpenedBy(ctx, arrival.x, arrival.y, { presser: 'monster', lead: false, extraTick: !endOfPass, waiting });
+        if (!w.player.alive) return false;
       }
     }
   } finally {
@@ -466,7 +537,7 @@ function planClassicDecisions(ctx: EpoxyContext): boolean {
     const def = ConfigRegistry.getEntityDef(entity.type);
     // A phasing monster (a wisp) and a monster the floor does not affect (a ghost) are not held by a closed trap.
     const heldByFloor = def?.movementPattern !== PHASE_LINE_PATTERN && def?.ignoresFloorEffects !== true;
-    if (heldByFloor && isCellClosedTrap(w, entity.x, entity.y)) {
+    if (heldByFloor && heldByTrap(w, entity)) {
       // A held monster keeps its facing and decides nothing; if the trap opens during the movement pass it is
       // released in that facing.
       w.ccPlans.set(entity.uid, entity.dir);
@@ -1050,7 +1121,13 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   const phases = def?.movementPattern === PHASE_LINE_PATTERN;
   // A monster the floor does not affect (a ghost) is not held by a trap and turns no swivel door either.
   const floorFree = def?.ignoresFloorEffects === true;
-  if (!phases && !floorFree && isCellClosedTrap(w, entity.x, entity.y)) {
+  if (!phases && !floorFree && heldByTrap(w, entity)) {
+    return true;
+  }
+  if (!phases && !floorFree && refrozenAtItsTurn(w, entity)) {
+    // Lexy: the monster decided with the trap open, so it turns to the way it chose and the shut trap keeps it there.
+    const chosen = w.ccPlans.get(entity.uid);
+    if (chosen !== undefined && chosen !== null) entity.dir = chosen;
     return true;
   }
 
