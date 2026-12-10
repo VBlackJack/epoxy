@@ -17,7 +17,8 @@
 /**
  * CC2 rules 63: on the CC2 engine the hook pull of the player does not move the block at once. The block takes the pull as its own move at
  * its own turn of the pass (Lexy pull sets pending_push and the decision, game.js 2127-2146; taken at 1703-1710): the same pass when the
- * block acts after the player in the reverse list order, the next pass when its turn already went. A refused pull leaves the block where it
+ * block is listed before the player (it acts after him in the reverse list order), the next pass when it is listed after him and its turn
+ * already went. A refused pull leaves the block where it
  * was. Epoxy rules and the CC3D pace keep the immediate pull.
  */
 
@@ -65,7 +66,7 @@ const pullRoom = (mode: RoomMode, entities: EntityPlacement[]): CompiledLevel =>
 const blockAt = (x: number, type = DIRT_BLOCK, dir: Direction = 'S'): EntityPlacement => ({ type, x, y: ROOM_ROW, dir });
 
 describe('CC2 engine: the hook pull moves the block at its own turn', () => {
-  it('moves a block listed after the player (it acts after him) in the same pass', () => {
+  it('moves a block listed before the player (it acts after him) in the same pass', () => {
     const engine = hooked(pullRoom('cc2', [blockAt(WEST_X)]));
     expect(engine.attemptPlayerMove('E')).toBe(true);
     engine.tick();
@@ -73,7 +74,7 @@ describe('CC2 engine: the hook pull moves the block at its own turn', () => {
     expect(cellOf(blockOf(engine))).toEqual(VACATED);
   });
 
-  it('moves a block whose turn already went (listed before the player) in the next pass', () => {
+  it('moves a block whose turn already went (listed after the player) in the next pass', () => {
     const engine = hooked(pullRoom('cc2', [blockAt(EAST_X)]));
     expect(engine.attemptPlayerMove('W')).toBe(true);
     engine.tick();
@@ -102,6 +103,18 @@ describe('CC2 engine: the hook pull moves the block at its own turn', () => {
     expect(cellOf(blockOf(engine))).toEqual(VACATED);
     expect(ball?.x).toBe(WEST_X);
     expect(ball?.y).toBeLessThan(BALL_ROW);
+  });
+
+  it('defers the pull of a block listed after the player to the next pass when the player moves ahead of the pass', () => {
+    // Two players: no actor order, the player's step is made before the entity pass, and the block listed after him had its slot already.
+    const base = pullRoom('cc2', [blockAt(EAST_X)]);
+    const engine = hooked({ ...base, extraPlayers: [{ ...PARKED_PLAYER, dir: 'E', character: CHIP }] });
+    expect(engine.attemptPlayerMove('W')).toBe(true);
+    engine.tick();
+    expect(engine.getPlayer().x).toBe(WEST_X);
+    expect(cellOf(blockOf(engine))).toEqual({ x: EAST_X, y: ROOM_ROW });
+    engine.tick();
+    expect(cellOf(blockOf(engine))).toEqual(VACATED);
   });
 });
 
