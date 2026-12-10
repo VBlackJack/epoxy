@@ -17,7 +17,7 @@
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
-import { CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK_SLIDE_COOLDOWN_TICKS, DIRT_BLOCK_ENTITY_ID, FLOOR_TILE_ID, OPPOSITE_DIRECTION, SUNK_BLOCK_TILE_ID } from '../coreConstants';
+import { CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK_SLIDE_COOLDOWN_TICKS, CC2_EJECTED_BLOCK_BLUE_PRESS_PASSES, DIRT_BLOCK_ENTITY_ID, FLOOR_TILE_ID, OPPOSITE_DIRECTION, SUNK_BLOCK_TILE_ID } from '../coreConstants';
 import { turnClockwise } from '../lynx/directions';
 import { Direction, EntityDefinition, RuntimeEntity, TileDefinition } from '../types';
 import { isPushAllowed } from './epoxyArrowBlocks';
@@ -696,7 +696,12 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
     const outerPressing = w.cc2PressingBlockUid;
     if (usesCc2Engine(w.level) && !w.cc3dPace) w.cc2PressingBlockUid = block.uid;
     try {
-      ctx.triggerButton(destX, destY, tile.buttonAction);
+      if (w.cc2BlockEject === true && tile.buttonAction === 'reverse_tanks' && usesCc2Engine(w.level) && !w.cc3dPace) {
+        // A block a trap ejected onto a blue button presses it a few passes later (the tanks turn at their next decision after it).
+        w.ccArrivals.push({ uid: block.uid, x: destX, y: destY, action: tile.buttonAction, due: w.ccMonsterClock + CC2_EJECTED_BLOCK_BLUE_PRESS_PASSES });
+      } else {
+        ctx.triggerButton(destX, destY, tile.buttonAction);
+      }
     } finally {
       if (outerPressing === undefined) delete w.cc2PressingBlockUid;
       else w.cc2PressingBlockUid = outerPressing;

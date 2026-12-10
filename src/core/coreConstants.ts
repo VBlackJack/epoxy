@@ -439,6 +439,12 @@ export const CC_BLOB_BUTTON_DELAY_PASSES = 6;
 export const CC_QUEUED_TANK_TURN_DELAY_PASSES = 1;
 
 /**
+ * CC2 engine: entity passes between a block a trap ejects onto a blue button and the press landing (Lexy: the ejected block's step ends
+ * and its arrival presses the button; measured on the level 107 lanes).
+ */
+export const CC2_EJECTED_BLOCK_BLUE_PRESS_PASSES = 4;
+
+/**
  * Ticks a player who slid onto a teleporter waits before the forced exit step: the time of a slide step, not the
  * walking wait. Same calibration as the button delay.
  */
