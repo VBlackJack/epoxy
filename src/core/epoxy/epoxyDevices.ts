@@ -60,6 +60,7 @@ import {
   isClassicCc1,
   isInBounds,
   killPlayer,
+  mapHeight,
   mapWidth,
   monsterSlowdown,
   addClonedEntity,
@@ -69,8 +70,13 @@ import {
   playersOf
 } from './epoxyWorld';
 
-/** Hard cap on live entities, so a cloner wired to a held button cannot flood the grid. */
-const MAX_ACTIVE_ENTITIES = 512;
+/** Hard cap on live entities off the CC2 engine, so a cloner wired to a held button cannot flood the grid. */
+export const MAX_ACTIVE_ENTITIES = 512;
+
+/** On CC2 one actor per cell bounds the clones, so the cap never bites on a real level (Lexy has none); elsewhere the fixed cap stays. */
+function maxActiveEntities(w: EpoxyWorld): number {
+  return usesCc2Engine(w.level) && !w.cc3dPace ? mapWidth(w) * mapHeight(w) : MAX_ACTIVE_ENTITIES;
+}
 
 /** Sound played when hold doors open or close. */
 const HOLD_DOOR_SFX = 'door';
@@ -602,7 +608,7 @@ export function spawnFromCloner(
   // (a nested press) never inherits it.
   const releaseFrame = w.cc2ReleaseFrame;
   delete w.cc2ReleaseFrame;
-  if (w.entities.length >= MAX_ACTIVE_ENTITIES) return true;
+  if (w.entities.length >= maxActiveEntities(w)) return true;
   // CC2 engine: a clone machine a wire powers tries the template's way, then each next way clockwise (Lexy cloner.activate with
   // aggressive, tiletypes.js:1716-1742); the first way the release takes is the way of the clone and of the new template. A red or
   // gray button tries one way only (tiletypes.js:1745-1748).
