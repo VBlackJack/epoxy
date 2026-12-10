@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.71.0] - 2026-12-10
+
 ### Fixed
 
 - On Chip's Challenge 2 levels holding 512 creatures and blocks or more, cloners keep releasing clones (the limit is now one per cell of the map), as in the original game; level 142 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 175 -> 176 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 69).
