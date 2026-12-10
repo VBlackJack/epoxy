@@ -126,6 +126,13 @@ describe('CC2 engine: a monster on a bomb at level load leaves the same explosio
 });
 
 describe('Epoxy rules and the CC3D pace leave no explosion', () => {
+  it.each([['native'], ['cc3d']] as Array<[Flavor]>)('%s: a monster on a bomb at level load leaves no explosion', (flavor) => {
+    const engine = build(flavor, [{ x: BOMB_X }], BOMB_X);
+    expect(world(engine).blockSplashes.size).toBe(0);
+    expect(world(engine).blockExplosions.size).toBe(0);
+    expect(barred(engine)).toBe(false);
+  });
+
   it.each([['native'], ['cc3d']] as Array<[Flavor]>)('%s: the bug that steps onto the bomb leaves nothing', (flavor) => {
     const engine = bugBeforeBomb(flavor);
     for (let t = 0; t < WATCH_TICKS; t++) engine.tick();
