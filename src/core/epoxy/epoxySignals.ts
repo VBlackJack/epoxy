@@ -460,8 +460,9 @@ function allOffState(network: SignalNetwork, state: SignalState): SignalState {
  * CC2 engine (off the CC3D pace): the outputs of one wire phase fire from the last cell to the first. Lexy fires the wired sinks in one
  * loop over `wired_outputs`, sorted by descending x + y * size_x (game.js 743, 2678-2685), the same value as the cell index. The sort is
  * stable and works on a copy: the array of a settle is never shared with a cached network or a snapshot. Every wire phase is sorted on
- * its own, so the phase order is kept wherever the edges are used later. Known gap: a flip tile fires at once, before the cloners,
- * whatever its cell, whereas Lexy interleaves it with them.
+ * its own, so the phase order is kept wherever the edges are used later. Known gap: flips and gate-timed sinks (cloners and
+ * launchers) fire before the direct cloners and launchers of the same phase, whatever their cell (see runFrameWirePhase, also the frame-2
+ * phase and tic 0), whereas Lexy interleaves them in one loop. This was already so before the sort.
  */
 function fireOrderOf(w: EpoxyWorld, edges: SignalEdge[]): SignalEdge[] {
   if (edges.length < 2 || !usesCc2Engine(w.level) || w.cc3dPace) return edges;
@@ -611,7 +612,7 @@ export function copySignalState(w: EpoxyWorld): SignalState | undefined {
 }
 
 /**
- * Fires the launchers, clone machines and flip tiles whose sink rose at the last settle, in evaluation order: a
+ * Fires the launchers, clone machines and flip tiles whose sink rose at the last settle, in the order of `edgesNow` (from the last cell to the first within one wire phase, see fireOrderOf): a
  * launcher shoots and a clone machine spawns once, with the rules of a trigger (the per-tick launcher cap, the tile
  * check, the entity cap); a flip tile swaps to its other form. Call it after the settle and the hold doors. Stops as
  * soon as the player is dead or the level is completed. Only a rising edge fires, except a wired flip tile (a purple wall or a

@@ -77,6 +77,8 @@ interface Scene {
   paced?: boolean;
   /** The template types trade places: the type of the high cell is the low one. */
   swapTemplates?: boolean;
+  /** The source tile the player steps onto (default: a plate). */
+  source?: string;
   /** A block rests on the plate at load (the wires are powered at tic 0). */
   heldAtLoad?: boolean;
 }
@@ -88,7 +90,7 @@ function build(scene: Scene): GameEngine {
     { ...scene.layout.low, type: scene.swapTemplates === true ? TYPE_HIGH : TYPE_LOW, gates: scene.lowGates ?? 0, gateRow: GATE_ROW },
     { ...scene.layout.high, type: scene.swapTemplates === true ? TYPE_LOW : TYPE_HIGH, gates: scene.highGates ?? 0, gateRow: SECOND_GATE_ROW }
   ];
-  const terrain: Record<string, string> = { [`${PLATE_X},${ROOM_ROW}`]: PLATE };
+  const terrain: Record<string, string> = { [`${PLATE_X},${ROOM_ROW}`]: scene.source ?? PLATE };
   const links: SignalLink[] = [];
   const entities: EntityPlacement[] = [];
   const link = (fromX: number, fromY: number, toX: number, toY: number): void => {
@@ -190,18 +192,70 @@ describe('the deferred edges and undo', () => {
     expect(winner(queued([...HIGH_FIRST].reverse()), false)).toBe(TYPE_LOW);
   });
 
+  /**
+   * A real scene: the player steps onto a light switch wired straight to both cloners. It flips at the start of the tick after the step
+   * (the toggle), the frame-2 phase of that tick end lets the new level in, and the direct cloner edges are queued past the tick end.
+   */
+  function queuedAcrossTick(): { engine: GameEngine; queued: number[] } {
+    const engine = build({ layout: HORIZONTAL, source: 'toggle_switch_off' });
+    engine.attemptPlayerMove('E');
+    const trace: string[] = [];
+    for (let t = 0; t < MAX_TICKS; t++) {
+      engine.tick();
+      const queue = queueOf(engine) ?? [];
+      trace.push(`${t}:[${queue.join(',')}]`);
+      if (queue.length > 0) return { engine, queued: queue };
+    }
+    throw new Error(`no edge queued across a tick end: ${trace.join(' ')}`);
+  }
+
+  it('hold the edges of a real scene across the tick end, from the higher cell to the lower', () => {
+    const { engine, queued: queue } = queuedAcrossTick();
+    expect(queue).toEqual(HIGH_FIRST);
+    expect(atExit(engine)).toBeUndefined();
+  });
+
   it('come back in the same order and with the same key after an undo, and replay the same way', () => {
-    const engine = queued(HIGH_FIRST);
+    const { engine, queued: queue } = queuedAcrossTick();
     const waitingKey = cc2HiddenStateKey(world(engine));
     engine.attemptPlayerMove('E');
     const first = winner(engine, false);
     expect(first).toBe(TYPE_HIGH);
     expect(queueOf(engine)).toBeUndefined();
     expect(engine.undo()).toBe(true);
-    expect(queueOf(engine)).toEqual(HIGH_FIRST);
+    expect(queueOf(engine)).toEqual(queue);
     expect(cc2HiddenStateKey(world(engine))).toBe(waitingKey);
     engine.attemptPlayerMove('E');
     expect(winner(engine, false)).toBe(first);
+  });
+});
+
+describe('two cloners powered at load through gates of different phases', () => {
+  it('fire phase by phase: the NOT of an empty plate (frame 0) before the OR of a held plate (frame 1), whatever the cells', () => {
+    const NOT_GATE = 'signal_gate_not_cc2';
+    const terrain: Record<string, string> = {
+      [`${PLATE_X},${ROOM_ROW}`]: PLATE,
+      [`${PLATE_X},${ROOM_ROW + 1}`]: PLATE,
+      [`5,${GATE_ROW}`]: NOT_GATE,
+      [`5,${SECOND_GATE_ROW}`]: OR_GATE,
+      [`${HORIZONTAL.low.x},${HORIZONTAL.low.y}`]: CLONE_MACHINE,
+      [`${HORIZONTAL.high.x},${HORIZONTAL.high.y}`]: CLONE_MACHINE
+    };
+    const entities: EntityPlacement[] = [
+      { type: TYPE_LOW, ...HORIZONTAL.low },
+      { type: TYPE_HIGH, ...HORIZONTAL.high },
+      { type: 'dirt_block', x: PLATE_X, y: ROOM_ROW + 1, dir: 'E' }
+    ];
+    const level = room({ mode: 'cc2', startX: PLAYER_X, terrain, entities });
+    level.signalLinks = [
+      { fromX: PLATE_X, fromY: ROOM_ROW, toX: 5, toY: GATE_ROW },
+      { fromX: 5, fromY: GATE_ROW, toX: HORIZONTAL.low.x, toY: HORIZONTAL.low.y },
+      { fromX: PLATE_X, fromY: ROOM_ROW + 1, toX: 5, toY: SECOND_GATE_ROW },
+      { fromX: 5, fromY: SECOND_GATE_ROW, toX: HORIZONTAL.high.x, toY: HORIZONTAL.high.y }
+    ];
+    const engine = new GameEngine();
+    engine.loadLevel(level, SEED);
+    expect(winner(engine, false)).toBe(TYPE_LOW);
   });
 });
 
