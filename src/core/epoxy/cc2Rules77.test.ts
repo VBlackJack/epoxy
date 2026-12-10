@@ -288,6 +288,37 @@ describe('the other sources between a move and the tick', () => {
   });
 });
 
+describe('the state key with one player', () => {
+  it('one player: H tells apart two states that diverge', () => {
+    const run = (wait: number): GameEngine => {
+      const level = room({
+        mode: 'cc2',
+        startX: 2,
+        terrain: { '3,5': PINK, '4,8': SWITCH, '6,3': 'signal_gate_dlatch_cc2', '7,3': 'signal_gate_not_cc2', '8,3': DOOR_CLOSED },
+        entities: [{ type: 'glider', x: 5, y: 8, dir: 'W' }]
+      });
+      const wire = (fromX: number, fromY: number, toX: number, port?: string): SignalLink => ({ fromX, fromY, toX, toY: 3, ...(port ? { port } : {}) });
+      level.signalLinks = [wire(3, 5, 6), wire(4, 8, 6, 'in1'), wire(6, 3, 7), wire(7, 3, 8)];
+      const engine = new GameEngine();
+      engine.loadLevel(level, SEED);
+      for (let t = 0; t < 5; t++) {
+        if (t === wait) expect(engine.attemptPlayerMove('E')).toBe(true);
+        engine.tick();
+      }
+      return engine;
+    };
+    const [a, b] = [run(0), run(1)];
+    const rest = (e: GameEngine): string[] => keyParts(e).filter((p) => !p.startsWith('H'));
+    expect(rest(a)).toEqual(rest(b));
+    expect(a.getTerrain()).toEqual(b.getTerrain());
+    expect(keyParts(a)).toContain('H11');
+    expect(keyParts(b)).toContain('H01');
+    a.tick();
+    b.tick();
+    expect(tileAt(a, SINK)).not.toBe(tileAt(b, SINK));
+  });
+});
+
 describe('the settle of tick 1', () => {
   // A regression guard only: a single-player level with a move before tick 1 gives the same result with and without the kept levels.
   it('keeps the load edge of a door wired to a button held at load', () => {
