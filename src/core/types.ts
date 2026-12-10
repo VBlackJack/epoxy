@@ -2541,14 +2541,15 @@ export interface LevelPack {
 /**
  * CC2 engine, off the CC3D pace: the pad a player or monster entered and jumped from, and the Lexy frame it lands on the destination pad in.
  * Epoxy puts the jumper on the destination pad when its step ends, which can be a tic before Lexy does; a block that settles in the
- * meantime reads this to tell a jumper that has not landed yet (see padRefusesLanding). `serial` is the tick counter of the jump, so the
- * mark is read in the tick it was made and the one after only. Written on a successful jump only.
+ * meantime reads this to tell a jumper that has not landed yet (see padRefusesLanding). `landTick` is the tick counter of the tick the jumper
+ * lands in on Lexy: the tick after the jump, or two ticks after it for a monster that lands in frame 0 (measured: a frame-0 landing comes
+ * two tics after Epoxy's jump). The mark is read until that tick. Written on a successful jump only.
  */
 export interface Cc2PadJump {
   x: number;
   y: number;
   frame: 0 | 1 | 2;
-  serial: number;
+  landTick: number;
 }
 
 export interface RuntimeEntity {

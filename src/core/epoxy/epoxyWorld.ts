@@ -1200,9 +1200,9 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   if (arrivalMarks.length > 0) parts.push(`L${arrivalMarks.join(',')}`);
   // The pad a player or monster jumped from, read by a block that settles in the tick after the jump (Cc2PadJump); a stale mark is left out.
   const jumpMarks = [...w.entities.map((e) => ({ id: `m${e.uid}`, jump: e.cc2PadJump })), ...playersOf(w).map((p, index) => ({ id: `p${index}`, jump: p.cc2PadJump }))].flatMap(({ id, jump }) =>
-    jump !== undefined && (w.cc2TickSerial ?? 0) - jump.serial <= 1 ? [`${id}:${jump.x}.${jump.y}f${jump.frame}t${(w.cc2TickSerial ?? 0) - jump.serial}`] : []
+    jump !== undefined && jump.landTick >= (w.cc2TickSerial ?? 0) ? [`${id}:${jump.x}.${jump.y}f${jump.frame}t${jump.landTick - (w.cc2TickSerial ?? 0)}`] : []
   );
-  if (jumpMarks.length > 0) parts.push(`K${jumpMarks.join(',')}`);
+  if (jumpMarks.length > 0) parts.push(`N${jumpMarks.join(',')}`);
   // A light switch or pulse source worked by a monster waits for the next settle.
   const pulses = w.ccArrivals.filter((a) => a.pulse === true).map((a) => `${a.uid}@${a.due - pass}`);
   if (pulses.length > 0) parts.push(`u${pulses.join(',')}`);

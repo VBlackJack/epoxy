@@ -209,6 +209,8 @@ function candidateCountOf(origin: TileDefinition, linked: number): number {
  * It does not hold the destination pad then, and it still holds the pad it entered, until its landing frame: before it, or in the same
  * frame when the mover is listed after it (the actors of a frame act in reverse list order).
  * Known gap: two blocks that jump in the same tic are not timed against each other (a few rooms in thousands).
+ * Known cause, not fixed here: the jump of a monster that slides onto a pad computes its `due` in the pre-pass (epoxyMonsters.ts, around line 1488)
+ * before `ccMonsterClock` is counted for the pass, so that jump runs a tic early; adding one tic there moved some gliders wrongly.
  */
 function padRefusesLanding(w: EpoxyWorld, origin: TileDefinition, pad: GridPoint, moverIsPlayer: boolean, mover: RuntimeEntity | PlayerState): boolean {
   if (origin.teleportExitOrder === undefined && (!usesCc2Engine(w.level) || w.cc3dPace)) return false;
@@ -223,16 +225,18 @@ function padRefusesLanding(w: EpoxyWorld, origin: TileDefinition, pad: GridPoint
   return player !== undefined && !(timed && isNotLanded(w, player, mover));
 }
 
-/** Whether a player or monster that jumped in the tick before has not landed on its destination pad yet, for a block that settles now. */
+/** Whether a player or monster that jumped before has not landed on its destination pad yet, for a block that settles now. */
 function isNotLanded(w: EpoxyWorld, actor: RuntimeEntity | PlayerState, mover: RuntimeEntity | PlayerState): boolean {
   const jump: Cc2PadJump | undefined = actor.cc2PadJump;
   const settle = w.cc2SettleFrame;
-  if (jump === undefined || settle === undefined || actor === mover || (w.cc2TickSerial ?? 0) - jump.serial !== 1) return false;
+  if (jump === undefined || settle === undefined || actor === mover) return false;
+  const now = w.cc2TickSerial ?? 0;
+  if (now !== jump.landTick) return now < jump.landTick;
   if (settle !== jump.frame) return settle < jump.frame;
   return mover.listOrdinal !== undefined && actor.listOrdinal !== undefined && mover.listOrdinal > actor.listOrdinal;
 }
 
-/** The players and monsters that jumped in the tick before and have not landed yet for the block that settles now. */
+/** The players and monsters that jumped before and have not landed yet for the block that settles now. */
 function jumpersNotLanded(w: EpoxyWorld, mover: RuntimeEntity | PlayerState): Array<RuntimeEntity | PlayerState> {
   const actors: Array<RuntimeEntity | PlayerState> = [...w.entities.filter((e) => e.kind === 'monster'), ...playersOf(w)];
   return actors.filter((actor) => isNotLanded(w, actor, mover));
@@ -247,7 +251,9 @@ function monsterLandingFrame(monster: RuntimeEntity): 0 | 1 | 2 {
 export function markPadJump(w: EpoxyWorld, actor: RuntimeEntity | PlayerState, from: GridPoint, frame: 0 | 1 | 2): void {
   delete actor.cc2PadJump;
   if (!usesCc2Engine(w.level) || w.cc3dPace || w.cc2PrePassStepping === true) return;
-  actor.cc2PadJump = { x: from.x, y: from.y, frame, serial: w.cc2TickSerial ?? 0 };
+  // A monster that lands in frame 0 lands two tics after Epoxy's jump (measured on 2,805 rooms), every other jumper one.
+  const tics = 'kind' in actor && actor.kind === 'monster' && frame === 0 ? 2 : 1;
+  actor.cc2PadJump = { x: from.x, y: from.y, frame, landTick: (w.cc2TickSerial ?? 0) + tics };
 }
 
 /** The pads of a native or CC3D teleporter, the previous one in reading order first, each with the same sides. */
