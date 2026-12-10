@@ -761,7 +761,13 @@ function spawnFromClonerOneWay(
   }
   // CC2 engine: a classic monster let out takes its step time from the cell it enters (the out-of-turn step reads the destination, Lexy
   // game.js:2177-2194): a slide step is a share of the plain one. The adjustments below stack on it.
-  const classicClone = w.ccRules && followsCcCadence(templateType, usesCc2Engine(w.level));
+  // A yellow tank (steered) is not on the classic cadence, but a CC2 one let out of a cloner takes the same out-of-turn step (Lexy: one
+  // actor model), not a cooldown of 8. Known gaps, not fixed here: cloned gliders and blue tanks have the same slide-exit fault
+  // (cc2CloneSlideStep.test.ts pins today's behaviour from MAP099); a template listed before the pressing block is one tic late, as for
+  // gliders and blue tanks; a cloned blue tank that presses a yellow button acts one tic early (t7, Lexy t8), which the old cooldown of
+  // the yellow tank hid.
+  const yellowClone = usesCc2Engine(w.level) && !w.cc3dPace && def?.steeredBy === STEER_MONSTERS_ACTION;
+  const classicClone = w.ccRules && (followsCcCadence(templateType, usesCc2Engine(w.level)) || yellowClone);
   const plainStepTicks = ccStepTicks(templateType) * monsterSlowdown(w);
   const entryStepTicks = classicClone && cc2Clone && kind === 'monster' ? cc2EntryStepTicks(w, probe, spawnX, spawnY) : plainStepTicks;
   let spawned: RuntimeEntity = {
@@ -827,7 +833,7 @@ function spawnFromClonerOneWay(
   // A clone whose step is the slide step is not stretched: 6 frames from press frame p end in frame 0 two tics later, before that tic's
   // decisions, so the tick the 12-frame clone needs does not apply (Lexy game.js:2218-2242; MAP099 ftrace t65f1-t67f2).
   const slideStepClone = entryStepTicks < plainStepTicks;
-  if (beforePass && spawned.kind === 'monster' && spawned.cooldownTicks > 0 && !slideStepClone) spawned.cooldownTicks += CC2_CLONE_BEFORE_PASS_TICKS;
+  if (beforePass && spawned.kind === 'monster' && spawned.cooldownTicks > 0 && (!slideStepClone || yellowClone)) spawned.cooldownTicks += CC2_CLONE_BEFORE_PASS_TICKS;
   if (spawned.kind === 'block') {
     // CC2 engine: a cloned block takes a real step out of the cloner, unless it comes out onto a sliding tile.
     const takesStep = usesCc2Engine(w.level) && ConfigRegistry.getTile(w.terrain[spawnY][spawnX]).slideType === undefined;
