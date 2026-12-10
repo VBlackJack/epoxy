@@ -278,7 +278,7 @@ describe('a flip tile after the burning of a player in the same wire phase', () 
   const HIGH_JET = { x: 9, y: 8 };
   const PLATE_AT = { x: 6, y: 7 };
 
-  function load(mode: RoomMode): GameEngine {
+  function load(mode: RoomMode, edit?: (level: ReturnType<typeof room>) => void): GameEngine {
     const level = {
       ...room({
         mode,
@@ -292,6 +292,7 @@ describe('a flip tile after the burning of a player in the same wire phase', () 
       { fromX: PLATE_AT.x, fromY: PLATE_AT.y, toX: LOW_JET.x, toY: LOW_JET.y },
       { fromX: PLATE_AT.x, fromY: PLATE_AT.y, toX: HIGH_JET.x, toY: HIGH_JET.y }
     ];
+    edit?.(level);
     const engine = new GameEngine();
     engine.loadLevel(level, SEED);
     return engine;
@@ -310,5 +311,28 @@ describe('a flip tile after the burning of a player in the same wire phase', () 
     expect(lowJetLit(engine)).toBe(true);
     const burned = [world(engine).player, ...world(engine).parked].some((p) => p.x === HIGH_JET.x && !p.alive);
     expect(burned).toBe(true);
+  });
+
+  // The same plate feeds both jets and a cloner through one OR gate, so the three edges rise in one phase: the cloner stands between the
+  // jets in the firing order. Lexy fires every remaining sink of the phase after the death (fail() only sets the state); here the dead
+  // player skips the cloner (a deliberate difference, nothing is cloned) and the lower jet is still lit.
+  it('still flips the lower jet when a gate-fed cloner stands between the two jets, and clones nothing', () => {
+    const MIDDLE = { x: 6, y: 8 };
+    const GATE_AT = { x: 5, y: 3 };
+    const engine = load('cc2', (level) => {
+      level.terrain[MIDDLE.y][MIDDLE.x] = CLONE_MACHINE;
+      level.terrain[GATE_AT.y][GATE_AT.x] = OR_GATE;
+      level.entities.push({ type: 'dirt_block', x: MIDDLE.x, y: MIDDLE.y, dir: 'S' });
+      level.signalLinks = [
+        { fromX: PLATE_AT.x, fromY: PLATE_AT.y, toX: GATE_AT.x, toY: GATE_AT.y },
+        { fromX: GATE_AT.x, fromY: GATE_AT.y, toX: LOW_JET.x, toY: LOW_JET.y },
+        { fromX: GATE_AT.x, fromY: GATE_AT.y, toX: MIDDLE.x, toY: MIDDLE.y },
+        { fromX: GATE_AT.x, fromY: GATE_AT.y, toX: HIGH_JET.x, toY: HIGH_JET.y }
+      ];
+    });
+    expect(lowJetLit(engine)).toBe(true);
+    const burned = [world(engine).player, ...world(engine).parked].some((p) => p.x === HIGH_JET.x && !p.alive);
+    expect(burned).toBe(true);
+    expect(engine.getEntities().filter((e) => e.type === 'dirt_block')).toHaveLength(1);
   });
 });

@@ -97,6 +97,9 @@ describe('two chained black buttons on one sink', () => {
     run(SETTLE_TICKS);
     settle(engine);
     expect(engine.getPlayer().x).toBe(FIRST_BUTTON.x);
+    // A black button emits one wire phase after it reads (rules 76): the step is read at the frame the player is at rest, emitted a phase later.
+    expect(sinkTile(engine)).toBe(PURPLE_FLOOR);
+    engine.tick();
     expect(sinkTile(engine)).toBe(PURPLE_WALL);
     // He steps back: the first button powers the sink again, one rising edge.
     history.length = 0;

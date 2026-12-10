@@ -364,7 +364,8 @@ export function cloneSignalState(state: SignalState): SignalState {
     lastOutputs: [...state.lastOutputs],
     ...(state.counterValues !== undefined ? { counterValues: [...state.counterValues] } : {}),
     ...(state.counterUnderflow !== undefined ? { counterUnderflow: [...state.counterUnderflow] } : {}),
-    ...(state.counterSeen !== undefined ? { counterSeen: [...state.counterSeen] } : {})
+    ...(state.counterSeen !== undefined ? { counterSeen: [...state.counterSeen] } : {}),
+    ...(state.blackNext !== undefined ? { blackNext: [...state.blackNext] } : {})
   };
 }
 

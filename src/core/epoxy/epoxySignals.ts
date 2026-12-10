@@ -140,7 +140,7 @@ export function actorAtRest(e: EpoxyWorld['entities'][number]): boolean {
 /**
  * Whether a held source's cell is occupied the way a pressure plate asks: the player standing there, or a
  * monster or block that is not sliding and presses plates. A coloured block counts, as on a plate of its colour.
- * On a CC2 level the pink and the orange button read only an actor at rest: the player once he has settled (the settle right after his own
+ * On a CC2 level the pink, the orange and the black button read only an actor at rest: the player once he has settled (the settle right after his own
  * move, the move phase, finds his step only begun), a block or monster once its step is over.
  */
 function cellOccupied(w: EpoxyWorld, x: number, y: number, phase: SignalPhase, mover?: PlayerState): boolean {
@@ -153,14 +153,16 @@ function cellOccupied(w: EpoxyWorld, x: number, y: number, phase: SignalPhase, m
 
 /**
  * What actually stands on the cell, before the toggled set of a CC2 level is applied (see cellOccupied). On a CC2 level (not
- * cc3dPace) the pink and the orange button read an actor at rest only.
+ * cc3dPace) the pink, the orange and the black button read an actor at rest only.
  */
 function actorsOccupyCell(w: EpoxyWorld, x: number, y: number, phase: SignalPhase, mover?: PlayerState): boolean {
   // CC2 engine: the orange button works on arrival and departure (Lexy button_orange on_arrive / on_depart: toggled at the end of
   // the arriving step, and at the start of the leaving one, tiletypes.js:2332-2341, game.js:2350-2357, 2257-2273), so it reads an
   // actor at rest, as the pink button does.
   const anyActor = ConfigRegistry.getTile(w.terrain[y][x]).pressedByAnyActor === true;
-  const atRestOnly = usesCc2Engine(w.level) && (w.terrain[y][x] === PINK_BUTTON_TILE_ID || (anyActor && !w.cc3dPace));
+  // The black button reads an actor at rest as well (Lexy button_black is_emitting, the same rule as the pink one).
+  const atRestOnly = usesCc2Engine(w.level) &&
+    (w.terrain[y][x] === PINK_BUTTON_TILE_ID || (anyActor && !w.cc3dPace) || (!w.cc3dPace && ConfigRegistry.getTile(w.terrain[y][x]).signalSource === 'inverted'));
   const player = playerAtCell(w, x, y);
   if (player !== undefined && (!atRestOnly || (player.moveCooldown === 0 && (phase !== SIGNAL_PHASE_MOVE || player !== mover)))) return true;
   return w.entities.some((e) => {
@@ -386,7 +388,7 @@ function gateSubSettleLevels(
       const cell = network.nodes[i].cell;
       const now = sampled.get(cell) === true;
       const before = frameStart === undefined ? now : frameStart.get(cell) === true;
-      const was = runtime.state.lastOutputs[i] === true;
+      const was = lastReadOf(w, runtime, i);
       const frameEvent = now !== was && arrivalFrameAt(w, cell) === 0;
       const toggle = runtime.defs.get(i)?.sample === 'toggle';
       f0.set(cell, (now !== before || frameEvent) && !toggle ? now : was);
@@ -397,7 +399,7 @@ function gateSubSettleLevels(
   const width = mapWidth(w);
   for (const i of network.sourceIndexes) {
     const cell = network.nodes[i].cell;
-    const was = runtime.state.lastOutputs[i] === true;
+    const was = lastReadOf(w, runtime, i);
     const now = sampled.get(cell) === true;
     const sample = runtime.defs.get(i)?.sample;
     const vacated = was !== now && (sample === 'inverted' ? now : sample === 'held' || sample === 'charged' ? !now : false);
@@ -413,6 +415,52 @@ function gateSubSettleLevels(
   }
   if (settle === GATE_SETTLE_FRAME2) return [early];
   return [...Array.from({ length: TICK_END_SUB_SETTLES - 1 }, () => early), sampled];
+}
+
+/** True when the black buttons of this world are the two-bit register of Lexy (CC2 engine, off the CC3D pace). */
+function blackRegisterApplies(w: EpoxyWorld): boolean {
+  return usesCc2Engine(w.level) && !w.cc3dPace;
+}
+
+/**
+ * The level a source read at its last wire phase, the `was` of the frame decisions. A black button of the register reads its second
+ * bit (the level it will emit next), every other source its emitted level.
+ */
+function lastReadOf(w: EpoxyWorld, runtime: SignalRuntime, i: number): boolean {
+  if (runtime.defs.get(i)?.sample === 'inverted' && blackRegisterApplies(w)) return runtime.state.blackNext?.[i] !== false;
+  return runtime.state.lastOutputs[i] === true;
+}
+
+/**
+ * CC2 engine: the two-bit register of the black buttons (Lexy, every wire phase: emitting = next; next = !(actor && cooldown 0), and the
+ * circuits read emitting, tiletypes.js 2415-2441, game.js 2626, 2657). Each gate sub-settle emits the bit read at the one before and
+ * keeps the level it reads now for the next; the first one emits the bit kept by the last settle (on at load). A button whose terrain
+ * was blasted away emits off at once. Returns the levels the sub-settles feed and the new second bits; the world state is not touched.
+ */
+function stepBlackRegister(
+  w: EpoxyWorld,
+  runtime: SignalRuntime,
+  subLevels: ReadonlyMap<number, boolean>[]
+): { levels: ReadonlyMap<number, boolean>[]; blackNext: boolean[] | undefined } {
+  const blacks = runtime.network.sourceIndexes.filter((i) => runtime.defs.get(i)?.sample === 'inverted');
+  if (!blackRegisterApplies(w) || blacks.length === 0) return { levels: subLevels, blackNext: undefined };
+  const width = mapWidth(w);
+  const next = runtime.network.nodes.map((_, i) => runtime.state.blackNext?.[i] !== false);
+  const levels = subLevels.map((sub) => {
+    const emitted = new Map<number, boolean>(sub);
+    for (const i of blacks) {
+      const { cell } = runtime.network.nodes[i];
+      if (sourceBlastedAway(w, cell % width, Math.floor(cell / width))) {
+        emitted.set(cell, false);
+        next[i] = false;
+        continue;
+      }
+      emitted.set(cell, next[i]);
+      next[i] = sub.get(cell) === true;
+    }
+    return emitted;
+  });
+  return { levels, blackNext: next };
 }
 
 /** The earliest end frame (cc2Frame, absent = 1) of the actors at rest on a cell, undefined when none stands there. */
@@ -515,14 +563,23 @@ export function settleWorldSignals(
   let result: SettleResult;
   if (stepsGates) {
     if (subLevels === undefined) {
-      const single = settleSignals(runtime.network, runtime.state, sampled, false, true);
+      // A settle that holds the gates keeps the emitted level of a black button too (its register steps in the wire phases only).
+      let held = sampled;
+      if (blackRegisterApplies(w)) {
+        held = new Map(sampled);
+        for (const i of runtime.network.sourceIndexes) {
+          if (runtime.defs.get(i)?.sample === 'inverted') held.set(runtime.network.nodes[i].cell, runtime.state.lastOutputs[i] === true);
+        }
+      }
+      const single = settleSignals(runtime.network, runtime.state, held, false, true);
       result = { ...single, edges: fireOrderOf(w, single.edges) };
     } else {
       let current = runtime.state;
       const edges: SignalEdge[] = [];
       let last: SettleResult | undefined;
       let sub = 0;
-      for (const levels of subLevels) {
+      const register = stepBlackRegister(w, runtime, subLevels);
+      for (const levels of register.levels) {
         sub++;
         // Tic 0, frame-0 wire phase: it runs from all-off wires, so every source and delayed gate (and latch, data latch, counter) reads off.
         const from = gates === GATE_SETTLE_TIC0 && sub === TIC0_ALL_OFF_SUB_SETTLE ? allOffState(runtime.network, current) : current;
@@ -533,6 +590,8 @@ export function settleWorldSignals(
         current = last.state;
       }
       const done = last as SettleResult;
+      // The settle returns a fresh state, so the register is written to that copy, never to the shared one.
+      if (register.blackNext !== undefined) done.state.blackNext = register.blackNext;
       result = { state: done.state, sinkOutputs: done.sinkOutputs, edges };
     }
   } else {
@@ -615,7 +674,8 @@ export function copySignalState(w: EpoxyWorld): SignalState | undefined {
  * Fires the launchers, clone machines and flip tiles whose sink rose at the last settle, in the order of `edgesNow` (from the last cell to the first within one wire phase, see fireOrderOf): a
  * launcher shoots and a clone machine spawns once, with the rules of a trigger (the per-tick launcher cap, the tile
  * check, the entity cap); a flip tile swaps to its other form. Call it after the settle and the hold doors. Stops as
- * soon as the player is dead or the level is completed. Only a rising edge fires, except a wired flip tile (a purple wall or a
+ * soon as the level is completed, or the player is dead (on the CC2 engine off the CC3D pace a death only skips the sinks that are no
+ * flip tile, see phaseOutcome). Only a rising edge fires, except a wired flip tile (a purple wall or a
  * wired flame jet), which flips on a falling edge too; on a CC2 level a wired flame jet flips on the rising edge only, unless an
  * orange button works it.
  *
@@ -662,7 +722,9 @@ export function fireSignalSinks(
       // Each edge is a release of frame `framePhase` (cc2ReleaseFrame): the clone carries that press frame (a monster's step ends in
       // frame f - 1, see tagCloneFrame) and a block clone's 12-frame step ends PLAIN_CLONE_STEP_END_FRAMES after it (spawnFromCloner).
       for (const edge of edgesNow.filter((e) => !deferredF.includes(e))) {
-        if (phaseEnded(w, runtime, edge)) return;
+        const outcome = phaseOutcome(w, runtime, edge);
+        if (outcome === PHASE_END) return;
+        if (outcome === PHASE_SKIP) continue;
         w.cc2ReleaseFrame = framePhase;
         try {
           fireEdges(ctx, [edge], undefined, true);
@@ -734,18 +796,31 @@ export function pressOrangeButtonAtArrival(ctx: EpoxyContext, x: number, y: numb
   fireEdges(ctx, edges);
 }
 
+/** What a wire phase does with the next edge: fire it, skip it, or end the phase. */
+const PHASE_FIRE = 0;
+const PHASE_SKIP = 1;
+const PHASE_END = 2;
+
+/** True on the CC2 engine off the CC3D pace, where the sinks of a phase still see their edge after the player died in it. */
+function deathKeepsPhase(w: EpoxyWorld): boolean {
+  return usesCc2Engine(w.level) && !w.cc3dPace;
+}
+
 /**
- * Whether the phase stops before `edge`: always once the level is won, and once the player is dead, except that on the CC2 engine a flip
- * tile still flips. Lexy tells every wired sink of the phase whoever has died on the way (game.js 2678-2685), so a jet later in the order
- * still lights after the player burned on an earlier one. A cloner or launcher after a death, and any edge off the CC2 engine, stop it.
+ * What the phase does with `edge`: it ends once the level is won; once the player is dead, on the CC2 engine (off the CC3D pace) it
+ * goes on and a flip tile still flips, whereas any other sink is skipped; off that engine the phase ends. Lexy tells every wired sink of
+ * the phase whoever has died on the way (game.js 2678-2685; fail() only sets the state), so a jet later in the order still lights after
+ * the player stood on an earlier one, whatever sink stands between them. His burn is not in the wire phase (flame_jet_on on_stand burns him
+ * one frame later). Skipping the cloners, launchers, traps and hold doors after a death is a deliberate difference from Lexy, which fires
+ * them: it changes nothing but the final picture.
  */
-function phaseEnded(w: EpoxyWorld, runtime: SignalRuntime, edge: SignalEdge): boolean {
-  if (w.levelCompleted) return true;
-  if (w.player.alive) return false;
-  if (!usesCc2Engine(w.level) || w.cc3dPace) return true;
+function phaseOutcome(w: EpoxyWorld, runtime: SignalRuntime, edge: SignalEdge): number {
+  if (w.levelCompleted) return PHASE_END;
+  if (w.player.alive) return PHASE_FIRE;
+  if (!deathKeepsPhase(w)) return PHASE_END;
   const index = runtime.network.indexOfCell.get(edge.cell);
   const fires = index === undefined ? undefined : runtime.defs.get(index)?.fires;
-  return fires !== 'flip' && fires !== 'flip_edges';
+  return fires === 'flip' || fires === 'flip_edges' ? PHASE_FIRE : PHASE_SKIP;
 }
 
 /**
@@ -765,7 +840,9 @@ function fireEdges(
   for (const edge of edges) {
     const index = runtime.network.indexOfCell.get(edge.cell);
     const fires = index === undefined ? undefined : runtime.defs.get(index)?.fires;
-    if (phaseEnded(w, runtime, edge)) return;
+    const outcome = phaseOutcome(w, runtime, edge);
+    if (outcome === PHASE_END) return;
+    if (outcome === PHASE_SKIP) continue;
     const x = edge.cell % width;
     const y = Math.floor(edge.cell / width);
     // The first fall of the input of an open trap closes it (for ever: it is a trap from now on).
@@ -779,7 +856,11 @@ function fireEdges(
     if (fires === 'flip_edges') flipWiredCellAt(ctx, x, y);
     else if (!edge.rising) continue;
     else if (fires === 'flip') flipCellAt(w, x, y);
-    else if (!(fires === 'launcher' ? fireLauncherAt(ctx, x, y) : fireClonerAt(ctx, x, y, true, releaseOf?.(edge), frameRelease))) return;
+    else if (!(fires === 'launcher' ? fireLauncherAt(ctx, x, y) : fireClonerAt(ctx, x, y, true, releaseOf?.(edge), frameRelease))) {
+      // A clone or a shot that killed the player ends the phase, except on the CC2 engine off the CC3D pace, where the next sinks still
+      // see their edge (the dead player skips the ones that are no flip, see phaseOutcome); anything else that refused it ends the phase.
+      if (w.player.alive || !deathKeepsPhase(w)) return;
+    }
   }
 }
 
@@ -883,6 +964,7 @@ function isDirectSink(runtime: SignalRuntime, cell: number): boolean {
 /**
  * The frame of the press that raised a directly wired sink: the earliest frame among the actors at rest on its sources (a clone
  * carries the frame its out-of-turn step ends in, `cc2Frame`; any other actor ends its step in frame 1).
+ * Known gap: a cloner wired directly to a released black button gets press frame 1 here, while Lexy fires it in frame 0.
  */
 function pressFrameOfSink(w: EpoxyWorld, runtime: SignalRuntime, cell: number): 0 | 1 | 2 {
   const net = runtime.network;

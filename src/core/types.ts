@@ -2224,6 +2224,12 @@ export interface SignalState {
   counterUnderflow?: boolean[];
   /** The inputs each counter of a gate-delay network read at its last settle (bit 0 the increment wire, bit 1 the decrement wire). Written by the gate-delay counter only. */
   counterSeen?: number[];
+  /**
+   * CC2 engine, off the CC3D pace: the second bit of the register of each black button (Lexy emitting / next, tiletypes.js 2415-2441): the
+   * level the button read at its last wire phase, which it emits at the next one. Absent means every bit is on (the load state).
+   * Written by a gate-stepping settle only, and only in a network that has a black button.
+   */
+  blackNext?: boolean[];
 }
 
 /**
