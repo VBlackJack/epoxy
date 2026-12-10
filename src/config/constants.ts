@@ -542,7 +542,7 @@ export const CC_RULES_VERSION = 9;
  * Rules version of Epoxy levels imported from a CC2-engine source (.c2m), which carry rules of their own; bumping it
  * drops only their stored replays, never those of .DAT or native classic levels (CC_RULES_VERSION).
  */
-export const CC2_RULES_VERSION = 64;
+export const CC2_RULES_VERSION = 65;
 // Version 3: the wave 4 rules (brown button held by a step, step-end pulse sources) change what a recorded replay plays to.
 // Version 3 also covers the wave 5 rules (green teleporter and transmogrifier draws, tools held by ghosts and rovers, the
 // rolling ball), unreleased together with wave 4; bump again if a release ships between two rule changes.
@@ -701,6 +701,7 @@ export const CC2_RULES_VERSION = 64;
 // Version 62: on the CC2 engine a block that arrives on an orange button in a frame of the pre-pass works its flame jet at once, so a block arriving on that jet later in the frame finds it dark, and the player's step end on a lit flame jet is judged at his own slot in frame 1, after the arrivals of frame 0.
 // Version 63: on the CC2 engine a hook pull of the player does not move the block at once: the block takes the pull as its own move at its own turn of the pass (the same pass when the block is listed before the player, the next one when it is listed after him: its slot in the reverse-order pass has already gone by), so a monster that decides in that tic still finds the block on its old cell; a refused pull leaves the block where it was.
 // Version 64: on the CC2 engine a bug whose turn order chooses a lit flame jet may step onto it (only the fire tile blocks a bug there; the lit jet has no blocks() and only kills on stand) and burns at the step end; Epoxy rules and the CC3D pace keep the refusal.
+// Version 65: on the CC2 engine a monster killed by a bomb (on arrival or at level load) leaves an explosion that bars the real player for CC2_SPLASH_BLOCK_PASSES passes and that a monster entering erases; Epoxy rules and the CC3D pace leave none.
 // CC2_RULES_VERSION is the replay signature, not a runtime switch: the rules above run for every CC2-engine level off the CC3D pace.
 // Note: a later change to the two-key rules of the CC2 engine (the slap, the choice between two held keys) changes what a
 // recorded {dir, alt} move replays to, so it needs a bump of CC2_RULES_VERSION.
