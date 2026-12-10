@@ -62,7 +62,7 @@ import { ButtonAction, CcArrival, Direction, EntityDefinition, PlayerState, Rela
 import { isCc2YellowTank, markYellowButtonArrival } from './epoxySteering';
 import { CC2_BLOB_BEHAVIOR_DEFAULT, CcGenerators, drawBlobDirection, drawCc2BlobDirection, drawWalkerByte, drawWalkerTurn } from './ccGenerators';
 import { actorAtRest } from './epoxySignals';
-import { attemptPushBlock, canPushBlock, eraseSplash, leaveSplash, pruneSplashes, stepSlidingBlock } from './epoxyBlocks';
+import { attemptPushBlock, canPushBlock, eraseSplash, leaveBlockSplash, leaveSplash, pruneSplashes, stepSlidingBlock } from './epoxyBlocks';
 import { isLitChargeItem } from './epoxyCharges';
 import { advanceEmulation, emulatedDef } from './epoxyEmulation';
 import { CC2_FRAMES_PER_TICK, PRE_PASS_END_FRAME_SHIFT, drawRffEntity, forceCycleArrival, isRffYellowTank, rffActive, rffDefer, rffHolds, rffStepStart } from './epoxyForceCycle';
@@ -1766,6 +1766,8 @@ function applyPendingRemoval(ctx: EpoxyContext, entity: RuntimeEntity): void {
     const applied = bombRemovalsApplied.get(w) ?? new Set<number>();
     applied.add(entity.uid);
     bombRemovalsApplied.set(w, applied);
+    // CC2 engine: a monster killed by a bomb becomes an explosion actor that bars the real player (Lexy tiletypes.js 1161-1180, 3553-3564).
+    if (usesCc2Engine(w.level) && !w.cc3dPace) leaveBlockSplash(w, entity.x, entity.y, true);
   }
   removeEntity(w, entity.uid);
   w.beamDirty = true;

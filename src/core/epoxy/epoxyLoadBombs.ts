@@ -42,7 +42,7 @@ export function blowUpLoadBombs(ctx: EpoxyContext): void {
     const monster = e.kind === 'monster' && def?.ignoresFloorEffects !== true;
     if (!block && !monster) continue;
     w.items[e.y][e.x] = null;
-    if (block) leaveBlockSplash(w, e.x, e.y, true);
+    leaveBlockSplash(w, e.x, e.y, true);
     removeEntity(w, e.uid);
     w.beamDirty = true;
     AudioManager.playSfx(BOMB_SFX);
