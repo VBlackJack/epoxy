@@ -1448,7 +1448,7 @@ export function resolveMonsterArrival(
           // A monster a trap ejects onto a bomb on a blue button: its press lands one pass after its removal, so the tanks turn in the tic
           // Lexy turns them (the press falls in frame 2 of the tic before; lane l107_bomb_glider).
           const blueEject = w.cc2TrapEject === true && destTile.buttonAction === BLUE_REVERSE_ACTION ? 1 : 0;
-          w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, action: destTile.buttonAction, due: removalDue + blueEject, afterRemoval: true });
+          w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, action: destTile.buttonAction, due: removalDue + blueEject, afterRemoval: true });
         }
       } else {
         applyPendingRemoval(ctx, entity);
