@@ -180,6 +180,8 @@ export function tagPushedBlock(
   if (block.arrivalTicks === undefined && block.isSliding) {
     const total = sliderFrame + SLIDE_STEP_FRAMES - d;
     tagSlideFrame(w, block, (total % CC2_FRAMES_PER_TICK) as 0 | 1 | 2, Math.floor(total / CC2_FRAMES_PER_TICK));
+    // Known gap: a traveller that settles in frame 2 (a frame-0 slide onto a pad) is not covered. Lexy on ice, the pushed block's turn
+    // already past: settles t3f2, first slide t6f0; the engine slides at t5. This was so before the teleport-exit timing.
     if (teleportExit) lateTeleportExitSlide(block);
   } else if (block.arrivalTicks !== undefined && (w.cc2PrePassStepping === true || teleportExit)) {
     holdFrameArrival(w, block, sliderFrame + PLAIN_STEP_FRAMES - 1 - d, false);

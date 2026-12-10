@@ -44,6 +44,7 @@ const MEMBER_X = FAR_PAD_X + 2;
 /** The player stands on row ROOM_ROW: a row above it lists its actors before him, a row below lists them after him. */
 const ROW_LISTED_AFTER = ROOM_ROW + 2;
 const ROW_LISTED_BEFORE = ROOM_ROW - 2;
+const SCENE_TICKS = 30;
 
 /** The source pad (its own exit walled, so a refused far pad leaves no other way out) and the far pad on the given row. */
 const SOURCE_TERRAIN = (row: number): Record<string, string> => ({
@@ -137,5 +138,28 @@ describe('CC2 engine: the exit step off a teleporter pushes a line of blocks', (
     w.player.x = SOURCE_X;
     w.player.y = ROOM_ROW;
     expect(teleportPlayer(w, SOURCE_X, ROOM_ROW, 'E', true)).toBe(false);
+  });
+
+  it('plays the whole scene: the player jumps pad to pad, pushes the line on his exit step, and the line moves', () => {
+    const engine = new GameEngine();
+    engine.loadLevel(
+      room({
+        mode: 'cc2',
+        terrain: { [`${SOURCE_X},${ROOM_ROW}`]: PAD, [`${FAR_PAD_X},${ROW_LISTED_AFTER}`]: PAD },
+        entities: [
+          { type: BLOCK, x: HEAD_X, y: ROW_LISTED_AFTER, dir: 'E' },
+          { type: BLOCK, x: MEMBER_X, y: ROW_LISTED_AFTER, dir: 'E' }
+        ]
+      })
+    );
+    for (let tick = 0; tick < SCENE_TICKS; tick++) {
+      if (engine.getPlayer().moveCooldown === 0) engine.attemptPlayerMove('E');
+      engine.tick();
+    }
+    const xs = engine.getEntities().filter((e) => e.type === BLOCK).map((e) => e.x).sort((a, b) => a - b);
+    expect(engine.getPlayer().y).toBe(ROW_LISTED_AFTER);
+    expect(engine.getPlayer().x).toBeGreaterThanOrEqual(HEAD_X);
+    expect(xs[0]).toBeGreaterThan(HEAD_X);
+    expect(xs[1]).toBeGreaterThan(MEMBER_X);
   });
 });

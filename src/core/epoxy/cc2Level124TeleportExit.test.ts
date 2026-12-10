@@ -75,7 +75,8 @@ const LANES: Lane[] = [
   { frame: 1, later: 1, teleportTic: 6, iceMoveTics: [6, 8, 10, 12], sinkTic: 10 }
 ];
 
-function buildLane(lane: Lane, ground: Ground): CompiledLevel {
+function buildLane(lane: Lane, ground: Ground, chain: boolean): CompiledLevel {
+  const shift = chain ? 1 : 0;
   const terrain: string[][] = Array.from({ length: HEIGHT }, (_, y) =>
     Array.from({ length: WIDTH }, (_, x) => (x === 0 || y === 0 || x === WIDTH - 1 || y === HEIGHT - 1 ? 'wall' : 'floor'))
   );
@@ -90,11 +91,12 @@ function buildLane(lane: Lane, ground: Ground): CompiledLevel {
     terrain[SOURCE_ROW][4] = PAD;
   }
   terrain[row][FAR_PAD_X] = PAD;
-  if (ground === 'floor') terrain[row][LANDING_X] = WATER;
-  else for (let i = 0; i < ICE_LENGTH; i++) terrain[row][LANDING_X + i] = ICE;
+  if (ground === 'floor') terrain[row][LANDING_X + shift] = WATER;
+  else for (let i = 0; i < ICE_LENGTH; i++) terrain[row][LANDING_X + shift + i] = ICE;
   const held: EntityPlacement = { type: BLOCK, x: HELD_X, y: row, dir: 'E' };
   // The entity list is in reading order, as the actor list of Lexy is.
-  const entities = row < SOURCE_ROW ? [held, traveller] : [traveller, held];
+  const second: EntityPlacement[] = chain ? [{ type: BLOCK, x: HELD_X + 1, y: row, dir: 'E' }] : [];
+  const entities = row < SOURCE_ROW ? [held, ...second, traveller] : [traveller, held, ...second];
   return {
     id: 'cc2_level124_exit_push',
     number: 1,
@@ -117,9 +119,9 @@ interface Trace {
   heldGoneTick: number | undefined;
 }
 
-function run(lane: Lane, ground: Ground): Trace {
+function run(lane: Lane, ground: Ground, chain = false): Trace {
   const engine = new GameEngine();
-  engine.loadLevel(buildLane(lane, ground));
+  engine.loadLevel(buildLane(lane, ground, chain));
   const trace: Trace = { teleportTick: undefined, heldMoveTicks: [], heldGoneTick: undefined };
   engine.attemptPlayerMove('E');
   let heldX = HELD_X;
@@ -129,7 +131,7 @@ function run(lane: Lane, ground: Ground): Trace {
     // The traveller has left the source cells once every block stands at or past the held block's cell.
     if (trace.teleportTick === undefined && xs.every((x) => x >= HELD_X)) trace.teleportTick = tick;
     if (trace.teleportTick === undefined) continue;
-    if (xs.length < 2) {
+    if (xs.length < (chain ? 3 : 2)) {
       trace.heldGoneTick ??= tick;
     } else if (Math.max(...xs) !== heldX) {
       heldX = Math.max(...xs);
@@ -154,5 +156,14 @@ describe('CC2 engine: a block pushed by the exit step of a block off a teleporte
     const trace = run(lane, 'ice');
     expect(trace.teleportTick).toBe(lane.teleportTic + TICK_OF_TIC);
     expect(trace.heldMoveTicks).toEqual(lane.iceMoveTics.map((tic) => tic + TICK_OF_TIC));
+  });
+
+  // The last block of a two-block line keeps the tics of the single-block lanes (Lexy lanes ch_c124_*: same events, the water or ice one cell on).
+  it.each(LANES)('times the last block of a two-block line as a single one (settle frame $frame, later $later)', (lane) => {
+    const floor = run(lane, 'floor', true);
+    expect(floor.teleportTick).toBe(lane.teleportTic + TICK_OF_TIC);
+    expect(floor.heldGoneTick).toBe(lane.sinkTic + TICK_OF_TIC);
+    const ice = run(lane, 'ice', true);
+    expect(ice.heldMoveTicks).toEqual(lane.iceMoveTics.map((tic) => tic + TICK_OF_TIC));
   });
 });

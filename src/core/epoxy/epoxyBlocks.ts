@@ -266,12 +266,12 @@ export function canPushBlock(
   requestedDir: Direction,
   allowChain = true,
   guardPlayerCell = false,
-  arrivalEndsFirst: boolean | ((member: RuntimeEntity) => boolean) = false
+  arrivalEndsFirst?: (member: RuntimeEntity) => boolean
 ): boolean {
   const dir = railRedirect(w, block.x, block.y, requestedDir, 'block');
   // A predicate judges each member of the line on its own (the head included): one whose arrival ends before the push is judged is at rest.
-  const memberEndsFirst = typeof arrivalEndsFirst === 'function' ? arrivalEndsFirst : undefined;
-  const headEndsFirst = memberEndsFirst === undefined ? arrivalEndsFirst === true : memberEndsFirst(block);
+  const memberEndsFirst = arrivalEndsFirst;
+  const headEndsFirst = memberEndsFirst?.(block) ?? false;
   return (
     canBeShoved(w, block, shoveJudgedDir(w, requestedDir, dir), headEndsFirst) &&
     planPushLine(w, block, dir, allowChain, guardPlayerCell, undefined, block, undefined, false, memberEndsFirst) !== undefined

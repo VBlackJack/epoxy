@@ -478,7 +478,7 @@ function burnEntitiesOnFire(ctx: EpoxyContext): void {
       // kill_actor, tiletypes.js:2163-2168); only real fire melts an ice block into water (tiletypes.js:941-969).
       const litJetKills = usesCc2Engine(w.level) && !w.cc3dPace && tile.burnsOccupants === true;
       // CC2 engine: a jet that lights burns nothing whose step is still under way (Lexy flame_jet_on on_stand runs from the idle phase and
-      // only at movement_cooldown 0, game.js 1352). The block is judged on arrival if the jet is still lit (arriveBlock).
+      // only at movement_cooldown 0, game.js 1352). The block is judged on arrival if the jet is still lit (settleBlockArrival).
       if (litJetKills && entity.arrivalTicks !== undefined) continue;
       if (def?.destroyedByFire && def.meltsInFireTo && !litJetKills) {
         w.terrain[entity.y][entity.x] = def.meltsInFireTo;
