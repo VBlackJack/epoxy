@@ -139,7 +139,16 @@ export function holdMainPassArrival(w: EpoxyWorld, block: RuntimeEntity): void {
  * Frame arithmetic (game.js:2218-2242): a decision push onto a plain cell ends 10 frames after frame 2 (frame 0 of t+4); onto
  * ice the first slide step is in frame 1 two ticks later; a slider of frame s pushes: s + 6 - d (ice) or s + 11 - d (plain).
  */
-export function tagPushedBlock(w: EpoxyWorld, block: RuntimeEntity, byPlayer: boolean, playerSliding: boolean, later: boolean, sliderFrame: 0 | 1 | 2 | undefined, clone?: { press: number; later: number }): void {
+export function tagPushedBlock(
+  w: EpoxyWorld,
+  block: RuntimeEntity,
+  byPlayer: boolean,
+  playerSliding: boolean,
+  later: boolean,
+  sliderFrame: 0 | 1 | 2 | undefined,
+  clone?: { press: number; later: number },
+  teleportExit = false
+): void {
   if (!frameModelOn(w) || !w.entities.includes(block)) return;
   if (clone !== undefined) {
     // Pushed ahead by a clone machine's release: timed as the clone's own step (epoxyDevices spawnFromCloner).
@@ -171,9 +180,22 @@ export function tagPushedBlock(w: EpoxyWorld, block: RuntimeEntity, byPlayer: bo
   if (block.arrivalTicks === undefined && block.isSliding) {
     const total = sliderFrame + SLIDE_STEP_FRAMES - d;
     tagSlideFrame(w, block, (total % CC2_FRAMES_PER_TICK) as 0 | 1 | 2, Math.floor(total / CC2_FRAMES_PER_TICK));
-  } else if (block.arrivalTicks !== undefined && w.cc2PrePassStepping === true) {
+    // Known gap: a traveller that settles in frame 2 (a frame-0 slide onto a pad) is not covered. Lexy on ice, the pushed block's turn
+    // already past: settles t3f2, first slide t6f0; the engine slides at t5. This was so before the teleport-exit timing.
+    if (teleportExit) lateTeleportExitSlide(block);
+  } else if (block.arrivalTicks !== undefined && (w.cc2PrePassStepping === true || teleportExit)) {
     holdFrameArrival(w, block, sliderFrame + PLAIN_STEP_FRAMES - 1 - d, false);
   }
+}
+
+/**
+ * A block pushed by a block's exit step off a teleporter is tagged while the pre-pass that settled the traveller is still looping: the loop
+ * visits the block again in the same pre-pass and takes one tick off its due (or, with no tag, the main pass counts one more tick of its
+ * cooldown). The block gets that tick back, so its first slide step falls where Lexy's does (s + 6 - d after the exit step started in frame s).
+ */
+function lateTeleportExitSlide(block: RuntimeEntity): void {
+  if (block.cc2SlideDue !== undefined) block.cc2SlideDue += 1;
+  else block.cooldownTicks += 1;
 }
 
 /** Settles the held arrival of a block whose plain step ends in frame `frame` before the decisions. */
