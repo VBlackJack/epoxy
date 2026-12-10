@@ -158,11 +158,11 @@ export function triggerButton(ctx: EpoxyContext, bx: number, by: number, action:
  * pass already counted: the tanks turn at their next decision.
  */
 function markTanksToTurn(w: EpoxyWorld, atStepEnd: boolean): void {
-  // CC2 engine, off the CC3D pace: a press toggles a mark on each tank that is not in a clone machine (Lexy pending_reverse, one flag),
-  // and the tank turns when it next decides (planClassicDecisions). The due clock below was measured on the classic rules.
+  // CC2 engine, off the CC3D pace: a press toggles a mark on each tank, a held template included (Lexy pending_reverse, one flag,
+  // steam-strict blue_tanks_reverse_on_cloners): a template never decides, so it leaves with its mark; the tank turns when it next decides (planClassicDecisions). The due clock below was measured on the classic rules.
   if (usesCc2Engine(w.level) && !w.cc3dPace) {
     for (const ent of w.entities) {
-      if (!ConfigRegistry.getEntityDef(ent.type)?.reversedByButton || ConfigRegistry.getTile(w.terrain[ent.y]?.[ent.x]).isCloneMachine) continue;
+      if (!ConfigRegistry.getEntityDef(ent.type)?.reversedByButton) continue;
       if (ent.tankTurn !== undefined) delete ent.tankTurn;
       else ent.tankTurn = w.ccMonsterClock;
     }

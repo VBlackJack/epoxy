@@ -17,7 +17,7 @@
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
-import { CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK_SLIDE_COOLDOWN_TICKS, CC2_EJECTED_BLOCK_BLUE_PRESS_PASSES, DIRT_BLOCK_ENTITY_ID, FLOOR_TILE_ID, OPPOSITE_DIRECTION, SUNK_BLOCK_TILE_ID } from '../coreConstants';
+import { CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK_SLIDE_COOLDOWN_TICKS, BLUE_REVERSE_ACTION, CC2_EJECTED_BLOCK_BLUE_PRESS_PASSES, DIRT_BLOCK_ENTITY_ID, FLOOR_TILE_ID, OPPOSITE_DIRECTION, SUNK_BLOCK_TILE_ID } from '../coreConstants';
 import { turnClockwise } from '../lynx/directions';
 import { Direction, EntityDefinition, RuntimeEntity, TileDefinition } from '../types';
 import { isPushAllowed } from './epoxyArrowBlocks';
@@ -32,6 +32,7 @@ import { frameModelOn, steppingFrame, tagPushedBlock } from './epoxyFrames';
 import { CC2_DEFAULT_FRAME, CC2_LATE_RELEASE_FRAME } from './epoxyDevices';
 import { pressOrangeButtonAtArrival } from './epoxySignals';
 import { ejectTrapsOpenedBy } from './epoxyPlayer';
+import { markBombRemovalApplied } from './epoxyMonsters';
 import {
   EpoxyContext,
   EpoxyWorld,
@@ -602,7 +603,13 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
     // goes on down the layers after the bomb killed the block, so the button under it is still pressed (Lexy step_on_cell walks every
     // layer, game.js:2316-2365; bomb.on_stand kills, the button's on_arrive still runs; tiletypes.js:1161-1180).
     if (usesCc2Engine(w.level) && !w.cc3dPace && tile.buttonAction && tile.buttonWorkedBy !== 'player') {
-      ctx.triggerButton(destX, destY, tile.buttonAction);
+      if (w.cc2BlockEject === true && tile.buttonAction === BLUE_REVERSE_ACTION) {
+        // A block a trap ejected onto a bomb on a blue button: the press is queued behind the removal, as for a block that lands on the button.
+        markBombRemovalApplied(w, block.uid);
+        w.ccArrivals.push({ uid: block.uid, x: destX, y: destY, action: tile.buttonAction, due: w.ccMonsterClock + CC2_EJECTED_BLOCK_BLUE_PRESS_PASSES, afterRemoval: true });
+      } else {
+        ctx.triggerButton(destX, destY, tile.buttonAction);
+      }
     }
     // Wave 31: a brown button keeps the press of the destroyed block for good (no departure) and the traps it opens eject (Lexy
     // button_brown on_arrive still runs after the bomb killed the block).
@@ -696,7 +703,7 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
     const outerPressing = w.cc2PressingBlockUid;
     if (usesCc2Engine(w.level) && !w.cc3dPace) w.cc2PressingBlockUid = block.uid;
     try {
-      if (w.cc2BlockEject === true && tile.buttonAction === 'reverse_tanks' && usesCc2Engine(w.level) && !w.cc3dPace) {
+      if (w.cc2BlockEject === true && tile.buttonAction === BLUE_REVERSE_ACTION && usesCc2Engine(w.level) && !w.cc3dPace) {
         // A block a trap ejected onto a blue button presses it a few passes later (the tanks turn at their next decision after it).
         w.ccArrivals.push({ uid: block.uid, x: destX, y: destY, action: tile.buttonAction, due: w.ccMonsterClock + CC2_EJECTED_BLOCK_BLUE_PRESS_PASSES });
       } else {

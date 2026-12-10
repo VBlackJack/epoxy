@@ -17,7 +17,7 @@
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
-import { BLOCK_TARGET_TILE_ID, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, toggleParityBitOf, toggleWallOtherForm } from '../coreConstants';
+import { BLOCK_TARGET_TILE_ID, BLUE_REVERSE_ACTION, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, toggleParityBitOf, toggleWallOtherForm } from '../coreConstants';
 import { cellEdgeMask, isEdgeBlockedAt } from '../EdgeRules';
 import { SeededRandom } from '../Random';
 import { underlayAt, underlayMap } from '../Underlays';
@@ -1108,7 +1108,7 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   const marked = w.entities.filter((e) => e.tankTurn !== undefined).map((e) => e.uid);
   if (marked.length > 0) parts.push(`u${marked.join(',')}`);
   // The blue press of a block a trap ejected waits for its due: told apart with it.
-  const blockBlue = w.ccArrivals.filter((a) => a.action === 'reverse_tanks' && a.stepEnd !== true).map((a) => `${a.uid}@${a.due - pass}`);
+  const blockBlue = w.ccArrivals.filter((a) => a.action === BLUE_REVERSE_ACTION && a.stepEnd !== true).map((a) => `${a.uid}@${a.due - pass}`);
   if (blockBlue.length > 0) parts.push(`r${blockBlue.join(',')}`);
   const tools = w.entities.filter((e) => e.heldTools !== undefined && e.heldTools.length > 0).map((e) => `${e.uid}:${(e.heldTools as string[]).join('+')}`);
   if (tools.length > 0) parts.push(`t${tools.join(',')}`);

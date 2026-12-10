@@ -18,15 +18,12 @@
  * CC2 engine, level 107 (Complex Complex): a blue button toggles one mark on each tank, whoever presses it, and the tank turns at its
  * next decision (Lexy pending_reverse, tiletypes.js button_blue and tank_blue). The tic of the turn follows the frame of the press: a
  * press in frame 0 or 1 of tic T turns the tank in T, a press in frame 2 in T + 1. Epoxy used the due clock measured on the classic
- * rules, which turned a tank two passes late for a monster or a block that presses it out of turn.
+ * rules, which turned the tanks three passes late for a block press and early for a monster's.
  *
  * Played on the Lexy lanes of src/core/epoxy/__fixtures__/cc2-lanes (prefix l107_): the player at (2,5) holds east and pushes a block
  * from (3,5); a tank waits at rest facing west against the wall at (1,2). tick() call k plays the Lexy tic k - 1, so the tank cell
  * after call k is the end-of-tic value of tic k - 1. Each expected tic is the end-of-tic value of the lane named in the case, read from
  * the lane run on Lexy (steam-strict), not from the engine.
- *
- * Known difference, not covered here: a tank sitting in a clone machine is not marked (as before), where Lexy steam-strict marks it
- * and its clone leaves already marked (the clone turns at its first decision, lane run measured at tic 28 for a release at tic 24).
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -134,7 +131,7 @@ describe('CC2 engine: the tank turns at its next decision after a blue press', (
     expect(firstMove(playTank(await loadLane('glider_bomb'), TICS, false))).toBe(4);
   });
 
-  // Lexy: a block press (frame 0 of tic 7) and a glider press (frame 1 of tic 8) fall before the tank decides: the second takes the mark off.
+  // Lexy: a block press (frame 0 of tic 8) and a glider press (frame 1 of tic 8) fall before the tank decides: the second takes the mark off.
   it('two presses before the decision cancel each other (lane l107_cancel)', async () => {
     const seen = playTank(await loadLane('cancel'), TICS);
     expect(firstMove(seen)).toBeUndefined();
@@ -165,8 +162,59 @@ describe('CC2 engine: a tank the floor carries keeps its mark until it decides',
   });
 });
 
+/** The tanks of the level at the end of a tic: each as x.y and its facing, in a fixed order. */
+function tankCells(engine: GameEngine): string {
+  return engine.getEntities().filter((e) => TANK_PATTERN.test(e.type)).map((e) => `${e.x}.${e.y}${e.dir}`).sort().join('|');
+}
+
+function playCells(engine: GameEngine, tics: number): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < tics; i++) {
+    engine.attemptPlayerMoveHeld([E]);
+    engine.tick();
+    out.push(tankCells(engine));
+  }
+  return out;
+}
+
+describe('CC2 engine: a tank held in a clone machine keeps the mark and leaves with it', () => {
+  // Lexy: the block presses the blue button at tic 4 (frame 1); a glider presses the red button and releases the template at tic 24:
+  // the clone is the marked template and turns at its first decision (tic 28); the template that stays is a fresh one.
+  it('the clone turns at tic 28 and the template left in the cloner is unmarked (lane l107_clone_one)', async () => {
+    const engine = await loadLane('clone_one');
+    const cells = playCells(engine, TICS);
+    expect(cells[10]).toBe('10.10W');
+    expect(cells[23]).toBe('10.10W');
+    expect(cells[24]).toBe('10.10W|9.10W');
+    expect(cells[27]).toBe('10.10W|9.10W');
+    expect(cells[28]).toBe('10.10W|9.10E');
+    expect(engine.getEntities().filter((e) => TANK_PATTERN.test(e.type) && e.x === 10).every((e) => e.tankTurn === undefined)).toBe(true);
+  });
+
+  it('keeps the mark while it waits in the cloner', async () => {
+    const engine = await loadLane('clone_one');
+    playCells(engine, 11);
+    expect(tankOf(engine).tankTurn).toBeDefined();
+  });
+
+  // Lexy: a second press (a glider on another blue button) takes the mark off before the release: the clone goes straight on.
+  it('a double press leaves the clone unmarked (lane l107_clone_double)', async () => {
+    const cells = playCells(await loadLane('clone_double'), TICS);
+    expect(cells[24]).toBe('10.10W|9.10W');
+    expect(cells[28]).toBe('10.10W|8.10W');
+    expect(cells[44]).toBe('10.10W|4.10W');
+  });
+});
+
+describe('CC2 engine: a block or a glider a trap ejects onto a bomb on the blue button', () => {
+  // Lexy: the ejected piece is destroyed by the bomb and its press still counts; the tanks turn at tic 8, as for a button without a bomb.
+  it.each(['bomb_block', 'bomb_glider'])('turns the tank at tic 8 (lane l107_%s)', async (lane) => {
+    expect(firstMove(playTank(await loadLane(lane), TICS))).toBe(8);
+  });
+});
+
 describe('CC2 engine: a tank held in a closed trap keeps its mark and its facing', () => {
-  // Lexy: the press falls at tic 7; a glider opens the trap at tic 23, the tank is ejected west (its facing) and turns at tic 28.
+  // Lexy: the press falls at tic 8; a glider opens the trap at tic 23, the tank is ejected west (its facing) and turns at tic 28.
   it('is ejected west, then turns at its next decision (lane l107_tank_trap)', async () => {
     const engine = await loadLane('tank_trap');
     const seen = playTank(engine, TICS);
@@ -190,10 +238,13 @@ describe('CC2 engine: the blue press in a room', () => {
     triggerButton(context(engine), 0, 0, BLUE_ACTION);
   };
 
-  it('a tank in a clone machine is not marked', () => {
+  it('a tank held in a clone machine is marked too, as a template that never decides', () => {
     const engine = roomEngine('cc2', { [`${ROOM_TANK_X},${ROOM_ROW}`]: CLONE_MACHINE });
     press(engine);
-    expect(tankOf(engine).tankTurn).toBeUndefined();
+    expect(tankOf(engine).tankTurn).toBeDefined();
+    engine.tick();
+    expect(tankOf(engine).tankTurn).toBeDefined();
+    expect(tankOf(engine).dir).toBe('W');
   });
 
   it('a press marks the tank and a second press takes the mark off', () => {
@@ -231,7 +282,7 @@ describe('CC2 engine: the blue press in a room', () => {
     expect(cc2HiddenStateKey(world(queued))).not.toBe(cc2HiddenStateKey(world(plain)));
   });
 
-  it('an undo between the press and the turn gives the mark back, and the turn comes at the same tic', async () => {
+  it('an undo to a state before the press replays the same turn at the same tic', async () => {
     const engine = await loadLane('blue');
     const before = playTank(engine, 7);
     expect(before[6].marked).toBe(false);

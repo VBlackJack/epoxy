@@ -255,6 +255,9 @@ export const STEER_MONSTERS_ACTION: ButtonAction = 'steer_monsters';
  */
 export const PULSE_WIRED_ACTION: ButtonAction = 'pulse_wired_area';
 
+/** The blue button action: it toggles the turn mark of the tanks (Lexy pending_reverse). */
+export const BLUE_REVERSE_ACTION: ButtonAction = 'reverse_tanks';
+
 /** Button action of a shot trigger: every launcher linked to the button fires one shot. */
 export const FIRE_LAUNCHERS_ACTION: ButtonAction = 'fire_launchers';
 
