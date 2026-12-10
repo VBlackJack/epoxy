@@ -512,6 +512,8 @@ export function moveBlockTo(
     else delete block.cc2SlideArrived;
     // Every step attempt spends the queued push (Lexy attempt_step clears pending_push, game.js:2159).
     delete block.cc2PendingPush;
+    delete block.cc2PendingPull;
+    delete block.cc2PendingPullLate;
   }
   eraseSplash(w, destX, destY);
   enterSwivel(w, destX, destY, dir);
@@ -814,6 +816,19 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
       delete entity.arrivalTicks;
       settleBlockArrival(ctx, entity, entity.dir, true);
     }
+    return BLOCK_STEP_DONE;
+  }
+  // CC2 engine: a hook pull of the player is the block's own move of this pass, made at its turn; refused, the block stays (Lexy
+  // pull sets pending_push, game.js:2127-2146, taken at 1703-1710). The pre-pass frames are not its turn.
+  const pull = entity.cc2PendingPull;
+  if (pull !== undefined && !entity.isSliding && w.cc2PrePassStepping !== true) {
+    if (entity.cc2PendingPullLate === true) {
+      delete entity.cc2PendingPullLate;
+      return BLOCK_STEP_DONE;
+    }
+    delete entity.cc2PendingPull;
+    attemptPushBlock(ctx, entity, pull, false);
+    w.turnSpent.set(entity.uid, w.ccMonsterClock);
     return BLOCK_STEP_DONE;
   }
   // CC2 engine: a push the player's decision left on a jammed block turns the block's own move of the tick, then is spent

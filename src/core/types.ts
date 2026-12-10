@@ -2591,6 +2591,14 @@ export interface RuntimeEntity {
    */
   cc2PendingPush?: Direction;
   /**
+   * CC2 engine, on a block the player's hook pulled: the direction of the pull, which the block takes at its own turn (Lexy
+   * pull sets pending_push and the decision, game.js:2127-2146; the move is the block's own step). A block whose turn in the
+   * pass already went takes it in the next pass. Deleted once used.
+   */
+  cc2PendingPull?: Direction;
+  /** CC2 engine, on a block with a cc2PendingPull: its turn of the pass the player pulled in already went (Lexy reverse list order), so the pull waits for the next pass. */
+  cc2PendingPullLate?: true;
+  /**
    * CC2 engine, on a clone a wire released: the Lexy frame (within the 3-frame tic) at which this actor's current move ends
    * when it is not 1 (game.js:2218-2242 and 872-888). Set only under the CC2 engine, never on cc3dPace, and deleted rather
    * than set to 1; absent means frame 1. 0 is falsy: read it with `!== undefined`.
