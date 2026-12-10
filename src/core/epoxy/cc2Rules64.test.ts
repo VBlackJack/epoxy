@@ -84,12 +84,17 @@ function burnTick(engine: GameEngine): number {
 describe('CC2 engine: a bug may step onto a lit CC2 flame jet', () => {
   it('steps onto the jet and burns at the end of that step', () => {
     const stepped = stepOntoTick(bugBeforeTile('cc2', LIT_CC2_JET));
-    expect(Number.isNaN(stepped)).toBe(false);
+    expect(stepped).toBe(1);
     const burnt = burnTick(bugBeforeTile('cc2', LIT_CC2_JET));
-    expect(Number.isNaN(burnt)).toBe(false);
-    expect(burnt).toBeGreaterThanOrEqual(stepped);
+    expect(burnt).toBe(4);
+    expect(burnt).toBe(stepped + 3);
     const engine = bugBeforeTile('cc2', LIT_CC2_JET);
-    for (let t = 0; t < burnt; t++) engine.tick();
+    for (let t = 0; t < burnt - 1; t++) engine.tick();
+    const onJet = bugOf(engine);
+    expect(onJet).toBeDefined();
+    expect(onJet?.x).toBe(JET_X);
+    expect(onJet?.y).toBe(ROOM_ROW);
+    engine.tick();
     expect(bugOf(engine)).toBeUndefined();
   });
 });
