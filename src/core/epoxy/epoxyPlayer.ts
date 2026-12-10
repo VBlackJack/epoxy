@@ -685,7 +685,9 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   // hooking, game.js:2127-2146: after the pushes, the movement cooldown of the actor behind refuses the move), the same rule a monster
   // holding the hook follows (hookHeldBack, epoxyMonsters). A block he pushed stays pushed, with its undo step (CC2LP1 185, t3406).
   // Known gaps: Lexy judges slide steps too and only an actor he could pull (can_pull, game.js:145-155: no frame block whose arrows
-  // miss the direction); Epoxy keeps both to the measured case, a step he takes himself.
+  // miss the direction); Epoxy keeps both to the measured case, a step he takes himself. A forced step is not refused when the
+  // block behind is moving (here and at the hold-back above): Lexy refuses it, Epoxy lets him go, and the pull of that step is then
+  // not made either (the block is moving: defersHookPull and the pull below leave it alone).
   if (!fromSlide && playerHookHeldBack(w, dir)) {
     if (pushedBlock) w.rejectedPushMovedBlocks = true;
     AudioManager.playSfx('blocked');
@@ -714,7 +716,10 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   if (w.player.alive && !w.levelCompleted && w.player.exited !== true) wakeLurkersNearPlayer(w);
 
   if (
-    !fromSlide &&
+    // CC2 engine: the hook pulls on a successful step, forced ones too (ice, force floor, pad exit: Lexy check_movement,
+    // game.js:2122-2142), so only a classic, native or CC3D-pace level keeps the pull to a step he takes himself. Known gap: a step
+    // that pushes a block (entityAtTarget) does not pull here, where Lexy does.
+    (!fromSlide || cc2Pace) &&
     !entityAtTarget &&
     // CC2 engine: Lexy's pull never looks at the destination tile (game.js:2122-2142), so a teleporter does not stop the hook.
     (cc2Pace || (!updatedTargetTile.isTeleporter && !updatedTargetTile.teleportsToSelf)) &&
@@ -738,7 +743,10 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       if (!lockedOnPlate) {
         if (defersHookPull(w, blockBehind)) {
           blockBehind.cc2PendingPull = dir;
-          if (w.cc2ActorOrder !== true && listedAfterPlayer(w, blockBehind)) blockBehind.cc2PendingPullLate = true;
+          // Not for a step of the pre-pass: it runs at the end of the tick, before the next pass, in which the block still has its turn
+          // (Lexy takes pending_push in the next frame, game.js:1703-1710, so inside the next tic). Checked against Lexy on two
+          // players on a force floor, the block listed after the hooked player: it moves one tic after his step, not two.
+          if (w.cc2ActorOrder !== true && w.cc2PrePassPlayer !== true && listedAfterPlayer(w, blockBehind)) blockBehind.cc2PendingPullLate = true;
         } else attemptPushBlock(ctx, blockBehind, dir, false);
       }
     }
@@ -750,7 +758,8 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
  * CC2 engine: whether the hook pull leaves the block to its own turn (Lexy pull sets pending_push and the decision, game.js:2127-2146,
  * so every decision of the pass still finds the block where it was). Only for a block at rest with nothing under way; any other case
  * keeps the immediate pull. Where the player moves ahead of the pass (no actor order), a block listed after him already had its turn
- * of this tic in Lexy (the loop runs in reverse list order): it takes the pull in the next pass (cc2PendingPullLate). With actor order
+ * of this tic in Lexy (the loop runs in reverse list order): it takes the pull in the next pass (cc2PendingPullLate). A step of the
+ * pre-pass is made at the end of the tick, so the next pass is the block's first turn after it and it needs no mark. With actor order
  * the pass itself tells: a block it has already walked past takes the pull in the next one.
  */
 function defersHookPull(w: EpoxyWorld, block: RuntimeEntity): boolean {
@@ -772,6 +781,11 @@ function playerHookHeldBack(w: EpoxyWorld, dir: Direction): boolean {
   // A monster whose step ends in this pass is still under way: the reference ends it at its next turn (as for a brown button,
   // restsOnButton in epoxyWorld).
   if (behind.kind === 'monster' && behind.stepEndedPass === currentEntityPass(w)) return true;
+  // Rules 74 (Lexy game.js:2127-2132 tests only the movement cooldown of the trailing block): a block that slides with its cooldown
+  // spent and no arrival under way does not hold him back. That state occurs between the slide steps of a block on ice or a force
+  // floor. actorAtRest stays as it was (the pink button reads it). The block he then walks away from is not pulled (!isSliding at the
+  // pull), where Lexy queues the pull.
+  if (behind.kind === 'block' && behind.isSliding && behind.cooldownTicks === 0 && behind.arrivalTicks === undefined) return false;
   return !actorAtRest(behind);
 }
 

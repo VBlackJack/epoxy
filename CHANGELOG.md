@@ -7,6 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- On Chip's Challenge 2 levels, the hook also pulls a block on the steps the player does not choose (on ice, on a force floor, off a teleporter), and a block that slides behind him no longer keeps him from stepping aside, as in the original game; level 099 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 180 -> 181 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 74).
 - On Chip's Challenge 2 levels, a player who steps on a blue teleporter with no destination walks off its far side instead of staying on it (he stays, free to move, when that side is blocked), and the hook also pulls a block when he steps onto a teleporter, as in the original game; level 153 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 179 -> 180 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 73).
 
 ## [2.72.0] - 2026-12-10

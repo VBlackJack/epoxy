@@ -210,8 +210,8 @@ describe('a jump that finds no exit', () => {
 });
 
 describe('the hook onto a teleporter', () => {
-  // Known gap: Lexy's forced exit step pulls too, Epoxy's !fromSlide term does not yet (the next rules version). So each test reads
-  // the block on the last tick he still stands on the pad, before that exit step, and not once he has walked off.
+  // The forced exit step pulls too since rules 74 (cc2Rules74.test.ts). These tests still read the block on the last tick he stands
+  // on the pad, before that exit step, so they pin the pull of the step onto the pad alone.
   const WEST_PAD = { x: 7, y: ROOM_ROW };
   const WEST_BLOCK = { x: 9, y: ROOM_ROW };
   const WEST_START = 8;
