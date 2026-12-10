@@ -542,7 +542,7 @@ export const CC_RULES_VERSION = 9;
  * Rules version of Epoxy levels imported from a CC2-engine source (.c2m), which carry rules of their own; bumping it
  * drops only their stored replays, never those of .DAT or native classic levels (CC_RULES_VERSION).
  */
-export const CC2_RULES_VERSION = 62;
+export const CC2_RULES_VERSION = 63;
 // Version 3: the wave 4 rules (brown button held by a step, step-end pulse sources) change what a recorded replay plays to.
 // Version 3 also covers the wave 5 rules (green teleporter and transmogrifier draws, tools held by ghosts and rovers, the
 // rolling ball), unreleased together with wave 4; bump again if a release ships between two rule changes.
@@ -699,6 +699,7 @@ export const CC2_RULES_VERSION = 62;
 // Version 60: on the CC2 engine a mirror pushing a bowling ball off its full belt rolls it, a mirror released from a cloner takes the item it comes out on, and the voluntary step onto a force floor or ice is timed by the goal cell and the boots held at step start, also when the boots are picked up there.
 // Version 61: on the CC2 engine the hook pulls a block off a brown button, a player holding the foil bumps the walls of the teleport exits the search checks, a monster takes a lone yellow teleporter (a full belt whose oldest tool is a pad refuses a pickup off floor, an overflowing pad is set down as terrain), and a ghost holding the hiking boots packs down the dirt it arrives on.
 // Version 62: on the CC2 engine a block that arrives on an orange button in a frame of the pre-pass works its flame jet at once, so a block arriving on that jet later in the frame finds it dark, and the player's step end on a lit flame jet is judged at his own slot in frame 1, after the arrivals of frame 0.
+// Version 63: on the CC2 engine a hook pull of the player does not move the block at once: the block takes the pull as its own move at its own turn of the pass (the same pass when it is listed after the player, the next one otherwise), so a monster that decides in that tic still finds the block on its old cell; a refused pull leaves the block where it was.
 // CC2_RULES_VERSION is the replay signature, not a runtime switch: the rules above run for every CC2-engine level off the CC3D pace.
 // Note: a later change to the two-key rules of the CC2 engine (the slap, the choice between two held keys) changes what a
 // recorded {dir, alt} move replays to, so it needs a bump of CC2_RULES_VERSION.

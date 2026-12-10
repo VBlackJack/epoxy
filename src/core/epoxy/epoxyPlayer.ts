@@ -731,11 +731,27 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
         (!(usesCc2Engine(w.level) && !w.cc3dPace) && isHeldSignalButton(behindTile)) ||
         behindTileId === BLOCK_TARGET_TILE_ID;
       if (!lockedOnPlate) {
-        attemptPushBlock(ctx, blockBehind, dir, false);
+        if (defersHookPull(w, blockBehind)) {
+          blockBehind.cc2PendingPull = dir;
+          if (w.cc2ActorOrder !== true && listedAfterPlayer(w, blockBehind)) blockBehind.cc2PendingPullLate = true;
+        } else attemptPushBlock(ctx, blockBehind, dir, false);
       }
     }
   }
   return true;
+}
+
+/**
+ * CC2 engine: whether the hook pull leaves the block to its own turn (Lexy pull sets pending_push and the decision, game.js:2127-2146,
+ * so every decision of the pass still finds the block where it was). Only for a block at rest with nothing under way; any other case
+ * keeps the immediate pull. Where the player moves ahead of the pass (no actor order), a block listed after him already had its turn
+ * of this tic in Lexy (the loop runs in reverse list order): it takes the pull in the next pass (cc2PendingPullLate). With actor order
+ * the pass itself tells: a block it has already walked past takes the pull in the next one.
+ */
+function defersHookPull(w: EpoxyWorld, block: RuntimeEntity): boolean {
+  if (!usesCc2Engine(w.level) || w.cc3dPace || !w.ccRules) return false;
+  if (block.cc2PendingPull !== undefined || block.isSliding || block.arrivalTicks !== undefined) return false;
+  return block.cc2ArrivalWait === undefined && block.cc2SlideFrame === undefined && block.cc2PrePassMoved !== true;
 }
 
 /** CC2 engine: whether the controlled player holds the hook and the actor behind him, the way he steps away from, is still in motion. */
