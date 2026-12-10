@@ -198,11 +198,13 @@ function candidateCountOf(origin: TileDefinition, linked: number): number {
 }
 
 /**
- * Whether a pad that names an exit order refuses the jump: a mover never lands on a pad another block or monster
- * stands on, nor (for a block or monster) on the pad the player stands on. A native pad leaves this to its exit cell.
+ * Whether a pad refuses the jump: a mover never lands on a pad another block or monster stands on, nor (for a block or
+ * monster) on the pad the player stands on. A pad that names an exit order always does, and so does a native pad on the CC2
+ * engine (Lexy attempt_teleport skips a destination that already holds an actor, game.js 2403-2417). On a classic or CC3D-paced
+ * level a native pad leaves this to its exit cell.
  */
 function padRefusesLanding(w: EpoxyWorld, origin: TileDefinition, pad: GridPoint, moverIsPlayer: boolean): boolean {
-  if (origin.teleportExitOrder === undefined) return false;
+  if (origin.teleportExitOrder === undefined && (!usesCc2Engine(w.level) || w.cc3dPace)) return false;
   if (getEntityAt(w, pad.x, pad.y)) return true;
   return !moverIsPlayer && playerAtCell(w, pad.x, pad.y) !== undefined;
 }
