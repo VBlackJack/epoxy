@@ -422,12 +422,13 @@ export function isCellGrid(value: unknown, width: number, height: number, allowN
   );
 }
 
-/** An entity placement inside the grid: whole coordinates, a type name and, when present, a known direction. */
+/** An entity placement inside the grid: whole coordinates, a type name and, when present, a known direction and heading. */
 function isEntityPlacementShape(entity: Record<string, unknown>, size: GridSize): boolean {
   return (
     typeof entity.type === 'string' &&
     isInBounds(entity.x, entity.y, size.width, size.height) &&
-    (entity.dir === undefined || isDirection(entity.dir))
+    (entity.dir === undefined || isDirection(entity.dir)) &&
+    (entity.heading === undefined || isDirection(entity.heading))
   );
 }
 

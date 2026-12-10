@@ -1999,6 +1999,8 @@ export interface EntityPlacement {
   y: number;
   type: string;
   dir: Direction;
+  /** The own movement direction of a directional block imported on a clone machine; the clone it releases leaves this way, while `dir` stays its arrows. */
+  heading?: Direction;
 }
 
 /**

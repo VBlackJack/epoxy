@@ -591,6 +591,37 @@ describe('cloners and links', () => {
     expect(level.cloneLinks[0].templateDir).toBe('E');
   });
 
+  describe('a directional block on a clone machine', () => {
+    const framed = (arrows: number, dir: number, cloner: number | undefined) =>
+      convert([
+        put(1, 0, { code: RED_BUTTON }),
+        put(3, 0, { code: DIRECTIONAL_BLOCK, dir, arrows }, cloner === undefined ? { code: FLOOR_CODE } : { code: cloner })
+      ]);
+
+    it('keeps the arrows as dir and records its own direction as heading', () => {
+      const { level } = framed(E, DIR_N, CLONER);
+      expect(level.entities[0]).toEqual({ x: 3, y: 0, type: 'arrow_block_one', dir: 'E', heading: 'N' });
+      expect(level.cloneLinks[0].templateDir).toBe('N');
+    });
+
+    it('warns on the release direction, not on the arrows', () => {
+      const clonerArrow = (arrows: number, dir: number, arrow: number) =>
+        convert([put(1, 0, { code: RED_BUTTON }), put(3, 0, { code: DIRECTIONAL_BLOCK, dir, arrows }, modTile(CLONER, arrow))]).report.warnings;
+      expect(clonerArrow(E, DIR_N, N).some((w) => w.includes('differs'))).toBe(false);
+      expect(clonerArrow(E, DIR_N, S).some((w) => w.includes('differs'))).toBe(true);
+    });
+
+    it('records no heading when the own direction is the arrow side', () => {
+      const { level } = framed(E, DIR_E, CLONER);
+      expect(level.entities[0]).toEqual({ x: 3, y: 0, type: 'arrow_block_one', dir: 'E' });
+    });
+
+    it('records no heading for a block that is not on a clone machine', () => {
+      const { level } = framed(E, DIR_N, undefined);
+      expect(level.entities[0]).toEqual({ x: 3, y: 0, type: 'arrow_block_one', dir: 'E' });
+    });
+  });
+
   it('plays a trap or flame jet that a live wire reaches in its wired form', () => {
     const map = makeMap(4, 3, [
       player(0, 2),

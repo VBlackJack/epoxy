@@ -645,13 +645,17 @@ export function convertCc2Map(map: Cc2Map, options: Cc2ConvertOptions): Cc2Conve
           if (placed.key !== undefined) keys.add(placed.key);
           const terrainCode = part.terrain?.code;
           const dir = placed.dir;
+          const onCloner = terrainCode === CODE_CLONER || terrainCode === CODE_CLONER_CC1;
+          // A directional block keeps its arrows as `dir`; its own direction is what the clone machine releases (Lexy cloner.activate).
+          const ownDir = onCloner && actor.code === CC2_CODE_DIRECTIONAL_BLOCK ? cc2Direction(actor.dir) : dir;
           if (terrainCode === CODE_CLONER) {
-            // The template keeps its own facing; the arrow only says where the clone may leave.
+            // The template keeps its own facing; the arrow only says where the clone may leave: the template's release direction.
             const arrow = sidesOf((part.terrain?.mod ?? 0) & WIRE_NIBBLE_MASK);
-            if (arrow.length > 0 && !arrow.includes(dir)) warnings.push(`clone machine arrow at ${where} differs from the template facing`);
+            if (arrow.length > 0 && !arrow.includes(ownDir)) warnings.push(`clone machine arrow at ${where} differs from the template facing`);
           }
-          entities.push({ x, y, type: placed.type, dir });
-          if (terrainCode === CODE_CLONER || terrainCode === CODE_CLONER_CC1) cloners.set(index, { type: placed.type, dir });
+          const heading = ownDir !== dir ? ownDir : undefined;
+          entities.push({ x, y, type: placed.type, dir, ...(heading !== undefined ? { heading } : {}) });
+          if (onCloner) cloners.set(index, { type: placed.type, dir: ownDir });
         }
       }
 
