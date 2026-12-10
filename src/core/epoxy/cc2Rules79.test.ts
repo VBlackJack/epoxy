@@ -17,14 +17,13 @@
 /**
  * CC2 rules 79 (level 133): on the CC2 engine a yellow tank let out of a clone machine takes a normal step out of it, not a cooldown
  * of its own, and a yellow tank whose decided step is refused keeps no cooldown, on any tile, so a steer pressed afterwards is taken in
- * the same tic. Lexy lanes (a pending steer to the east in each; "tic" is the Lexy tic, one Epoxy tick):
- *   - the player presses the red button at t8f1, exit floor: the tank moves at t12;
- *   - a block presses at t10f0, template listed after the block, exit floor: t14;
+ * the same tic. The tank is `puppet`, the yellow tank of CC2 imports (golem_yellow is Epoxy-only). Lexy lanes (a pending steer to the east in each; "tic" is the Lexy tic, one Epoxy tick):
+ *   - the player presses the red button at t8f1, exit floor: the tank moves at t12; onto ice or force_floor_s: t10 then t14; onto a
+ *     turning force floor: t10, t14;
+ *   - a block presses at t10f0, template listed after the block, exit floor: t14; onto ice: t12, t16;
  *   - blocked east at t6f0, pressed west at t8f0: the tank moves west at t8.
  *
  * Known gaps, stated and not fixed here:
- *   - A yellow tank of Epoxy ignores sliding floors (ignoresSlidingFloors), so a clone let out onto ice or a force floor does not
- *     slide as in Lexy (ice or force_floor_s: t10 then t14, a turning force floor: t10, t14); no test pins that.
  *   - Cloned gliders and blue tanks have the same slide-exit fault (cc2CloneSlideStep.test.ts pins today's behaviour from MAP099).
  *   - A template listed before the pressing block is one tic late, as for gliders and blue tanks (Lexy: floor t13, Epoxy t14).
  *   - A cloned blue tank that presses a yellow button acts one tic early (t7, Lexy t8); the old cooldown of the yellow tank hid it.
@@ -45,16 +44,11 @@ import { spawnFromCloner } from './epoxyDevices';
 import { markYellowButtonArrival } from './epoxySteering';
 import type { EpoxyContext, EpoxyWorld } from './epoxyWorld';
 
-/** The interval the yellow tank has when a real level runs (measured on CC2LP1 133: cooldown of a clone without the rules 79 step is 8). */
-const RUN_TANK_INTERVAL = 8;
-
 beforeEach(() => {
   loadTestConfigs();
-  const def = ConfigRegistry.getEntityDef('golem_yellow');
-  if (def !== undefined) def.moveIntervalTicks = RUN_TANK_INTERVAL;
 });
 
-const TANK = 'golem_yellow';
+const TANK = 'puppet';
 const BLOCK = 'dirt_block';
 const CLONER_X = 7;
 const CLONER_Y = 8;
@@ -71,7 +65,7 @@ const FLUSH_TIC_BASE = 3;
 /** Ticks from a press to the first step of a tank let out onto a plain cell (Lexy t8 -> t12, t10 -> t14). */
 const PLAIN_RELEASE_TICKS = 4;
 const MAX_TICKS = 40;
-const CC3D_RELEASE_COOLDOWN = RUN_TANK_INTERVAL + 1;
+const CC3D_RELEASE_COOLDOWN = 9;
 const ARENA_X = 8;
 const ARENA_Y = 8;
 const BLOCKER_X = ARENA_X + 1;
@@ -130,7 +124,7 @@ function playerPress(floor: string, mode: RoomMode = 'cc2'): { tic: number; lane
 }
 
 /** The player pushes a block east onto the red button; `tankFirst` lists the template before the block. */
-function blockPress(tankFirst: boolean): { tic: number; lane: Lane } {
+function blockPress(tankFirst: boolean, floor = 'floor'): { tic: number; lane: Lane } {
   const entities: EntityPlacement[] = [
     { type: BLOCK, x: PLAYER_X + 1, y: BUTTON_ROW, dir: 'E' },
     { type: TANK, x: CLONER_X, y: CLONER_Y, dir: 'E' }
@@ -138,7 +132,7 @@ function blockPress(tankFirst: boolean): { tic: number; lane: Lane } {
   const level = room({
     mode: 'cc2',
     startX: PLAYER_X,
-    terrain: { [`${PLAYER_X + 2},${BUTTON_ROW}`]: 'button_red', [`${CLONER_X},${CLONER_Y}`]: 'clone_machine' },
+    terrain: { [`${PLAYER_X + 2},${BUTTON_ROW}`]: 'button_red', [`${CLONER_X},${CLONER_Y}`]: 'clone_machine', [`${SPAWN_X},${CLONER_Y}`]: floor },
     entities: tankFirst ? entities.slice().reverse() : entities
   });
   level.cloneLinks = [{ buttonX: PLAYER_X + 2, buttonY: BUTTON_ROW, clonerX: CLONER_X, clonerY: CLONER_Y, templateType: TANK, templateDir: 'E' }];
@@ -170,6 +164,37 @@ describe('CC2 rules 79: a yellow tank let out of a cloner takes a normal step', 
     const { tic, lane } = blockPress(true);
     expect(tic).toBe(10);
     expect(tic + lane.moves[0].tick).toBe(14);
+  });
+
+  it.each([
+    ['ice', [2, 6]],
+    ['force_s', [2, 6]],
+    ['force_cycle', [2, 6]]
+  ] as const)('presses at t8f1 onto %s and moves at t10 then t14 (Lexy)', (floor, ticks) => {
+    const { tic, lane } = playerPress(floor);
+    expect(tic).toBe(8);
+    expect(lane.moves.map((m) => tic + m.tick)).toEqual([10, 14]);
+    expect(lane.moves.map((m) => m.tick)).toEqual(ticks);
+  });
+
+  it('slides east on ice and takes the steer east after it (Lexy t10 east, t14 east)', () => {
+    expect(playerPress('ice').lane.moves.map((m) => [m.x, m.y])).toEqual([[SPAWN_X + 1, CLONER_Y], [SPAWN_X + 2, CLONER_Y]]);
+  });
+
+  it('is carried south by force_floor_s then steered east (Lexy t10 south, t14 east)', () => {
+    expect(playerPress('force_s').lane.moves.map((m) => [m.x, m.y])).toEqual([[SPAWN_X, CLONER_Y + 1], [SPAWN_X + 1, CLONER_Y + 1]]);
+  });
+
+  it('is pressed by a block at t10f0, template after the block, onto ice: t12 then t16 (Lexy)', () => {
+    const { tic, lane } = blockPress(false, 'ice');
+    expect(tic).toBe(10);
+    expect(lane.moves.map((m) => tic + m.tick)).toEqual([12, 16]);
+  });
+
+  it('is pressed by a block, template before the block, onto ice: Lexy t11 then t15, one tic late here (known gap)', () => {
+    const { tic, lane } = blockPress(true, 'ice');
+    expect(tic).toBe(10);
+    expect(lane.moves.map((m) => tic + m.tick)).toEqual([12, 16]);
   });
 
   it('takes the plain step from the cloner: a cooldown of the step, not of the monster interval', () => {
