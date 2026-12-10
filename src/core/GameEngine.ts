@@ -38,7 +38,9 @@ import {
   TIMER_PAUSE_KEY_PREFIX,
   TOGGLE_PARITY_KEY_PREFIX,
   FORCE_CYCLE_KEY_PREFIX,
-  LIT_CHARGE_KEY_PREFIX
+  LIT_CHARGE_KEY_PREFIX,
+  NO_SIGN_EMPTY_ID,
+  noSignVariantOf
 } from './coreConstants';
 import { countPausedTick } from './epoxy/epoxyCc2Items';
 import { railStateKey, railStateOf, restoreRailState } from './epoxy/epoxyRailsCc2';
@@ -741,7 +743,12 @@ export class GameEngine {
     if (ConfigRegistry.getTile(itemId).collectible === 'stone') return usesCc2Engine(this.w.level) && droppedActorId(itemId) !== undefined ? this.setDownRollingBall(itemId) : this.throwHeldStone(itemId);
     const x = this.w.player.x;
     const y = this.w.player.y;
-    if (this.w.items[y][x] !== null) {
+    // An empty no-sign takes the item dropped on it (Lexy no_sign.blocks reads the item of the cell): the cell counts as free. A pad becomes
+    // terrain and leaves the sign empty; an item with no sign of its own cannot be put there.
+    const onEmptySign = this.w.items[y][x] === NO_SIGN_EMPTY_ID;
+    const dropsAsPad = ConfigRegistry.getTile(itemId).collectible === 'gate';
+    const signVariant = onEmptySign && !dropsAsPad ? noSignVariantOf(itemId) : undefined;
+    if (this.w.items[y][x] !== null && !(onEmptySign && (dropsAsPad || signVariant !== undefined))) {
       this.w.statusBannerKey = 'hud.messages.drop_cell_occupied';
       AudioManager.playSfx('blocked');
       return false;
@@ -776,7 +783,10 @@ export class GameEngine {
       // On a belt level an extra pair of the boots goes down first, the worn pair stays.
       this.w.player.boots.delete(itemId);
     }
-    if (def.collectible === 'charge' && def.cc2Dynamite === true) {
+    if (signVariant !== undefined) {
+      // The sign now names the item. A charge or dynamite set down on it stays unlit: no fuse runs there (Lexy dynamite.on_depart, item mod).
+      this.w.items[y][x] = signVariant;
+    } else if (def.collectible === 'charge' && def.cc2Dynamite === true) {
       // Dynamite lights once the player has left the cell, not when it is set down.
       setDownDynamite(this.w, x, y, itemId);
     } else if (def.collectible === 'charge') {
@@ -818,7 +828,8 @@ export class GameEngine {
       AudioManager.playSfx('blocked');
       return false;
     }
-    if (this.w.items[y][x] !== null) {
+    // An empty no-sign takes no item from a ball: it rolls off and the sign stays.
+    if (this.w.items[y][x] !== null && this.w.items[y][x] !== NO_SIGN_EMPTY_ID) {
       this.w.statusBannerKey = 'hud.messages.drop_cell_occupied';
       AudioManager.playSfx('blocked');
       return false;

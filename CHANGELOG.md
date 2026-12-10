@@ -9,6 +9,10 @@ versions follow Semantic Versioning.
 
 - On Chip's Challenge 2 levels, a black button lets the current pass straight through, so a chain of black buttons works as one circuit, and a resting block that takes a queued push can be pushed again as early as in the original game; level 177 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 176 -> 177 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). A .c2m pack imported before this version must be imported again to get the black button fix. Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 70).
 
+### Added
+
+- On Chip's Challenge 2 levels, a no-sign over an empty cell is kept (the empty no-sign, new tile `no_sign_empty`): everyone passes and nothing is picked up there, and the first item a player drops on it turns it into the no-sign of that item for good, which then bars every actor holding that item, as in the original game. A yellow teleporter under any no-sign is never taken, and a no-sign over a helmet gets its own tile (`no_sign_helmet`) instead of falling back to the ward. Both tiles are in the editor palette family of the no-signs, and a pack holding one is written as pack format 20 (this build reads formats 13 to 20). Level 169 of the CC2 Level Pack 1 can be won (official replay won at tic 2864; stored CC2LP1 replays from the previous rules version are dropped).
+
 ## [2.71.0] - 2026-12-10
 
 ### Fixed

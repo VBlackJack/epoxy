@@ -96,11 +96,11 @@ describe('format 14 id mapping', () => {
     expect(report.warnings.join('\n')).not.toMatch(/played as a dirt block/);
   });
 
-  it('keeps a no-sign over a helmet playable through the ward fallback', () => {
+  it('puts a no-sign over a helmet on the sign of the helmet', () => {
     const { level, coverage } = convert([put(1, 0, { code: NO_SIGN }, { code: HELMET }, { code: FLOOR_CODE })]);
-    expect(level.items[0][1]).toBe('no_sign_ward');
+    expect(level.items[0][1]).toBe('no_sign_helmet');
     expect(coverage.lost).toEqual([]);
-    expect(coverage.approx).toContain('helmet_no_sign');
+    expect(coverage.approx).not.toContain('helmet_no_sign');
   });
 });
 

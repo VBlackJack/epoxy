@@ -21,7 +21,7 @@ import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
 import { turnClockwise } from '../lynx/directions';
-import { FLOOR_TILE_ID } from '../coreConstants';
+import { FLOOR_TILE_ID, isNoSignItemId } from '../coreConstants';
 import { Direction, GridPoint, RuntimeEntity, TeleportExitOrder, TileDefinition } from '../types';
 import { attemptPushBlock, canPushBlock, chainsInto, isCanBlockEnter, moveBlockTo, splashBarsPlayer } from './epoxyBlocks';
 import { usesCc2Engine } from './ccRules';
@@ -302,7 +302,8 @@ export function teleportPlayer(
   const startIdx = teleporters.findIndex((t) => t.x === fromX && t.y === fromY);
   if (!selfPad && startIdx < 0) return false;
 
-  const yellowItem = selfPad ? undefined : yellowPadItemOf(w, origin);
+  // A pad under a no-sign, empty or not, is never taken: the sign forbids the pickup (Lexy attempt_take, item_modifier ignore).
+  const yellowItem = selfPad || isNoSignItemId(w.items[fromY][fromX]) ? undefined : yellowPadItemOf(w, origin);
   if (!selfPad && teleporters.length <= 1 && !isCc2Order(origin) && yellowItem === undefined) return false;
   const candidateDirs: Direction[] =
     namedExitDirections(origin, dir) ?? (landOnPad ? [dir] : [dir, ...ORDERED_DIRECTIONS.filter((d) => d !== dir)]);
@@ -459,7 +460,7 @@ export function teleportEntity(
 /** CC2 engine: a monster takes the yellow pad it stands on onto its belt (Lexy attempt_take, game.js:3219-3280); false when the pad stays. */
 function takesYellowPad(ctx: EpoxyContext, entity: RuntimeEntity, origin: TileDefinition, x: number, y: number): boolean {
   const w = ctx.world;
-  if (entity.kind !== 'monster' || !usesCc2Engine(w.level) || w.cc3dPace) return false;
+  if (entity.kind !== 'monster' || !usesCc2Engine(w.level) || w.cc3dPace || isNoSignItemId(w.items[y][x])) return false;
   const padItem = yellowPadItemOf(w, origin);
   if (padItem === undefined || padDropBlocked(w, entity, x, y, padItem.id)) return false;
   w.terrain[y][x] = FLOOR_TILE_ID;
