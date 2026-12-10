@@ -705,7 +705,7 @@ export function pressOrangeButtonAtArrival(ctx: EpoxyContext, x: number, y: numb
   const index = net.indexOfCell.get(y * mapWidth(w) + x);
   if (index === undefined || net.nodes[index].kind !== 'source' || runtime.state.lastOutputs[index] === true) return;
   const fed = net.nodes.map((node, i) => ({ node, i })).filter(({ node }) => node.wires.some((wire) => wire.from === index));
-  if (fed.length === 0 || fed.some(({ node, i }) => node.kind !== 'sink' || runtime.defs.get(i)?.fires !== 'flip_edges')) return;
+  if (fed.length === 0 || fed.some(({ node, i }) => node.kind !== 'sink' || runtime.defs.get(i)?.fires !== 'flip_edges' || !CC2_WIRED_FLAME_JET_TILE_IDS.has(w.terrain[Math.floor(node.cell / mapWidth(w))]?.[node.cell % mapWidth(w)] ?? ''))) return;
   const edges: SignalEdge[] = [];
   runtime.state.lastOutputs[index] = true;
   for (const { node, i } of fed) {

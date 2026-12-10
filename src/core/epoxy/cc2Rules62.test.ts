@@ -15,7 +15,7 @@
  */
 
 /**
- * CC2 rules 62: on the CC2 engine an actor that arrives on an orange button in a frame of the pre-pass works its flame jet at once
+ * CC2 rules 62: on the CC2 engine a block that arrives on an orange button in a frame of the pre-pass works its flame jet at once
  * (Lexy button_orange on_arrive, tiletypes.js 2318-2341), so a block that arrives on that jet later in the same frame finds it dark and
  * one listed before the presser still burns; and the step end of the player on a lit flame jet is judged at his own slot in frame 1,
  * after the arrivals of frame 0. Levels off the CC2 engine, and the CC3D pace, keep their behaviour.
@@ -26,20 +26,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
 import { CONVERTED_ID_SUFFIX } from '../cc3d/cc3dConstants';
+import { BUTTON_ORANGE_CC2_TILE_ID, FLAME_JET_CC2_OFF_TILE_ID, FLAME_JET_CC2_ON_TILE_ID } from '../coreConstants';
 import { ROOM_ROW, room, type RoomMode } from '../../test/cc2Room';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
 import type { CompiledLevel, EntityPlacement } from '../types';
 
-const ORANGE = 'button_orange_cc2';
+const ORANGE = BUTTON_ORANGE_CC2_TILE_ID;
 const RED_BUTTON = 'button_red';
 const CLONER = 'clone_machine';
-const LIT_JET = 'flame_jet_cc2_on';
-const DARK_JET = 'flame_jet_cc2_off';
+const LIT_JET = FLAME_JET_CC2_ON_TILE_ID;
+const DARK_JET = FLAME_JET_CC2_OFF_TILE_ID;
 const FORCE_EAST = 'force_e';
 const DIRT_BLOCK = 'dirt_block';
 const FRAME_BLOCK = 'arrow_block_cross';
 const CLONE_TEMPLATE = 'bouncer';
+const PURPLE_FLOOR = 'purple_floor';
+const PURPLE_WALL = 'purple_wall';
 const DEATH_FIRE = 'hud.messages.death_fire';
 const SETTLE_TICKS = 12;
 const MAX_CLONE_TICKS = 40;
@@ -120,6 +123,27 @@ describe('CC2 engine: an orange button works its flame jet at the arrival of the
       for (let t = 0; t < SETTLE_TICKS; t++) engine.tick();
       expect(jetOf(engine)).toBe(DARK_JET);
     }
+  });
+});
+
+describe('CC2 engine: an orange button that feeds something other than a flame jet keeps the wire-phase timing', () => {
+  it('lets a block listed after the presser step onto a purple floor, which only turns into a wall in the wire phase', () => {
+    const base = room({
+      mode: 'cc2',
+      startX: FAR_PLAYER_X,
+      terrain: {
+        [`${FLOOR_X},${ORANGE_ROW}`]: FORCE_EAST,
+        [`${TARGET_X},${ORANGE_ROW}`]: ORANGE,
+        [`${FLOOR_X},${JET_ROW}`]: FORCE_EAST,
+        [`${TARGET_X},${JET_ROW}`]: PURPLE_FLOOR
+      },
+      entities: [frameOnFloor(JET_ROW), dirtOnFloor(ORANGE_ROW)]
+    });
+    const engine = new GameEngine();
+    engine.loadLevel(inFlavor('cc2', base, [{ fromX: TARGET_X, fromY: ORANGE_ROW, toX: TARGET_X, toY: JET_ROW }]));
+    for (let t = 0; t < SETTLE_TICKS; t++) engine.tick();
+    expect(frameBlockOf(engine)).toMatchObject({ x: TARGET_X, y: JET_ROW });
+    expect(jetOf(engine)).toBe(PURPLE_WALL);
   });
 });
 
