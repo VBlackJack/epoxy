@@ -15,7 +15,7 @@
  */
 
 /**
- * CC2 rules 73: a player whose jump on a blue or green pad finds no exit still walks off the pad in the direction he entered it
+ * CC2 rules 73: a player whose jump on a blue pad finds no exit still walks off the pad in the direction he entered it
  * (Lexy attempt_teleport sets the slide whether or not it jumped, game.js:2437-2454); a blocked exit is one attempt, after which he
  * rests on the pad, free. The hook also pulls a block when the player steps onto a teleporter (Lexy's pull never looks at the
  * destination tile, game.js:2122-2142). Native, classic and CC3D-pace levels keep their rules.
@@ -45,6 +45,7 @@ const cell = (c: { x: number; y: number }): number => c.y * ROOM_SIZE + c.x;
 const key = (c: { x: number; y: number }): string => `${c.x},${c.y}`;
 const DIRT = (c: { x: number; y: number }): EntityPlacement => ({ type: 'dirt_block', x: c.x, y: c.y, dir: 'E' });
 const FAR_BLOCK = DIRT({ x: 9, y: 2 });
+const GREEN = 'teleport_random';
 
 interface Options {
   mode?: RoomMode;
@@ -54,12 +55,15 @@ interface Options {
   nets?: number[][];
   paced?: boolean;
   boots?: boolean;
+  startX?: number;
+  dir?: 'E' | 'W';
 }
 
 function load(opts: Options = {}): GameEngine {
   const base = room({
     mode: opts.mode ?? 'cc2',
-    startX: START_X,
+    startX: opts.startX ?? START_X,
+    dir: opts.dir,
     terrain: { [key(PAD)]: opts.pad ?? 'teleport_blue', ...opts.terrain },
     entities: opts.entities ?? []
   });
@@ -106,10 +110,19 @@ describe('a jump that finds no exit', () => {
     expect(where(engine)).toEqual(OUT);
   });
 
-  it('lets a lone green pad walk him out the far side', () => {
-    const engine = load({ pad: 'teleport_green' });
+  // A CC2 import maps its green pad to teleport_random (cc2Mapping.ts), not to the native teleport_green.
+  it('leaves a lone green pad (teleport_random) as it was: he walks out the far side', () => {
+    const engine = load({ pad: GREEN });
     enter(engine);
     expect(where(engine)).toEqual(OUT);
+  });
+
+  it('leaves a green pad (teleport_random) whose exits are closed as it was: he stays on it (rules 73 changes nothing there)', () => {
+    const closed = { [key(OUT)]: 'wall', [key({ x: PAD.x, y: PAD.y - 1 })]: 'wall', [key({ x: PAD.x, y: PAD.y + 1 })]: 'wall' };
+    const engine = load({ pad: GREEN, terrain: closed });
+    enter(engine);
+    expect(where(engine)).toEqual(PAD);
+    expect(engine.getPlayer().teleportExit).toBeUndefined();
   });
 
   it('leaves a lone red pad as it was: it jumps onto itself and he leaves it', () => {
@@ -137,6 +150,18 @@ describe('a jump that finds no exit', () => {
     expect(blocks(engine)).toEqual([OUT.x + 1]);
   });
 
+  it('kills him when the exit cell is deadly', () => {
+    const engine = load({ terrain: { [key(OUT)]: 'fire' } });
+    enter(engine);
+    expect(engine.getPlayer().alive).toBe(false);
+  });
+
+  it('lets him slide onto a lone pad and walk off it', () => {
+    const engine = load({ startX: 1, terrain: { [key({ x: 2, y: ROOM_ROW })]: 'ice' } });
+    enter(engine);
+    expect(where(engine)).toEqual(OUT);
+  });
+
   it('is undone with the step that entered the pad', () => {
     const engine = load();
     expect(playMove(engine, 'E').moved).toBe(true);
@@ -161,6 +186,20 @@ describe('a jump that finds no exit', () => {
     expect(resting).not.toBe(pending);
   });
 
+  it('tells a parked player with a pending exit from one at rest in the state key', () => {
+    const base = room({ mode: 'cc2', startX: START_X });
+    const engine = new GameEngine();
+    engine.loadLevel({ ...base, extraPlayers: [{ x: 8, y: ROOM_ROW, dir: 'W' as const, character: 'chip' as const }] });
+    const parked = (engine as unknown as { w: { parked: { teleportExit?: string }[] } }).w.parked[0];
+    const resting = engine.getRuntimeKeyExtra();
+    parked.teleportExit = 'E';
+    const pending = engine.getRuntimeKeyExtra();
+    expect(pending).not.toBe(resting);
+    expect(pending).toContain(',eE');
+    delete parked.teleportExit;
+    expect(engine.getRuntimeKeyExtra()).toBe(resting);
+  });
+
   it('leaves the lone pad of a native, classic or CC3D-pace level as it was: he stays on it', () => {
     for (const options of [{ mode: 'native' }, { mode: 'cc' }, { paced: true }] as Options[]) {
       const engine = load(options);
@@ -171,21 +210,42 @@ describe('a jump that finds no exit', () => {
 });
 
 describe('the hook onto a teleporter', () => {
-  const pulled = (pad: string, entities: EntityPlacement[], terrain: Record<string, string> = {}): number[] => {
-    const engine = load({ pad, entities, terrain, boots: true });
-    enter(engine);
-    return blocks(engine);
-  };
+  // Known gap: Lexy's forced exit step pulls too, Epoxy's !fromSlide term does not yet (the next rules version). So each test reads
+  // the block on the last tick he still stands on the pad, before that exit step, and not once he has walked off.
+  const WEST_PAD = { x: 7, y: ROOM_ROW };
+  const WEST_BLOCK = { x: 9, y: ROOM_ROW };
+  const WEST_START = 8;
+
+  function pulledBeforeExit(engine: GameEngine, dir: 'E' | 'W', padX: number): number[] {
+    expect(playMove(engine, dir).moved).toBe(true);
+    let last = blocks(engine);
+    for (let waited = 0; waited < MAX_WAIT_TICKS && engine.getPlayer().x === padX; waited++) {
+      last = blocks(engine);
+      engine.tick();
+    }
+    expect(engine.getPlayer().x).not.toBe(padX);
+    return last;
+  }
+
+  const pulled = (pad: string, entities: EntityPlacement[], terrain: Record<string, string> = {}): number[] =>
+    pulledBeforeExit(load({ pad, entities, terrain, boots: true }), 'E', PAD.x);
 
   it('pulls the block behind him when he steps onto a blue, a red, an inactive red or a green pad', () => {
-    for (const pad of ['teleport_blue', 'teleport_red_cc2', 'teleport_red_cc2_off', 'teleport_green']) {
+    for (const pad of ['teleport_blue', 'teleport_red_cc2', 'teleport_red_cc2_off', GREEN]) {
       expect(pulled(pad, [DIRT(BLOCK_CELL), FAR_BLOCK]), pad).toEqual([START_X, FAR_BLOCK.x]);
     }
   });
 
-  it('pulls it whether the block is listed before or after the player', () => {
+  it('pulls it from either side of the pad: a block loaded before him, after him, or east of him walking west', () => {
     expect(pulled('teleport_blue', [FAR_BLOCK, DIRT(BLOCK_CELL)])).toEqual([FAR_BLOCK.x, START_X]);
-    expect(pulled('teleport_blue', [DIRT(BLOCK_CELL), FAR_BLOCK])).toEqual([START_X, FAR_BLOCK.x]);
+    const west = load({
+      startX: WEST_START,
+      dir: 'W',
+      boots: true,
+      entities: [DIRT(WEST_BLOCK)],
+      terrain: { [key(PAD)]: 'floor', [key(WEST_PAD)]: 'teleport_blue' }
+    });
+    expect(pulledBeforeExit(west, 'W', WEST_PAD.x)).toEqual([WEST_START]);
   });
 
   it('pulls a block off a brown button', () => {
@@ -193,7 +253,9 @@ describe('the hook onto a teleporter', () => {
   });
 
   it('still pulls onto plain floor', () => {
-    expect(pulled('floor', [DIRT(BLOCK_CELL)])).toEqual([START_X]);
+    const engine = load({ pad: 'floor', entities: [DIRT(BLOCK_CELL)], boots: true });
+    enter(engine);
+    expect(blocks(engine)).toEqual([START_X]);
   });
 
   it('leaves the block where it was on a native, classic or CC3D-pace level', () => {

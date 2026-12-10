@@ -720,7 +720,7 @@ export const CC2_RULES_VERSION = 73;
 // Version 70: a black button conducts a wire straight through (north with south, east with west; an L shape does not), and a block at rest that takes a queued push holds its arrival like a main-pass step.
 // Version 71: a no-sign over no item (the empty no-sign) takes the item dropped on it and names it from then on, bars nobody until then, and a yellow pad under any no-sign is never taken.
 // Version 72: a typical monster that takes a blue key keeps it on its keyring, so a blue-key no-sign bars it from then on; it still opens no door with it.
-// Version 73: on the CC2 engine a player whose jump on a blue or green pad finds no exit walks off the pad in the entry direction all the same (one attempt if blocked), and the hook pulls a block when he steps onto a teleporter.
+// Version 73: on the CC2 engine a player whose jump on a blue pad finds no exit walks off the pad in the entry direction all the same (one attempt if blocked), and the hook pulls a block when he steps onto a teleporter.
 // CC2_RULES_VERSION is the replay signature, not a runtime switch: the rules above run for every CC2-engine level off the CC3D pace.
 // Note: a later change to the two-key rules of the CC2 engine (the slap, the choice between two held keys) changes what a
 // recorded {dir, alt} move replays to, so it needs a bump of CC2_RULES_VERSION.
