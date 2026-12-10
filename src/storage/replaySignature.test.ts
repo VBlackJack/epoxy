@@ -127,8 +127,8 @@ describe('CC2-engine signature', () => {
     expect(isReplayPlayable(NATIVE, stored)).toBe(false);
   });
 
-  it('signs a CC2 import with the hook off a brown button, foil bumps at teleport exits, monsters taking yellow pads and ghosts packing dirt, orange buttons working their jet at the arrival and a jet hazard judged at the slot of the player, and a hook pull that moves the block at its own turn, and a bug stepping onto a lit CC2 flame jet, and a monster killed by a bomb leaving an explosion that bars the player, and a block burned by a lit flame jet doing the same, and a gray press deferred to the slot of the player with a pressing block guarded from a push and a push onto a block sliding on ice queued and a directional block on a clone machine releasing its clone in its own direction and a clone machine bounded by the grid size rather than a fixed entity cap rules version 69', () => {
-    expect(CC2_RULES_VERSION).toBe(69);
+  it('signs a CC2 import with the hook off a brown button, foil bumps at teleport exits, monsters taking yellow pads and ghosts packing dirt, orange buttons working their jet at the arrival and a jet hazard judged at the slot of the player, and a hook pull that moves the block at its own turn, and a bug stepping onto a lit CC2 flame jet, and a monster killed by a bomb leaving an explosion that bars the player, and a block burned by a lit flame jet doing the same, and a gray press deferred to the slot of the player with a pressing block guarded from a push and a push onto a block sliding on ice queued and a directional block on a clone machine releasing its clone in its own direction and a clone machine bounded by the grid size rather than a fixed entity cap and a black button conducting wires straight through and a queued push on a resting block held like a main-pass step rules version 70', () => {
+    expect(CC2_RULES_VERSION).toBe(70);
   });
 
   it('a CC2 rules bump drops the CC2 replays and keeps the DAT ones', async () => {

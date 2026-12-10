@@ -323,3 +323,48 @@ describe('wired blue pad networks', () => {
     expect(buildCc2Wires(makeMap(3, 1, [button(0, 0, E), wire(1, 0, EW), cloner(2, 0)])).teleportNets).toBeUndefined();
   });
 });
+
+describe('a black button conducts straight through (Lexy wire_propagation_mode cross)', () => {
+  const black = (x: number, y: number, mod: number) => put(x, y, modTile(BLACK_BUTTON, mod));
+  const pairs = (map: ReturnType<typeof makeMap>) => buildCc2Wires(map).links.map((l) => `${l.fromX},${l.fromY}>${l.toX},${l.toY}`).sort();
+
+  it('lets two black buttons in a row both drive the sink', () => {
+    const map = makeMap(3, 1, [black(0, 0, E), black(1, 0, E | W), cloner(2, 0)]);
+    expect(pairs(map)).toEqual(['0,0>2,0', '1,0>2,0']);
+  });
+
+  it('joins adjacent black buttons whose wired sides face each other, with no wire between them', () => {
+    const map = makeMap(4, 1, [black(0, 0, E), black(1, 0, W | E), black(2, 0, W | E), cloner(3, 0)]);
+    expect(pairs(map)).toEqual(['0,0>3,0', '1,0>3,0', '2,0>3,0']);
+    // Without the facing side the two stay apart.
+    const apart = makeMap(3, 1, [black(0, 0, N), black(1, 0, W | E), cloner(2, 0)]);
+    expect(pairs(apart)).toEqual(['1,0>2,0']);
+  });
+
+  it('keeps north-south and east-west apart with every side wired', () => {
+    // A wire east of the button reaches a sink to the south only through the button if the axes mixed: they must not.
+    const map = makeMap(3, 3, [black(1, 1, ALL_SIDES), wire(2, 1, W | E), cloner(0, 1), cloner(1, 0), cloner(1, 2)]);
+    expect(pairs(map)).toEqual(['1,1>0,1', '1,1>1,0', '1,1>1,2']);
+    const carried = makeMap(3, 3, [button(1, 0, S), black(1, 1, ALL_SIDES), cloner(1, 2), cloner(0, 1), cloner(2, 1)]);
+    // The pink button drives the north-south axis only: it feeds the sink to the south, not the sinks east and west.
+    expect(pairs(carried)).toEqual(['1,0>1,2', '1,1>0,1', '1,1>1,2', '1,1>2,1']);
+  });
+
+  it('does not conduct around a corner (an L-shaped mask)', () => {
+    const map = makeMap(3, 3, [button(1, 0, S), black(1, 1, N | E), cloner(2, 1)]);
+    // The pink button reaches the north side only; the sink on the east side is fed by the black button itself, not by the pink one.
+    expect(pairs(map)).toEqual(['1,1>2,1']);
+  });
+
+  it('conducts a pink button through a black button to a sink', () => {
+    const map = makeMap(3, 1, [button(0, 0, E), black(1, 0, E | W), cloner(2, 0)]);
+    expect(pairs(map)).toEqual(['0,0>2,0', '1,0>2,0']);
+  });
+
+  it('does not conduct through a pink button', () => {
+    const map = makeMap(4, 1, [black(0, 0, E), button(1, 0, E | W), cloner(2, 0)]);
+    expect(pairs(map)).toEqual(['1,0>2,0']);
+    const behind = makeMap(3, 1, [black(0, 0, E), button(1, 0, E | W), wire(2, 0, W)]);
+    expect(pairs(behind)).toEqual([]);
+  });
+});

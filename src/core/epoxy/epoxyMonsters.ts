@@ -717,9 +717,22 @@ function runEntityPass(ctx: EpoxyContext): void {
       // CC2 engine: a slide step of the main pass (frame 2) off the slide onto a plain cell is a 12-frame step that ends at frame 1 of
       // the fourth tick after: its arrival waits for that pre-pass, before the decisions (Lexy game.js:2218-2242).
       const slidFrom = entity.isSliding && entity.arrivalTicks === undefined && entity.cc2ArrivalWait === undefined ? { x: entity.x, y: entity.y } : undefined;
+      // A block at rest that takes a queued push steps in the same tic it decides (Lexy game.js:1992-1994, 1703-1710): its step is a main-pass step too.
+      const pushedFrom =
+        slidFrom === undefined &&
+        frameModelOn(w) &&
+        !entity.isSliding &&
+        entity.cc2PendingPush !== undefined &&
+        entity.cooldownTicks <= 0 &&
+        entity.arrivalTicks === undefined &&
+        entity.cc2ArrivalWait === undefined
+          ? { x: entity.x, y: entity.y }
+          : undefined;
       const wasDue = slidFrom !== undefined && entity.cooldownTicks === 0 && entity.cc2SlideFrame === undefined && entity.cc2PrePassMoved !== true;
       const refusal = stepSlidingBlock(ctx, entity);
       if (slidFrom !== undefined && w.entities.includes(entity) && entity.arrivalTicks !== undefined && (entity.x !== slidFrom.x || entity.y !== slidFrom.y)) {
+        holdMainPassArrival(w, entity);
+      } else if (pushedFrom !== undefined && w.entities.includes(entity) && entity.arrivalTicks !== undefined && (entity.x !== pushedFrom.x || entity.y !== pushedFrom.y)) {
         holdMainPassArrival(w, entity);
       }
       if (wasDue && slidFrom !== undefined) tagBoxedMainPassSlider(w, entity, slidFrom.x, slidFrom.y);
