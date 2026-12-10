@@ -1130,7 +1130,10 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   if (def?.pushesBlocks === true) {
     const occupant = getEntityAt(w, nx, ny);
     if (occupant !== undefined && occupant.kind === 'block') {
-      attemptPushBlock(ctx, occupant, moveDir, monsterChainsPush(w), true);
+      // CC2 engine: a push of the monster's own decision (not a forced slide, a pad exit, a trap ejection or a pre-pass step) times the
+      // block as the player's decision push does (Lexy game.js 1753-1767).
+      const decisionPush = usesCc2Engine(w.level) && !w.cc3dPace && !sliding && exitDir === undefined && w.cc2TrapEject !== true && w.cc2PrePassStepFrame === undefined;
+      attemptPushBlock(ctx, occupant, moveDir, monsterChainsPush(w), true, undefined, false, false, decisionPush);
       if (!w.player.alive) return false;
       if (getEntityAt(w, nx, ny) !== undefined) {
         delete entity.cc2ExitFrame;

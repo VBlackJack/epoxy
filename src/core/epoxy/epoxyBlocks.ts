@@ -279,7 +279,8 @@ export function attemptPushBlock(
   guardPlayerCell = false,
   slider?: RuntimeEntity,
   byPlayer = false,
-  crushParked = false
+  crushParked = false,
+  byMonsterDecision = false
 ): boolean {
   const w = ctx.world;
   // A block on a Chip's Challenge 2 track cell is turned onto the track when the push is one the tracks refuse.
@@ -337,15 +338,18 @@ export function attemptPushBlock(
       member.cooldownTicks = Math.max(member.cooldownTicks, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS);
     }
     // The frame of a block the player or a sliding block pushed (Lexy out-of-turn step, game.js:2218-2242).
-    if (frameModelOn(w) && (byPlayer || (slider !== undefined && slider !== member))) {
+    // A push of a monster's own decision (the frame-2 decision phase of a yellow tank or a rover, Lexy game.js 1753-1767) times the block
+    // as one of the player's decision pushes. Known gap: onto a plain cell (floor, button, trap, teleporter, water) the block still acts at
+    // once, where Lexy holds it until the step ends (pushedStep is not widened). The doppelgangers push through epoxyMirrors, not here.
+    if (frameModelOn(w) && (byPlayer || byMonsterDecision || (slider !== undefined && slider !== member))) {
       const later = byPlayer
         ? (member.listOrdinal ?? UNLISTED_ACTOR_ORDINAL) < (w.player.listOrdinal ?? -1)
-        : w.entities.indexOf(member) < w.entities.indexOf(slider as RuntimeEntity);
+        : !byMonsterDecision && w.entities.indexOf(member) < w.entities.indexOf(slider as RuntimeEntity);
       // A slider that is not in the entity list is the probe of a clone machine releasing its block: the pushed block takes the clone's frame.
       const cloneProbe = !byPlayer && slider !== undefined && !w.entities.includes(slider);
       const press = cloneProbe ? (w.cc2ReleaseFrame ?? (w.cc2BeforePass === true ? CC2_DEFAULT_FRAME : CC2_LATE_RELEASE_FRAME)) : undefined;
       const cloneLater = cloneProbe && press === CC2_DEFAULT_FRAME && w.cc2PressOrdinal !== undefined && member.listOrdinal !== undefined && member.listOrdinal < w.cc2PressOrdinal ? 1 : 0;
-      tagPushedBlock(w, member, byPlayer, w.player.isSliding, later, cloneProbe ? undefined : (byPlayer ? undefined : steppingFrame(w, slider)), cloneProbe ? { press: press as number, later: cloneLater } : undefined);
+      tagPushedBlock(w, member, byPlayer || byMonsterDecision, byMonsterDecision ? false : w.player.isSliding, later, cloneProbe ? undefined : (byPlayer || byMonsterDecision ? undefined : steppingFrame(w, slider)), cloneProbe ? { press: press as number, later: cloneLater } : undefined);
     }
     movedCount++;
     if (i === 0) directMoved = true;
