@@ -7,7 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
-- On Chip's Challenge 2 levels, a block landing on an orange button turns its flame jet off at once, so a block pushed off that jet in the same moment survives, and a player ending a step on a flame jet is judged at his own turn, as in the original game; level 070 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 165 -> 166 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 62).
+- On Chip's Challenge 2 levels, a block landing on an orange button toggles its flame jet at once, so a block that reaches that jet in the same frame is judged against its new state, and a player ending a step on a flame jet is judged at his own turn, as in the original game; level 070 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 165 -> 166 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 62).
 
 ## [2.69.0] - 2026-12-10
 
