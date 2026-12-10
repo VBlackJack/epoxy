@@ -423,6 +423,24 @@ function blackRegisterApplies(w: EpoxyWorld): boolean {
 }
 
 /**
+ * CC2 engine (off the CC3D pace), gate-delay network: the levels a settle between two ticks (a move settle, the tick-1 settle) feeds. Lexy
+ * has three wire phases per tic, each right after the moves of its frame; a settle in between matches none of them, so a source keeps
+ * the level it emitted at its last wire phase, whatever its readers. Two sources are sampled as they are: an orange button (Lexy toggles
+ * its flame jet in the action phase, not by wire) and a pulse source (a wire phase would consume the press and drop it).
+ */
+function keepEmittedLevels(w: EpoxyWorld, runtime: SignalRuntime, sampled: ReadonlyMap<number, boolean>): ReadonlyMap<number, boolean> {
+  if (!blackRegisterApplies(w)) return sampled;
+  const width = mapWidth(w);
+  const kept = new Map(sampled);
+  for (const i of runtime.network.sourceIndexes) {
+    const { cell } = runtime.network.nodes[i];
+    if (runtime.defs.get(i)?.sample === 'pulse' || BUTTON_LINK_SOURCE_TILE_IDS.has(w.terrain[Math.floor(cell / width)]?.[cell % width] ?? '')) continue;
+    kept.set(cell, runtime.state.lastOutputs[i] === true);
+  }
+  return kept;
+}
+
+/**
  * The level a source read at its last wire phase, the `was` of the frame decisions. A black button of the register reads its second
  * bit (the level it will emit next), every other source its emitted level.
  */
@@ -563,14 +581,9 @@ export function settleWorldSignals(
   let result: SettleResult;
   if (stepsGates) {
     if (subLevels === undefined) {
-      // A settle that holds the gates keeps the emitted level of a black button too (its register steps in the wire phases only).
-      let held = sampled;
-      if (blackRegisterApplies(w)) {
-        held = new Map(sampled);
-        for (const i of runtime.network.sourceIndexes) {
-          if (runtime.defs.get(i)?.sample === 'inverted') held.set(runtime.network.nodes[i].cell, runtime.state.lastOutputs[i] === true);
-        }
-      }
+      // A settle between two ticks stands for no Lexy wire phase: it keeps what every source emitted (a black button's register steps in the
+      // wire phases only). The sinks still settle, so the load edges of tick 1 are not lost.
+      const held = keepEmittedLevels(w, runtime, sampled);
       const single = settleSignals(runtime.network, runtime.state, held, false, true);
       result = { ...single, edges: fireOrderOf(w, single.edges) };
     } else {

@@ -36,6 +36,8 @@ import { findLaserConfigErrors } from './tileMechanicsValidation';
 import { isWiredDevice } from './tileFormatValidation';
 import { isRemovableTop } from '../core/Underlays';
 import { normalizeSignalLinks } from '../core/signalLinks';
+import { formatSignalPort, parseSignalPort } from '../core/signalPorts';
+import { compareCodeUnits } from '../core/compareCodeUnits';
 import { isLevelSeed } from '../core/levelSeed';
 import { ORDERED_DIRECTIONS } from './constants';
 import { CELL_EDGE_CANOPY_BIT, RAIL_DEFAULT_ENTRY, RAIL_JUNCTION_TILE_ID, RAIL_TRACK_COUNT, RAIL_TRACK_MASK_ALL } from '../core/coreConstants';
@@ -654,6 +656,22 @@ function isAscendingCellList(list: unknown): boolean {
   return list.every((cell, index) => Number.isInteger(cell) && (cell as number) >= 0 && (index === 0 || (cell as number) > (list[index - 1] as number)));
 }
 
+/**
+ * True for a non-empty list of counter self wires (see Cc2LevelData.selfWires): each a non-negative integer cell and a full port text
+ * (an output and an input, written as the importer writes it), sorted by cell then port text, no pair twice.
+ */
+export function isSelfWireList(value: unknown): boolean {
+  if (!Array.isArray(value) || value.length === 0) return false;
+  return value.every((entry, index) => {
+    if (!isRecord(entry) || !Number.isInteger(entry.cell) || (entry.cell as number) < 0 || typeof entry.port !== 'string') return false;
+    const pair = parseSignalPort(entry.port);
+    if (pair.out === undefined || pair.in === undefined || formatSignalPort(pair) !== entry.port) return false;
+    if (index === 0) return true;
+    const before = value[index - 1] as { cell: number; port: string };
+    return (entry.cell as number) > before.cell || (entry.cell === before.cell && compareCodeUnits(entry.port, before.port) > 0);
+  });
+}
+
 /** True for a list of non-empty lists of non-negative integers (the wired blue teleport networks of a CC2 record). */
 export function isTeleportNetList(value: unknown): boolean {
   return (
@@ -676,6 +694,11 @@ export function withValidTeleportNets(cc2: Cc2LevelData): Cc2LevelData {
   // A malformed self link list (empty, or not ascending non-negative integers) is dropped alone, like the networks.
   if (out.selfLinks !== undefined && !(isAscendingCellList(out.selfLinks) && out.selfLinks.length > 0)) {
     const { selfLinks: _droppedSelf, ...rest } = out;
+    out = rest;
+  }
+  // The counter self wires are checked on their own: a malformed list never takes the OR and NOT self links down with it.
+  if (out.selfWires !== undefined && !isSelfWireList(out.selfWires)) {
+    const { selfWires: _droppedWires, ...rest } = out;
     out = rest;
   }
   return out;

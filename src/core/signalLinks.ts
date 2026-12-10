@@ -39,7 +39,7 @@ import {
   SIGNAL_PORT_MAX_LENGTH,
   SIGNAL_PORT_MIN_LENGTH
 } from './coreConstants';
-import { canonicalSignalPort, isSignalPort } from './signalPorts';
+import { canonicalSignalPort, formatSignalPort, isSignalPort, parseSignalPort } from './signalPorts';
 import { usesCc2Engine } from './epoxy/ccRules';
 import { SELF_LOOP_KINDS } from './epoxy/signalNetwork';
 import type { CellUnderlay, CompiledLevel, SignalLink, SignalNodeDef, SignalSpec, TileDefinition } from './types';
@@ -233,6 +233,24 @@ export function compileSignalSpec(
       const def = nodes.get(cell as number);
       if (def === undefined || !SELF_LOOP_KINDS.has(def.kind)) continue;
       specLinks.push({ from: cell as number, to: cell as number });
+    }
+  }
+  // The counter self wires of the cc2 record, CC2 engine only: each in the grid and on a counter already on the network, with a full
+  // port text; anything else is skipped alone. A pair listed twice is one wire.
+  const wires: unknown = level.cc2?.selfWires;
+  if (usesCc2Engine(level) && Array.isArray(wires)) {
+    const cellCount = width * level.terrain.length;
+    const added = new Set<string>();
+    for (const entry of wires) {
+      if (entry === null || typeof entry !== 'object') continue;
+      const { cell, port } = entry as { cell?: unknown; port?: unknown };
+      if (!Number.isInteger(cell) || (cell as number) < 0 || (cell as number) >= cellCount || typeof port !== 'string') continue;
+      const pair = parseSignalPort(port);
+      if (pair.out === undefined || pair.in === undefined || nodes.get(cell as number)?.kind !== 'counter') continue;
+      const text = formatSignalPort(pair) as string;
+      if (added.has(`${cell}:${text}`)) continue;
+      added.add(`${cell}:${text}`);
+      specLinks.push({ from: cell as number, to: cell as number, port: text });
     }
   }
   return { nodes: [...nodes.values()].sort((a, b) => a.cell - b.cell), links: specLinks };
