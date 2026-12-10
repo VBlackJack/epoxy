@@ -28,6 +28,7 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 import { ROOM_ROW, room, type RoomMode } from '../../test/cc2Room';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
+import type { EpoxyContext } from './epoxyWorld';
 import type { EntityPlacement, ExtraPlayerStart, SignalLink } from '../types';
 import { cc2HiddenStateKey, type EpoxyWorld } from './epoxyWorld';
 
@@ -47,7 +48,7 @@ const SINK = { x: 8, y: 3 };
 const GATE = { x: 5, y: 3 };
 const CLONER = { x: 6, y: 8 };
 const START_X = 2;
-/** The tick (counted from the tick T of the step) after which the wall has fallen. */
+/** The tick (counted from the tick T of the step) after which the wall is up. */
 const EMIT_TICK = 4;
 const LOAD_TICKS = 6;
 const WATCH_TICKS = 12;
@@ -251,15 +252,30 @@ describe('the CC3D pace', () => {
   });
 });
 
+describe('a black button pressed by a glider', () => {
+  it('is pressed by a monster at rest as well as by the player (Lexy get_actor)', () => {
+    const engine = load({ startX: 1, entities: [{ type: 'glider', x: BUTTON.x + 3, y: BUTTON.y, dir: 'W' }] });
+    expect(watch(engine, WATCH_TICKS * 2).includes(PURPLE_WALL)).toBe(true);
+  });
+});
+
 describe('a blasted black button', () => {
-  it('emits off at once and keeps the wall fallen', () => {
+  it('emits off at once, in the tick of the blast, and keeps the wall up', () => {
     const engine = load();
     watch(engine, LOAD_TICKS);
     expect(sinkTile(engine)).toBe(PURPLE_FLOOR);
     const w = world(engine);
     w.hasDynamite = true;
-    w.terrain[BUTTON.y][BUTTON.x] = 'floor';
+    // The blast comes in the middle of the pass, after the player's turn, not between two ticks.
+    const ctx = (engine as unknown as { ctx: EpoxyContext }).ctx;
+    const playTurn = ctx.cc2PlayerActs;
+    expect(playTurn).toBeTypeOf('function');
+    ctx.cc2PlayerActs = () => {
+      playTurn?.();
+      w.terrain[BUTTON.y][BUTTON.x] = 'floor';
+    };
     engine.tick();
+    ctx.cc2PlayerActs = playTurn;
     expect(sinkTile(engine)).toBe(PURPLE_WALL);
     expect(watch(engine, WATCH_TICKS).every((tile) => tile === PURPLE_WALL)).toBe(true);
   });

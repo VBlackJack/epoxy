@@ -140,7 +140,7 @@ export function actorAtRest(e: EpoxyWorld['entities'][number]): boolean {
 /**
  * Whether a held source's cell is occupied the way a pressure plate asks: the player standing there, or a
  * monster or block that is not sliding and presses plates. A coloured block counts, as on a plate of its colour.
- * On a CC2 level the pink and the orange button read only an actor at rest: the player once he has settled (the settle right after his own
+ * On a CC2 level the pink, the orange and the black button read only an actor at rest: the player once he has settled (the settle right after his own
  * move, the move phase, finds his step only begun), a block or monster once its step is over.
  */
 function cellOccupied(w: EpoxyWorld, x: number, y: number, phase: SignalPhase, mover?: PlayerState): boolean {
@@ -153,7 +153,7 @@ function cellOccupied(w: EpoxyWorld, x: number, y: number, phase: SignalPhase, m
 
 /**
  * What actually stands on the cell, before the toggled set of a CC2 level is applied (see cellOccupied). On a CC2 level (not
- * cc3dPace) the pink and the orange button read an actor at rest only.
+ * cc3dPace) the pink, the orange and the black button read an actor at rest only.
  */
 function actorsOccupyCell(w: EpoxyWorld, x: number, y: number, phase: SignalPhase, mover?: PlayerState): boolean {
   // CC2 engine: the orange button works on arrival and departure (Lexy button_orange on_arrive / on_depart: toggled at the end of
@@ -674,7 +674,8 @@ export function copySignalState(w: EpoxyWorld): SignalState | undefined {
  * Fires the launchers, clone machines and flip tiles whose sink rose at the last settle, in the order of `edgesNow` (from the last cell to the first within one wire phase, see fireOrderOf): a
  * launcher shoots and a clone machine spawns once, with the rules of a trigger (the per-tick launcher cap, the tile
  * check, the entity cap); a flip tile swaps to its other form. Call it after the settle and the hold doors. Stops as
- * soon as the player is dead or the level is completed. Only a rising edge fires, except a wired flip tile (a purple wall or a
+ * soon as the level is completed, or the player is dead (on the CC2 engine off the CC3D pace a death only skips the sinks that are no
+ * flip tile, see phaseOutcome). Only a rising edge fires, except a wired flip tile (a purple wall or a
  * wired flame jet), which flips on a falling edge too; on a CC2 level a wired flame jet flips on the rising edge only, unless an
  * orange button works it.
  *
