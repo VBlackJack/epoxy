@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.70.0] - 2026-12-10
+
 ### Fixed
 
 - On Chip's Challenge 2 levels, a monster killed by a bomb, while moving or at the start of the level, leaves an explosion that bars the player from its cell for a moment, as in the original game; levels 006 and 167 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 168 -> 170 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 65).
