@@ -38,11 +38,13 @@ beforeEach(() => {
 const START_X = 2;
 const PAD = { x: 3, y: ROOM_ROW };
 const OUT = { x: PAD.x + 1, y: ROOM_ROW };
+const BLOCK_CELL = { x: 1, y: ROOM_ROW };
 const SETTLE_TICKS = 12;
 const MAX_WAIT_TICKS = 40;
 const cell = (c: { x: number; y: number }): number => c.y * ROOM_SIZE + c.x;
 const key = (c: { x: number; y: number }): string => `${c.x},${c.y}`;
 const DIRT = (c: { x: number; y: number }): EntityPlacement => ({ type: 'dirt_block', x: c.x, y: c.y, dir: 'E' });
+const FAR_BLOCK = DIRT({ x: 9, y: 2 });
 
 interface Options {
   mode?: RoomMode;
@@ -164,6 +166,41 @@ describe('a jump that finds no exit', () => {
       const engine = load(options);
       enter(engine);
       expect(where(engine), JSON.stringify(options)).toEqual(PAD);
+    }
+  });
+});
+
+describe('the hook onto a teleporter', () => {
+  const pulled = (pad: string, entities: EntityPlacement[], terrain: Record<string, string> = {}): number[] => {
+    const engine = load({ pad, entities, terrain, boots: true });
+    enter(engine);
+    return blocks(engine);
+  };
+
+  it('pulls the block behind him when he steps onto a blue, a red, an inactive red or a green pad', () => {
+    for (const pad of ['teleport_blue', 'teleport_red_cc2', 'teleport_red_cc2_off', 'teleport_green']) {
+      expect(pulled(pad, [DIRT(BLOCK_CELL), FAR_BLOCK]), pad).toEqual([START_X, FAR_BLOCK.x]);
+    }
+  });
+
+  it('pulls it whether the block is listed before or after the player', () => {
+    expect(pulled('teleport_blue', [FAR_BLOCK, DIRT(BLOCK_CELL)])).toEqual([FAR_BLOCK.x, START_X]);
+    expect(pulled('teleport_blue', [DIRT(BLOCK_CELL), FAR_BLOCK])).toEqual([START_X, FAR_BLOCK.x]);
+  });
+
+  it('pulls a block off a brown button', () => {
+    expect(pulled('teleport_blue', [DIRT(BLOCK_CELL)], { [key(BLOCK_CELL)]: 'button_brown' })).toEqual([START_X]);
+  });
+
+  it('still pulls onto plain floor', () => {
+    expect(pulled('floor', [DIRT(BLOCK_CELL)])).toEqual([START_X]);
+  });
+
+  it('leaves the block where it was on a native, classic or CC3D-pace level', () => {
+    for (const options of [{ mode: 'native' }, { mode: 'cc' }, { paced: true }] as Options[]) {
+      const engine = load({ ...options, entities: [DIRT(BLOCK_CELL)], boots: true });
+      enter(engine);
+      expect(blocks(engine), JSON.stringify(options)).toEqual([BLOCK_CELL.x]);
     }
   });
 });

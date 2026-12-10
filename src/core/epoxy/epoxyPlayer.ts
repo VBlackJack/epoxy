@@ -695,6 +695,7 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   const prevX = w.player.x;
   const prevY = w.player.y;
   const hadPullBoots = bootsPullBlocks(w.player.boots);
+  const cc2Pace = usesCc2Engine(w.level) && !w.cc3dPace;
   leaveSwivel(w, w.player.x, w.player.y, dir);
   leaveCell(w, w.player.x, w.player.y, { leavingPlayer: w.player });
   w.player.x = targetX;
@@ -715,8 +716,8 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   if (
     !fromSlide &&
     !entityAtTarget &&
-    !updatedTargetTile.isTeleporter &&
-    !updatedTargetTile.teleportsToSelf &&
+    // CC2 engine: Lexy's pull never looks at the destination tile (game.js:2122-2142), so a teleporter does not stop the hook.
+    (cc2Pace || (!updatedTargetTile.isTeleporter && !updatedTargetTile.teleportsToSelf)) &&
     w.player.alive &&
     !w.levelCompleted &&
     w.player.exited !== true &&
