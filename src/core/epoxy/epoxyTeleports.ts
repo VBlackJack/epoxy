@@ -22,7 +22,7 @@ import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
 import { turnClockwise } from '../lynx/directions';
 import { FLOOR_TILE_ID, isNoSignItemId } from '../coreConstants';
-import { Direction, GridPoint, RuntimeEntity, TeleportExitOrder, TileDefinition } from '../types';
+import { Cc2PadJump, Direction, GridPoint, PlayerState, RuntimeEntity, TeleportExitOrder, TileDefinition } from '../types';
 import { attemptPushBlock, canPushBlock, chainsInto, isCanBlockEnter, moveBlockTo, splashBarsPlayer } from './epoxyBlocks';
 import { usesCc2Engine } from './ccRules';
 import { drawWalkerByte } from './ccGenerators';
@@ -37,6 +37,7 @@ import {
   isEdgeBlocked,
   isInBounds,
   playerAtCell,
+  playersOf,
   CC2_WIRED_PAD_ID,
   UNLISTED_ACTOR_ORDINAL,
   isClassicCc1
@@ -198,13 +199,61 @@ function candidateCountOf(origin: TileDefinition, linked: number): number {
 }
 
 /**
- * Whether a pad that names an exit order refuses the jump: a mover never lands on a pad another block or monster
- * stands on, nor (for a block or monster) on the pad the player stands on. A native pad leaves this to its exit cell.
+ * Whether a pad refuses the jump: a mover never lands on a pad another block or monster stands on, nor (for a block or
+ * monster) on the pad the player stands on. A pad that names an exit order always does, and so does a native pad on the CC2
+ * engine (Lexy attempt_teleport skips a destination that already holds an actor, game.js 2403-2417). On a classic or CC3D-paced
+ * level a native pad leaves this to its exit cell.
+ *
+ * CC2 engine, a block that settles in a pre-pass frame (`w.cc2SettleFrame`) and a native pad: a player or monster that jumped in the
+ * tick before has not landed yet in Lexy (Epoxy puts it on the destination pad when its step ends, up to a tic early, see Cc2PadJump).
+ * It does not hold the destination pad then, and it still holds the pad it entered, until its landing frame: before it, or in the same
+ * frame when the mover is listed after it (the actors of a frame act in reverse list order).
+ * Known gap: two blocks that jump in the same tic are not timed against each other (a few rooms in thousands).
+ * Known cause, not fixed here: the jump of a monster that slides onto a pad computes its `due` in the pre-pass (epoxyMonsters.ts, around line 1488)
+ * before `ccMonsterClock` is counted for the pass, so that jump runs a tic early; adding one tic there moved some gliders wrongly.
  */
-function padRefusesLanding(w: EpoxyWorld, origin: TileDefinition, pad: GridPoint, moverIsPlayer: boolean): boolean {
-  if (origin.teleportExitOrder === undefined) return false;
-  if (getEntityAt(w, pad.x, pad.y)) return true;
-  return !moverIsPlayer && playerAtCell(w, pad.x, pad.y) !== undefined;
+function padRefusesLanding(w: EpoxyWorld, origin: TileDefinition, pad: GridPoint, moverIsPlayer: boolean, mover: RuntimeEntity | PlayerState): boolean {
+  if (origin.teleportExitOrder === undefined && (!usesCc2Engine(w.level) || w.cc3dPace)) return false;
+  const timed = origin.teleportExitOrder === undefined && w.cc2SettleFrame !== undefined;
+  if (timed) {
+    if (jumpersNotLanded(w, mover).some((jumper) => jumper.cc2PadJump?.x === pad.x && jumper.cc2PadJump.y === pad.y)) return true;
+  }
+  const held = getEntityAt(w, pad.x, pad.y);
+  if (held !== undefined && !(timed && isNotLanded(w, held, mover))) return true;
+  if (moverIsPlayer) return false;
+  const player = playerAtCell(w, pad.x, pad.y);
+  return player !== undefined && !(timed && isNotLanded(w, player, mover));
+}
+
+/** Whether a player or monster that jumped before has not landed on its destination pad yet, for a block that settles now. */
+function isNotLanded(w: EpoxyWorld, actor: RuntimeEntity | PlayerState, mover: RuntimeEntity | PlayerState): boolean {
+  const jump: Cc2PadJump | undefined = actor.cc2PadJump;
+  const settle = w.cc2SettleFrame;
+  if (jump === undefined || settle === undefined || actor === mover) return false;
+  const now = w.cc2TickSerial ?? 0;
+  if (now !== jump.landTick) return now < jump.landTick;
+  if (settle !== jump.frame) return settle < jump.frame;
+  return mover.listOrdinal !== undefined && actor.listOrdinal !== undefined && mover.listOrdinal > actor.listOrdinal;
+}
+
+/** The players and monsters that jumped before and have not landed yet for the block that settles now. */
+function jumpersNotLanded(w: EpoxyWorld, mover: RuntimeEntity | PlayerState): Array<RuntimeEntity | PlayerState> {
+  const actors: Array<RuntimeEntity | PlayerState> = [...w.entities.filter((e) => e.kind === 'monster'), ...playersOf(w)];
+  return actors.filter((actor) => isNotLanded(w, actor, mover));
+}
+
+/** The Lexy frame a monster's step onto the pad it just jumped from ended in: the pre-pass frame of the step plus two, 1 by default. */
+function monsterLandingFrame(monster: RuntimeEntity): 0 | 1 | 2 {
+  return monster.cc2PadFrame === undefined ? 1 : (((monster.cc2PadFrame + 2) % 3) as 0 | 2);
+}
+
+/** Marks a successful jump of a player or monster onto the destination pad (CC2 engine, off the CC3D pace, outside the pre-pass loop). */
+export function markPadJump(w: EpoxyWorld, actor: RuntimeEntity | PlayerState, from: GridPoint, frame: 0 | 1 | 2): void {
+  delete actor.cc2PadJump;
+  if (!usesCc2Engine(w.level) || w.cc3dPace || w.cc2PrePassStepping === true) return;
+  // A monster that lands in frame 0 lands two tics after Epoxy's jump (measured on 2,805 rooms), every other jumper one.
+  const tics = 'kind' in actor && actor.kind === 'monster' && frame === 0 ? 2 : 1;
+  actor.cc2PadJump = { x: from.x, y: from.y, frame, landTick: (w.cc2TickSerial ?? 0) + tics };
 }
 
 /** The pads of a native or CC3D teleporter, the previous one in reading order first, each with the same sides. */
@@ -316,7 +365,7 @@ export function teleportPlayer(
       : nativePadPlan(teleporters, startIdx, origin, candidateDirs);
   for (const { pad: candidate, dirs: tryDirs } of playerPlan) {
     const isSource = candidate.x === fromX && candidate.y === fromY;
-    if (!isSource && padRefusesLanding(w, origin, candidate, true)) continue;
+    if (!isSource && padRefusesLanding(w, origin, candidate, true, w.player)) continue;
     // Landing on a pad (classic rules): a pad that a block, a monster or another player stands on is skipped, as Lynx does.
     if (landOnPad && !isSource) {
       const other = playerAtCell(w, candidate.x, candidate.y);
@@ -396,7 +445,7 @@ export function teleportEntity(
       ? cc2PadPlan(w, origin, teleporters, startIdx, dir)
       : nativePadPlan(teleporters, startIdx, origin, exitDirs);
   for (const { pad: candidate, dirs: tryDirs } of entityPlan) {
-    if (!(candidate.x === fromX && candidate.y === fromY) && padRefusesLanding(w, origin, candidate, false)) continue;
+    if (!(candidate.x === fromX && candidate.y === fromY) && padRefusesLanding(w, origin, candidate, false, entity)) continue;
     // Landing on the pad (a monster of a converted CC3D level): a pad another entity or a player stands on is skipped.
     if (landOnPad && !(candidate.x === fromX && candidate.y === fromY)) {
       if (getEntityAt(w, candidate.x, candidate.y) || playerAtCell(w, candidate.x, candidate.y) !== undefined) continue;
@@ -433,6 +482,7 @@ export function teleportEntity(
         entity.y = candidate.y;
         entity.dir = exitDir;
         entity.teleportExit = exitDir;
+        if (entity.kind === 'monster') markPadJump(w, entity, { x: fromX, y: fromY }, monsterLandingFrame(entity));
         return true;
       }
       entity.x = exitX;

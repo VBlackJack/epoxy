@@ -249,6 +249,8 @@ export interface EpoxyWorld {
    * exit step. Transient: set and deleted inside one call (settleFrameArrival), never saved in a snapshot nor read by the hidden key.
    */
   cc2SettleFrame?: 0 | 1;
+  /** CC2 engine: the tick counter, kept by GameEngine (set at every tick and restored by undo); read by the pad jump marks (Cc2PadJump). */
+  cc2TickSerial?: number;
   /**
    * CC2 engine, wave 30: true while a monster is ejected out of turn from a trap, so its button press is queued to its step end like a
    * press inside the entity pass. Transient: set and deleted inside one call (ejectFromTrap), never saved in a snapshot nor read by
@@ -1217,6 +1219,11 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
     p.cc2TrapArrivalFrame !== undefined && (p.moveCooldown > 0 || p.isSliding || p.trapShutAtTurn === true) ? [`${index}:${p.cc2TrapArrivalFrame}`] : []
   );
   if (arrivalMarks.length > 0) parts.push(`L${arrivalMarks.join(',')}`);
+  // The pad a player or monster jumped from, read by a block that settles in the tick after the jump (Cc2PadJump); a stale mark is left out.
+  const jumpMarks = [...w.entities.map((e) => ({ id: `m${e.uid}`, jump: e.cc2PadJump })), ...playersOf(w).map((p, index) => ({ id: `p${index}`, jump: p.cc2PadJump }))].flatMap(({ id, jump }) =>
+    jump !== undefined && jump.landTick >= (w.cc2TickSerial ?? 0) ? [`${id}:${jump.x}.${jump.y}f${jump.frame}t${jump.landTick - (w.cc2TickSerial ?? 0)}`] : []
+  );
+  if (jumpMarks.length > 0) parts.push(`N${jumpMarks.join(',')}`);
   // A light switch or pulse source worked by a monster waits for the next settle.
   const pulses = w.ccArrivals.filter((a) => a.pulse === true).map((a) => `${a.uid}@${a.due - pass}`);
   if (pulses.length > 0) parts.push(`u${pulses.join(',')}`);
@@ -1251,7 +1258,7 @@ export function cc3dArrivalKey(w: EpoxyWorld): string {
     const a = p.cc3dArrival;
     if (a === undefined) return;
     const cell = (c: GridPoint | undefined): string => (c === undefined ? '-' : `${c.x}.${c.y}`);
-    parts.push(`${index}:${cell(a.press)}:${cell(a.chip)}:${cell(a.teleport)}${a.teleport?.dir ?? ''}${a.opening === undefined ? '' : `:o${cell(a.opening)}`}${a.pulse === undefined ? '' : `:u${cell(a.pulse)}`}${a.brown === undefined ? '' : `:b${cell(a.brown)}`}${a.transmogrify === undefined ? '' : `:m${cell(a.transmogrify)}`}${a.bomb === undefined ? '' : `:x${cell(a.bomb)}`}${a.hazard === undefined ? '' : `:h${cell(a.hazard)}`}${a.exit === undefined ? '' : `:e${cell(a.exit)}${a.exit.reached === true ? 'r' : ''}`}`);
+    parts.push(`${index}:${cell(a.press)}:${cell(a.chip)}:${cell(a.teleport)}${a.teleport?.dir ?? ''}${a.teleport?.landFrame ?? ''}${a.opening === undefined ? '' : `:o${cell(a.opening)}`}${a.pulse === undefined ? '' : `:u${cell(a.pulse)}`}${a.brown === undefined ? '' : `:b${cell(a.brown)}`}${a.transmogrify === undefined ? '' : `:m${cell(a.transmogrify)}`}${a.bomb === undefined ? '' : `:x${cell(a.bomb)}`}${a.hazard === undefined ? '' : `:h${cell(a.hazard)}`}${a.exit === undefined ? '' : `:e${cell(a.exit)}${a.exit.reached === true ? 'r' : ''}`}`);
   });
   return parts.join(';');
 }

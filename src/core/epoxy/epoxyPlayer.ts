@@ -36,7 +36,7 @@ import { playerRailActor, railRedirect } from './epoxyRailsCc2';
 import { droppedActorId, explodeRollingBall, isRollingBall, launchRollingBall } from './epoxyRollingBall';
 import { setDownDynamite } from './epoxyDynamite';
 import { enterSwivel, leaveSwivel } from './epoxySwivels';
-import { teleportPlayer } from './epoxyTeleports';
+import { markPadJump, teleportPlayer } from './epoxyTeleports';
 import { stepClassicMonsterOutOfTurn } from './epoxyMonsters';
 import {
   EpoxyContext,
@@ -1152,7 +1152,7 @@ function resolvePlayerArrival(ctx: EpoxyContext, entryDir: Direction, allowTelep
   const jumpsAtStepEnd = usesCc2Engine(w.level) && !w.cc3dPace && !atStepEnd;
   if ((tile.isTeleporter || tile.teleportsToSelf) && allowTeleport && (w.cc3dPace || jumpsAtStepEnd)) {
     // The jump happens when the step that ended on the pad ends (see applyCc3dStepEnd); the pad's own item is still his.
-    cc3dArrivalOf(w.player).teleport = { x, y, dir: entryDir };
+    cc3dArrivalOf(w.player).teleport = { x, y, dir: entryDir, ...(jumpsAtStepEnd && w.cc2PrePassPlayer === true && w.cc2PrePassFrame === 1 ? { landFrame: 0 as const } : {}) };
   } else if ((tile.isTeleporter || tile.teleportsToSelf) && allowTeleport) {
     // Native rules: the item of the pad is his before the jump (a bomb kills him here, a chip is counted); the arrival below skips it.
     if (arrivalItem && !w.ccRules && !usesCc2Engine(w.level)) {
@@ -1481,7 +1481,7 @@ export function applyCc3dStepEnd(ctx: EpoxyContext): boolean {
  * turn (Lexy teleport-hard slide, game.js:2324-2373); a soft pad (red, yellow) opens his exit decision in the tick of the jump
  * (Lexy teleport-soft, tiletypes.js teleport_red and teleport_yellow, game.js:1600-1620).
  */
-function jumpAtStepEnd(ctx: EpoxyContext, at: { x: number; y: number; dir: Direction }): void {
+function jumpAtStepEnd(ctx: EpoxyContext, at: { x: number; y: number; dir: Direction; landFrame?: 0 | 1 }): void {
   const w = ctx.world;
   const p = w.player;
   const { x, y, dir } = at;
@@ -1497,6 +1497,7 @@ function jumpAtStepEnd(ctx: EpoxyContext, at: { x: number; y: number; dir: Direc
     return;
   }
   ctx.emitVisual('teleport', w.player.x, w.player.y);
+  markPadJump(w, w.player, { x, y }, at.landFrame ?? 1);
   resolvePlayerArrival(ctx, w.player.dir, false, true);
   if (onSoftPad(w)) w.player.softPadDue = true;
 }
