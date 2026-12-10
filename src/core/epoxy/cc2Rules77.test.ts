@@ -166,7 +166,7 @@ describe('a pink button between a move and the tick', () => {
     expect(keyParts(engine).some((part) => part.startsWith('H'))).toBe(false);
   });
 
-  it('feeding a counter, a step on then off then on: the count follows the wire phases only', () => {
+  it('feeding a counter, a step onto the button: the count follows the wire phases only', () => {
     const engine = load();
     settle(engine);
     expect(countOf(engine)).toBe(0);
@@ -177,6 +177,23 @@ describe('a pink button between a move and the tick', () => {
       counts.push(countOf(engine));
     }
     expect(counts).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1]);
+  });
+
+  // Level 159: the active player stops on the button and leaves before the next tick. The button first emits at the frame-1 wire phase run
+  // at the end of the tick that follows his arrival; the counter has not read it yet, and the settle of the move that leaves samples it off.
+  // Kept at its last emitted level the button still reaches the counter. Four ticks is the span in which the press is read at the wire
+  // phase but not yet emitted: after 5 or 6 ticks the count is 1 with or without the fix.
+  it('feeding a counter, a step on and off four ticks later: the press is still counted', () => {
+    const engine = load();
+    settle(engine);
+    expect(countOf(engine)).toBe(0);
+    expect(engine.attemptPlayerMove('E')).toBe(true);
+    settle(engine, 4);
+    expect(engine.attemptPlayerMove('E')).toBe(true);
+    engine.tick();
+    expect(countOf(engine)).toBe(1);
+    settle(engine, 5);
+    expect(countOf(engine)).toBe(1);
   });
 
   it('feeding a counter and a door (mixed readers): the door stays open until the wire phase, the count is not touched', () => {
@@ -272,9 +289,11 @@ describe('the other sources between a move and the tick', () => {
 });
 
 describe('the settle of tick 1', () => {
+  // A regression guard only: a single-player level with a move before tick 1 gives the same result with and without the kept levels.
   it('keeps the load edge of a door wired to a button held at load', () => {
-    const engine = load({ readers: ['door', 'counter'], entities: [{ type: 'dirt_block', x: SOURCE.x, y: SOURCE.y, dir: 'E' }] });
+    const engine = load({ twoPlayers: false, readers: ['door', 'counter'], entities: [{ type: 'dirt_block', x: SOURCE.x, y: SOURCE.y, dir: 'E' }] });
     expect(tileAt(engine, SINK)).toBe(DOOR_CLOSED);
+    expect(engine.attemptPlayerMove('W')).toBe(true);
     engine.tick();
     engine.tick();
     expect(tileAt(engine, SINK)).toBe(DOOR_OPEN);
