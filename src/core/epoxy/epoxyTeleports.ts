@@ -275,10 +275,11 @@ function exitHeldByPushableBlock(w: EpoxyWorld, exitX: number, exitY: number, di
   // Lexy before the landing (map095: the block arrives at t132f0, the player lands at t132f1 and pushes it), so it is judged as at rest.
   const endsBeforeLanding = (frame: 0 | 1 | 2 | undefined, ordinal: number | undefined): boolean =>
     frame === 0 || (frame === 1 && (w.player.listOrdinal === undefined || (ordinal ?? UNLISTED_ACTOR_ORDINAL) > w.player.listOrdinal));
-  if (held?.kind === 'block' && held.cc2ArrivalWait === 1 && endsBeforeLanding(held.cc2ArrivalFrame, held.listOrdinal) && !w.cc3dPace) {
-    return canPushBlock(w, held, dir, true, false, true);
-  }
-  return held?.kind === 'block' && canPushBlock(w, held, dir);
+  // Every member of the pushed line is judged on its own (Lexy refuses a member only while its movement_cooldown is above zero, game.js
+  // 1959-1964 and 2439): the head and the blocks behind it count as at rest when their step ended before the landing.
+  const endsFirst = (block: RuntimeEntity): boolean =>
+    block.kind === 'block' && block.cc2ArrivalWait === 1 && endsBeforeLanding(block.cc2ArrivalFrame, block.listOrdinal) && !w.cc3dPace;
+  return held?.kind === 'block' && canPushBlock(w, held, dir, true, false, endsFirst);
 }
 
 /**

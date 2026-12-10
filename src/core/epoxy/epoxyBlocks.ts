@@ -202,7 +202,8 @@ function planPushLine(
   refusal?: PushRefusal,
   head: RuntimeEntity = block,
   dirsOut?: Direction[],
-  crushParked = false
+  crushParked = false,
+  memberEndsFirst?: (member: RuntimeEntity) => boolean
 ): RuntimeEntity[] | undefined {
   let vec = DIRECTION_VECTORS[dir];
   const line: RuntimeEntity[] = [block];
@@ -220,7 +221,7 @@ function planPushLine(
       // A chain the tracks bend back onto itself is refused (Lexy _being_pushed, game.js:1941-1946).
       if (bends && line.includes(next)) return undefined;
       // CC2: a block never pushes a sliding block, and a trapped or off-arrow block does not yield.
-      if (next.isSliding || !canBeShoved(w, next, dir)) return undefined;
+      if (next.isSliding || !canBeShoved(w, next, dir, memberEndsFirst?.(next) ?? false)) return undefined;
       // CC2: the pusher must be let into the cell's terrain before the block standing there is pushed (Lexy can_actor_enter_cell
       // checks the cell's tiles before its pushables, game.js:1813-1935). The item layer is not read: Lexy mines items (game.js:1895-1905).
       if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, current, destX, destY, dir)) return undefined;
@@ -265,10 +266,16 @@ export function canPushBlock(
   requestedDir: Direction,
   allowChain = true,
   guardPlayerCell = false,
-  arrivalEndsFirst = false
+  arrivalEndsFirst: boolean | ((member: RuntimeEntity) => boolean) = false
 ): boolean {
   const dir = railRedirect(w, block.x, block.y, requestedDir, 'block');
-  return canBeShoved(w, block, shoveJudgedDir(w, requestedDir, dir), arrivalEndsFirst) && planPushLine(w, block, dir, allowChain, guardPlayerCell) !== undefined;
+  // A predicate judges each member of the line on its own (the head included): one whose arrival ends before the push is judged is at rest.
+  const memberEndsFirst = typeof arrivalEndsFirst === 'function' ? arrivalEndsFirst : undefined;
+  const headEndsFirst = memberEndsFirst === undefined ? arrivalEndsFirst === true : memberEndsFirst(block);
+  return (
+    canBeShoved(w, block, shoveJudgedDir(w, requestedDir, dir), headEndsFirst) &&
+    planPushLine(w, block, dir, allowChain, guardPlayerCell, undefined, block, undefined, false, memberEndsFirst) !== undefined
+  );
 }
 
 export function attemptPushBlock(
