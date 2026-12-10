@@ -7,6 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- On Chip's Challenge 2 levels, a monster that walks over a blue key keeps it, so a no-sign for the blue key then bars it (it still opens no door), as in the original game; level 157 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 178 -> 179 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 72).
 - A pack that holds both a link between powered twin tiles (pack format 15) and a tile of format 16 to 18 is written in the higher format, so an older build refuses it instead of misreading it.
 - On Chip's Challenge 2 levels, a black button lets the current pass straight through, so a chain of black buttons works as one circuit, and a resting block that takes a queued push can be pushed again as early as in the original game; level 177 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 176 -> 177 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). A .c2m pack imported before this version must be imported again to get the black button fix. Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 70).
 
