@@ -1151,6 +1151,9 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   if (belts.length > 0) parts.push(`B${belts.join(',')}`);
   const soft = playersOf(w).flatMap((p, index) => (p.softPadDue === true ? [index] : []));
   if (soft.length > 0) parts.push(`f${soft.join(',')}`);
+  // A forced exit step still pending on a pad (a failed jump leaves one) decides what the next turn does, unlike a free rest on it.
+  const exits = playersOf(w).flatMap((p, index) => (p.teleportExit !== undefined ? [`${index}${p.teleportExit}`] : []));
+  if (exits.length > 0) parts.push(`X${exits.join(',')}`);
   // The input stored for the player's turn (its tick is always the running one, so it stays out of the key) and the trap that was shut at his last turn decide what the next tick does.
   const pending = w.cc2PendingDecision;
   if (pending !== undefined) {
