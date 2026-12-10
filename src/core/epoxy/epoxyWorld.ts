@@ -26,7 +26,7 @@ import { firstValidLinksOf, usesCc2Engine, usesCcRules } from './ccRules';
 import { leaveSplash } from './epoxyBlocks';
 import { CC2_FRAMES_PER_TICK } from './epoxyForceCycle';
 import type { CcGenerators } from './ccGenerators';
-import { DELAYED_GATE_KINDS, type SignalEdge } from './signalNetwork';
+import { DELAYED_GATE_KINDS, DELAYED_MEMORY_KINDS, type SignalEdge } from './signalNetwork';
 import type { CcArrival, Cc2MirrorMove, Cc2PendingDecision, Cc2PlayerView, Cc3dPlayerArrival, SignalNodeKind } from '../types';
 import { railEdgeBlocked } from './epoxyRailsCc2';
 import type { RailActor, RailCellState } from './epoxyRailsCc2';
@@ -1085,6 +1085,17 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
       .filter((i) => w.signals?.defs.get(i)?.sample === 'inverted')
       .map((i) => `${lastOutputs[i] === true ? '1' : '0'}${blackNext?.[i] !== false ? '1' : '0'}`);
     if (blackBits.some((bits) => bits !== '11')) parts.push(`K${blackBits.join(',')}`);
+  }
+  // Between two ticks a source keeps the level it emitted at the last wire phase (see keepEmittedLevels), so a source a delayed gate reads is
+  // state once it is on: the gate reads that level, not the position, at its next step. Black buttons have their own part (K above). Omitted
+  // while every such source is off, which a position alone gives, and off the CC3D pace.
+  if (network?.gateDelay === true && !w.cc3dPace && w.signals !== undefined) {
+    const { lastOutputs } = w.signals.state;
+    const feedsDelayed = (i: number): boolean =>
+      w.signals?.defs.get(i)?.sample !== 'inverted' &&
+      network.nodes.some((node) => (DELAYED_GATE_KINDS.has(node.kind) || DELAYED_MEMORY_KINDS.has(node.kind)) && node.wires.some((wire) => wire.from === i));
+    const sourceBits = network.sourceIndexes.filter(feedsDelayed).map((i) => (lastOutputs[i] === true ? '1' : '0'));
+    if (sourceBits.includes('1')) parts.push(`H${sourceBits.join('')}`);
   }
   // A deferred edge keeps the choice made when it was raised: a straight one fires with the direct sinks, the others with the gates.
   if (w.cc2DeferredSinkEdges.length > 0) parts.push(`d${w.cc2DeferredSinkEdges.map((e) => `${e.cell}${e.rising ? '+' : '-'}${e.straight === true ? 's' : ''}`).join(',')}`);
