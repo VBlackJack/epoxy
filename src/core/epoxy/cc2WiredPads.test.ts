@@ -82,9 +82,23 @@ describe('wired blue pads on the CC2 engine', () => {
     expect(jump(levelOf('cc2', [[cell(PAD_A), cell(PAD_B)], [cell(PAD_C), cell(PAD_D)]]))).toEqual(east(PAD_B));
   });
 
-  it('a pad alone in its network has no destination: he stays on the pad', () => {
+  it('a pad alone in its network is its own only destination: he lands on himself and walks out the far side', () => {
     const nets = [[cell(PAD_A)], [cell(PAD_B), cell(PAD_C), cell(PAD_D)]];
-    expect(jump(levelOf('cc2', nets))).toEqual(PAD_A);
+    expect(jump(levelOf('cc2', nets))).toEqual(east(PAD_A));
+  });
+
+  it('a pad alone in its network with its exit blocked: he stays on the pad and is free to move afterwards', () => {
+    const nets = [[cell(PAD_A)], [cell(PAD_B), cell(PAD_C), cell(PAD_D)]];
+    const level = levelOf('cc2', nets);
+    const terrain = level.terrain.map((row, y) => row.map((id, x) => (x === east(PAD_A).x && y === PAD_A.y ? 'wall' : id)));
+    const engine = new GameEngine();
+    engine.loadLevel({ ...level, terrain });
+    playMove(engine, 'E');
+    idleTicks(engine, SETTLE_TICKS);
+    expect(engine.getPlayer()).toMatchObject(PAD_A);
+    expect(playMove(engine, 'N').moved).toBe(true);
+    idleTicks(engine, SETTLE_TICKS);
+    expect(engine.getPlayer()).toMatchObject({ x: PAD_A.x, y: PAD_A.y - 1 });
   });
 
   it('an unwired pad skips every networked pad: from A it lands on C although D comes first in the ring', () => {

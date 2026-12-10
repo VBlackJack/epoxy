@@ -612,6 +612,7 @@ export class GameEngine {
         p.belt !== undefined && p.belt.length > 0 ? p.belt.join('+') : '',
         p.softPadDue === true ? 'f' : '',
         // CC2 engine: the frame marks of a parked player (cc2SlideFrame, cc2FrameRetry, cc2PrePassMoved, cc2ParkFrame); absent elsewhere.
+        ...(p.teleportExit !== undefined ? [`e${p.teleportExit}`] : []),
         ...(marks === '' ? [] : [marks])
       ].join(',');
     };

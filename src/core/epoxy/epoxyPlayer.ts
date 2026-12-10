@@ -1472,7 +1472,14 @@ function jumpAtStepEnd(ctx: EpoxyContext, at: { x: number; y: number; dir: Direc
   const { x, y, dir } = at;
   if (p.x !== x || p.y !== y || !p.alive) return;
   ctx.emitVisual('teleport', x, y);
-  if (!teleportPlayer(w, x, y, dir, w.ccRules, (px, py, item) => takeYellowPadOntoBelt(ctx, px, py, item))) return;
+  if (!teleportPlayer(w, x, y, dir, w.ccRules, (px, py, item) => takeYellowPadOntoBelt(ctx, px, py, item))) {
+    // A jump that finds no exit still forces the exit step in the entry direction (Lexy attempt_teleport sets the slide and the
+    // direction whether or not it jumped, game.js:2437-2454). A blocked exit is one attempt: he stays on the pad, free afterwards.
+    // Known gap: a soft pad (red, yellow) that finds no exit is left to his own decision, as before; a pad onto itself is excluded.
+    const pad = ConfigRegistry.getTile(w.terrain[y][x]);
+    if (pad.isTeleporter && pad.teleportSoftCc2 !== true && !pad.teleportsToSelf) w.player.teleportExit = dir;
+    return;
+  }
   ctx.emitVisual('teleport', w.player.x, w.player.y);
   resolvePlayerArrival(ctx, w.player.dir, false, true);
   if (onSoftPad(w)) w.player.softPadDue = true;
