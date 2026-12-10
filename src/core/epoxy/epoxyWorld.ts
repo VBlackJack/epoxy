@@ -273,6 +273,11 @@ export interface EpoxyWorld {
    */
   cc2PrePassFire?: boolean;
   /**
+   * CC2 engine: the uid of the block whose arrival press is running (Lexy _being_pushed, game.js 2356-2358): a push cannot move it
+   * meanwhile. Transient: set and restored inside one call (settleBlockArrival), never saved in a snapshot nor read by the hidden key.
+   */
+  cc2PressingBlockUid?: number;
+  /**
    * CC2 engine, frame model: the list ordinal of the player whose deferred press is being fired, read by the clone machine to tell a
    * template listed before him (wave 27). Transient: set and deleted inside one call (firePlayerPress), never saved in a snapshot nor
    * read by the hidden key.

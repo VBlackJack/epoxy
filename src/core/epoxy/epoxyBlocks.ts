@@ -183,6 +183,8 @@ function canBeShoved(w: EpoxyWorld, block: RuntimeEntity, dir: Direction, arriva
   if (block.arrivalTicks !== undefined && !arrivalEndsFirst) return false;
   // CC2 engine: a clone machine holds the actor on it, only its release lets it out (Lexy cloner traps; tiletypes.js:1700-1702).
   if (usesCc2Engine(w.level) && !w.cc3dPace && ConfigRegistry.getTile(w.terrain[block.y]?.[block.x]).isCloneMachine === true) return false;
+  // CC2 engine: a block whose own arrival press is running cannot be pushed meanwhile (Lexy _being_pushed, game.js 2356-2358, checked at 1944).
+  if (usesCc2Engine(w.level) && !w.cc3dPace && w.cc2PressingBlockUid === block.uid) return false;
   return !isCellClosedTrap(w, block.x, block.y) && isPushAllowed(block, dir);
 }
 
@@ -681,7 +683,15 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
 
   // A button worked by the player alone (a steering pad) does nothing when a block slides onto it.
   if (tile.buttonAction && tile.buttonWorkedBy !== 'player') {
-    ctx.triggerButton(destX, destY, tile.buttonAction);
+    // CC2 engine: the block is guarded from a push while its press runs; re-entrant, a nested arrival restores the outer uid.
+    const outerPressing = w.cc2PressingBlockUid;
+    if (usesCc2Engine(w.level) && !w.cc3dPace) w.cc2PressingBlockUid = block.uid;
+    try {
+      ctx.triggerButton(destX, destY, tile.buttonAction);
+    } finally {
+      if (outerPressing === undefined) delete w.cc2PressingBlockUid;
+      else w.cc2PressingBlockUid = outerPressing;
+    }
     if (!w.player.alive) return;
   }
   // Wave 31: the brown press of the arrival ejects what the traps it opens hold, out of turn (Lexy trap add_press, tiletypes.js:1764-1779).

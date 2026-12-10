@@ -328,11 +328,13 @@ function bumpRevealedCell(w: EpoxyWorld, x: number, y: number): boolean {
  * ported: a block at rest on a force floor whose last move landed it on a slide cell (cc2SlideArrived) takes cc2PendingPush, is
  * listed as moving at the decision so the step does not push it, and the player walks in when the block already left. Wave 27 adds the
  * block sliding on ice that moves in this frame-2 pass (cooldown 0, no frame tag, no held arrival), only when it is listed after him
- * (its own decision has set its slide mode, game.js:1715-1718, 1985-1986). Known gaps,
- * pinned by tests: the push of a block that slides with a cooldown above 0 or arrives (ice or force) is still skipped, not queued (the full pending push,
- * the AODP prototype flag, lost chaoslnd and map116 and broke memories, a block pushed N on ice at t139 kills the player where the
- * solution lives); the slap of a jammed block (slapBlockAhead, two keys held) does not queue it either; and the push of a
- * cooldown-0 block listed before him whose slide was refused this tic (Lexy 1266) is not queued (no case found, unverified).
+ * (its own decision has set its slide mode, game.js:1715-1718, 1985-1986). Rules 67 adds the block that slides on ice
+ * with a cooldown above 0 and no arrival in progress: Lexy queues the push for it too (must_pending_push, game.js:1985), and the block
+ * turns it when its cooldown reaches 0. That narrow condition never fires on memories or chaoslnd (measured); the earlier loss of
+ * chaoslnd, map116 and memories came from a broader port (every sliding or arriving block, ice or force). Known gaps, pinned by
+ * tests: the push of a block that arrives, or that slides on a force floor with a cooldown above 0, is still skipped, not queued; the
+ * slap of a jammed block (slapBlockAhead, two keys held) does not queue it either; and the push of a cooldown-0 block listed before
+ * him whose slide was refused this tic (Lexy 1266) is not queued (no case found, unverified).
  * A player carried by a force floor who may override it decides too (Lexy may_move, game.js:1576-1579).
  *
  * The slaps are timed as the input was (pass closed, outside a tick), as the clock adapter of the turn expects.
@@ -369,7 +371,9 @@ export function decisionPush(ctx: EpoxyContext, dirs: readonly Direction[], movi
         // A block sliding on ice that moves in this frame-2 pass (at rest between two slide steps, no frame tag, no held
         // arrival) takes the push as a pending push too (Lexy must_pending_push: current_slide_mode on a slide terrain).
         const onIceNow = aheadTile.slideType === 'ice' && ahead.isSliding && ahead.cooldownTicks === 0 && ahead.arrivalTicks === undefined && ahead.cc2SlideFrame === undefined && ahead.cc2ArrivalWait === undefined && ahead.cc2PrePassMoved !== true && listedAfterPlayer(w, ahead);
-        if (jammed || onIceNow) {
+        // Rules 67: a block still sliding on ice between two steps (cooldown above 0, no arrival in progress) takes it too (Lexy 1985).
+        const onIceCooling = aheadTile.slideType === 'ice' && ahead.isSliding && ahead.cooldownTicks > 0 && ahead.arrivalTicks === undefined;
+        if (jammed || onIceNow || onIceCooling) {
           ahead.cc2PendingPush = dir;
           movingAtDecision.add(ahead.uid);
           continue;
@@ -1297,12 +1301,12 @@ function listedAfterPlayer(w: EpoxyWorld, block: RuntimeEntity): boolean {
 }
 
 /**
- * Whether the controlled player's red-button press at the end of a decision step waits for his slot in frame 1 of the
+ * Whether the controlled player's red or gray button press at the end of a decision step waits for his slot in frame 1 of the
  * pre-pass (Lexy: the 12-frame or 6-frame step from frame 2 ends in frame 1, step_on_cell in his own action, after the actors listed
  * after him). Not while the pre-pass fires it (cc2PrePassFire).
  */
 export function deferPlayerClonePress(w: EpoxyWorld, p: PlayerState, action: string | undefined): boolean {
-  if (action !== 'trigger_cloner' || p !== w.player || w.cc2ActorOrder !== true || w.cc3dPace || !usesCc2Engine(w.level)) return false;
+  if ((action !== 'trigger_cloner' && action !== 'pulse_wired_area') || p !== w.player || w.cc2ActorOrder !== true || w.cc3dPace || !usesCc2Engine(w.level)) return false;
   if (w.parked.length > 0) return false;
   if (w.cc2PrePassFire === true) return false;
   return p.cc2SlideFrame === undefined && p.cc2FrameRetry !== true;

@@ -104,6 +104,7 @@ export const WORLD_FIELDS = {
   cc2PrePassDone: 'state',
   cc2PrePassFire: 'transient',
   cc2PressOrdinal: 'transient',
+  cc2PressingBlockUid: 'transient',
   cc2WireFrameNext: 'state',
   cc2PrePassArrived: 'transient',
   cc2PrePassStepping: 'transient',
