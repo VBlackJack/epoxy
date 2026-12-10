@@ -2231,7 +2231,10 @@ export function canMonsterEnter(
   ) {
     return false;
   }
-  if (destTile.hazard === 'fire' && def?.avoidsFire) return false;
+  // CC2 engine: only the fire tile blocks a bug (Lexy tiletypes.js 941-952); a lit flame jet has no blocks() and only kills on stand, so a bug may step
+  // onto it and burns at the step end (flame_jet_on, tiletypes.js 2155-2170).
+  const litCc2JetAdmits = usesCc2Engine(w.level) && !w.cc3dPace && destTile.burnsOccupants === true;
+  if (destTile.hazard === 'fire' && def?.avoidsFire && !litCc2JetAdmits) return false;
   // A monster may refuse to step into a hazard it would not survive (the CC3D monsters refuse water, fire and slime).
   if (destTile.hazard !== undefined && def?.refusesHazards?.includes(destTile.hazard) === true) return false;
 
