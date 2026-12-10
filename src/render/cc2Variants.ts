@@ -20,7 +20,7 @@
  * vector style and in the art of the Runeward style. Pure module: no DOM.
  */
 
-import { CC2_GATE_BASE_IDS, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, SIGNAL_GATE_CC2_ID_SUFFIX } from '../core/coreConstants';
+import { CC2_GATE_BASE_IDS, NO_SIGN_EMPTY_ID, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, SIGNAL_GATE_CC2_ID_SUFFIX } from '../core/coreConstants';
 import type { RunewardArtConfig } from '../core/types';
 import {
   MELINDA_BOW_COLOURS,
@@ -54,8 +54,14 @@ export interface Cc2Variant {
   readonly mark: Cc2Mark;
 }
 
+/** An item drawn as another item with a mark; the empty no-sign is the mark alone, over no item (a null base). */
+export interface Cc2ItemVariant {
+  readonly base: string | null;
+  readonly mark: Cc2Mark;
+}
+
 /** Items drawn as another item with a mark; the no-signs come last, so one over the hiking boots finds them already listed. */
-export const CC2_ITEM_VARIANTS: Readonly<Record<string, Cc2Variant>> = {
+export const CC2_ITEM_VARIANTS: Readonly<Record<string, Cc2ItemVariant>> = {
   green_chip: { base: 'chip', mark: 'toggle' },
   green_bomb: { base: 'bomb', mark: 'toggle' },
   hiking_boots: { base: 'boots_force', mark: 'tread' },
@@ -68,9 +74,10 @@ export const CC2_ITEM_VARIANTS: Readonly<Record<string, Cc2Variant>> = {
   dynamite: { base: 'charge', mark: 'dynamite' },
   dynamite_lit: { base: 'charge_lit', mark: 'dynamite' },
   // The yellow pad picked up in a CC2 level: the pocket gate (a pad that is carried) with the forward mark of the yellow pad.
-  teleport_yellow_item: { base: 'pocket_gate', mark: 'forward' }
-,
-  ...Object.fromEntries(NO_SIGN_ITEM_IDS.map((id): [string, Cc2Variant] => [`${NO_SIGN_ITEM_PREFIX}${id}`, { base: id, mark: 'no_sign' }]))
+  teleport_yellow_item: { base: 'pocket_gate', mark: 'forward' },
+  // The empty no-sign shows the sign over nothing.
+  [NO_SIGN_EMPTY_ID]: { base: null, mark: 'no_sign' },
+  ...Object.fromEntries(NO_SIGN_ITEM_IDS.map((id): [string, Cc2ItemVariant] => [`${NO_SIGN_ITEM_PREFIX}${id}`, { base: id, mark: 'no_sign' }]))
 };
 
 /** Runtime-only actors drawn as an item: the rolling ball is the bowling ball item (the hurl stone) on the move. Runeward paints it through its entity painter, the other styles through drawItem; both end in the item art. */
@@ -316,6 +323,6 @@ export function paintCc2Mark(ctx: CanvasRenderingContext2D, mark: Cc2Mark, x: nu
 
 
 /** The variant a table holds for an id, or undefined; inherited keys never match. */
-export function cc2VariantOf(table: Readonly<Record<string, Cc2Variant>>, id: string): Cc2Variant | undefined {
+export function cc2VariantOf<V extends Cc2ItemVariant>(table: Readonly<Record<string, V>>, id: string): V | undefined {
   return Object.prototype.hasOwnProperty.call(table, id) ? table[id] : undefined;
 }

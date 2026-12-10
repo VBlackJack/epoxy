@@ -90,9 +90,10 @@ function packFileVersion(levels: readonly CompiledLevel[]): number {
     : flipVersion;
   const idSetVersion = levels.reduce((highest, level) => Math.max(highest, idSetVersionOf(level)), characterVersion);
   // A signal link ending on a force floor or a swivel door of a CC2-engine level is dropped by an older build, so it needs format 19.
-  if (levels.some((level) => usesPowerFlipSinkFormat(level))) return PACK_JSON_VERSION_V19;
+  // An id of a later format still decides when the level holds one.
+  if (levels.some((level) => usesPowerFlipSinkFormat(level))) return Math.max(PACK_JSON_VERSION_V19, idSetVersion);
   // A signal link ending on a CC2 powered device is ignored by a build that does not know the pair, so it needs format 15.
-  if (levels.some((level) => usesPoweredTwinSinkFormat(level))) return PACK_JSON_VERSION_V15;
+  if (levels.some((level) => usesPoweredTwinSinkFormat(level))) return Math.max(PACK_JSON_VERSION_V15, idSetVersion);
   if (idSetVersion > 0) return idSetVersion;
   if (levels.some((level) => usesPulseSinkFormat(level))) return PACK_JSON_VERSION_PULSE_SINKS;
   if (levels.some((level) => (level.signalLinks?.length ?? 0) > 0)) return PACK_JSON_VERSION_SIGNALS;

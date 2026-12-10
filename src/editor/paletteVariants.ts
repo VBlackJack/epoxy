@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-import { SIGNAL_GATE_CC2_ID_SUFFIX } from '../core/coreConstants';
+import { NO_SIGN_EMPTY_ID, SIGNAL_GATE_CC2_ID_SUFFIX } from '../core/coreConstants';
 import type { TileDefinition } from '../core/types';
 
 /** Names of the variant families, read from the tile configs: a family is a set of tiles that differ by one field. */
 export const VARIANT_FAMILY = {
-  /** A no sign on the item layer: one tile per forbidden item (forbiddenItem). */
+  /** A no sign on the item layer: one tile per forbidden item (forbiddenItem), and the empty sign that names none yet. */
   noSign: 'no_sign',
   /** A counter gate: one tile per starting value (signalCounterStart). */
   signalCounter: 'signal_counter',
@@ -35,7 +35,7 @@ export const VARIANT_FAMILY = {
 
 /** The family a tile belongs to, decided from its config fields alone; null when it stands on its own. */
 export function variantFamilyOf(tile: TileDefinition): string | null {
-  if (tile.layer === 'item' && tile.forbiddenItem !== undefined) return VARIANT_FAMILY.noSign;
+  if (tile.layer === 'item' && (tile.forbiddenItem !== undefined || tile.id === NO_SIGN_EMPTY_ID)) return VARIANT_FAMILY.noSign;
   if (tile.signalCounterStart !== undefined) {
     return tile.id.endsWith(SIGNAL_GATE_CC2_ID_SUFFIX) ? VARIANT_FAMILY.signalCounterCc2 : VARIANT_FAMILY.signalCounter;
   }

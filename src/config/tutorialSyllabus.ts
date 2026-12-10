@@ -87,7 +87,7 @@ export const FAMILIES: Readonly<Record<string, readonly string[]>> = {
   force_cycle: ['force_cycle'],
   force_boots: ['boots_force'],
   keys_doors: [...COLOURS.map((c) => `key_${c}`), ...COLOURS.map((c) => `door_${c}`)],
-  key_thief: ['thief_keys', ...COLOURS.map((c) => `forbid_key_${c}`), ...COLOURS.map((c) => `no_sign_key_${c}`)],
+  key_thief: ['thief_keys', ...COLOURS.map((c) => `forbid_key_${c}`), ...COLOURS.map((c) => `no_sign_key_${c}`), 'no_sign_empty'],
   boot_thief: [
     'thief',
     'forbid_boots_ice', 'forbid_boots_water', 'forbid_boots_fire', 'forbid_boots_force',
@@ -106,7 +106,7 @@ export const FAMILIES: Readonly<Record<string, readonly string[]>> = {
   cc2_arrow_block: ['arrow_block_cross'],
   cc2_transmogrifier: ['transmogrifier_cc2'],
   cc2_teleports: ['teleport_random', 'teleport_red_cc2'],
-  helmet: ['helmet'],
+  helmet: ['helmet', 'no_sign_helmet'],
   // Format 15: more Chip's Challenge 2 and Chip's Challenge 3D mechanisms.
   cc3d_dirt: ['dirt_3d'],
   cc2_popup_wall: ['popup_wall_cc2'],

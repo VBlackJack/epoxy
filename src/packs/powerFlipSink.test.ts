@@ -21,7 +21,7 @@ vi.mock('../audio/AudioManager', () => ({
 }));
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
-import { PACK_JSON_VERSION_V19 } from '../config/constants';
+import { PACK_JSON_VERSION_V15, PACK_JSON_VERSION_V16, PACK_JSON_VERSION_V17, PACK_JSON_VERSION_V18, PACK_JSON_VERSION_V19, PACK_JSON_VERSION_V20 } from '../config/constants';
 import { signalTileHoldsEnd } from '../editor/editorSignalLinks';
 import { registryTileLookup } from '../core/epoxy/epoxySignals';
 import { compileSignalSpec, normalizeSignalLinks, signalSinkOf, usesPowerFlipSinkFormat } from '../core/signalLinks';
@@ -86,5 +86,41 @@ describe('links to tiles that flip on power', () => {
     expect(written(levelWith(FORCE_FLOOR, true))).toBe(PACK_JSON_VERSION_V19);
     expect(written(levelWith(GREEN_WALL, true))).toBeLessThan(PACK_JSON_VERSION_V19);
     expect(written(levelWith(FORCE_FLOOR, false))).toBeLessThan(PACK_JSON_VERSION_V19);
+  });
+});
+
+describe('the written version when a link format and an id format meet', () => {
+  const OTHER_CELL = { x: 5, y: 5 };
+  const POWERED_PAD = 'teleport_red_cc2';
+  const written = (level: CompiledLevel): number => JSON.parse(serializePack('N', [level])).version;
+
+  beforeEach(() => {
+    loadTestConfigs();
+  });
+
+  it('writes 20 for a power-flip link (format 19) on a level that also holds a format 20 id', () => {
+    const level = levelWith(FORCE_FLOOR, true);
+    expect(written(level)).toBe(PACK_JSON_VERSION_V19);
+    level.items[OTHER_CELL.y][OTHER_CELL.x] = 'no_sign_empty';
+    expect(written(level)).toBe(PACK_JSON_VERSION_V20);
+    expect(PACK_JSON_VERSION_V20).toBe(20);
+  });
+
+  it('writes the higher number for a powered-device link (format 15) next to an id of a later format', () => {
+    const base = levelWith(POWERED_PAD, true);
+    expect(written(base)).toBe(PACK_JSON_VERSION_V15);
+    const cases: Array<[string, 'terrain' | 'items', number]> = [
+      ['button_orange_cc2', 'terrain', PACK_JSON_VERSION_V16],
+      ['trap_sealed', 'terrain', PACK_JSON_VERSION_V17],
+      ['dirt_cc2', 'terrain', PACK_JSON_VERSION_V18],
+      ['no_sign_empty', 'items', PACK_JSON_VERSION_V20]
+    ];
+    const expected = [16, 17, 18, 20];
+    cases.forEach(([id, layer, version], index) => {
+      const level = levelWith(POWERED_PAD, true);
+      level[layer][OTHER_CELL.y][OTHER_CELL.x] = id;
+      expect(written(level), id).toBe(version);
+      expect(version, id).toBe(expected[index]);
+    });
   });
 });

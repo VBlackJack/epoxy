@@ -45,6 +45,7 @@ import {
   FORWARD_ELSE_DRAW_PATTERN,
   HIKING_BOOTS_ITEM_ID,
   MONSTER_IGNORED_KEY_COLOR,
+  NO_SIGN_EMPTY_ID,
   MONSTER_PICKUP_COLLECTIBLES,
   OPPOSITE_DIRECTION,
   PHASE_LINE_PATTERN,
@@ -1203,7 +1204,10 @@ function revealOnAttempt(w: EpoxyWorld, def: EntityDefinition | undefined, x: nu
  * the tile, the slime a dirt or ice block clears and survives (Lexy slime).
  */
 function leaveTrail(w: EpoxyWorld, entity: RuntimeEntity, trailTile: string): void {
-  if (entity.slimed !== true || w.terrain[entity.y][entity.x] !== FLOOR_TILE_ID || w.items[entity.y][entity.x]) return;
+  if (entity.slimed !== true || w.terrain[entity.y][entity.x] !== FLOOR_TILE_ID) return;
+  // An empty no-sign holds no item.
+  const lying = w.items[entity.y][entity.x];
+  if (lying && lying !== NO_SIGN_EMPTY_ID) return;
   if (usesCc2Engine(w.level) && !w.cc3dPace) {
     if (w.ghostBar?.has(entity.y * mapWidth(w) + entity.x) === true) return;
     w.terrain[entity.y][entity.x] = ConfigRegistry.getTile(trailTile).cc2Twin || trailTile;
@@ -2268,7 +2272,8 @@ export function canMonsterEnter(
   if (destTile.forbiddenItem !== undefined && usesCc2Engine(w.level) && !w.cc3dPace) {
     if (monster.heldKeys?.includes(destTile.forbiddenItem) === true || monster.heldTools?.includes(destTile.forbiddenItem) === true) return false;
   }
-  const signPasses = forbidden !== undefined && usesCc2Engine(w.level) && !w.cc3dPace;
+  // The empty no-sign names no item, so it bars nobody and, like the others, does not stop a monster as an ordinary item does.
+  const signPasses = (forbidden !== undefined || itemId === NO_SIGN_EMPTY_ID) && usesCc2Engine(w.level) && !w.cc3dPace;
   // CC2 engine: a mirror player is a player to the items (Lexy doppelganger item_pickup_priority player), so an item never bars it,
   // on the exit of a teleporter as on its own steps (enterAhead).
   const mirrorPasses = def?.mirrorsCharacter !== undefined && usesCc2Engine(w.level) && !w.cc3dPace;

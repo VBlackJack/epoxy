@@ -278,6 +278,16 @@ item theme=cyber_neon id=no_sign_lightning_bolt cf0d265b5a7d9989
 item theme=arctic_lab id=no_sign_lightning_bolt 54a73f5c484dac1f
 item theme=magma_core id=no_sign_lightning_bolt 3afb8727c7d37377
 item theme=lynx_lcd id=no_sign_lightning_bolt 77b81cdc11394dca
+item theme=default id=no_sign_helmet a3a5b96e861b9263
+item theme=cyber_neon id=no_sign_helmet ba5077799ba7e614
+item theme=arctic_lab id=no_sign_helmet 4602e8227791dbe8
+item theme=magma_core id=no_sign_helmet 28e42ed6350bd474
+item theme=lynx_lcd id=no_sign_helmet c70363fde5121c54
+item theme=default id=no_sign_empty 512f4caa5f65473a
+item theme=cyber_neon id=no_sign_empty 49f3f274b0acedea
+item theme=arctic_lab id=no_sign_empty b6ecdb0949ddbe03
+item theme=magma_core id=no_sign_empty 186a15686cca81ec
+item theme=lynx_lcd id=no_sign_empty 91d17ba011e3ed82
 item theme=default id=dynamite be9f03abb45e0cb8
 item theme=cyber_neon id=dynamite 7889e8daaa2245fd
 item theme=arctic_lab id=dynamite fcb85d06cd41dc2c

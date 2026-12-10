@@ -1248,6 +1248,16 @@ tile theme=cyber_neon id=no_sign_lightning_bolt 3c18c5fc033fcafe
 tile theme=arctic_lab id=no_sign_lightning_bolt 488f89c33e9c58ac
 tile theme=magma_core id=no_sign_lightning_bolt a6b7abffaa28cbca
 tile theme=lynx_lcd id=no_sign_lightning_bolt b75578ef8dfb54d0
+tile theme=default id=no_sign_helmet 95567fe4b1cb379f
+tile theme=cyber_neon id=no_sign_helmet f65e8bf6ec87aac4
+tile theme=arctic_lab id=no_sign_helmet 39492e25cd851ee9
+tile theme=magma_core id=no_sign_helmet 368e8cbc78212569
+tile theme=lynx_lcd id=no_sign_helmet 3b1780e806aa8960
+tile theme=default id=no_sign_empty 885230cf5957a3fd
+tile theme=cyber_neon id=no_sign_empty eea97a9c21e8c73e
+tile theme=arctic_lab id=no_sign_empty 927d6abeae83afbc
+tile theme=magma_core id=no_sign_empty 14fe677440e3c8ba
+tile theme=lynx_lcd id=no_sign_empty 24dda11f95c64fde
 tile theme=default id=dynamite f8c56993836551a4
 tile theme=cyber_neon id=dynamite f0551f34d486bb34
 tile theme=arctic_lab id=dynamite 0f8b2ead912afcf9

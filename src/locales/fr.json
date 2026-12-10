@@ -5149,6 +5149,18 @@
         "label": "Panneau d'interdiction pour l'objet \"Panneau de chemin de fer\" : il ne peut pas être ramassé ici, et un joueur qui en porte un ne peut pas entrer dans cette case. Le terrain sous le panneau garde son effet ; les blocs passent, les monstres non."
       }
     },
+    "no_sign_helmet": {
+      "name": "Panneau Interdit : Casque",
+      "desc": {
+        "label": "Panneau d'interdiction pour l'objet \"Casque\" : il ne peut pas être ramassé ici, et un joueur qui en porte un ne peut pas entrer dans cette case. Le terrain sous le panneau garde son effet ; les blocs passent. Les monstres non sur les niveaux Epoxy ; sur les niveaux CC2, seuls ceux qui portent l'objet sont bloqués."
+      }
+    },
+    "no_sign_empty": {
+      "name": "Panneau Interdit : Vide",
+      "desc": {
+        "label": "Un panneau d'interdiction qui ne nomme encore aucun objet. Rien ne s'y ramasse, et sur les niveaux CC2 tout le monde passe (sur les niveaux Epoxy, pas les monstres). Le premier objet qu'un joueur y dépose devient l'objet que le panneau nomme pour de bon, et ensuite quiconque porte cet objet ne peut plus entrer."
+      }
+    },
     "door_red": {
       "name": "Porte Rouge"
     },

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { CC2_GATE_BASE_IDS, DEFAULT_RULESET, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, SIGNAL_GATE_CC2_ID_SUFFIX } from '../core/coreConstants';
+import { CC2_GATE_BASE_IDS, DEFAULT_RULESET, NO_SIGN_EMPTY_ID, NO_SIGN_ITEM_PREFIX, NO_SIGN_LEGACY_ITEM_IDS, HELMET_ITEM_ID, SIGNAL_GATE_CC2_ID_SUFFIX } from '../core/coreConstants';
 import type { Ruleset, RulesProfile } from '../core/types';
 
 export const ENV_CONFIG = {
@@ -362,8 +362,8 @@ export const PACK_JSON_VERSION_V13_IDS: ReadonlySet<string> = new Set([
   'fish_gate',
   'teleport_forward',
   'teleport_turning',
-  // The item-layer no-signs: one per item a player can carry.
-  ...NO_SIGN_ITEM_IDS.map((id) => `${NO_SIGN_ITEM_PREFIX}${id}`)
+  // The item-layer no-signs: one per item a player could carry before format 20 (the helmet's sign is a format 20 id).
+  ...NO_SIGN_LEGACY_ITEM_IDS.map((id) => `${NO_SIGN_ITEM_PREFIX}${id}`)
 ]);
 
 /**
@@ -464,6 +464,16 @@ export const PACK_JSON_VERSION_V18_IDS: ReadonlySet<string> = new Set([
 export const PACK_JSON_VERSION_V19 = 19;
 
 /**
+ * Version of a pack file that holds at least one level using an id introduced with format 20 (see
+ * PACK_JSON_VERSION_V20_IDS): the empty no-sign, which takes the item dropped on it, and the no-sign of the helmet. An older
+ * build would read the empty sign as an ordinary tile that bars monsters and the helmet's sign as floor, so it must refuse the file.
+ */
+export const PACK_JSON_VERSION_V20 = 20;
+
+/** Ids that only exist from pack format 20; matched by name like the format 7 ids. */
+export const PACK_JSON_VERSION_V20_IDS: ReadonlySet<string> = new Set([NO_SIGN_EMPTY_ID, `${NO_SIGN_ITEM_PREFIX}${HELMET_ITEM_ID}`]);
+
+/**
  * The pack format that introduced each set of ids, lowest first. A file is written in the highest version whose ids
  * one of its levels uses, so a later format only has to add a row here.
  */
@@ -479,14 +489,15 @@ export const PACK_JSON_ID_SET_VERSIONS: ReadonlyArray<{ version: number; ids: Re
   { version: PACK_JSON_VERSION_V15, ids: PACK_JSON_VERSION_V15_IDS },
   { version: PACK_JSON_VERSION_V16, ids: PACK_JSON_VERSION_V16_IDS },
   { version: PACK_JSON_VERSION_V17, ids: PACK_JSON_VERSION_V17_IDS },
-  { version: PACK_JSON_VERSION_V18, ids: PACK_JSON_VERSION_V18_IDS }
+  { version: PACK_JSON_VERSION_V18, ids: PACK_JSON_VERSION_V18_IDS },
+  { version: PACK_JSON_VERSION_V20, ids: PACK_JSON_VERSION_V20_IDS }
 ];
 
 /**
  * Highest pack file version this build reads; a file with a higher version is refused. Every id of
- * PACK_JSON_ID_SET_VERSIONS exists in the configs, so this build reads version 19.
+ * PACK_JSON_ID_SET_VERSIONS exists in the configs, so this build reads version 20.
  */
-export const PACK_JSON_MAX_VERSION = PACK_JSON_VERSION_V19;
+export const PACK_JSON_MAX_VERSION = PACK_JSON_VERSION_V20;
 
 /** Fragment parameter of a pack share link: `#pack=<version>.<payload>`. */
 export const SHARE_LINK_PARAM = 'pack';
@@ -542,7 +553,7 @@ export const CC_RULES_VERSION = 9;
  * Rules version of Epoxy levels imported from a CC2-engine source (.c2m), which carry rules of their own; bumping it
  * drops only their stored replays, never those of .DAT or native classic levels (CC_RULES_VERSION).
  */
-export const CC2_RULES_VERSION = 70;
+export const CC2_RULES_VERSION = 71;
 // Version 3: the wave 4 rules (brown button held by a step, step-end pulse sources) change what a recorded replay plays to.
 // Version 3 also covers the wave 5 rules (green teleporter and transmogrifier draws, tools held by ghosts and rovers, the
 // rolling ball), unreleased together with wave 4; bump again if a release ships between two rule changes.
@@ -707,6 +718,7 @@ export const CC2_RULES_VERSION = 70;
 // Version 68: a directional block on a clone machine keeps its own direction for the clone it releases; its arrows stay the sides it can be pushed from.
 // Version 69: on the CC2 engine a clone machine is bounded by the grid size (one actor per cell), not by the fixed 512 entity cap, so a level that starts with more than 512 actors still clones.
 // Version 70: a black button conducts a wire straight through (north with south, east with west; an L shape does not), and a block at rest that takes a queued push holds its arrival like a main-pass step.
+// Version 71: a no-sign over no item (the empty no-sign) takes the item dropped on it and names it from then on, bars nobody until then, and a yellow pad under any no-sign is never taken.
 // CC2_RULES_VERSION is the replay signature, not a runtime switch: the rules above run for every CC2-engine level off the CC3D pace.
 // Note: a later change to the two-key rules of the CC2 engine (the slap, the choice between two held keys) changes what a
 // recorded {dir, alt} move replays to, so it needs a bump of CC2_RULES_VERSION.

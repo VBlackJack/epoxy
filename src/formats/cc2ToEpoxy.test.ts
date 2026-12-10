@@ -228,6 +228,25 @@ describe('terrain, items and entities', () => {
     expect(coverage.approx).toEqual(['no_sign_no_effect']);
   });
 
+  it('imports a no-sign over no item as the empty no-sign on floor, water and gravel (CC2LP1 169)', () => {
+    const { level, coverage } = convert([
+      put(1, 0, { code: 0x7f }, { code: FLOOR_CODE }),
+      put(2, 0, { code: 0x7f }, { code: 0x08 }),
+      put(3, 0, { code: 0x7f }, { code: 0x1e })
+    ]);
+    expect(level.terrain[0].slice(1, 4)).toEqual(['floor', 'water', 'gravel']);
+    expect(level.items[0].slice(1, 4)).toEqual(['no_sign_empty', 'no_sign_empty', 'no_sign_empty']);
+    expect(coverage.lost).toEqual([]);
+    expect(coverage.verdict).toBe('exact');
+  });
+
+  it('drops a no-sign over no item on a steel wall, where everyone is stopped anyway', () => {
+    const { level, coverage } = convert([put(1, 0, { code: 0x7f }, { code: STEEL_WALL })]);
+    expect(level.terrain[0][1]).toBe('steel_wall');
+    expect(level.items[0][1]).toBeNull();
+    expect(coverage.lost).toEqual([]);
+  });
+
   it('keeps a no-sign on a plain wall on the item layer, since a ghost walks through the wall (CC2LP1 172)', () => {
     const { level, coverage } = convert([put(1, 0, { code: 0x7f }, { code: 0x26 }, { code: WALL })]);
     expect(level.terrain[0][1]).toBe('wall');
@@ -291,7 +310,7 @@ describe('terrain, items and entities', () => {
     ]);
     expect(level.terrain[0].slice(1, 6)).toEqual(['floor', 'floor', 'floor', 'floor', 'floor']);
     expect(level.items[0].slice(1, 6)).toEqual([
-      'no_sign_dynamite', 'no_sign_hurl_stone', 'no_sign_ward', 'no_sign_boots_speed', 'no_sign_hiking_boots'
+      'no_sign_dynamite', 'no_sign_hurl_stone', 'no_sign_helmet', 'no_sign_boots_speed', 'no_sign_hiking_boots'
     ]);
     expect(coverage.lost).toEqual([]);
     expect(coverage.approx).not.toContain('no_sign_item');

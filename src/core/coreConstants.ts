@@ -37,12 +37,18 @@ export const HIKING_BOOTS_ITEM_ID = 'hiking_boots';
 /** Prefix of the item-layer no-signs: `no_sign_<item>` bars a player who carries that item, on any terrain. */
 export const NO_SIGN_ITEM_PREFIX = 'no_sign_';
 
+/** Item id of the helmet, which shields its carrier from monster contact. */
+export const HELMET_ITEM_ID = 'helmet';
+
+/** Id of the empty no-sign: a no-sign on a cell that holds no item, which takes the item dropped on it (see noSignVariantOf). */
+export const NO_SIGN_EMPTY_ID = `${NO_SIGN_ITEM_PREFIX}empty`;
+
 /**
- * The items a player can carry, hence the items a no-sign can name (one `no_sign_<item>` tile each, in the item layer):
+ * The items a no-sign could name before pack format 20 (one `no_sign_<item>` tile each, in the item layer):
  * the four keys, every pair of boots and boot-like item (the steel foil too), the blast charge, the dynamite, the pocket gate, the hurl stone,
- * the toll token, the bribe, the lightning bolt and the railroad sign.
+ * the toll token, the bribe, the lightning bolt and the railroad sign. Pack format 13 lists exactly these.
  */
-export const NO_SIGN_ITEM_IDS: readonly string[] = [
+export const NO_SIGN_LEGACY_ITEM_IDS: readonly string[] = [
   'key_red',
   'key_blue',
   'key_yellow',
@@ -67,6 +73,19 @@ export const NO_SIGN_ITEM_IDS: readonly string[] = [
   'lightning_bolt',
   'railroad_sign'
 ];
+
+/** Every item a no-sign can name: the legacy ones and the helmet, whose sign exists from pack format 20. */
+export const NO_SIGN_ITEM_IDS: readonly string[] = [...NO_SIGN_LEGACY_ITEM_IDS, HELMET_ITEM_ID];
+
+/** Whether an item-layer tile is a no-sign, empty or naming an item. */
+export function isNoSignItemId(itemId: string | null | undefined): boolean {
+  return itemId !== null && itemId !== undefined && itemId.startsWith(NO_SIGN_ITEM_PREFIX);
+}
+
+/** The no-sign that an item dropped on an empty no-sign turns it into, or undefined when the item has none. */
+export function noSignVariantOf(itemId: string): string | undefined {
+  return NO_SIGN_ITEM_IDS.includes(itemId) ? `${NO_SIGN_ITEM_PREFIX}${itemId}` : undefined;
+}
 
 /** Item id of the Chip's Challenge 2 steel foil: boots that turn a bumped wall into a steel wall. */
 export const STEEL_FOIL_ITEM_ID = 'steel_foil';

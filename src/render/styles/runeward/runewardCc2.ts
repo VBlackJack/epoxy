@@ -50,10 +50,11 @@ export function variantItemPainters(base: Readonly<Record<string, RunewardItemPa
   const painters: Record<string, RunewardItemPainter> = {};
   for (const [id, variant] of Object.entries(CC2_ITEM_VARIANTS)) {
     // A no-sign over a look-alike (the hiking boots) sits on the painter of that look-alike, listed before it.
-    const under = base[variant.base] ?? painters[variant.base];
+    // An empty no-sign has no item under it: the mark alone.
+    const under = variant.base === null ? null : (base[variant.base] ?? painters[variant.base]);
     if (under === undefined) continue;
     painters[id] = (ctx, x, y, size, env) => {
-      under(ctx, x, y, size, env);
+      under?.(ctx, x, y, size, env);
       if (drawsMark(variant.mark, { isEditor: false, importedLevel: env.hideLookAlikeMarks === true })) {
         paintCc2Mark(ctx, variant.mark, x, y, size, runewardMarkColours(env.art, variant.mark));
       }

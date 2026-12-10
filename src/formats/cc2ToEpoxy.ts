@@ -21,7 +21,6 @@ import {
   CC2_COVERAGE,
   KEY_BUTTON_ORANGE_SHARED,
   KEY_CANOPY,
-  KEY_HELMET_NO_SIGN,
   KEY_MULTIPLE_PLAYERS,
   KEY_WIRED_TELEPORT,
   KEY_WIRED_TRACK,
@@ -32,7 +31,7 @@ import {
   KEY_WIRE_TUNNEL,
   classifyCc2Level
 } from '../core/cc2/cc2Coverage';
-import { CC2_ID_PREFIX, DEFAULT_CLONE_TEMPLATE_TYPE, DEFAULT_PLAYER_CHARACTER, EXTRA_PLAYERS_MAX, LOCKED_ARROW_BLOCK_ID, MELINDA_CHARACTER, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, RAIL_JUNCTION_TILE_ID, SIGNAL_COUNTER_TILE_ID_PREFIX, SIGNAL_GATE_CC2_ID_SUFFIX, WIRE_FLOOR_TILE_ID } from '../core/coreConstants';
+import { CC2_ID_PREFIX, DEFAULT_CLONE_TEMPLATE_TYPE, DEFAULT_PLAYER_CHARACTER, EXTRA_PLAYERS_MAX, LOCKED_ARROW_BLOCK_ID, MELINDA_CHARACTER, NO_SIGN_EMPTY_ID, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, RAIL_JUNCTION_TILE_ID, SIGNAL_COUNTER_TILE_ID_PREFIX, SIGNAL_GATE_CC2_ID_SUFFIX, WIRE_FLOOR_TILE_ID } from '../core/coreConstants';
 import type {
   Cc2Coverage,
   CellEdge,
@@ -63,7 +62,6 @@ import { Cc2Layer, Cc2OptionsSection, cc2Map, cc2Options, cc2Text } from './cc2M
 import {
   CC2_CODE_MELINDA,
   DIRT_BLOCK_ID,
-  WARD_ID,
   ENTITY_MAP,
   FLOOR_ID,
   GENDER_SIGN_MAP,
@@ -140,7 +138,6 @@ const CODE_BUTTON_RED = 0x39;
 const CODE_BUTTON_ORANGE = 0x61;
 /** Steps of one side of the diamond search ring: north-west, south-west, south-east, north-east. */
 const DIAMOND_STEPS: readonly (readonly [number, number])[] = [[-1, -1], [-1, 1], [1, 1], [1, -1]];
-const HELMET_ID = 'helmet';
 const CODE_LOGIC_GATE = 0x5c;
 /** The lightning bolt item: while held, the player powers the wire nets of the floor they stand on. */
 const CODE_LIGHTNING_BOLT = 0x62;
@@ -572,19 +569,18 @@ export function convertCc2Map(map: Cc2Map, options: Cc2ConvertOptions): Cc2Conve
 
       // Hidden sign marker.
       if (part.noSign !== undefined && part.noSign.code === CC2_CODE_NO_SIGN) {
-        // No sign tile exists for the helmet: it falls back to the ward, whose sign does.
-        if (itemId === HELMET_ID && !NO_SIGN_ITEM_IDS.includes(HELMET_ID)) {
-          itemId = WARD_ID;
-          keys.add(KEY_HELMET_NO_SIGN);
-        }
         const forbid = itemId !== null && terrainId === FLOOR_ID ? NO_SIGN_FORBID_MAP.get(itemId) : undefined;
         if (forbid !== undefined) {
           // The item is replaced by the forbid tile: it cannot be picked up, and carrying it bars the cell.
           terrainId = forbid.id;
           itemId = null;
           keys.add(forbid.key);
-        } else if (itemId === null) keys.add(KEY_NO_SIGN_EMPTY);
-        else if (
+        } else if (itemId === null) {
+          // A sign over no item takes the item dropped on it (pack format 20); a steel wall stops everyone, so the sign is dropped there,
+          // and a placeholder cell holds nothing to play.
+          keys.add(KEY_NO_SIGN_EMPTY);
+          if (!NO_SIGN_BLOCKED_TERRAIN.has(terrainId) && !terrainId.startsWith(CC2_ID_PREFIX)) itemId = NO_SIGN_EMPTY_ID;
+        } else if (
           NO_SIGN_BLOCKED_TERRAIN.has(terrainId) ||
           NO_SIGN_NEVER_CARRIED_ITEMS.has(itemId) ||
           (NO_SIGN_GHOST_TERRAIN.has(terrainId) && !NO_SIGN_ITEM_IDS.includes(itemId))

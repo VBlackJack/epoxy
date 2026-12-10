@@ -55,8 +55,6 @@ export const KEY_CANOPY = 'canopy';
 export const KEY_UNKNOWN = 'unknown';
 /** Two orange buttons (or an orange button and a wire) reach one flame jet: Epoxy ORs the sources. */
 export const KEY_BUTTON_ORANGE_SHARED = 'button_orange_shared';
-/** A helmet under a no-sign: the sign has no helmet form, so the import falls back to the ward. */
-export const KEY_HELMET_NO_SIGN = 'helmet_no_sign';
 
 const EXACT_REASON = 'Epoxy plays this element as CC2 does.';
 const WIRE_REASON =
@@ -76,7 +74,7 @@ const CANOPY_REASON =
 const NO_SIGN_REASON =
   'Epoxy plays a no-sign over a key or boots as its forbid tile: the player cannot enter while carrying the item and the item is not placed, so it cannot be picked up [unverified, medium-high confidence in the CC2 rule].';
 const NO_SIGN_ITEM_REASON =
-  'Epoxy plays a no-sign over a carried item as a sign on the item layer: the item is not placed so it cannot be picked up, a player carrying it cannot enter the cell, and the terrain under it keeps working. Blocks carry nothing, so they pass; monsters do not enter a cell that holds an item, as in CC2. The bar follows Lexy\'s Labyrinth (no_sign in tiletypes.js) [unverified against CC2 itself].';
+  'Epoxy plays a no-sign over a carried item as a sign on the item layer: the item is not placed so it cannot be picked up, a player carrying it cannot enter the cell, and the terrain under it keeps working. Blocks carry nothing, so they pass, and so do monsters that carry nothing; a monster holding the item is barred. A no-sign over no item is kept as the empty no-sign: everyone passes, nothing is picked up there, and the first item dropped on it turns it into the sign of that item. The bar follows Lexy\'s Labyrinth (no_sign in tiletypes.js) [unverified against CC2 itself].';
 const NO_SIGN_BONUS_REASON =
   'A no-sign over a bonus flag, a stopwatch or the toggle clock bars nobody, since no player ever carries one: Epoxy drops the item so it cannot be picked up, as the sign does in Lexy\'s Labyrinth; the cell is then open to monsters (and, for the clock, to blocks), which an item would have kept out [unverified against CC2 itself].';
 const NO_SIGN_NO_EFFECT_REASON =
@@ -262,8 +260,6 @@ const APPROX_ENTRIES: Readonly<Record<string, string>> = {
     'Epoxy plays the rover as a monster that follows teeth, glider, bug, ball, timid teeth, fireball, paramecium and walker in turn, moving on after 32 step decisions. Known differences: Epoxy counts one decision per step and one per tick while the rover is blocked, where CC2 decides every tic it is not moving; the rover pushes one block at a time (no chain) and, as in CC2, enters exits, sockets once no chip is missing, dirt (packing it down), gravel and the keys thief, walks over every item and takes the keys (the red one excepted) and the tools. Remaining differences: it keeps no inventory (a taken item is simply gone and does nothing for it); CC2 also lets it onto clone machines, which Epoxy still bars to it, and onto pop-up walls (reported under their own key); it enters the thief_keys tile only, and a CC2 thief_tools tile imports as the shared thief id, which it cannot enter; the rover also takes bonus items in CC2 (only the ghost refuses them), where Epoxy leaves them on the floor. Fake walls bar the rover in CC2 as they do here.',
   // Epoxy: button_orange, a jet reached by several sources.
   [KEY_BUTTON_ORANGE_SHARED]: 'Two orange buttons, or an orange button and a wire, reach the same flame jet. CC2 toggles the jet once per event of each source; Epoxy ORs the sources into one signal and flips the jet on its edges, so overlapping presses merge (known approximation).',
-  // Epoxy: ward, the item a helmet falls back to under a no-sign.
-  [KEY_HELMET_NO_SIGN]: 'A no-sign over a helmet has no Epoxy sign for the helmet: the import places the ward under its sign, which absorbs the first monster contact where the helmet protects for good [unverified].',
 };
 
 const LOST_ENTRIES: Readonly<Record<string, string>> = {
