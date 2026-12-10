@@ -457,6 +457,18 @@ function allOffState(network: SignalNetwork, state: SignalState): SignalState {
 }
 
 /**
+ * CC2 engine (off the CC3D pace): the outputs of one wire phase fire from the last cell to the first. Lexy fires the wired sinks in one
+ * loop over `wired_outputs`, sorted by descending x + y * size_x (game.js 743, 2678-2685), the same value as the cell index. The sort is
+ * stable and works on a copy: the array of a settle is never shared with a cached network or a snapshot. Every wire phase is sorted on
+ * its own, so the phase order is kept wherever the edges are used later. Known gap: a flip tile fires at once, before the cloners,
+ * whatever its cell, whereas Lexy interleaves it with them.
+ */
+function fireOrderOf(w: EpoxyWorld, edges: SignalEdge[]): SignalEdge[] {
+  if (edges.length < 2 || !usesCc2Engine(w.level) || w.cc3dPace) return edges;
+  return [...edges].sort((a, b) => b.cell - a.cell);
+}
+
+/**
  * Settles the level's signal network from the world as it is now and keeps the new state. Does nothing on a
  * level without signals. The beams are refreshed first (a trace only when something moved), so a receiver
  * source never reads the trace of the pass before. With `prime` (level load) it only records, no edge. Settle before the hold doors are set, so a door follows
@@ -493,7 +505,7 @@ export function settleWorldSignals(
       if (edge.rising) runtime.edgeCounts.rising++;
       else runtime.edgeCounts.falling++;
     }
-    return held.edges;
+    return fireOrderOf(w, held.edges);
   }
   const sampled = sampleSources(w, runtime, prime, phase, false, mover);
   // The load prime steps no gate phase (see above); every later settle of a gate-delay network does.
@@ -501,8 +513,10 @@ export function settleWorldSignals(
   const subLevels = stepsGates ? gateSubSettleLevels(w, runtime, gates, sampled, frameStart) : undefined;
   let result: SettleResult;
   if (stepsGates) {
-    if (subLevels === undefined) result = settleSignals(runtime.network, runtime.state, sampled, false, true);
-    else {
+    if (subLevels === undefined) {
+      const single = settleSignals(runtime.network, runtime.state, sampled, false, true);
+      result = { ...single, edges: fireOrderOf(w, single.edges) };
+    } else {
       let current = runtime.state;
       const edges: SignalEdge[] = [];
       let last: SettleResult | undefined;
@@ -513,14 +527,16 @@ export function settleWorldSignals(
         const from = gates === GATE_SETTLE_TIC0 && sub === TIC0_ALL_OFF_SUB_SETTLE ? allOffState(runtime.network, current) : current;
         last = settleSignals(runtime.network, from, levels);
         if (subOf !== undefined) for (const edge of last.edges) subOf.set(edge, sub);
-        edges.push(...last.edges);
+        // Each wire phase keeps its place; inside one the sinks fire from the last cell to the first (see fireOrderOf).
+        edges.push(...fireOrderOf(w, last.edges));
         current = last.state;
       }
       const done = last as SettleResult;
       result = { state: done.state, sinkOutputs: done.sinkOutputs, edges };
     }
   } else {
-    result = settleSignals(runtime.network, runtime.state, sampled, prime);
+    const plain = settleSignals(runtime.network, runtime.state, sampled, prime);
+    result = { ...plain, edges: fireOrderOf(w, plain.edges) };
   }
   runtime.state = result.state;
   // CC2 engine: every wired sink starts off (Lexy recalculate_circuitry), so one whose source is held at load rises on the first
