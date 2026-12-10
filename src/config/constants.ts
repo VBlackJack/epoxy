@@ -553,7 +553,7 @@ export const CC_RULES_VERSION = 9;
  * Rules version of Epoxy levels imported from a CC2-engine source (.c2m), which carry rules of their own; bumping it
  * drops only their stored replays, never those of .DAT or native classic levels (CC_RULES_VERSION).
  */
-export const CC2_RULES_VERSION = 79;
+export const CC2_RULES_VERSION = 80;
 // Version 3: the wave 4 rules (brown button held by a step, step-end pulse sources) change what a recorded replay plays to.
 // Version 3 also covers the wave 5 rules (green teleporter and transmogrifier draws, tools held by ghosts and rovers, the
 // rolling ball), unreleased together with wave 4; bump again if a release ships between two rule changes.
@@ -727,6 +727,7 @@ export const CC2_RULES_VERSION = 79;
 // Version 77: on the CC2 engine a settle between two ticks (the move settle of a level with several players, the settle of tick 1) matches no Lexy wire phase, so it keeps what every source emitted at the last wire phase, whatever its readers (an orange button and a pulse source apart): a door wired to a button follows the wire phase, not the move. The import keeps a counter output wired to its own input (cc2.selfWires), played on the CC2 engine only.
 // Version 78: on the CC2 engine a jet that lights spares a block still in mid-step and judges it when it arrives; a block pushed by the decision of a yellow tank or a rover onto a sliding floor slides on the same frame as one the player pushed; a block pushed by an exit from a teleporter is held for its step; a teleporter exit held by a line of blocks looks at the step of each block of the line, not only the first.
 // Version 79: on the CC2 engine a yellow tank let out of a cloner takes a normal step out of it (not a cooldown of 8), and a yellow tank whose decided step is refused keeps no cooldown, on any tile.
+// Version 80: on the CC2 engine a block that enters a blue teleporter skips a destination pad that already holds an actor, the player included, as the original game does; a player or a monster that jumped in the tic before a block settles holds its destination pad only once it has landed there, and still holds the pad it entered until then.
 // CC2_RULES_VERSION is the replay signature, not a runtime switch: the rules above run for every CC2-engine level off the CC3D pace.
 // Note: a later change to the two-key rules of the CC2 engine (the slap, the choice between two held keys) changes what a
 // recorded {dir, alt} move replays to, so it needs a bump of CC2_RULES_VERSION.
