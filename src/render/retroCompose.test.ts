@@ -16,6 +16,8 @@
 
 import { describe, expect, it } from 'vitest';
 import composeSource from './retroCompose.ts?raw';
+import { NO_SIGN_EMPTY_ID } from '../core/coreConstants';
+import { CC2_ITEM_VARIANTS } from './cc2Variants';
 import { createTestBundle } from '../test/loadTestConfigs';
 import { NEIGHBOUR } from './tileNeighbours';
 import {
@@ -356,10 +358,21 @@ describe('every in-game id maps to existing sprites', () => {
     expect(itemIds.length).toBeGreaterThan(10);
     for (const itemId of itemIds) {
       const names = retroItemLayers(itemId, tiles[itemId]).map((l) => l.name);
+      if (CC2_ITEM_VARIANTS[itemId]?.base === null) {
+        // A look-alike with no base is its mark alone: no sprite layer, and the mark is drawn over the empty cell.
+        expect(names, itemId).toEqual([]);
+        expect(CC2_ITEM_VARIANTS[itemId].mark, itemId).toBe('no_sign');
+        continue;
+      }
       expect(names.length, itemId).toBeGreaterThan(0);
       collect(names);
       expect(names.filter((n) => !(n in RETRO_SHEET.sprites)), itemId).toEqual([]);
     }
+  });
+
+  it('has exactly one item variant with no base: the empty no-sign', () => {
+    const nullBase = Object.entries(CC2_ITEM_VARIANTS).filter(([, variant]) => variant.base === null).map(([id]) => id);
+    expect(nullBase).toEqual([NO_SIGN_EMPTY_ID]);
   });
 
   it('names existing sprites for every monster, block and player state', () => {

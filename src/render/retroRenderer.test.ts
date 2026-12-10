@@ -28,7 +28,9 @@ vi.mock('../audio/AudioManager', () => ({
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { GameEngine } from '../core/GameEngine';
+import { NO_SIGN_EMPTY_ID } from '../core/coreConstants';
 import { CompiledLevel } from '../core/types';
+import { CC2_TEST_RECORD } from '../test/cc2Room';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { LCD_GAP_RATIO, PixelRenderer } from './PixelRenderer';
 import { RETRO_SPRITE_SIZE } from './retroSprites';
@@ -92,6 +94,10 @@ interface LevelOptions {
   entities?: CompiledLevel['entities'];
   trapLinks?: CompiledLevel['trapLinks'];
   player?: { x: number; y: number };
+  /** Item ids placed after the default chip, as [x, y, itemId]. */
+  items?: readonly (readonly [number, number, string])[];
+  /** Marks the level as a Chip's Challenge 2 import. */
+  cc2?: boolean;
 }
 
 function sceneLevel(options: LevelOptions = {}): CompiledLevel {
@@ -107,6 +113,7 @@ function sceneLevel(options: LevelOptions = {}): CompiledLevel {
     Array.from({ length: size }, () => null)
   );
   items[3][3] = 'chip';
+  for (const [x, y, itemId] of options.items ?? []) items[y][x] = itemId;
   return {
     id: 'retro-scene',
     number: 1,
@@ -118,7 +125,8 @@ function sceneLevel(options: LevelOptions = {}): CompiledLevel {
     items,
     entities: options.entities ?? [{ x: 8, y: 8, type: 'bug', dir: 'E' }],
     trapLinks: options.trapLinks ?? [],
-    cloneLinks: []
+    cloneLinks: [],
+    ...(options.cc2 === true ? { cc2: CC2_TEST_RECORD } : {})
   };
 }
 
@@ -312,6 +320,43 @@ describe('16-Bit Retro scene', () => {
     expect(keys.some((k) => k.includes('chip'))).toBe(true);
     expect(keys.some((k) => k.includes('key'))).toBe(true);
     expect(keys.some((k) => k.includes('bomb'))).toBe(false);
+  });
+
+  describe('the empty no-sign is its mark alone', () => {
+    const SIGN_CELL = 6;
+
+    const count = (canvas: FakeCanvas, name: string): number => canvas.calls.filter((c) => c.name === name).length;
+    const strokes = (canvas: FakeCanvas, colour: string): number =>
+      canvas.calls.filter((c) => c.name === 'set strokeStyle' && c.args[0] === colour).length;
+    const forbidColour = (): string => (lastRenderer as unknown as { pal(): { forbidSign: string } }).pal().forbidSign;
+
+    it('paints the ring, the bar and the forbid stroke on a direct drawItem', () => {
+      const renderer = new PixelRenderer();
+      renderer.setStyle('retro');
+      renderer.setThemeId('cyber_neon');
+      lastRenderer = renderer;
+      const plain = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
+      renderer.drawItem(plain.getContext('2d'), 'chip', 0, 0, RETRO_SPRITE_SIZE);
+      const signed = createCanvas(CANVAS_SIZE, CANVAS_SIZE);
+      renderer.drawItem(signed.getContext('2d'), NO_SIGN_EMPTY_ID, 0, 0, RETRO_SPRITE_SIZE);
+      expect(count(signed, 'arc')).toBeGreaterThan(count(plain, 'arc'));
+      expect(count(signed, 'lineTo')).toBeGreaterThan(count(plain, 'lineTo'));
+      expect(strokes(signed, forbidColour())).toBeGreaterThan(strokes(plain, forbidColour()));
+    });
+
+    it.each([['a native level', false], ['a level with a cc2 record', true]])('paints the mark in a viewport of %s', (_title, cc2) => {
+      // The scene is drawn on a low-res canvas the renderer creates: the main canvas and those hold every call.
+      const scene = (level: LevelOptions): FakeCanvas => {
+        created.length = 0;
+        const main = render({ level });
+        return { ...main, calls: [...main.calls, ...created.flatMap((canvas) => canvas.calls)] };
+      };
+      const without = scene({ cc2 });
+      const withSign = scene({ cc2, items: [[SIGN_CELL, SIGN_CELL, NO_SIGN_EMPTY_ID]] });
+      expect(count(withSign, 'arc')).toBeGreaterThan(count(without, 'arc'));
+      expect(count(withSign, 'lineTo')).toBeGreaterThan(count(without, 'lineTo'));
+      expect(strokes(withSign, forbidColour())).toBeGreaterThan(strokes(without, forbidColour()));
+    });
   });
 
   it('rejects invalid palettes once, reports them and falls back to the flat drawer', () => {
