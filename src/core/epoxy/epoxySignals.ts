@@ -721,7 +721,9 @@ export function fireSignalSinks(
       // Each edge is a release of frame `framePhase` (cc2ReleaseFrame): the clone carries that press frame (a monster's step ends in
       // frame f - 1, see tagCloneFrame) and a block clone's 12-frame step ends PLAIN_CLONE_STEP_END_FRAMES after it (spawnFromCloner).
       for (const edge of edgesNow.filter((e) => !deferredF.includes(e))) {
-        if (phaseEnded(w, runtime, edge)) return;
+        const outcome = phaseOutcome(w, runtime, edge);
+        if (outcome === PHASE_END) return;
+        if (outcome === PHASE_SKIP) continue;
         w.cc2ReleaseFrame = framePhase;
         try {
           fireEdges(ctx, [edge], undefined, true);
@@ -793,18 +795,31 @@ export function pressOrangeButtonAtArrival(ctx: EpoxyContext, x: number, y: numb
   fireEdges(ctx, edges);
 }
 
+/** What a wire phase does with the next edge: fire it, skip it, or end the phase. */
+const PHASE_FIRE = 0;
+const PHASE_SKIP = 1;
+const PHASE_END = 2;
+
+/** True on the CC2 engine off the CC3D pace, where the sinks of a phase still see their edge after the player died in it. */
+function deathKeepsPhase(w: EpoxyWorld): boolean {
+  return usesCc2Engine(w.level) && !w.cc3dPace;
+}
+
 /**
- * Whether the phase stops before `edge`: always once the level is won, and once the player is dead, except that on the CC2 engine a flip
- * tile still flips. Lexy tells every wired sink of the phase whoever has died on the way (game.js 2678-2685), so a jet later in the order
- * still lights after the player burned on an earlier one. A cloner or launcher after a death, and any edge off the CC2 engine, stop it.
+ * What the phase does with `edge`: it ends once the level is won; once the player is dead, on the CC2 engine (off the CC3D pace) it
+ * goes on and a flip tile still flips, whereas any other sink is skipped; off that engine the phase ends. Lexy tells every wired sink of
+ * the phase whoever has died on the way (game.js 2678-2685; fail() only sets the state), so a jet later in the order still lights after
+ * the player stood on an earlier one, whatever sink stands between them. His burn is not in the wire phase (flame_jet_on on_stand burns him
+ * one frame later). Skipping the cloners, launchers, traps and hold doors after a death is a deliberate difference from Lexy, which fires
+ * them: it changes nothing but the final picture.
  */
-function phaseEnded(w: EpoxyWorld, runtime: SignalRuntime, edge: SignalEdge): boolean {
-  if (w.levelCompleted) return true;
-  if (w.player.alive) return false;
-  if (!usesCc2Engine(w.level) || w.cc3dPace) return true;
+function phaseOutcome(w: EpoxyWorld, runtime: SignalRuntime, edge: SignalEdge): number {
+  if (w.levelCompleted) return PHASE_END;
+  if (w.player.alive) return PHASE_FIRE;
+  if (!deathKeepsPhase(w)) return PHASE_END;
   const index = runtime.network.indexOfCell.get(edge.cell);
   const fires = index === undefined ? undefined : runtime.defs.get(index)?.fires;
-  return fires !== 'flip' && fires !== 'flip_edges';
+  return fires === 'flip' || fires === 'flip_edges' ? PHASE_FIRE : PHASE_SKIP;
 }
 
 /**
@@ -824,7 +839,9 @@ function fireEdges(
   for (const edge of edges) {
     const index = runtime.network.indexOfCell.get(edge.cell);
     const fires = index === undefined ? undefined : runtime.defs.get(index)?.fires;
-    if (phaseEnded(w, runtime, edge)) return;
+    const outcome = phaseOutcome(w, runtime, edge);
+    if (outcome === PHASE_END) return;
+    if (outcome === PHASE_SKIP) continue;
     const x = edge.cell % width;
     const y = Math.floor(edge.cell / width);
     // The first fall of the input of an open trap closes it (for ever: it is a trap from now on).
@@ -838,7 +855,11 @@ function fireEdges(
     if (fires === 'flip_edges') flipWiredCellAt(ctx, x, y);
     else if (!edge.rising) continue;
     else if (fires === 'flip') flipCellAt(w, x, y);
-    else if (!(fires === 'launcher' ? fireLauncherAt(ctx, x, y) : fireClonerAt(ctx, x, y, true, releaseOf?.(edge), frameRelease))) return;
+    else if (!(fires === 'launcher' ? fireLauncherAt(ctx, x, y) : fireClonerAt(ctx, x, y, true, releaseOf?.(edge), frameRelease))) {
+      // A clone or a shot that killed the player ends the phase, except on the CC2 engine off the CC3D pace, where the next sinks still
+      // see their edge (the dead player skips the ones that are no flip, see phaseOutcome); anything else that refused it ends the phase.
+      if (w.player.alive || !deathKeepsPhase(w)) return;
+    }
   }
 }
 
