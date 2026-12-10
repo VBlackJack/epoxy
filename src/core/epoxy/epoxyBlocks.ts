@@ -202,7 +202,8 @@ function planPushLine(
   refusal?: PushRefusal,
   head: RuntimeEntity = block,
   dirsOut?: Direction[],
-  crushParked = false
+  crushParked = false,
+  memberEndsFirst?: (member: RuntimeEntity) => boolean
 ): RuntimeEntity[] | undefined {
   let vec = DIRECTION_VECTORS[dir];
   const line: RuntimeEntity[] = [block];
@@ -220,7 +221,7 @@ function planPushLine(
       // A chain the tracks bend back onto itself is refused (Lexy _being_pushed, game.js:1941-1946).
       if (bends && line.includes(next)) return undefined;
       // CC2: a block never pushes a sliding block, and a trapped or off-arrow block does not yield.
-      if (next.isSliding || !canBeShoved(w, next, dir)) return undefined;
+      if (next.isSliding || !canBeShoved(w, next, dir, memberEndsFirst?.(next) ?? false)) return undefined;
       // CC2: the pusher must be let into the cell's terrain before the block standing there is pushed (Lexy can_actor_enter_cell
       // checks the cell's tiles before its pushables, game.js:1813-1935). The item layer is not read: Lexy mines items (game.js:1895-1905).
       if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, current, destX, destY, dir)) return undefined;
@@ -265,10 +266,16 @@ export function canPushBlock(
   requestedDir: Direction,
   allowChain = true,
   guardPlayerCell = false,
-  arrivalEndsFirst = false
+  arrivalEndsFirst?: (member: RuntimeEntity) => boolean
 ): boolean {
   const dir = railRedirect(w, block.x, block.y, requestedDir, 'block');
-  return canBeShoved(w, block, shoveJudgedDir(w, requestedDir, dir), arrivalEndsFirst) && planPushLine(w, block, dir, allowChain, guardPlayerCell) !== undefined;
+  // A predicate judges each member of the line on its own (the head included): one whose arrival ends before the push is judged is at rest.
+  const memberEndsFirst = arrivalEndsFirst;
+  const headEndsFirst = memberEndsFirst?.(block) ?? false;
+  return (
+    canBeShoved(w, block, shoveJudgedDir(w, requestedDir, dir), headEndsFirst) &&
+    planPushLine(w, block, dir, allowChain, guardPlayerCell, undefined, block, undefined, false, memberEndsFirst) !== undefined
+  );
 }
 
 export function attemptPushBlock(
@@ -279,7 +286,9 @@ export function attemptPushBlock(
   guardPlayerCell = false,
   slider?: RuntimeEntity,
   byPlayer = false,
-  crushParked = false
+  crushParked = false,
+  byMonsterDecision = false,
+  exitFrame?: 0 | 1 | 2
 ): boolean {
   const w = ctx.world;
   // A block on a Chip's Challenge 2 track cell is turned onto the track when the push is one the tracks refuse.
@@ -337,15 +346,18 @@ export function attemptPushBlock(
       member.cooldownTicks = Math.max(member.cooldownTicks, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS);
     }
     // The frame of a block the player or a sliding block pushed (Lexy out-of-turn step, game.js:2218-2242).
-    if (frameModelOn(w) && (byPlayer || (slider !== undefined && slider !== member))) {
+    // A push of a monster's own decision (the frame-2 decision phase of a yellow tank or a rover, Lexy game.js 1753-1767) times the block
+    // as one of the player's decision pushes. Known gap: onto a plain cell (floor, button, trap, teleporter, water) the block still acts at
+    // once, where Lexy holds it until the step ends (pushedStep is not widened). The doppelgangers push through epoxyMirrors, not here.
+    if (frameModelOn(w) && (byPlayer || byMonsterDecision || (slider !== undefined && slider !== member))) {
       const later = byPlayer
         ? (member.listOrdinal ?? UNLISTED_ACTOR_ORDINAL) < (w.player.listOrdinal ?? -1)
-        : w.entities.indexOf(member) < w.entities.indexOf(slider as RuntimeEntity);
+        : !byMonsterDecision && w.entities.indexOf(member) < w.entities.indexOf(slider as RuntimeEntity);
       // A slider that is not in the entity list is the probe of a clone machine releasing its block: the pushed block takes the clone's frame.
       const cloneProbe = !byPlayer && slider !== undefined && !w.entities.includes(slider);
       const press = cloneProbe ? (w.cc2ReleaseFrame ?? (w.cc2BeforePass === true ? CC2_DEFAULT_FRAME : CC2_LATE_RELEASE_FRAME)) : undefined;
       const cloneLater = cloneProbe && press === CC2_DEFAULT_FRAME && w.cc2PressOrdinal !== undefined && member.listOrdinal !== undefined && member.listOrdinal < w.cc2PressOrdinal ? 1 : 0;
-      tagPushedBlock(w, member, byPlayer, w.player.isSliding, later, cloneProbe ? undefined : (byPlayer ? undefined : steppingFrame(w, slider)), cloneProbe ? { press: press as number, later: cloneLater } : undefined);
+      tagPushedBlock(w, member, byPlayer || byMonsterDecision, byMonsterDecision ? false : w.player.isSliding, later, cloneProbe ? undefined : (byPlayer || byMonsterDecision ? undefined : (exitFrame ?? steppingFrame(w, slider))), cloneProbe ? { press: press as number, later: cloneLater } : undefined, exitFrame !== undefined);
     }
     movedCount++;
     if (i === 0) directMoved = true;

@@ -1130,7 +1130,14 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   if (def?.pushesBlocks === true) {
     const occupant = getEntityAt(w, nx, ny);
     if (occupant !== undefined && occupant.kind === 'block') {
-      attemptPushBlock(ctx, occupant, moveDir, monsterChainsPush(w), true);
+      // CC2 engine: a push of the monster's own decision (not a forced slide, a pad exit, a trap ejection or a pre-pass step) times the
+      // block as the player's decision push does (Lexy game.js 1753-1767).
+      // A slide cell does not make the push forced when the floor does not carry the monster: it still stands on its ice load cell (ice has
+      // no pending slide at load, see teethSlide) or holds the tool that protects against the slide (slideImmune).
+      const here = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
+      const floorCarries = sliding && !(here.slideType === 'ice' && entity.atLoadCell === true) && !slideImmune(w, entity, here);
+      const decisionPush = usesCc2Engine(w.level) && !w.cc3dPace && !floorCarries && exitDir === undefined && w.cc2TrapEject !== true && w.cc2PrePassStepFrame === undefined;
+      attemptPushBlock(ctx, occupant, moveDir, monsterChainsPush(w), true, undefined, false, false, decisionPush);
       if (!w.player.alive) return false;
       if (getEntityAt(w, nx, ny) !== undefined) {
         delete entity.cc2ExitFrame;
