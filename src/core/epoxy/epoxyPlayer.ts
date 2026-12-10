@@ -685,7 +685,8 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   // hooking, game.js:2127-2146: after the pushes, the movement cooldown of the actor behind refuses the move), the same rule a monster
   // holding the hook follows (hookHeldBack, epoxyMonsters). A block he pushed stays pushed, with its undo step (CC2LP1 185, t3406).
   // Known gaps: Lexy judges slide steps too and only an actor he could pull (can_pull, game.js:145-155: no frame block whose arrows
-  // miss the direction); Epoxy keeps both to the measured case, a step he takes himself.
+  // miss the direction); Epoxy keeps both to the measured case, a step he takes himself. A forced step is not refused when the
+  // block behind is moving (here and at the hold-back above): Lexy refuses it, Epoxy lets him go, but the pull itself runs (rules 74).
   if (!fromSlide && playerHookHeldBack(w, dir)) {
     if (pushedBlock) w.rejectedPushMovedBlocks = true;
     AudioManager.playSfx('blocked');
@@ -714,7 +715,9 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   if (w.player.alive && !w.levelCompleted && w.player.exited !== true) wakeLurkersNearPlayer(w);
 
   if (
-    !fromSlide &&
+    // CC2 engine: the hook pulls on every attempted step, forced ones too (ice, force floor, pad exit: Lexy check_movement,
+    // game.js:2122-2142), so only a classic or native level keeps the pull to a step he takes himself.
+    (!fromSlide || cc2Pace) &&
     !entityAtTarget &&
     // CC2 engine: Lexy's pull never looks at the destination tile (game.js:2122-2142), so a teleporter does not stop the hook.
     (cc2Pace || (!updatedTargetTile.isTeleporter && !updatedTargetTile.teleportsToSelf)) &&
@@ -772,6 +775,9 @@ function playerHookHeldBack(w: EpoxyWorld, dir: Direction): boolean {
   // A monster whose step ends in this pass is still under way: the reference ends it at its next turn (as for a brown button,
   // restsOnButton in epoxyWorld).
   if (behind.kind === 'monster' && behind.stepEndedPass === currentEntityPass(w)) return true;
+  // Rules 74 (Lexy game.js:2127-2132 tests only the movement cooldown of the trailing block): a block that slides with its cooldown
+  // spent and no arrival under way does not hold him back. actorAtRest stays as it was (the pink button reads it).
+  if (behind.kind === 'block' && behind.isSliding && behind.cooldownTicks === 0 && behind.arrivalTicks === undefined) return false;
   return !actorAtRest(behind);
 }
 
