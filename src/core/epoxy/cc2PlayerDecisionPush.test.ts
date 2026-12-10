@@ -96,19 +96,18 @@ describe('decision push', () => {
     expect(sliding.has(block.uid)).toBe(true);
   });
 
-  it('does not push a block that slides on ice, and leaves no pending push (memories t82 shape)', () => {
+  it('queues the push of a block sliding on ice with a cooldown as a pending push and does not push it directly (Lexy 1985, rules 67)', () => {
     const engine = load('cc2', ICE);
     const block = blockOf(engine);
     block.isSliding = true;
     block.cooldownTicks = SLIDE_COOLDOWN_TICKS;
-    const before = JSON.stringify(block);
-    decisionPush(contextOf(engine), ['E'], new Set<number>());
+    const moving = new Set<number>();
+    decisionPush(contextOf(engine), ['E'], moving);
+    // Lexy (game.js:1985, must_pending_push) writes a pending push that turns the block's next slide instead of pushing it now. The
+    // narrow condition (ice, sliding, cooldown above 0, no arrival) never fires on memories or chaoslnd; the old loss came from a broader port.
     expect(block.x).toBe(BLOCK_X);
-    // Known gap, narrowed to a block in the middle of a slide step (cooldown above 0): Lexy (game.js no_directly_pushing_sliding_blocks,
-    // steam rulesets) writes a pending push here that turns the block's next slide. Porting it lost chaoslnd and map116 and broke
-    // memories, so such a block is neither pushed nor queued. A block jammed at rest on a force floor is queued (wave 10, see
-    // cc2PlayerPendingPush.test.ts), and so is one on ice that moves in this pass (cooldown 0, listed after him: wave 27, below).
-    expect(JSON.stringify(block)).toBe(before);
+    expect(block.cc2PendingPush).toBe('E');
+    expect(moving.has(block.uid)).toBe(true);
   });
 
   it('queues the push of a block at rest on ice that moves in this pass when it is listed after the player (wave 27, PPI)', () => {
