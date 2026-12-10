@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Chip's Challenge 2 levels, a black button lets the current pass straight through, so a chain of black buttons works as one circuit, and a resting block that takes a queued push can be pushed again as early as in the original game; level 177 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 176 -> 177 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). A .c2m pack imported before this version must be imported again to get the black button fix. Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 70).
+
 ## [2.71.0] - 2026-12-10
 
 ### Fixed
