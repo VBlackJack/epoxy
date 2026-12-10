@@ -127,8 +127,8 @@ describe('CC2-engine signature', () => {
     expect(isReplayPlayable(NATIVE, stored)).toBe(false);
   });
 
-  it('signs a CC2 import with the hook off a brown button, foil bumps at teleport exits, monsters taking yellow pads and ghosts packing dirt, orange buttons working their jet at the arrival and a jet hazard judged at the slot of the player, and a hook pull that moves the block at its own turn rules version 63', () => {
-    expect(CC2_RULES_VERSION).toBe(63);
+  it('signs a CC2 import with the hook off a brown button, foil bumps at teleport exits, monsters taking yellow pads and ghosts packing dirt, orange buttons working their jet at the arrival and a jet hazard judged at the slot of the player, and a hook pull that moves the block at its own turn, and a bug stepping onto a lit CC2 flame jet rules version 64', () => {
+    expect(CC2_RULES_VERSION).toBe(64);
   });
 
   it('a CC2 rules bump drops the CC2 replays and keeps the DAT ones', async () => {
