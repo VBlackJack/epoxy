@@ -425,6 +425,30 @@ export function teleportPlayer(
 }
 
 /**
+ * CC2 engine: the step of a block out of the pad it stands on, by the push queued during its arrival. Refused, the block rests on the
+ * pad facing the push (the slide of the jump is spent, Lexy game.js:1211).
+ */
+function stepOutPushed(ctx: EpoxyContext, block: RuntimeEntity, dir: Direction): void {
+  const w = ctx.world;
+  const vec = DIRECTION_VECTORS[dir];
+  const x = block.x + vec.dx;
+  const y = block.y + vec.dy;
+  block.dir = dir;
+  block.isSliding = false;
+  block.cooldownTicks = 0;
+  const held = isInBounds(w, x, y) ? getEntityAt(w, x, y) : undefined;
+  const pushed = held !== undefined && held !== block && held.kind === 'block' && !held.isSliding && chainsInto(block, held) ? held : undefined;
+  if (!isCanBlockEnter(w, block, x, y, dir, pushed)) return;
+  const settled = w.cc2SettleFrame;
+  const stepFrame = settled !== undefined ? ((settled + 1) as 1 | 2) : undefined;
+  if (pushed !== undefined && !attemptPushBlock(ctx, pushed, dir, true, true, block, false, false, false, stepFrame)) return;
+  block.x = x;
+  block.y = y;
+  moveBlockTo(ctx, block, x, y, dir, false, arrivesAtStepEnd(w, x, y));
+  if (block.arrivalTicks !== undefined) holdFrameArrival(w, block, (settled ?? 2) + PLAIN_STEP_FRAMES, settled === undefined);
+}
+
+/**
  * Moves a block or monster out of the next teleporter of the same group
  * whose exit it could step onto from there, then resolves the arrival on
  * the exit cell. Returns false when no exit exists and the entity stays.
@@ -435,7 +459,8 @@ export function teleportEntity(
   fromX: number,
   fromY: number,
   dir: Direction,
-  landOnPad = false
+  landOnPad = false,
+  pushedOut?: Direction
 ): boolean {
   const w = ctx.world;
   const origin = ConfigRegistry.getTile(w.terrain[fromY][fromX]);
@@ -446,7 +471,7 @@ export function teleportEntity(
 
   // CC2 engine: the only pad of its group, the search reaches the entered pad at once (Lexy find_terrain_linear yields it last, game.js:2441).
   if (!selfPad && teleporters.length <= 1 && takesYellowPad(ctx, entity, origin, fromX, fromY)) return false;
-  if (!selfPad && teleporters.length <= 1 && !isCc2Order(origin)) return false;
+  if (!selfPad && teleporters.length <= 1 && !isCc2Order(origin) && pushedOut === undefined) return false;
   const exitDirs = namedExitDirections(origin, dir) ?? [dir];
   const entityPlan = selfPad
     ? selfPadPlan({ x: fromX, y: fromY }, dir)
@@ -481,6 +506,12 @@ export function teleportEntity(
             // (Lexy attempt_teleport check_movement(..., 'bump'), game.js:2439).
             canMonsterEnter(w, probe, exitDir, false, landOnPad && usesCc2Engine(w.level) && !w.cc3dPace);
       if (!canExit) continue;
+      if (pushedOut !== undefined) {
+        entity.x = candidate.x;
+        entity.y = candidate.y;
+        stepOutPushed(ctx, entity, pushedOut);
+        return true;
+      }
       // The exit step of a traveller that settled in pre-pass frame f starts in frame f + 1: the block it pushes is timed from there.
       const exitStepFrame = w.cc2SettleFrame !== undefined && w.cc2PrePassStepping !== true ? ((w.cc2SettleFrame + 1) as 0 | 1 | 2) : undefined;
       if (pushHeld !== undefined && !attemptPushBlock(ctx, pushHeld, exitDir, true, true, entity, false, false, false, exitStepFrame)) continue;
@@ -512,6 +543,10 @@ export function teleportEntity(
       }
       return true;
     }
+  }
+  if (pushedOut !== undefined) {
+    stepOutPushed(ctx, entity, pushedOut);
+    return true;
   }
   // CC2 engine: every other exit failed, so a monster takes the yellow pad it stands on before giving up (Lexy attempt_teleport,
   // game.js:2420-2431); the lone-pad case was taken above.

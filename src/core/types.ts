@@ -2662,6 +2662,8 @@ export interface RuntimeEntity {
    * when that actor acts first, so the holder goes (game.js 2122-2146). Deleted at every arrival of the monster. Set only while true.
    */
   cc2StepEndsInFrame2?: true;
+  /** CC2 engine, actor order: the jump of this monster owes the bump on the cell ahead of its pad, made at its next decision. Set only while true. */
+  cc2BumpDue?: true;
   /**
    * CC2 engine, actor order only (wave 37, PFPMT): the PRE-PASS frame (0 or 1, not a Lexy frame) of the step that put this monster onto
    * the teleport pad it stands on. Its forced exit step carries it, so a press at the end of that exit step lands in Lexy frame
@@ -2824,6 +2826,8 @@ export interface PlayerState {
   belt?: string[];
   /** CC2-engine level only: the player stands on a soft pad (red or yellow teleporter) and decides his exit at his next decision. Set only while due. */
   softPadDue?: true;
+  /** CC2-engine level only: a forced exit of this player was already refused on a pad that holds it (padHoldsExit): a refused key then keeps him held. */
+  padHeld?: true;
   /** CC2-engine level: the position of this player in the actor order of the source (see RuntimeEntity.listOrdinal). Absent on every other level. */
   listOrdinal?: number;
   /** CC2-engine level: the player's trap was shut at his last turn (actor order) or pass start (several players, parked players too); when it is open he steps out of it. Set only while true. */
@@ -2925,6 +2929,8 @@ export interface PlayerSnapshot {
   belt?: string[];
   /** The player's softPadDue; written only while due. */
   softPadDue?: true;
+  /** The player's padHeld; written only while set. */
+  padHeld?: true;
   /** The player's listOrdinal; written only when set. */
   listOrdinal?: number;
   /** The player's trapShutAtTurn; written only while true. */

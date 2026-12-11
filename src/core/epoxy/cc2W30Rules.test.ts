@@ -271,10 +271,12 @@ describe('CC2 wave 30 (j): a monster a trap ejects presses when its step ends', 
   });
 });
 
-describe('CC2 wave 30 (k1): other engines and the unpowered red pad keep the step-start jump of a block', () => {
+describe('CC2 wave 30 (k1): other engines keep the step-start jump of a block; an unpowered red pad holds it until its step ends', () => {
   const PAD_X = 3;
   const EXIT_X = 9;
   const UNPOWERED_RED_PAD = 'teleport_red_cc2_off';
+  /** The Lexy tic at which the block has left the pad it was pushed onto. */
+  const LEXY_EXIT_TIC = 4;
 
   /** Pushes a dirt block onto `pad`; 'teleport_random' is a powered pad (the green one). */
   function pushOnto(mode: 'cc' | 'native' | 'cc2', pad: string): GameEngine {
@@ -299,12 +301,13 @@ describe('CC2 wave 30 (k1): other engines and the unpowered red pad keep the ste
     expect(blockX(engine)).not.toBe(PAD_X);
   });
 
-  it('keeps the old path for a block pushed onto the unpowered red pad of a CC2 level', () => {
+  it('holds a block pushed onto the unpowered red pad of a CC2 level until its step ends, then sends it out (Lexy: PAD_X at tic 0, PAD_X + 1 at tic 4)', () => {
     const engine = pushOnto('cc2', UNPOWERED_RED_PAD);
     engine.tick();
-    // The pad acts at once: the block is already past it (a wired pad holds it until its step ends, next case).
-    expect(blockX(engine)).toBe(PAD_X + 1);
+    expect(blockX(engine)).toBe(PAD_X);
     expect(world(engine).ccArrivals.filter((a) => a.teleport === true)).toEqual([]);
+    for (let tic = 1; tic <= LEXY_EXIT_TIC; tic++) engine.tick();
+    expect(blockX(engine)).toBe(PAD_X + 1);
   });
 
   it('holds a block pushed onto a wired CC2 pad until its step ends', () => {
