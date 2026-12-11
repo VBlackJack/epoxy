@@ -28,6 +28,7 @@ import { CclpEngine } from './core/cclp/CclpEngine';
 import { padCancelsWalk, padKeysCancelWalk, pathEngineOf } from './ui/cclpAutoWalk';
 import { TappedWalk, WalkChange, WalkTurn } from './ui/tappedWalk';
 import { MarkedObjective, ObjectiveMarker } from './ui/objectiveMarker';
+import { objectiveCellName } from './ui/objectiveName';
 import { WalkForecaster } from './ui/walkForecast';
 import { EngineSelector } from './core/EngineSelector';
 import { PlayEngine } from './core/PlayEngine';
@@ -1817,7 +1818,7 @@ class EpoxyApplication {
       this.renderer.setObjectivePoint(target?.point ?? null);
       if (target) {
         const key = target.reachable ? 'hud.messages.objective_found.label' : 'hud.messages.objective_unreachable.label';
-        this.showTransientStatus(t(key, { x: target.point.x, y: target.point.y }));
+        this.showTransientStatus(t(key, { name: objectiveCellName(this.engine, target.point) }));
       }
     } else {
       this.renderer.setObjectivePoint(null);

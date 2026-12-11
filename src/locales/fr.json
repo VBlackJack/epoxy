@@ -1537,10 +1537,10 @@
         "label": "Un monstre barre le chemin : la marche s'arrête ici."
       },
       "objective_unreachable": {
-        "label": "Prochain objectif en ({x}, {y}) - aucun chemin n'y mène encore d'ici - Liaisons mécaniques activées"
+        "label": "Prochain objectif : {name} - aucun chemin n'y mène encore d'ici"
       },
       "objective_found": {
-        "label": "Prochain objectif localisé en ({x}, {y}) - Liaisons mécaniques activées"
+        "label": "Prochain objectif : {name}"
       },
       "solution_playing": {
         "label": "Lecture de la solution prouvée. Appuyez sur une touche ou touchez le plateau pour reprendre la main."

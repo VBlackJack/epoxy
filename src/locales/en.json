@@ -1537,10 +1537,10 @@
         "label": "A monster blocks the way: the walk stops here."
       },
       "objective_unreachable": {
-        "label": "Next objective at ({x}, {y}) - no path reaches it from here yet - Mechanism links visible"
+        "label": "Next goal: {name} - no path reaches it from here yet"
       },
       "objective_found": {
-        "label": "Next objective located at ({x}, {y}) - Mechanism links visible"
+        "label": "Next goal: {name}"
       },
       "solution_playing": {
         "label": "Playing the proven solution. Press a key or tap the board to take back control."
