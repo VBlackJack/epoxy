@@ -55,6 +55,7 @@ import {
   STATIONARY_PATTERN,
   STONE_DEATH_REASON_KEY,
   teethCycleOf,
+  spentBombItem,
   teethMayDecide,
   TURTLE_TILE_ID
 } from '../coreConstants';
@@ -1900,7 +1901,7 @@ function applyPendingRemoval(ctx: EpoxyContext, entity: RuntimeEntity): void {
   if (removal === null && usesCc2Engine(w.level) && def?.ignoresFloorEffects === true && ConfigRegistry.getTile(w.terrain[entity.y][entity.x]).burnsOccupants === true && !holdsProtection(w, entity)) removal = 'burn';
   if (removal === null) return;
   if (removal === 'bomb') {
-    w.items[entity.y][entity.x] = null;
+    w.items[entity.y][entity.x] = spentBombItem(w.items[entity.y][entity.x]);
     const applied = bombRemovalsApplied.get(w) ?? new Set<number>();
     applied.add(entity.uid);
     bombRemovalsApplied.set(w, applied);

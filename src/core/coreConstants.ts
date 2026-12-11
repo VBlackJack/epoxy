@@ -44,6 +44,20 @@ export const HELMET_ITEM_ID = 'helmet';
 export const NO_SIGN_EMPTY_ID = `${NO_SIGN_ITEM_PREFIX}empty`;
 
 /**
+ * Id of the no-sign over a bomb: a live bomb that behaves as a bomb (the sign has no effect before it is spent) and leaves the empty
+ * no-sign behind when a block, a monster, a player or a shot spends it (pack format 21). It names no item, so it is not in NO_SIGN_ITEM_IDS.
+ */
+export const NO_SIGN_BOMB_ID = `${NO_SIGN_ITEM_PREFIX}bomb`;
+
+/**
+ * The item left on a cell by a bomb that goes off without a blast of dynamite: the empty no-sign when the bomb lay under one (Lexy
+ * leaves the sign when a block, a monster or a player sets the bomb off), nothing otherwise. A dynamite blast clears the cell and does not use this.
+ */
+export function spentBombItem(itemId: string | null | undefined): string | null {
+  return itemId === NO_SIGN_BOMB_ID ? NO_SIGN_EMPTY_ID : null;
+}
+
+/**
  * The items a no-sign could name before pack format 20 (one `no_sign_<item>` tile each, in the item layer):
  * the four keys, every pair of boots and boot-like item (the steel foil too), the blast charge, the dynamite, the pocket gate, the hurl stone,
  * the toll token, the bribe, the lightning bolt and the railroad sign. Pack format 13 lists exactly these.

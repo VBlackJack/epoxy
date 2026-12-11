@@ -16,6 +16,7 @@
 
 import { AudioManager } from '../../audio/AudioManager';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
+import { NO_SIGN_BOMB_ID, spentBombItem } from '../coreConstants';
 import { usesCc2Engine } from './ccRules';
 import { leaveBlockSplash } from './epoxyBlocks';
 import { removeEntity, type EpoxyContext } from './epoxyWorld';
@@ -36,12 +37,14 @@ export function blowUpLoadBombs(ctx: EpoxyContext): void {
   const w = ctx.world;
   if (!usesCc2Engine(w.level) || w.cc3dPace) return;
   for (const e of [...w.entities]) {
-    if (w.items[e.y]?.[e.x] !== PLAIN_BOMB_ITEM_ID) continue;
+    const lying = w.items[e.y]?.[e.x];
+    // A bomb under a no-sign goes off like any other and leaves the sign.
+    if (lying !== PLAIN_BOMB_ITEM_ID && lying !== NO_SIGN_BOMB_ID) continue;
     const def = ConfigRegistry.getEntityDef(e.type);
     const block = e.kind === 'block' && def?.destroyedByBomb === true;
     const monster = e.kind === 'monster' && def?.ignoresFloorEffects !== true;
     if (!block && !monster) continue;
-    w.items[e.y][e.x] = null;
+    w.items[e.y][e.x] = spentBombItem(lying);
     leaveBlockSplash(w, e.x, e.y, true);
     removeEntity(w, e.uid);
     w.beamDirty = true;

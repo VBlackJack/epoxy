@@ -2893,6 +2893,14 @@
       "i18nKey": "tiles.no_sign_empty.name",
       "laserTransparent": true
     },
+    "no_sign_bomb": {
+      "id": "no_sign_bomb",
+      "category": "items",
+      "layer": "item",
+      "i18nKey": "tiles.no_sign_bomb.name",
+      "laserTransparent": true,
+      "hazard": "bomb"
+    },
     "dynamite": {
       "id": "dynamite",
       "category": "items",
