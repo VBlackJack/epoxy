@@ -87,7 +87,7 @@ describe('error text contrast', () => {
 
 describe('landscape and library list rules', () => {
   const LANDSCAPE = mediaBlock(
-    '@media (max-width: 980px) and (orientation: landscape), (max-height: 600px) and (orientation: landscape)',
+    '@media (max-width: 980px) and (orientation: landscape) and (not ((max-width: 699px) and (pointer: fine))),',
   );
 
   it('keeps the level code badge at least 24 px tall in landscape', () => {
