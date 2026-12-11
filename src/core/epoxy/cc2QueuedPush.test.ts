@@ -31,10 +31,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
 import { loadCc2Lane } from '../../test/cc2LaneFixture';
+import { playMove } from '../../test/cc2Play';
+import { ROOM_ROW, room, type RoomMode } from '../../test/cc2Room';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
 import type { Direction, RuntimeEntity } from '../types';
-import type { EpoxyContext } from './epoxyWorld';
+import { cc2HiddenStateKey, type EpoxyContext, type EpoxyWorld } from './epoxyWorld';
 import { ejectFromTrap } from './epoxyPlayer';
 
 beforeEach(() => {
@@ -55,6 +57,7 @@ async function load(lane: string): Promise<GameEngine> {
   return engine;
 }
 
+const world = (engine: GameEngine): EpoxyWorld => (engine as unknown as { w: EpoxyWorld }).w;
 const blocks = (engine: GameEngine): RuntimeEntity[] => engine.getEntities().filter((e) => e.kind === BLOCK_KIND);
 const playerCell = (engine: GameEngine): Cell => [engine.getPlayer().x, engine.getPlayer().y];
 const blockCell = (engine: GameEngine): Cell => [blocks(engine)[0].x, blocks(engine)[0].y];
@@ -136,5 +139,111 @@ describe('a block with a queued push cannot be pushed again (commit 2)', () => {
     ejectFromTrap((engine as unknown as { ctx: EpoxyContext }).ctx, TRAP_X, TRAP_Y);
     expect(blockCell(engine)).toEqual([TRAP_X + 1, TRAP_Y]);
     expect(blocks(engine)[0].cc2PendingPush).toBeUndefined();
+  });
+});
+
+/** What each Lexy tic of a lane shows: the block, the player and the push the block holds. */
+interface Tic {
+  block: Cell;
+  player: Cell;
+  queue: Direction | null;
+}
+
+const readTic = (engine: GameEngine): Tic => ({ block: blockCell(engine), player: playerCell(engine), queue: blocks(engine)[0].cc2PendingPush ?? null });
+const repeat = <T>(value: T, count: number): T[] => Array.from({ length: count }, () => value);
+const HELD_SOUTH: Inputs = { 0: ['S'], 1: ['S'] };
+
+describe('a player carried into a sliding block queues his push (commit 3)', () => {
+  // The five scenes: the player at (3,1) facing south, a force floor south at (3,2) that carries him to (3,3).
+  it('queues at tic 2 for a block that arrives on the force floor, then walks in at tic 4 (Lexy lane l158_arrive)', async () => {
+    const engine = await load('arrive');
+    const seen = trace(engine, 8, readTic, HELD_SOUTH);
+    expect(seen.map((t) => t.block)).toEqual([[2, 3], [2, 3], [3, 3], [3, 3], [3, 4], [3, 4], [3, 4], [3, 4]]);
+    expect(seen.map((t) => t.player)).toEqual([[3, 2], [3, 2], [3, 2], [3, 2], [3, 3], [3, 3], [4, 3], [4, 3]]);
+    expect(seen.map((t) => t.queue)).toEqual([null, null, 'S', 'S', null, null, null, null]);
+  });
+
+  it('takes the floor way when the south is walled (Lexy lane l158_arrive_walled)', async () => {
+    const engine = await load('arrive_walled');
+    const seen = trace(engine, 8, readTic, HELD_SOUTH);
+    expect(seen.map((t) => t.block)).toEqual([[2, 3], [2, 3], [3, 3], [3, 3], ...repeat<Cell>([4, 3], 4)]);
+    expect(seen.map((t) => t.player)).toEqual([...repeat<Cell>([3, 2], 4), ...repeat<Cell>([3, 3], 4)]);
+    expect(seen.map((t) => t.queue)).toEqual([null, null, 'S', 'S', null, null, null, null]);
+  });
+
+  it('queues at tic 2 for a block jammed on the force floor and walks in at tic 3 (Lexy lane l158_jammed)', async () => {
+    const engine = await load('jammed');
+    const seen = trace(engine, 8, readTic, HELD_SOUTH);
+    expect(seen.map((t) => t.block)).toEqual([...repeat<Cell>([3, 3], 3), ...repeat<Cell>([3, 4], 5)]);
+    expect(seen.map((t) => t.player)).toEqual([...repeat<Cell>([3, 2], 3), ...repeat<Cell>([3, 3], 5)]);
+    expect(seen.map((t) => t.queue)).toEqual([null, null, 'S', null, null, null, null, null]);
+  });
+
+  it('queues again every tic while the block is jammed both ways, and clears it when he leaves (Lexy lane l158_jammed_both)', async () => {
+    const engine = await load('jammed_both');
+    const seen = trace(engine, 8, readTic, { 0: ['S'], 1: ['S'], 2: ['S'], 3: ['S'], 4: ['S'], 5: ['W'], 6: ['W'] });
+    expect(seen.map((t) => t.block)).toEqual(repeat<Cell>([3, 3], 8));
+    expect(seen.map((t) => t.player)).toEqual([...repeat<Cell>([3, 2], 5), ...repeat<Cell>([2, 2], 3)]);
+    expect(seen.map((t) => t.queue)).toEqual([null, null, 'S', 'S', 'S', null, null, null]);
+  });
+
+  it('pushes a block at rest on ice at once, at tic 2 (Lexy lane l158_rest_ice)', async () => {
+    const engine = await load('rest_ice');
+    const seen = trace(engine, 8, readTic, HELD_SOUTH);
+    expect(seen.map((t) => t.block)).toEqual([[3, 3], [3, 3], ...repeat<Cell>([3, 4], 6)]);
+    expect(seen.map((t) => t.player)).toEqual([[3, 2], [3, 2], [3, 3], [3, 3], [3, 2], [3, 2], [3, 3], [3, 3]]);
+    expect(seen.every((t) => t.queue === null)).toBe(true);
+  });
+
+  it('keeps the queue in the state key and in an undo snapshot', async () => {
+    const engine = await load('arrive');
+    const keyBefore = cc2HiddenStateKey(world(engine));
+    trace(engine, 3, readTic, HELD_SOUTH);
+    expect(blocks(engine)[0].cc2PendingPush).toBe('S');
+    const keyQueued = cc2HiddenStateKey(world(engine));
+    expect(keyQueued).not.toBe(keyBefore);
+    expect(keyQueued).toContain(`q${blocks(engine)[0].uid}S`);
+    const snapshot = engine.captureState();
+    trace(engine, 4, readTic, {});
+    expect(blocks(engine)[0].cc2PendingPush).toBeUndefined();
+    engine.restoreState(snapshot);
+    expect(blocks(engine)[0].cc2PendingPush).toBe('S');
+    expect(cc2HiddenStateKey(world(engine))).toBe(keyQueued);
+  });
+});
+
+describe('the other rules push at once, as before (commit 3)', () => {
+  const START_X = 2;
+  const BLOCK_X = 4;
+  const BLOCK_ROW = ROOM_ROW;
+  const SETTLE_TICKS = 16;
+
+  /** A player carried east by a force floor into a dirt block that stands on a south force floor. */
+  function carried(mode: RoomMode, cc3dPace = false): { block: Cell; queue: Direction | undefined } {
+    const engine = new GameEngine();
+    engine.loadLevel(
+      room({
+        mode,
+        startX: START_X,
+        terrain: { [`${START_X + 1},${ROOM_ROW}`]: 'force_e', [`${BLOCK_X},${BLOCK_ROW}`]: 'force_s' },
+        entities: [{ type: 'dirt_block', x: BLOCK_X, y: BLOCK_ROW, dir: 'S' }]
+      })
+    );
+    world(engine).cc3dPace = cc3dPace;
+    playMove(engine, 'E');
+    for (let t = 0; t < SETTLE_TICKS; t++) engine.tick();
+    const block = blocks(engine)[0];
+    return { block: [block.x, block.y], queue: block.cc2PendingPush };
+  }
+
+  // The cells are what these rules gave before the verdict existed (it answers "push" off the CC2 engine and at CC3D pace).
+  it.each<[string, RoomMode, boolean, Cell]>([
+    ['classic rules', 'cc', false, [BLOCK_X + 1, BLOCK_ROW]],
+    ['native rules', 'native', false, [BLOCK_X + 1, BLOCK_ROW]],
+    ['CC3D pace', 'cc2', true, [BLOCK_X, BLOCK_ROW + 2]]
+  ])('%s: nothing is queued and the block ends at the same cell', (_name, mode, paced, cell) => {
+    const result = carried(mode, paced);
+    expect(result.queue).toBeUndefined();
+    expect(result.block).toEqual(cell);
   });
 });

@@ -175,6 +175,27 @@ const CC2_PUSH_STEP_TICKS = 4;
 /** CC2 engine: passes sooner a block arrival on the yellow button is due than the block's step end (as for a monster). */
 const CC2_BLOCK_YELLOW_BUTTON_EARLY_PASSES = 1;
 
+/** What a push of a block comes to on the CC2 engine: made now, queued for the block's own move, or refused. */
+export type PushVerdict = 'push' | 'queue' | 'refuse';
+export const PUSH_VERDICT_PUSH: PushVerdict = 'push';
+export const PUSH_VERDICT_QUEUE: PushVerdict = 'queue';
+export const PUSH_VERDICT_REFUSE: PushVerdict = 'refuse';
+
+/**
+ * CC2 engine: what a push of `block` comes to (Lexy can_push, game.js:113, and must_pending_push, game.js:1980-1996). A block that holds a
+ * queued push refuses; one on a slide cell that moves (a step in progress), slides, has landed there by a move or stands on a force
+ * floor takes the push as a queued one, which it turns at its own move; any other block is pushed now. Step kind and frame do not matter.
+ * Other rules (classic, native, CC3D pace) push at once.
+ */
+export function pushVerdict(w: EpoxyWorld, block: RuntimeEntity): PushVerdict {
+  if (!usesCc2Engine(w.level) || w.cc3dPace) return PUSH_VERDICT_PUSH;
+  if (block.cc2PendingPush !== undefined) return PUSH_VERDICT_REFUSE;
+  const tile = ConfigRegistry.getTile(w.terrain[block.y]?.[block.x]);
+  if (tile.slideType === undefined) return PUSH_VERDICT_PUSH;
+  const moving = block.arrivalTicks !== undefined || block.isSliding || block.cc2SlideArrived === true;
+  return moving || tile.slideType === 'force' ? PUSH_VERDICT_QUEUE : PUSH_VERDICT_PUSH;
+}
+
 /** Whether a block may take part in a push toward a direction (its own rules, not the cell ahead). */
 function canBeShoved(w: EpoxyWorld, block: RuntimeEntity, dir: Direction, arrivalEndsFirst = false): boolean {
   // A CC3D block still finishing its step is refused (Cc3dSimulation planPush: a block in motion cannot be pushed), unless its

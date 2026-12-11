@@ -23,7 +23,7 @@ import { usesCc2Engine } from './ccRules';
 import { bootsPullBlocks } from '../RulesetFeatures';
 import { Cc2PlayerView, Cc3dPlayerArrival, Direction, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
 import { STEP_TICKS } from '../cc3d/cc3dConstants';
-import { attemptPushBlock, isCc3dPush, refusesPrePassEjection, splashBarsPlayer } from './epoxyBlocks';
+import { attemptPushBlock, isCc3dPush, pushVerdict, PUSH_VERDICT_PUSH, PUSH_VERDICT_QUEUE, refusesPrePassEjection, splashBarsPlayer } from './epoxyBlocks';
 import { bribeThief, foilBumpedWall, toggleTimerOnStep } from './epoxyCc2Items';
 import { triggerButton } from './epoxyDevices';
 import { CC2_FRAMES_PER_TICK, PRE_PASS_END_FRAME_SHIFT, drawRffPlayer, forceCycleArrival, rffActive, rffDefer, rffStepStart } from './epoxyForceCycle';
@@ -703,7 +703,11 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       // refuses the push in attempt_step, game.js:2136-2150), not a rule of its own; the set is absent until the turn fills it.
       const inMotionAtDecision = !fromSlide && usesCc2Engine(w.level) && !w.cc3dPace && w.cc2MovingAtDecision?.has(entityAtTarget.uid) === true;
       const controller = w.player;
-      const pushed = inMotionAtDecision ? false : attemptPushBlock(ctx, entityAtTarget, dir, true, false, undefined, true);
+      // A step the world makes for him (a force floor, a parked player, a teleport exit) pushes by the full verdict: the push of a block that
+      // moves or slides on a slide cell is queued, and he stays where he is (Lexy must_pending_push, game.js:1980-1996).
+      const verdict = fromSlide ? pushVerdict(w, entityAtTarget) : PUSH_VERDICT_PUSH;
+      if (verdict === PUSH_VERDICT_QUEUE) entityAtTarget.cc2PendingPush = dir;
+      const pushed = inMotionAtDecision || verdict !== PUSH_VERDICT_PUSH ? false : attemptPushBlock(ctx, entityAtTarget, dir, true, false, undefined, true);
       if (!pushed) {
         if (!fromSlide) AudioManager.playSfx('blocked');
         return false;
