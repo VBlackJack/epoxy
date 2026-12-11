@@ -1533,7 +1533,9 @@ export class GameEngine {
     ) {
       return true;
     }
-    // A forced step of a player (force floor, ice) that falls due is taken before the toggle can close the cell it enters.
+    // A forced step of a player that falls due is taken before the toggle can close the cell it enters. This is right for a player loaded
+    // on a force floor (Lexy steps him in frame 1, before the toggle), but not for one who walked onto a force floor or ice (he steps in
+    // frame 2, after it): there Epoxy is still wrong as before. Telling the two apart is left open.
     if ([w.player, ...w.parked].some((p) => p.alive && p.isSliding && p.slideCooldown <= 0)) return true;
     if (w.ccArrivals.some((a) => a.removal === 'bomb' && a.due <= w.ccMonsterClock)) return true;
     return w.ccArrivals.some((a) => a.greenPad === true && a.due <= w.ccMonsterClock && (a.cc2EndFrame ?? 1) <= 1);
