@@ -1600,6 +1600,10 @@
         "action": "Niveau suivant",
         "hint": "Niveau suivant (Entrée)"
       },
+      "back_to_first_action": {
+        "action": "Revenir au niveau 1",
+        "hint": "Revenir au niveau 1 (Entrée)"
+      },
       "replay_action": {
         "action": "Revoir la solution"
       },

@@ -146,6 +146,7 @@ import { FloatingJoystick, joystickOptionsFromTouchConfig } from './ui/joystick'
 import { setupTouchDrawers } from './ui/touchDrawers';
 import type { TouchDrawers } from './ui/touchDrawers';
 import { HintLinks } from './ui/hintLinks';
+import { nextButtonKeys } from './ui/nextButtonLabel';
 import { ReplayRun } from './ui/replayRun';
 import { isCc2FileName, CC2_ERROR_NO_LEVELS_KEY } from './ui/cc2Import';
 import { cc2PlayBannerText } from './ui/cc2Display';
@@ -3897,6 +3898,20 @@ class EpoxyApplication {
         endless: this.isEndlessActive()
       });
     ovNextBtn.classList.toggle('hidden', !buttons.next || offerPlayEpoxy);
+    // On the last level of a pack the button goes round to level 1 and says so; data-i18n follows, so a language switch keeps it.
+    const nextKeys = nextButtonKeys({
+      onLastLevel: this.isOnLastLevel(),
+      levelCount: ConfigRegistry.getLevels().length,
+      testPlaying: this.isTestPlaying(),
+      endless: this.isEndlessActive(),
+      tutorialEnd: ConfigRegistry.getActivePackId() === BUILTIN_PACK_IDS.TUTORIAL
+    });
+    if (ovNextBtn.getAttribute('data-i18n') !== nextKeys.label) {
+      ovNextBtn.setAttribute('data-i18n', nextKeys.label);
+      ovNextBtn.setAttribute('data-i18n-title', nextKeys.hint);
+      ovNextBtn.textContent = t(nextKeys.label);
+      ovNextBtn.title = t(nextKeys.hint);
+    }
     const replayAvailable =
       this.engine.getTimedMoveHistory().length > 0 || this.storedReplayFor(this.engine.getLevel()) !== null;
     ovReplayBtn?.classList.toggle('hidden', !buttons.replay || !replayAvailable);
