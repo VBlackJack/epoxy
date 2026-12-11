@@ -65,7 +65,7 @@ import {
   signalLinksOf
 } from './epoxy/epoxySignals';
 import { cloneSignalState, createSignalState, type SignalEdge } from './epoxy/signalNetwork';
-import { applyDueHazardRemovals, restoreBombRemovals, snapshotBombRemovals, updateEntities } from './epoxy/epoxyMonsters';
+import { applyDueHazardRemovals, applyGreenFrameToggles, restoreBombRemovals, snapshotBombRemovals, updateEntities } from './epoxy/epoxyMonsters';
 import { finishFrameWirePhases, fireDeferredPlayerPress, frameModelOn, resetFrameWorld, runFramePrePass } from './epoxy/epoxyFrames';
 import { usesCc2Engine } from './epoxy/ccRules';
 import { blowUpLoadBombs } from './epoxy/epoxyLoadBombs';
@@ -1049,6 +1049,8 @@ export class GameEngine {
       ...(this.w.cc2PrePassDone === true ? { cc2PrePassDone: true as const } : {}),
       ...(this.w.cc2HeldForce !== undefined ? { cc2HeldForce: copyHeldForce(this.w.cc2HeldForce) } : {}),
       ...(this.w.cc2WireFrameNext !== undefined ? { cc2WireFrameNext: this.w.cc2WireFrameNext } : {}),
+      // A refused key stays until the tick end: a step taken between the key and the tick (a cycle key) may be undone or restored in between.
+      ...(this.w.cc2KeyRefused === true ? { cc2KeyRefused: true as const } : {}),
       // The CC2 engine keeps its creatures in the list itself (a clone takes the template's place), so it has no slots to put back.
       ...(this.w.ccRules && !usesCc2Engine(this.w.level) ? { ccSlots: [...this.w.ccSlots] } : {}),
       ...(this.w.ccArrivals.length > 0 ? { ccArrivals: this.w.ccArrivals.map((a) => ({ ...a })) } : {}),
@@ -1194,6 +1196,7 @@ export class GameEngine {
     if (snap.cc2PrePassDone === true) this.w.cc2PrePassDone = true;
     if (snap.cc2HeldForce !== undefined) this.w.cc2HeldForce = copyHeldForce(snap.cc2HeldForce);
     if (snap.cc2WireFrameNext !== undefined) this.w.cc2WireFrameNext = snap.cc2WireFrameNext;
+    if (snap.cc2KeyRefused === true) this.w.cc2KeyRefused = true;
     this.w.blockSplashes = new Map(snap.blockSplashes ?? []);
     this.w.blockExplosions = new Set(snap.blockExplosions ?? []);
     this.w.cc2PlayerView = snap.cc2PlayerView !== undefined ? copyCc2PlayerView(snap.cc2PlayerView) : undefined;
@@ -1509,13 +1512,36 @@ export class GameEngine {
     w.ccPassOpen = true;
     let alive: boolean;
     try {
-      alive = runFramePrePass(this.ctx, true);
+      alive = runFramePrePass(this.ctx, true) && (this.arrivalDueBeforeGreenToggle() || applyGreenFrameToggles(this.ctx, 1, 'toggle'));
     } finally {
       w.ccPassOpen = passOpen;
     }
     if (alive || w.player.alive) return;
     this.ticksElapsed++;
     countPausedTick(w);
+  }
+
+  /**
+   * Whether something arrives in the frame the green toggles of the pre-pass belong to, and so is judged before them: Lexy runs the
+   * actors' turns of a frame, arrivals included, and toggles after them (do_post_actor_phase). A monster's green-pad jump that falls due
+   * would otherwise leave the pad another way, a player who arrives on a green chip or a green bomb would find it already turned into the
+   * other, and a monster or block whose step ends on a bomb would find a chip. The toggles are left to the frame's own pass.
+   */
+  private arrivalDueBeforeGreenToggle(): boolean {
+    const w = this.w;
+    if (
+      [w.player, ...w.parked].some(
+        (p) => (p.cc3dArrival?.teleport ?? p.cc3dArrival?.bomb ?? p.cc3dArrival?.chip) !== undefined && (p.isSliding ? p.slideCooldown : p.moveCooldown) <= 0
+      )
+    ) {
+      return true;
+    }
+    // A forced step of a player that falls due is taken before the toggle can close the cell it enters. This is right for a player loaded
+    // on a force floor (Lexy steps him in frame 1, before the toggle), but not for one who walked onto a force floor or ice (he steps in
+    // frame 2, after it): there Epoxy is still wrong as before. Telling the two apart is left open.
+    if ([w.player, ...w.parked].some((p) => p.alive && p.isSliding && p.slideCooldown <= 0)) return true;
+    if (w.ccArrivals.some((a) => a.removal === 'bomb' && a.due <= w.ccMonsterClock)) return true;
+    return w.ccArrivals.some((a) => a.greenPad === true && a.due <= w.ccMonsterClock && (a.cc2EndFrame ?? 1) <= 1);
   }
 
   /**
