@@ -39,7 +39,7 @@ import {
 } from './cc3dPalette';
 import { entityHasFacing } from './entityFacing';
 import { CANOPY_BRUSH_ID, CELL_EDGE_BRUSH_ID, EDITOR_PLAYER_BRUSH_ID, EXTRA_PLAYER_BRUSH_ID, type Brush } from './editorTools';
-import { nameWithDescription, paletteDescription } from './paletteDescriptions';
+import { nameWithDescription, PALETTE_NAME_SEPARATOR_KEY, paletteDescription } from './paletteDescriptions';
 import {
   type Availability,
   cellEdgeAvailability,
@@ -666,7 +666,7 @@ export class PaletteView {
     btn.type = 'button';
     btn.className = `palette-item-btn ${selected ? 'active' : ''}`;
     btn.setAttribute('aria-pressed', String(selected));
-    btn.title = nameWithDescription(label, description);
+    btn.title = nameWithDescription(label, description, t(PALETTE_NAME_SEPARATOR_KEY));
     if (description !== undefined) btn.setAttribute('aria-description', description);
     if (iconUrl) {
       const img = document.createElement('img');
@@ -691,7 +691,8 @@ export class PaletteView {
       btn.setAttribute('aria-disabled', 'true');
       btn.setAttribute('aria-description', reason);
       // The reason is what the player needs to know first; the description follows it on hover.
-      btn.title = description === undefined ? `${label}: ${reason}` : `${label}: ${reason} ${description}`;
+      const separator = t(PALETTE_NAME_SEPARATOR_KEY);
+      btn.title = description === undefined ? `${label}${separator}${reason}` : `${label}${separator}${reason} ${description}`;
       btn.addEventListener('click', () => this.host.setStatusText(reason));
     }
     return btn;

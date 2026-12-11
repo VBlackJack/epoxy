@@ -85,6 +85,7 @@ describe('nameWithDescription', () => {
   it('joins the name and the description, or keeps the name alone', () => {
     expect(nameWithDescription('Trap', 'Holds things.')).toBe('Trap: Holds things.');
     expect(nameWithDescription('Trap', undefined)).toBe('Trap');
+    expect(nameWithDescription('Piège', 'Retient.', ' : ')).toBe('Piège : Retient.');
   });
 });
 

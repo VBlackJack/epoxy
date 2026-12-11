@@ -56,7 +56,16 @@ export function paletteDescription(kind: BrushKind, id: string, translate: (key:
   return text === key || text === '' ? undefined : text;
 }
 
-/** The entry name followed by its description, as the hover title and the status line show them. */
-export function nameWithDescription(name: string, description: string | undefined): string {
-  return description === undefined ? name : `${name}: ${description}`;
+/** Locale key of the text between an entry name and what follows it. */
+export const PALETTE_NAME_SEPARATOR_KEY = 'editor.palette.name_separator.label';
+
+/** Joins a name and its text when the caller has no locale separator. */
+export const DEFAULT_NAME_SEPARATOR = ': ';
+
+/**
+ * The entry name followed by its description, as the hover title and the status line show them. The separator comes from
+ * the locale (French puts a space before the colon).
+ */
+export function nameWithDescription(name: string, description: string | undefined, separator = DEFAULT_NAME_SEPARATOR): string {
+  return description === undefined ? name : `${name}${separator}${description}`;
 }

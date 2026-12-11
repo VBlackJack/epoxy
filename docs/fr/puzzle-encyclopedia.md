@@ -547,7 +547,7 @@ Poussez un miroir diagonal en tête d'un canal d'eau et lancez une pierre vers l
 - **Solution vérifiée** : `EEEET.SSESSS`
 
 ### 10.3 Gambit d'égide et de guetteur endormi (`ward_lurker_gambit`, Palier 4)
-Réveillez un guetteur endormi à travers une paroi fine pour l'amener sur une dalle de maintien, puis franchissez la porte et absorbez le contact avec une égide.
+Réveillez un guetteur endormi à travers une cloison fine pour l'amener sur une dalle de maintien, puis franchissez la porte et absorbez le contact avec une égide.
 
 ```text
 #########

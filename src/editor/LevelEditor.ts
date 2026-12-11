@@ -18,7 +18,7 @@ import { storedSolutionWins } from '../generator/SolutionReplay';
 import { ConfigBundle, ConfigRegistry } from '../config/ConfigRegistry';
 import { isForeignAuthoringEnabled } from '../config/featureFlags';
 import { i18n, t } from '../i18n/I18nManager';
-import { nameWithDescription, paletteDescription } from './paletteDescriptions';
+import { nameWithDescription, PALETTE_NAME_SEPARATOR_KEY, paletteDescription } from './paletteDescriptions';
 import { choiceDialog } from '../ui/choiceDialog';
 import { confirmDialog } from '../ui/confirmDialog';
 import { PixelRenderer } from '../render/PixelRenderer';
@@ -1295,7 +1295,7 @@ export class LevelEditor {
       if (brush.kind === 'cell_edge' && brush.id === CELL_EDGE_BRUSH_ID) this.setStatusText(t('editor.palette.status.cell_edge_mode'));
       else {
         const description = paletteDescription(brush.kind, brush.id, t);
-        if (description !== undefined) this.setStatusText(nameWithDescription(brushLabel(brush), description));
+        if (description !== undefined) this.setStatusText(nameWithDescription(brushLabel(brush), description, t(PALETTE_NAME_SEPARATOR_KEY)));
       }
     }
     // The side bar of the thin wall tool appears and goes away with its entry.
@@ -1359,7 +1359,7 @@ export class LevelEditor {
         if (gridHadFocus) this.palette.focusGridEntry(this.brush.kind, step.id);
         const description = paletteDescription(this.brush.kind, step.id, t);
         const label = brushLabel(this.brush);
-        if (step.rail) this.setStatusText(description === undefined ? label : nameWithDescription(label, description));
+        if (step.rail) this.setStatusText(description === undefined ? label : nameWithDescription(label, description, t(PALETTE_NAME_SEPARATOR_KEY)));
         else this.setStatusText(t('editor.palette.status.variant.label', { name: label, position: step.position, count: step.count }));
         return;
       }
