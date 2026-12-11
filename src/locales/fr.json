@@ -335,7 +335,7 @@
         "label": "Non exporté : {levels} utilise des plaques de pression, des portes à plaque, des murs bascules de couleur ou des blocs de couleur, que le format .DAT ne peut pas porter."
       },
       "refused_cell_edges": {
-        "label": "Non exporté : {levels} a des cloisons fines posés sur des cases, que le format .DAT ne peut pas porter."
+        "label": "Non exporté : {levels} a des cloisons fines posées sur des cases, que le format .DAT ne peut pas porter."
       },
       "refused_epoxy_only_items": {
         "label": "Non exporté : {levels} contient un objet que seul Epoxy joue (comme le Ralentisseur, les Bottes de Vitesse ou les Bottes de Clairvoyance), que le format .DAT ne peut pas porter."
@@ -1604,7 +1604,7 @@
         "hint": "Niveau suivant (Entrée)"
       },
       "replay_action": {
-        "action": "Revoir le replay"
+        "action": "Voir le replay"
       },
       "swap_done": {
         "label": "Vous jouez maintenant {name} ({remaining} sur la carte)"
@@ -2041,7 +2041,7 @@
         "label": "Avertissement : la simulation juge le portail de sortie inaccessible, mais la solution enregistrée gagne."
       },
       "socket_bypass": {
-        "label": "Erreur : La sortie est accessible sans passer par la verrou de puces."
+        "label": "Erreur : La sortie est accessible sans passer par le verrou de puces."
       },
       "no_start": {
         "label": "Erreur : Le niveau importé n'a pas de point de départ du joueur."
@@ -4094,7 +4094,7 @@
           "label": "Clic : peindre | Droit : gommer | Alt+Clic : pipette | K relier | T tester | L faisceaux"
         },
         "ready_touch": {
-          "label": "Toucher : utiliser l'outil choisi | Outil Pipette : prendre la tuile sous le doigt"
+          "label": "Touchez pour utiliser l'outil"
         },
         "picked": {
           "label": "Pipette : {name} sélectionné"
@@ -5173,13 +5173,13 @@
       }
     },
     "no_sign_empty": {
-      "name": "Panneau interdit vide",
+      "name": "Panneau Interdit (vide)",
       "desc": {
         "label": "Un panneau d'interdiction qui ne nomme encore aucun objet. Rien ne s'y ramasse, et sur les niveaux CC2 tout le monde passe (sur les niveaux Epoxy, pas les monstres). Le premier objet qu'un joueur y dépose devient l'objet que le panneau nomme pour de bon, et ensuite quiconque porte cet objet ne peut plus entrer."
       }
     },
     "no_sign_bomb": {
-      "name": "Panneau interdit sur bombe",
+      "name": "Panneau Interdit (sur bombe)",
       "desc": {
         "label": "Un panneau d'interdiction posé sur une bombe active. La bombe fonctionne comme d'habitude et explose pour qui ou quoi la déclenche. Quand un bloc, un monstre ou un joueur la déclenche, le panneau reste et devient un panneau d'interdiction vide, qui prend le premier objet qu'on y dépose. Le souffle d'une dynamite retire la bombe et le panneau ensemble."
       }
@@ -6452,7 +6452,7 @@
     "wisp": {
       "name": "Feu follet (Traverse les Cases)",
       "desc": {
-        "label": "Avance tout droit à travers les murs, les portes, l'eau, le feu, la glace et les tapis de force : le terrain n'a aucun effet sur lui et il n'appuie sur aucune plaque. Seule une cloison fine, le bord de la carte ou toute autre entité (monstre, bloc, miroir, tourelle) l'arrêtent : il fait alors demi-tour une fois, et reste sur place s'il est bloqué des deux côtés. Il tue au contact. Un tir, un faisceau laser, une pierre lancée, une explosion ou une égide le détruit. Il ne peut pas être cloné."
+        "label": "Avance tout droit à travers les murs, les portes, l'eau, le feu, la glace et les tapis de force : le terrain n'a aucun effet sur lui et il n'appuie sur aucune plaque. Il n'est arrêté que par une cloison fine, le bord de la carte ou une autre entité (monstre, bloc, miroir, tourelle) : il fait alors demi-tour une fois, et reste sur place s'il est bloqué des deux côtés. Il tue au contact. Un tir, un faisceau laser, une pierre lancée, une explosion ou une égide le détruit. Il ne peut pas être cloné."
       }
     },
     "floor_mimic": {
@@ -6470,7 +6470,7 @@
     "ghost": {
       "name": "Fantôme (Traverse les Murs)",
       "desc": {
-        "label": "Va tout droit, sinon tourne à gauche, à droite ou fait demi-tour. Il traverse les murs, les portes, les serrures et les cloisons fines, mais pas les murs d'acier, les machines à clones ni l'eau. La glace, les tapis de force, les rails, les pièges, les bombes, le feu et la bave n'ont aucun effet sur lui ; avec les règles Epoxy il passe sur tous les objets sans les prendre (dans les imports CC1 et CC2 et les conversions CC3D il ramasse les clés, sauf la rouge, et les outils qu'il croise), et actionne les boutons qu'il croise. Il tue au contact."
+        "label": "Va tout droit, sinon tourne à gauche, à droite ou fait demi-tour. Il traverse les murs, les portes, les verrous de puces et les cloisons fines, mais pas les murs d'acier, les machines à clones ni l'eau. La glace, les tapis de force, les rails, les pièges, les bombes, le feu et la bave n'ont aucun effet sur lui ; avec les règles Epoxy il passe sur tous les objets sans les prendre (dans les imports CC1 et CC2 et les conversions CC3D il ramasse les clés, sauf la rouge, et les outils qu'il croise), et actionne les boutons qu'il croise. Il tue au contact."
       }
     },
     "rolling_ball": {

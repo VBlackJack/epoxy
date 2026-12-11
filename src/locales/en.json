@@ -4094,7 +4094,7 @@
           "label": "Left: paint | Right: erase | Alt+Click: eyedropper | K link | T test | L beams"
         },
         "ready_touch": {
-          "label": "Tap: use the selected tool | Picker tool: take the tile under your finger"
+          "label": "Tap to use the tool"
         },
         "picked": {
           "label": "Picked: {name}"
@@ -5173,13 +5173,13 @@
       }
     },
     "no_sign_empty": {
-      "name": "Empty No Sign",
+      "name": "No Sign (Empty)",
       "desc": {
         "label": "A no-sign with no item named yet. Nothing is picked up here, and on CC2 levels everyone passes (on Epoxy levels monsters do not). The first item a player drops on it becomes the item the sign names for good, and from then on anyone carrying that item cannot enter."
       }
     },
     "no_sign_bomb": {
-      "name": "No Sign over a Bomb",
+      "name": "No Sign (over a Bomb)",
       "desc": {
         "label": "A no-sign over a live bomb. The bomb works as usual and goes off for whoever or whatever sets it off. When a block, a monster or a player spends it, the sign stays and becomes an empty no-sign that takes the first item dropped on it. A blast of dynamite removes the bomb and the sign together."
       }

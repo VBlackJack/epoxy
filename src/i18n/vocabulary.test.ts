@@ -59,10 +59,10 @@ describe('glossary', () => {
   it('names the two bomb signs without a colon, in both languages', () => {
     const names = (locale: TranslationNode): Record<string, string> =>
       Object.fromEntries(Object.entries((locale as unknown as { tiles: Record<string, { name: string }> }).tiles).map(([id, tile]) => [id, tile.name]));
-    expect(names(FR).no_sign_bomb).toBe('Panneau interdit sur bombe');
-    expect(names(FR).no_sign_empty).toBe('Panneau interdit vide');
-    expect(names(EN).no_sign_bomb).toBe('No Sign over a Bomb');
-    expect(names(EN).no_sign_empty).toBe('Empty No Sign');
+    expect(names(FR).no_sign_bomb).toBe('Panneau Interdit (sur bombe)');
+    expect(names(FR).no_sign_empty).toBe('Panneau Interdit (vide)');
+    expect(names(EN).no_sign_bomb).toBe('No Sign (over a Bomb)');
+    expect(names(EN).no_sign_empty).toBe('No Sign (Empty)');
   });
 
   it('puts a space before the colon of the palette tooltip in French only', () => {
