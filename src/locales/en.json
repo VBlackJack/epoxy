@@ -1604,6 +1604,10 @@
         "action": "Back to level 1",
         "hint": "Back to level 1 (Enter)"
       },
+      "play_again_action": {
+        "action": "Play the level again",
+        "hint": "Play the level again (Enter)"
+      },
       "replay_action": {
         "action": "Watch Solution Replay"
       },

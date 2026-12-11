@@ -1604,6 +1604,10 @@
         "action": "Revenir au niveau 1",
         "hint": "Revenir au niveau 1 (Entrée)"
       },
+      "play_again_action": {
+        "action": "Rejouer le niveau",
+        "hint": "Rejouer le niveau (Entrée)"
+      },
       "replay_action": {
         "action": "Revoir la solution"
       },

@@ -30,6 +30,11 @@ const BACK_TO_FIRST_KEYS: NextButtonKeys = {
   hint: 'hud.messages.back_to_first_action.hint'
 };
 
+const PLAY_AGAIN_KEYS: NextButtonKeys = {
+  label: 'hud.messages.play_again_action.action',
+  hint: 'hud.messages.play_again_action.hint'
+};
+
 /** What decides where the next-level button leads. */
 export interface NextButtonContext {
   /** The level on screen is the last of the pack, so the button wraps round to the first one. */
@@ -41,8 +46,10 @@ export interface NextButtonContext {
   tutorialEnd: boolean;
 }
 
-/** "Next level", except on the last level of a pack, where the button says it goes back to level 1. */
+/** "Next level", except on the last level of a pack, where the button says it goes back to level 1 (or plays the only level again). */
 export function nextButtonKeys(context: NextButtonContext): NextButtonKeys {
-  const wraps = context.onLastLevel && context.levelCount > 1 && !context.testPlaying && !context.endless && !context.tutorialEnd;
-  return wraps ? BACK_TO_FIRST_KEYS : NEXT_LEVEL_KEYS;
+  const wraps = context.onLastLevel && !context.testPlaying && !context.endless && !context.tutorialEnd;
+  if (!wraps) return NEXT_LEVEL_KEYS;
+  // A pack of one level has no level 1 to go back to: the button plays that level again.
+  return context.levelCount > 1 ? BACK_TO_FIRST_KEYS : PLAY_AGAIN_KEYS;
 }

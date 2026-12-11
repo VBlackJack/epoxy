@@ -41,10 +41,18 @@ describe('the next-level button', () => {
     for (const context of [
       { ...LAST, testPlaying: true },
       { ...LAST, endless: true },
-      { ...LAST, tutorialEnd: true },
-      { ...LAST, levelCount: 1 }
+      { ...LAST, tutorialEnd: true }
     ]) {
       expect(nextButtonKeys(context)).toEqual(next);
     }
+  });
+
+  it('says it plays the level again on a pack of one level, in both languages', () => {
+    const keys = nextButtonKeys({ ...LAST, levelCount: 1 });
+    i18n.setLocale('en');
+    expect(t(keys.label)).toBe('Play the level again');
+    i18n.setLocale('fr');
+    expect(t(keys.label)).toBe('Rejouer le niveau');
+    expect(t(keys.hint)).toContain('Rejouer le niveau');
   });
 });
