@@ -217,8 +217,9 @@ describe('CC2 engine: where the check does not apply', () => {
   });
 });
 
-describe('CC2 engine: undo across a refused jump', () => {
-  it('puts the block and the player back after a push whose jump found no pad', () => {
+describe('CC2 engine: undo across a push onto a blue pad', () => {
+  // A plain check of the undo: it holds with or without the occupied-pad rule (the block ends on the entered pad either way).
+  it('puts the block and the player back after a push that leaves the block on the entered pad', () => {
     const engine = load({
       pads: FIRST_AND_SECOND,
       occupants: [
