@@ -29,7 +29,7 @@ import en from '../../locales/en.json';
 import fr from '../../locales/fr.json';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { BlockPuzzleSolver } from '../BlockPuzzleSolver';
-import { MIRROR_FRONT_AXIS, MIRROR_FRONT_SIDES, OPPOSITE_DIRECTION, reflectOnMirror } from '../coreConstants';
+import { MIRROR_FRONT_AXIS, MIRROR_FRONT_SIDES, NO_SIGN_BOMB_ID, NO_SIGN_EMPTY_ID, OPPOSITE_DIRECTION, reflectOnMirror } from '../coreConstants';
 import { GameEngine } from '../GameEngine';
 import { featuresFor, hasLaserContent, isEpoxyOnlyEntityType, isEpoxyOnlyTileId } from '../RulesetFeatures';
 import { DIRECTION_VECTORS } from '../../config/constants';
@@ -529,6 +529,14 @@ describe('shots: what a shot does to what it meets', () => {
     idle(engine, 'bug');
     expect(flight(engine)).toEqual(['4,5', '5,5']);
     expect(engine.getItems()[LANE_Y][6]).toBeNull();
+    expect(has(engine, 'bug')).toBe(true);
+  });
+
+  it('sets a bomb under a no-sign off like any bomb and leaves the empty sign (shots have no Lexy counterpart)', () => {
+    const engine = load(room({ items: [[6, LANE_Y, NO_SIGN_BOMB_ID]], entities: [placed('bug', 8, LANE_Y)], player: FAR_FROM_LANE }));
+    idle(engine, 'bug');
+    expect(flight(engine)).toEqual(['4,5', '5,5']);
+    expect(engine.getItems()[LANE_Y][6]).toBe(NO_SIGN_EMPTY_ID);
     expect(has(engine, 'bug')).toBe(true);
   });
 

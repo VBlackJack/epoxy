@@ -288,6 +288,11 @@ item theme=cyber_neon id=no_sign_empty 49f3f274b0acedea
 item theme=arctic_lab id=no_sign_empty b6ecdb0949ddbe03
 item theme=magma_core id=no_sign_empty 186a15686cca81ec
 item theme=lynx_lcd id=no_sign_empty 91d17ba011e3ed82
+item theme=default id=no_sign_bomb 6c1082a98b204ff3
+item theme=cyber_neon id=no_sign_bomb 6a6c2b078aa00754
+item theme=arctic_lab id=no_sign_bomb badbe3a20edb9f3c
+item theme=magma_core id=no_sign_bomb bfc4903df38d8a54
+item theme=lynx_lcd id=no_sign_bomb ccc2488499d64549
 item theme=default id=dynamite be9f03abb45e0cb8
 item theme=cyber_neon id=dynamite 7889e8daaa2245fd
 item theme=arctic_lab id=dynamite fcb85d06cd41dc2c

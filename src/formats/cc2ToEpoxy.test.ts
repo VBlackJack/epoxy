@@ -262,17 +262,28 @@ describe('terrain, items and entities', () => {
     expect(coverage.approx).toEqual(['no_sign_no_effect']);
   });
 
-  it('drops a no-sign over a chip or a bomb, which no player carries, and keeps the item', () => {
+  it('drops a no-sign over a chip, a green chip or a green bomb, which no player carries, and keeps the item', () => {
     const { level, coverage } = convert([
       put(1, 0, { code: 0x7f }, { code: 0x2a }, { code: FLOOR_CODE }),
-      put(2, 0, { code: 0x7f }, { code: 0x40 }, { code: FLOOR_CODE }),
       put(3, 0, { code: 0x7f }, { code: 0x84 }, { code: FLOOR_CODE }),
       put(4, 0, { code: 0x7f }, { code: 0x83 }, { code: FLOOR_CODE })
     ]);
     expect(level.terrain[0].slice(1, 5)).toEqual(['floor', 'floor', 'floor', 'floor']);
-    expect(level.items[0].slice(1, 5)).toEqual(['chip', 'bomb', 'green_chip', 'green_bomb']);
+    expect([1, 3, 4].map((x) => level.items[0][x])).toEqual(['chip', 'green_chip', 'green_bomb']);
     expect(coverage.lost).toEqual([]);
     expect(coverage.approx).toEqual(['no_sign_no_effect']);
+  });
+
+  it('keeps a no-sign over a bomb as the signed bomb, exact, except on a steel wall', () => {
+    const kept = convert([put(1, 0, { code: 0x7f }, { code: 0x40 }, { code: FLOOR_CODE })]);
+    expect(kept.level.items[0][1]).toBe('no_sign_bomb');
+    expect(kept.level.terrain[0][1]).toBe('floor');
+    expect(kept.coverage.lost).toEqual([]);
+    expect(kept.coverage.approx).toEqual([]);
+    expect(kept.coverage.verdict).toBe('exact');
+    const steel = convert([put(1, 0, { code: 0x7f }, { code: 0x40 }, { code: STEEL_WALL })]);
+    expect(steel.level.items[0][1]).toBe('bomb');
+    expect(steel.coverage.approx).toEqual(['no_sign_no_effect']);
   });
 
   it('turns a no-sign over a key into a forbid tile with no item', () => {

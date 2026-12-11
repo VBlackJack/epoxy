@@ -138,7 +138,7 @@ export const FAMILIES: Readonly<Record<string, readonly string[]>> = {
     ...COLOURS.flatMap((c) => [`hold_door_${c}_closed`, `hold_door_${c}_open`])
   ],
   flame_jets: ['flame_jet_off', 'flame_jet_on', 'button_orange'],
-  bombs: ['bomb', 'button_gray'],
+  bombs: ['bomb', 'button_gray', 'no_sign_bomb'],
   traps: ['trap', 'button_brown', SYNTHETIC_TRAP_LINKS],
   clone_machines: ['clone_machine', 'button_red', SYNTHETIC_CLONE_LINKS],
   dirt_blocks: ['dirt_block'],

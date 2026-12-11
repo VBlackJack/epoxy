@@ -15,7 +15,7 @@
  */
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
-import { DEFAULT_PLAYER_CHARACTER, FIRE_LAUNCHERS_ACTION, FLEE_PLAYER_PATTERN, HIKING_BOOTS_ITEM_ID, NO_SIGN_EMPTY_ID, PHASE_LINE_PATTERN, PULSE_WIRED_ACTION, RAILROAD_SIGN_ITEM_ID, STEER_MONSTERS_ACTION, channelOfButtonAction } from './coreConstants';
+import { DEFAULT_PLAYER_CHARACTER, FIRE_LAUNCHERS_ACTION, FLEE_PLAYER_PATTERN, HIKING_BOOTS_ITEM_ID, NO_SIGN_BOMB_ID, NO_SIGN_EMPTY_ID, PHASE_LINE_PATTERN, PULSE_WIRED_ACTION, RAILROAD_SIGN_ITEM_ID, STEER_MONSTERS_ACTION, channelOfButtonAction } from './coreConstants';
 import { usesCcRules } from './epoxy/ccRules';
 import { isConvertedCc3dLevel } from './cc3d/cc3dConstants';
 import { CompiledLevel } from './types';
@@ -354,7 +354,7 @@ export function isWiredDeviceTileId(id: string | null | undefined): boolean {
 /**
  * True when the tile is part of the Chip's Challenge 2 items and characters: a green chip or bomb (`itemTogglesTo`), a
  * steel wall (`blastProof`), a gender sign (`characterOnly`), the hiking boots, the steel foil (`turnsWallsTo`), the
- * toggle clock (`togglesTimer`) or a no-sign on the item layer (the empty one too). The bribe is a counted item and is caught with the toll token.
+ * toggle clock (`togglesTimer`) or a no-sign on the item layer (the empty one and the one over a bomb too). The bribe is a counted item and is caught with the toll token.
  */
 export function isCharacterContentTileId(id: string | null | undefined): boolean {
   if (!id) return false;
@@ -363,7 +363,7 @@ export function isCharacterContentTileId(id: string | null | undefined): boolean
   return (
     tile.itemTogglesTo !== undefined || tile.blastProof === true || tile.characterOnly !== undefined ||
     tile.turnsWallsTo !== undefined || tile.togglesTimer === true ||
-    (tile.layer === 'item' && (tile.forbiddenItem !== undefined || tile.id === NO_SIGN_EMPTY_ID))
+    (tile.layer === 'item' && (tile.forbiddenItem !== undefined || tile.id === NO_SIGN_EMPTY_ID || tile.id === NO_SIGN_BOMB_ID))
   );
 }
 
