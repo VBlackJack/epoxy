@@ -478,7 +478,7 @@ export interface EpoxyContext {
   checkTargetsWin(): void;
   /** Returns false when a clone spawned by the button killed the player. */
   triggerButton(x: number, y: number, action: ButtonAction): boolean;
-  teleportEntity(entity: RuntimeEntity, fromX: number, fromY: number, dir: Direction, landOnPad?: boolean): boolean;
+  teleportEntity(entity: RuntimeEntity, fromX: number, fromY: number, dir: Direction, landOnPad?: boolean, pushedOut?: Direction): boolean;
   /**
    * CC2 engine, actor order: the player's decision at his place among the decisions of the pass (his early push). The engine
    * sets a no-op; a context built by hand may leave it out.

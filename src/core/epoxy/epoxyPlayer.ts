@@ -23,7 +23,8 @@ import { usesCc2Engine } from './ccRules';
 import { bootsPullBlocks } from '../RulesetFeatures';
 import { Cc2PlayerView, Cc3dPlayerArrival, Direction, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
 import { STEP_TICKS } from '../cc3d/cc3dConstants';
-import { attemptPushBlock, isCc3dPush, pushVerdict, PUSH_VERDICT_PUSH, PUSH_VERDICT_QUEUE, refusesPrePassEjection, splashBarsPlayer } from './epoxyBlocks';
+import { isPushAllowed } from './epoxyArrowBlocks';
+import { attemptPushBlock, isBlockHeldOnPad, isCc3dPush, pushVerdict, queueOnHeldBlock, PUSH_VERDICT_PUSH, PUSH_VERDICT_QUEUE, refusesPrePassEjection, splashBarsPlayer } from './epoxyBlocks';
 import { bribeThief, foilBumpedWall, toggleTimerOnStep } from './epoxyCc2Items';
 import { triggerButton } from './epoxyDevices';
 import { CC2_FRAMES_PER_TICK, PRE_PASS_END_FRAME_SHIFT, drawRffPlayer, forceCycleArrival, rffActive, rffDefer, rffStepStart } from './epoxyForceCycle';
@@ -476,6 +477,15 @@ export function decisionPush(ctx: EpoxyContext, dirs: readonly Direction[], movi
         const onIceNow = aheadTile.slideType === 'ice' && ahead.isSliding && ahead.cooldownTicks === 0 && ahead.arrivalTicks === undefined && ahead.cc2SlideFrame === undefined && ahead.cc2ArrivalWait === undefined && ahead.cc2PrePassMoved !== true && listedAfterPlayer(w, ahead);
         // Rules 67: a block still sliding on ice between two steps (cooldown above 0, no arrival in progress) takes it too (Lexy 1985).
         const onIceCooling = aheadTile.slideType === 'ice' && ahead.isSliding && ahead.cooldownTicks > 0 && ahead.arrivalTicks === undefined;
+        // A block arriving on a pad or held there queues the push (pushVerdict), one push at a time (Lexy can_push).
+        const onPad =
+          (aheadTile.isTeleporter === true || aheadTile.teleportsToSelf === true) && ahead.cc2PendingPush === undefined && pushVerdict(w, ahead) === PUSH_VERDICT_QUEUE &&
+          isPushAllowed(ahead, dir) && !isEdgeBlocked(w, p.x, p.y, ahead.x, ahead.y, dir, false, playerRailActor(w));
+        if (onPad) {
+          queueOnHeldBlock(ahead, dir);
+          movingAtDecision.add(ahead.uid);
+          continue;
+        }
         if (jammed || onIceNow || onIceCooling) {
           ahead.cc2PendingPush = dir;
           movingAtDecision.add(ahead.uid);
@@ -841,6 +851,8 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
     const behindX = prevX - vec.dx;
     const behindY = prevY - vec.dy;
     const blockBehind = getEntityAt(w, behindX, behindY);
+    // A block held on a pad takes the hook pull as its queued push (Lexy sets pending_push, game.js:2139-2142).
+    if (blockBehind?.kind === 'block' && isBlockHeldOnPad(w, blockBehind)) queueOnHeldBlock(blockBehind, dir);
     if (blockBehind && blockBehind.kind === 'block' && !blockBehind.isSliding) {
       const behindTileId = w.terrain[behindY]?.[behindX];
       const behindTile = ConfigRegistry.getTile(behindTileId);

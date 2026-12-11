@@ -271,7 +271,7 @@ export class GameEngine {
       completeLevel: () => this.completeLevel(),
       checkTargetsWin: () => this.checkTargetsWin(),
       triggerButton: (x, y, action) => triggerButton(this.ctx, x, y, action),
-      teleportEntity: (entity, fromX, fromY, dir, landOnPad) => teleportEntity(this.ctx, entity, fromX, fromY, dir, landOnPad),
+      teleportEntity: (entity, fromX, fromY, dir, landOnPad, pushedOut) => teleportEntity(this.ctx, entity, fromX, fromY, dir, landOnPad, pushedOut),
       // Wave 9 hooks of the actor order: the entity pass calls them at the player's place in the actor list.
       cc2PlayerDecides: () => this.playActorDecision(),
       cc2PlayerActs: () => this.playActorTurn(),

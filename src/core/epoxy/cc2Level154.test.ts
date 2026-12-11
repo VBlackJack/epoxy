@@ -54,6 +54,7 @@ const KEY_BITS: ReadonlyArray<readonly [number, Direction]> = [
 const NONE = 0;
 const S = 2;
 const E = 8;
+const N = 16;
 
 /** A run of `count` Lexy tics with the key byte `byte` held. */
 type Keys = ReadonlyArray<readonly [number, number]>;
@@ -150,5 +151,57 @@ describe('a block jumps off an unpowered red pad when its step ends, and keeps t
   // Not Lexy: the values the parent commit gave on these paces, which the rule does not touch (the block stays where the lane puts it).
   it.each<[Pace, string]>([['cc', '4,4'], ['native', '4,4'], ['cc3d', '5,4']])('%s pace keeps the parent track of the held block', async (pace, cell) => {
     expect(await trackOf(HELD_ICE, pace)).toEqual([[0, cell]]);
+  });
+});
+
+describe('a push on a block that reaches a teleporter sends it out that way (commit 2)', () => {
+  const PUSHED_WHILE_ARRIVING: Keys = [[NONE, 1], [S, 3], [NONE, 12]];
+  const arrive = (colour: string, walled: boolean, expected: LaneCase['expected']): LaneCase => ({
+    lane: `arrive_${colour}${walled ? '_walled' : ''}`,
+    track: 'ice_block',
+    tics: 16,
+    keys: PUSHED_WHILE_ARRIVING,
+    expected
+  });
+
+  it('pushed south while it arrives on an unpowered red pad, a block leaves south at tic 4; walled, it rests (Lexy lanes l154_arrive_off, l154_arrive_off_walled)', async () => {
+    const free = arrive('off', false, [[0, '5,4'], [4, '5,5']]);
+    const walled = arrive('off', true, [[0, '5,4']]);
+    expect(await trackOf(free)).toEqual(free.expected);
+    expect(await trackOf(walled)).toEqual(walled.expected);
+  });
+
+  it.each(['red', 'blue', 'green', 'yellow'])('jumps by its own direction and leaves the %s pad south: (10,9) at tic 4, or rests at (10,8) when south is walled (Lexy lanes l154_arrive_*)', async (colour) => {
+    const free = arrive(colour, false, [[0, '5,4'], [4, '10,9']]);
+    const walled = arrive(colour, true, [[0, '5,4'], [4, '10,8']]);
+    expect(await trackOf(free)).toEqual(free.expected);
+    expect(await trackOf(walled)).toEqual(walled.expected);
+  });
+
+  it('leaves south a frame block that has the south arrow (Lexy lane l154_frame_east_south)', async () => {
+    const both: LaneCase = { lane: 'frame_east_south', track: FRAME_BLOCK_TRACK, tics: 16, keys: PUSHED_WHILE_ARRIVING, expected: [[0, '5,4'], [4, '10,9']] };
+    expect(await trackOf(both)).toEqual(both.expected);
+  });
+
+  // Guard, passing on the parent too: a frame block with the east arrow only goes on east.
+  it('goes on east when the frame block has no south arrow (Lexy lane l154_frame_east)', async () => {
+    const east: LaneCase = { lane: 'frame_east', track: FRAME_BLOCK_TRACK, tics: 16, keys: PUSHED_WHILE_ARRIVING, expected: [[0, '5,4'], [4, '11,8']] };
+    expect(await trackOf(east)).toEqual(east.expected);
+  });
+
+  // Guard, passing on the parent too: a thin wall between the pusher and the block stops the push.
+  it('takes no push through a thin wall (Lexy lane l154_guard_thin)', async () => {
+    const thin: LaneCase = { lane: 'guard_thin', track: 'ice_block', tics: 16, keys: PUSHED_WHILE_ARRIVING, expected: [[0, '5,4'], [4, '11,8']] };
+    expect(await trackOf(thin)).toEqual(thin.expected);
+  });
+
+  it('takes the hook pull of a player as its queued move when it is held on an unpowered red pad (Lexy lane l154_hook_off)', async () => {
+    const pulled: LaneCase = { lane: 'hook_off', track: 'ice_block', tics: 24, keys: [[NONE, 6], [E, 2], [NONE, 6], [N, 2], [NONE, 8]], expected: [[0, '5,4'], [15, '5,3']] };
+    expect(await trackOf(pulled)).toEqual(pulled.expected);
+  });
+
+  // Not Lexy: the values the parent commit gave on these paces, which the rule does not touch.
+  it.each<[Pace, string]>([['cc', '4,4'], ['native', '4,4'], ['cc3d', '11,8']])('%s pace keeps the parent track of the pushed block', async (pace, cell) => {
+    expect(await trackOf(arrive('blue', false, []), pace)).toEqual([[0, cell]]);
   });
 });
