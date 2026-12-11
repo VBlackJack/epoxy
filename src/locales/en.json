@@ -132,6 +132,9 @@
       "drawer_title": {
         "label": "⚙️ Menu & Packs"
       },
+      "drawer_title_desktop": {
+        "label": "⚙️ Options"
+      },
       "drawer_close": {
         "action": "✕ Close"
       },

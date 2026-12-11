@@ -49,6 +49,8 @@
   --desk-lcd-pad: 0.75rem;
   --desk-lcd-border: 2px;
   --desk-gap: 1rem;
+  /* Space between a text and the control or card that follows it */
+  --stack-gap: 0.5rem;
   /* Allowance for a vertical scrollbar, which 100dvw does not exclude */
   --scrollbar-allowance: 16px;
   /* Wait before the page shows itself when the first translation never comes */
@@ -238,6 +240,11 @@ body {
 /* Native details: the summary is the section title, the content follows with the same rhythm as a section */
 .drawer-advanced {
   display: block;
+}
+
+/* The drawer is titled Options on a wide screen and Menu & Packs where it also carries the navigation */
+.drawer-title-narrow {
+  display: none;
 }
 
 .drawer-advanced > summary {
@@ -2344,6 +2351,14 @@ body.fullscreen-mode .view-section {
     display: flex;
   }
 
+  .drawer-title-desktop {
+    display: none;
+  }
+
+  .drawer-title-narrow {
+    display: inline;
+  }
+
   .mobile-menu-toggle,
   .mobile-fs-toggle {
     display: inline-flex;
@@ -3185,6 +3200,13 @@ body.touch-overlay .play-shell .lcd-screen .cc2-banner {
 .packs-empty {
   color: var(--text-muted);
   margin: 0;
+}
+
+/* The sentence keeps a gap above the action or the card that follows it */
+.packs-empty > p,
+p.packs-empty,
+.packs-tws .hint-text {
+  margin: 0 0 var(--stack-gap);
 }
 
 .packs-levels {
