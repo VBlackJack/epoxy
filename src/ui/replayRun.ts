@@ -31,6 +31,10 @@ export class ReplayRun {
   private moves: TimedMove[] = [];
   private index = 0;
   private running = false;
+  /** The replay played its last move (it was not stopped): the run is still its own until the player moves. */
+  private finished = false;
+  /** The length of the move history one tick after the last replay move; null until that tick has been played. */
+  private historyAtEnd: number | null = null;
 
   /** True while recorded moves are still being played. */
   public get isRunning(): boolean {
@@ -51,6 +55,8 @@ export class ReplayRun {
     this.moves = [...moves];
     this.index = 0;
     this.running = true;
+    this.finished = false;
+    this.historyAtEnd = null;
   }
 
   /** The player takes over, or the level loads again: nothing of the replay is left. */
@@ -58,14 +64,25 @@ export class ReplayRun {
     this.moves = [];
     this.index = 0;
     this.running = false;
+    this.finished = false;
+    this.historyAtEnd = null;
   }
 
   /**
-   * True when the game on screen is still the replay's: it is playing, or it ran out of moves and nothing was played since. A move
-   * of the player's own (the history holds more than the replay's moves) or a stop makes the run his.
+   * True when the game on screen is still the replay's: it is playing, or it played its last move and the player has made none
+   * since (the history is no longer than it was one tick after that move: a win that comes in a later tick, as a slide or the CC2
+   * engine, still belongs to the replay). A stop, which every press of the player's makes, ends it. The replay's own length plays
+   * no part: a stale replay whose moves were refused is shorter in the history than in the file.
    */
   public ownsRun(engine: Pick<PlayEngine, 'getTimedMoveHistory'>): boolean {
-    return this.moves.length > 0 && engine.getTimedMoveHistory().length <= this.moves.length;
+    if (this.running) return true;
+    if (!this.finished) return false;
+    return this.historyAtEnd === null || engine.getTimedMoveHistory().length <= this.historyAtEnd;
+  }
+
+  /** Called after each engine tick: remembers how long the history was one tick after the replay's last move. */
+  public noteTick(engine: Pick<PlayEngine, 'getTimedMoveHistory'>): void {
+    if (this.finished && this.historyAtEnd === null) this.historyAtEnd = engine.getTimedMoveHistory().length;
   }
 
   /** Applies every recorded move due at the current engine tick; failed moves are skipped. */
@@ -75,7 +92,10 @@ export class ReplayRun {
     const { due, nextIndex } = collectDueMoves(this.moves, this.index, engine.getTick());
     for (const move of due) applyTimedMove(engine, move);
     this.index = nextIndex;
-    if (this.index >= this.moves.length) this.running = false;
+    if (this.index >= this.moves.length && this.running) {
+      this.running = false;
+      this.finished = true;
+    }
   }
 
   /**

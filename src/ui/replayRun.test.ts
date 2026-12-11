@@ -60,6 +60,7 @@ function play(level: CompiledLevel, moves: readonly TimedMove[]): { engine: Game
   for (let frame = 0; frame < MAX_FRAMES && !engine.isLevelCompleted(); frame++) {
     if (run.isRunning) run.advance(engine);
     engine.tick();
+    run.noteTick(engine);
   }
   return { engine, run, wins };
 }
@@ -104,6 +105,9 @@ describe('a replay owns its run until the player takes over', () => {
     run.start([{ tick: 0, dir: 'E' }]);
     run.advance(engine);
     expect(run.isRunning).toBe(false);
+    expect(run.ownsRun(engine)).toBe(true);
+    engine.tick();
+    run.noteTick(engine);
     expect(run.ownsRun(engine)).toBe(true);
     idleTicks(engine, STEP_WAIT_TICKS);
     engine.attemptPlayerMove('E');
@@ -159,5 +163,83 @@ describe('a replay owns its run until the player takes over', () => {
     run.stop();
     run.skipLeadIn(engine);
     expect(engine.getTick()).toBe(tick);
+  });
+
+  /** What main does for a press of any input: a replay in progress is stopped, and the press itself does nothing. */
+  function press(run: ReplayRun): boolean {
+    if (run.isRunning) {
+      run.stop();
+      return false;
+    }
+    return true;
+  }
+
+  it("is the player's when he takes over a long replay with presses and wins in fewer moves", () => {
+    const level = room({ mode: 'native', terrain: { [`4,${ROOM_ROW - 1}`]: 'exit' } });
+    const engine = new GameEngine();
+    const run = new ReplayRun();
+    const wins: boolean[] = [];
+    engine.setOnWinCallback(() => wins.push(run.ownsRun(engine)));
+    engine.loadLevel(level);
+    const long: TimedMove[] = Array.from({ length: 24 }, (_, i) => ({ tick: i * STEP_WAIT_TICKS, dir: i % 2 === 0 ? 'N' : 'S' }));
+    run.start(long);
+    for (let frame = 0; frame < 3; frame++) {
+      run.advance(engine);
+      engine.tick();
+      run.noteTick(engine);
+    }
+    // The replay has moved him one cell north. Two presses: the first stops the replay, the second is a move of his own.
+    expect(press(run)).toBe(false);
+    expect(press(run)).toBe(true);
+    for (const dir of ['E', 'E'] as Direction[]) {
+      idleTicks(engine, STEP_WAIT_TICKS);
+      engine.attemptPlayerMove(dir);
+      engine.tick();
+      run.noteTick(engine);
+    }
+    expect(engine.isLevelCompleted()).toBe(true);
+    expect(wins).toEqual([false]);
+  });
+
+  it("is the player's after a stale replay whose moves were refused and that ran out", () => {
+    const level = room({ mode: 'native', terrain: { [`4,${ROOM_ROW}`]: 'exit' } });
+    const engine = new GameEngine();
+    const run = new ReplayRun();
+    const wins: boolean[] = [];
+    engine.setOnWinCallback(() => wins.push(run.ownsRun(engine)));
+    engine.loadLevel(level);
+    // Five moves into the wall of the room's row 0 are not all played: the history stays short of the replay.
+    const stale: TimedMove[] = Array.from({ length: 5 }, (_, i) => ({ tick: i, dir: 'W' as Direction }));
+    run.start(stale);
+    for (let frame = 0; frame < 8; frame++) {
+      if (run.isRunning) run.advance(engine);
+      engine.tick();
+      run.noteTick(engine);
+    }
+    expect(run.isRunning).toBe(false);
+    for (let i = 0; i < 3 && !engine.isLevelCompleted(); i++) {
+      idleTicks(engine, STEP_WAIT_TICKS);
+      engine.attemptPlayerMove('E');
+      engine.tick();
+      run.noteTick(engine);
+    }
+    expect(engine.isLevelCompleted()).toBe(true);
+    expect(wins).toEqual([false]);
+  });
+
+  it("is the replay's while it runs, and the stop of an undo or a reload ends it", () => {
+    const level = room({ mode: 'native', terrain: { [`9,${ROOM_ROW}`]: 'exit' } });
+    const engine = new GameEngine();
+    const run = new ReplayRun();
+    engine.loadLevel(level);
+    run.start([
+      { tick: 0, dir: 'E' },
+      { tick: STEP_WAIT_TICKS, dir: 'E' }
+    ]);
+    run.advance(engine);
+    expect(run.isRunning).toBe(true);
+    expect(run.ownsRun(engine)).toBe(true);
+    run.stop();
+    expect(run.ownsRun(engine)).toBe(false);
   });
 });

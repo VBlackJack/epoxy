@@ -830,6 +830,7 @@ class EpoxyApplication {
       this.applyWalkChange(walkTurn);
     }
     this.engine.tick();
+    this.replayRun.noteTick(this.engine);
     this.checkTwsReplay();
     // The CCLP copy of the monster watch plays the tick that was just played, so a forecast never replays the history.
     if (this.cclpEngine() && featuresFor(this.engine.getLevel()).tapToPath && this.twsRun.walkAidsAllowed()) this.walkForecast.follow(this.engine);
@@ -1359,7 +1360,8 @@ class EpoxyApplication {
    * the tapped walk. False when the press ends here.
    */
   private admitPress(): boolean {
-    if (this.twsRun.player() !== null) {
+    // Any press, from the keys, the d-pad, the joystick or a swipe, takes the game back from a recorded game of any kind.
+    if (this.replayActive()) {
       this.stopAutoMoveAndReplay();
       this.updateHUD();
       return false;
