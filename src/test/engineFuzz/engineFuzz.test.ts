@@ -21,7 +21,7 @@
  * tools/engineFuzz.report.ts (`npm run report:fuzz`).
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../audio/AudioManager', () => import('../silentAudio'));
 
@@ -29,6 +29,7 @@ import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { ORDERED_DIRECTIONS } from '../../config/constants';
 import { timedSolution } from '../../generator/SolutionReplay';
 import { loadTestConfigs } from '../loadTestConfigs';
+import { configureEntityIndex } from '../../core/epoxy/epoxyEntityIndex';
 import { ciCorpus } from './corpora';
 import type { FuzzCapabilities, FuzzOp } from './fuzzAdapter';
 import { GameEngineFuzzAdapter } from './gameEngineAdapter';
@@ -61,6 +62,14 @@ const LEVEL_TIMEOUT_MS = 60_000;
 
 loadTestConfigs();
 const corpus = ciCorpus();
+
+// Every lookup of the entity index is compared with the linear scan, on every level whatever its size (threshold 0): a missed write or a stale
+// index throws at the lookup. Off by default, so the other suites play on the production setting.
+let restoreEntityIndex: (() => void) | undefined;
+beforeAll(() => {
+  restoreEntityIndex = configureEntityIndex({ minEntities: 0, check: true });
+});
+afterAll(() => restoreEntityIndex?.());
 
 describe('engine fuzz: GameEngine, CI sample', () => {
   for (const entry of corpus) {
