@@ -74,6 +74,8 @@ const NO_ORDINAL_BEFORE = -1;
 
 /** The block type the CC2 item bar (blocksDirtBlock) applies to. */
 const CC2_DIRT_BLOCK_TYPE = DIRT_BLOCK_ENTITY_ID;
+/** The type prefix of the frame (arrow) blocks, whose push reaches a dirt block that is in a slide mode. */
+const FRAME_BLOCK_TYPE_PREFIX = 'arrow_block';
 
 /**
  * CC2 engine: whether a block of this definition is destroyed by fire although its definition says it is not, which is the
@@ -204,8 +206,18 @@ export function pushVerdict(w: EpoxyWorld, block: RuntimeEntity, coolingOnIceOnl
   return moving || tile.slideType === 'force' ? PUSH_VERDICT_QUEUE : PUSH_VERDICT_PUSH;
 }
 
+/** CC2 engine: whether the block is in a slide mode, the case a push of it is queued (pushVerdict) and a chain does not carry it. */
+function inSlideMode(w: EpoxyWorld, block: RuntimeEntity): boolean {
+  return pushVerdict(w, block) === PUSH_VERDICT_QUEUE;
+}
+
+/** CC2 engine: whether a pusher leaves a block in a slide mode where it stands; a frame block pushes a dirt block there all the same. */
+function leavesSlideModeBlock(w: EpoxyWorld, pusher: RuntimeEntity, next: RuntimeEntity): boolean {
+  return inSlideMode(w, next) && !(pusher.type.startsWith(FRAME_BLOCK_TYPE_PREFIX) && next.type === CC2_DIRT_BLOCK_TYPE);
+}
+
 /** Whether a block may take part in a push toward a direction (its own rules, not the cell ahead). */
-function canBeShoved(w: EpoxyWorld, block: RuntimeEntity, dir: Direction, arrivalEndsFirst = false): boolean {
+export function canBeShoved(w: EpoxyWorld, block: RuntimeEntity, dir: Direction, arrivalEndsFirst = false): boolean {
   // A CC3D block still finishing its step is refused (Cc3dSimulation planPush: a block in motion cannot be pushed), unless its
   // arrival ends before the push is judged (`arrivalEndsFirst`, the caller's compensation: see exitHeldByPushableBlock).
   if (block.arrivalTicks !== undefined && !arrivalEndsFirst) return false;
@@ -251,8 +263,10 @@ function planPushLine(
     if (next && next.kind === 'block' && chainsInto(current, next, head)) {
       // A chain the tracks bend back onto itself is refused (Lexy _being_pushed, game.js:1941-1946).
       if (bends && line.includes(next)) return undefined;
-      // CC2: a block never pushes a sliding block, and a trapped or off-arrow block does not yield.
-      if (next.isSliding || !canBeShoved(w, next, dir, memberEndsFirst?.(next) ?? false)) return undefined;
+      // CC2: a block never pushes a sliding block, and a trapped or off-arrow block does not yield. Nor does a member in a slide mode
+      // (moving, landed by a move, or on a force floor: the blocks pushVerdict queues): Lexy queues the push of the pusher's own
+      // move, it does not carry the member (can_actor_enter_cell, game.js:1980-1996). A frame block pushes a dirt block there all the same.
+      if (next.isSliding || (bends && leavesSlideModeBlock(w, current, next)) || !canBeShoved(w, next, dir, memberEndsFirst?.(next) ?? false)) return undefined;
       // CC2: the pusher must be let into the cell's terrain before the block standing there is pushed (Lexy can_actor_enter_cell
       // checks the cell's tiles before its pushables, game.js:1813-1935). The item layer is not read: Lexy mines items (game.js:1895-1905).
       if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, current, destX, destY, dir)) return undefined;
@@ -379,7 +393,8 @@ export function attemptPushBlock(
     // The frame of a block the player or a sliding block pushed (Lexy out-of-turn step, game.js:2218-2242).
     // A push of a monster's own decision (the frame-2 decision phase of a yellow tank or a rover, Lexy game.js 1753-1767) times the block
     // as one of the player's decision pushes. Known gap: onto a plain cell (floor, button, trap, teleporter, water) the block still acts at
-    // once, where Lexy holds it until the step ends (pushedStep is not widened). The doppelgangers push through epoxyMirrors, not here.
+    // once, where Lexy holds it until the step ends (pushedStep is not widened). A mirror's push (the slider is the mirror) is timed by its
+    // own step (tagPushedBlock, mirrorPush).
     if (frameModelOn(w) && (byPlayer || byMonsterDecision || (slider !== undefined && slider !== member))) {
       const later = byPlayer
         ? (member.listOrdinal ?? UNLISTED_ACTOR_ORDINAL) < (w.player.listOrdinal ?? -1)
@@ -388,7 +403,7 @@ export function attemptPushBlock(
       const cloneProbe = !byPlayer && slider !== undefined && !w.entities.includes(slider);
       const press = cloneProbe ? (w.cc2ReleaseFrame ?? (w.cc2BeforePass === true ? CC2_DEFAULT_FRAME : CC2_LATE_RELEASE_FRAME)) : undefined;
       const cloneLater = cloneProbe && press === CC2_DEFAULT_FRAME && w.cc2PressOrdinal !== undefined && member.listOrdinal !== undefined && member.listOrdinal < w.cc2PressOrdinal ? 1 : 0;
-      tagPushedBlock(w, member, byPlayer || byMonsterDecision, byMonsterDecision ? false : w.player.isSliding, later, cloneProbe ? undefined : (byPlayer || byMonsterDecision ? undefined : (exitFrame ?? steppingFrame(w, slider))), cloneProbe ? { press: press as number, later: cloneLater } : undefined, exitFrame !== undefined);
+      tagPushedBlock(w, member, byPlayer || byMonsterDecision, byMonsterDecision ? false : w.player.isSliding, later, cloneProbe ? undefined : (byPlayer || byMonsterDecision ? undefined : (exitFrame ?? steppingFrame(w, slider))), cloneProbe ? { press: press as number, later: cloneLater } : undefined, exitFrame !== undefined, slider !== undefined && ConfigRegistry.getEntityDef(slider.type)?.mirrorsCharacter !== undefined);
     }
     movedCount++;
     if (i === 0) directMoved = true;
@@ -559,6 +574,7 @@ export function moveBlockTo(
     delete block.cc2PendingPush;
     delete block.cc2PendingPull;
     delete block.cc2PendingPullLate;
+    delete block.cc2PullFirst;
   }
   eraseSplash(w, destX, destY);
   enterSwivel(w, destX, destY, dir);
@@ -799,6 +815,8 @@ export function slidePushesAhead(ctx: EpoxyContext, slider: RuntimeEntity, nx: n
   // CC2 engine: the slider must be let into the cell's terrain before the block standing there is pushed (a block resting on a closed
   // toggle wall stays: Lexy can_actor_enter_cell is refused by the terrain before it reaches the pushables, game.js:1813-1935).
   if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, slider, nx, ny, dir)) return false;
+  // CC2 engine: the slide refuses a block ahead that is in a slide mode itself (it is refused, not queued: Lexy can_actor_enter_cell).
+  if (usesCc2Engine(w.level) && !w.cc3dPace && leavesSlideModeBlock(w, slider, ahead)) return false;
   const flagBefore = w.rejectedPushMovedBlocks;
   const countBefore = w.chainPushCount;
   const pushed = attemptPushBlock(ctx, ahead, dir, true, true, slider);
@@ -866,7 +884,9 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   if (usesCc2Engine(w.level) && w.turnSpent.get(entity.uid) === w.ccMonsterClock) return BLOCK_STEP_DONE;
   // A block whose plain step ends in a later pre-pass waits for it; a block tagged with a slide frame 0 or 1 moves in the pre-pass only.
   if (entity.cc2ArrivalWait !== undefined) return BLOCK_STEP_DONE;
-  if (entity.cc2PrePassMoved === true && w.cc2PrePassStepping !== true) return BLOCK_STEP_DONE;
+  // A block a mirror's hook pulls first is not done for the pass by a move of the pre-pass: its pull is a move of its own (cc2PullFirst).
+  const pullsFirst = entity.cc2PullFirst === true && entity.cc2PendingPull !== undefined && !entity.isSliding;
+  if (entity.cc2PrePassMoved === true && w.cc2PrePassStepping !== true && !pullsFirst) return BLOCK_STEP_DONE;
   if (entity.cc2SlideFrame !== undefined && w.cc2PrePassStepping !== true && entity.arrivalTicks === undefined) {
     if (entity.isSliding) return BLOCK_STEP_DONE;
     delete entity.cc2SlideFrame;
@@ -891,6 +911,7 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
       return BLOCK_STEP_DONE;
     }
     delete entity.cc2PendingPull;
+    delete entity.cc2PullFirst;
     delete entity.cc2PendingPush;
     attemptPushBlock(ctx, entity, pull, false);
     w.turnSpent.set(entity.uid, w.ccMonsterClock);

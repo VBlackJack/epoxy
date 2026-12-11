@@ -166,6 +166,25 @@ function monsterChainsPush(w: EpoxyWorld): boolean {
   return usesCc2Engine(w.level) && !w.cc3dPace;
 }
 
+/**
+ * CC2 engine, off the CC3D pace: a block the hook of a mirror pulled (cc2PullFirst) makes its pulled move at the start of the tick,
+ * after the pre-pass, as Lexy takes the pending push in the first frame (game.js:1703-1710); the move is the block's turn of the pass.
+ */
+function runPullFirst(ctx: EpoxyContext): void {
+  const w = ctx.world;
+  if (!usesCc2Engine(w.level) || w.cc3dPace) return;
+  for (let i = w.entities.length - 1; i >= 0; i--) {
+    const block = w.entities[i];
+    if (block === undefined || block.cc2PullFirst !== true || block.cc2PendingPull === undefined || block.isSliding) continue;
+    const pull = block.cc2PendingPull;
+    delete block.cc2PendingPull;
+    delete block.cc2PullFirst;
+    delete block.cc2PendingPullLate;
+    attemptPushBlock(ctx, block, pull, false);
+    w.turnSpent.set(block.uid, w.ccMonsterClock);
+  }
+}
+
 export function updateEntities(ctx: EpoxyContext): void {
   const w = ctx.world;
   // CC2 engine, off the CC3D pace: a marked tank turns at its own decision (planClassicDecisions), not at the pass start.
@@ -182,6 +201,7 @@ export function updateEntities(ctx: EpoxyContext): void {
     // that lands in frame 0 then reads the clock of this pass (map045: a fireball released t1541f0 steps at t1545; with the pass
     // closed its first wait is one pass short).
     if (w.ccRules && !runFramePrePass(ctx)) return;
+    if (w.ccRules) runPullFirst(ctx);
     // CC2 engine: the green points of frames 0 and 1 the pre-pass did not reach (a teleport or a toggle whose step ended in them) come
     // before the frame wire phases it did not run.
     if (w.ccRules && w.player.alive && !applyGreenFrameToggles(ctx, 1)) return;
@@ -1603,6 +1623,9 @@ export function resolveMonsterArrival(
 /** The Lexy frame a main-pass step ends in (the default press frame, never stored on `cc2PressFrame`). */
 const MAIN_PASS_END_FRAME = 1;
 
+/** The Lexy frame whose step end a hook holder no longer waits for (see `cc2StepEndsInFrame2`). */
+const HOOK_RELEASE_END_FRAME = 2;
+
 /**
  * CC2 engine, off the CC3D pace (wave 37: PFPM, PFPMT, PFPMC): keeps the Lexy frame the step that just ended on `destTile` presses in.
  * releaseAllowed ranks a monster's press of a brown button by it against the arrival frame of the trapped player (Lexy refuses the
@@ -1627,6 +1650,7 @@ function markStepEndFrames(
 ): void {
   if (!usesCc2Engine(w.level) || w.cc3dPace || entity.kind !== 'monster') return;
   delete entity.cc2PressFrame;
+  delete entity.cc2StepEndsInFrame2;
   const exitFrame = entity.cc2ExitFrame;
   delete entity.cc2ExitFrame;
   const onPad = destTile.isTeleporter === true || destTile.teleportsToSelf === true;
@@ -1648,13 +1672,15 @@ function markStepEndFrames(
     delete entity.cc2PadJumped;
     delete entity.cc2PadFrame;
   }
-  if (destTile.buttonAction !== 'hold_trap') return;
   const frame =
     stepFrame !== undefined
       ? (stepFrame + PRE_PASS_END_FRAME_SHIFT) % CC2_FRAMES_PER_TICK
       : cloneRelease
         ? (cloneEndFrame ?? entity.cc2Frame ?? CC2_DEFAULT_FRAME)
         : MAIN_PASS_END_FRAME;
+  // Whatever the destination: the hook of the player reads it (playerHookHeldBack).
+  if (frame === HOOK_RELEASE_END_FRAME) entity.cc2StepEndsInFrame2 = true;
+  if (destTile.buttonAction !== 'hold_trap') return;
   if (frame !== MAIN_PASS_END_FRAME) entity.cc2PressFrame = frame as 0 | 2;
 }
 

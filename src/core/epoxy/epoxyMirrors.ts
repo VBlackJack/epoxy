@@ -39,11 +39,13 @@ import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { CC2_BLOCK_WALK_STEP_PASSES, CC2_MIRROR_SLIDE_COOLDOWN_TICKS, CC2_MIRROR_WALK_COOLDOWN_TICKS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, OPPOSITE_DIRECTION, RAILROAD_SIGN_ITEM_ID } from '../coreConstants';
 import { Cc2MirrorMove, Direction, EntityDefinition, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
-import { attemptPushBlock } from './epoxyBlocks';
+import { attemptPushBlock, canBeShoved, pushVerdict, PUSH_VERDICT_QUEUE, PUSH_VERDICT_REFUSE } from './epoxyBlocks';
 import { isLitChargeItem } from './epoxyCharges';
 import { forceCycleArrival } from './epoxyForceCycle';
 import { railRedirect } from './epoxyRailsCc2';
 import { usesCc2Engine } from './ccRules';
+import { bootsPullBlocks } from '../RulesetFeatures';
+import { actorAtRest } from './epoxySignals';
 import { mirrorTakesItem, resolveMonsterArrival } from './epoxyMonsters';
 import { shieldedPlayerAt } from './epoxyWard';
 import { leaveSwivel } from './epoxySwivels';
@@ -356,15 +358,33 @@ function stepMirror(ctx: EpoxyContext, entity: RuntimeEntity, def: EntityDefinit
     if (occupant.kind !== 'block' || def.pushesBlocks !== true) return 'stayed';
     // The cell behind the block: the live player is never pushed onto.
     if (playerAtCell(w, nx + vec.dx, ny + vec.dy) !== undefined) return 'stayed';
+    // CC2 engine: a mirror pushes as the player does, a line of blocks included, and the push of a block in a slide mode is queued for
+    // the block's own move, not made (Lexy can_push, game.js:113, then must_pending_push, game.js:1980-1996). A block the push may not
+    // move at all (arrows, a closed trap) never takes a queue.
+    const cc2Push = hasCc2MirrorCadence(w);
+    if (cc2Push) {
+      const verdict = pushVerdict(w, occupant);
+      if (verdict === PUSH_VERDICT_REFUSE || !canBeShoved(w, occupant, dir, true)) return 'stayed';
+      if (verdict === PUSH_VERDICT_QUEUE) {
+        occupant.cc2PendingPush = dir;
+        return 'stayed';
+      }
+    }
     // CC2 engine: a block still walking onto a plain floor from an earlier mirror push is a wall (a mirror with the speed boots).
     if (cc2BlockInMotion(w, occupant)) return 'stayed';
-    if (!attemptPushBlock(ctx, occupant, dir, false)) return 'stayed';
+    if (!(cc2Push ? attemptPushBlock(ctx, occupant, dir, true, false, entity) : attemptPushBlock(ctx, occupant, dir, false))) return 'stayed';
     if (!w.player.alive) return 'killed';
     markCc2PushedStep(w, occupant);
     // The pushed block may have sunk, burned or slid on, but it never stays in the cell.
     if (getEntityAt(w, nx, ny)) return 'stayed';
   }
 
+  // CC2 engine: holding the hook, a mirror cannot step away from an actor behind it that is still in motion (Lexy legacy hooking,
+  // game.js:2122-2146), as the player cannot (playerHookHeldBack); a live player ahead lets it go.
+  const holdsHook = hasCc2MirrorCadence(w) && bootsPullBlocks(entity.heldTools ?? []);
+  const behindX = entity.x - vec.dx;
+  const behindY = entity.y - vec.dy;
+  if (holdsHook && hookHoldsMirror(w, behindX, behindY) && playerAtCell(w, nx, ny) === undefined) return 'stayed';
   leaveSwivel(w, entity.x, entity.y, dir);
   leaveCell(w, entity.x, entity.y, { leaver: entity });
   entity.x = nx;
@@ -376,7 +396,34 @@ function stepMirror(ctx: EpoxyContext, entity: RuntimeEntity, def: EntityDefinit
     w.gridMutatedByMove = true;
   }
   takeItemUnder(w, entity, ctx);
-  return resolveMonsterArrival(ctx, entity, true) ? 'moved' : 'killed';
+  const alive = resolveMonsterArrival(ctx, entity, true);
+  // CC2 engine: the hook pulls the block behind it one cell after the step, a pull that overwrites a queued push and is made first at
+  // the start of the next tick (cc2PullFirst). A block that moves or is mid step is left (Lexy can_pull).
+  if (alive && holdsHook) {
+    const behind = getEntityAt(w, behindX, behindY);
+    if (behind !== undefined && behind.kind === 'block' && !behind.isSliding && behind.arrivalTicks === undefined && behind.cc2PendingPull === undefined) {
+      delete behind.cc2PendingPush;
+      behind.cc2PendingPull = dir;
+      behind.cc2PullFirst = true;
+    }
+  }
+  return alive ? 'moved' : 'killed';
+}
+
+/**
+ * CC2 engine: whether the actor in the cell behind a mirror that holds the hook is still in motion, which holds the mirror back: a
+ * live player who has not finished his step, a monster whose step ends in this pass (not one that ends in Lexy frame 2, see
+ * cc2StepEndsInFrame2), or a block or monster that is not at rest. A block that slides with its cooldown spent and no arrival under way
+ * is not (the same case playerHookHeldBack leaves).
+ */
+function hookHoldsMirror(w: EpoxyWorld, behindX: number, behindY: number): boolean {
+  const player = playerAtCell(w, behindX, behindY);
+  if (player !== undefined && player.moveCooldown > 0) return true;
+  const behind = getEntityAt(w, behindX, behindY);
+  if (behind === undefined || (behind.kind !== 'block' && behind.kind !== 'monster')) return false;
+  if (behind.kind === 'monster' && behind.stepEndedPass === currentEntityPass(w) && behind.cc2StepEndsInFrame2 !== true) return true;
+  if (behind.kind === 'block' && behind.isSliding && behind.cooldownTicks === 0 && behind.arrivalTicks === undefined) return false;
+  return !actorAtRest(behind);
 }
 
 /**
@@ -486,10 +533,15 @@ export function stepMirrorFloor(ctx: EpoxyContext, entity: RuntimeEntity): boole
   if (outcome === 'stayed' && tile.slideType === 'ice') {
     // Blocked on ice, the mirror bounces back the way it came.
     const bounce = OPPOSITE_DIRECTION[carried];
+    // CC2 engine: the bounce is a step of its own, a walking one.
+    if (cc2) entity.cooldownTicks = mirrorWalkCooldown(hasteBefore);
     outcome = stepMirror(ctx, entity, def, tile.cc3dCornerBounce === true ? bounce : tile.deflectionMap?.[bounce] ?? bounce);
     // A refused bounce on a CC3D corner leaves the mirror facing the exit again, so the corner does not turn it back out.
     if (outcome === 'stayed' && tile.cc3dCornerBounce === true) entity.dir = carried;
+    if (cc2 && outcome !== 'stayed') entity.cooldownTicks = mirrorStepCooldown(w, entity, hasteBefore);
   }
+  // CC2 engine: a mirror whose slide is blocked, the bounce included, keeps no cooldown: Lexy sets one on a successful step only.
+  if (cc2 && outcome === 'stayed') entity.cooldownTicks = 0;
   if (outcome !== 'stayed') w.beamDirty = true;
   return outcome !== 'killed';
 }
@@ -502,7 +554,9 @@ export function stepMirrorFloor(ctx: EpoxyContext, entity: RuntimeEntity): boole
  */
 function mirrorStepCooldown(w: EpoxyWorld, entity: RuntimeEntity, haste: number): number {
   const tile = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
-  if (tile.slideType !== undefined && !holdsProtectionFor(entity, tile)) return CC2_MIRROR_SLIDE_COOLDOWN_TICKS;
+  // CC2 engine: a mirror of Melinda keeps its walking cooldown on ice (Lexy: a step onto ice does not shorten hers); a force floor does.
+  const walksOnIce = tile.slideType === 'ice' && mirrorDefOf(entity)?.mirrorsCharacter === MELINDA_CHARACTER;
+  if (tile.slideType !== undefined && !holdsProtectionFor(entity, tile) && !walksOnIce) return CC2_MIRROR_SLIDE_COOLDOWN_TICKS;
   return mirrorWalkCooldown(haste);
 }
 
