@@ -217,6 +217,13 @@ describe('CC2 engine: a tank held in a clone machine keeps the mark and leaves w
   });
 });
 
+describe('CC2 engine: a glider cloned onto a blue button', () => {
+  // Lexy: the block on the red button releases a glider from the cloner onto the blue button; its press lands when its step ends.
+  it('turns the tank at tic 8 (lane l107_clone_glider)', async () => {
+    expect(firstMove(playTank(await loadLane('clone_glider'), TICS))).toBe(8);
+  });
+});
+
 describe('CC2 engine: a block or a glider a trap ejects onto a bomb on the blue button', () => {
   // Lexy: the ejected piece is destroyed by the bomb and its press still counts; the tanks turn at tic 8, as for a button without a bomb.
   it.each(['bomb_block', 'bomb_glider'])('turns the tank at tic 8 (lane l107_%s)', async (lane) => {
@@ -225,6 +232,12 @@ describe('CC2 engine: a block or a glider a trap ejects onto a bomb on the blue 
 
   // Lexy: the trap holds a glider; the player or a glider opens it; the ejected glider
   // dies on the bomb and its blue press still turns the tank, at the tic of the lane.
+  // Lexy: a block opens the trap, the glider is listed before the block (the trap is on a row above it): the tank turns at tic 7, a tic
+  // before the lane l107_bomb_glider, where the glider is listed after the block.
+  it('a glider listed before the block that frees it turns the tank at tic 7 (lane l107_bomb_before)', async () => {
+    expect(firstMove(playTank(await loadLane('bomb_before'), TICS))).toBe(7);
+  });
+
   it('a trap the player opens turns the tank at tic 8 (lane l107_bomb_player)', async () => {
     expect(firstMove(playTank(await loadLane('bomb_player'), TICS))).toBe(8);
   });

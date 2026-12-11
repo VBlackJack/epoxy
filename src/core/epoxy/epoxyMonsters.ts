@@ -1453,8 +1453,9 @@ export function resolveMonsterArrival(
         // cc2BeforePass, the green toggle after the pass) and is never pressed inside the removal branch or at input time.
         if (removal === 'bomb' && usesCc2Engine(w.level) && !w.cc3dPace && destTile.buttonAction !== undefined && destTile.buttonWorkedBy !== 'player' && def?.pressesPlates !== false) {
           // removalDue is one pass short for a monster a trap ejects while the pass is already open (the pass counts as begun, the
-          // step starts in it): the blue press, which fixes the tic the tanks turn, is moved on by that pass (lanes l107_bomb_*).
-          const openPassShortfall = w.cc2TrapEject === true && w.ccPassOpen && destTile.buttonAction === BLUE_REVERSE_ACTION ? OPEN_PASS_EJECT_BLUE_PRESS_SHIFT : 0;
+          // step starts in it): the blue press, which fixes the tic the tanks turn, is moved on by that pass (lanes l107_bomb_*). Not for
+          // a monster listed before the block that opens the trap in frame 0: its press falls a tic earlier (lane l107_bomb_before).
+          const openPassShortfall = w.cc2TrapEject === true && w.cc2EjectListedBeforePresser !== true && w.ccPassOpen && destTile.buttonAction === BLUE_REVERSE_ACTION ? OPEN_PASS_EJECT_BLUE_PRESS_SHIFT : 0;
           w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, action: destTile.buttonAction, due: removalDue + openPassShortfall, afterRemoval: true });
         }
       } else {
