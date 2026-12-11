@@ -219,13 +219,12 @@ describe('a creature or a mirror keeps trying to leave an unpowered red pad (com
     { lane: 'held_mirror', track: 'mirror_chip', tics: 26, keys: [[E, 8], [NONE, 18]], expected: [[0, '3,4'], [1, '4,4'], [5, '5,4'], [24, '6,4']] }
   ];
   const LONE_BUG_WALK = [[0, '5,4'], [5, '5,3'], [9, '5,2'], [13, '4,2'], [17, '3,2'], [21, '3,3']] as const;
-  /**
-   * The Lexy tic in which the jump of the tank bumps the player who has stepped onto the cell ahead of the pad. Epoxy kills him a tic
-   * earlier: the replay checker tolerates one tic on a death, and the tank track is compared up to the tic before.
-   */
+  /** The Lexy tic in which the jump of the tank bumps the player who has stepped onto the cell ahead of the pad. */
   const BUMP_DEATH_TIC = 4;
-  const BUMP_DEATH_TOLERANCE_TICS = 1;
-  const TANK_TRACK_BEFORE_DEATH = [[0, '5,4']] as const;
+  /** The Lexy tic in which the player of lanes tank_leave_* steps off that cell: he is gone before the bump. */
+  const LEAVE_TIC = 3;
+  /** Epoxy ends the tic at the kill: the tank has not taken its step to (6,4) that Lexy shows in the tic of the death. */
+  const TANK_TRACK = [[0, '5,4']] as const;
   /** The walk the parent commit gave the bug on the paces that do not run the rule. */
   const PARENT_BUG_WALK = [[0, '4,4'], [4, '5,4'], [8, '5,5'], [12, '6,5'], [16, '7,5'], [20, '7,4'], [24, '6,4']] as const;
 
@@ -245,7 +244,7 @@ describe('a creature or a mirror keeps trying to leave an unpowered red pad (com
 
   describe('the jump bumps the cell ahead of its pad: a player who stands there dies of it', () => {
     const BUMP_KEYS = bytesOf([[NONE, 2], [N, 3], [NONE, 11]]);
-    const bump = (pad: string): LaneCase => ({ lane: `tank_bump_${pad}`, track: 'tank', tics: 16, keys: [[NONE, 2], [N, 3], [NONE, 11]], expected: TANK_TRACK_BEFORE_DEATH });
+    const bump = (pad: string): LaneCase => ({ lane: `tank_bump_${pad}`, track: 'tank', tics: 16, keys: [[NONE, 2], [N, 3], [NONE, 11]], expected: TANK_TRACK });
     const deathTic = async (c: LaneCase): Promise<number | undefined> => {
       const alive = play(await load(c.lane), BUMP_KEYS, (e) => e.getPlayer().alive);
       const tic = alive.indexOf(false);
@@ -255,15 +254,20 @@ describe('a creature or a mirror keeps trying to leave an unpowered red pad (com
     const killsHim = async (pad: string): Promise<void> => {
       const c = bump(pad);
       const died = await deathTic(c);
-      expect(died).toBeGreaterThanOrEqual(BUMP_DEATH_TIC - BUMP_DEATH_TOLERANCE_TICS);
-      expect(died).toBeLessThanOrEqual(BUMP_DEATH_TIC);
+      expect(died).toBe(BUMP_DEATH_TIC);
       expect(await trackOf(c)).toEqual(c.expected);
     };
 
-    it.each(['off', 'green'])('a tank on a lone %s pad kills the player on its exit (Lexy lane l154_tank_bump_<pad>, tic 4)', killsHim);
+    it.each(['off', 'green'])('a tank on a lone %s pad kills the player on its exit at tic 4 (Lexy lane l154_tank_bump_<pad>)', killsHim);
 
     // Guard, passing on the parent too: the pads that were already bumped by the jump.
-    it.each(['red', 'blue', 'yellow'])('a tank on a lone %s pad kills the player on its exit (Lexy lane l154_tank_bump_<pad>)', killsHim);
+    it.each(['red', 'blue', 'yellow'])('a tank on a lone %s pad kills the player on its exit at tic 4 (Lexy lane l154_tank_bump_<pad>)', killsHim);
+
+    // The bump is made at the decision of the tank, in the tic after its step ends: a player who steps away at tic 3 lives.
+    it.each(['off', 'red', 'blue', 'yellow', 'green'])('a player who leaves the cell at tic 3 lives on a lone %s pad (Lexy lane l154_tank_leave_<pad>)', async (pad) => {
+      const leaving: LaneCase = { lane: `tank_leave_${pad}`, track: PLAYER_TRACK, tics: 16, keys: [[NONE, LEAVE_TIC], [E, 1], [NONE, 12]], expected: [[0, '5,4'], [3, '6,4']] };
+      expect(await trackOf(leaving)).toEqual(leaving.expected);
+    });
   });
 
   // Not Lexy: the values the parent commit gave on these paces, which the rules do not touch.

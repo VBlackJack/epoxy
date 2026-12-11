@@ -2662,6 +2662,8 @@ export interface RuntimeEntity {
    * when that actor acts first, so the holder goes (game.js 2122-2146). Deleted at every arrival of the monster. Set only while true.
    */
   cc2StepEndsInFrame2?: true;
+  /** CC2 engine, actor order: the jump of this monster owes the bump on the cell ahead of its pad, made at its next decision. Set only while true. */
+  cc2BumpDue?: true;
   /**
    * CC2 engine, actor order only (wave 37, PFPMT): the PRE-PASS frame (0 or 1, not a Lexy frame) of the step that put this monster onto
    * the teleport pad it stands on. Its forced exit step carries it, so a press at the end of that exit step lands in Lexy frame

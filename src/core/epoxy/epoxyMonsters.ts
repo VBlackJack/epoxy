@@ -500,6 +500,16 @@ function applyQueuedTeleport(ctx: EpoxyContext, monster: RuntimeEntity, arrival:
 }
 
 /**
+ * CC2 engine: the bump of a jump on the cell ahead of the pad. With actor order it is made at the monster's next decision (Lexy
+ * make_actor_decision), so a player who leaves the cell in between lives: the mark asks for it (see planClassicDecisions). The green pad,
+ * and a level without actor order, bump at once.
+ */
+function bumpAhead(w: EpoxyWorld, monster: RuntimeEntity): void {
+  if (w.cc2ActorOrder === true && ConfigRegistry.getTile(w.terrain[monster.y]?.[monster.x]).teleportJumpsAtStepStartCc2 !== true) monster.cc2BumpDue = true;
+  else canStep(w, monster, monster.dir);
+}
+
+/**
  * CC2 engine: a monster whose step ended on a teleporter (not the green one) goes through in its own turn of that pass: it
  * stands on the destination pad, and its next decision is the forced exit (see stepMonsterCore). The countdown is left as it
  * is: it reaches 0 in this very pass. It also runs the green pad jump at the frame point its step ends in. Returns false when the arrival killed the player.
@@ -508,7 +518,7 @@ function applyStepEndTeleport(ctx: EpoxyContext, monster: RuntimeEntity): boolea
   // The jump bumps the cell ahead of its own pad (Lexy check_movement bump, game.js:2439): a player there dies of it. A pad that sends
   // back to itself offers no other exit, so it bumps before the jump; any other pad comes last, so it bumps once the others failed.
   const bumps = usesCc2Engine(ctx.world.level) && !ctx.world.cc3dPace && ConfigRegistry.getEntityDef(monster.type)?.mirrorsCharacter === undefined;
-  if (bumps && padHoldsExit(ctx.world, monster.x, monster.y)) canStep(ctx.world, monster, monster.dir);
+  if (bumps && padHoldsExit(ctx.world, monster.x, monster.y)) bumpAhead(ctx.world, monster);
   if (!ctx.world.entities.includes(monster)) return ctx.world.player.alive;
   if (!ctx.teleportEntity(monster, monster.x, monster.y, monster.dir, true)) {
     // A failed jump still schedules the forced slide (Lexy attempt_teleport schedule_actor_slide, whatever the result): the next
@@ -517,7 +527,7 @@ function applyStepEndTeleport(ctx: EpoxyContext, monster: RuntimeEntity): boolea
     const w = ctx.world;
     const pad = ConfigRegistry.getTile(w.terrain[monster.y]?.[monster.x]);
     if (usesCc2Engine(w.level) && !w.cc3dPace && (pad.isTeleporter === true || pad.teleportsToSelf === true)) {
-      if (bumps && !padHoldsExit(w, monster.x, monster.y)) canStep(w, monster, monster.dir);
+      if (bumps && !padHoldsExit(w, monster.x, monster.y)) bumpAhead(w, monster);
       if (w.entities.includes(monster)) monster.teleportExit = monster.dir;
     }
     return true;
@@ -541,6 +551,13 @@ function planClassicDecisions(ctx: EpoxyContext): boolean {
   const w = ctx.world;
   w.ccPlans.clear();
   const clock = w.ccMonsterClock;
+  // CC2 engine, actor order: the bump a jump left for its monster's next decision (see bumpAhead).
+  for (const marked of w.entities.slice()) {
+    if (marked.cc2BumpDue !== true) continue;
+    delete marked.cc2BumpDue;
+    canStep(w, marked, marked.dir);
+    if (!w.player.alive) return false;
+  }
   // A fireball melting an ice block removes it from the list while the pass runs: the pass walks the list as it was.
   const decisionOrder = w.entities.slice();
   // Uids are never reused, so a change in the removed set tells that an actor was removed during the pass.
