@@ -1282,6 +1282,8 @@ function pullBlockBehind(ctx: EpoxyContext, fromX: number, fromY: number, dir: D
   const behind = getEntityAt(w, fromX - vec.dx, fromY - vec.dy);
   if (behind === undefined || behind.kind !== 'block' || behind.isSliding) return;
   // The pull is the block's own move of this tick (Lexy gives it the holder's direction as its decision): it takes no other turn in the pass.
+  // The pull overwrites a queued push of the block, as the player's hook does (Lexy check_movement, game.js:2127-2142, any adhesive actor).
+  delete behind.cc2PendingPush;
   if (attemptPushBlock(ctx, behind, dir, false)) w.turnSpent.set(behind.uid, w.ccMonsterClock);
 }
 
