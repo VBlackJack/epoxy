@@ -48,7 +48,7 @@ import {
   settleWorldSignals,
   SIGNAL_PHASE_TICK
 } from './epoxySignals';
-import { EpoxyContext, EpoxyWorld } from './epoxyWorld';
+import { EpoxyContext, EpoxyWorld, forceWayAt } from './epoxyWorld';
 
 /**
  * CC2 engine, the block half of the Lexy frame clock (steam-strict: three frames per tic; frames 0 and 1 make forced decisions
@@ -590,7 +590,7 @@ function stepMonsterInFrame(ctx: EpoxyContext, e: RuntimeEntity, frame: 0 | 1): 
       e.dir = bounce;
       return w.player.alive;
     }
-  } else if (!canMonsterEnter(w, e, plan)) return w.player.alive;
+  } else return stepForcedMonster(ctx, e, plan, frame);
   return stepMonsterAlong(ctx, e, plan, frame);
 }
 
@@ -623,6 +623,16 @@ function stepMonsterAlong(ctx: EpoxyContext, e: RuntimeEntity, dir: Direction, f
   return w.player.alive;
 }
 
+/** The stored way first, then the way of the floor now (Lexy _possibly_bonk, game.js:1127-1162). False when the player died. */
+function stepForcedMonster(ctx: EpoxyContext, e: RuntimeEntity, now: Direction, frame: 0 | 1): boolean {
+  const w = ctx.world;
+  const held = forceWayAt(w, e.x, e.y) ?? now;
+  if (held !== now && canMonsterEnter(w, e, held)) return stepMonsterAlong(ctx, e, held, frame);
+  // The refused try may have killed the player or removed the monster.
+  if (!w.player.alive || !w.entities.includes(e) || !canMonsterEnter(w, e, now)) return w.player.alive;
+  return stepMonsterAlong(ctx, e, now, frame);
+}
+
 /**
  * Tries the forced step of a monster in the pre-pass; when it goes, the main pass of the tick skips it. False when the player
  * died. It sets the plan first, so the step takes the plan branch: no direction is chosen and no random number is drawn.
@@ -630,8 +640,7 @@ function stepMonsterAlong(ctx: EpoxyContext, e: RuntimeEntity, dir: Direction, f
 function retryForcedMonster(ctx: EpoxyContext, e: RuntimeEntity, frame: 0 | 1): boolean {
   const w = ctx.world;
   const dir = ConfigRegistry.getTile(w.terrain[e.y]?.[e.x]).forceDirection as Direction;
-  if (!canMonsterEnter(w, e, dir)) return w.player.alive;
-  return stepMonsterAlong(ctx, e, dir, frame);
+  return stepForcedMonster(ctx, e, dir, frame);
 }
 
 /**
@@ -753,12 +762,14 @@ function runFrameWirePhase(ctx: EpoxyContext, frame: 0 | 1, frameStart: Readonly
   // view closed: the monster clock of the pass to come, no turn of this pass spent).
   const passOpen = w.ccPassOpen;
   w.ccPassOpen = false;
+  w.cc2HoldScope = { frames: [frame === 0 ? 1 : 2] };
   try {
     fireSignalSinks(ctx, edges, SIGNAL_PHASE_TICK, undefined, frame);
     if (!w.player.alive || w.levelCompleted) return w.player.alive;
     if (arrived || w.cc2ActorOrder === true) fireSinksBeforePass(ctx, arrived ? frame : undefined, true);
   } finally {
     w.ccPassOpen = passOpen;
+    delete w.cc2HoldScope;
   }
   return w.player.alive;
 }
@@ -781,6 +792,8 @@ export function finishFrameWirePhases(ctx: EpoxyContext): void {
 
 /** A new level, or a restored state: no pre-pass is running or done. */
 export function resetFrameWorld(w: EpoxyWorld): void {
+  delete w.cc2HeldForce;
+  delete w.cc2HoldScope;
   delete w.cc2WireFrameNext;
   delete w.cc2PrePassDone;
   delete w.cc2PrePassArrived;
@@ -794,6 +807,9 @@ export function resetFrameWorld(w: EpoxyWorld): void {
 
 /** The end of a tick's entity pass: the next tick's pre-pass is still to come, and nothing the pre-pass moved is still marked. */
 export function closeFramePass(w: EpoxyWorld): void {
+  const next = w.cc2HeldForce?.[3];
+  if (next !== undefined) w.cc2HeldForce = { 0: next };
+  else delete w.cc2HeldForce;
   delete w.cc2PrePassDone;
   for (const e of w.entities) if (e.cc2PrePassMoved === true) delete e.cc2PrePassMoved;
   for (const pl of [w.player, ...w.parked]) delete pl.cc2PrePassMoved;

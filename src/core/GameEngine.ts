@@ -144,7 +144,8 @@ import {
   refreshTrapLatch,
   UNLISTED_ACTOR_ORDINAL,
   withPlayer,
-  isCc2FloorLike
+  isCc2FloorLike,
+  copyHeldForce
 } from './epoxy/epoxyWorld';
 import {
   BeamCell,
@@ -1046,6 +1047,7 @@ export class GameEngine {
       ...(this.w.cc2ToggledButtonCells.length > 0 ? { cc2ToggledButtonCells: [...this.w.cc2ToggledButtonCells] } : {}),
       // Only a CC2-engine level whose coming tick's frame pre-pass already ran has it to put back.
       ...(this.w.cc2PrePassDone === true ? { cc2PrePassDone: true as const } : {}),
+      ...(this.w.cc2HeldForce !== undefined ? { cc2HeldForce: copyHeldForce(this.w.cc2HeldForce) } : {}),
       ...(this.w.cc2WireFrameNext !== undefined ? { cc2WireFrameNext: this.w.cc2WireFrameNext } : {}),
       // The CC2 engine keeps its creatures in the list itself (a clone takes the template's place), so it has no slots to put back.
       ...(this.w.ccRules && !usesCc2Engine(this.w.level) ? { ccSlots: [...this.w.ccSlots] } : {}),
@@ -1190,6 +1192,7 @@ export class GameEngine {
     // The pre-pass transients never cross a snapshot; only the done mark does.
     resetFrameWorld(this.w);
     if (snap.cc2PrePassDone === true) this.w.cc2PrePassDone = true;
+    if (snap.cc2HeldForce !== undefined) this.w.cc2HeldForce = copyHeldForce(snap.cc2HeldForce);
     if (snap.cc2WireFrameNext !== undefined) this.w.cc2WireFrameNext = snap.cc2WireFrameNext;
     this.w.blockSplashes = new Map(snap.blockSplashes ?? []);
     this.w.blockExplosions = new Set(snap.blockExplosions ?? []);
@@ -1454,10 +1457,13 @@ export class GameEngine {
     // The launchers and clone machines wired to a signal fire after the doors, sharing the per-tick launcher cap with the buttons.
     // A monster a clone machine lets out in this wire phase is a step under way (see EpoxyWorld.cc2TickEndSinkFire).
     this.w.cc2TickEndSinkFire = true;
+    // The frame-2 wire phase: the decisions of frame 0 of the next tic were stored before it.
+    if (framePhases) this.w.cc2HoldScope = { frames: [0] };
     try {
       fireSignalSinks(this.ctx, edges, SIGNAL_PHASE_TICK, subOf);
     } finally {
       delete this.w.cc2TickEndSinkFire;
+      delete this.w.cc2HoldScope;
     }
     if (framePhases) this.w.cc2WireFrameNext = 0;
     // A new tick lets every launcher fire again; a move made before it counts with it. Cleared only now, so a launcher
@@ -1555,12 +1561,21 @@ export class GameEngine {
    */
   private runBeforePassWirePhase(): void {
     if (this.ticksElapsed === 1 && this.w.signals !== undefined) {
-      const loadEdges = settleWorldSignals(this.w, false, SIGNAL_PHASE_TICK, GATE_SETTLE_TIC0);
+      const loadSub = new Map<SignalEdge, number>();
+      const loadEdges = settleWorldSignals(this.w, false, SIGNAL_PHASE_TICK, GATE_SETTLE_TIC0, loadSub);
       setPoweredCells(this.ctx);
       setHoldDoors(this.ctx);
       // Gate-fed edges already queued in cc2DeferredSinkEdges before tic 0 stay queued until the end of tick 1.
       // The load edges are a frame-0 wire phase: a gate-timed clone machine is released at frame 0 (Lexy game.js:871-888).
-      fireSignalSinks(this.ctx, loadEdges, SIGNAL_PHASE_TICK, undefined, 0);
+      // Nothing slides before t0f1: what the t0f0 phase flips (sub-settle 1) is read from t0f2 on, what the later ones flip from t1f0 on.
+      const early = loadEdges.filter((e) => loadSub.get(e) === 1);
+      const later = loadEdges.filter((e) => loadSub.get(e) !== 1);
+      const hold = frameModelOn(this.w);
+      if (hold) this.w.cc2HoldScope = { frames: [1] };
+      fireSignalSinks(this.ctx, early, SIGNAL_PHASE_TICK, undefined, 0);
+      if (hold) this.w.cc2HoldScope = { frames: [1, 2] };
+      fireSignalSinks(this.ctx, later, SIGNAL_PHASE_TICK, undefined, 0);
+      delete this.w.cc2HoldScope;
       fireSinksBeforePass(this.ctx, CC2_LOAD_PRESS_FRAME);
     } else {
       fireSinksBeforePass(this.ctx);

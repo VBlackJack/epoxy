@@ -301,6 +301,14 @@ export interface EpoxyWorld {
    * absent once the frame-1 phase ran. Saved in an undo snapshot while set (actor order: it crosses the tick boundary).
    */
   cc2WireFrameNext?: 0 | 1;
+  /**
+   * CC2 engine: the ways of the fixed force floors flipped by a wire or a gray button, still held for the decision frames that come: a
+   * floor keeps its old way for one decision frame (Lexy on_stand stores it in every idle). Keyed by frame, then by cell. Saved in an undo
+   * snapshot, and read by the hidden key. Absent when nothing is held.
+   */
+  cc2HeldForce?: HeldForceWays;
+  /** CC2 engine: the frames a flip made now is held for (see holdForceWay). Transient, set around a wire phase or a gray press. */
+  cc2HoldScope?: HoldScope;
   /** CC2 engine, frame pre-pass: an arrival of frame 0 or 1 happened, so the wires settle before the decisions. Transient, deleted in a finally. */
   cc2PrePassArrived?: true;
   /** CC2 engine, frame pre-pass: true while a block takes its slide step inside the pre-pass. Transient. */
@@ -1192,6 +1200,8 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   if (playerMarks.some((m) => m !== '')) parts.push(`P${playerMarks.join(',')}`);
   if (w.cc2PrePassDone === true) parts.push('Q');
   if (w.cc2WireFrameNext !== undefined) parts.push(`W${w.cc2WireFrameNext}`);
+  const heldWays = HELD_FRAMES.flatMap((f) => [...(w.cc2HeldForce?.[f] ?? [])].sort((a, b) => a[0] - b[0]).map(([cell, way]) => `${f}:${cell}${way}`));
+  if (heldWays.length > 0) parts.push(`V${heldWays.join(',')}`);
   const preMoved = w.entities.filter((e) => e.cc2PrePassMoved === true).map((e) => e.uid);
   if (preMoved.length > 0) parts.push(`O${preMoved.join(',')}`);
   // The tool belt (order matters) and the soft pad decision of each player.
@@ -1795,6 +1805,59 @@ export function removeEntity(w: EpoxyWorld, uid: number): void {
 
 export function cellKey(x: number, y: number): string {
   return `${x},${y}`;
+}
+
+/** Frame 3 is frame 0 of the next tic. */
+export type HeldFrame = 0 | 1 | 2 | 3;
+/** The held ways: the frame, then the cell index (y * width + x). */
+export type HeldForceWays = Partial<Record<HeldFrame, Map<number, Direction>>>;
+/** The frames a flip holds the old way for; `after` is added for an occupant listed after `ordinal` (it has idled already). */
+export interface HoldScope {
+  frames: readonly HeldFrame[];
+  after?: HeldFrame;
+  ordinal?: number;
+}
+const HELD_FRAMES: readonly HeldFrame[] = [0, 1, 2, 3];
+/** The decision frame of the main pass; the frame pre-pass decides in frames 0 and 1 (`cc2RffPre`). */
+const MAIN_PASS_HELD_FRAME = 2;
+
+/** The way of a fixed force floor, undefined on any other tile (random and turning floors included). */
+export function fixedForceWay(tile: TileDefinition): Direction | undefined {
+  return tile.slideType === 'force' && tile.forceCycle !== true && tile.forceDirection !== 'RANDOM' ? tile.forceDirection : undefined;
+}
+
+/** Called before a fixed force floor flips: its occupant still decides the frames of the running scope by the way it stored. */
+export function holdForceWay(w: EpoxyWorld, x: number, y: number): void {
+  const scope = w.cc2HoldScope;
+  const way = fixedForceWay(ConfigRegistry.getTile(w.terrain[y][x]));
+  const actor = getEntityAt(w, x, y) ?? playerAtCell(w, x, y);
+  if (scope === undefined || way === undefined || actor === undefined) return;
+  const late = scope.after !== undefined && (actor.listOrdinal ?? Infinity) > (scope.ordinal ?? Infinity);
+  const cell = y * mapWidth(w) + x;
+  for (const frame of late ? [...scope.frames, scope.after as HeldFrame] : scope.frames) {
+    const ways = ((w.cc2HeldForce ??= {})[frame] ??= new Map<number, Direction>());
+    // The first flip wins: a flip back in the same frame changes nothing stored.
+    if (!ways.has(cell)) ways.set(cell, way);
+  }
+}
+
+/** The way the occupant of a fixed force floor decides by in `frame` (default: the running one), undefined on any other tile. */
+export function forceWayAt(w: EpoxyWorld, x: number, y: number, frame: number = w.cc2RffPre ?? MAIN_PASS_HELD_FRAME): Direction | undefined {
+  const now = fixedForceWay(ConfigRegistry.getTile(w.terrain[y]?.[x]));
+  if (now === undefined || w.cc2HeldForce === undefined) return now;
+  const cell = y * mapWidth(w) + x;
+  for (const f of HELD_FRAMES) {
+    const way = f >= frame && f <= MAIN_PASS_HELD_FRAME ? w.cc2HeldForce[f]?.get(cell) : undefined;
+    if (way !== undefined) return way;
+  }
+  return now;
+}
+
+/** A deep copy of the held ways, for an undo snapshot. */
+export function copyHeldForce(held: HeldForceWays): HeldForceWays {
+  const copy: HeldForceWays = {};
+  for (const f of HELD_FRAMES) if (held[f] !== undefined) copy[f] = new Map(held[f]);
+  return copy;
 }
 
 /** Width of the loaded level, in cells; levels set their own size. */

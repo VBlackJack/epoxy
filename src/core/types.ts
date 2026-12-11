@@ -2962,6 +2962,8 @@ export interface UndoSnapshot {
   cc2PrePassDone?: true;
   /** CC2 engine: the frame wire phase still to run (see EpoxyWorld.cc2WireFrameNext). Absent otherwise. */
   cc2WireFrameNext?: 0 | 1;
+  /** CC2 engine: the force floor ways still held for a coming frame (see EpoxyWorld.cc2HeldForce). Absent otherwise. */
+  cc2HeldForce?: Partial<Record<0 | 1 | 2 | 3, Map<number, Direction>>>;
   terrain: string[][];
   items: (string | null)[][];
   entities: RuntimeEntity[];
