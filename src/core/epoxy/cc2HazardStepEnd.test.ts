@@ -49,7 +49,8 @@ const MARGIN_PASSES = 2;
 const FALLBACK_DUE_PASSES = 3;
 /** A cooldown that is refilled every tick, as a monster whose countdown never runs (a steered monster at rest) would hold. */
 const NEVER_COUNTING_COOLDOWN = 5;
-const TANK = 'golem_yellow';
+/** The yellow tank of a CC2 level, as the importer maps it (cc2Mapping.ts); the Epoxy-only golem_yellow is not played here, every scene is a CC2-engine one. */
+const TANK = 'puppet';
 const YELLOW_BUTTON = 'puppet_control';
 const TANK_START = { x: 6, y: 2 };
 const TANK_TARGET = { x: 7, y: 2 };
