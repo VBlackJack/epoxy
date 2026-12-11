@@ -43,6 +43,7 @@ export const WORLD_FIELDS = {
   terrain: 'state',
   items: 'state',
   entities: 'state',
+  cellIndex: 'transient',
   trapLinks: 'state',
   cloneLinks: 'state',
   player: 'state',
