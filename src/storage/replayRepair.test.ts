@@ -33,6 +33,8 @@ import { replaySignature } from './replaySignature';
 const STEP_WAIT_TICKS = 12;
 /** Ticks run after the last input so that a slide ends. */
 const SETTLE_TICKS = 60;
+/** A check that refuses a replay beyond the tick cap must be quick. */
+const MAX_CAP_CHECK_MS = 500;
 const BEST_TIME = 77;
 const BEST_SCORE = 4321;
 
@@ -81,6 +83,12 @@ function seed(level: CompiledLevel, record: Partial<StoredHighScore> & Pick<Stor
   const stored: StoredHighScore = { bestTimeRemaining: BEST_TIME, bestScore: BEST_SCORE, replaySignature: replaySignature(level), ...record };
   const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
   localStorage.setItem(key, JSON.stringify({ [level.id]: stored }));
+}
+
+/** A record without the marker of its check, as a string: what the scores, the steps and the replay are. */
+function figures(record: StoredHighScore): string {
+  const { checkedFingerprint: _marker, ...rest } = record;
+  return JSON.stringify(rest);
 }
 
 function loaded(): HighScoreStore {
@@ -136,9 +144,9 @@ describe('repair of a record that misses its last move', () => {
     expect(full.won).toBe(true);
     seed(level, { minSteps: full.steps, replayTimedMoves: full.moves });
     const store = loaded();
-    const before = JSON.stringify(store.records[level.id]);
+    const before = figures(store.records[level.id]);
     expect(store.repairRecord(level)).toBe(false);
-    expect(JSON.stringify(store.records[level.id])).toBe(before);
+    expect(figures(store.records[level.id])).toBe(before);
   });
 
   it('leaves a record it cannot prove untouched', () => {
@@ -146,9 +154,9 @@ describe('repair of a record that misses its last move', () => {
     const partial = play(level, ['E', 'E']);
     seed(level, { minSteps: partial.steps, replayTimedMoves: partial.moves });
     const store = loaded();
-    const before = JSON.stringify(store.records[level.id]);
+    const before = figures(store.records[level.id]);
     expect(store.repairRecord(level)).toBe(false);
-    expect(JSON.stringify(store.records[level.id])).toBe(before);
+    expect(figures(store.records[level.id])).toBe(before);
   });
 
   it('checks a record again when an older build rewrote its steps lower', () => {
@@ -201,9 +209,9 @@ describe('repair of a record that misses its last move', () => {
     // The moves run into the wall of the room and the exit stays far from where they end.
     seed(level, { minSteps: 4, replayTimedMoves: walls });
     const store = loaded();
-    const before = JSON.stringify(store.records[level.id]);
+    const before = figures(store.records[level.id]);
     expect(store.repairRecord(level)).toBe(false);
-    expect(JSON.stringify(store.records[level.id])).toBe(before);
+    expect(figures(store.records[level.id])).toBe(before);
   });
 
   it('keeps the scores of a record whose replay is corrupt, and leaves it alone', () => {
@@ -228,5 +236,45 @@ describe('repair of a record that misses its last move', () => {
     const full = play(level, ['E', 'E', 'E']);
     seed(level, { minSteps: full.steps - 1, replayTimedMoves: full.moves.slice(0, -1), replaySignature: 'epoxy:0' });
     expect(loaded().repairRecord(level)).toBe(false);
+  });
+
+  it('checks a replay once: the marker holds until a build rewrites the replay or the steps', () => {
+    const level = slideLevel();
+    const full = play(level, ['E']);
+    seed(level, { minSteps: full.steps, replayTimedMoves: full.moves });
+    const first = loaded();
+    expect(first.repairRecord(level)).toBe(false);
+    const marker = first.records[level.id].checkedFingerprint;
+    expect(marker).toBeDefined();
+    // Stored and read back, the record is not simulated again: a level that cannot be played at all shows it.
+    const second = loaded();
+    expect(second.records[level.id].checkedFingerprint).toBe(marker);
+    const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
+    const table = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, StoredHighScore>;
+    table[level.id].minSteps = full.steps - 1;
+    localStorage.setItem(key, JSON.stringify(table));
+    const third = loaded();
+    third.repairRecord(level);
+    expect(third.records[level.id].checkedFingerprint).not.toBe(marker);
+  });
+
+  it('leaves a replay with a stored tick of a million as it is, without running it', () => {
+    const level = walkLevel();
+    const startedAt = performance.now();
+    seed(level, { minSteps: 2, replayTimedMoves: [{ tick: 0, dir: 'E' }, { tick: 1_000_000, dir: 'E' }] });
+    const store = loaded();
+    expect(store.repairRecord(level)).toBe(false);
+    expect(store.records[level.id].minSteps).toBe(2);
+    expect(performance.now() - startedAt).toBeLessThan(MAX_CAP_CHECK_MS);
+  });
+
+  it('gives up a check that runs past its budget, leaves the record and marks nothing', () => {
+    const level = walkLevel();
+    const full = play(level, ['E', 'E', 'E']);
+    seed(level, { minSteps: full.steps - 1, replayTimedMoves: full.moves.slice(0, -1) });
+    const store = loaded();
+    expect(store.repairRecord(level, 0)).toBe(false);
+    expect(store.records[level.id].checkedFingerprint).toBeUndefined();
+    expect(store.repairRecord(level)).toBe(true);
   });
 });

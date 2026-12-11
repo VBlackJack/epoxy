@@ -101,7 +101,9 @@ describe('HighScoreStore', () => {
     const store = new HighScoreStore();
     record(store, FIRST, MOVES_FIRST);
     record(store, LOWER_SCORE_MORE_TIME, MOVES_WORSE);
-    expect(store.records[LEVEL_ID]).toEqual({
+    // The check of the stored replay leaves its marker; the figures and the replay are what is kept.
+    expect({ ...store.records[LEVEL_ID], checkedFingerprint: undefined }).toEqual({
+      checkedFingerprint: undefined,
       bestTimeRemaining: LOWER_SCORE_MORE_TIME.time,
       minSteps: FIRST.steps,
       bestScore: FIRST.score,

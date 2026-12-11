@@ -17,8 +17,11 @@
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import type { CompiledLevel, TimedMove } from '../core/types';
 import { emptyHighScores, sanitizeHighScores, StoredHighScore } from './persistedState';
-import { isRepairableLevel, repairReplay } from './replayRepair';
+import { checkReplay, isRepairableLevel, replayFingerprint } from './replayRepair';
 import { isReplayPlayable, replaySignature, shouldReplaceReplay } from './replaySignature';
+
+/** Milliseconds the check of a record may take at a win; a longer one waits for the "Revoir" of the level. */
+export const REPAIR_WIN_BUDGET_MS = 150;
 
 /** The best record and replay of every level of the open pack, kept in local storage. */
 export class HighScoreStore {
@@ -64,20 +67,32 @@ export class HighScoreStore {
    * that move, and minSteps rises to the repaired count when it was the count of that replay. Nothing is ever deleted or lowered, and a
    * record that is sound, cannot be proven short of a move, or does not play is left as it is. Returns true when the record changed.
    */
-  repairRecord(level: CompiledLevel): boolean {
+  repairRecord(level: CompiledLevel, budgetMs?: number): boolean {
     const rec = this.scores[level.id];
     const stored = rec?.replayTimedMoves;
     if (!rec || !stored || stored.length === 0) return false;
     if (rec.countedSteps === rec.minSteps) return false;
     if (!isRepairableLevel(level) || !isReplayPlayable(level, rec.replaySignature)) return false;
-    const repaired = repairReplay(level, stored);
-    if (repaired === null) return false;
+    // A replay is checked once: the fingerprint stops matching when a build rewrites the replay or the steps.
+    const before = replayFingerprint(rec.replaySignature, rec.minSteps, stored);
+    if (rec.checkedFingerprint === before) return false;
+    const outcome = checkReplay(level, stored, budgetMs);
+    if (outcome.kind === 'aborted') return false;
+    if (outcome.kind !== 'repaired') {
+      this.scores[level.id] = { ...rec, checkedFingerprint: before };
+      this.persist();
+      return false;
+    }
+    const repaired = outcome.replay;
     const raisesSteps = repaired.stepsBefore === rec.minSteps;
+    const minSteps = raisesSteps ? repaired.steps : rec.minSteps;
+    const signature = replaySignature(level);
     this.scores[level.id] = {
       ...rec,
       replayTimedMoves: repaired.moves,
-      replaySignature: replaySignature(level),
-      ...(raisesSteps ? { minSteps: repaired.steps, countedSteps: repaired.steps } : {})
+      replaySignature: signature,
+      ...(raisesSteps ? { minSteps, countedSteps: minSteps } : {}),
+      checkedFingerprint: replayFingerprint(signature, minSteps, repaired.moves)
     };
     this.persist();
     return true;
@@ -105,7 +120,8 @@ export class HighScoreStore {
     level: CompiledLevel
   ): void {
     // A record that misses its last move is repaired first, so that the same route ties with it.
-    if (this.scores[levelId] !== undefined && level.id === levelId) this.repairRecord(level);
+    // The win must not pause: the check gives up after a short budget, and the record is checked again at its next replay.
+    if (this.scores[levelId] !== undefined && level.id === levelId) this.repairRecord(level, REPAIR_WIN_BUDGET_MS);
     const existing = this.scores[levelId];
     const signature = replaySignature(level);
     const isBetterOrFirst = shouldReplaceReplay(

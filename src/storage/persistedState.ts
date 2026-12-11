@@ -30,6 +30,8 @@ export type StoredHighScore = LevelHighScore & {
    * minSteps: a build that writes a lower minSteps leaves it behind, and the record is checked again.
    */
   countedSteps?: number;
+  /** Fingerprint of the replay and steps when the replay was last checked (see replayFingerprint): a replay is checked once. */
+  checkedFingerprint?: string;
 };
 
 /** An empty high score table with no prototype, so level ids such as "__proto__" or "constructor" are plain keys. */
@@ -66,6 +68,7 @@ export function sanitizeHighScores(value: unknown): Record<string, StoredHighSco
       record.replaySignature = UNKNOWN_REPLAY_SIGNATURE;
     }
     if (!isFiniteNumber(rec.countedSteps)) delete record.countedSteps;
+    if (typeof rec.checkedFingerprint !== 'string') delete record.checkedFingerprint;
     result[levelId] = record;
   }
   return result;
