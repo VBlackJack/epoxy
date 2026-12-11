@@ -1671,7 +1671,8 @@ const HOOK_RELEASE_END_FRAME = 2;
 
 /**
  * CC2 engine, off the CC3D pace (wave 37: PFPM, PFPMT, PFPMC): keeps the Lexy frame the step that just ended on `destTile` presses in.
- * releaseAllowed ranks a monster's press of a brown button by it against the arrival frame of the trapped player (Lexy refuses the
+ * releaseAllowed ranks a monster's press of a brown button by it against the arrival frame of the trapped player, and the hold scope of a
+ * gray press (grayHoldScope) reads it for the frames the old way of a force floor is kept (Lexy refuses the
  * ejection when the first press lands before the lead's arrival frame: tiletypes.js 1768-1779, game.js 2155).
  *
  * Frame vocabulary: "pre-pass frame f" is the Epoxy pre-pass slot (0 or 1) a step is taken in; "Lexy frame" is the frame (0, 1, 2) of
@@ -1726,7 +1727,7 @@ function markStepEndFrames(
   if (frame === HOOK_RELEASE_END_FRAME) entity.cc2StepEndsInFrame2 = true;
   // The pull of the player's hook at his decision reads it (pullAtDecision).
   if (frame === 0) entity.cc2StepEndsInFrame0 = true;
-  if (destTile.buttonAction !== 'hold_trap') return;
+  if (destTile.buttonAction !== 'hold_trap' && destTile.buttonAction !== PULSE_WIRED_ACTION) return;
   if (frame !== MAIN_PASS_END_FRAME) entity.cc2PressFrame = frame as 0 | 2;
 }
 

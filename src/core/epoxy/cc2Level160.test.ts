@@ -181,6 +181,13 @@ describe('a gray press and a refused monster plan hold the old way as the origin
     expect(await columns('p_gray_after_blue', 22, 27)).toEqual([5, 5, 4, 4, 5, 5]);
   });
 
+  it('a ball that slides onto a gray button presses it in the frame its step ends in: a glider listed after it reads the new way at once (Lexy lane l160_q_gray_slide_glider)', async () => {
+    // The ball steps in frame 1 of tic 0 and arrives at tic 4, frame 0: the glider's decision of frame 2 is no longer held.
+    const engine = await load('q_gray_slide_glider');
+    const rows = play(engine, 12, (e) => e.getEntities().find((q) => q.type === 'glider')?.y ?? -1);
+    expect(rows.slice(2, 8)).toEqual([4, 4, 5, 5, 6, 6]);
+  });
+
   it('a blue tank held back by a mirror plans the way the floor held, not the way it has now (Lexy lane l160_o_mir_blue_wire3_1E)', async () => {
     expect(await columns('o_mir_blue_wire3_1E', 4, 9)).toEqual([5, 5, 4, 4, 3, 3]);
   });
