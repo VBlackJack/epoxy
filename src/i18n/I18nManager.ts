@@ -22,6 +22,11 @@ import { MessageParams, TranslationNode, translate } from './messageFormat';
 /** Class of the root element until the first translation of the page (see style.css). */
 const I18N_PENDING_CLASS = 'i18n-pending';
 
+/** Lets the page show: called by the first translation, and by any screen that replaces the page before it. */
+export function revealPage(): void {
+  if (typeof document !== 'undefined') document.documentElement.classList.remove(I18N_PENDING_CLASS);
+}
+
 const LOCALES: Record<string, TranslationNode> = {
   fr: frLocale as TranslationNode,
   en: enLocale as TranslationNode
@@ -72,7 +77,7 @@ class I18nService {
     const scope = root ?? (typeof document !== 'undefined' ? document : undefined);
     if (!scope) return;
     // The first translation of the whole page lets it show: before it the header is empty boxes that would grow.
-    if (typeof document !== 'undefined' && scope === document) document.documentElement.classList.remove(I18N_PENDING_CLASS);
+    if (typeof document !== 'undefined' && scope === document) revealPage();
 
     scope.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
       const key = el.getAttribute('data-i18n');
