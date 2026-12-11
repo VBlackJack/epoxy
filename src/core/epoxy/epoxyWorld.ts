@@ -1232,6 +1232,9 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
     return [`${e.uid}:${readable ? e.cc2PressFrame : '-'}${e.cc2PadFrame !== undefined ? `p${e.cc2PadFrame}${e.cc2PadJumped === true ? 'j' : ''}` : ''}`];
   });
   if (pressMarks.length > 0) parts.push(`Z${pressMarks.join(',')}`);
+  // The step-end frame of a monster the hook of the player reads (playerHookHeldBack): readable as long as the press frame is.
+  const frame2Marks = w.entities.filter((e) => e.cc2StepEndsInFrame2 === true && (e.cooldownTicks > 0 || (e.stepEndedPass !== undefined && pass - e.stepEndedPass <= 1))).map((e) => e.uid);
+  if (frame2Marks.length > 0) parts.push(`Y${frame2Marks.join(',')}`);
   const arrivalMarks = playersOf(w).flatMap((p, index) =>
     p.cc2TrapArrivalFrame !== undefined && (p.moveCooldown > 0 || p.isSliding || p.trapShutAtTurn === true) ? [`${index}:${p.cc2TrapArrivalFrame}`] : []
   );

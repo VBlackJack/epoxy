@@ -1602,6 +1602,9 @@ export function resolveMonsterArrival(
 /** The Lexy frame a main-pass step ends in (the default press frame, never stored on `cc2PressFrame`). */
 const MAIN_PASS_END_FRAME = 1;
 
+/** The Lexy frame whose step end a hook holder no longer waits for (see `cc2StepEndsInFrame2`). */
+const HOOK_RELEASE_END_FRAME = 2;
+
 /**
  * CC2 engine, off the CC3D pace (wave 37: PFPM, PFPMT, PFPMC): keeps the Lexy frame the step that just ended on `destTile` presses in.
  * releaseAllowed ranks a monster's press of a brown button by it against the arrival frame of the trapped player (Lexy refuses the
@@ -1626,6 +1629,7 @@ function markStepEndFrames(
 ): void {
   if (!usesCc2Engine(w.level) || w.cc3dPace || entity.kind !== 'monster') return;
   delete entity.cc2PressFrame;
+  delete entity.cc2StepEndsInFrame2;
   const exitFrame = entity.cc2ExitFrame;
   delete entity.cc2ExitFrame;
   const onPad = destTile.isTeleporter === true || destTile.teleportsToSelf === true;
@@ -1647,13 +1651,15 @@ function markStepEndFrames(
     delete entity.cc2PadJumped;
     delete entity.cc2PadFrame;
   }
-  if (destTile.buttonAction !== 'hold_trap') return;
   const frame =
     stepFrame !== undefined
       ? (stepFrame + PRE_PASS_END_FRAME_SHIFT) % CC2_FRAMES_PER_TICK
       : cloneRelease
         ? (cloneEndFrame ?? entity.cc2Frame ?? CC2_DEFAULT_FRAME)
         : MAIN_PASS_END_FRAME;
+  // Whatever the destination: the hook of the player reads it (playerHookHeldBack).
+  if (frame === HOOK_RELEASE_END_FRAME) entity.cc2StepEndsInFrame2 = true;
+  if (destTile.buttonAction !== 'hold_trap') return;
   if (frame !== MAIN_PASS_END_FRAME) entity.cc2PressFrame = frame as 0 | 2;
 }
 

@@ -878,7 +878,7 @@ function defersHookPull(w: EpoxyWorld, block: RuntimeEntity): boolean {
 }
 
 /** CC2 engine: whether the controlled player holds the hook and the actor behind him, the way he steps away from, is still in motion. */
-function playerHookHeldBack(w: EpoxyWorld, dir: Direction): boolean {
+export function playerHookHeldBack(w: EpoxyWorld, dir: Direction, atDecision = false): boolean {
   if (!usesCc2Engine(w.level) || w.cc3dPace || !bootsPullBlocks(w.player.boots)) return false;
   const vec = DIRECTION_VECTORS[dir];
   const bx = w.player.x - vec.dx;
@@ -888,8 +888,9 @@ function playerHookHeldBack(w: EpoxyWorld, dir: Direction): boolean {
   const behind = getEntityAt(w, bx, by);
   if (behind === undefined || (behind.kind !== 'block' && behind.kind !== 'monster')) return false;
   // A monster whose step ends in this pass is still under way: the reference ends it at its next turn (as for a brown button,
-  // restsOnButton in epoxyWorld).
-  if (behind.kind === 'monster' && behind.stepEndedPass === currentEntityPass(w)) return true;
+  // restsOnButton in epoxyWorld). Not when that step ends in Lexy frame 2: the hook reads its cooldown as 1 at the decision and as 0
+  // at the action when it acts first (game.js 2122-2146), so he goes. The decision itself (atDecision) reads the 1 and holds him.
+  if (!atDecision && behind.kind === 'monster' && behind.stepEndedPass === currentEntityPass(w) && behind.cc2StepEndsInFrame2 !== true) return true;
   // Rules 74 (Lexy game.js:2127-2132 tests only the movement cooldown of the trailing block): a block that slides with its cooldown
   // spent and no arrival under way does not hold him back. That state occurs between the slide steps of a block on ice or a force
   // floor. actorAtRest stays as it was (the pink button reads it). The block he then walks away from is not pulled (!isSliding at the
