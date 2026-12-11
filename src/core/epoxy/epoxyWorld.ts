@@ -26,7 +26,7 @@ import { firstValidLinksOf, usesCc2Engine, usesCcRules } from './ccRules';
 import { leaveSplash } from './epoxyBlocks';
 import { CC2_FRAMES_PER_TICK } from './epoxyForceCycle';
 import type { CcGenerators } from './ccGenerators';
-import { DELAYED_GATE_KINDS, DELAYED_MEMORY_KINDS, type SignalEdge } from './signalNetwork';
+import { DELAYED_GATE_KINDS, DELAYED_MEMORY_KINDS, type SignalEdge, type SignalNetwork } from './signalNetwork';
 import type { CcArrival, Cc2MirrorMove, Cc2PendingDecision, Cc2PlayerView, Cc3dPlayerArrival, SignalNodeKind } from '../types';
 import { railEdgeBlocked } from './epoxyRailsCc2';
 import type { RailActor, RailCellState } from './epoxyRailsCc2';
@@ -1108,6 +1108,24 @@ const STEP_FRAME_MARK_PARTS: ReadonlyArray<readonly [string, 'cc2StepEndsInFrame
   ['C', 'cc2StepEndsInFrame0']
 ];
 
+/** Per network: the nodes with a wire into a delayed gate or memory node. A network never changes once built, so it is read once. */
+const delayedFeedCache = new WeakMap<SignalNetwork, ReadonlySet<number>>();
+
+/** The indexes of the nodes a wire of a delayed gate or memory node leaves (cached per network, see delayedFeedCache). */
+export function sourcesFeedingDelayedSinks(network: SignalNetwork): ReadonlySet<number> {
+  let feeding = delayedFeedCache.get(network);
+  if (feeding === undefined) {
+    const found = new Set<number>();
+    for (const node of network.nodes) {
+      if (!DELAYED_GATE_KINDS.has(node.kind) && !DELAYED_MEMORY_KINDS.has(node.kind)) continue;
+      for (const wire of node.wires) found.add(wire.from);
+    }
+    feeding = found;
+    delayedFeedCache.set(network, feeding);
+  }
+  return feeding;
+}
+
 /**
  * The search key of the rule state a CC2-engine level keeps beyond the grid and that changes what happens next: the blob
  * modifier, the sink edges deferred to the next tick, the pending steer of each yellow tank, the buttons a rolling ball
@@ -1150,10 +1168,10 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   // while every such source is off, and off the CC3D pace.
   if (network?.gateDelay === true && !w.cc3dPace && w.signals !== undefined) {
     const { lastOutputs } = w.signals.state;
-    const feedsDelayed = (i: number): boolean =>
-      w.signals?.defs.get(i)?.sample !== 'inverted' &&
-      network.nodes.some((node) => (DELAYED_GATE_KINDS.has(node.kind) || DELAYED_MEMORY_KINDS.has(node.kind)) && node.wires.some((wire) => wire.from === i));
-    const sourceBits = network.sourceIndexes.filter(feedsDelayed).map((i) => (lastOutputs[i] === true ? '1' : '0'));
+    const feeding = sourcesFeedingDelayedSinks(network);
+    const sourceBits = network.sourceIndexes
+      .filter((i) => feeding.has(i) && w.signals?.defs.get(i)?.sample !== 'inverted')
+      .map((i) => (lastOutputs[i] === true ? '1' : '0'));
     if (sourceBits.includes('1')) parts.push(`H${sourceBits.join('')}`);
   }
   // A deferred edge keeps the choice made when it was raised: a straight one fires with the direct sinks, the others with the gates.
