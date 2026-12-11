@@ -17,7 +17,7 @@
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
-import { BLOCK_TARGET_TILE_ID, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, toggleParityBitOf, toggleWallOtherForm } from '../coreConstants';
+import { BLOCK_TARGET_TILE_ID, BLUE_REVERSE_ACTION, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, toggleParityBitOf, toggleWallOtherForm } from '../coreConstants';
 import { cellEdgeMask, isEdgeBlockedAt } from '../EdgeRules';
 import { SeededRandom } from '../Random';
 import { underlayAt, underlayMap } from '../Underlays';
@@ -257,6 +257,17 @@ export interface EpoxyWorld {
    * the hidden key.
    */
   cc2TrapEject?: true;
+  /**
+   * CC2 engine: true while a trap ejects a block, so a blue button it lands on is pressed a few passes later instead of at once.
+   * Transient: set and deleted inside one call (ejectFromTrap), never saved in a snapshot nor read by the hidden key.
+   */
+  cc2BlockEject?: true;
+  /**
+   * CC2 engine: true while a trap ejects a monster that is listed before the block that opened it, the block pressing in frame 0 of the
+   * settle: the blue press the ejected monster queues on a bomb is not moved on a pass (see resolveMonsterArrival). Transient: set and
+   * deleted inside one call (ejectFromTrap), never saved in a snapshot nor read by the hidden key.
+   */
+  cc2EjectListedBeforePresser?: true;
   /**
    * CC2 engine: true while the wire phase of a tick end fires its clone machines and launchers (after the pass, with inTick already
    * false), so a monster a clone machine lets out then is resolved as a step under way: its arrival effects wait for the step end
@@ -1122,6 +1133,12 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
     .filter((a) => a.stepEnd === true || a.afterPass === true || (a.cc2EndFrame !== undefined && a.greenPad !== true))
     .map((a) => `${a.uid}@${a.due - pass}${a.stepEnd === true ? 's' : a.afterPass === true ? 'a' : `t${a.cc2EndFrame}`}`);
   if (presses.length > 0) parts.push(`p${presses.join(',')}`);
+  // A blue-button mark waits for the decision of its tank (CC2 engine, off the CC3D pace): two worlds that differ only by it act differently.
+  const marked = w.entities.filter((e) => e.tankTurn !== undefined).map((e) => e.uid);
+  if (marked.length > 0) parts.push(`u${marked.join(',')}`);
+  // The blue press of a block a trap ejected waits for its due: told apart with it.
+  const blockBlue = w.ccArrivals.filter((a) => a.action === BLUE_REVERSE_ACTION && a.stepEnd !== true).map((a) => `${a.uid}@${a.due - pass}`);
+  if (blockBlue.length > 0) parts.push(`r${blockBlue.join(',')}`);
   const tools = w.entities.filter((e) => e.heldTools !== undefined && e.heldTools.length > 0).map((e) => `${e.uid}:${(e.heldTools as string[]).join('+')}`);
   if (tools.length > 0) parts.push(`t${tools.join(',')}`);
   const keys = w.entities.filter((e) => e.heldKeys !== undefined && e.heldKeys.length > 0).map((e) => `${e.uid}:${(e.heldKeys as string[]).join('+')}`);

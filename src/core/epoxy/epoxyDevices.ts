@@ -158,6 +158,16 @@ export function triggerButton(ctx: EpoxyContext, bx: number, by: number, action:
  * pass already counted: the tanks turn at their next decision.
  */
 function markTanksToTurn(w: EpoxyWorld, atStepEnd: boolean): void {
+  // CC2 engine, off the CC3D pace: a press toggles a mark on each tank, a held template included (Lexy pending_reverse, one flag,
+  // steam-strict blue_tanks_reverse_on_cloners): a template never decides, so it leaves with its mark; the tank turns when it next decides (planClassicDecisions). The due clock below was measured on the classic rules.
+  if (usesCc2Engine(w.level) && !w.cc3dPace) {
+    for (const ent of w.entities) {
+      if (!ConfigRegistry.getEntityDef(ent.type)?.reversedByButton) continue;
+      if (ent.tankTurn !== undefined) delete ent.tankTurn;
+      else ent.tankTurn = w.ccMonsterClock;
+    }
+    return;
+  }
   // The clock counts the pass of the current tick as soon as it starts: count from the passes begun before this tick,
   // whatever the source of the press (the player, a slide, a monster stepping on the button).
   const begun = w.ccPassOpen ? w.ccMonsterClock - 1 : w.ccMonsterClock;

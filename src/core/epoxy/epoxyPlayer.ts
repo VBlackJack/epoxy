@@ -92,7 +92,7 @@ const TRAP_EJECT_EXTRA_COOLDOWN_TICKS = 1;
  * most once per tic: its step leaves it a cooldown, which bars a second ejection). A teeth so ejected steps out whatever its phase
  * (the world transient cc2TrapEjection, read by stepClassicMonster).
  */
-export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: { extraTick: boolean; lead: boolean; blockedDecides?: boolean }): void {
+export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: { extraTick: boolean; lead: boolean; blockedDecides?: boolean; blockPresserOrdinal?: number }): void {
   const w = ctx.world;
   if (press?.lead === true && w.player.alive && w.player.x === x && w.player.y === y && w.player.moveCooldown === 0 && !w.player.isSliding) {
     ctx.cc2ReleaseTrappedPlayer?.();
@@ -106,7 +106,14 @@ export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: {
     // first (the level is lost either way); Lexy checks actors before items, so a block onto a player standing on an item still
     // squishes there while isCanBlockEnter refuses it here. CC2 player pushes and sliding blocks onto parked players are not covered.
     const crushParked = usesCc2Engine(w.level) && !w.cc3dPace;
-    if (!e.isSliding && e.arrivalTicks === undefined) attemptPushBlock(ctx, e, e.dir, TRAP_EJECT_ALLOW_CHAIN, TRAP_EJECT_GUARD_PLAYER_CELL, undefined, TRAP_EJECT_BY_PLAYER, crushParked);
+    if (!e.isSliding && e.arrivalTicks === undefined) {
+      w.cc2BlockEject = true;
+      try {
+        attemptPushBlock(ctx, e, e.dir, TRAP_EJECT_ALLOW_CHAIN, TRAP_EJECT_GUARD_PLAYER_CELL, undefined, TRAP_EJECT_BY_PLAYER, crushParked);
+      } finally {
+        delete w.cc2BlockEject;
+      }
+    }
     return;
   }
   if (e.kind !== 'monster' || e.cooldownTicks !== 0) return;
@@ -117,11 +124,16 @@ export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: {
   // The step's button press is queued to its step end (queuesButtonPress reads the flag), as for any monster step.
   w.cc2TrapEject = true;
   if (press !== undefined) w.cc2TrapEjection = true;
+  // A block that opens the trap in frame 0 of the settle, the ejected monster listed before it: Lexy's actor loop runs from the last actor to
+  // the first, so that monster is visited later in the same frame, cools down once more and presses one frame earlier (frame 1 instead of
+  // frame 2). Lane l107_bomb_before (t7) and its twin l107_bomb_glider (monster listed after the block, t8).
+  if (press?.blockPresserOrdinal !== undefined && w.cc2SettleFrame === 0 && e.listOrdinal !== undefined && e.listOrdinal < press.blockPresserOrdinal) w.cc2EjectListedBeforePresser = true;
   try {
     stepClassicMonsterOutOfTurn(ctx, e);
   } finally {
     delete w.cc2TrapEject;
     delete w.cc2TrapEjection;
+    delete w.cc2EjectListedBeforePresser;
   }
   w.ccPlans.delete(e.uid);
   // A monster press: the ejection is a bare attempt in the facing (Lexy attempt_step, game.js:2218-2230), so a refused one costs the
@@ -207,7 +219,7 @@ export function ejectTrapsOpenedBy(ctx: EpoxyContext, x: number, y: number, pres
         if (held?.kind === 'monster' && ConfigRegistry.getEntityDef(held.type)?.mirrorsCharacter !== undefined) continue;
       }
       run.done.add(trapCell);
-      ejectFromTrap(ctx, l.trapX, l.trapY, press.presser === 'player' ? undefined : { extraTick: press.extraTick, lead: press.lead, blockedDecides: press.presser === 'monster' });
+      ejectFromTrap(ctx, l.trapX, l.trapY, press.presser === 'player' ? undefined : { extraTick: press.extraTick, lead: press.lead, blockedDecides: press.presser === 'monster', ...(press.presser === 'block' ? { blockPresserOrdinal: press.presserOrdinal ?? Number.POSITIVE_INFINITY } : {}) });
     }
   } finally {
     run.depth--;

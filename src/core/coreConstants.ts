@@ -255,6 +255,9 @@ export const STEER_MONSTERS_ACTION: ButtonAction = 'steer_monsters';
  */
 export const PULSE_WIRED_ACTION: ButtonAction = 'pulse_wired_area';
 
+/** The blue button action: it toggles the turn mark of the tanks (Lexy pending_reverse). */
+export const BLUE_REVERSE_ACTION: ButtonAction = 'reverse_tanks';
+
 /** Button action of a shot trigger: every launcher linked to the button fires one shot. */
 export const FIRE_LAUNCHERS_ACTION: ButtonAction = 'fire_launchers';
 
@@ -437,6 +440,12 @@ export const CC_BLOB_BUTTON_DELAY_PASSES = 6;
  * that applies the press (a player's own press keeps CC_TANK_TURN_DELAY_PASSES). Same calibration as the button delay.
  */
 export const CC_QUEUED_TANK_TURN_DELAY_PASSES = 1;
+
+/**
+ * CC2 engine: entity passes between a block a trap ejects onto a blue button and the press landing (Lexy: the ejected block's step ends
+ * and its arrival presses the button; measured on the level 107 lanes).
+ */
+export const CC2_EJECTED_BLOCK_BLUE_PRESS_PASSES = 4;
 
 /**
  * Ticks a player who slid onto a teleporter waits before the forced exit step: the time of a slide step, not the

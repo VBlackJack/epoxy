@@ -21,7 +21,8 @@
  *  2. A monster a clone machine lets out in the wire phase of a tick end is a step under way: a bomb, water, fire or slime acts when
  *     that step ends (game.js:2218-2242), not on the release.
  *  3. A monster's own main-pass step onto a bomb ends in frame 1 of the fourth tick after, in the pass its plain button press is applied
- *     in. A pre-pass step, a clone's release step and a trap ejection keep the timing they had.
+ *     in. A pre-pass step and a clone's release step keep the timing they had. A trap ejection is removed when its step ends, whoever
+ *     opened the trap.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -294,19 +295,18 @@ describe('a monster stepping onto a bomb in its own turn of the main pass', () =
   });
 });
 
+/** Ticks until a monster of `type` is gone, counted from the current tick (-1 when never). */
+function goneTick(engine: GameEngine, type: string): number {
+  for (let i = 0; i < MAIN_PASS_TICKS; i++) {
+    engine.tick();
+    if (!engine.getEntities().some((e) => e.type === type && e.kind === 'monster')) return engine.getTick();
+  }
+  return -1;
+}
+
 describe('a step onto a bomb that is not a main-pass step keeps its timing', () => {
   const GONE_TICK_PRE_PASS = 3;
-  const GONE_TICK_TRAP_EJECTED = 5;
   const GONE_TICK_CLONE_RELEASED = 9;
-
-  /** Ticks until a monster of `type` is gone, counted from the current tick (-1 when never). */
-  function goneTick(engine: GameEngine, type: string): number {
-    for (let i = 0; i < MAIN_PASS_TICKS; i++) {
-      engine.tick();
-      if (!engine.getEntities().some((e) => e.type === type && e.kind === 'monster')) return engine.getTick();
-    }
-    return -1;
-  }
 
   it('a step taken in the frame pre-pass (a forced step retried before the decisions)', () => {
     const built = buildTestLevel(['#####', '#.v..#', '#...@#', '#####'], {
@@ -320,20 +320,6 @@ describe('a step onto a bomb that is not a main-pass step keeps its timing', () 
     const engine = new GameEngine();
     engine.loadLevel(level);
     expect(goneTick(engine, 'paramecium')).toBe(GONE_TICK_PRE_PASS);
-  });
-
-  it('a monster a trap ejects out of turn', () => {
-    const trapX = 9;
-    const trapY = 9;
-    const buttonX = 3;
-    const level = room({ mode: 'cc2', terrain: { [`${buttonX},${ROOM_ROW}`]: 'button_brown', [`${trapX},${trapY}`]: 'trap' }, items: { [`${trapX - 1},${trapY}`]: BOMB }, entities: [{ type: GLIDER, x: trapX, y: trapY, dir: 'W' }] });
-    level.trapLinks = [{ buttonX, buttonY: ROOM_ROW, trapX, trapY }];
-    const engine = new GameEngine();
-    engine.loadLevel(level);
-    playMove(engine, 'E');
-    for (let guard = 0; engine.getPlayer().moveCooldown > 0 && guard < MAIN_PASS_TICKS; guard++) engine.tick();
-    engine.flushPendingStepEnd();
-    expect(goneTick(engine, GLIDER)).toBe(GONE_TICK_TRAP_EJECTED);
   });
 
   // A mirror player has its own cadence: its removal keeps the CC3D arithmetic (three ticks after its step, one before a main-pass step).
@@ -373,5 +359,24 @@ describe('a step onto a bomb that is not a main-pass step keeps its timing', () 
     engine.tick();
     expect(engine.getItems()[9][8]).toBeNull();
     expect(engine.getTick()).toBe(GONE_TICK_CLONE_RELEASED);
+  });
+});
+
+describe('a monster a trap ejects out of turn onto a bomb', () => {
+  // Lexy: ejected at t4f1, killed by the bomb at t8f0.
+  const GONE_TICK_TRAP_EJECTED = 9;
+
+  it('a monster a trap ejects out of turn', () => {
+    const trapX = 9;
+    const trapY = 9;
+    const buttonX = 3;
+    const level = room({ mode: 'cc2', terrain: { [`${buttonX},${ROOM_ROW}`]: 'button_brown', [`${trapX},${trapY}`]: 'trap' }, items: { [`${trapX - 1},${trapY}`]: BOMB }, entities: [{ type: GLIDER, x: trapX, y: trapY, dir: 'W' }] });
+    level.trapLinks = [{ buttonX, buttonY: ROOM_ROW, trapX, trapY }];
+    const engine = new GameEngine();
+    engine.loadLevel(level);
+    playMove(engine, 'E');
+    for (let guard = 0; engine.getPlayer().moveCooldown > 0 && guard < MAIN_PASS_TICKS; guard++) engine.tick();
+    engine.flushPendingStepEnd();
+    expect(goneTick(engine, GLIDER)).toBe(GONE_TICK_TRAP_EJECTED);
   });
 });

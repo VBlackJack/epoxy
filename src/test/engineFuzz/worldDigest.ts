@@ -101,6 +101,8 @@ export const WORLD_FIELDS = {
   cc2SettleFrame: 'transient',
   cc2TickSerial: 'transient',
   cc2TrapEject: 'transient',
+  cc2BlockEject: 'transient',
+  cc2EjectListedBeforePresser: 'transient',
   cc2TickEndSinkFire: 'transient',
   cc2PrePassDone: 'state',
   cc2PrePassFire: 'transient',
