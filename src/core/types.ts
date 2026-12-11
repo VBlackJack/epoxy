@@ -2559,6 +2559,20 @@ export interface LevelPack {
   levels: CompiledLevel[];
 }
 
+/**
+ * CC2 engine, off the CC3D pace: the pad a player or monster entered and jumped from, and the Lexy frame it lands on the destination pad in.
+ * Epoxy puts the jumper on the destination pad when its step ends, which can be a tic before Lexy does; a block that settles in the
+ * meantime reads this to tell a jumper that has not landed yet (see padRefusesLanding). `landTick` is the tick counter of the tick the jumper
+ * lands in on Lexy: the tick after the jump, or two ticks after it for a monster that lands in frame 0 (measured: a frame-0 landing comes
+ * two tics after Epoxy's jump). The mark is read until that tick. Written on a successful jump only.
+ */
+export interface Cc2PadJump {
+  x: number;
+  y: number;
+  frame: 0 | 1 | 2;
+  landTick: number;
+}
+
 export interface RuntimeEntity {
   uid: number;
   type: string;
@@ -2641,6 +2655,8 @@ export interface RuntimeEntity {
    * (pad frame + 2) % 3. Lives through the one arrival jump only (a second jump, or any other destination, deletes it). 0 is falsy.
    */
   cc2PadFrame?: 0 | 1;
+  /** CC2 engine: the pad this monster jumped from and the Lexy frame it lands in (see Cc2PadJump). Written on a successful jump only. */
+  cc2PadJump?: Cc2PadJump;
   /** CC2 engine, actor order (wave 37, PFPMT): the monster already took the arrival jump of the pad frame it carries; a second jump deletes both. Set only while true. */
   cc2PadJumped?: true;
   /**
@@ -2714,7 +2730,7 @@ export interface Cc3dPlayerArrival {
   /** The chip under the step: taken when the step ends. */
   chip?: GridPoint;
   /** The teleporter the step ended on: the player jumps when the step ends; `dir` is the direction he entered it by. */
-  teleport?: GridPoint & { dir: Direction };
+  teleport?: GridPoint & { dir: Direction; landFrame?: 0 | 1 };
   /** CC2 engine: the cell the player is stepping into, which stays solid for monsters until the step ends (a socket or door he opens on arrival). */
   opening?: GridPoint;
   /** CC2 engine: the toggle or pulse source stepped onto: it acts when the step ends if the player is still on it. */
@@ -2827,6 +2843,8 @@ export interface PlayerState {
    * step of his. 0 is falsy: read it with `!== undefined`.
    */
   cc2TrapArrivalFrame?: 0 | 1;
+  /** CC2 engine: the pad this player jumped from and the Lexy frame he lands in (see Cc2PadJump). Written on a successful jump only. */
+  cc2PadJump?: Cc2PadJump;
   /** Set for the moment a player that reached an exit is being removed from the map (see withPlayer). */
   exited?: true;
 }
@@ -2914,6 +2932,8 @@ export interface PlayerSnapshot {
   cc2RffDue?: number;
   /** The player's cc2TrapArrivalFrame; written only when set. */
   cc2TrapArrivalFrame?: 0 | 1;
+  /** The player's cc2PadJump; written only when set. */
+  cc2PadJump?: Cc2PadJump;
 }
 
 export interface UndoSnapshot {

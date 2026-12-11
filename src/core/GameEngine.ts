@@ -330,6 +330,7 @@ export class GameEngine {
     restoreBombRemovals(this.w, undefined);
     blowUpLoadBombs(this.ctx);
     this.ticksElapsed = 0;
+    this.w.cc2TickSerial = 0;
     this.stepsCount = 0;
     this.lastLevelScore = 0;
     this.lastTimeBonus = 0;
@@ -1094,6 +1095,7 @@ export class GameEngine {
       ...(p.cc2RffStart !== undefined ? { cc2RffStart: p.cc2RffStart } : {}),
       ...(p.cc2RffDue !== undefined ? { cc2RffDue: p.cc2RffDue } : {}),
       ...(p.cc2TrapArrivalFrame !== undefined ? { cc2TrapArrivalFrame: p.cc2TrapArrivalFrame } : {}),
+      ...(p.cc2PadJump !== undefined ? { cc2PadJump: { ...p.cc2PadJump } } : {}),
       ...(this.hasSeveralPlayers() ? { character: p.character ?? this.w.level.character ?? DEFAULT_PLAYER_CHARACTER } : {})
     };
   }
@@ -1128,6 +1130,7 @@ export class GameEngine {
       ...(snap.cc2RffStart !== undefined ? { cc2RffStart: snap.cc2RffStart } : {}),
       ...(snap.cc2RffDue !== undefined ? { cc2RffDue: snap.cc2RffDue } : {}),
       ...(snap.cc2TrapArrivalFrame !== undefined ? { cc2TrapArrivalFrame: snap.cc2TrapArrivalFrame } : {}),
+      ...(snap.cc2PadJump !== undefined ? { cc2PadJump: { ...snap.cc2PadJump } } : {}),
       ...(character !== undefined ? { character } : {})
     };
   }
@@ -1161,6 +1164,7 @@ export class GameEngine {
     this.w.swappedIn = null;
     this.w.chipsRemaining = snap.chipsRemaining;
     this.ticksElapsed = snap.ticksElapsed;
+    this.w.cc2TickSerial = snap.ticksElapsed;
     this.stepsCount = snap.stepsCount;
     this.totalScore = snap.totalScore;
     this.w.extraTimeSeconds = snap.extraTimeSeconds;
@@ -1308,6 +1312,7 @@ export class GameEngine {
     // Entities and terrain may change during the tick, so the cached beams cannot be trusted past it.
     this.w.beamDirty = true;
     this.ticksElapsed++;
+    this.w.cc2TickSerial = this.ticksElapsed;
     countPausedTick(this.w);
     // CC2 engine: the last player's step onto the exit has ended (applyCc3dStepEnd). Lexy wins in the action phase of that tic and its
     // cleanup still counts the tic (game.js 1040-1043, 1503-1514), while its time-out comes after (1508-1511): the win goes before the
