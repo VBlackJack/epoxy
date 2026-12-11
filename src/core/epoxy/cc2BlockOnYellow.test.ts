@@ -32,6 +32,7 @@ import { loadCc2Lane } from '../../test/cc2LaneFixture';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
 import type { CompiledLevel, Direction, RuntimeEntity } from '../types';
+import { markYellowButtonArrival } from './epoxySteering';
 import { cc2HiddenStateKey, type EpoxyWorld } from './epoxyWorld';
 
 beforeEach(() => {
@@ -150,6 +151,26 @@ describe('two presses in the same tic', () => {
     expect(await trackOf(TIE)).toEqual(TIE.expected);
     const longer = play(await load(TIE.lane), bytesOf(TIE.keys), tankCell);
     expect(longer[longer.length - 1]).toBe('5,2');
+  });
+});
+
+/** Two yellow buttons, a glider that opens a trap and a player who steps west at tic 7 only (Lexy lane y90_next). */
+const NEXT: LaneCase = { lane: 'next', keys: [[NONE, 7], [W, 1], [NONE, 16]], expected: [[0, '6,2'], [11, '5,2'], [15, '6,2']] };
+
+describe('a later press does not cancel an early press due the next tic', () => {
+  it('the tank turns west in tic 11 and back north in tic 15 (Lexy lane y90_next)', async () => {
+    expect(await trackOf(NEXT)).toEqual(NEXT.expected);
+  });
+
+  it('puts an early press before a press due in the same pass', async () => {
+    const engine = await load(PUSH.lane);
+    const w = world(engine);
+    const tank = tankOf(engine);
+    if (tank === undefined) throw new Error('the lane has a yellow tank');
+    const due = w.ccMonsterClock + 3;
+    markYellowButtonArrival(w, 'W', due);
+    markYellowButtonArrival(w, 'E', due, true);
+    expect(tank.cc2SteerQueue?.map((press) => press.dir)).toEqual(['E', 'W']);
   });
 });
 

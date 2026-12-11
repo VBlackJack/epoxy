@@ -48,13 +48,13 @@ export function markYellowButtonArrival(w: EpoxyWorld, dir: Direction, dueClock?
     if (dueClock !== undefined && !w.cc3dPace && dueClock > w.ccMonsterClock) {
       const queue = entity.cc2SteerQueue ?? [];
       queue.push({ dir, due: dueClock, ...(early ? { early: true as const } : {}) });
-      queue.sort((a, b) => a.due - b.due);
+      queue.sort((a, b) => a.due - b.due || Number(b.early === true) - Number(a.early === true));
       entity.cc2SteerQueue = queue;
       continue;
     }
     // This press lands after an early one due in the same pass: the early one is spent.
     if (dueClock === undefined && !w.cc3dPace && entity.cc2SteerQueue !== undefined) {
-      const coming = w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1;
+      const coming = w.ccMonsterClock;
       const left = entity.cc2SteerQueue.filter((p) => !(p.early === true && p.due <= coming));
       if (left.length === 0) delete entity.cc2SteerQueue;
       else entity.cc2SteerQueue = left;
