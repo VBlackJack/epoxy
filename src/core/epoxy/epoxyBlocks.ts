@@ -21,7 +21,7 @@ import { CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK
 import { turnClockwise } from '../lynx/directions';
 import { Direction, EntityDefinition, RuntimeEntity, TileDefinition } from '../types';
 import { isPushAllowed } from './epoxyArrowBlocks';
-import { padHoldsExit } from './epoxyWorld';
+import { padHoldsExit, placeEntity } from './epoxyWorld';
 import { CC1_CHIP_ONLY_ITEMS, usesCc2Engine } from './ccRules';
 import { forceCycleArrival, rffActive, rffDefer, rffStepStart } from './epoxyForceCycle';
 import { markYellowButtonArrival } from './epoxySteering';
@@ -565,8 +565,7 @@ export function moveBlockTo(
     leaveSwivel(w, block.x, block.y, dir);
     leaveCell(w, block.x, block.y, { leaver: block });
   }
-  block.x = destX;
-  block.y = destY;
+  placeEntity(w, block, destX, destY);
   block.dir = dir;
   // A new step forgets the frame the last one ended at (a clone path sets it again after this call).
   delete block.cc2Frame;

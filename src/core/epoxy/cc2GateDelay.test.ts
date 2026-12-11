@@ -60,6 +60,7 @@ import { stableStringify } from '../engineSimHash';
 import type { CompiledLevel, EntityPlacement, RuntimeEntity, SignalLink } from '../types';
 import { GATE_SETTLE_FRAME2 } from './epoxySignals';
 import { cc2HiddenStateKey, type EpoxyWorld } from './epoxyWorld';
+import { moveEntity } from './entityTestKit';
 
 beforeEach(() => {
   loadTestConfigs();
@@ -475,7 +476,7 @@ describe('the settles that stand for wire phases (GPDP, GPT0)', () => {
     );
     for (let i = 0; i < ticksBefore; i++) engine.tick();
     const pushed = engine.getEntities().find((e) => e.x === SECOND_PLATE_X && e.y === ROOM_ROW) as RuntimeEntity;
-    pushed.x = PLATE_X;
+    moveEntity(engine, pushed, { x: PLATE_X });
     pushed.arrivalTicks = 1;
     pushed.cc2ArrivalWait = 1;
     pushed.cc2ArrivalFrame = arrivalFrame;

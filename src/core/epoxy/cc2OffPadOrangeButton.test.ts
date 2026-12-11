@@ -21,6 +21,7 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
 import type { CompiledLevel, Direction, SignalLink } from '../types';
+import { moveEntity } from './entityTestKit';
 
 const RED_OFF = 'teleport_red_cc2_off';
 const RED_ON = 'teleport_red_cc2';
@@ -186,8 +187,7 @@ describe('button_orange_cc2: held by every actor on it', () => {
     const actor = engine.getEntities()[0];
     actor.cooldownTicks = STILL_COOLDOWN_TICKS;
     tick(engine, SETTLE_TICKS);
-    actor.x = BUTTON.x;
-    actor.y = BUTTON.y;
+    moveEntity(engine, actor, { x: BUTTON.x, y: BUTTON.y });
     actor.isSliding = sliding;
     tick(engine, SETTLE_TICKS);
     return engine;

@@ -39,6 +39,7 @@ import { usesV7Ids } from '../signalLinks';
 import { resolveMonsterArrival } from './epoxyMonsters';
 import type { EpoxyContext } from './epoxyWorld';
 import type { CompiledLevel, Direction, EntityPlacement } from '../types';
+import { moveEntity } from './entityTestKit';
 
 const WARD = 'ward';
 const DORMANT = 'lurker_dormant';
@@ -135,8 +136,7 @@ describe('ward: contact with a monster', () => {
     expect(step(engine, 'E')).toBe(true);
     // Now one cell short of the monster; the next step goes into it.
     contextOf(engine).world.entities.forEach((e) => {
-      e.x = 5;
-      e.y = 5;
+      moveEntity(contextOf(engine).world, e, { x: 5, y: 5 });
       e.cooldownTicks = MAX_WAIT_TICKS * MAX_WAIT_TICKS;
     });
     expect(step(engine, 'E')).toBe(true);
@@ -160,8 +160,7 @@ describe('ward: contact with a monster', () => {
     const ctx = contextOf(engine);
     ctx.world.player.boots.add(WARD);
     const bug = engine.getEntities()[0];
-    bug.x = ctx.world.player.x;
-    bug.y = ctx.world.player.y;
+    moveEntity(contextOf(engine).world, bug, { x: ctx.world.player.x, y: ctx.world.player.y });
     expect(resolveMonsterArrival(ctx, bug, false)).toBe(true);
     expect(engine.getPlayer().alive).toBe(true);
     expect(engine.getEntities()).toHaveLength(0);

@@ -29,6 +29,7 @@ import type { RoomMode } from '../../test/cc2Room';
 import { GameEngine } from '../GameEngine';
 import { resolveMonsterArrival } from './epoxyMonsters';
 import type { EpoxyContext, EpoxyWorld } from './epoxyWorld';
+import { moveEntity } from './entityTestKit';
 
 const KEY_X = 5;
 const DOOR_X = 7;
@@ -58,7 +59,7 @@ function ghostTakesKeyThenDoor(mode: RoomMode): { engine: GameEngine; keyring: s
   const ghost = engine.getEntities()[0];
   resolveMonsterArrival(contextOf(engine), ghost, false);
   const keyring = ghost.heldKeys === undefined ? undefined : [...ghost.heldKeys];
-  ghost.x = DOOR_X;
+  moveEntity(engine, ghost, { x: DOOR_X });
   resolveMonsterArrival(contextOf(engine), ghost, false);
   return { engine, keyring, door: worldOf(engine).terrain[ROOM_ROW][DOOR_X] };
 }

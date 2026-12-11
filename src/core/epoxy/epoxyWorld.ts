@@ -29,6 +29,8 @@ import type { CcGenerators } from './ccGenerators';
 import { DELAYED_GATE_KINDS, DELAYED_MEMORY_KINDS, type SignalEdge, type SignalNetwork } from './signalNetwork';
 import type { CcArrival, Cc2MirrorMove, Cc2PendingDecision, Cc2PlayerView, Cc3dPlayerArrival, SignalNodeKind } from '../types';
 import { railEdgeBlocked } from './epoxyRailsCc2';
+import { firstEntityAt, type EntityCellIndex } from './epoxyEntityIndex';
+export { placeEntity } from './epoxyEntityIndex';
 import type { RailActor, RailCellState } from './epoxyRailsCc2';
 import type { SignalRuntime } from './epoxySignals';
 import {
@@ -76,6 +78,11 @@ export interface EpoxyWorld {
   terrain: string[][];
   items: (string | null)[][];
   entities: RuntimeEntity[];
+  /**
+   * The entities by cell, built on demand once the list is long enough (see epoxyEntityIndex); tied to the array in `entities`, so a new
+   * array makes it stale. Transient: derived from the list, never saved, and dropped at the start of every tick.
+   */
+  cellIndex?: EntityCellIndex;
   trapLinks: TrapLink[];
   cloneLinks: CloneLink[];
   /** The controlled player (the only one on a native level). */
@@ -1877,7 +1884,7 @@ export function killPlayer(ctx: EpoxyContext, reasonKey: string, sfxId: string):
 }
 
 export function getEntityAt(w: EpoxyWorld, x: number, y: number): RuntimeEntity | undefined {
-  return w.entities.find((e) => e.x === x && e.y === y);
+  return firstEntityAt(w, x, y);
 }
 
 /** The shot in the cell, if any. Two shots may share a cell: the first fired is returned. */
