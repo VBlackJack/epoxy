@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.73.0] - 2026-12-11
+
 ### Fixed
 
 - On Chip's Challenge 2 levels, a force floor flipped by a wire or a gray button carries what stands on it the old way for one more decision, and a step refused that way tries the new way at once, as in the original game; level 160 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 196 -> 197 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 88).
