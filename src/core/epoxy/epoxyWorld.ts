@@ -1204,6 +1204,8 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   if (exits.length > 0) parts.push(`X${exits.join(',')}`);
   const padHeld = playersOf(w).flatMap((p, index) => (p.padHeld === true ? [index] : []));
   if (padHeld.length > 0) parts.push(`h${padHeld.join(',')}`);
+  const entityExits = w.entities.flatMap((e) => (e.teleportExit !== undefined ? [`${e.uid}${e.teleportExit}`] : []));
+  if (entityExits.length > 0) parts.push(`x${entityExits.join(',')}`);
   // The input stored for the player's turn (its tick is always the running one, so it stays out of the key) and the trap that was shut at his last turn decide what the next tick does.
   const pending = w.cc2PendingDecision;
   if (pending !== undefined) {

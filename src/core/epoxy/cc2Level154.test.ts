@@ -60,6 +60,8 @@ const N = 16;
 
 const world = (engine: GameEngine): EpoxyWorld => (engine as unknown as { w: EpoxyWorld }).w;
 
+const cellNow = (engine: GameEngine): string => `${engine.getPlayer().x},${engine.getPlayer().y}`;
+
 /** A run of `count` Lexy tics with the key byte `byte` held. */
 type Keys = ReadonlyArray<readonly [number, number]>;
 
@@ -282,7 +284,6 @@ describe('the player keeps trying to leave an unpowered red pad (commit 4)', () 
   const PARENT_HELD_KEY_END = { cell: '5,4', held: false, depth: 2 };
   const undoDepth = (engine: GameEngine): number => (engine as unknown as { undoStack: unknown[] }).undoStack.length;
   const padHeldOf = (engine: GameEngine): boolean => engine.getPlayer().padHeld === true;
-  const cellNow = (engine: GameEngine): string => `${engine.getPlayer().x},${engine.getPlayer().y}`;
 
   describe('the exit is forced again where the pad keeps the player', () => {
     const FREE: LaneCase = { lane: 'player_free', track: PLAYER_TRACK, tics: 26, keys: [[E, 1], [NONE, 25]], expected: [[0, '5,4'], [24, '6,4']] };
@@ -369,5 +370,38 @@ describe('the player keeps trying to leave an unpowered red pad (commit 4)', () 
     const seen = play(engine, bytesOf(HELD_NORTH), (e) => ({ cell: cellNow(e), held: padHeldOf(e), depth: undoDepth(e) }));
     expect(seen.some((s) => s.held)).toBe(false);
     expect(seen[seen.length - 1]).toEqual(PARENT_HELD_KEY_END);
+  });
+});
+
+describe('the hidden state key reads the forced pad exit of a creature (commit 5)', () => {
+  /** A tic by which the bug of lane held_bug has jumped, been refused and holds its exit toward the wall. */
+  const HELD_BY_TIC = 12;
+  const bugOf = (engine: GameEngine) => engine.getEntities().find((e) => e.type === 'bug');
+
+  async function heldBug(): Promise<GameEngine> {
+    const engine = await load('held_bug');
+    play(engine, Array.from({ length: HELD_BY_TIC }, () => NONE), cellNow);
+    return engine;
+  }
+
+  it('tells the exit a bug holds, and a bug without it', async () => {
+    const engine = await heldBug();
+    const bug = bugOf(engine);
+    expect(bug?.teleportExit).toBeDefined();
+    const keyHeld = cc2HiddenStateKey(world(engine));
+    expect(keyHeld).toContain(`${bug?.uid}${bug?.teleportExit}`);
+    delete bug?.teleportExit;
+    expect(cc2HiddenStateKey(world(engine))).not.toBe(keyHeld);
+  });
+
+  it('keeps the exit through an undo snapshot', async () => {
+    const engine = await heldBug();
+    const exit = bugOf(engine)?.teleportExit;
+    const keyHeld = cc2HiddenStateKey(world(engine));
+    const snapshot = engine.captureState();
+    for (let tic = 0; tic < HELD_BY_TIC; tic++) engine.tick();
+    engine.restoreState(snapshot);
+    expect(bugOf(engine)?.teleportExit).toBe(exit);
+    expect(cc2HiddenStateKey(world(engine))).toBe(keyHeld);
   });
 });
