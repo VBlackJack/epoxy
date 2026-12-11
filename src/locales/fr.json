@@ -1542,6 +1542,9 @@
       "objective_found": {
         "label": "Prochain objectif : {name}"
       },
+      "objective_none": {
+        "label": "Aucun objectif à indiquer d'ici"
+      },
       "solution_playing": {
         "label": "Lecture de la solution prouvée. Appuyez sur une touche ou touchez le plateau pour reprendre la main."
       },

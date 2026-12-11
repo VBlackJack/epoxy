@@ -146,6 +146,7 @@ import { FloatingJoystick, joystickOptionsFromTouchConfig } from './ui/joystick'
 import { setupTouchDrawers } from './ui/touchDrawers';
 import type { TouchDrawers } from './ui/touchDrawers';
 import { HintLinks } from './ui/hintLinks';
+import { emptyForReannounce, STATUS_REANNOUNCE_DELAY_MS } from './ui/statusAnnounce';
 import { nextButtonKeys } from './ui/nextButtonLabel';
 import { ReplayRun } from './ui/replayRun';
 import { isCc2FileName, CC2_ERROR_NO_LEVELS_KEY } from './ui/cc2Import';
@@ -1284,8 +1285,11 @@ class EpoxyApplication {
   // Status, haptics, input helpers
   // ---------------------------------------------------------------------------
 
-  private showTransientStatus(message: string): void {
+  /** `reannounce`: a message that may equal the one on screen is read again by a screen reader (see emptyForReannounce). */
+  private showTransientStatus(message: string, reannounce = false): void {
     this.customStatusMessage = message;
+    const region = reannounce ? byId('status-toast') : null;
+    const emptied = region !== null && emptyForReannounce(region, message);
     if (this.customStatusTimeout !== null) {
       clearTimeout(this.customStatusTimeout);
     }
@@ -1293,7 +1297,8 @@ class EpoxyApplication {
       this.customStatusMessage = null;
       this.updateHUD();
     }, TOAST_DURATION_MS);
-    this.updateHUD();
+    if (emptied) window.setTimeout(() => this.updateHUD(), STATUS_REANNOUNCE_DELAY_MS);
+    else this.updateHUD();
   }
 
   /** Records a failed save; the notice shows after the current tick so it merges with the toasts posted in it. */
@@ -1838,7 +1843,10 @@ class EpoxyApplication {
     this.renderer.setObjectivePoint(target?.point ?? null);
     if (target) {
       const key = target.reachable ? 'hud.messages.objective_found.label' : 'hud.messages.objective_unreachable.label';
-      this.showTransientStatus(t(key, { name: objectiveCellName(this.engine, target.point) }));
+      this.showTransientStatus(t(key, { name: objectiveCellName(this.engine, target.point) }), true);
+    } else if (featuresFor(this.engine.getLevel()).objectiveMarker) {
+      // The level has goals to point at and none is left from here.
+      this.showTransientStatus(t('hud.messages.objective_none.label'), true);
     }
   }
 

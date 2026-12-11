@@ -1542,6 +1542,9 @@
       "objective_found": {
         "label": "Next goal: {name}"
       },
+      "objective_none": {
+        "label": "No goal left to point at from here"
+      },
       "solution_playing": {
         "label": "Playing the proven solution. Press a key or tap the board to take back control."
       },
