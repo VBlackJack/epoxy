@@ -38,8 +38,9 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 import { CC2_TEST_RECORD } from '../../test/cc2Room';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
-import type { CompiledLevel, Direction, EntityPlacement } from '../types';
-import { cc2HiddenStateKey, type EpoxyWorld } from './epoxyWorld';
+import type { CompiledLevel, Direction, EntityPlacement, RuntimeEntity } from '../types';
+import { markPadJump } from './epoxyTeleports';
+import { cc2HiddenStateKey, cc2PadClock, cc3dArrivalKey, type EpoxyWorld } from './epoxyWorld';
 
 beforeEach(() => {
   loadTestConfigs();
@@ -66,6 +67,8 @@ interface Lane {
   press: number[];
   pressDir?: Direction;
   monster?: { x: number; y: number; dir: Direction };
+  /** A second player, parked from the start: the level then has no actor order (the pre-pass runs at the end of the tick before). */
+  parked?: Cell;
   /** The final cell of the block on Lexy. */
   lexy: Cell;
 }
@@ -105,7 +108,7 @@ const LANES: Lane[] = [
     lexy: [7, 2]
   },
   {
-    name: 'player walk, listed after the block: the destination pad is held',
+    name: 'player walk, listed after the block: the block skips the pad the player entered and lands on the destination of the player',
     pads: [[5, 1], [2, 8], [3, 7]],
     floors: [[6, 1, 'W']],
     block: [6, 1],
@@ -127,7 +130,7 @@ const LANES: Lane[] = [
     lexy: [7, 6]
   },
   {
-    name: 'glider walk, listed after the block: the destination pad is held',
+    name: 'glider walk, listed after the block: the block skips the pad the glider entered and lands on the destination of the glider',
     pads: [[2, 7], [9, 6], [11, 4]],
     floors: [[12, 4, 'W']],
     block: [12, 4],
@@ -169,7 +172,7 @@ const LANES: Lane[] = [
     lexy: [4, 7]
   },
   {
-    name: 'glider slide, listed before the block: the destination pad is held',
+    name: 'glider slide, listed before the block: the block skips the pad the glider entered and lands on the destination of the glider',
     pads: [[7, 1], [8, 7], [1, 5], [7, 5]],
     floors: [[7, 7, 'E'], [7, 4, 'S'], [7, 3, 'S']],
     block: [7, 7],
@@ -180,7 +183,7 @@ const LANES: Lane[] = [
     lexy: [2, 5]
   },
   {
-    name: 'glider slide (lands in frame 0 two tics after the jump) holds its pad for the block that jumps the tic after',
+    name: 'glider slide (lands in frame 0 two tics after the jump): the destination pad is free for the block that jumps the tic after',
     pads: [[11, 5], [3, 7], [6, 5]],
     floors: [[3, 8, 'N'], [6, 6, 'N']],
     block: [3, 8],
@@ -189,6 +192,18 @@ const LANES: Lane[] = [
     press: [],
     monster: { x: 6, y: 6, dir: 'N' },
     lexy: [11, 4]
+  },
+  {
+    name: 'player walk with a parked player (no actor order): the block skips the pad the player entered and lands on its destination',
+    pads: [[4, 2], [3, 3], [5, 5]],
+    floors: [[6, 5, 'W'], [7, 5, 'W'], [8, 5, 'W']],
+    block: [8, 5],
+    blockDir: 'W',
+    player: [3, 4],
+    press: [3, 4],
+    pressDir: 'N',
+    parked: [8, 8],
+    lexy: [2, 3]
   }
 ];
 
@@ -212,7 +227,8 @@ function build(lane: Lane): CompiledLevel {
     entities,
     trapLinks: [],
     cloneLinks: [],
-    cc2: CC2_TEST_RECORD
+    cc2: CC2_TEST_RECORD,
+    ...(lane.parked !== undefined ? { extraPlayers: [{ x: lane.parked[0], y: lane.parked[1], dir: 'W' as const, character: 'chip' as const }] } : {})
   };
 }
 
@@ -236,7 +252,8 @@ describe('CC2 engine: a jumper of the same tic holds a pad as Lexy does', () => 
 });
 
 const worldOf = (engine: GameEngine): EpoxyWorld => (engine as unknown as { w: EpoxyWorld }).w;
-const SLIDE_LANE = LANES[LANES.length - 1];
+const SLIDE_LANE = LANES.find((lane) => lane.monster !== undefined && lane.name.includes('two tics after')) as Lane;
+const PLAYER_LANE = LANES.find((lane) => lane.name.startsWith('player walk, listed after')) as Lane;
 /** The part of the hidden state key that holds the pad jump marks (the prefix is the one epoxyWorld gives them). */
 const marksOf = (engine: GameEngine): string[] => cc2HiddenStateKey(worldOf(engine)).split(';').filter((part) => /^N[mp][0-9]/.test(part));
 
@@ -321,5 +338,108 @@ describe('CC2 engine: the pad jump mark', () => {
     expect(engine.undo()).toBe(true);
     expect(marksOf(engine)).toEqual(marksBefore);
     expect(worldOf(engine).entities.find((e) => e.type === MONSTER)?.cc2PadJump?.landTick).toBeDefined();
+  });
+});
+
+/** Plays the lane with its presses until the player has jumped. */
+function playUntilPlayerJump(lane: Lane): GameEngine {
+  const engine = new GameEngine();
+  engine.loadLevel(build(lane));
+  for (let tic = 0; tic < RUN_TICS; tic++) {
+    if (lane.pressDir !== undefined && lane.press.includes(tic)) engine.attemptPlayerMove(lane.pressDir);
+    engine.tick();
+    if (worldOf(engine).player.cc2PadJump !== undefined) return engine;
+  }
+  throw new Error('the player never jumped');
+}
+
+describe('CC2 engine: the pad jump mark of a player', () => {
+  it('is part of the state key', () => {
+    const engine = playUntilPlayerJump(PLAYER_LANE);
+    expect(marksOf(engine).some((part) => part.startsWith('Np0:'))).toBe(true);
+    delete worldOf(engine).player.cc2PadJump;
+    expect(marksOf(engine)).toEqual([]);
+  });
+
+  it('is kept by an undo taken after the jump and gone after an undo taken before it', () => {
+    const engine = new GameEngine();
+    engine.loadLevel(build(PLAYER_LANE));
+    let jumped = false;
+    for (let tic = 0; tic < RUN_TICS && !jumped; tic++) {
+      if (PLAYER_LANE.pressDir !== undefined && PLAYER_LANE.press.includes(tic)) engine.attemptPlayerMove(PLAYER_LANE.pressDir);
+      if (tic === PLAYER_LANE.press[0]) engine.saveUndoSnapshot();
+      engine.tick();
+      jumped = worldOf(engine).player.cc2PadJump !== undefined;
+    }
+    expect(jumped).toBe(true);
+    expect(engine.undo()).toBe(true);
+    expect(worldOf(engine).player.cc2PadJump).toBeUndefined();
+    const after = playUntilPlayerJump(PLAYER_LANE);
+    const mark = { ...worldOf(after).player.cc2PadJump };
+    after.saveUndoSnapshot();
+    for (let tic = 0; tic < 6; tic++) after.tick();
+    expect(after.undo()).toBe(true);
+    expect(worldOf(after).player.cc2PadJump).toEqual(mark);
+  });
+});
+
+describe('CC2 engine: the clock of the pad jump marks', () => {
+  it('is the tick counter with actor order and one ahead of it without (the pre-pass runs at the end of the tick before)', () => {
+    const ordered = new GameEngine();
+    ordered.loadLevel(build(PLAYER_LANE));
+    const parked = new GameEngine();
+    parked.loadLevel(build({ ...PLAYER_LANE, parked: [1, 1] }));
+    for (const engine of [ordered, parked]) for (let tic = 0; tic < 3; tic++) engine.tick();
+    expect(worldOf(ordered).cc2ActorOrder).toBe(true);
+    expect(worldOf(parked).cc2ActorOrder).toBeUndefined();
+    expect(cc2PadClock(worldOf(ordered))).toBe(worldOf(ordered).cc2TickSerial);
+    expect(cc2PadClock(worldOf(parked))).toBe((worldOf(parked).cc2TickSerial ?? 0) + 1);
+  });
+
+  it('is zero again when a level is loaded', () => {
+    const engine = new GameEngine();
+    engine.loadLevel(build(PLAYER_LANE));
+    for (let tic = 0; tic < 5; tic++) engine.tick();
+    expect(worldOf(engine).cc2TickSerial).toBe(5);
+    engine.loadLevel(build(PLAYER_LANE));
+    expect(worldOf(engine).cc2TickSerial).toBe(0);
+  });
+});
+
+describe('CC2 engine: markPadJump', () => {
+  const monsterOf = (engine: GameEngine): RuntimeEntity => worldOf(engine).entities.find((e) => e.type === MONSTER) as RuntimeEntity;
+
+  it('drops a stale mark when the jump is not marked (a level at the CC3D pace)', () => {
+    const engine = playUntilJump(SLIDE_LANE);
+    const monster = monsterOf(engine);
+    expect(monster.cc2PadJump).toBeDefined();
+    worldOf(engine).cc3dPace = true;
+    markPadJump(worldOf(engine), monster, { x: 1, y: 1 }, 1);
+    expect(monster.cc2PadJump).toBeUndefined();
+  });
+
+  it('does not mark a jump made inside the pre-pass loop of a sliding block', () => {
+    const engine = playUntilJump(SLIDE_LANE);
+    const monster = monsterOf(engine);
+    worldOf(engine).cc2PrePassStepping = true;
+    markPadJump(worldOf(engine), monster, { x: 1, y: 1 }, 1);
+    expect(monster.cc2PadJump).toBeUndefined();
+    delete worldOf(engine).cc2PrePassStepping;
+    markPadJump(worldOf(engine), monster, { x: 1, y: 1 }, 1);
+    expect(monster.cc2PadJump?.landTick).toBe((worldOf(engine).cc2TickSerial ?? 0) + 1);
+  });
+});
+
+describe('CC2 engine: the pending jump of a player in the arrival key', () => {
+  it('tells the landing frame of the jump apart', () => {
+    const engine = new GameEngine();
+    engine.loadLevel(build(PLAYER_LANE));
+    const w = worldOf(engine);
+    w.player.cc3dArrival = { teleport: { x: 3, y: 3, dir: 'N', landFrame: 0 } };
+    const frame0 = cc3dArrivalKey(w);
+    w.player.cc3dArrival = { teleport: { x: 3, y: 3, dir: 'N', landFrame: 1 } };
+    expect(cc3dArrivalKey(w)).not.toBe(frame0);
+    w.player.cc3dArrival = { teleport: { x: 3, y: 3, dir: 'N' } };
+    expect(cc3dArrivalKey(w)).not.toBe(frame0);
   });
 });
