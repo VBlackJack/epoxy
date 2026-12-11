@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { padHoldsExit } from './epoxyWorld';
 import { usesCc2Engine } from './ccRules';
 import { foilBumpedWall } from './epoxyCc2Items';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
@@ -504,13 +505,21 @@ function applyQueuedTeleport(ctx: EpoxyContext, monster: RuntimeEntity, arrival:
  * is: it reaches 0 in this very pass. It also runs the green pad jump at the frame point its step ends in. Returns false when the arrival killed the player.
  */
 function applyStepEndTeleport(ctx: EpoxyContext, monster: RuntimeEntity): boolean {
+  // The jump bumps the cell ahead of its own pad (Lexy check_movement bump, game.js:2439): a player there dies of it. A pad that sends
+  // back to itself offers no other exit, so it bumps before the jump; any other pad comes last, so it bumps once the others failed.
+  const bumps = usesCc2Engine(ctx.world.level) && !ctx.world.cc3dPace && ConfigRegistry.getEntityDef(monster.type)?.mirrorsCharacter === undefined;
+  if (bumps && padHoldsExit(ctx.world, monster.x, monster.y)) canStep(ctx.world, monster, monster.dir);
+  if (!ctx.world.entities.includes(monster)) return ctx.world.player.alive;
   if (!ctx.teleportEntity(monster, monster.x, monster.y, monster.dir, true)) {
     // A failed jump still schedules the forced slide (Lexy attempt_teleport schedule_actor_slide, whatever the result): the next
     // decision is the step forward, which is blocked, so that decision is spent. Green pad only, on the CC2 engine.
     // Known gap: the player forces the failed exit on blue pads too (jumpAtStepEnd); monsters do it on green only.
     const w = ctx.world;
     const pad = ConfigRegistry.getTile(w.terrain[monster.y]?.[monster.x]);
-    if (usesCc2Engine(w.level) && !w.cc3dPace && pad.teleportJumpsAtStepStartCc2 === true) monster.teleportExit = monster.dir;
+    if (usesCc2Engine(w.level) && !w.cc3dPace && (pad.isTeleporter === true || pad.teleportsToSelf === true)) {
+      if (bumps && !padHoldsExit(w, monster.x, monster.y)) canStep(w, monster, monster.dir);
+      if (w.entities.includes(monster)) monster.teleportExit = monster.dir;
+    }
     return true;
   }
   return resolveMonsterArrival(ctx, monster, false);
@@ -1186,7 +1195,9 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
     if (entity.cc2PadFrame !== undefined && usesCc2Engine(w.level) && !w.cc3dPace && w.cc2ActorOrder === true) entity.cc2ExitFrame = entity.cc2PadFrame;
   } else if (exitDir !== undefined && usesCc2Engine(w.level)) {
     // CC2 engine: a blocked forced exit spends this decision (nothing is drawn); the monster decides normally on the next one.
+    // A pad that holds the exit forces it again.
     chosenDir = null;
+    if (w.entities.includes(entity) && padHoldsExit(w, entity.x, entity.y)) entity.teleportExit = exitDir;
   } else if (w.ccPlans.has(entity.uid)) {
     // Decided in the decision pass: the step is tried once; a refused step only turns the monster.
     const plan = w.ccPlans.get(entity.uid) ?? null;

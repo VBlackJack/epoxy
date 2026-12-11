@@ -205,3 +205,63 @@ describe('a push on a block that reaches a teleporter sends it out that way (com
     expect(await trackOf(arrive('blue', false, []), pace)).toEqual([[0, cell]]);
   });
 });
+
+describe('a creature or a mirror keeps trying to leave an unpowered red pad (commit 3)', () => {
+  const HELD_CREATURES: ReadonlyArray<LaneCase> = [
+    { lane: 'held_bug', track: 'bug', tics: 26, keys: [[NONE, 26]], expected: [[0, '4,4'], [4, '5,4'], [24, '6,4']] },
+    { lane: 'held_paramecium', track: 'paramecium', tics: 26, keys: [[NONE, 26]], expected: [[0, '4,4'], [4, '5,4'], [24, '6,4']] },
+    { lane: 'held_mirror', track: 'mirror_chip', tics: 26, keys: [[E, 8], [NONE, 18]], expected: [[0, '3,4'], [1, '4,4'], [5, '5,4'], [24, '6,4']] }
+  ];
+  const LONE_BUG_WALK = [[0, '5,4'], [5, '5,3'], [9, '5,2'], [13, '4,2'], [17, '3,2'], [21, '3,3']] as const;
+  /**
+   * The Lexy tic in which the jump of the tank bumps the player who has stepped onto the cell ahead of the pad. Epoxy kills him a tic
+   * earlier: the replay checker tolerates one tic on a death, and the tank track is compared up to the tic before.
+   */
+  const BUMP_DEATH_TIC = 4;
+  const BUMP_DEATH_TOLERANCE_TICS = 1;
+  const TANK_TRACK_BEFORE_DEATH = [[0, '5,4']] as const;
+  /** The walk the parent commit gave the bug on the paces that do not run the rule. */
+  const PARENT_BUG_WALK = [[0, '4,4'], [4, '5,4'], [8, '5,5'], [12, '6,5'], [16, '7,5'], [20, '7,4'], [24, '6,4']] as const;
+
+  it.each(HELD_CREATURES.map((c): [string, LaneCase] => [c.lane, c]))('%s goes out at tic 24 when the wall opens (Lexy lane l154_<lane>)', async (_lane, c) => {
+    expect(await trackOf(c)).toEqual(c.expected);
+  });
+
+  it.each(['red', 'blue', 'yellow'])('a bug on a lone %s pad whose exit is walled leaves at tic 5, not tic 4 (Lexy lane l154_bug_lone_<colour>)', async (colour) => {
+    const c: LaneCase = { lane: `bug_lone_${colour}`, track: 'bug', tics: 24, keys: [[NONE, 24]], expected: LONE_BUG_WALK };
+    expect(await trackOf(c)).toEqual(c.expected);
+  });
+
+  it('a mirror that holds the hook pulls a block held on an unpowered red pad (Lexy lane l154_mirror_hook_off)', async () => {
+    const c: LaneCase = { lane: 'mirror_hook_off', track: 'ice_block', tics: 30, keys: [[NONE, 6], [S, 8], [N, 4], [NONE, 16]], expected: [[0, '5,4'], [15, '5,3']] };
+    expect(await trackOf(c)).toEqual(c.expected);
+  });
+
+  describe('the jump bumps the cell ahead of its pad: a player who stands there dies of it', () => {
+    const BUMP_KEYS = bytesOf([[NONE, 2], [N, 3], [NONE, 11]]);
+    const bump = (pad: string): LaneCase => ({ lane: `tank_bump_${pad}`, track: 'tank', tics: 16, keys: [[NONE, 2], [N, 3], [NONE, 11]], expected: TANK_TRACK_BEFORE_DEATH });
+    const deathTic = async (c: LaneCase): Promise<number | undefined> => {
+      const alive = play(await load(c.lane), BUMP_KEYS, (e) => e.getPlayer().alive);
+      const tic = alive.indexOf(false);
+      return tic < 0 ? undefined : tic;
+    };
+
+    const killsHim = async (pad: string): Promise<void> => {
+      const c = bump(pad);
+      const died = await deathTic(c);
+      expect(died).toBeGreaterThanOrEqual(BUMP_DEATH_TIC - BUMP_DEATH_TOLERANCE_TICS);
+      expect(died).toBeLessThanOrEqual(BUMP_DEATH_TIC);
+      expect(await trackOf(c)).toEqual(c.expected);
+    };
+
+    it.each(['off', 'green'])('a tank on a lone %s pad kills the player on its exit (Lexy lane l154_tank_bump_<pad>, tic 4)', killsHim);
+
+    // Guard, passing on the parent too: the pads that were already bumped by the jump.
+    it.each(['red', 'blue', 'yellow'])('a tank on a lone %s pad kills the player on its exit (Lexy lane l154_tank_bump_<pad>)', killsHim);
+  });
+
+  // Not Lexy: the values the parent commit gave on these paces, which the rules do not touch.
+  it.each<[Pace]>([['cc'], ['native'], ['cc3d']])('%s pace keeps the parent walk of the bug', async (pace) => {
+    expect(await trackOf(HELD_CREATURES[0], pace)).toEqual(PARENT_BUG_WALK);
+  });
+});

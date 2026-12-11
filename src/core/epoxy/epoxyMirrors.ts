@@ -35,11 +35,12 @@
  * input.
  */
 
+import { padHoldsExit } from './epoxyWorld';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { CC2_BLOCK_WALK_STEP_PASSES, CC2_MIRROR_SLIDE_COOLDOWN_TICKS, CC2_MIRROR_WALK_COOLDOWN_TICKS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, OPPOSITE_DIRECTION, RAILROAD_SIGN_ITEM_ID } from '../coreConstants';
 import { Cc2MirrorMove, Direction, EntityDefinition, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
-import { attemptPushBlock, canBeShoved, pushVerdict, PUSH_VERDICT_QUEUE, PUSH_VERDICT_REFUSE } from './epoxyBlocks';
+import { attemptPushBlock, canBeShoved, isBlockHeldOnPad, pushVerdict, PUSH_VERDICT_QUEUE, PUSH_VERDICT_REFUSE, queueOnHeldBlock } from './epoxyBlocks';
 import { isLitChargeItem } from './epoxyCharges';
 import { forceCycleArrival } from './epoxyForceCycle';
 import { railRedirect } from './epoxyRailsCc2';
@@ -401,6 +402,8 @@ function stepMirror(ctx: EpoxyContext, entity: RuntimeEntity, def: EntityDefinit
   // the start of the next tick (cc2PullFirst). A block that moves or is mid step is left (Lexy can_pull).
   if (alive && holdsHook) {
     const behind = getEntityAt(w, behindX, behindY);
+    // A block held on a pad takes the pull as its queued push (see queueOnHeldBlock).
+    if (behind?.kind === 'block' && isBlockHeldOnPad(w, behind)) queueOnHeldBlock(behind, dir);
     if (behind !== undefined && behind.kind === 'block' && !behind.isSliding && behind.arrivalTicks === undefined && behind.cc2PendingPull === undefined) {
       delete behind.cc2PendingPush;
       behind.cc2PendingPull = dir;
@@ -628,6 +631,8 @@ function decideMirrorStep(ctx: EpoxyContext, entity: RuntimeEntity, def: EntityD
     entity.cooldownTicks = mirrorWalkCooldown(hasteBefore);
     const exitOutcome = stepMirror(ctx, entity, def, forcedExit);
     entity.cooldownTicks = exitOutcome === 'moved' ? mirrorStepCooldown(w, entity, hasteBefore) : 0;
+    // A pad that holds the exit forces it again.
+    if (exitOutcome === 'stayed' && padHoldsExit(w, entity.x, entity.y)) entity.teleportExit = forcedExit;
     if (exitOutcome === 'moved' && isCellClosedTrap(w, entity.x, entity.y)) entity.trapHeld = true;
     if (exitOutcome !== 'stayed') w.beamDirty = true;
     return exitOutcome !== 'killed';
