@@ -263,6 +263,12 @@ export interface EpoxyWorld {
    */
   cc2BlockEject?: true;
   /**
+   * CC2 engine: true while a trap ejects a monster that is listed before the block that opened it, the block pressing in frame 0 of the
+   * settle: the blue press the ejected monster queues on a bomb is not moved on a pass (see resolveMonsterArrival). Transient: set and
+   * deleted inside one call (ejectFromTrap), never saved in a snapshot nor read by the hidden key.
+   */
+  cc2EjectListedBeforePresser?: true;
+  /**
    * CC2 engine: true while the wire phase of a tick end fires its clone machines and launchers (after the pass, with inTick already
    * false), so a monster a clone machine lets out then is resolved as a step under way: its arrival effects wait for the step end
    * (Lexy game.js:2218-2242). Transient: set and deleted inside one call (GameEngine tick end), never saved in a snapshot.
