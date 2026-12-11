@@ -34,7 +34,8 @@ beforeEach(() => {
   loadTestConfigs();
 });
 
-const TANK = 'golem_yellow';
+/** The yellow tank of a CC2 level, as the importer maps it (cc2Mapping.ts); the Epoxy-only golem_yellow is not played here, every scene is a CC2-engine one. */
+const TANK = 'puppet';
 const ROVER = 'rover';
 const PAD = 'teleport_forward';
 const ICE_BLOCK = 'ice_block';

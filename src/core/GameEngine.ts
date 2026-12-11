@@ -1049,6 +1049,8 @@ export class GameEngine {
       ...(this.w.cc2PrePassDone === true ? { cc2PrePassDone: true as const } : {}),
       ...(this.w.cc2HeldForce !== undefined ? { cc2HeldForce: copyHeldForce(this.w.cc2HeldForce) } : {}),
       ...(this.w.cc2WireFrameNext !== undefined ? { cc2WireFrameNext: this.w.cc2WireFrameNext } : {}),
+      // A refused key stays until the tick end: a step taken between the key and the tick (a cycle key) may be undone or restored in between.
+      ...(this.w.cc2KeyRefused === true ? { cc2KeyRefused: true as const } : {}),
       // The CC2 engine keeps its creatures in the list itself (a clone takes the template's place), so it has no slots to put back.
       ...(this.w.ccRules && !usesCc2Engine(this.w.level) ? { ccSlots: [...this.w.ccSlots] } : {}),
       ...(this.w.ccArrivals.length > 0 ? { ccArrivals: this.w.ccArrivals.map((a) => ({ ...a })) } : {}),
@@ -1194,6 +1196,7 @@ export class GameEngine {
     if (snap.cc2PrePassDone === true) this.w.cc2PrePassDone = true;
     if (snap.cc2HeldForce !== undefined) this.w.cc2HeldForce = copyHeldForce(snap.cc2HeldForce);
     if (snap.cc2WireFrameNext !== undefined) this.w.cc2WireFrameNext = snap.cc2WireFrameNext;
+    if (snap.cc2KeyRefused === true) this.w.cc2KeyRefused = true;
     this.w.blockSplashes = new Map(snap.blockSplashes ?? []);
     this.w.blockExplosions = new Set(snap.blockExplosions ?? []);
     this.w.cc2PlayerView = snap.cc2PlayerView !== undefined ? copyCc2PlayerView(snap.cc2PlayerView) : undefined;

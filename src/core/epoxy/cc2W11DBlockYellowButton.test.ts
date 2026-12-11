@@ -27,7 +27,10 @@ import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
 import type { EpoxyWorld } from './epoxyWorld';
 
-const TANK = 'golem_yellow';
+/** The yellow tank of a CC2 level, as the importer maps it (cc2Mapping.ts). */
+const TANK = 'puppet';
+/** The Epoxy-only yellow golem (interval 3, ignores sliding floors): not the CC2 tank, kept where a test is about the golem itself. */
+const GOLEM = 'golem_yellow';
 const BUTTON = 'puppet_control';
 const BLOCK = 'dirt_block';
 const BLOCK_X = 3;
@@ -59,7 +62,7 @@ interface Observation {
   turnedTo: string | undefined;
 }
 
-function observe(mode: RoomMode): Observation {
+function observe(mode: RoomMode, type: string = TANK): Observation {
   const engine = new GameEngine();
   engine.loadLevel(
     room({
@@ -67,7 +70,7 @@ function observe(mode: RoomMode): Observation {
       terrain: { [`${BUTTON_X},${ROOM_ROW}`]: BUTTON },
       entities: [
         { type: BLOCK, x: BLOCK_X, y: ROOM_ROW, dir: 'E' },
-        { type: TANK, x: TANK_CELL.x, y: TANK_CELL.y, dir: TANK_FACING }
+        { type, x: TANK_CELL.x, y: TANK_CELL.y, dir: TANK_FACING }
       ]
     })
   );
@@ -82,7 +85,7 @@ function observe(mode: RoomMode): Observation {
   for (let i = 0; i < WAIT_TICKS; i++) {
     engine.tick();
     const block = engine.getEntities().find((e) => e.type === BLOCK);
-    const tank = engine.getEntities().find((e) => e.type === TANK);
+    const tank = engine.getEntities().find((e) => e.type === type);
     if (landedAt === undefined && block?.x === BUTTON_X && block.arrivalTicks === undefined) landedAt = i;
     const press = tank?.cc2SteerQueue?.[0];
     if (decidedAt === undefined && press !== undefined) {
@@ -118,6 +121,12 @@ describe('CC2 engine: a block arriving on the yellow button', () => {
 
   it.each(['cc', 'native'] as RoomMode[])('does nothing outside the CC2 engine (%s)', (mode) => {
     const seen = observe(mode);
+    expect(seen.decidedAt).toBeUndefined();
+    expect(seen.turnedTo).toBeUndefined();
+  });
+
+  it.each(['cc', 'native'] as RoomMode[])('does nothing to the Epoxy yellow golem (golem_yellow, not the CC2 tank) outside the CC2 engine (%s)', (mode) => {
+    const seen = observe(mode, GOLEM);
     expect(seen.decidedAt).toBeUndefined();
     expect(seen.turnedTo).toBeUndefined();
   });

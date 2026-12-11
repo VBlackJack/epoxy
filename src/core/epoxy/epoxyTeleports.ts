@@ -219,7 +219,7 @@ function candidateCountOf(origin: TileDefinition, linked: number): number {
  * that slides onto the pad jumps in the main pass of the tick after the block settled in the pre-pass, while Lexy jumps in the same tic, so
  * the block still sees the player on the pad. Both come from the early jump of the monster and the late jump of the player, not from the
  * clock; no rule of Lexy fixed them without a new wrong room.
- * Known cause, not fixed here: the jump of a monster that slides onto a pad computes its `due` in the pre-pass (epoxyMonsters.ts, around line 1488)
+ * Known cause, not fixed here: the jump of a monster that slides onto a pad computes its `due` in the pre-pass (resolveMonsterArrival in epoxyMonsters.ts, the teleport arrival it queues)
  * before `ccMonsterClock` is counted for the pass, so that jump runs a tic early; adding one tic there moved some gliders wrongly.
  */
 function padRefusesLanding(w: EpoxyWorld, origin: TileDefinition, pad: GridPoint, moverIsPlayer: boolean, mover: RuntimeEntity | PlayerState): boolean {

@@ -31,7 +31,10 @@ beforeEach(() => {
   loadTestConfigs();
 });
 
-const TANK = 'golem_yellow';
+/** The yellow tank of a CC2 level, as the importer maps it (cc2Mapping.ts). */
+const TANK = 'puppet';
+/** The Epoxy-only yellow golem (interval 3, ignores sliding floors): not the CC2 tank, kept where a test is about the golem itself. */
+const GOLEM = 'golem_yellow';
 const BUTTON = 'puppet_control';
 const BLOCK = 'dirt_block';
 const BLOCK_X = 3;
@@ -42,8 +45,8 @@ const TANK_FACING: Direction = 'N';
 /** Passes between the tick the press is queued in and its due pass, as in cc2W11DBlockYellowButton (the block lands one pass earlier). */
 const DUE_MARGIN_PASSES = 4;
 
-const tankOf = (engine: GameEngine): RuntimeEntity => {
-  const tank = engine.getEntities().find((e) => e.type === TANK);
+const tankOf = (engine: GameEngine, type: string = TANK): RuntimeEntity => {
+  const tank = engine.getEntities().find((e) => e.type === type);
   if (tank === undefined) throw new Error('the room has a yellow tank');
   return tank;
 };
@@ -57,7 +60,7 @@ interface ButtonPush {
 }
 
 /** Pushes a block east onto the yellow button and returns what the tank shows while waiting. */
-function pushOntoButton(mode: RoomMode): ButtonPush {
+function pushOntoButton(mode: RoomMode, type: string = TANK): ButtonPush {
   const engine = new GameEngine();
   engine.loadLevel(
     room({
@@ -65,7 +68,7 @@ function pushOntoButton(mode: RoomMode): ButtonPush {
       terrain: { [`${BUTTON_X},${ROOM_ROW}`]: BUTTON },
       entities: [
         { type: BLOCK, x: BLOCK_X, y: ROOM_ROW, dir: 'E' },
-        { type: TANK, x: TANK_CELL.x, y: TANK_CELL.y, dir: TANK_FACING }
+        { type, x: TANK_CELL.x, y: TANK_CELL.y, dir: TANK_FACING }
       ]
     })
   );
@@ -74,7 +77,7 @@ function pushOntoButton(mode: RoomMode): ButtonPush {
   let decided: ButtonPush['decided'];
   for (let i = 0; i < WAIT_TICKS && decided === undefined; i++) {
     engine.tick();
-    const tank = tankOf(engine);
+    const tank = tankOf(engine, type);
     const press = tank.cc2SteerQueue?.[0];
     if (queued === undefined && press !== undefined) queued = { ...press, margin: press.due - (engine as unknown as { w: EpoxyWorld }).w.ccMonsterClock };
     if (tank.dir !== TANK_FACING) decided = { dir: tank.dir, x: tank.x, y: tank.y };
@@ -93,5 +96,9 @@ describe('block on the yellow button', () => {
 
   it('does nothing to the tank on a classic-rules level', () => {
     expect(pushOntoButton('cc')).toEqual({ queued: undefined, decided: undefined });
+  });
+
+  it('does nothing to the Epoxy yellow golem (golem_yellow, not the CC2 tank) on a classic-rules level', () => {
+    expect(pushOntoButton('cc', GOLEM)).toEqual({ queued: undefined, decided: undefined });
   });
 });

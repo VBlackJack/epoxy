@@ -20,7 +20,8 @@
  * field the undo snapshot or the restart forgets shows up as a digest mismatch.
  *
  * Every field of EpoxyWorld is classified in WORLD_FIELDS; a new field breaks the typecheck until it is classified. Not digested, because
- * it lives outside the world: the module-level bomb-removal WeakMap of the engine (restoreBombRemovals).
+ * it lives outside the world: the module-level WeakMaps keyed by the world, which are the bomb-removal one of the engine
+ * (restoreBombRemovals; bombRemovalsApplied in epoxyMonsters.ts), freedByPress (epoxyMonsters.ts) and trapEjectionRuns (epoxyPlayer.ts).
  */
 
 import { createHash } from 'node:crypto';
@@ -112,7 +113,7 @@ export const WORLD_FIELDS = {
   cc2WireFrameNext: 'state',
   cc2HeldForce: 'state',
   cc2HoldScope: 'transient',
-  cc2KeyRefused: 'transient',
+  cc2KeyRefused: 'state',
   cc2PrePassArrived: 'transient',
   cc2PrePassStepping: 'transient',
   cc2PrePassFrame: 'transient',

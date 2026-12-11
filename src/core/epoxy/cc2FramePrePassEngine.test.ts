@@ -158,7 +158,7 @@ describe.each(LANES)('undo carries the frame pre-pass (%s player lane)', (lane) 
   });
 });
 
-describe('a rejected input changes nothing', () => {
+describe('a rejected input changes nothing but the refusal it records', () => {
   // Placement C acts on a level with parked players, where the input is judged at once; a level with actor order stores it.
   it('two player lane', () => {
     const engine = load('two');
@@ -170,7 +170,10 @@ describe('a rejected input changes nothing', () => {
     const before = JSON.stringify(engine.captureState());
     const tick = engine.getTick();
     expect(engine.attemptPlayerMove('W')).toBe(false);
-    expect(JSON.stringify(engine.captureState())).toBe(before);
+    // A refused key leaves one trace until the tick ends: the refusal itself.
+    const { cc2KeyRefused, ...rest } = engine.captureState();
+    expect(cc2KeyRefused).toBe(true);
+    expect(JSON.stringify(rest)).toBe(before);
     expect(engine.getTick()).toBe(tick);
     expect(blockOf(engine).cc2ArrivalWait).toBeDefined();
   });
