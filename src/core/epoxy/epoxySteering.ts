@@ -19,6 +19,7 @@ import { DIRECTION_VECTORS } from '../../config/constants';
 import { STEER_MONSTERS_ACTION } from '../coreConstants';
 import { Direction, RuntimeEntity } from '../types';
 import { attemptPushBlock } from './epoxyBlocks';
+import { CC2_FRAMES_PER_TICK } from './epoxyForceCycle';
 import { railRedirect } from './epoxyRailsCc2';
 import { leaveSwivel } from './epoxySwivels';
 import { usesCc2Engine } from './ccRules';
@@ -40,14 +41,14 @@ export function isCc2YellowTank(w: EpoxyWorld, entity: RuntimeEntity): boolean {
  * (Lexy tiletypes.js tank_yellow). The tank takes it at its next decision. `dueClock` is the first entity pass at which
  * it may be taken (the end of the arriving actor's step); absent, the tank may take it at once.
  */
-export function markYellowButtonArrival(w: EpoxyWorld, dir: Direction, dueClock?: number, early = false): void {
+export function markYellowButtonArrival(w: EpoxyWorld, dir: Direction, dueClock?: number, early = false, press?: { frame: number; ordinal?: number }): void {
   for (const entity of w.entities) {
     if (!isCc2YellowTank(w, entity)) continue;
     // A press due at a later step end is queued: it overrides the pending steer when its step ends (Lexy button_yellow on_arrive at the
     // step end, tiletypes.js 2241-2250), so a press made in between (the player's, with no due) does not erase it.
     if (dueClock !== undefined && !w.cc3dPace && dueClock > w.ccMonsterClock) {
       const queue = entity.cc2SteerQueue ?? [];
-      queue.push({ dir, due: dueClock, ...(early ? { early: true as const } : {}) });
+      queue.push({ dir, due: dueClock, ...(early ? { early: true as const } : press !== undefined ? { press } : {}) });
       queue.sort((a, b) => a.due - b.due || Number(b.early === true) - Number(a.early === true));
       entity.cc2SteerQueue = queue;
       continue;
@@ -56,14 +57,26 @@ export function markYellowButtonArrival(w: EpoxyWorld, dir: Direction, dueClock?
     if (dueClock === undefined && !w.cc3dPace && entity.cc2SteerQueue !== undefined) {
       const coming = w.ccMonsterClock;
       const left = entity.cc2SteerQueue.filter((p) => !(p.early === true && p.due <= coming));
-      if (left.length === 0) delete entity.cc2SteerQueue;
-      else entity.cc2SteerQueue = left;
+      // A press whose step ended before this one (an earlier frame, or the same frame and earlier in the reverse list loop) is spent too.
+      const kept = left.filter((q) => q.press === undefined || q.due > coming || !pressedBefore(q.press, press ?? { frame: DEFAULT_PRESS_FRAME, ordinal: w.player.listOrdinal }));
+      if (kept.length === 0) delete entity.cc2SteerQueue;
+      else entity.cc2SteerQueue = kept;
     }
     entity.pendingSteer = dir;
     if (dueClock !== undefined) entity.pendingSteerDue = dueClock;
     else delete entity.pendingSteerDue;
   }
 }
+
+/** Whether the step of yellow press `a` ended before the one of `b`: by frame (a frame-2 end belongs to the tick before), then in the reverse list loop. */
+function pressedBefore(a: { frame: number; ordinal?: number }, b: { frame: number; ordinal?: number }): boolean {
+  const at = (p: { frame: number }): number => (p.frame === CC2_FRAMES_PER_TICK - 1 ? -1 : p.frame);
+  if (at(a) !== at(b)) return at(a) < at(b);
+  return (a.ordinal ?? Infinity) > (b.ordinal ?? Infinity);
+}
+
+/** The Lexy frame a press is taken to land in when the caller gives none. */
+const DEFAULT_PRESS_FRAME = 1;
 
 /** Whether the entity is still on the grid: the step of a puppet earlier in the line may have removed it. */
 function isOnGrid(w: EpoxyWorld, uid: number): boolean {

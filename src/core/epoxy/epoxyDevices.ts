@@ -44,7 +44,7 @@ import { hasEntityFacing } from './epoxyArrowBlocks';
 import { initialEmulationState } from './epoxyEmulation';
 import { cc2FrameBlockBurns, isCanBlockEnter, leaveBlockSplash, moveBlockTo, slidePushesAhead } from './epoxyBlocks';
 import { advanceRailSwitch } from './epoxyRailsCc2';
-import { CC2_FRAMES_PER_TICK } from './epoxyForceCycle';
+import { CC2_FRAMES_PER_TICK, rffDueFromTag } from './epoxyForceCycle';
 import { holdFrameArrival, tagSlideFrame } from './epoxyFrames';
 import { deferHazardToStepEnd, judgesHazardsAtStepEnd, stepStillRuns } from './epoxyPlayer';
 import { usesCc2Engine } from './ccRules';
@@ -692,6 +692,28 @@ function releaseBlownUp(
   return true;
 }
 
+/**
+ * CC2 engine: frames from the release of a clone onto a slide, before the pass, to its next slide step, counted from frame 0 of the
+ * coming pass. The release comes in frame r and the slide step lasts stepFrames, one of them spent at once by the out-of-turn step,
+ * one more when the clone still acts in that frame (listed before the releaser in the reverse list loop); the next step falls in the
+ * frame after it ends (Lexy attempt_out_of_turn_step and do_actor_cooldown, game.js:2218-2242). A clone released by a wire phase of frame 2 never counts
+ * as listed before its releaser: every actor of that frame has acted.
+ */
+function cloneSlideExitFrames(w: EpoxyWorld, clone: RuntimeEntity, stepFrames: number, releaseFrame: 0 | 1 | 2 | undefined): number {
+  // A monster's press (no player press ordinal) is timed from the frame its step ended in, before the frame of the wire edge it started from.
+  const releasedByMonsterPress = w.cc2PressOrdinal === undefined;
+  const frame = (releasedByMonsterPress ? w.cc2ReleaserFrame : undefined) ?? releaseFrame ?? CC2_DEFAULT_FRAME;
+  // Frame 2 belongs to the tic before the pass.
+  const fromPass = frame === CC2_LATE_RELEASE_FRAME ? -1 : frame;
+  const pressOrdinal = w.cc2PressOrdinal ?? w.cc2ReleaserOrdinal;
+  // A monster releaser always counts; a wire or player press counts unless it came in frame 2 (every actor of that frame has acted).
+  const releasedByMonster = w.cc2ReleaserFrame !== undefined;
+  const releasedBeforeFrame2 = releaseFrame !== CC2_LATE_RELEASE_FRAME && pressOrdinal !== undefined;
+  const actsInReleaseFrame = clone.listOrdinal !== undefined && clone.listOrdinal < (pressOrdinal ?? Number.POSITIVE_INFINITY);
+  const later = (releasedByMonster || releasedBeforeFrame2) && actsInReleaseFrame ? 1 : 0;
+  return fromPass + stepFrames - later;
+}
+
 /** Sound of a ball blowing up. */
 const BALL_BLAST_SFX = 'bomb';
 
@@ -791,8 +813,7 @@ function spawnFromClonerOneWay(
   // CC2 engine: a classic monster let out takes its step time from the cell it enters (the out-of-turn step reads the destination, Lexy
   // game.js:2177-2194): a slide step is a share of the plain one. The adjustments below stack on it.
   // A yellow tank (steered) is not on the classic cadence, but a CC2 one let out of a cloner takes the same out-of-turn step (Lexy: one
-  // actor model), not a cooldown of 8. Known gaps, not fixed here: cloned gliders and blue tanks have the same slide-exit fault
-  // (cc2CloneSlideStep.test.ts pins today's behaviour from MAP099); a template listed before the pressing block is one tic late, as for
+  // actor model), not a cooldown of 8. Known gaps, not fixed here: a template listed before the pressing block is one tic late, as for
   // gliders and blue tanks; a cloned blue tank that presses a yellow button acts one tic early (t7, Lexy t8), which the old cooldown of
   // the yellow tank hid.
   const yellowClone = usesCc2Engine(w.level) && !w.cc3dPace && def?.steeredBy === STEER_MONSTERS_ACTION;
@@ -863,6 +884,14 @@ function spawnFromClonerOneWay(
   // Exception (rules 79): a yellow tank is stretched even when its step is the slide step (Lexy lanes: ice exit t8 -> t10, t14).
   const slideStepClone = entryStepTicks < plainStepTicks;
   if (beforePass && spawned.kind === 'monster' && spawned.cooldownTicks > 0 && (!slideStepClone || yellowClone)) spawned.cooldownTicks += CC2_CLONE_BEFORE_PASS_TICKS;
+  // A clone released before the pass onto a slide takes its next slide step as soon as this one ends (see cloneSlideExitFrames).
+  const slideExit = slideStepClone && beforePass && !yellowClone && spawned.kind === 'monster';
+  const exitFrames = slideExit ? cloneSlideExitFrames(w, spawned, entryStepTicks * CC2_FRAMES_PER_TICK, releaseFrame) : 0;
+  if (slideExit) {
+    spawned.cooldownTicks = Math.floor(exitFrames / CC2_FRAMES_PER_TICK);
+    const slideFrame = exitFrames % CC2_FRAMES_PER_TICK;
+    if (slideFrame === 0 || slideFrame === 1) spawned.cc2SlideFrame = slideFrame;
+  }
   if (spawned.kind === 'block') {
     // CC2 engine: a cloned block takes a real step out of the cloner, unless it comes out onto a sliding tile.
     const takesStep = usesCc2Engine(w.level) && ConfigRegistry.getTile(w.terrain[spawnY][spawnX]).slideType === undefined;
@@ -905,7 +934,7 @@ function spawnFromClonerOneWay(
     if (cc2Clone && mirrorDefOf(spawned) !== undefined) takeItemUnder(w, spawned, ctx);
     // The same out-of-turn rule for a monster clone, before it resolves its arrival.
     if (cc2Clone && releaseFrame !== undefined) {
-      if (releaseFrame === CC2_LATE_RELEASE_FRAME && spawned.cooldownTicks > 0) spawned.cooldownTicks -= 1;
+      if (releaseFrame === CC2_LATE_RELEASE_FRAME && spawned.cooldownTicks > 0 && !slideExit) spawned.cooldownTicks -= 1;
       tagCloneFrame(spawned, releaseFrame);
     }
     if (cc2Clone) {
@@ -917,7 +946,10 @@ function spawnFromClonerOneWay(
       const pressOrdinal = w.cc2PressOrdinal ?? w.cc2ReleaserOrdinal;
       const later = r !== CC2_LATE_RELEASE_FRAME && pressOrdinal !== undefined && spawned.listOrdinal !== undefined && spawned.listOrdinal < pressOrdinal ? 1 : 0;
       // A clone machine fired by the wire phase of a tick end lets its monster out as a step under way (arrival effects at the step end).
-      return resolveMonsterArrival(ctx, spawned, true, true, ((r + PLAIN_CLONE_STEP_END_FRAMES - later) % CC2_FRAMES_PER_TICK) as 0 | 1 | 2, w.cc2TickEndSinkFire === true);
+      const alive = resolveMonsterArrival(ctx, spawned, true, true, ((r + PLAIN_CLONE_STEP_END_FRAMES - later) % CC2_FRAMES_PER_TICK) as 0 | 1 | 2, w.cc2TickEndSinkFire === true);
+      // The turning floor draws when that step ends, the frame before the next slide step.
+      if (slideExit && w.entities.includes(spawned)) rffDueFromTag(w, spawned, (exitFrames % CC2_FRAMES_PER_TICK) as 0 | 1 | 2, Math.floor(exitFrames / CC2_FRAMES_PER_TICK));
+      return alive;
     }
     return resolveMonsterArrival(ctx, spawned, true, true);
   }
