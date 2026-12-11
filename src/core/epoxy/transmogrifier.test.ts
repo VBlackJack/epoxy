@@ -31,6 +31,7 @@ import { resolveMonsterArrival } from './epoxyMonsters';
 import { steerMonsters } from './epoxySteering';
 import type { EpoxyContext } from './epoxyWorld';
 import type { CompiledLevel, Direction, EntityDefinition, EntityPlacement, TileDefinition } from '../types';
+import { moveEntity } from './entityTestKit';
 
 const TRANSMOG = 'transmogrifier';
 const SIZE = 11;
@@ -245,7 +246,7 @@ describe('transmogrifier: monsters arriving by a step', () => {
     for (const type of ['tank', 'blob', 'puppet']) {
       const engine = load(room({ terrain: [[PAD_X, LANE_Y, TRANSMOG]], entities: [placed(type, MONSTER_X, LANE_Y)] }));
       const entity = engine.getEntities()[0];
-      entity.x = PAD_X;
+      moveEntity(engine, entity, { x: PAD_X });
       expect(resolveMonsterArrival(contextOf(engine), entity, false), type).toBe(true);
       expect(engine.getEntities()[0].type, type).toBe(type);
     }

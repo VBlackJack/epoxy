@@ -1314,6 +1314,8 @@ export class GameEngine {
     if (this.paused || !this.w.player.alive || this.w.levelCompleted) {
       return;
     }
+    // The cell index of the entities is derived: a tick starts from a fresh one (see epoxyEntityIndex).
+    this.w.cellIndex = undefined;
     if (!this.flushCc2StepEnd()) return;
     // CC2 engine: the parked players' step ends act right after his, before the time-out check (Lexy runs every player's step end alike).
     if (!flushParkedStepEnds(this.ctx)) return;

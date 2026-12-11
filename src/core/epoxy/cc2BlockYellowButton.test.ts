@@ -42,8 +42,8 @@ const BUTTON_X = 4;
 const TANK_CELL = { x: 6, y: 2 };
 const WAIT_TICKS = 40;
 const TANK_FACING: Direction = 'N';
-/** Passes between the tick the press is queued in and its due pass, as in cc2W11DBlockYellowButton (the block lands one pass earlier). */
-const DUE_MARGIN_PASSES = 4;
+/** The tick call that plays Lexy tic 4: the block's step of four ends and the tank turns in that tic. */
+const TURN_TICK = 5;
 
 const tankOf = (engine: GameEngine, type: string = TANK): RuntimeEntity => {
   const tank = engine.getEntities().find((e) => e.type === type);
@@ -51,12 +51,12 @@ const tankOf = (engine: GameEngine, type: string = TANK): RuntimeEntity => {
   return tank;
 };
 
-/** What the tank of a push of a block onto the yellow button shows while waiting: the queued press, then its decision at the due pass. */
+/** What the tank of a push of a block onto the yellow button shows while waiting: the queued press, if any, then its decision. */
 interface ButtonPush {
-  /** The first queued press the tank held (the block's press lands when its step ends, not at the push). */
+  /** The first queued press the tank held: none, the block's press lands at once when its step ends. */
   queued: { dir: Direction; due: number; margin: number } | undefined;
   /** The tank's facing and cell at the first tick it left its start facing: the decision taken at the due pass. */
-  decided: { dir: Direction; x: number; y: number } | undefined;
+  decided: { dir: Direction; x: number; y: number; tick: number } | undefined;
 }
 
 /** Pushes a block east onto the yellow button and returns what the tank shows while waiting. */
@@ -80,17 +80,17 @@ function pushOntoButton(mode: RoomMode, type: string = TANK): ButtonPush {
     const tank = tankOf(engine, type);
     const press = tank.cc2SteerQueue?.[0];
     if (queued === undefined && press !== undefined) queued = { ...press, margin: press.due - (engine as unknown as { w: EpoxyWorld }).w.ccMonsterClock };
-    if (tank.dir !== TANK_FACING) decided = { dir: tank.dir, x: tank.x, y: tank.y };
+    if (tank.dir !== TANK_FACING) decided = { dir: tank.dir, x: tank.x, y: tank.y, tick: i + 1 };
   }
   return { queued, decided };
 }
 
 describe('block on the yellow button', () => {
-  it('queues the press of the block and turns a yellow tank on a CC2-engine level at the due pass', () => {
+  it('turns a yellow tank on a CC2-engine level when the step of the block ends, in Lexy tic 4', () => {
     const { queued, decided } = pushOntoButton('cc2');
-    expect(queued?.dir).toBe('E');
-    expect(queued?.margin).toBe(DUE_MARGIN_PASSES);
+    expect(queued).toBeUndefined();
     expect(decided?.dir).toBe('E');
+    expect(decided?.tick).toBe(TURN_TICK);
     expect([decided?.x, decided?.y]).toEqual([TANK_CELL.x + 1, TANK_CELL.y]);
   });
 

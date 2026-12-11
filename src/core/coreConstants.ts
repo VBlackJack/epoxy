@@ -752,3 +752,9 @@ export function reflectOnMirror(axis: MirrorAxis, frontCorner: MirrorCorner | un
   if (frontCorner !== undefined && !MIRROR_FRONT_SIDES[frontCorner].includes(OPPOSITE_DIRECTION[dir])) return null;
   return MIRROR_REFLECTIONS[axis][dir];
 }
+
+/**
+ * Entities a world must list before it keeps an index of them by cell (see epoxyEntityIndex): below this the linear scan is as fast
+ * as keeping the index, and a small level plays exactly as it did. `Infinity` switches the index off.
+ */
+export const ENTITY_INDEX_MIN_ENTITIES = 64;
