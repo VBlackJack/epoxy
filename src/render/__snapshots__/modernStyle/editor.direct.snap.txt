@@ -610,7 +610,7 @@ editor item over floor no_sign_bribe 94e365f061d6207d
 editor item over floor no_sign_lightning_bolt 7006f6b20a6dccb8
 editor item over floor no_sign_helmet ef48cad26fe87edf
 editor item over floor no_sign_empty b11c7e1697ecb4b8
-editor item over floor no_sign_bomb 08cb41574a17aea1
+editor item over floor no_sign_bomb 706c3210058a056b
 editor item over floor dynamite 2a3ced1841b84dd7
 editor item over floor dynamite_lit 42b39eeed06b775e
 editor item over floor no_sign_dynamite f49a69133c6851e1
