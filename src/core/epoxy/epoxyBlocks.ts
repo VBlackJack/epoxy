@@ -212,7 +212,7 @@ function inSlideMode(w: EpoxyWorld, block: RuntimeEntity): boolean {
 }
 
 /** Whether a block may take part in a push toward a direction (its own rules, not the cell ahead). */
-function canBeShoved(w: EpoxyWorld, block: RuntimeEntity, dir: Direction, arrivalEndsFirst = false): boolean {
+export function canBeShoved(w: EpoxyWorld, block: RuntimeEntity, dir: Direction, arrivalEndsFirst = false): boolean {
   // A CC3D block still finishing its step is refused (Cc3dSimulation planPush: a block in motion cannot be pushed), unless its
   // arrival ends before the push is judged (`arrivalEndsFirst`, the caller's compensation: see exitHeldByPushableBlock).
   if (block.arrivalTicks !== undefined && !arrivalEndsFirst) return false;
@@ -388,7 +388,8 @@ export function attemptPushBlock(
     // The frame of a block the player or a sliding block pushed (Lexy out-of-turn step, game.js:2218-2242).
     // A push of a monster's own decision (the frame-2 decision phase of a yellow tank or a rover, Lexy game.js 1753-1767) times the block
     // as one of the player's decision pushes. Known gap: onto a plain cell (floor, button, trap, teleporter, water) the block still acts at
-    // once, where Lexy holds it until the step ends (pushedStep is not widened). The doppelgangers push through epoxyMirrors, not here.
+    // once, where Lexy holds it until the step ends (pushedStep is not widened). A mirror's push (the slider is the mirror) is timed by its
+    // own step (tagPushedBlock, mirrorPush).
     if (frameModelOn(w) && (byPlayer || byMonsterDecision || (slider !== undefined && slider !== member))) {
       const later = byPlayer
         ? (member.listOrdinal ?? UNLISTED_ACTOR_ORDINAL) < (w.player.listOrdinal ?? -1)
@@ -397,7 +398,7 @@ export function attemptPushBlock(
       const cloneProbe = !byPlayer && slider !== undefined && !w.entities.includes(slider);
       const press = cloneProbe ? (w.cc2ReleaseFrame ?? (w.cc2BeforePass === true ? CC2_DEFAULT_FRAME : CC2_LATE_RELEASE_FRAME)) : undefined;
       const cloneLater = cloneProbe && press === CC2_DEFAULT_FRAME && w.cc2PressOrdinal !== undefined && member.listOrdinal !== undefined && member.listOrdinal < w.cc2PressOrdinal ? 1 : 0;
-      tagPushedBlock(w, member, byPlayer || byMonsterDecision, byMonsterDecision ? false : w.player.isSliding, later, cloneProbe ? undefined : (byPlayer || byMonsterDecision ? undefined : (exitFrame ?? steppingFrame(w, slider))), cloneProbe ? { press: press as number, later: cloneLater } : undefined, exitFrame !== undefined);
+      tagPushedBlock(w, member, byPlayer || byMonsterDecision, byMonsterDecision ? false : w.player.isSliding, later, cloneProbe ? undefined : (byPlayer || byMonsterDecision ? undefined : (exitFrame ?? steppingFrame(w, slider))), cloneProbe ? { press: press as number, later: cloneLater } : undefined, exitFrame !== undefined, slider !== undefined && ConfigRegistry.getEntityDef(slider.type)?.mirrorsCharacter !== undefined);
     }
     movedCount++;
     if (i === 0) directMoved = true;

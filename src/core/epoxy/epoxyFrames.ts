@@ -147,7 +147,8 @@ export function tagPushedBlock(
   later: boolean,
   sliderFrame: 0 | 1 | 2 | undefined,
   clone?: { press: number; later: number },
-  teleportExit = false
+  teleportExit = false,
+  mirrorPush = false
 ): void {
   if (!frameModelOn(w) || !w.entities.includes(block)) return;
   if (clone !== undefined) {
@@ -183,6 +184,10 @@ export function tagPushedBlock(
     // Known gap: a traveller that settles in frame 2 (a frame-0 slide onto a pad) is not covered. Lexy on ice, the pushed block's turn
     // already past: settles t3f2, first slide t6f0; the engine slides at t5. This was so before the teleport-exit timing.
     if (teleportExit) lateTeleportExitSlide(block);
+  } else if (block.arrivalTicks !== undefined && mirrorPush && w.cc2PrePassStepping !== true && !teleportExit) {
+    // A mirror's push in the main pass: its step, like the player's, is a 12-frame out-of-turn step that ends 11 - d frames after the
+    // frame the mirror stepped in (the mirror is the pusher of an action-phase push, game.js:2218-2242).
+    holdFrameArrival(w, block, sliderFrame + PLAIN_STEP_FRAMES - 1 - d, true);
   } else if (block.arrivalTicks !== undefined && (w.cc2PrePassStepping === true || teleportExit)) {
     holdFrameArrival(w, block, sliderFrame + PLAIN_STEP_FRAMES - 1 - d, false);
   }

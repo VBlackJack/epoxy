@@ -39,7 +39,7 @@ import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { CC2_BLOCK_WALK_STEP_PASSES, CC2_MIRROR_SLIDE_COOLDOWN_TICKS, CC2_MIRROR_WALK_COOLDOWN_TICKS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, OPPOSITE_DIRECTION, RAILROAD_SIGN_ITEM_ID } from '../coreConstants';
 import { Cc2MirrorMove, Direction, EntityDefinition, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
-import { attemptPushBlock } from './epoxyBlocks';
+import { attemptPushBlock, canBeShoved, pushVerdict, PUSH_VERDICT_QUEUE, PUSH_VERDICT_REFUSE } from './epoxyBlocks';
 import { isLitChargeItem } from './epoxyCharges';
 import { forceCycleArrival } from './epoxyForceCycle';
 import { railRedirect } from './epoxyRailsCc2';
@@ -356,9 +356,21 @@ function stepMirror(ctx: EpoxyContext, entity: RuntimeEntity, def: EntityDefinit
     if (occupant.kind !== 'block' || def.pushesBlocks !== true) return 'stayed';
     // The cell behind the block: the live player is never pushed onto.
     if (playerAtCell(w, nx + vec.dx, ny + vec.dy) !== undefined) return 'stayed';
+    // CC2 engine: a mirror pushes as the player does, a line of blocks included, and the push of a block in a slide mode is queued for
+    // the block's own move, not made (Lexy can_push, game.js:113, then must_pending_push, game.js:1980-1996). A block the push may not
+    // move at all (arrows, a closed trap) never takes a queue.
+    const cc2Push = hasCc2MirrorCadence(w);
+    if (cc2Push) {
+      const verdict = pushVerdict(w, occupant);
+      if (verdict === PUSH_VERDICT_REFUSE || !canBeShoved(w, occupant, dir, true)) return 'stayed';
+      if (verdict === PUSH_VERDICT_QUEUE) {
+        occupant.cc2PendingPush = dir;
+        return 'stayed';
+      }
+    }
     // CC2 engine: a block still walking onto a plain floor from an earlier mirror push is a wall (a mirror with the speed boots).
     if (cc2BlockInMotion(w, occupant)) return 'stayed';
-    if (!attemptPushBlock(ctx, occupant, dir, false)) return 'stayed';
+    if (!(cc2Push ? attemptPushBlock(ctx, occupant, dir, true, false, entity) : attemptPushBlock(ctx, occupant, dir, false))) return 'stayed';
     if (!w.player.alive) return 'killed';
     markCc2PushedStep(w, occupant);
     // The pushed block may have sunk, burned or slid on, but it never stays in the cell.

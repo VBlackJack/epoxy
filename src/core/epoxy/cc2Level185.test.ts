@@ -98,6 +98,10 @@ const PARENT_TRACK_589: Record<string, Cell[]> = { cc: PARENT_TRACK, native: PAR
 const PARENT_LINE_END = { blocks: ['ice_block@7,3', 'ice_block@8,3'], player: [6, 3] };
 const PARENT_LINE: Record<string, unknown> = { cc: PARENT_LINE_END, native: PARENT_LINE_END, cc3d: PARENT_LINE_END };
 
+/** The end of lane mirror_chain on the paces that do not run the rule, as the parent commit played it: the mirror is at rest at (4,3). */
+const PARENT_MIRROR_END = { blocks: ['ice_block@5,3', 'ice_block@6,3'], mirror: [4, 3], queued: [], player: [4, 6] };
+const PARENT_MIRROR: Record<string, unknown> = { cc: PARENT_MIRROR_END, native: PARENT_MIRROR_END, cc3d: PARENT_MIRROR_END };
+
 describe('the hook lets the player go when the actor behind ends its step in frame 2 (commit 1)', () => {
   /** The hook of the player, a monster that arrives behind him over a force floor: five lanes of the random rooms. */
   const HELD_ROOM_589 = [NO_KEYS, NO_KEYS, 8, 8, 8, 8, NO_KEYS, 4, 4, 4];
@@ -210,5 +214,101 @@ describe('a block that slides or rides a force floor cannot be pushed in a line 
     const engine = await load('line_force', pace);
     const seen = play(engine, HELD_EAST, (e) => ({ blocks: blockList(e), player: playerCell(e) }));
     expect(seen[seen.length - 1]).toEqual(PARENT_LINE[pace]);
+  });
+});
+
+/** What the mirror lanes show each tic: the blocks, the mirror and the push a block holds. */
+interface MirrorTic {
+  blocks: string[];
+  mirror: Cell;
+  queued: string[];
+}
+const mirrorCell = (engine: GameEngine): Cell => {
+  const mirror = monsters(engine).find((m) => m.type === MIRROR_TYPE);
+  if (mirror === undefined) throw new Error('no mirror');
+  return [mirror.x, mirror.y];
+};
+const readMirrorTic = (engine: GameEngine): MirrorTic => ({
+  blocks: blockList(engine),
+  mirror: mirrorCell(engine),
+  queued: engine.getEntities().filter((e) => e.cc2PendingPush !== undefined).map((e) => `${e.type}@${e.x},${e.y}${e.cc2PendingPush}`)
+});
+const MIRROR_TYPE = 'mirror_chip';
+const HELD_EAST_FROM_1 = [NO_KEYS, ...repeat(8, 10)];
+const HELD_EAST_FROM_6 = [...repeat(NO_KEYS, 6), ...repeat(8, 10)];
+const at = (blocks: string[], mirror: Cell, queued: string[] = []): MirrorTic => ({ blocks, mirror, queued });
+
+describe('a mirror pushes blocks in line and queues its push as the player does (commit 3)', () => {
+  it('pushes two ice blocks along and goes on with them (Lexy lane l185_mirror_chain, the mirror at (4,3) facing east)', async () => {
+    const seen = play(await load('mirror_chain'), HELD_EAST_FROM_1, readMirrorTic);
+    const row = (a: number, mirror: number): MirrorTic => at([`ice_block@${a},3`, `ice_block@${a + 1},3`], [mirror, 3]);
+    expect(seen).toEqual([row(5, 4), ...repeat(row(6, 5), 4), ...repeat(row(7, 6), 4), ...repeat(row(8, 7), 2)]);
+  });
+
+  it('sinks the first ice block in the water at (7,3) and goes on with the second (Lexy lane l185_mirror_chain_water)', async () => {
+    const seen = play(await load('mirror_chain_water'), HELD_EAST_FROM_1, readMirrorTic);
+    expect(seen.map((s) => s.blocks)).toEqual([
+      ['ice_block@5,3', 'ice_block@6,3'],
+      ...repeat(['ice_block@6,3', 'ice_block@7,3'], 4),
+      ...repeat(['ice_block@7,3'], 2),
+      ...repeat(['ice_block@8,3'], 4)
+    ]);
+    expect(seen.map((s) => s.mirror)).toEqual([[4, 3], ...repeat<Cell>([5, 3], 4), ...repeat<Cell>([6, 3], 4), ...repeat<Cell>([7, 3], 2)]);
+  });
+
+  it('moves nothing for an ice block and a dirt block, in either order (Lexy lanes l185_mirror_ice_dirt and l185_mirror_dirt_ice)', async () => {
+    for (const tic of play(await load('mirror_ice_dirt'), HELD_EAST_FROM_1, readMirrorTic)) expect(tic).toEqual(at(['dirt_block@6,3', 'ice_block@5,3'], [4, 3]));
+    for (const tic of play(await load('mirror_dirt_ice'), HELD_EAST_FROM_1, readMirrorTic)) expect(tic).toEqual(at(['dirt_block@5,3', 'ice_block@6,3'], [4, 3]));
+  });
+
+  it('moves nothing when the second ice block rides a force floor south against a wall (Lexy lane l185_mirror_force_chain)', async () => {
+    for (const tic of play(await load('mirror_force_chain'), HELD_EAST_FROM_6.slice(0, 13), readMirrorTic)) {
+      expect(tic).toEqual(at(['ice_block@5,3', 'ice_block@6,3'], [4, 3]));
+    }
+  });
+
+  it('queues the push of an ice block on a force floor at tic 6 and the block takes it at tic 7 (Lexy lane l185_mirror_queue)', async () => {
+    const seen = play(await load('mirror_queue'), HELD_EAST_FROM_6.slice(0, 13), readMirrorTic);
+    expect(seen).toEqual([...repeat(at(['ice_block@5,3'], [4, 3]), 6), at(['ice_block@5,3'], [4, 3], ['ice_block@5,3E']), ...repeat(at(['ice_block@6,3'], [5, 3]), 6)]);
+  });
+
+  it('lands each block it pushes in the frame Lexy does, so a line of three goes on every fourth tic (Lexy lane l185_mirror_frame)', async () => {
+    // A mirror of Chip pushes three ice blocks north on plain floor: a block it pushes ends its 12-frame step 11 frames after the mirror
+    // stepped (less one when the block comes later in the list), which sets the tic of the next push.
+    const column = (top: number, mirrorY: number): MirrorTic => at([top, top + 1, top + 2].map((y) => `ice_block@10,${y}`), [10, mirrorY]);
+    const seen = play(await load('mirror_frame'), [NO_KEYS, NO_KEYS, NO_KEYS, ...repeat(16, 18)], readMirrorTic);
+    expect(seen).toEqual([
+      ...repeat(column(6, 10), 4),
+      ...repeat(column(5, 9), 2),
+      ...repeat(column(5, 8), 2),
+      ...repeat(column(4, 7), 4),
+      ...repeat(column(3, 6), 4),
+      ...repeat(column(2, 5), 4),
+      column(1, 4)
+    ]);
+  });
+
+  it('keeps the queue of a mirror in the state key and in an undo snapshot', async () => {
+    const engine = await load('mirror_queue');
+    const keyBefore = cc2HiddenStateKey(world(engine));
+    play(engine, HELD_EAST_FROM_6.slice(0, 7), readMirrorTic);
+    const queued = engine.getEntities().find((e) => e.kind === BLOCK_KIND);
+    expect(queued?.cc2PendingPush).toBe('E');
+    const keyQueued = cc2HiddenStateKey(world(engine));
+    expect(keyQueued).not.toBe(keyBefore);
+    expect(keyQueued).toContain(`q${queued?.uid}E`);
+    const snapshot = engine.captureState();
+    play(engine, HELD_EAST_FROM_6.slice(7, 12), readMirrorTic);
+    expect(blockList(engine)).toEqual(['ice_block@6,3']);
+    engine.restoreState(snapshot);
+    expect(blockList(engine)).toEqual(['ice_block@5,3']);
+    expect(engine.getEntities().find((e) => e.kind === BLOCK_KIND)?.cc2PendingPush).toBe('E');
+    expect(cc2HiddenStateKey(world(engine))).toBe(keyQueued);
+  });
+
+  // Not Lexy: the values the parent commit gave on these paces, which the rule does not touch.
+  it.each<[Pace]>([['cc'], ['native'], ['cc3d']])('%s pace: the mirror, the blocks and the player end where the parent left them', async (pace) => {
+    const seen = play(await load('mirror_chain', pace), HELD_EAST_FROM_1, (e) => ({ ...readMirrorTic(e), player: playerCell(e) }));
+    expect(seen[seen.length - 1]).toEqual(PARENT_MIRROR[pace]);
   });
 });
