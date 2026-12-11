@@ -1285,6 +1285,13 @@ class EpoxyApplication {
   // Status, haptics, input helpers
   // ---------------------------------------------------------------------------
 
+  /** Drops the message on screen and its timer, so that it does not outlive what it was about. */
+  private clearTransientStatus(): void {
+    if (this.customStatusTimeout !== null) clearTimeout(this.customStatusTimeout);
+    this.customStatusTimeout = null;
+    this.customStatusMessage = null;
+  }
+
   /** `reannounce`: a message that may equal the one on screen is read again by a screen reader (see emptyForReannounce). */
   private showTransientStatus(message: string, reannounce = false): void {
     presentStatus(
@@ -1989,6 +1996,8 @@ class EpoxyApplication {
     this.playtest.levelLeaving(ConfigRegistry.getActivePackId());
     this.stopAutoMoveAndReplay();
     this.hintLinks.clear();
+    // The message of the old level's goal goes with its hint; a silent start keeps the notice that is on screen.
+    if (announce) this.clearTransientStatus();
     this.lastWarnedSecond = NO_WARNED_SECOND;
     this.testPlayLevel = null;
     this.playedPackId = ConfigRegistry.getActivePackId();
