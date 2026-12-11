@@ -1139,7 +1139,13 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   const phases = def?.movementPattern === PHASE_LINE_PATTERN;
   // A monster the floor does not affect (a ghost) is not held by a trap and turns no swivel door either.
   const floorFree = def?.ignoresFloorEffects === true;
-  if (!phases && !floorFree && (heldByTrap(w, entity) || refrozenAtItsTurn(w, entity))) {
+  if (!phases && !floorFree && heldByTrap(w, entity)) {
+    return true;
+  }
+  if (!phases && !floorFree && refrozenAtItsTurn(w, entity)) {
+    // Lexy: the monster decided with the trap open, so it turns to the way it chose and the shut trap keeps it there.
+    const chosen = w.ccPlans.get(entity.uid);
+    if (chosen !== undefined && chosen !== null) entity.dir = chosen;
     return true;
   }
 

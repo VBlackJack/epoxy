@@ -163,8 +163,8 @@ describe('CC2 level 109: a monster that presses a brown button ejects what the t
 
   it('keeps a monster in its trap when the presser has already left by its turn (Lexy lane l109_held_after)', async () => {
     // The bug faces a wall, so the ejection is refused and it is freed to decide in its own turn. The fireball that pressed acts before it
-    // and has stepped off the button by then: the trap is shut again, the bug stays (Lexy: at (4,1) from tic 0 to the end of the lane).
-    // Lexy also turns the bug west at tic 4; the engine keeps its facing north.
+    // and has stepped off the button by then: the trap is shut again, the bug stays (Lexy: at (4,1) from tic 0 to the end of the lane),
+    // but it turns west at tic 4, to the way it chose with the trap open.
     const engine = await load('held_after');
     let at = 0;
     const bugAt = (call: number): Cell => {
@@ -173,6 +173,19 @@ describe('CC2 level 109: a monster that presses a brown button ejects what the t
       return cellOf(engine, 'bug');
     };
     expect([4, 5, 8, 9, 13, 21].map(bugAt)).toEqual([[4, 1], [4, 1], [4, 1], [4, 1], [4, 1], [4, 1]]);
+    expect(engine.getEntities().find((e) => e.type === 'bug')?.dir).toBe('W');
+  });
+
+  it('ejects a monster held again in the way it turned to: the next press steps it west (Lexy lane l109_held_next)', async () => {
+    // Same scene with a second brown button on the fireball's way round: its press at tic 32 ejects the bug in its new facing, west to
+    // (3,1), not north into the wall.
+    const engine = await load('held_next');
+    play(engine, 5);
+    expect(engine.getEntities().find((e) => e.type === 'bug')?.dir).toBe('W');
+    play(engine, 32, {}, 5);
+    expect(cellOf(engine, 'bug')).toEqual([4, 1]);
+    play(engine, 33, {}, 32);
+    expect(cellOf(engine, 'bug')).toEqual([3, 1]);
   });
 
   it('lets a bug ejected onto a bomb die when its longer step ends, as Lexy (Lexy lane l109_bomb_land)', async () => {
