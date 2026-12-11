@@ -65,7 +65,7 @@ import {
   signalLinksOf
 } from './epoxy/epoxySignals';
 import { cloneSignalState, createSignalState, type SignalEdge } from './epoxy/signalNetwork';
-import { applyDueHazardRemovals, restoreBombRemovals, snapshotBombRemovals, updateEntities } from './epoxy/epoxyMonsters';
+import { applyDueHazardRemovals, applyGreenFrameToggles, restoreBombRemovals, snapshotBombRemovals, updateEntities } from './epoxy/epoxyMonsters';
 import { finishFrameWirePhases, fireDeferredPlayerPress, frameModelOn, resetFrameWorld, runFramePrePass } from './epoxy/epoxyFrames';
 import { usesCc2Engine } from './epoxy/ccRules';
 import { blowUpLoadBombs } from './epoxy/epoxyLoadBombs';
@@ -1509,7 +1509,7 @@ export class GameEngine {
     w.ccPassOpen = true;
     let alive: boolean;
     try {
-      alive = runFramePrePass(this.ctx, true);
+      alive = runFramePrePass(this.ctx, true) && applyGreenFrameToggles(this.ctx, 1, 'toggle');
     } finally {
       w.ccPassOpen = passOpen;
     }
