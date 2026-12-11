@@ -7,6 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- On Chip's Challenge 2 levels with several players, a green button pressed early in a tic opens or closes its walls before the next move the player is holding is judged, as in the original game; level 023 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 197 -> 198 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 89).
 - On Chip's Challenge 2 levels with several players, undoing a change of tool made right after a refused key no longer changes the player's next move.
 - On Chip's Challenge 2 levels with many wired buttons and gates, the solver and the route tools compare states faster.
 
