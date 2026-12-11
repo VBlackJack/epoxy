@@ -4072,6 +4072,14 @@
       "name_separator": {
         "label": " : "
       },
+      "description": {
+        "aria": {
+          "label": "Ce que fait la tuile choisie"
+        },
+        "empty": {
+          "label": "Choisissez une tuile dans la palette pour lire ce qu'elle fait et ce qu'il lui faut."
+        }
+      },
       "status": {
         "coords": {
           "label": "Case ({x}, {y})"

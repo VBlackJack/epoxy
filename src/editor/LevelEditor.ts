@@ -326,6 +326,8 @@ const SEPARATOR_BETWEEN_PARTS = ', ';
 const NO_COORDS_TEXT = '--';
 /** Locale template joining the coordinates to the description of the pointed cell (the colon spacing differs by language). */
 const COORDS_DESCRIPTION_KEY = 'editor.palette.status.coords_description';
+const TILE_DESCRIPTION_ID = 'editor-tile-description';
+const TILE_DESCRIPTION_EMPTY_KEY = 'editor.palette.description.empty.label';
 const LAYERS_SECTION_ID = 'editor-layers-section';
 const LAYERS_LIST_ID = 'editor-layers-list';
 const LAYERS_CELL_ID = 'editor-layers-cell';
@@ -1205,6 +1207,24 @@ export class LevelEditor {
 
   private renderPaletteItems(): void {
     this.palette.renderPaletteItems();
+    this.refreshTileDescription();
+  }
+
+  /** The whole text of the tile in hand, under the palette: the status line keeps one line, and a title does not reach a touch screen. */
+  private refreshTileDescription(): void {
+    const box = byId(TILE_DESCRIPTION_ID);
+    if (!box) return;
+    const description = paletteDescription(this.brush.kind, this.brush.id, t);
+    box.replaceChildren();
+    if (description === undefined) {
+      box.textContent = t(TILE_DESCRIPTION_EMPTY_KEY);
+      return;
+    }
+    const name = document.createElement('strong');
+    name.textContent = brushLabel(this.brush);
+    const body = document.createElement('p');
+    body.textContent = description;
+    box.append(name, body);
   }
 
   private clearPaletteSearch(): void {

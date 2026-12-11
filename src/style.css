@@ -1046,6 +1046,7 @@ body.fullscreen-mode #hud-btn-options-drawer {
   --editor-stage-compact-height: 50dvh;
   --editor-tile-min-width: 4.4rem;
   --editor-strip-tile-width: 5rem;
+  --editor-description-height: 7.5rem;
 }
 
 /* A portrait tablet (single column layout, tall screen) gives the stage more height than a phone does. */
@@ -1374,6 +1375,31 @@ body.editor-mode #app {
   padding: 0.5rem;
   border-radius: 6px;
   border: 1px solid #282f3e;
+}
+
+/* The whole text of the tile in hand: fixed height, so a long text scrolls instead of resizing the panel. */
+.editor-tile-description {
+  flex: 0 0 auto;
+  height: var(--editor-description-height);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0.4rem 0.5rem;
+  background: #101319;
+  border: 1px solid #282f3e;
+  border-radius: 6px;
+  color: var(--text-main);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.editor-tile-description strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--accent-yellow);
+}
+
+.editor-tile-description p {
+  margin: 0;
 }
 
 .palette-item-btn {

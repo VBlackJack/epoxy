@@ -146,3 +146,34 @@ describe('Palette entry descriptions', () => {
     expect(status()).toBe(t('editor.palette.status.cell_edge_mode'));
   });
 });
+describe('Tile description box', () => {
+  const BOX_ID = 'editor-tile-description';
+
+  it('shows the whole description of the chosen entry, which the status line only fits on one line', () => {
+    openCategory(MECHANISMS_CATEGORY);
+    entryButton('terrain', HOLD_DOOR_ID).click();
+    const box = byId(BOX_ID);
+    expect(box.textContent).toContain(t(HOLD_DOOR_DESC_KEY));
+    expect(box.querySelector('strong')?.textContent).toBe(t(ConfigRegistry.getTile(HOLD_DOOR_ID).i18nKey));
+    // Reachable by keyboard so a long text can be scrolled.
+    expect(box.tabIndex).toBe(0);
+  });
+
+  it('says what to do while the entry in hand has no description, and follows the language', () => {
+    openCategory(TERRAIN_CATEGORY);
+    entryButton('terrain', 'floor').click();
+    expect(byId(BOX_ID).textContent).toBe(t('editor.palette.description.empty.label'));
+    openCategory(MECHANISMS_CATEGORY);
+    entryButton('terrain', HOLD_DOOR_ID).click();
+    i18n.setLocale('fr');
+    editor.refreshTranslations();
+    expect(byId(BOX_ID).textContent).toContain(t(HOLD_DOOR_DESC_KEY));
+  });
+
+  it('puts a space before the colon of the title in French', () => {
+    i18n.setLocale('fr');
+    openCategory(MECHANISMS_CATEGORY);
+    const button = entryButton('terrain', HOLD_DOOR_ID);
+    expect(button.title).toBe(`${t(ConfigRegistry.getTile(HOLD_DOOR_ID).i18nKey)} : ${t(HOLD_DOOR_DESC_KEY)}`);
+  });
+});
