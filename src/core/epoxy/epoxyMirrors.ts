@@ -35,7 +35,7 @@
  * input.
  */
 
-import { padHoldsExit, pulledIntoPlayer } from './epoxyWorld';
+import { padHoldsExit, placeEntity, pulledIntoPlayer } from './epoxyWorld';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { CC2_BLOCK_WALK_STEP_PASSES, CC2_MIRROR_SLIDE_COOLDOWN_TICKS, CC2_MIRROR_WALK_COOLDOWN_TICKS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, OPPOSITE_DIRECTION, RAILROAD_SIGN_ITEM_ID } from '../coreConstants';
@@ -389,8 +389,7 @@ function stepMirror(ctx: EpoxyContext, entity: RuntimeEntity, def: EntityDefinit
   if (holdsHook && hookHoldsMirror(w, behindX, behindY) && playerAtCell(w, nx, ny) === undefined) return 'stayed';
   leaveSwivel(w, entity.x, entity.y, dir);
   leaveCell(w, entity.x, entity.y, { leaver: entity });
-  entity.x = nx;
-  entity.y = ny;
+  placeEntity(w, entity, nx, ny);
   // A top that goes away under the step (dirt, a blue fake wall) is gone once the mirror has stepped on it.
   const arrivedOn = ConfigRegistry.getTile(w.terrain[ny][nx]);
   if (arrivedOn.transformsToOnStep) {

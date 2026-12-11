@@ -25,6 +25,7 @@ import { GameEngine } from '../GameEngine';
 import type { RuntimeEntity } from '../types';
 import { canMonsterEnter, resolveMonsterArrival } from './epoxyMonsters';
 import type { EpoxyContext, EpoxyWorld } from './epoxyWorld';
+import { moveEntity } from './entityTestKit';
 
 /**
  * CC2 rules 72: a typical monster that walks onto a blue key keeps it on its keyring, so a blue-key no-sign bars it from then on
@@ -80,7 +81,7 @@ function setup(opts: Setup = {}): { engine: GameEngine; monster: RuntimeEntity }
 
 /** Moves the monster onto the cell and resolves the arrival, as a step does. */
 function arriveAt(engine: GameEngine, monster: RuntimeEntity, x: number): void {
-  monster.x = x;
+  moveEntity(engine, monster, { x });
   resolveMonsterArrival(contextOf(engine), monster, false);
 }
 
@@ -95,7 +96,7 @@ describe('rules 72: a glider keeps the blue key it takes', () => {
 
   it('is barred by a blue-key no-sign on the item layer once it holds the key', () => {
     const { engine, monster } = setup();
-    monster.x = KEY_X;
+    moveEntity(engine, monster, { x: KEY_X });
     expect(canMonsterEnter(worldOf(engine), monster, 'E')).toBe(true);
     arriveAt(engine, monster, KEY_X);
     expect(canMonsterEnter(worldOf(engine), monster, 'E')).toBe(false);
@@ -103,7 +104,7 @@ describe('rules 72: a glider keeps the blue key it takes', () => {
 
   it('is barred by a blue-key no-sign on the terrain layer once it holds the key', () => {
     const { engine, monster } = setup({ terrainSign: true });
-    monster.x = KEY_X;
+    moveEntity(engine, monster, { x: KEY_X });
     expect(canMonsterEnter(worldOf(engine), monster, 'E')).toBe(true);
     arriveAt(engine, monster, KEY_X);
     expect(canMonsterEnter(worldOf(engine), monster, 'E')).toBe(false);
@@ -111,7 +112,7 @@ describe('rules 72: a glider keeps the blue key it takes', () => {
 
   it('passes the sign without the key', () => {
     const { engine, monster } = setup({ key: false });
-    monster.x = KEY_X;
+    moveEntity(engine, monster, { x: KEY_X });
     expect(monster.heldKeys).toBeUndefined();
     expect(canMonsterEnter(worldOf(engine), monster, 'E')).toBe(true);
   });
@@ -128,7 +129,7 @@ describe('rules 72: the key opens no door for a typical monster', () => {
   it('refuses door_blue to a glider holding the key and leaves the door and the key intact', () => {
     const { engine, monster } = setup({ door: true, sign: RED_SIGN });
     arriveAt(engine, monster, KEY_X);
-    monster.x = DOOR_X - 1;
+    moveEntity(engine, monster, { x: DOOR_X - 1 });
     expect(canMonsterEnter(worldOf(engine), monster, 'E')).toBe(false);
     arriveAt(engine, monster, DOOR_X);
     expect(worldOf(engine).terrain[ROOM_ROW][DOOR_X]).toBe(BLUE_DOOR);

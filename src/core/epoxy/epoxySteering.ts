@@ -23,7 +23,7 @@ import { railRedirect } from './epoxyRailsCc2';
 import { leaveSwivel } from './epoxySwivels';
 import { usesCc2Engine } from './ccRules';
 import { canMonsterEnter, resolveMonsterArrival } from './epoxyMonsters';
-import { EpoxyContext, EpoxyWorld, getEntityAt, isCellClosedTrap, monsterLeavesCell, playerAtCell } from './epoxyWorld';
+import { EpoxyContext, EpoxyWorld, getEntityAt, isCellClosedTrap, monsterLeavesCell, placeEntity, playerAtCell } from './epoxyWorld';
 
 /** Whether the entity is a monster that moves only when a steering pad is worked. */
 function isSteered(entity: RuntimeEntity): boolean {
@@ -106,8 +106,7 @@ function stepSteered(ctx: EpoxyContext, entity: RuntimeEntity, wanted: Direction
   leaveSwivel(w, entity.x, entity.y, dir);
   // A steered monster that may enter turtles sinks the one it leaves, as a walking monster does.
   monsterLeavesCell(w, entity);
-  entity.x = nx;
-  entity.y = ny;
+  placeEntity(w, entity, nx, ny);
   entity.dir = dir;
   return resolveMonsterArrival(ctx, entity, true) ? 'moved' : 'killed';
 }

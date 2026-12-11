@@ -32,6 +32,7 @@ import { GameEngine } from '../GameEngine';
 import type { Cc2LevelData, CompiledLevel, Direction, RuntimeEntity } from '../types';
 import type { EpoxyWorld } from './epoxyWorld';
 import { holdFrameArrival } from './epoxyFrames';
+import { moveEntity } from './entityTestKit';
 
 beforeEach(() => {
   loadTestConfigs();
@@ -91,7 +92,7 @@ function armSlide(engine: GameEngine, lane: Lane, due: number): void {
   const w = worldOf(engine);
   const block = blockOf(engine);
   if (lane === 'one') {
-    block.x = w.player.x + 1;
+    moveEntity(w, block, { x: w.player.x + 1 });
     w.terrain[ROW][block.x] = ICE_TILE;
   }
   block.isSliding = true;

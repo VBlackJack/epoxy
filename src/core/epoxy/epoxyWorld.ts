@@ -1800,6 +1800,16 @@ export function getEntityAt(w: EpoxyWorld, x: number, y: number): RuntimeEntity 
   return w.entities.find((e) => e.x === x && e.y === y);
 }
 
+/**
+ * The one place an entity changes cell: every write to the `x` and `y` of a listed entity goes through here (both fields are
+ * readonly), so a cell lookup can follow the move. A probe copy or an entity not in the list is placed like any other.
+ */
+export function placeEntity(_w: EpoxyWorld, e: RuntimeEntity, x: number, y: number): void {
+  const target = e as { x: number; y: number };
+  target.x = x;
+  target.y = y;
+}
+
 /** The shot in the cell, if any. Two shots may share a cell: the first fired is returned. */
 export function shotAt(w: EpoxyWorld, x: number, y: number): Shot | undefined {
   return w.shots.find((s) => s.x === x && s.y === y);

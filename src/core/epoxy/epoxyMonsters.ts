@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { padHoldsExit } from './epoxyWorld';
+import { padHoldsExit, placeEntity } from './epoxyWorld';
 import { usesCc2Engine } from './ccRules';
 import { foilBumpedWall } from './epoxyCc2Items';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
@@ -1321,8 +1321,7 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   if (!phases) monsterLeavesCell(w, entity);
   const fromX = entity.x;
   const fromY = entity.y;
-  entity.x = nx;
-  entity.y = ny;
+  placeEntity(w, entity, nx, ny);
   entity.dir = moveDir;
 
   if (phases) return resolvePhasedArrival(ctx, entity);

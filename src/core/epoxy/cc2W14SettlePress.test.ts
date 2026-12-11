@@ -31,6 +31,7 @@ import { GameEngine } from '../GameEngine';
 import type { RuntimeEntity, SignalLink } from '../types';
 import { holdFrameArrival } from './epoxyFrames';
 import type { EpoxyWorld } from './epoxyWorld';
+import { moveEntity } from './entityTestKit';
 
 beforeEach(() => {
   loadTestConfigs();
@@ -122,7 +123,7 @@ describe('a block that arrives on an empty clone machine is never held for a fra
   // Lexy: a block on a clone machine does not step on its own, so its arrival only counts down whatever the frame it ends in.
   it.each(HELD_TOTALS)('holds nothing for a step that ends %i frames on, and still does on a plain cell', (total) => {
     const onMachine = loadMachineRow(true);
-    onMachine.block.x = MACHINE_X;
+    moveEntity(onMachine.engine, onMachine.block, { x: MACHINE_X });
     onMachine.block.arrivalTicks = 1;
     holdFrameArrival((onMachine.engine as unknown as { w: EpoxyWorld }).w, onMachine.block, total);
     expect(onMachine.block.cc2ArrivalWait).toBeUndefined();

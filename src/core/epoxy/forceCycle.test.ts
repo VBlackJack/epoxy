@@ -34,6 +34,7 @@ import { forceCycleArrival } from './epoxyForceCycle';
 import { resolveMonsterArrival } from './epoxyMonsters';
 import type { EpoxyContext } from './epoxyWorld';
 import type { CompiledLevel, Direction, EntityPlacement } from '../types';
+import { moveEntity } from './entityTestKit';
 
 const CYCLE = 'force_cycle';
 const SIZE = 11;
@@ -170,16 +171,14 @@ describe('force_cycle: the shared turn', () => {
     ctx.world.player.x = PLAYER_START.x;
     ctx.world.player.y = PLAYER_START.y;
     ctx.world.player.isSliding = false;
-    monster.x = CYCLE_PAD.x;
-    monster.y = CYCLE_PAD.y;
+    moveEntity(ctx.world, monster, { x: CYCLE_PAD.x, y: CYCLE_PAD.y });
     resolveMonsterArrival(ctx, monster, false);
     expect(monster.dir).toBe('W');
     expect(engine.getForceCycleTurn()).toBe(3);
 
     // Fourth, the player again: north.
     ctx.world.player.moveCooldown = 0;
-    monster.x = MONSTER_START.x;
-    monster.y = MONSTER_START.y;
+    moveEntity(ctx.world, monster, { x: MONSTER_START.x, y: MONSTER_START.y });
     expect(step(engine, 'E')).toBe(true);
     expect(engine.getPlayer().slideDir).toBe('N');
     expect(engine.getForceCycleTurn()).toBe(4);
@@ -199,8 +198,7 @@ describe('force_cycle: the shared turn', () => {
     );
     const ctx = contextOf(engine);
     const puppet = engine.getEntities().find((e) => e.type === 'puppet')!;
-    puppet.x = CYCLE_PAD.x;
-    puppet.y = CYCLE_PAD.y;
+    moveEntity(ctx.world, puppet, { x: CYCLE_PAD.x, y: CYCLE_PAD.y });
     resolveMonsterArrival(ctx, puppet, false);
     expect(engine.getForceCycleTurn()).toBe(0);
     expect(puppet.dir).toBe('N');

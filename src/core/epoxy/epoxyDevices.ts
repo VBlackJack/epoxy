@@ -68,6 +68,7 @@ import {
   signalSinkOn,
   killPlayerAt,
   playersOf,
+  placeEntity,
   holdForceWay,
   type HeldFrame,
   type HoldScope
@@ -775,8 +776,7 @@ function spawnFromClonerOneWay(
   if (w.cc3dPace && kind === 'monster' && template !== undefined) {
     const seen = w.entityPassSeen.has(template.uid);
     const fresh: RuntimeEntity = { uid: w.nextEntityUid++, type: template.type, kind, x: clonerX, y: clonerY, dir: templateDir, cooldownTicks: 0, isSliding: false, ...(template.facing !== undefined ? { facing: template.facing } : {}), ...initialEmulationState(def) };
-    template.x = spawnX;
-    template.y = spawnY;
+    placeEntity(w, template, spawnX, spawnY);
     template.dir = templateDir;
     delete template.restTicks;
     // The step starts now, so what it queues is timed from now; a template that has not had its turn yet in this pass
@@ -831,8 +831,7 @@ function spawnFromClonerOneWay(
       ...(template.facing !== undefined ? { facing: template.facing } : {}),
       ...initialEmulationState(def)
     };
-    template.x = spawned.x;
-    template.y = spawned.y;
+    placeEntity(w, template, spawned.x, spawned.y);
     template.dir = spawned.dir;
     template.cooldownTicks = spawned.cooldownTicks;
     template.isSliding = spawned.isSliding;

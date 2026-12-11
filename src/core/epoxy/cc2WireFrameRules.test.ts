@@ -41,10 +41,11 @@ vi.mock('./epoxySignals', async (importOriginal) => {
 import { ROOM_ROW, ROOM_SIZE, room, type RoomMode } from '../../test/cc2Room';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
-import type { EntityPlacement, SignalLink } from '../types';
+import type { EntityPlacement, RuntimeEntity, SignalLink } from '../types';
 import { frameModelOn } from './epoxyFrames';
 import { GATE_SETTLE_FRAME2, GATE_SETTLE_HOLD, SIGNAL_PHASE_TICK, settleWorldSignals } from './epoxySignals';
 import type { EpoxyWorld } from './epoxyWorld';
+import { moveEntity } from './entityTestKit';
 
 beforeEach(() => {
   loadTestConfigs();
@@ -190,7 +191,7 @@ describe('a parked-player level whose coming tick times out leaves the frame pha
     });
     expect(world(engine).cc2ActorOrder).not.toBe(true);
     while (engine.getTick() < LAST_TICK_BEFORE_TIMEOUT - 1) engine.tick();
-    (engine.getEntities().find((e) => e.kind === 'block') as { x: number }).x = SOURCE_X;
+    moveEntity(engine, engine.getEntities().find((e) => e.kind === 'block') as RuntimeEntity, { x: SOURCE_X });
     engine.tick();
     return engine;
   }

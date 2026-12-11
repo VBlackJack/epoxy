@@ -2577,8 +2577,8 @@ export interface RuntimeEntity {
   uid: number;
   type: string;
   kind: 'block' | 'monster';
-  x: number;
-  y: number;
+  readonly x: number;
+  readonly y: number;
   dir: Direction;
   cooldownTicks: number;
   isSliding: boolean;
