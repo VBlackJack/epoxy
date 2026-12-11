@@ -65,7 +65,7 @@ import {
   signalLinksOf
 } from './epoxy/epoxySignals';
 import { cloneSignalState, createSignalState, type SignalEdge } from './epoxy/signalNetwork';
-import { applyDueHazardRemovals, restoreBombRemovals, snapshotBombRemovals, updateEntities } from './epoxy/epoxyMonsters';
+import { applyDueHazardRemovals, applyGreenFrameToggles, restoreBombRemovals, snapshotBombRemovals, updateEntities } from './epoxy/epoxyMonsters';
 import { finishFrameWirePhases, fireDeferredPlayerPress, frameModelOn, resetFrameWorld, runFramePrePass } from './epoxy/epoxyFrames';
 import { usesCc2Engine } from './epoxy/ccRules';
 import { blowUpLoadBombs } from './epoxy/epoxyLoadBombs';
@@ -1509,13 +1509,36 @@ export class GameEngine {
     w.ccPassOpen = true;
     let alive: boolean;
     try {
-      alive = runFramePrePass(this.ctx, true);
+      alive = runFramePrePass(this.ctx, true) && (this.arrivalDueBeforeGreenToggle() || applyGreenFrameToggles(this.ctx, 1, 'toggle'));
     } finally {
       w.ccPassOpen = passOpen;
     }
     if (alive || w.player.alive) return;
     this.ticksElapsed++;
     countPausedTick(w);
+  }
+
+  /**
+   * Whether something arrives in the frame the green toggles of the pre-pass belong to, and so is judged before them: Lexy runs the
+   * actors' turns of a frame, arrivals included, and toggles after them (do_post_actor_phase). A monster's green-pad jump that falls due
+   * would otherwise leave the pad another way, a player who arrives on a green chip or a green bomb would find it already turned into the
+   * other, and a monster or block whose step ends on a bomb would find a chip. The toggles are left to the frame's own pass.
+   */
+  private arrivalDueBeforeGreenToggle(): boolean {
+    const w = this.w;
+    if (
+      [w.player, ...w.parked].some(
+        (p) => (p.cc3dArrival?.teleport ?? p.cc3dArrival?.bomb ?? p.cc3dArrival?.chip) !== undefined && (p.isSliding ? p.slideCooldown : p.moveCooldown) <= 0
+      )
+    ) {
+      return true;
+    }
+    // A forced step of a player that falls due is taken before the toggle can close the cell it enters. This is right for a player loaded
+    // on a force floor (Lexy steps him in frame 1, before the toggle), but not for one who walked onto a force floor or ice (he steps in
+    // frame 2, after it): there Epoxy is still wrong as before. Telling the two apart is left open.
+    if ([w.player, ...w.parked].some((p) => p.alive && p.isSliding && p.slideCooldown <= 0)) return true;
+    if (w.ccArrivals.some((a) => a.removal === 'bomb' && a.due <= w.ccMonsterClock)) return true;
+    return w.ccArrivals.some((a) => a.greenPad === true && a.due <= w.ccMonsterClock && (a.cc2EndFrame ?? 1) <= 1);
   }
 
   /**
