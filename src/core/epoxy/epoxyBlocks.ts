@@ -187,12 +187,19 @@ export const PUSH_VERDICT_REFUSE: PushVerdict = 'refuse';
  * queued push refuses; one on a slide cell that moves (a step in progress), slides, has landed there by a move or stands on a force
  * floor takes the push as a queued one, which it turns at its own move; any other block is pushed now. Step kind and frame do not matter.
  * Other rules (classic, native, CC3D pace) push at once.
+ *
+ * `coolingOnIceOnly` narrows the queue to a block sliding on ice between two steps (cooldown above 0, no step in progress): the step a player
+ * of a level with several players chose himself stands for Lexy's decision-time push, and only that case is queued there (a block at rest, or
+ * one that Lexy moves first in the same tic, is pushed at once).
  */
-export function pushVerdict(w: EpoxyWorld, block: RuntimeEntity): PushVerdict {
+export function pushVerdict(w: EpoxyWorld, block: RuntimeEntity, coolingOnIceOnly = false): PushVerdict {
   if (!usesCc2Engine(w.level) || w.cc3dPace) return PUSH_VERDICT_PUSH;
   if (block.cc2PendingPush !== undefined) return PUSH_VERDICT_REFUSE;
   const tile = ConfigRegistry.getTile(w.terrain[block.y]?.[block.x]);
   if (tile.slideType === undefined) return PUSH_VERDICT_PUSH;
+  if (coolingOnIceOnly) {
+    return tile.slideType === 'ice' && block.isSliding && block.cooldownTicks > 0 && block.arrivalTicks === undefined ? PUSH_VERDICT_QUEUE : PUSH_VERDICT_PUSH;
+  }
   const moving = block.arrivalTicks !== undefined || block.isSliding || block.cc2SlideArrived === true;
   return moving || tile.slideType === 'force' ? PUSH_VERDICT_QUEUE : PUSH_VERDICT_PUSH;
 }

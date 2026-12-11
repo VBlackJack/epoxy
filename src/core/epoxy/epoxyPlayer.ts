@@ -715,7 +715,8 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       const controller = w.player;
       // A step the world makes for him (a force floor, a parked player, a teleport exit) pushes by the full verdict: the push of a block that
       // moves or slides on a slide cell is queued, and he stays where he is (Lexy must_pending_push, game.js:1980-1996).
-      const verdict = fromSlide ? pushVerdict(w, entityAtTarget) : PUSH_VERDICT_PUSH;
+      // A step he chose himself on a level with several players is queued only for a block sliding on ice between two steps (the same verdict, narrowed).
+      const verdict = fromSlide ? pushVerdict(w, entityAtTarget) : w.cc2ActorOrder !== true ? pushVerdict(w, entityAtTarget, true) : PUSH_VERDICT_PUSH;
       if (verdict === PUSH_VERDICT_QUEUE) entityAtTarget.cc2PendingPush = dir;
       const pushed = inMotionAtDecision || verdict !== PUSH_VERDICT_PUSH ? false : attemptPushBlock(ctx, entityAtTarget, dir, true, false, undefined, true);
       if (!pushed) {
@@ -734,8 +735,9 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       // steam-strict emulate_spring_mining, defs.js:294-297). Blocks in a push chain keep their re-check (epoxyBlocks planPushLine).
       // Off actor order (a level with several players) there is no separate decision push: a step he chose himself stands for
       // Lexy's decision-time push, after which the move is judged again (game.js:2020-2036 comment). A slide step and a trap
-      // ejection (attempt_out_of_turn_step) push at step time and keep the spring mining. Known gap: a block moving at his
-      // decision, which Lexy turns into a pending push, is re-judged here when the step pushes it.
+      // ejection (attempt_out_of_turn_step) push at step time and keep the spring mining. A block sliding on ice between two steps at his
+      // decision, which Lexy turns into a pending push, is queued here (pushVerdict, narrowed). Known gap: the other blocks Lexy queues
+      // (one that arrives, or slides on a force floor) are still pushed by his step on such a level.
       const judgedBefore = usesCc2Engine(w.level) && !w.cc3dPace && (w.cc2ActorOrder === true || fromSlide || w.cc2ForcedStep === true);
       // The push itself may have killed the player (the block lit a flame jet under him): the dead player does not step on, and
       // when another player took the controlled slot he does not move in the dead one's place.
