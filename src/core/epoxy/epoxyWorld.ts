@@ -1151,7 +1151,7 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   if (slid.length > 0) parts.push(`a${slid.join(',')}`);
   const pushes = w.entities.filter((e) => e.cc2PendingPush !== undefined).map((e) => `${e.uid}${e.cc2PendingPush}`);
   if (pushes.length > 0) parts.push(`q${pushes.join(',')}`);
-  const pulls = w.entities.filter((e) => e.cc2PendingPull !== undefined).map((e) => `${e.uid}${e.cc2PendingPull}${e.cc2PendingPullLate === true ? 'l' : ''}`);
+  const pulls = w.entities.filter((e) => e.cc2PendingPull !== undefined).map((e) => `${e.uid}${e.cc2PendingPull}${e.cc2PendingPullLate === true ? 'l' : ''}${e.cc2PullFirst === true ? 'f' : ''}`);
   if (pulls.length > 0) parts.push(`u${pulls.join(',')}`);
   // The Lexy frame at which a clone released by a wire ends its move (0 and 2 only; frame 1 is the absent default).
   const frames = w.entities.filter((e) => e.cc2Frame !== undefined).map((e) => `${e.uid}${e.cc2Frame}`);

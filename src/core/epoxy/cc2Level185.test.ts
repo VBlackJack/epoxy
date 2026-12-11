@@ -105,6 +105,10 @@ const PARENT_MIRROR: Record<string, unknown> = { cc: PARENT_MIRROR_END, native: 
 /** The end of lane mirror_blocked_slide on the paces that do not run the rule, as the parent commit played it. */
 const PARENT_SLIDE_END: Cell = [12, 4];
 
+/** The end of lane mirror_hook_pull on the paces that do not run the rule, as the parent commit played it. */
+const PARENT_PULL_END_ROW = 'dirt_block@10,4 dirt_block@12,10 dirt_block@12,6 mirror_melinda@12,7';
+const PARENT_PULL_END: Record<string, string> = { cc: PARENT_PULL_END_ROW, native: PARENT_PULL_END_ROW, cc3d: PARENT_PULL_END_ROW };
+
 describe('the hook lets the player go when the actor behind ends its step in frame 2 (commit 1)', () => {
   /** The hook of the player, a monster that arrives behind him over a force floor: five lanes of the random rooms. */
   const HELD_ROOM_589 = [NO_KEYS, NO_KEYS, 8, 8, 8, 8, NO_KEYS, 4, 4, 4];
@@ -355,5 +359,129 @@ describe('a mirror whose slide is blocked keeps no cooldown (commit 4)', () => {
   it.each<[Pace]>([['cc'], ['native'], ['cc3d']])('%s pace: the mirror ends where the parent left it', async (pace) => {
     const seen = play(await load('mirror_blocked_slide', pace), repeat(2, 17), mirrorCell);
     expect(seen[seen.length - 1]).toEqual(PARENT_SLIDE_END);
+  });
+});
+
+/** The entities of the lanes of commit 5 whose type matches `pattern`, as "type@x,y", sorted and joined: a Lexy row. */
+const focus = (engine: GameEngine, pattern: RegExp | ((e: RuntimeEntity) => boolean)): string =>
+  engine
+    .getEntities()
+    .filter((e) => (typeof pattern === 'function' ? pattern(e) : pattern.test(e.type)))
+    .map((e) => `${e.type}@${e.x},${e.y}`)
+    .sort()
+    .join(' ');
+/** A run of `count` tics showing `row`. */
+const rows = (count: number, row: string): string[] => repeat(row, count);
+const HOOK_ROW_PLAYER_INPUTS = {
+  hold: [...repeat(NO_KEYS, 4), ...repeat(16, 11)],
+  holdB: [...repeat(NO_KEYS, 3), ...repeat(2, 12)],
+  pull: [...repeat(NO_KEYS, 5), ...repeat(16, 8), ...repeat(2, 4), ...repeat(16, 4)],
+  first: [...repeat(NO_KEYS, 3), ...repeat(8, 8), ...repeat(4, 4), ...repeat(16, 4)]
+};
+const DIRT_AND_MIRROR = /dirt_block|mirror/;
+/** What lane mirror_hook_first shows: the mirrors, the fireball and the dirt and ice blocks of the east edge. */
+const FIRST_LANE_EAST_EDGE_X = 11;
+const FIRST_LANE_ICE_X = 12;
+const FIRST_LANE_FOCUS = (e: RuntimeEntity): boolean =>
+  /fireball|mirror/.test(e.type) || (e.type === 'dirt_block' && e.x >= FIRST_LANE_EAST_EDGE_X) || (e.type === 'ice_block' && e.x === FIRST_LANE_ICE_X);
+
+describe('a mirror pulls the block behind it with the hook (commit 5)', () => {
+  it('is held back by the bug behind it until the bug has ended its step (Lexy lane l185_mirror_hook_hold)', async () => {
+    const seen = play(await load('mirror_hook_hold'), HOOK_ROW_PLAYER_INPUTS.hold, (e) => focus(e, /^(bug|mirror_chip)$/));
+    expect(seen).toEqual([
+      ...rows(4, 'bug@10,10 mirror_chip@9,9'),
+      'bug@10,9 mirror_chip@9,9',
+      ...rows(3, 'bug@10,9 mirror_chip@9,8'),
+      ...rows(4, 'bug@9,9 mirror_chip@9,8'),
+      'bug@9,10 mirror_chip@9,8',
+      ...rows(2, 'bug@9,10 mirror_chip@9,7')
+    ]);
+  });
+
+  it('keeps the mirror that stands behind a block still at tic 8 (Lexy lane l185_mirror_hook_hold_b)', async () => {
+    const seen = play(await load('mirror_hook_hold_b'), HOOK_ROW_PLAYER_INPUTS.holdB, (e) => focus(e, /^mirror_/));
+    expect(seen).toEqual([
+      ...rows(4, 'mirror_chip@11,3 mirror_chip@7,2'),
+      ...rows(4, 'mirror_chip@11,4 mirror_chip@7,3'),
+      ...rows(4, 'mirror_chip@11,5 mirror_chip@7,3'),
+      ...rows(3, 'mirror_chip@11,6 mirror_chip@7,4')
+    ]);
+  });
+
+  it('pulls the dirt block behind it one cell, at the tic Lexy does, each time it steps (Lexy lane l185_mirror_hook_pull)', async () => {
+    const seen = play(await load('mirror_hook_pull'), HOOK_ROW_PLAYER_INPUTS.pull, (e) => focus(e, DIRT_AND_MIRROR));
+    const row = (block: number, mirror: number): string => `dirt_block@10,4 dirt_block@12,10 dirt_block@12,${block} mirror_melinda@12,${mirror}`;
+    expect(seen).toEqual([...rows(6, row(7, 9)), ...rows(4, row(7, 8)), ...rows(4, row(6, 7)), ...rows(4, row(7, 8)), ...rows(3, row(6, 7))]);
+  });
+
+  it('makes the pull at the start of the tick, so the fireball behind the dirt block rolls into the cell it leaves at tic 12 (Lexy lane l185_mirror_hook_first)', async () => {
+    const seen = play(await load('mirror_hook_first'), HOOK_ROW_PLAYER_INPUTS.first, (e) => focus(e, FIRST_LANE_FOCUS));
+    const row = (dirt: number, fireball: Cell, left: string, right: string): string =>
+      `dirt_block@${dirt},5 fireball@${fireball[0]},${fireball[1]} ice_block@12,3 ${left} ${right}`;
+    expect(seen).toEqual([
+      ...rows(3, row(12, [10, 4], 'mirror_chip@8,3', 'mirror_chip@9,5')),
+      row(12, [10, 4], 'mirror_chip@10,5', 'mirror_chip@9,3'),
+      ...rows(3, row(12, [11, 4], 'mirror_chip@10,5', 'mirror_chip@9,3')),
+      row(12, [11, 4], 'mirror_chip@10,3', 'mirror_chip@11,5'),
+      ...rows(3, row(12, [12, 4], 'mirror_chip@10,3', 'mirror_chip@11,5')),
+      row(12, [12, 4], 'mirror_chip@10,5', 'mirror_chip@9,3'),
+      ...rows(3, row(11, [12, 5], 'mirror_chip@10,5', 'mirror_chip@9,3')),
+      row(11, [12, 5], 'mirror_chip@10,4', 'mirror_chip@9,2'),
+      ...rows(3, row(11, [12, 6], 'mirror_chip@10,4', 'mirror_chip@9,2'))
+    ]);
+  });
+
+  /** The lane after a few tics, with a hook pull waiting on its first dirt block, made first or at the turn of the block. */
+  async function pullWaiting(first: boolean): Promise<{ engine: GameEngine; block: RuntimeEntity }> {
+    const engine = await load('mirror_hook_pull');
+    play(engine, HOOK_ROW_PLAYER_INPUTS.pull.slice(0, 3), playerCell);
+    const block = engine.getEntities().find((e) => e.type === 'dirt_block') as RuntimeEntity;
+    block.cc2PendingPull = 'N';
+    if (first) block.cc2PullFirst = true;
+    return { engine, block };
+  }
+
+  it('tells the pull of a mirror in the state key, apart from a pull made at the turn of the block', async () => {
+    const turn = await pullWaiting(false);
+    const first = await pullWaiting(true);
+    const keyFirst = cc2HiddenStateKey(world(first.engine));
+    expect(keyFirst).toContain(`u${first.block.uid}Nf`);
+    expect(cc2HiddenStateKey(world(turn.engine))).toContain(`u${turn.block.uid}N`);
+    expect(cc2HiddenStateKey(world(turn.engine))).not.toBe(keyFirst);
+  });
+
+  it('keeps the mark of the pull through an undo snapshot', async () => {
+    const { engine, block } = await pullWaiting(true);
+    const key = cc2HiddenStateKey(world(engine));
+    const snapshot = engine.captureState();
+    delete block.cc2PullFirst;
+    delete block.cc2PendingPull;
+    engine.restoreState(snapshot);
+    const restored = engine.getEntities().find((e) => e.uid === block.uid);
+    expect(restored?.cc2PullFirst).toBe(true);
+    expect(restored?.cc2PendingPull).toBe('N');
+    expect(cc2HiddenStateKey(world(engine))).toBe(key);
+  });
+
+  it('pulls the block marked first at the start of the next tick', async () => {
+    const { engine, block } = await pullWaiting(true);
+    const before: Cell = [block.x, block.y];
+    engine.tick();
+    const moved = engine.getEntities().find((e) => e.uid === block.uid) as RuntimeEntity;
+    expect([moved.x, moved.y]).toEqual([before[0], before[1] - 1]);
+    expect(moved.cc2PullFirst).toBeUndefined();
+    expect(moved.cc2PendingPull).toBeUndefined();
+  });
+
+  // Not Lexy: the values the parent commit gave on these paces, which the rule does not touch.
+  it.each<[Pace]>([['cc'], ['native'], ['cc3d']])('%s pace: no block is marked and the lane ends as the parent left it', async (pace) => {
+    const engine = await load('mirror_hook_pull', pace);
+    let marked = false;
+    const seen = play(engine, HOOK_ROW_PLAYER_INPUTS.pull, (e) => {
+      marked ||= e.getEntities().some((b) => b.cc2PullFirst === true);
+      return focus(e, DIRT_AND_MIRROR);
+    });
+    expect(marked).toBe(false);
+    expect(seen[seen.length - 1]).toBe(PARENT_PULL_END[pace]);
   });
 });

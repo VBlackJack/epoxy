@@ -165,6 +165,25 @@ function monsterChainsPush(w: EpoxyWorld): boolean {
   return usesCc2Engine(w.level) && !w.cc3dPace;
 }
 
+/**
+ * CC2 engine, off the CC3D pace: a block the hook of a mirror pulled (cc2PullFirst) makes its pulled move at the start of the tick,
+ * after the pre-pass, as Lexy takes the pending push in the first frame (game.js:1703-1710); the move is the block's turn of the pass.
+ */
+function runPullFirst(ctx: EpoxyContext): void {
+  const w = ctx.world;
+  if (!usesCc2Engine(w.level) || w.cc3dPace) return;
+  for (let i = w.entities.length - 1; i >= 0; i--) {
+    const block = w.entities[i];
+    if (block === undefined || block.cc2PullFirst !== true || block.cc2PendingPull === undefined || block.isSliding) continue;
+    const pull = block.cc2PendingPull;
+    delete block.cc2PendingPull;
+    delete block.cc2PullFirst;
+    delete block.cc2PendingPullLate;
+    attemptPushBlock(ctx, block, pull, false);
+    w.turnSpent.set(block.uid, w.ccMonsterClock);
+  }
+}
+
 export function updateEntities(ctx: EpoxyContext): void {
   const w = ctx.world;
   // CC2 engine, off the CC3D pace: a marked tank turns at its own decision (planClassicDecisions), not at the pass start.
@@ -181,6 +200,7 @@ export function updateEntities(ctx: EpoxyContext): void {
     // that lands in frame 0 then reads the clock of this pass (map045: a fireball released t1541f0 steps at t1545; with the pass
     // closed its first wait is one pass short).
     if (w.ccRules && !runFramePrePass(ctx)) return;
+    if (w.ccRules) runPullFirst(ctx);
     // CC2 engine: the green points of frames 0 and 1 the pre-pass did not reach (a teleport or a toggle whose step ended in them) come
     // before the frame wire phases it did not run.
     if (w.ccRules && w.player.alive && !applyGreenFrameToggles(ctx, 1)) return;

@@ -569,6 +569,7 @@ export function moveBlockTo(
     delete block.cc2PendingPush;
     delete block.cc2PendingPull;
     delete block.cc2PendingPullLate;
+    delete block.cc2PullFirst;
   }
   eraseSplash(w, destX, destY);
   enterSwivel(w, destX, destY, dir);
@@ -876,7 +877,9 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   if (usesCc2Engine(w.level) && w.turnSpent.get(entity.uid) === w.ccMonsterClock) return BLOCK_STEP_DONE;
   // A block whose plain step ends in a later pre-pass waits for it; a block tagged with a slide frame 0 or 1 moves in the pre-pass only.
   if (entity.cc2ArrivalWait !== undefined) return BLOCK_STEP_DONE;
-  if (entity.cc2PrePassMoved === true && w.cc2PrePassStepping !== true) return BLOCK_STEP_DONE;
+  // A block a mirror's hook pulls first is not done for the pass by a move of the pre-pass: its pull is a move of its own (cc2PullFirst).
+  const pullsFirst = entity.cc2PullFirst === true && entity.cc2PendingPull !== undefined && !entity.isSliding;
+  if (entity.cc2PrePassMoved === true && w.cc2PrePassStepping !== true && !pullsFirst) return BLOCK_STEP_DONE;
   if (entity.cc2SlideFrame !== undefined && w.cc2PrePassStepping !== true && entity.arrivalTicks === undefined) {
     if (entity.isSliding) return BLOCK_STEP_DONE;
     delete entity.cc2SlideFrame;
@@ -901,6 +904,7 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
       return BLOCK_STEP_DONE;
     }
     delete entity.cc2PendingPull;
+    delete entity.cc2PullFirst;
     delete entity.cc2PendingPush;
     attemptPushBlock(ctx, entity, pull, false);
     w.turnSpent.set(entity.uid, w.ccMonsterClock);
