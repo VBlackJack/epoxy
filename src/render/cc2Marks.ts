@@ -466,9 +466,9 @@ export function paintCornerBadge(
  * (and the sprite bomb sits on), the width of the light ring and of the dark ring behind it, in tiles. Two rings, one light
  * and one dark, so the bomb stands out from a dark floor (the light ring) and from a light one (the dark ring).
  */
-const BOMB_OUTLINE = { x: 0.5, y: 0.56, radius: 0.3, lightLine: 0.04, darkLine: 0.08 } as const;
+const BOMB_OUTLINE = { x: 0.5, y: 0.56, radius: 0.3, lightLine: 0.06, darkLine: 0.11 } as const;
 /** Colours of the two rings of the bomb outline. */
-const BOMB_OUTLINE_COLOURS = { light: '#f4f7ff', dark: '#0b0d12' } as const;
+const BOMB_OUTLINE_COLOURS = { light: '#ffffff', dark: '#000000' } as const;
 
 /** A light ring with a dark one behind it, around the body of the bomb, drawn before the sign. */
 export function paintBombOutline(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
