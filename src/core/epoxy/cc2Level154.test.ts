@@ -314,6 +314,7 @@ describe('the player keeps trying to leave an unpowered red pad (commit 4)', () 
       ['undo_pad_ne', HELD_NORTH_EAST]
     ];
 
+    // Guard, tied to no line of its own: the arrival and the stack of the held-key lanes.
     it.each(lanes)('follows Lexy: the player arrives at tic 4 and stays on the pad (Lexy lane l154_%s)', async (lane, keys) => {
       const c: LaneCase = { lane, track: PLAYER_TRACK, tics: 46, keys, expected: [[0, '4,4'], [4, '5,4']] };
       expect(await trackOf(c)).toEqual(c.expected);
@@ -398,6 +399,7 @@ describe('the hidden state key reads the forced pad exit of a creature (commit 5
     expect(cc2HiddenStateKey(world(engine))).not.toBe(keyHeld);
   });
 
+  // Guard, tied to no line of its own: the snapshot copies the whole entity.
   it('keeps the exit through an undo snapshot', async () => {
     const engine = await heldBug();
     const exit = bugOf(engine)?.teleportExit;
@@ -407,5 +409,71 @@ describe('the hidden state key reads the forced pad exit of a creature (commit 5
     engine.restoreState(snapshot);
     expect(bugOf(engine)?.teleportExit).toBe(exit);
     expect(cc2HiddenStateKey(world(engine))).toBe(keyHeld);
+  });
+});
+
+describe('each pad rule pinned by a lane (random rooms of the fuzzer, kept as lanes)', () => {
+  const NORTH_EAST = N | E;
+  const EAST_SOUTH = E | S;
+  const PAD_HELD_KEY: LaneCase = {
+    lane: 'pad_held_key',
+    track: PLAYER_TRACK,
+    tics: 60,
+    keys: [[NONE, 4], [S, 16], [NONE, 2], [S, 4], [NONE, 2], [S, 8], [E, 12], [S, 12]],
+    expected: [[0, '3,3'], [4, '3,4'], [8, '3,5'], [12, '3,6'], [22, '3,7'], [24, '3,8'], [28, '3,9'], [36, '4,9'], [40, '5,9'], [44, '6,9'], [48, '6,10']]
+  };
+  const PAD_SOFT_DUE: LaneCase = {
+    lane: 'pad_soft_due',
+    track: PLAYER_TRACK,
+    tics: 60,
+    keys: [[NONE, 1], [N, 8], [S, 8], [N, 14], [W, 4], [N, 2], [NORTH_EAST, 1], [S, 4], [N, 9], [EAST_SOUTH, 1], [S, 1], [NONE, 4], [N, 3]],
+    expected: [[0, '2,4'], [1, '2,3'], [5, '2,2'], [9, '2,3'], [13, '2,4'], [17, '2,3'], [21, '2,2'], [31, '1,2'], [35, '1,1'], [39, '1,2'], [43, '1,1'], [51, '2,1']]
+  };
+  const PAD_PUSH_SLIDING: LaneCase = {
+    lane: 'pad_push_sliding',
+    track: PLAYER_TRACK,
+    tics: 60,
+    keys: [[NONE, 1], [N, 1], [NONE, 1], [W, 8], [E, 4], [N, 5], [W, 4], [N, 4], [NONE, 4], [N, 1], [W, 1], [NONE, 2], [W, 4], [N, 5], [NONE, 1], [W, 2], [S, 4], [NONE, 2], [N, 1], [E, 5]],
+    expected: [[0, '2,6'], [1, '2,5'], [5, '1,5'], [11, '2,5'], [20, '1,5'], [24, '1,4'], [48, '1,5'], [54, '1,4'], [59, '2,4']]
+  };
+
+  it('a key refused on the pad holds the player only when a forced try had already failed (wasPadHeld, single key; Lexy lane l154_pad_held_key)', async () => {
+    expect(await trackOf(PAD_HELD_KEY)).toEqual(PAD_HELD_KEY.expected);
+  });
+
+  it('a jump that finds no exit on a pad that holds it opens the exit decision of the player (softPadDue in jumpAtStepEnd; Lexy lane l154_pad_soft_due)', async () => {
+    expect(await trackOf(PAD_SOFT_DUE)).toEqual(PAD_SOFT_DUE.expected);
+  });
+
+  it('a push on a block that slides on a pad is queued, not made (isSliding in pushVerdict; Lexy lane l154_pad_push_sliding)', async () => {
+    expect(await trackOf(PAD_PUSH_SLIDING)).toEqual(PAD_PUSH_SLIDING.expected);
+  });
+});
+
+describe('the bump a jump owes its creature is part of the state (actor order)', () => {
+  const marked = (engine: GameEngine) => engine.getEntities().find((e) => e.cc2BumpDue === true);
+
+  /** Plays lane tank_leave_red until the tank owes its bump. */
+  async function untilOwed(): Promise<GameEngine> {
+    const engine = await load('tank_leave_red');
+    for (let call = 0; call < 12; call++) {
+      engine.tick();
+      if (marked(engine) !== undefined) return engine;
+    }
+    throw new Error('no creature owed a bump');
+  }
+
+  it('is told by the hidden state key and kept through an undo snapshot', async () => {
+    const engine = await untilOwed();
+    const tank = marked(engine);
+    const keyOwed = cc2HiddenStateKey(world(engine));
+    expect(keyOwed).toContain(`bump${tank?.uid}`);
+    const snapshot = engine.captureState();
+    for (let tic = 0; tic < 4; tic++) engine.tick();
+    engine.restoreState(snapshot);
+    expect(marked(engine)?.uid).toBe(tank?.uid);
+    expect(cc2HiddenStateKey(world(engine))).toBe(keyOwed);
+    delete marked(engine)?.cc2BumpDue;
+    expect(cc2HiddenStateKey(world(engine))).not.toBe(keyOwed);
   });
 });
