@@ -89,7 +89,7 @@ async function columns(lane: string, from: number, to: number, pace: Pace = 'cc2
   return play(await load(lane, pace), to + 1, player ? playerX : laneX, north).slice(from, to + 1);
 }
 
-describe('a monster on a force floor flipped by a wire keeps the old way for one frame (commit 1)', () => {
+describe('a monster on a force floor flipped by a wire keeps the old way for one frame', () => {
   it.each(['glider', 'fireball', 'blue', 'yellow'])('%s: the way of the floor stored in frame 1 is the way of the frame-2 decision (Lexy lane l160_a_wall_*)', async (actor) => {
     // Floors west, a wall at (1,2): the actor goes to the wall and the floors flip east under it; Lexy has it go on west for one frame.
     expect(await columns(`a_wall_${actor}`, 10, 14)).toEqual([6, 6, 7, 7, 6]);
@@ -120,7 +120,7 @@ describe('a monster on a force floor flipped by a wire keeps the old way for one
   });
 });
 
-describe('the held ways of a force floor are part of the saved state (commit 1)', () => {
+describe('the held ways of a force floor are part of the saved state', () => {
   /** The first tick after which the world holds a way. */
   async function untilHeld(lane: string): Promise<GameEngine> {
     const engine = await load(lane);
@@ -153,7 +153,7 @@ describe('the held ways of a force floor are part of the saved state (commit 1)'
   });
 });
 
-describe('a block on a force floor follows the way the floor has now (commit 2)', () => {
+describe('a block on a force floor follows the way the floor has now', () => {
   const BLOCKS = ['ice', 'dirt', 'frame'];
 
   it.each(BLOCKS)('%s block: it reads the floor when it decides, not when its step onto the floor began (Lexy lane l160_c_open_*)', async (block) => {
@@ -175,7 +175,22 @@ describe('a block on a force floor follows the way the floor has now (commit 2)'
   });
 });
 
-describe('the player and the mirrors follow a flipped force floor as the original does (commit 3)', () => {
+describe('a gray press and a refused monster plan hold the old way as the original does', () => {
+  it('a gray press is an action: a tank listed after the presser keeps the old way one frame more (Lexy lane l160_p_gray_after_blue)', async () => {
+    // The ball (row 1) is listed before the tank (row 2): the tank idles after the press and still reads the old way in the frame that follows.
+    expect(await columns('p_gray_after_blue', 22, 27)).toEqual([5, 5, 4, 4, 5, 5]);
+  });
+
+  it('a blue tank held back by a mirror plans the way the floor held, not the way it has now (Lexy lane l160_o_mir_blue_wire3_1E)', async () => {
+    expect(await columns('o_mir_blue_wire3_1E', 4, 9)).toEqual([5, 5, 4, 4, 3, 3]);
+  });
+
+  it('a glider held back by a mirror plans the way the floor held, not the way it has now (Lexy lane l160_o_mir_glider_wire3_2E)', async () => {
+    expect(await columns('o_mir_glider_wire3_2E', 8, 13)).toEqual([7, 7, 6, 6, 5, 5]);
+  });
+});
+
+describe('the player and the mirrors follow a flipped force floor as the original does', () => {
   it('the player keeps the old way for one frame after the flip (Lexy lane l160_a_wall_player)', async () => {
     expect(await columns('a_wall_player', 10, 14, 'cc2', true)).toEqual([6, 6, 7, 7, 6]);
   });
