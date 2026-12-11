@@ -770,10 +770,10 @@ function runEntityPass(ctx: EpoxyContext): void {
     ) {
       shortenStepArrivals(w, entity, cc2EntryStepTicks(w, entity, entity.x, entity.y) - 1, arrivalsBeforeStep);
     }
-    // Wave 35 (RFY): a yellow tank refused on a turning floor stays ready: it bonks again in every frame (as stepClassicMonster resets a classic one).
+    // Wave 35 (RFY), widened in rules 79: a yellow tank whose decided step is refused keeps no cooldown, on any tile: it stays ready and
+    // decides again at once (as stepClassicMonster resets a classic one), so a steer pressed after the refusal is taken in the same tic.
     if (
-      !classic && wasReady && entity.x === fromX && entity.y === fromY && entity.cooldownTicks > 0 && isRffYellowTank(w, entity) &&
-      ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).forceCycle === true
+      !classic && wasReady && entity.x === fromX && entity.y === fromY && entity.cooldownTicks > 0 && isCc2YellowTank(w, entity) && !w.cc3dPace
     ) {
       entity.cooldownTicks = 0;
     }
