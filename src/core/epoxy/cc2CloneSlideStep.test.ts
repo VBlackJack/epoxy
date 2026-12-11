@@ -18,7 +18,8 @@
  * CC2 engine, wave 16 (CSS): a monster let out of a clone machine onto ice or a force floor takes the slide step time, a share of the
  * plain step, because Lexy takes the step speed from the destination (game.js:2177-2194, attempt_out_of_turn_step tiletypes.js:1703-1731;
  * MAP099 t349f1, a clone tank onto force_floor_all, cd 6). The late-release (frame 2) adjustment stacks on it; the before-pass tick the
- * 12-frame clone needs does not (MAP099 ftrace t65f1 press, 6-frame step, arrival t67f0, leaves t67: stacking it leaves at t68).
+ * 12-frame clone needs does not (MAP099 ftrace t65f1 press, 6-frame step, arrival t67f0). A clone released before the pass keeps the
+ * whole slide step in its cooldown and leaves one tick after it (measured in Lexy: pressed at t4, the clone leaves at t6).
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -119,9 +120,9 @@ describe('CC2 engine: a clone let out onto a slide takes the slide step time', (
 });
 
 describe('CC2 engine: the release adjustments stack on the slide step', () => {
-  it('a release before the pass onto a force floor gets the half step and no before-pass tick (MAP099 t65-t67)', () => {
+  it('a release before the pass onto a force floor gets the slide step in full and no before-pass tick', () => {
     const { clone } = release({ floor: FORCE_CYCLE, beforePass: true, frame: PRESS_FRAME_1 });
-    expect(clone.cooldownTicks).toBe(SLIDE_STEP - 1);
+    expect(clone.cooldownTicks).toBe(SLIDE_STEP);
   });
 
   it('a release before the pass onto a plain cell keeps the full step plus the before-pass tick', () => {
@@ -144,13 +145,13 @@ describe('CC2 engine: the release adjustments stack on the slide step', () => {
     expect(clone.cooldownTicks).toBe(PLAIN_STEP - 1 - 1);
   });
 
-  it('the clone released before the pass onto a force floor leaves in the tick Lexy does, the plain clone a tick after its step', () => {
+  it('the clone released before the pass onto a force floor leaves a tick after its slide step, as in Lexy, the plain clone a tick after its step', () => {
     const slide = release({ floor: FORCE_EAST, beforePass: true, frame: PRESS_FRAME_1 });
     const slideLeaves = leavesAt(slide.engine, slide.clone);
     const plain = release({ floor: FLOOR, beforePass: true, frame: PRESS_FRAME_1 });
     const plainLeaves = leavesAt(plain.engine, plain.clone);
-    // The stretch would give the slide clone the same extra tick as the plain one: the half step of the plain clone plus one.
-    expect(slideLeaves).toBe(SLIDE_STEP);
+    // Pressed at t4, the clone leaves at t6 (Lexy): the slide step and the tick the out-of-turn step spends.
+    expect(slideLeaves).toBe(SLIDE_STEP + 1);
     expect(plainLeaves).toBe(PLAIN_STEP + BEFORE_PASS_TICKS);
   });
 });

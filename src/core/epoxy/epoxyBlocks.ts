@@ -747,7 +747,7 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
     // Lexy button_yellow on_arrive fires in the frame the step ends (tiletypes.js:2241-2250) and the tank decides in frame 2 of that tic: a
     // block that settles at its step end turns the tanks at once, one that settled at its push turns them when its step of four ends.
     if (w.cc3dPace) markYellowButtonArrival(w, dir, passesCounted + block.cooldownTicks + 1);
-    else if (stepEnded) markYellowButtonArrival(w, dir);
+    else if (stepEnded) markYellowButtonArrival(w, dir, undefined, false, { frame: w.cc2SettleFrame ?? CC2_DEFAULT_FRAME, ordinal: block.listOrdinal });
     else markYellowButtonArrival(w, dir, passesCounted + CC2_PUSH_STEP_TICKS - CC2_BLOCK_YELLOW_BUTTON_EARLY_PASSES, true);
   }
 

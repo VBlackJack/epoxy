@@ -7,6 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- On Chip's Challenge 2 levels, creatures and blocks keep the original game's timing on force floors, out of cloners and traps, and when several yellow buttons are pressed at once; a fireball refused by an ice block melts it. Level 161 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 198 -> 199 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 91).
 - The bomb under a no-sign has a light outline, so it can be told from an empty no-sign in every style.
 - The editor shows the whole description of a tile, an empty room no longer starts with three errors, and touch screens get their own status text.
 - At 200 % zoom the board stays readable and the end card fits; small buttons are larger, above all on touch screens.

@@ -454,10 +454,12 @@ function applyQueuedArrivals(
       if (arrival.stepEnd === true) w.cc2ReleaseFrame = monster.cc2Frame ?? CC2_DEFAULT_FRAME;
       // Wave 37 (PFPMC2): the clone machine this press fires reads the releaser's list ordinal (a template listed before it acts later).
       w.cc2ReleaserOrdinal = monster.listOrdinal;
+      w.cc2ReleaserFrame = monster.cc2StepEndsInFrame0 === true ? 0 : monster.cc2StepEndsInFrame2 === true ? HOOK_RELEASE_END_FRAME : MAIN_PASS_END_FRAME;
       try {
         if (!ctx.triggerButton(arrival.x, arrival.y, tile.buttonAction)) return false;
       } finally {
         delete w.cc2ReleaserOrdinal;
+        delete w.cc2ReleaserFrame;
         if (arrival.stepEnd === true) {
           if (savedFrame === undefined) delete w.cc2ReleaseFrame;
           else w.cc2ReleaseFrame = savedFrame;
@@ -468,7 +470,7 @@ function applyQueuedArrivals(
       // The presses still due in this pass are not held yet: they must not keep a trap shut against this one.
       if (tile.buttonAction === 'hold_trap') {
         const waiting = due.slice(dueIndex + 1).filter((a) => a.action === 'hold_trap').map((a) => ({ x: a.x, y: a.y }));
-        ejectTrapsOpenedBy(ctx, arrival.x, arrival.y, { presser: 'monster', lead: false, extraTick: !endOfPass, waiting });
+        ejectTrapsOpenedBy(ctx, arrival.x, arrival.y, { presser: 'monster', lead: false, extraTick: !endOfPass, waiting, pressFrame: monster.cc2PressFrame ?? MAIN_PASS_END_FRAME, presserOrdinal: monster.listOrdinal });
         if (!w.player.alive) return false;
       }
     }
@@ -615,7 +617,9 @@ function planClassicDecisions(ctx: EpoxyContext): boolean {
     // CC2 engine: a rover decides with the behaviour it imitates, and each decision is counted here, once; its step
     // does not count it again. A decision on a sliding floor is not one (Lexy decides nothing while an actor slides).
     const cc2 = usesCc2Engine(w.level);
-    const sliding = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined;
+    // A floor the monster is immune to does not carry it (a rover with the boots of that floor), so it decides as on plain ground.
+    const slideTileHere = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
+    const sliding = slideTileHere.slideType !== undefined && !slideImmune(w, entity, slideTileHere);
     const behaviour = sliding ? emulatedDef(entity, def) : advanceEmulation(entity, def);
     // A rover imitating teeth chases only in the teeth window and decides nothing otherwise: it waits and decides again next tick.
     const behaviourType = behaviour?.id ?? entity.type;
@@ -1212,7 +1216,8 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
 
   // A rover decides each step with the behaviour of the monster it is imitating just now. Each decision is counted,
   // except while it slides (Lexy decides nothing then).
-  const sliding = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined;
+  const slideTileAt = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
+  const sliding = slideTileAt.slideType !== undefined && !slideImmune(w, entity, slideTileAt);
   // On a CC2-engine level the decision pass has already counted a rover's decision (it holds a plan): not counted twice.
   const behaviour = sliding || w.ccPlans.has(entity.uid) ? emulatedDef(entity, def) : advanceEmulation(entity, def);
   let chosenDir: Direction | null;
@@ -1584,7 +1589,7 @@ export function resolveMonsterArrival(
     // earlier than the base count, in the tick the step ends. CC3D pace keeps the base count.
     // A cloned monster's decision is one pass earlier still (its release is outside the pass).
     const early = cloneRelease && !w.cc3dPace;
-    markYellowButtonArrival(w, entity.dir, passesCounted + entity.cooldownTicks + 1 - (w.cc3dPace ? 0 : YELLOW_BUTTON_EARLY_PASSES) - (early ? 1 : 0), early);
+    markYellowButtonArrival(w, entity.dir, passesCounted + entity.cooldownTicks + 1 - (w.cc3dPace ? 0 : YELLOW_BUTTON_EARLY_PASSES) - (early ? 1 : 0), early, { frame: cloneStepEndFrame(w), ordinal: entity.listOrdinal });
   }
   // A button worked by the player alone (a steering pad) does nothing when a monster steps on it.
   // A monster that presses nothing (the CC3D blinky and screamer) works no button either.
@@ -1670,6 +1675,13 @@ const MAIN_PASS_END_FRAME = 1;
 
 /** The Lexy frame whose step end a hook holder no longer waits for (see `cc2StepEndsInFrame2`). */
 const HOOK_RELEASE_END_FRAME = 2;
+
+/** The Lexy frame the step of a cloned monster ends in, from the frame of the pre-pass step that released it (a frame-0 release ends in frame 2, a frame-1 one in frame 0 of the next tic). */
+function cloneStepEndFrame(w: EpoxyWorld): number {
+  const released = w.cc2PrePassMonsterFrame;
+  if (released === undefined) return MAIN_PASS_END_FRAME;
+  return released === 0 ? HOOK_RELEASE_END_FRAME : 0;
+}
 
 /**
  * CC2 engine, off the CC3D pace (wave 37: PFPM, PFPMT, PFPMC): keeps the Lexy frame the step that just ended on `destTile` presses in.
@@ -2298,6 +2310,28 @@ function canStep(w: EpoxyWorld, monster: RuntimeEntity, wanted: Direction, killC
   if (!canMonsterEnter(w, monster, wanted, false, true, true)) return false;
   if (hookHeldBack(w, monster, wanted)) return false;
   return !killCell || !cc2KillCellRefuses(w, monster, wanted);
+}
+
+/** What a try of the pre-pass came to: the way is open, it is refused, the monster is gone, or the player died. */
+export type MonsterTry = 'open' | 'refused' | 'gone' | 'dead';
+
+/**
+ * One try of a monster's forced step in a frame of the pre-pass. What it runs into is bumped as in the main pass: an ice block on
+ * plain floor melts ahead of a fireball (Lexy ice_block.on_after_bumped, tiletypes.js:1386-1395), a rolling ball blows up with the
+ * monster (on_bumped, 3235-3239), and a rolling ball blows up with the actor in its way (on_blocked, 3240-3252).
+ */
+export function tryMonsterWay(ctx: EpoxyContext, monster: RuntimeEntity, dir: Direction): MonsterTry {
+  const w = ctx.world;
+  const def = ConfigRegistry.getEntityDef(monster.type);
+  if (def?.meltsIceOnBumpCc2 === true && meltIceBlockAhead(w, monster, dir, true)) return 'refused';
+  if (isRollingBallDef(def)) {
+    if (!checkBallWay(ctx, monster, dir)) return 'dead';
+    if (!isListed(w, monster)) return 'gone';
+  }
+  // A monster that pushes does not shove a block in the pre-pass: a block in the way refuses the try.
+  const open = canStep(w, monster, dir, false) && canMonsterEnter(w, monster, dir);
+  if (!isListed(w, monster)) return 'gone';
+  return open ? 'open' : 'refused';
 }
 
 /**

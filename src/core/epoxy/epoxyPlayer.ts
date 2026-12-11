@@ -97,7 +97,7 @@ const TRAP_EJECT_EXTRA_COOLDOWN_TICKS = 1;
  * most once per tic: its step leaves it a cooldown, which bars a second ejection). A teeth so ejected steps out whatever its phase
  * (the world transient cc2TrapEjection, read by stepClassicMonster).
  */
-export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: { extraTick: boolean; lead: boolean; blockedDecides?: boolean; blockPresserOrdinal?: number }): void {
+export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: { extraTick: boolean; lead: boolean; blockedDecides?: boolean; blockPresserOrdinal?: number; coolsTwice?: boolean }): void {
   const w = ctx.world;
   if (press?.lead === true && w.player.alive && w.player.x === x && w.player.y === y && w.player.moveCooldown === 0 && !w.player.isSliding) {
     ctx.cc2ReleaseTrappedPlayer?.();
@@ -151,9 +151,13 @@ export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: {
     markFreedByPress(w, e.uid);
     return;
   }
+  // The step of 12 frames started in frame 0 and cooled twice in it ends in frame 1 three tics later, before the decisions of that tic: it
+  // skips only the extra cooldown tick (Lexy attempt_out_of_turn_step and then the monster's own turn of the frame, game.js:2218-2242).
+  // Its queued removal and press still shift by one pass, like any other ejected piece's.
+  const coolsTwice = press?.coolsTwice === true;
   const extraTick = !w.inTick || press?.extraTick === true;
   if (extraTick && (e.x !== fromX || e.y !== fromY) && e.cooldownTicks > 0) {
-    e.cooldownTicks += TRAP_EJECT_EXTRA_COOLDOWN_TICKS;
+    if (!coolsTwice) e.cooldownTicks += TRAP_EJECT_EXTRA_COOLDOWN_TICKS;
     // The step lasts a tick longer, so the removals it queued for its end (a bomb under the landing cell, and the press under a
     // monster that bomb takes) fall a tick later too.
     for (const a of w.ccArrivals) {
@@ -175,6 +179,18 @@ export interface TrapOpeningPress {
   readonly waiting?: ReadonlyArray<{ readonly x: number; readonly y: number }>;
   /** The press latches the button for good (a block destroyed by a bomb on it keeps the press): the latch is set here, once the trap is judged. */
   readonly latches?: boolean;
+  /** The Lexy frame the press lands in, when the caller knows it. */
+  readonly pressFrame?: number;
+}
+
+/** Whether a press of a trap button lands in frame 0 of its tic. */
+function firstFramePress(w: EpoxyWorld, press: TrapOpeningPress): boolean {
+  return (press.presser === 'block' ? w.cc2SettleFrame : press.pressFrame) === 0;
+}
+
+/** Whether the ejected monster is visited after the presser in the reverse list loop (an actor with no ordinal is listed last). */
+function listedBefore(e: RuntimeEntity | undefined, presserOrdinal: number | undefined): boolean {
+  return e?.listOrdinal !== undefined && e.listOrdinal < (presserOrdinal ?? Number.POSITIVE_INFINITY);
 }
 
 /** Per world: how deep the presses are nested (a block ejected by one press can press another button) and the traps already ejected by the outermost one. */
@@ -226,7 +242,7 @@ export function ejectTrapsOpenedBy(ctx: EpoxyContext, x: number, y: number, pres
         if (held?.kind === 'monster' && ConfigRegistry.getEntityDef(held.type)?.mirrorsCharacter !== undefined) continue;
       }
       run.done.add(trapCell);
-      ejectFromTrap(ctx, l.trapX, l.trapY, press.presser === 'player' ? undefined : { extraTick: press.extraTick, lead: press.lead, blockedDecides: press.presser === 'monster', ...(press.presser === 'block' ? { blockPresserOrdinal: press.presserOrdinal ?? Number.POSITIVE_INFINITY } : {}) });
+      ejectFromTrap(ctx, l.trapX, l.trapY, press.presser === 'player' ? undefined : { extraTick: press.extraTick, lead: press.lead, blockedDecides: press.presser === 'monster', ...(press.presser === 'block' ? { blockPresserOrdinal: press.presserOrdinal ?? Number.POSITIVE_INFINITY } : {}), coolsTwice: firstFramePress(w, press) && listedBefore(getEntityAt(w, l.trapX, l.trapY), press.presserOrdinal) });
     }
   } finally {
     run.depth--;
@@ -360,6 +376,17 @@ export function executePlayerMove(ctx: EpoxyContext, requestedDir: Direction, fr
   // character still copy this move (Lexy turns him at the step end).
   const decidingCharacter = playerCharacterOf(w);
   const moved = attemptPlayerStep(ctx, requestedDir, fromSlide);
+  // CC2 engine: a player refused on a force floor takes the item under him: the bonk steps on his own cell again (Lexy _possibly_bonk and
+  // step_on_cell, game.js:1127-1162 and 2308-2369).
+  if (!moved && !fromSlide && usesCc2Engine(w.level) && !w.cc3dPace && controller.alive && w.player === controller && controller.exited !== true) {
+    const px = controller.x;
+    const py = controller.y;
+    const here = ConfigRegistry.getTile(w.terrain[py][px]);
+    const heldItem = w.items[py][px];
+    if (here.slideType === 'force' && heldItem) {
+      if (!applyArrivalItem(ctx, px, py, heldItem, here, requestedDir, false, true)) return false;
+    }
+  }
   if (moved && controller.alive) markTrapArrivalFrame(w, controller, fromSlide);
   // The step onto an exit lasts the leaver's walking step (read before control changes hands).
   const leaverWait = playerWalkCooldown(w);
@@ -475,7 +502,9 @@ export function decisionPush(ctx: EpoxyContext, dirs: readonly Direction[], movi
         // Lexy must_pending_push (game.js:1980-1996): the push of a block jammed on a force floor (at rest, its last move landed it
         // on a slide cell) becomes a pending push. The block goes that way at its own move of the tick; the step does not push it
         // (it is listed as moving at the decision), and he walks in when the block, listed before him, already left.
-        const jammed = aheadTile.slideType === 'force' && !ahead.isSliding && ahead.arrivalTicks === undefined && ahead.cc2SlideArrived === true;
+        // A block loaded on a fixed force floor that has never moved is jammed as one that slid there (Lexy game.js:1980-1996).
+        const loadedJam = aheadTile.slideType === 'force' && aheadTile.forceCycle !== true && !ahead.isSliding && ahead.arrivalTicks === undefined && ahead.cc2SlideArrived !== true && ahead.cc2SlideFrame === undefined && ahead.cc2ArrivalWait === undefined && ahead.cooldownTicks === 0 && ConfigRegistry.getEntityDef(ahead.type)?.slidesOnForce === true;
+        const jammed = loadedJam || (aheadTile.slideType === 'force' && !ahead.isSliding && ahead.arrivalTicks === undefined && ahead.cc2SlideArrived === true);
         // A block sliding on ice that moves in this frame-2 pass (at rest between two slide steps, no frame tag, no held
         // arrival) takes the push as a pending push too (Lexy must_pending_push: current_slide_mode on a slide terrain).
         const onIceNow = aheadTile.slideType === 'ice' && ahead.isSliding && ahead.cooldownTicks === 0 && ahead.arrivalTicks === undefined && ahead.cc2SlideFrame === undefined && ahead.cc2ArrivalWait === undefined && ahead.cc2PrePassMoved !== true && listedAfterPlayer(w, ahead);
