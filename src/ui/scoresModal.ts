@@ -51,6 +51,8 @@ export interface ScoresModalHost {
   startLevelByIndex(index: number, announce?: boolean): void;
   startReplay(moves: TimedMove[]): void;
   storedReplayFor(level: CompiledLevel): TimedMove[] | null;
+  /** The stored replay of a level, repaired first when it misses its last move. */
+  repairedReplayFor(level: CompiledLevel): TimedMove[] | null;
   getMedalTierFor(timeRemaining: number, timeLimit: number): MedalTier | null;
 }
 
@@ -204,7 +206,7 @@ export class ScoresModal {
             this.host.closeModal();
             this.host.switchMode('play');
             this.host.startLevelByIndex(idx, false);
-            this.host.startReplay(replay);
+            this.host.startReplay(this.host.repairedReplayFor(lvl) ?? replay);
           }
         );
         if (!this.host.storedReplayFor(lvl)) {

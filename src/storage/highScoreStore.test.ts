@@ -101,7 +101,9 @@ describe('HighScoreStore', () => {
     const store = new HighScoreStore();
     record(store, FIRST, MOVES_FIRST);
     record(store, LOWER_SCORE_MORE_TIME, MOVES_WORSE);
-    expect(store.records[LEVEL_ID]).toEqual({
+    // The check of the stored replay leaves its marker; the figures and the replay are what is kept.
+    expect({ ...store.records[LEVEL_ID], checkedFingerprint: undefined }).toEqual({
+      checkedFingerprint: undefined,
       bestTimeRemaining: LOWER_SCORE_MORE_TIME.time,
       minSteps: FIRST.steps,
       bestScore: FIRST.score,
@@ -142,6 +144,8 @@ describe('HighScoreStore', () => {
     const store = new HighScoreStore();
     record(store, FIRST, MOVES_FIRST);
     store.records[LEVEL_ID].replaySignature = 'lynx:0';
+    // The stored table is the truth: the old signature is written there, as another build would have left it.
+    localStorage.setItem(storageKey(), JSON.stringify(store.records));
     record(store, LOWER_SCORE_MORE_TIME, MOVES_WORSE);
     expect(store.records[LEVEL_ID].replayTimedMoves).toEqual(MOVES_WORSE);
     expect(store.records[LEVEL_ID].replaySignature).toBe(replaySignature(level()));

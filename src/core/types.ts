@@ -68,6 +68,8 @@ export interface TimingConfig {
   walkObjectiveExpansionBudget?: number;
   /** Steps aside one tapped walk may take when both its next step and standing still are deadly; 0 turns the step aside off. */
   walkStepAsideLimit?: number;
+  /** Seconds the mechanism links and the objective ring of a hint stay on the board before they fade. */
+  hintLinksSeconds?: number;
 }
 
 export interface UserSettings {

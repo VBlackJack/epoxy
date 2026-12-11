@@ -32,6 +32,9 @@ export const GAMEPAD_DEFAULTS = {
   stickReleaseThreshold: 0.35
 } as const;
 
+/** Fallback for the optional game.json "timing.hintLinksSeconds": how long a hint's links stay on the board. */
+export const HINT_LINKS_DEFAULT_SECONDS = 8;
+
 /** Fallbacks for the optional game.json "touch" section. */
 export const TOUCH_DEFAULTS = {
   swipeDeadzonePx: 20,
