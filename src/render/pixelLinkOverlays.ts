@@ -42,6 +42,8 @@ const LINK_STYLE = {
   objectiveHaloOffset: 0.14,
   /** Distance of the edge arrow's tip from the board's edge, in tiles. */
   objectiveArrowInsetTile: 0.55,
+  /** Height at the top of the board kept free of the edge arrow for the hint and status messages, in pixels. */
+  objectiveArrowTopClearPx: 72,
   /** Length of the edge arrow, in tiles. */
   objectiveArrowLengthTile: 0.55,
   /** Half width of the edge arrow's base, in tiles. */
@@ -83,16 +85,24 @@ export interface EdgeArrow {
 
 /**
  * The arrow at the board's edge for an objective whose centre (`cx`, `cy`, in canvas pixels) is outside the `width` by `height` canvas,
- * or null when it is on screen. It sits on the edge, `inset` pixels in, on the line from the middle of the canvas to the objective.
+ * or null when it is on screen. It sits on the edge, `inset` pixels in, on the line from the middle of the canvas to the objective;
+ * `topInset` replaces `inset` on the top edge, where the hint and status messages are shown.
  */
-export function objectiveEdgeArrow(cx: number, cy: number, width: number, height: number, inset: number): EdgeArrow | null {
+export function objectiveEdgeArrow(
+  cx: number,
+  cy: number,
+  width: number,
+  height: number,
+  inset: number,
+  topInset: number = inset
+): EdgeArrow | null {
   if (cx >= 0 && cx <= width && cy >= 0 && cy <= height) return null;
   const midX = width / 2;
   const midY = height / 2;
   const dx = cx - midX;
   const dy = cy - midY;
   const spanX = midX - inset;
-  const spanY = midY - inset;
+  const spanY = midY - (dy < 0 ? topInset : inset);
   if (spanX <= 0 || spanY <= 0) return null;
   // How far along the line from the middle the edge box (the canvas less the inset) is reached.
   const scale = Math.min(dx === 0 ? Infinity : spanX / Math.abs(dx), dy === 0 ? Infinity : spanY / Math.abs(dy));
@@ -357,7 +367,7 @@ export function drawMechanismLinksAndObjective(
     ctx.stroke();
 
     // An objective beyond the screen is pointed at from the edge.
-    const arrow = objectiveEdgeArrow(ox, oy, ctx.canvas.width, ctx.canvas.height, tilePixelSize * LINK_STYLE.objectiveArrowInsetTile);
+    const arrow = objectiveEdgeArrow(ox, oy, ctx.canvas.width, ctx.canvas.height, tilePixelSize * LINK_STYLE.objectiveArrowInsetTile, LINK_STYLE.objectiveArrowTopClearPx);
     if (arrow !== null) drawEdgeArrow(ctx, arrow, tilePixelSize, pal.objectiveRing, pal.objectiveHalo);
   }
 
