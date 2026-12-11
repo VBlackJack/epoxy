@@ -73,13 +73,10 @@ function inputsOf(spec: ReadonlyArray<readonly [number, number, Press]>): Map<nu
   return map;
 }
 
-/** Loads a lane; the bomb of each listed cell lies under a no-sign, which the test puts there (the lane holds the bomb and the sign of Lexy). */
+/** Loads a lane; the bomb of each listed cell lies under a no-sign, which the import must keep (the lane holds the bomb and the sign of Lexy). */
 async function load(lane: string, signed: readonly Cell[]): Promise<GameEngine> {
   const level = await loadCc2Lane(lane, PREFIX);
-  for (const [x, y] of signed) {
-    expect(level.items[y][x], `${lane} ${x},${y}`).toBe(BOMB_ITEM_ID);
-    level.items[y][x] = NO_SIGN_BOMB_ID;
-  }
+  for (const [x, y] of signed) expect(level.items[y][x], `${lane} ${x},${y}`).toBe(NO_SIGN_BOMB_ID);
   const engine = new GameEngine();
   engine.loadLevel(level, SEED);
   engine.setReplayForceStart(START);

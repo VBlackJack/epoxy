@@ -210,7 +210,9 @@ export const KEY_NO_SIGN_BOOTS = 'no_sign_boots';
 export const KEY_NO_SIGN_ITEM = 'no_sign_item';
 /** A no-sign over a bonus, a time item or the toggle clock: nothing can bar it, so the item is dropped and cannot be picked up. */
 export const KEY_NO_SIGN_BONUS = 'no_sign_bonus';
-/** A no-sign on a steel wall or over an item no player carries (chip, bomb): it bars nobody, so Epoxy drops the sign and keeps the rest. */
+/** A no-sign over a bomb (pack format 21): Epoxy keeps the sign with the bomb as no_sign_bomb, and the sign stays once the bomb is spent. */
+export const KEY_NO_SIGN_BOMB = 'no_sign_bomb';
+/** A no-sign on a steel wall or over an item no player carries (a chip, a green chip, a green bomb): it bars nobody, so Epoxy drops the sign and keeps the rest. */
 export const KEY_NO_SIGN_NO_EFFECT = 'no_sign_no_effect';
 /**
  * Terrain ids a no-sign has no meaning on: no actor enters them, so the sign is not dropped onto the item layer. A plain wall is
@@ -224,9 +226,10 @@ export const NO_SIGN_BLOCKED_TERRAIN: ReadonlySet<string> = new Set(['steel_wall
 export const NO_SIGN_GHOST_TERRAIN: ReadonlySet<string> = new Set(['wall']);
 /**
  * Items that never sit in a player inventory (chips count toward the socket, a bomb is not an item), so the sign
- * never matches an actor carrying them: Epoxy drops the sign and the item keeps working.
+ * never matches an actor carrying them: Epoxy drops the sign and the item keeps working. The bomb is not listed:
+ * its sign is kept as no_sign_bomb, because the sign stays once the bomb is spent.
  */
-export const NO_SIGN_NEVER_CARRIED_ITEMS: ReadonlySet<string> = new Set(['chip', 'bomb', 'green_chip', 'green_bomb']);
+export const NO_SIGN_NEVER_CARRIED_ITEMS: ReadonlySet<string> = new Set(['chip', 'green_chip', 'green_bomb']);
 /** Items a no-sign makes impossible to pick up without ever barring anyone: Epoxy drops them. */
 export const NO_SIGN_INERT_ITEMS: ReadonlySet<string> = new Set([
   'score_10',

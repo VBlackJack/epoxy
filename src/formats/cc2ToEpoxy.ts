@@ -31,7 +31,7 @@ import {
   KEY_WIRE_TUNNEL,
   classifyCc2Level
 } from '../core/cc2/cc2Coverage';
-import { CC2_ID_PREFIX, DEFAULT_CLONE_TEMPLATE_TYPE, DEFAULT_PLAYER_CHARACTER, EXTRA_PLAYERS_MAX, LOCKED_ARROW_BLOCK_ID, MELINDA_CHARACTER, NO_SIGN_EMPTY_ID, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, RAIL_JUNCTION_TILE_ID, SIGNAL_COUNTER_TILE_ID_PREFIX, SIGNAL_GATE_CC2_ID_SUFFIX, WIRE_FLOOR_TILE_ID } from '../core/coreConstants';
+import { BOMB_ITEM_ID, CC2_ID_PREFIX, DEFAULT_CLONE_TEMPLATE_TYPE, DEFAULT_PLAYER_CHARACTER, EXTRA_PLAYERS_MAX, LOCKED_ARROW_BLOCK_ID, MELINDA_CHARACTER, NO_SIGN_BOMB_ID, NO_SIGN_EMPTY_ID, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, RAIL_JUNCTION_TILE_ID, SIGNAL_COUNTER_TILE_ID_PREFIX, SIGNAL_GATE_CC2_ID_SUFFIX, WIRE_FLOOR_TILE_ID } from '../core/coreConstants';
 import type {
   Cc2Coverage,
   CellEdge,
@@ -70,6 +70,7 @@ import {
   KEY_MELINDA_PLAYER,
   HINT_ID,
   KEY_NO_SIGN,
+  KEY_NO_SIGN_BOMB,
   KEY_NO_SIGN_BONUS,
   KEY_NO_SIGN_EMPTY,
   KEY_NO_SIGN_ITEM,
@@ -580,12 +581,16 @@ export function convertCc2Map(map: Cc2Map, options: Cc2ConvertOptions): Cc2Conve
           // and a placeholder cell holds nothing to play.
           keys.add(KEY_NO_SIGN_EMPTY);
           if (!NO_SIGN_BLOCKED_TERRAIN.has(terrainId) && !terrainId.startsWith(CC2_ID_PREFIX)) itemId = NO_SIGN_EMPTY_ID;
+        } else if (itemId === BOMB_ITEM_ID && !NO_SIGN_BLOCKED_TERRAIN.has(terrainId) && !terrainId.startsWith(CC2_ID_PREFIX)) {
+          // A bomb under a sign works as a bomb, and the sign stays once the bomb is spent (pack format 21).
+          itemId = NO_SIGN_BOMB_ID;
+          keys.add(KEY_NO_SIGN_BOMB);
         } else if (
           NO_SIGN_BLOCKED_TERRAIN.has(terrainId) ||
           NO_SIGN_NEVER_CARRIED_ITEMS.has(itemId) ||
           (NO_SIGN_GHOST_TERRAIN.has(terrainId) && !NO_SIGN_ITEM_IDS.includes(itemId))
         ) {
-          // A steel wall stops everyone, no player carries a chip or a bomb, and a ghost walking through a plain wall carries no
+          // A steel wall stops everyone, no player carries a chip, and a ghost walking through a plain wall carries no
           // bonus: the sign bars nobody, so it is dropped.
           keys.add(KEY_NO_SIGN_NO_EFFECT);
         } else if (
