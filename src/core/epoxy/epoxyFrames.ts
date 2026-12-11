@@ -805,7 +805,7 @@ export function steppingFrame(w: EpoxyWorld, slider: RuntimeEntity | undefined):
   return w.cc2PrePassStepping === true ? w.cc2PrePassFrame : DECISION_FRAME;
 }
 
-/** Whether the block stands on ice (a boxed-in slide there retries in the next frame). */
+/** Whether the block stands on ice or on a pad that holds its exit (a boxed-in slide there retries in the next frame). */
 function boxedOnIce(w: EpoxyWorld, block: RuntimeEntity): boolean {
   return ConfigRegistry.getTile(w.terrain[block.y]?.[block.x]).slideType === 'ice' || padHoldsExit(w, block.x, block.y);
 }

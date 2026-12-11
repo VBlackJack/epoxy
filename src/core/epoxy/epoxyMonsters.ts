@@ -522,8 +522,8 @@ function applyStepEndTeleport(ctx: EpoxyContext, monster: RuntimeEntity): boolea
   if (!ctx.world.entities.includes(monster)) return ctx.world.player.alive;
   if (!ctx.teleportEntity(monster, monster.x, monster.y, monster.dir, true)) {
     // A failed jump still schedules the forced slide (Lexy attempt_teleport schedule_actor_slide, whatever the result): the next
-    // decision is the step forward, which is blocked, so that decision is spent. Green pad only, on the CC2 engine.
-    // Known gap: the player forces the failed exit on blue pads too (jumpAtStepEnd); monsters do it on green only.
+    // decision is the step forward, which is blocked, so that decision is spent. Every teleporter and unpowered red pad, on the CC2
+    // engine (the player does the same in jumpAtStepEnd, for the pads that are not soft).
     const w = ctx.world;
     const pad = ConfigRegistry.getTile(w.terrain[monster.y]?.[monster.x]);
     if (usesCc2Engine(w.level) && !w.cc3dPace && (pad.isTeleporter === true || pad.teleportsToSelf === true)) {

@@ -436,8 +436,8 @@ function turnFacingWithTrack(facing: Direction, from: Direction, to: Direction):
 /**
  * Whether the step of a block the player pushes ends later than the push: a CC3D block (Cc3dSimulation.startStep gives it
  * the player's four ticks) or a block of a CC2-engine level onto a cell that is not ice or a force floor (a teleporter
- * included: the block goes through when its step ends), which are the cells it enters at the fast pace. The unpowered red pad is the
- * exception (it keeps the step-start jump), and so is the CC3D pace case (a teleporter acts at once there; see arrivesAtStepEnd).
+ * included: the block goes through when its step ends), which are the cells it enters at the fast pace. The CC3D pace is the exception
+ * (a teleporter acts at once there; see arrivesAtStepEnd).
  */
 function defersArrival(w: EpoxyWorld, block: RuntimeEntity, destX: number, destY: number): boolean {
   if (!usesCc2Engine(w.level) && ConfigRegistry.getEntityDef(block.type)?.stopsAtWall !== true) return false;
@@ -447,7 +447,8 @@ function defersArrival(w: EpoxyWorld, block: RuntimeEntity, destX: number, destY
 /**
  * Whether a block that reaches this cell takes a whole step to do so: not onto ice or a force floor, which act at once. On the CC2
  * engine a teleporter is a step-end cell too (Lexy on_arrive, game.js 2177-2194: only ice and force floors shorten a step): the block
- * teleports when the step ends. The unpowered red pad (teleportsToSelf) keeps the old timing, and so does every other engine.
+ * teleports when the step ends, the unpowered red pad (teleportsToSelf) included. Every other engine, and the CC3D pace, keep the old
+ * timing: a teleporter acts at once.
  */
 export function arrivesAtStepEnd(w: EpoxyWorld, x: number, y: number): boolean {
   const tile = ConfigRegistry.getTile(w.terrain[y][x]);

@@ -271,7 +271,7 @@ describe('CC2 wave 30 (j): a monster a trap ejects presses when its step ends', 
   });
 });
 
-describe('CC2 wave 30 (k1): other engines and the unpowered red pad keep the step-start jump of a block', () => {
+describe('CC2 wave 30 (k1): other engines keep the step-start jump of a block; an unpowered red pad holds it until its step ends', () => {
   const PAD_X = 3;
   const EXIT_X = 9;
   const UNPOWERED_RED_PAD = 'teleport_red_cc2_off';
