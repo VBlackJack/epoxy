@@ -191,6 +191,17 @@ describe('CC2 engine: a tank held in a clone machine keeps the mark and leaves w
     expect(engine.getEntities().filter((e) => TANK_PATTERN.test(e.type) && e.x === 10).every((e) => e.tankTurn === undefined)).toBe(true);
   });
 
+  // Lexy: a green wall closes the exit; the release at tic 8 is blocked and keeps the mark, the green press at tic 16 opens the exit,
+  // the release at tic 24 lets the marked template out, and the clone turns at tic 28.
+  it('a blocked release keeps the mark (lane l107_clone_blocked)', async () => {
+    const engine = await loadLane('clone_blocked');
+    const cells = playCells(engine, TICS);
+    expect(cells[12]).toBe('10.10W');
+    expect(cells[23]).toBe('10.10W');
+    expect(cells[24]).toBe('10.10W|9.10W');
+    expect(cells[28]).toBe('10.10W|9.10E');
+  });
+
   it('keeps the mark while it waits in the cloner', async () => {
     const engine = await loadLane('clone_one');
     playCells(engine, 11);
@@ -210,6 +221,16 @@ describe('CC2 engine: a block or a glider a trap ejects onto a bomb on the blue 
   // Lexy: the ejected piece is destroyed by the bomb and its press still counts; the tanks turn at tic 8, as for a button without a bomb.
   it.each(['bomb_block', 'bomb_glider'])('turns the tank at tic 8 (lane l107_%s)', async (lane) => {
     expect(firstMove(playTank(await loadLane(lane), TICS))).toBe(8);
+  });
+
+  // Lexy: the trap holds a glider; the player or a glider opens it; the ejected glider
+  // dies on the bomb and its blue press still turns the tank, at the tic of the lane.
+  it('a trap the player opens turns the tank at tic 8 (lane l107_bomb_player)', async () => {
+    expect(firstMove(playTank(await loadLane('bomb_player'), TICS))).toBe(8);
+  });
+
+  it('a trap a monster opens turns the tank at tic 20 (lane l107_bomb_monster)', async () => {
+    expect(firstMove(playTank(await loadLane('bomb_monster'), TICS, false))).toBe(20);
   });
 });
 

@@ -1436,7 +1436,8 @@ export function resolveMonsterArrival(
   if (!floorFree) {
     const removal = hazardRemoval(w, entity, def);
     if (removal !== null) {
-      if (w.cc3dPace || (usesCc2Engine(w.level) && stepUnderWay && entity.kind === 'monster')) {
+      if (w.cc3dPace || (usesCc2Engine(w.level) && (stepUnderWay || w.cc2TrapEject === true) && entity.kind === 'monster')) {
+        // A monster a trap ejects out of turn (whoever opened it, the player included) is removed when its step ends too.
         // CC3D, and a bomb, water, fire or slime on a CC2-engine level (Lexy on_arrive kills when the step ends), keep the monster
         // in the cell for the whole step and remove it, and the bomb, when the step ends (see applyQueuedArrivals for the due time).
         const jetDelay = mirrorJetDelay(w, entity, def, destTile);
@@ -1451,10 +1452,10 @@ export function resolveMonsterArrival(
         // queued action arrival at the same due, flagged afterRemoval, so it takes the normal action path (pass start with
         // cc2BeforePass, the green toggle after the pass) and is never pressed inside the removal branch or at input time.
         if (removal === 'bomb' && usesCc2Engine(w.level) && !w.cc3dPace && destTile.buttonAction !== undefined && destTile.buttonWorkedBy !== 'player' && def?.pressesPlates !== false) {
-          // A monster a trap ejects onto a bomb on a blue button: its press lands one pass after its removal, so the tanks turn in the tic
-          // Lexy turns them (the press falls in frame 2 of the tic before; lane l107_bomb_glider).
-          const blueEject = w.cc2TrapEject === true && destTile.buttonAction === BLUE_REVERSE_ACTION ? 1 : 0;
-          w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, action: destTile.buttonAction, due: removalDue + blueEject, afterRemoval: true });
+          // removalDue is one pass short for a monster a trap ejects while the pass is already open (the pass counts as begun, the
+          // step starts in it): the blue press, which fixes the tic the tanks turn, is moved on by that pass (lanes l107_bomb_*).
+          const openPassShortfall = w.cc2TrapEject === true && w.ccPassOpen && destTile.buttonAction === BLUE_REVERSE_ACTION ? OPEN_PASS_EJECT_BLUE_PRESS_SHIFT : 0;
+          w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, action: destTile.buttonAction, due: removalDue + openPassShortfall, afterRemoval: true });
         }
       } else {
         applyPendingRemoval(ctx, entity);
@@ -1677,6 +1678,9 @@ const CC2_CLONER_BUTTON_ACTION: ButtonAction = 'trigger_cloner';
 
 /** The blue button action: a CC2 monster press of it is applied at the next decision (Lexy pending_reverse). */
 const CC2_BLUE_REVERSE_ACTION: ButtonAction = BLUE_REVERSE_ACTION;
+
+/** Passes the queued blue press of a monster ejected onto a bomb moves on, when the pass is already open (see resolveMonsterArrival). */
+const OPEN_PASS_EJECT_BLUE_PRESS_SHIFT = 1;
 
 /** The buttons whose press by a clone's out-of-turn step lands when that step ends: the red button, the gray area button (PULSE_WIRED_ACTION) and the blue button. */
 const CC2_CLONE_STEP_END_ACTIONS: ReadonlySet<ButtonAction | undefined> = new Set<ButtonAction>([CC2_CLONER_BUTTON_ACTION, PULSE_WIRED_ACTION, CC2_BLUE_REVERSE_ACTION]);
