@@ -57,6 +57,9 @@
       var(--desk-lcd-border) * 2 - var(--scrollbar-allowance)
   );
   --land-touch-min: 32px;
+  /* Smallest target (WCAG 2.5.8) and the comfortable one for a coarse pointer */
+  --target-min: 24px;
+  --target-min-coarse: 40px;
   --land-slot: 24px;
   /* Landscape phone: the keys and boots slots form two columns, so each slot stays wide enough to read */
   --land-slot-columns: 2;
@@ -1036,6 +1039,19 @@ body.fullscreen-mode #hud-btn-options-drawer {
 .hud-btn.small {
   font-size: 0.66rem;
   padding: 0.28rem 0.32rem;
+}
+
+/* A small button reaches the smallest target, and the comfortable one with a coarse pointer. :where keeps the
+   specificity at zero, so the compact landscape phone rule (32 px) stays in charge there. */
+:where(.hud-btn.small),
+.hud-password-badge {
+  min-height: var(--target-min);
+}
+
+@media (pointer: coarse) {
+  :where(.hud-btn.small) {
+    min-height: var(--target-min-coarse);
+  }
 }
 
 /* LEVEL EDITOR */
@@ -2023,6 +2039,15 @@ button.editor-issue-row:focus-visible {
 
 .help-more {
   margin-top: 0.75rem;
+}
+
+.help-more > summary,
+.drawer-advanced > summary,
+.editor-section > summary,
+.convert-report-detail > summary {
+  min-height: var(--target-min);
+  box-sizing: border-box;
+  align-content: center;
 }
 
 .help-more > summary {
