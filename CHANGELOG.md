@@ -5,6 +5,11 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Chip's Challenge 2 levels with several players, undoing a change of tool made right after a refused key no longer changes the player's next move.
+- On Chip's Challenge 2 levels with many wired buttons and gates, the solver and the route tools compare states faster.
+
 ## [2.73.0] - 2026-12-11
 
 ### Fixed
