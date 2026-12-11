@@ -7,6 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- Very large levels crowded with creatures and blocks stay smooth: with 3,000 of them on a 100x100 map, a game tick takes 20 to 30 ms instead of 130 to 220 ms.
 - On Chip's Challenge 2 levels with several players, undoing a change of tool made right after a refused key no longer changes the player's next move.
 - On Chip's Challenge 2 levels with many wired buttons and gates, the solver and the route tools compare states faster.
 
