@@ -64,32 +64,55 @@ describe('presenting a status message', () => {
     return seen;
   }
 
-  async function press(region: HTMLElement, message: string, reannounce: boolean): Promise<void> {
-    presentStatus(
-      region,
-      message,
-      reannounce,
-      () => {
-        if (region.textContent !== message) region.textContent = message;
-      },
-      (task, delayMs) => void setTimeout(task, delayMs)
-    );
-    await vi.advanceTimersByTimeAsync(STATUS_REANNOUNCE_DELAY_MS + 1);
+  /** The shell as main has it: the message the toast shows, and an update of the HUD that writes it (updateStatusToast) at every tick. */
+  function shell(region: HTMLElement): { custom: { message: string | null }; press: (message: string, reannounce: boolean) => void; tick: () => void } {
+    const custom: { message: string | null } = { message: null };
+    const tick = (): void => {
+      if (custom.message !== null && region.textContent !== custom.message) region.textContent = custom.message;
+    };
+    const press = (message: string, reannounce: boolean): void =>
+      presentStatus(
+        region,
+        message,
+        reannounce,
+        {
+          show: () => {
+            custom.message = message;
+            tick();
+          },
+          hold: () => {
+            custom.message = null;
+          }
+        },
+        (task, delayMs) => void setTimeout(task, delayMs)
+      );
+    return { custom, press, tick };
   }
 
-  it('reads an identical hint again: the toast is emptied, then filled', async () => {
+  it('reads an identical hint again: the toast stays empty through the gap, whatever the HUD updates, then is filled', async () => {
     const region = document.createElement('div');
     const seen = watch(region);
-    await press(region, 'Next goal: Exit', true);
-    await press(region, 'Next goal: Exit', true);
+    const { press, tick } = shell(region);
+    press('Next goal: Exit', true);
+    await vi.advanceTimersByTimeAsync(1);
+    press('Next goal: Exit', true);
+    // The HUD updates at every tick, and right after the key press: the toast must not be refilled in the gap.
+    tick();
+    await vi.advanceTimersByTimeAsync(STATUS_REANNOUNCE_DELAY_MS / 2);
+    tick();
+    expect(region.textContent).toBe('');
+    await vi.advanceTimersByTimeAsync(STATUS_REANNOUNCE_DELAY_MS);
+    tick();
     expect(seen).toEqual(['Next goal: Exit', '', 'Next goal: Exit']);
   });
 
   it('does not blink a message that is not asked again', async () => {
     const region = document.createElement('div');
     const seen = watch(region);
-    await press(region, 'Something', false);
-    await press(region, 'Something', false);
+    const { press } = shell(region);
+    press('Something', false);
+    press('Something', false);
+    await vi.advanceTimersByTimeAsync(STATUS_REANNOUNCE_DELAY_MS + 1);
     expect(seen).toEqual(['Something']);
   });
 });

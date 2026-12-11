@@ -1287,16 +1287,27 @@ class EpoxyApplication {
 
   /** `reannounce`: a message that may equal the one on screen is read again by a screen reader (see emptyForReannounce). */
   private showTransientStatus(message: string, reannounce = false): void {
-    this.customStatusMessage = message;
-
-    if (this.customStatusTimeout !== null) {
-      clearTimeout(this.customStatusTimeout);
-    }
-    this.customStatusTimeout = window.setTimeout(() => {
-      this.customStatusMessage = null;
-      this.updateHUD();
-    }, TOAST_DURATION_MS);
-    presentStatus(byId('status-toast'), message, reannounce, () => this.updateHUD(), (task, delayMs) => void window.setTimeout(task, delayMs));
+    presentStatus(
+      byId('status-toast'),
+      message,
+      reannounce,
+      {
+        show: () => {
+          this.customStatusMessage = message;
+          if (this.customStatusTimeout !== null) clearTimeout(this.customStatusTimeout);
+          this.customStatusTimeout = window.setTimeout(() => {
+            this.customStatusMessage = null;
+            this.updateHUD();
+          }, TOAST_DURATION_MS);
+          this.updateHUD();
+        },
+        // The message is out of the way for the gap, so that no update of the HUD puts it back before the toast was read as empty.
+        hold: () => {
+          this.customStatusMessage = null;
+        }
+      },
+      (task, delayMs) => void window.setTimeout(task, delayMs)
+    );
   }
 
   /** Records a failed save; the notice shows after the current tick so it merges with the toasts posted in it. */

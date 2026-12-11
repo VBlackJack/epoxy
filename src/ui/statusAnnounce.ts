@@ -27,17 +27,28 @@ export function emptyForReannounce(region: HTMLElement, message: string): boolea
   return true;
 }
 
+/** What showing a status message does to the shell: `show` puts it up (and starts its timer), `hold` takes it away for the gap. */
+export interface StatusActions {
+  show(): void;
+  hold(): void;
+}
+
 /**
- * Shows a status message: `update` writes the message into the toast. With `reannounce` and a toast that already shows it, the toast is
- * emptied and `update` runs STATUS_REANNOUNCE_DELAY_MS later through `schedule`, so that a screen reader reads the message again.
+ * Shows a status message. With `reannounce` and a toast that already shows it, the toast is emptied and the message is held back:
+ * `show` runs STATUS_REANNOUNCE_DELAY_MS later through `schedule`, so that a screen reader reads it again. Nothing sets the message
+ * in the gap, so an update of the HUD cannot refill the toast early.
  */
 export function presentStatus(
   region: HTMLElement | null,
   message: string,
   reannounce: boolean,
-  update: () => void,
+  actions: StatusActions,
   schedule: (task: () => void, delayMs: number) => void
 ): void {
-  if (reannounce && region !== null && emptyForReannounce(region, message)) schedule(update, STATUS_REANNOUNCE_DELAY_MS);
-  else update();
+  if (reannounce && region !== null && emptyForReannounce(region, message)) {
+    actions.hold();
+    schedule(actions.show, STATUS_REANNOUNCE_DELAY_MS);
+  } else {
+    actions.show();
+  }
 }
