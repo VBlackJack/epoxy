@@ -36,7 +36,10 @@ beforeEach(() => {
   loadTestConfigs();
 });
 
-const TANK = 'golem_yellow';
+/** The yellow tank of a CC2 level, as the importer maps it (cc2Mapping.ts). */
+const TANK = 'puppet';
+/** The Epoxy-only yellow golem (interval 3, ignores sliding floors): not the CC2 tank, kept where a test is about the golem itself. */
+const GOLEM = 'golem_yellow';
 const BUTTON = 'puppet_control';
 const BUG = 'bug';
 const BUTTON_X = 3;
@@ -49,19 +52,19 @@ const CORRIDOR_BUG_X = 7;
 const TANK_FACING: Direction = 'N';
 
 const world = (engine: GameEngine): EpoxyWorld => (engine as unknown as { w: EpoxyWorld }).w;
-const tankOf = (engine: GameEngine): RuntimeEntity => {
-  const tank = engine.getEntities().find((e) => e.type === TANK);
+const tankOf = (engine: GameEngine, type: string = TANK): RuntimeEntity => {
+  const tank = engine.getEntities().find((e) => e.type === type);
   if (tank === undefined) throw new Error('the room has a yellow tank');
   return tank;
 };
 
-function start(mode: RoomMode, extraTerrain: Record<string, string> = {}): GameEngine {
+function start(mode: RoomMode, extraTerrain: Record<string, string> = {}, type: string = TANK): GameEngine {
   const engine = new GameEngine();
   engine.loadLevel(
     room({
       mode,
       terrain: { [`${BUTTON_X},${ROOM_ROW}`]: BUTTON, ...extraTerrain },
-      entities: [{ type: TANK, x: TANK_CELL.x, y: TANK_CELL.y, dir: 'N' }]
+      entities: [{ type, x: TANK_CELL.x, y: TANK_CELL.y, dir: 'N' }]
     })
   );
   return engine;
@@ -217,21 +220,15 @@ describe('yellow tank decisions that wait', () => {
   });
 
   it('keeps the steer while the tank slides (a tank the floor carries)', () => {
-    const def = ConfigRegistry.getEntityDef(TANK);
-    if (def === undefined) throw new Error('the yellow tank has a definition');
-    const carried = def.ignoresSlidingFloors;
-    def.ignoresSlidingFloors = false;
-    try {
-      const engine = steered('ice');
-      const first = tankOf(engine);
-      // A tank still on its load cell on ice takes its steer there; this one stands for a tank that has moved on.
-      delete first.atLoadCell;
-      world(engine).ccPlans.clear();
-      engine.tick();
-      expect(first.pendingSteer).toBe(STEER);
-    } finally {
-      def.ignoresSlidingFloors = carried;
-    }
+    // The CC2 tank slides on ice (only the Epoxy golem ignores sliding floors), so no definition is bent here.
+    expect(ConfigRegistry.getEntityDef(TANK)?.ignoresSlidingFloors).toBeUndefined();
+    const engine = steered('ice');
+    const first = tankOf(engine);
+    // A tank still on its load cell on ice takes its steer there; this one stands for a tank that has moved on.
+    delete first.atLoadCell;
+    world(engine).ccPlans.clear();
+    engine.tick();
+    expect(first.pendingSteer).toBe(STEER);
   });
 
   it('applies the steer on solid floor', () => {
@@ -257,5 +254,30 @@ describe('runtime key of the hidden CC2 rule state', () => {
     const nativeRest = native.getRuntimeKeyExtra();
     tankOf(native).pendingSteer = 'E';
     expect(native.getRuntimeKeyExtra()).toBe(nativeRest);
+  });
+});
+
+describe('the Epoxy yellow golem (golem_yellow, not the CC2 tank) on a level that is not on the CC2 engine', () => {
+  it('starts waiting out its first interval', () => {
+    expect(tankOf(start('native', {}, GOLEM), GOLEM).cooldownTicks).toBeGreaterThan(0);
+  });
+
+  it('keeps the instant puppet step', () => {
+    const engine = start('native', {}, GOLEM);
+    expect(engine.attemptPlayerMove('E')).toBe(true);
+    const golem = tankOf(engine, GOLEM);
+    expect(golem.pendingSteer).toBeUndefined();
+    expect(golem.x).toBe(TANK_CELL.x + 1);
+  });
+
+  it('ignores a yellow button arrival and leaves the runtime key alone', () => {
+    const native = start('native', {}, GOLEM);
+    const rest = native.getRuntimeKeyExtra();
+    markYellowButtonArrival(world(native), 'S');
+    expect(tankOf(native, GOLEM).pendingSteer).toBeUndefined();
+    markYellowButtonArrival(world(native), 'S', FOREIGN_DUE);
+    expect(tankOf(native, GOLEM).cc2SteerQueue).toBeUndefined();
+    tankOf(native, GOLEM).pendingSteer = 'E';
+    expect(native.getRuntimeKeyExtra()).toBe(rest);
   });
 });
