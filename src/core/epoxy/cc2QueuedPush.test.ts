@@ -93,10 +93,18 @@ describe('a queued push the block cannot make falls back to the floor way (commi
     expect(trace(engine, 6, blockCell, {}, { 3: 'S' })).toEqual([[3, 3], [3, 3], [4, 3], [4, 3], [4, 4], [4, 4]]);
   });
 
-  it('spends the queued push whatever way the block went', async () => {
+  it('spends the queued push after a fallback step (the block moved, which spends it as well)', async () => {
     const engine = await load('inj_fallback');
     trace(engine, 6, blockCell, {}, { 1: 'S' });
     expect(blocks(engine)[0].cc2PendingPush).toBeUndefined();
+  });
+
+  it('spends the queued push at the block turn when neither way is open (Lexy lane l158_jammed_both, push queued before tic 2, nobody pushes)', async () => {
+    // Lexy: the queue is turned and spent at tic 2 although the south and the floor's east are both walls; the block never moves.
+    const engine = await load('jammed_both');
+    const seen = trace(engine, 6, readTicFn, {}, { 2: 'S' });
+    expect(seen.map((t) => t.block)).toEqual(Array.from({ length: 6 }, () => [3, 3]));
+    expect(seen.slice(2).map((t) => t.queue)).toEqual([null, null, null, null]);
   });
 });
 
@@ -150,6 +158,7 @@ interface Tic {
   queue: Direction | null;
 }
 
+const readTicFn = (engine: GameEngine): { block: Cell; queue: Direction | null } => ({ block: blockCell(engine), queue: blocks(engine)[0].cc2PendingPush ?? null });
 const readTic = (engine: GameEngine): Tic => ({ block: blockCell(engine), player: playerCell(engine), queue: blocks(engine)[0].cc2PendingPush ?? null });
 const repeat = <T>(value: T, count: number): T[] => Array.from({ length: count }, () => value);
 const HELD_SOUTH: Inputs = { 0: ['S'], 1: ['S'] };
@@ -301,5 +310,62 @@ describe('with several players a push on a sliding block is queued too (commit 4
       expect(await verdictOf(cooling, true, 'force_e')).toBe('push');
       expect(await verdictOf(() => undefined, true, 'force_e')).toBe('push');
     });
+  });
+});
+
+describe('each place that spends a queued push (unit-level scenes: no Lexy lane puts the queue and the pull in this order)', () => {
+  const HOOK = 'boots_pull';
+  const ROW = ROOM_ROW;
+  const COLUMN = 5;
+  const SETTLE = 8;
+
+  it('the block own hook pull is made although it holds a queued push (stepSlidingBlock)', () => {
+    // Lexy: the hook sets the pull over the queue (game.js:2139-2142); the block moves west and keeps no queue.
+    const engine = new GameEngine();
+    engine.loadLevel(room({ mode: 'cc2', entities: [{ type: 'dirt_block', x: COLUMN, y: ROW, dir: 'E' }] }));
+    const block = blocks(engine)[0];
+    block.cc2PendingPull = 'W';
+    block.cc2PendingPush = 'S';
+    for (let t = 0; t < SETTLE; t++) engine.tick();
+    expect([block.x, block.y]).toEqual([COLUMN - 1, ROW]);
+    expect(block.cc2PendingPush).toBeUndefined();
+  });
+
+  // The block holds a step wait (a plain step that ends later), so its own turn does not take the queue before the hook acts: the pull is the
+  // immediate one, as for any block that is not at rest with nothing under way.
+  const HELD_STEP_WAIT = 1000;
+
+  it('the hook of the player pulls at once a block that holds a queued push (immediate pull)', () => {
+    const engine = new GameEngine();
+    engine.loadLevel(room({ mode: 'cc2', startX: COLUMN, dir: 'W', entities: [{ type: 'dirt_block', x: COLUMN + 1, y: ROW, dir: 'E' }] }));
+    engine.getPlayer().boots.add(HOOK);
+    blocks(engine)[0].cc2PendingPush = 'S';
+    blocks(engine)[0].cc2ArrivalWait = HELD_STEP_WAIT;
+    playMove(engine, 'W');
+    for (let t = 0; t < SETTLE; t++) engine.tick();
+    expect([blocks(engine)[0].x, blocks(engine)[0].y]).toEqual([COLUMN, ROW]);
+    expect(blocks(engine)[0].cc2PendingPush).toBeUndefined();
+  });
+
+  it('the hook of a monster pulls a block that holds a queued push', () => {
+    const engine = new GameEngine();
+    engine.loadLevel(
+      room({
+        mode: 'cc2',
+        startX: 1,
+        entities: [
+          { type: 'ghost', x: COLUMN, y: ROW, dir: 'W' },
+          { type: 'dirt_block', x: COLUMN + 1, y: ROW, dir: 'N' }
+        ]
+      })
+    );
+    const ghost = engine.getEntities().find((e) => e.type === 'ghost') as RuntimeEntity;
+    ghost.heldTools = [HOOK];
+    blocks(engine)[0].cc2PendingPush = 'S';
+    blocks(engine)[0].cc2ArrivalWait = HELD_STEP_WAIT;
+    for (let t = 0; t < SETTLE * 2 && ghost.x === COLUMN; t++) engine.tick();
+    expect(ghost.x).toBe(COLUMN - 1);
+    expect([blocks(engine)[0].x, blocks(engine)[0].y]).toEqual([COLUMN, ROW]);
+    expect(blocks(engine)[0].cc2PendingPush).toBeUndefined();
   });
 });
