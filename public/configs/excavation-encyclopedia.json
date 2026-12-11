@@ -1267,7 +1267,7 @@
       "title": "Ward & Dormant Lurker Gambit",
       "titleFr": "Gambit d'égide et de guetteur endormi",
       "summary": "Wake a sleeping lurker across a thin wall so it steps onto a hold plate, then cross the open hold door and absorb the lurker's contact with a protective ward.",
-      "summaryFr": "Réveillez un guetteur endormi à travers une paroi fine pour l'amener sur une dalle de maintien, puis franchissez la porte et absorbez le contact avec une égide.",
+      "summaryFr": "Réveillez un guetteur endormi à travers une cloison fine pour l'amener sur une dalle de maintien, puis franchissez la porte et absorbez le contact avec une égide.",
       "mechanics": ["ward", "lurker_dormant", "thin_wall_e", "pressure_plate_red", "hold_door_red_closed", "socket"],
       "invariants": [
         "Every lurker_dormant and lurker must be placed on plain floor terrain to satisfy the lurker_not_on_floor validator check.",
