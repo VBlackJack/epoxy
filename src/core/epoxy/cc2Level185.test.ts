@@ -41,6 +41,7 @@ beforeEach(() => {
 
 const PREFIX = 'l185_';
 const SEED = 0;
+const BLOCK_KIND = 'block';
 const MONSTER_KIND = 'monster';
 type Cell = [number, number];
 
@@ -92,6 +93,10 @@ const monsters = (engine: GameEngine): RuntimeEntity[] => engine.getEntities().f
 /** The player track of lane hook_frame2 on the paces that do not run the rule, as the parent commit played it (the player goes at tic 7). */
 const PARENT_TRACK: Cell[] = [[6, 10], [6, 10], ...repeat<Cell>([7, 10], 5), ...repeat<Cell>([6, 10], 3)];
 const PARENT_TRACK_589: Record<string, Cell[]> = { cc: PARENT_TRACK, native: PARENT_TRACK, cc3d: PARENT_TRACK };
+
+/** The end state of lane line_force on the paces that do not run the rule, as the parent commit played it: the chain is pushed on to the east. */
+const PARENT_LINE_END = { blocks: ['ice_block@7,3', 'ice_block@8,3'], player: [6, 3] };
+const PARENT_LINE: Record<string, unknown> = { cc: PARENT_LINE_END, native: PARENT_LINE_END, cc3d: PARENT_LINE_END };
 
 describe('the hook lets the player go when the actor behind ends its step in frame 2 (commit 1)', () => {
   /** The hook of the player, a monster that arrives behind him over a force floor: five lanes of the random rooms. */
@@ -163,5 +168,47 @@ describe('the hook lets the player go when the actor behind ends its step in fra
     const seen = play(engine, HELD_ROOM_589, (e) => ({ cell: playerCell(e), marked: monsters(e).some((m) => m.cc2StepEndsInFrame2 === true) }));
     expect(seen.some((s) => s.marked)).toBe(false);
     expect(seen.map((s) => s.cell)).toEqual(PARENT_TRACK_589[pace]);
+  });
+});
+
+/** The blocks of the lane as "type@x,y", sorted. */
+function blockList(engine: GameEngine): string[] {
+  return engine.getEntities().filter((e) => e.kind === BLOCK_KIND).map((e) => `${e.type}@${e.x},${e.y}`).sort();
+}
+
+const HELD_EAST = [NO_KEYS, ...repeat(8, 8)];
+
+describe('a block that slides or rides a force floor cannot be pushed in a line (commit 2)', () => {
+  it('moves nothing when the second ice block rides a force floor south against a wall (Lexy lane l185_line_force)', async () => {
+    const seen = play(await load('line_force'), HELD_EAST, (e) => ({ blocks: blockList(e), player: playerCell(e) }));
+    for (const tic of seen) expect(tic).toEqual({ blocks: ['ice_block@4,3', 'ice_block@5,3'], player: [3, 3] });
+  });
+
+  it('moves nothing when a frame block pushes an ice block that rides the force floor (Lexy lane l185_line_frame_ice)', async () => {
+    const seen = play(await load('line_frame_ice'), HELD_EAST, (e) => ({ blocks: blockList(e), player: playerCell(e) }));
+    for (const tic of seen) expect(tic).toEqual({ blocks: ['arrow_block_cross@4,3', 'ice_block@5,3'], player: [3, 3] });
+  });
+
+  it('lets a frame block push a dirt block that rides the force floor (Lexy lane l185_line_frame_dirt)', async () => {
+    const seen = play(await load('line_frame_dirt'), HELD_EAST, (e) => ({ blocks: blockList(e), player: playerCell(e) }));
+    const at = (frame: number, dirt: number, player: number) => ({ blocks: [`arrow_block_cross@${frame},3`, `dirt_block@${dirt},3`], player: [player, 3] });
+    expect(seen).toEqual([at(4, 5, 3), ...repeat(at(5, 6, 4), 4), ...repeat(at(6, 7, 5), 4)]);
+  });
+
+  it('keeps the refusal through an undo snapshot', async () => {
+    const engine = await load('line_force');
+    play(engine, HELD_EAST.slice(0, 3), playerCell);
+    const snapshot = engine.captureState();
+    play(engine, HELD_EAST.slice(3), playerCell);
+    engine.restoreState(snapshot);
+    expect(blockList(engine)).toEqual(['ice_block@4,3', 'ice_block@5,3']);
+    expect(playerCell(engine)).toEqual([3, 3]);
+  });
+
+  // Not Lexy: the values the parent commit gave on these paces, which the rule does not touch (the chain is pushed whole).
+  it.each<[Pace]>([['cc'], ['native'], ['cc3d']])('%s pace: the chain is pushed as before', async (pace) => {
+    const engine = await load('line_force', pace);
+    const seen = play(engine, HELD_EAST, (e) => ({ blocks: blockList(e), player: playerCell(e) }));
+    expect(seen[seen.length - 1]).toEqual(PARENT_LINE[pace]);
   });
 });

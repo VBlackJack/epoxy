@@ -74,6 +74,8 @@ const NO_ORDINAL_BEFORE = -1;
 
 /** The block type the CC2 item bar (blocksDirtBlock) applies to. */
 const CC2_DIRT_BLOCK_TYPE = DIRT_BLOCK_ENTITY_ID;
+/** The type prefix of the frame (arrow) blocks, whose push reaches a dirt block that is in a slide mode. */
+const FRAME_BLOCK_TYPE_PREFIX = 'arrow_block';
 
 /**
  * CC2 engine: whether a block of this definition is destroyed by fire although its definition says it is not, which is the
@@ -204,6 +206,11 @@ export function pushVerdict(w: EpoxyWorld, block: RuntimeEntity, coolingOnIceOnl
   return moving || tile.slideType === 'force' ? PUSH_VERDICT_QUEUE : PUSH_VERDICT_PUSH;
 }
 
+/** CC2 engine: whether the block is in a slide mode, the case a push of it is queued (pushVerdict) and a chain does not carry it. */
+function inSlideMode(w: EpoxyWorld, block: RuntimeEntity): boolean {
+  return pushVerdict(w, block) === PUSH_VERDICT_QUEUE;
+}
+
 /** Whether a block may take part in a push toward a direction (its own rules, not the cell ahead). */
 function canBeShoved(w: EpoxyWorld, block: RuntimeEntity, dir: Direction, arrivalEndsFirst = false): boolean {
   // A CC3D block still finishing its step is refused (Cc3dSimulation planPush: a block in motion cannot be pushed), unless its
@@ -251,8 +258,10 @@ function planPushLine(
     if (next && next.kind === 'block' && chainsInto(current, next, head)) {
       // A chain the tracks bend back onto itself is refused (Lexy _being_pushed, game.js:1941-1946).
       if (bends && line.includes(next)) return undefined;
-      // CC2: a block never pushes a sliding block, and a trapped or off-arrow block does not yield.
-      if (next.isSliding || !canBeShoved(w, next, dir, memberEndsFirst?.(next) ?? false)) return undefined;
+      // CC2: a block never pushes a sliding block, and a trapped or off-arrow block does not yield. Nor does a member in a slide mode
+      // (moving, landed by a move, or on a force floor: the blocks pushVerdict queues): Lexy queues the push of the pusher's own
+      // move, it does not carry the member (can_actor_enter_cell, game.js:1980-1996). A frame block pushes a dirt block there all the same.
+      if (next.isSliding || (bends && inSlideMode(w, next) && !(current.type.startsWith(FRAME_BLOCK_TYPE_PREFIX) && next.type === CC2_DIRT_BLOCK_TYPE)) || !canBeShoved(w, next, dir, memberEndsFirst?.(next) ?? false)) return undefined;
       // CC2: the pusher must be let into the cell's terrain before the block standing there is pushed (Lexy can_actor_enter_cell
       // checks the cell's tiles before its pushables, game.js:1813-1935). The item layer is not read: Lexy mines items (game.js:1895-1905).
       if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, current, destX, destY, dir)) return undefined;
