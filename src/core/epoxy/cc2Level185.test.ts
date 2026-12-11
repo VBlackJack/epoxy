@@ -102,6 +102,9 @@ const PARENT_LINE: Record<string, unknown> = { cc: PARENT_LINE_END, native: PARE
 const PARENT_MIRROR_END = { blocks: ['ice_block@5,3', 'ice_block@6,3'], mirror: [4, 3], queued: [], player: [4, 6] };
 const PARENT_MIRROR: Record<string, unknown> = { cc: PARENT_MIRROR_END, native: PARENT_MIRROR_END, cc3d: PARENT_MIRROR_END };
 
+/** The end of lane mirror_blocked_slide on the paces that do not run the rule, as the parent commit played it. */
+const PARENT_SLIDE_END: Cell = [12, 4];
+
 describe('the hook lets the player go when the actor behind ends its step in frame 2 (commit 1)', () => {
   /** The hook of the player, a monster that arrives behind him over a force floor: five lanes of the random rooms. */
   const HELD_ROOM_589 = [NO_KEYS, NO_KEYS, 8, 8, 8, 8, NO_KEYS, 4, 4, 4];
@@ -224,7 +227,7 @@ interface MirrorTic {
   queued: string[];
 }
 const mirrorCell = (engine: GameEngine): Cell => {
-  const mirror = monsters(engine).find((m) => m.type === MIRROR_TYPE);
+  const mirror = monsters(engine).find((m) => MIRROR_TYPE_PATTERN.test(m.type));
   if (mirror === undefined) throw new Error('no mirror');
   return [mirror.x, mirror.y];
 };
@@ -233,7 +236,7 @@ const readMirrorTic = (engine: GameEngine): MirrorTic => ({
   mirror: mirrorCell(engine),
   queued: engine.getEntities().filter((e) => e.cc2PendingPush !== undefined).map((e) => `${e.type}@${e.x},${e.y}${e.cc2PendingPush}`)
 });
-const MIRROR_TYPE = 'mirror_chip';
+const MIRROR_TYPE_PATTERN = /^mirror_/;
 const HELD_EAST_FROM_1 = [NO_KEYS, ...repeat(8, 10)];
 const HELD_EAST_FROM_6 = [...repeat(NO_KEYS, 6), ...repeat(8, 10)];
 const at = (blocks: string[], mirror: Cell, queued: string[] = []): MirrorTic => ({ blocks, mirror, queued });
@@ -310,5 +313,47 @@ describe('a mirror pushes blocks in line and queues its push as the player does 
   it.each<[Pace]>([['cc'], ['native'], ['cc3d']])('%s pace: the mirror, the blocks and the player end where the parent left them', async (pace) => {
     const seen = play(await load('mirror_chain', pace), HELD_EAST_FROM_1, (e) => ({ ...readMirrorTic(e), player: playerCell(e) }));
     expect(seen[seen.length - 1]).toEqual(PARENT_MIRROR[pace]);
+  });
+});
+
+describe('a mirror whose slide is blocked keeps no cooldown (commit 4)', () => {
+  it('goes on with the next push at the tic Lexy does, after two blocked slides on a column of ice (Lexy lane l185_mirror_blocked_slide)', async () => {
+    const seen = play(await load('mirror_blocked_slide'), repeat(2, 17), (e) => ({ blocks: blockList(e), mirror: mirrorCell(e) }));
+    const at12 = (blocks: string[], mirrorY: number) => ({ blocks, mirror: [12, mirrorY] });
+    const six = ['ice_block@12,6', 'ice_block@12,7'];
+    expect(seen).toEqual([
+      ...repeat(at12(six, 5), 2),
+      at12(six, 4),
+      ...repeat(at12(['ice_block@12,5', 'ice_block@12,7'], 4), 2),
+      at12(six, 4),
+      at12(six, 5),
+      at12(['ice_block@12,7', 'ice_block@12,8'], 5),
+      ...repeat(at12(['ice_block@12,7', 'ice_block@12,8'], 6), 2),
+      ...repeat(at12(['ice_block@12,8', 'ice_block@12,9'], 7), 4),
+      ...repeat(at12(['ice_block@12,10', 'ice_block@12,9'], 8), 3)
+    ]);
+  });
+
+  it('keeps the walking cooldown of a mirror of Melinda on ice, which steps on at tic 14 (Lexy lane l185_mirror_melinda_ice)', async () => {
+    const inputs = [NO_KEYS, 8, ...repeat(NO_KEYS, 12), 8, NO_KEYS, 8, ...repeat(NO_KEYS, 5)];
+    const seen = play(await load('mirror_melinda_ice'), inputs, mirrorCell);
+    expect(seen).toEqual([[3, 3], ...repeat<Cell>([4, 3], 13), ...repeat<Cell>([5, 3], inputs.length - 14)]);
+  });
+
+  it('restores the mirror and its state key through an undo snapshot', async () => {
+    const engine = await load('mirror_blocked_slide');
+    play(engine, repeat(2, 4), mirrorCell);
+    const snapshot = engine.captureState();
+    const key = cc2HiddenStateKey(world(engine));
+    play(engine, repeat(2, 8), mirrorCell);
+    engine.restoreState(snapshot);
+    expect(cc2HiddenStateKey(world(engine))).toBe(key);
+    expect(mirrorCell(engine)).toEqual([12, 4]);
+  });
+
+  // Not Lexy: the values the parent commit gave on these paces, which the rule does not touch.
+  it.each<[Pace]>([['cc'], ['native'], ['cc3d']])('%s pace: the mirror ends where the parent left it', async (pace) => {
+    const seen = play(await load('mirror_blocked_slide', pace), repeat(2, 17), mirrorCell);
+    expect(seen[seen.length - 1]).toEqual(PARENT_SLIDE_END);
   });
 });

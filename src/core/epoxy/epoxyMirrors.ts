@@ -498,10 +498,15 @@ export function stepMirrorFloor(ctx: EpoxyContext, entity: RuntimeEntity): boole
   if (outcome === 'stayed' && tile.slideType === 'ice') {
     // Blocked on ice, the mirror bounces back the way it came.
     const bounce = OPPOSITE_DIRECTION[carried];
+    // CC2 engine: the bounce is a step of its own, a walking one.
+    if (cc2) entity.cooldownTicks = mirrorWalkCooldown(hasteBefore);
     outcome = stepMirror(ctx, entity, def, tile.cc3dCornerBounce === true ? bounce : tile.deflectionMap?.[bounce] ?? bounce);
     // A refused bounce on a CC3D corner leaves the mirror facing the exit again, so the corner does not turn it back out.
     if (outcome === 'stayed' && tile.cc3dCornerBounce === true) entity.dir = carried;
+    if (cc2 && outcome !== 'stayed') entity.cooldownTicks = mirrorStepCooldown(w, entity, hasteBefore);
   }
+  // CC2 engine: a mirror whose slide is blocked, the bounce included, keeps no cooldown: Lexy sets one on a successful step only.
+  if (cc2 && outcome === 'stayed') entity.cooldownTicks = 0;
   if (outcome !== 'stayed') w.beamDirty = true;
   return outcome !== 'killed';
 }
@@ -514,7 +519,9 @@ export function stepMirrorFloor(ctx: EpoxyContext, entity: RuntimeEntity): boole
  */
 function mirrorStepCooldown(w: EpoxyWorld, entity: RuntimeEntity, haste: number): number {
   const tile = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
-  if (tile.slideType !== undefined && !holdsProtectionFor(entity, tile)) return CC2_MIRROR_SLIDE_COOLDOWN_TICKS;
+  // CC2 engine: a mirror of Melinda keeps its walking cooldown on ice (Lexy: a step onto ice does not shorten hers); a force floor does.
+  const walksOnIce = tile.slideType === 'ice' && mirrorDefOf(entity)?.mirrorsCharacter === MELINDA_CHARACTER;
+  if (tile.slideType !== undefined && !holdsProtectionFor(entity, tile) && !walksOnIce) return CC2_MIRROR_SLIDE_COOLDOWN_TICKS;
   return mirrorWalkCooldown(haste);
 }
 
