@@ -924,7 +924,9 @@ function runEntityPass(ctx: EpoxyContext): void {
       entity.cooldownTicks = 0;
     }
     // CC2 engine: a move of the main pass ends the frame a monster's slide kept in the pre-pass.
-    if (entity.cc2SlideFrame !== undefined && (entity.x !== fromX || entity.y !== fromY)) delete entity.cc2SlideFrame;
+    // A mirror loaded on a force floor keeps the frame of its slide: floorCarry reads the held way of that frame.
+    const keepsFrame = ConfigRegistry.getEntityDef(entity.type)?.mirrorsCharacter !== undefined && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined;
+    if (entity.cc2SlideFrame !== undefined && !keepsFrame && (entity.x !== fromX || entity.y !== fromY)) delete entity.cc2SlideFrame;
     // The first step away from the load cell forgets it on every step path (a yellow tank steps through stepMonster).
     if (entity.atLoadCell === true && (entity.x !== fromX || entity.y !== fromY)) delete entity.atLoadCell;
   }

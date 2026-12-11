@@ -794,6 +794,7 @@ export function finishFrameWirePhases(ctx: EpoxyContext): void {
 export function resetFrameWorld(w: EpoxyWorld): void {
   delete w.cc2HeldForce;
   delete w.cc2HoldScope;
+  delete w.cc2KeyRefused;
   delete w.cc2WireFrameNext;
   delete w.cc2PrePassDone;
   delete w.cc2PrePassArrived;

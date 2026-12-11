@@ -111,6 +111,7 @@ export const WORLD_FIELDS = {
   cc2WireFrameNext: 'state',
   cc2HeldForce: 'state',
   cc2HoldScope: 'transient',
+  cc2KeyRefused: 'transient',
   cc2PrePassArrived: 'transient',
   cc2PrePassStepping: 'transient',
   cc2PrePassFrame: 'transient',

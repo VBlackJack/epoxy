@@ -61,10 +61,14 @@ async function load(lane: string, pace: Pace = 'cc2'): Promise<GameEngine> {
   return engine;
 }
 
-/** Plays `tics` tics with no key down and gives what `read` returns after each tic. */
-function play<T>(engine: GameEngine, tics: number, read: (engine: GameEngine) => T): T[] {
+/** The first tic the north key is down in the lanes that hold it (Lexy replay: held from tic 1 to the end). */
+const NORTH_FROM_TIC = 1;
+
+/** Plays `tics` tics and gives what `read` returns after each tic; `north` holds the north key from tic 1, as the Lexy replay of lane d_key_player does. */
+function play<T>(engine: GameEngine, tics: number, read: (engine: GameEngine) => T, north = false): T[] {
   const out: T[] = [];
   for (let tic = 0; tic < tics; tic++) {
+    if (north && tic >= NORTH_FROM_TIC) engine.attemptPlayerMoveHeld(['N']);
     engine.tick();
     out.push(read(engine));
   }
@@ -77,9 +81,12 @@ const laneX = (engine: GameEngine): number => {
   return actor === undefined ? -1 : actor.x;
 };
 
-/** The columns of the lane actor over the tics `from` to `to`, both included. */
-async function columns(lane: string, from: number, to: number, pace: Pace = 'cc2'): Promise<number[]> {
-  return play(await load(lane, pace), to + 1, laneX).slice(from, to + 1);
+/** The column of the player. */
+const playerX = (engine: GameEngine): number => engine.getPlayer().x;
+
+/** The columns of the lane actor over the tics `from` to `to`, both included; `player` reads the player instead of a monster or a block. */
+async function columns(lane: string, from: number, to: number, pace: Pace = 'cc2', player = false, north = false): Promise<number[]> {
+  return play(await load(lane, pace), to + 1, player ? playerX : laneX, north).slice(from, to + 1);
 }
 
 describe('a monster on a force floor flipped by a wire keeps the old way for one frame (commit 1)', () => {
@@ -168,16 +175,86 @@ describe('a block on a force floor follows the way the floor has now (commit 2)'
   });
 });
 
-/** The lane a_wall_glider as the parent commit played it on the paces the rule does not touch (the classic and native rules have no wired floor). */
-const PARENT_COLUMNS: Record<string, number[]> = {
-  cc: repeat(2, 20),
-  native: repeat(2, 20),
-  cc3d: [2, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2]
+describe('the player and the mirrors follow a flipped force floor as the original does (commit 3)', () => {
+  it('the player keeps the old way for one frame after the flip (Lexy lane l160_a_wall_player)', async () => {
+    expect(await columns('a_wall_player', 10, 14, 'cc2', true)).toEqual([6, 6, 7, 7, 6]);
+  });
+
+  it('a refused forced step of the player tries the new way of the floor in the same frame (Lexy lane l160_a_wall_player)', async () => {
+    expect(await columns('a_wall_player', 2, 6, 'cc2', true)).toEqual([2, 2, 3, 3, 4]);
+  });
+
+  it('a refused key makes the player step on the floor again, so he takes the way it has now (Lexy lane l160_d_key_player)', async () => {
+    // Row 1 is wall, so the held north key is refused each tic; a wall at (8,2) stops him and the floors flip west under him.
+    expect(await columns('d_key_player', 18, 22, 'cc2', true, true)).toEqual([3, 3, 4, 4, 5]);
+  });
+
+  it('a gray button flips the floors as an action: the player keeps the old way one frame (Lexy lane l160_e_gray_player)', async () => {
+    expect(await columns('e_gray_player', 2, 6, 'cc2', true)).toEqual([4, 4, 5, 5, 4]);
+  });
+
+  it('the wire phase of frame 0 and the level start hold the old way for the player (Lexy lane l160_f_clock_player, ring clock)', async () => {
+    expect(await columns('f_clock_player', 0, 4, 'cc2', true)).toEqual([3, 3, 2, 2, 3]);
+    expect(await columns('f_clock_player', 0, 2, 'cc2', true)).toEqual([3, 3, 2]);
+  });
+
+  it('a mirror loaded on the floors keeps the old way for the frame of its slide (Lexy lane l160_c_open_mirror)', async () => {
+    expect(await columns('c_open_mirror', 2, 6)).toEqual([4, 4, 5, 5, 4]);
+  });
+
+  it('a mirror refused by a wall tries the new way of the floor in the same step (Lexy lane l160_c_wall_mirror)', async () => {
+    expect(await columns('c_wall_mirror', 10, 14)).toEqual([2, 2, 3, 3, 4]);
+  });
+
+  it('a gray button flips the floors as an action: a mirror keeps the old way one frame (Lexy lane l160_e_gray_mirror)', async () => {
+    expect(await columns('e_gray_mirror', 2, 6)).toEqual([4, 4, 5, 5, 4]);
+  });
+
+  it('the wire phase of frame 0 and the level start hold the old way for a mirror (Lexy lane l160_f_clock_mirror, ring clock)', async () => {
+    expect(await columns('f_clock_mirror', 0, 4)).toEqual([3, 3, 2, 2, 3]);
+    expect(await columns('f_clock_mirror', 0, 2)).toEqual([3, 3, 2]);
+  });
+});
+
+/** The tics 0 to 19 of the lanes as the parent commit played them on the paces the rule does not touch (the classic and native rules have no wired floor). */
+const PARENT_TICS = 20;
+const PARENT_COLUMNS: Record<string, Record<string, number[]>> = {
+  a_wall_glider: {
+    cc: repeat(2, 20),
+    native: repeat(2, 20),
+    cc3d: [2, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2]
+  },
+  a_wall_player: {
+    cc: repeat(2, 20),
+    native: repeat(2, 20),
+    cc3d: [2, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 6, 6, 5, 5, 4, 4]
+  },
+  c_open_ice: {
+    cc: repeat(2, 20),
+    native: repeat(2, 20),
+    cc3d: [3, 3, 4, 4, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]
+  },
+  c_open_mirror: {
+    cc: [2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7],
+    native: [2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7],
+    cc3d: [2, 2, 3, 3, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  },
+  e_gray_glider: {
+    cc: [3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1],
+    native: [3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1],
+    cc3d: [3, 3, 4, 4, 3, 3, 2, 2, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
+  },
+  f_clock_glider: {
+    cc: [3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7],
+    native: [3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 7, 7, 7, 7],
+    cc3d: [1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]
+  }
 };
 
-describe('the other paces keep the parent way (commit 1)', () => {
+describe('the other paces keep the parent way', () => {
   // Not Lexy: the values the parent commit gave on these paces, which the rule does not touch.
-  it.each<[Pace]>([['cc'], ['native'], ['cc3d']])('%s pace: the lane actor goes as the parent commit had it', async (pace) => {
-    expect(await columns('a_wall_glider', 0, 19, pace)).toEqual(PARENT_COLUMNS[pace]);
+  const cases = Object.keys(PARENT_COLUMNS).flatMap((lane) => (['cc', 'native', 'cc3d'] as const).map((pace): [string, Pace] => [lane, pace]));
+  it.each(cases)('lane %s, %s pace: the actor goes as the parent commit had it', async (lane, pace) => {
+    expect(await columns(lane, 0, PARENT_TICS - 1, pace, lane.includes('player'))).toEqual(PARENT_COLUMNS[lane][pace]);
   });
 });

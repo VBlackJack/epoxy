@@ -309,6 +309,8 @@ export interface EpoxyWorld {
   cc2HeldForce?: HeldForceWays;
   /** CC2 engine: the frames a flip made now is held for (see holdForceWay). Transient, set around a wire phase or a gray press. */
   cc2HoldScope?: HoldScope;
+  /** CC2 engine: the player's key was refused this tick, so the floor under him is read as it is now, not as stored. Transient. */
+  cc2KeyRefused?: true;
   /** CC2 engine, frame pre-pass: an arrival of frame 0 or 1 happened, so the wires settle before the decisions. Transient, deleted in a finally. */
   cc2PrePassArrived?: true;
   /** CC2 engine, frame pre-pass: true while a block takes its slide step inside the pre-pass. Transient. */

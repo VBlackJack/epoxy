@@ -50,7 +50,7 @@ import { actorAtRest } from './epoxySignals';
 import { mirrorTakesItem, resolveMonsterArrival } from './epoxyMonsters';
 import { shieldedPlayerAt } from './epoxyWard';
 import { leaveSwivel } from './epoxySwivels';
-import { currentEntityPass, EpoxyContext, EpoxyWorld, getEntityAt, isCellClosedTrap, isEdgeBlocked, isInBounds, isOpenFishGate, leaveCell, mapWidth, playerAtCell, playerCharacterOf, revealedTerrain, shotAt, takeRevealedTerrain } from './epoxyWorld';
+import { currentEntityPass, EpoxyContext, EpoxyWorld, getEntityAt, isCellClosedTrap, isEdgeBlocked, isInBounds, isOpenFishGate, leaveCell, mapWidth, playerAtCell, playerCharacterOf, revealedTerrain, shotAt, takeRevealedTerrain, fixedForceWay, forceWayAt } from './epoxyWorld';
 
 /** Extra ticks a mirror waits between two steps of a force floor, on top of the shared slide delay. */
 const FORCE_SLIDE_EXTRA_COOLDOWN_TICKS = 1;
@@ -239,7 +239,7 @@ function floorCarry(entity: RuntimeEntity, def: EntityDefinition, tile: TileDefi
   // the floor carries the mirror too (Lexy force floor random, tiletypes.js).
   if (tile.slideType === 'force' && tile.forceCycle === true) return entity.dir;
   if (tile.slideType === 'force' && tile.forceDirection !== undefined) {
-    if (tile.forceDirection !== 'RANDOM') return tile.forceDirection;
+    if (tile.forceDirection !== 'RANDOM') return (hasCc2MirrorCadence(w) ? forceWayAt(w, entity.x, entity.y, entity.cc2SlideFrame ?? 2) : undefined) ?? tile.forceDirection;
     return ORDERED_DIRECTIONS[w.rng.nextInt(0, ORDERED_DIRECTIONS.length - 1)];
   }
   return null;
@@ -520,9 +520,10 @@ export function stepMirrorFloor(ctx: EpoxyContext, entity: RuntimeEntity): boole
   if (cc2) entity.cooldownTicks = mirrorStepCooldown(w, entity, hasteBefore);
   // CC2 engine: refused on a turning floor, the mirror bonks: the floor turns it and it tries the new way at once (Lexy _possibly_bonk,
   // game.js:1127-1162). A mirror that stays still sets no cooldown, as Lexy sets one on a successful step only.
-  if (cc2 && outcome === 'stayed' && tile.forceCycle === true) {
+  const floorWay = fixedForceWay(tile);
+  if (cc2 && outcome === 'stayed' && (tile.forceCycle === true || (floorWay !== undefined && floorWay !== carried))) {
     // Lexy's bonk re-runs the whole step_on_cell (item bestowal, on_arrive); Epoxy only redraws the floor.
-    const redraw = forceCycleArrival(w, tile);
+    const redraw = floorWay ?? forceCycleArrival(w, tile);
     if (redraw !== null) {
       entity.dir = redraw;
       if (redraw !== carried) {

@@ -1464,6 +1464,7 @@ export class GameEngine {
     } finally {
       delete this.w.cc2TickEndSinkFire;
       delete this.w.cc2HoldScope;
+      delete this.w.cc2KeyRefused;
     }
     if (framePhases) this.w.cc2WireFrameNext = 0;
     // A new tick lets every launcher fire again; a move made before it counts with it. Cleared only now, so a launcher
@@ -2226,6 +2227,7 @@ export class GameEngine {
     const walkWaitAtStart = playerWalkCooldown(this.w);
     const bootsAtStart = new Set(this.w.player.boots);
     const moved = executePlayerMove(this.ctx, dir, false);
+    if (!moved && usesCc2Engine(this.w.level) && !this.w.cc3dPace) this.w.cc2KeyRefused = true;
     this.w.beamDirty = true;
     // A converted CC3D level: a step into a monster kills the player where he stands; it counts as a step (Cc3dSimulation.decidePlayer) but leaves nothing behind.
     const diedInPlace = moved && this.w.cc3dPace && !mover.alive && mover.x === fromX && mover.y === fromY;
