@@ -1509,13 +1509,22 @@ export class GameEngine {
     w.ccPassOpen = true;
     let alive: boolean;
     try {
-      alive = runFramePrePass(this.ctx, true) && applyGreenFrameToggles(this.ctx, 1, 'toggle');
+      alive = runFramePrePass(this.ctx, true) && (this.greenPadJumpDueFirst() || applyGreenFrameToggles(this.ctx, 1, 'toggle'));
     } finally {
       w.ccPassOpen = passOpen;
     }
     if (alive || w.player.alive) return;
     this.ticksElapsed++;
     countPausedTick(w);
+  }
+
+  /**
+   * Whether a monster's green-pad jump falls due in the frame the green toggles of the pre-pass belong to. Lexy jumps the monster, then
+   * toggles, so the walls must not flip first: the monster would leave the pad another way. The toggles are left to the frame's own pass.
+   */
+  private greenPadJumpDueFirst(): boolean {
+    const w = this.w;
+    return w.ccArrivals.some((a) => a.greenPad === true && a.due <= w.ccMonsterClock && (a.cc2EndFrame ?? 1) <= 1);
   }
 
   /**

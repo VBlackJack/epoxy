@@ -87,6 +87,26 @@ describe('with several players a green button acts before the next held move', (
     expect(play(await load('e_single_e3'), 0, TICS, 3, ['E'])).toEqual(WALL_OPENS_AT_TIC_4);
   });
 
+  it('a green-pad jump due with the toggle goes first: the monster leaves the exit pad by the way Lexy gives (Lexy lane l023_f_pad_jump)', async () => {
+    // The glider on the pad at 3,4 jumps to the pad at 6,2 in the frame the glider on the button opens the wall at 6,1: Lexy jumps, then
+    // toggles, so the exit that is open at the jump is 6,3 (south), not 6,1.
+    const engine = await load('f_pad_jump');
+    const monsters: string[] = [];
+    for (let tic = 0; tic < 9; tic++) {
+      if (tic >= 3 && tic < 7) engine.attemptPlayerMoveHeld(['W']);
+      engine.tick();
+      monsters.push(
+        engine
+          .getEntities()
+          .filter((e) => e.kind === 'monster')
+          .map((e) => `${e.x},${e.y}`)
+          .sort()
+          .join(' ')
+      );
+    }
+    expect(monsters).toEqual([...Array(4).fill('3,4 5,4'), ...Array(4).fill('6,3 6,4'), '7,3 7,4']);
+  });
+
   it('undo gives the same walk again: the early toggle is part of the saved state', async () => {
     const engine = await load('a_wall_e3');
     play(engine, 0, 2, 3, ['E']);
