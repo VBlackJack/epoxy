@@ -23,7 +23,7 @@ import type { CompiledLevel, Direction, TimedMove } from '../core/types';
 import { idleTicks, playMove } from '../test/cc2Play';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { room, ROOM_ROW, type RoomMode } from '../test/cc2Room';
-import { REPLAY_LEAD_IN_TICKS_PER_FRAME, ReplayRun } from './replayRun';
+import { admitPressOrStopReplay, REPLAY_LEAD_IN_TICKS_PER_FRAME, ReplayRun } from './replayRun';
 
 /** Ticks between two inputs of a recorded game, so that the step wait has elapsed. */
 const STEP_WAIT_TICKS = 12;
@@ -165,13 +165,12 @@ describe('a replay owns its run until the player takes over', () => {
     expect(engine.getTick()).toBe(tick);
   });
 
-  /** What main does for a press of any input: a replay in progress is stopped, and the press itself does nothing. */
+  /** The front of every press, the one main uses: a replay in progress is stopped and the press itself does nothing. */
   function press(run: ReplayRun): boolean {
-    if (run.isRunning) {
-      run.stop();
-      return false;
-    }
-    return true;
+    return admitPressOrStopReplay(
+      () => run.isRunning,
+      () => run.stop()
+    );
   }
 
   it("is the player's when he takes over a long replay with presses and wins in fewer moves", () => {

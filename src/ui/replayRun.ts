@@ -113,3 +113,13 @@ export class ReplayRun {
     });
   }
 }
+
+/**
+ * The front of every press that starts a move, from any input (keys, d-pad, joystick, swipe): a replay of any kind that is
+ * playing is stopped, and the press itself does nothing (it takes the game back). True when the press goes on.
+ */
+export function admitPressOrStopReplay(replayActive: () => boolean, stopReplay: () => void): boolean {
+  if (!replayActive()) return true;
+  stopReplay();
+  return false;
+}

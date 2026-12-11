@@ -15,9 +15,9 @@
  * limitations under the License.
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { i18n, t } from '../i18n/I18nManager';
-import { emptyForReannounce } from './statusAnnounce';
+import { emptyForReannounce, presentStatus, STATUS_REANNOUNCE_DELAY_MS } from './statusAnnounce';
 
 describe('announcing a message again', () => {
   afterEach(() => {
@@ -45,5 +45,51 @@ describe('announcing a message again', () => {
       expect(text).not.toBe('hud.messages.objective_none.label');
       expect(text.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('presenting a status message', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** What the toast holds after each change, as a screen reader would see them. */
+  function watch(region: HTMLElement): string[] {
+    const seen: string[] = [];
+    new MutationObserver(() => seen.push(region.textContent ?? '')).observe(region, { childList: true, characterData: true, subtree: true });
+    return seen;
+  }
+
+  async function press(region: HTMLElement, message: string, reannounce: boolean): Promise<void> {
+    presentStatus(
+      region,
+      message,
+      reannounce,
+      () => {
+        if (region.textContent !== message) region.textContent = message;
+      },
+      (task, delayMs) => void setTimeout(task, delayMs)
+    );
+    await vi.advanceTimersByTimeAsync(STATUS_REANNOUNCE_DELAY_MS + 1);
+  }
+
+  it('reads an identical hint again: the toast is emptied, then filled', async () => {
+    const region = document.createElement('div');
+    const seen = watch(region);
+    await press(region, 'Next goal: Exit', true);
+    await press(region, 'Next goal: Exit', true);
+    expect(seen).toEqual(['Next goal: Exit', '', 'Next goal: Exit']);
+  });
+
+  it('does not blink a message that is not asked again', async () => {
+    const region = document.createElement('div');
+    const seen = watch(region);
+    await press(region, 'Something', false);
+    await press(region, 'Something', false);
+    expect(seen).toEqual(['Something']);
   });
 });

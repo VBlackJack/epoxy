@@ -26,3 +26,18 @@ export function emptyForReannounce(region: HTMLElement, message: string): boolea
   region.textContent = '';
   return true;
 }
+
+/**
+ * Shows a status message: `update` writes the message into the toast. With `reannounce` and a toast that already shows it, the toast is
+ * emptied and `update` runs STATUS_REANNOUNCE_DELAY_MS later through `schedule`, so that a screen reader reads the message again.
+ */
+export function presentStatus(
+  region: HTMLElement | null,
+  message: string,
+  reannounce: boolean,
+  update: () => void,
+  schedule: (task: () => void, delayMs: number) => void
+): void {
+  if (reannounce && region !== null && emptyForReannounce(region, message)) schedule(update, STATUS_REANNOUNCE_DELAY_MS);
+  else update();
+}

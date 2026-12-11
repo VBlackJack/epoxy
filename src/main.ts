@@ -146,9 +146,9 @@ import { FloatingJoystick, joystickOptionsFromTouchConfig } from './ui/joystick'
 import { setupTouchDrawers } from './ui/touchDrawers';
 import type { TouchDrawers } from './ui/touchDrawers';
 import { HintLinks } from './ui/hintLinks';
-import { emptyForReannounce, STATUS_REANNOUNCE_DELAY_MS } from './ui/statusAnnounce';
+import { presentStatus } from './ui/statusAnnounce';
 import { nextButtonKeys } from './ui/nextButtonLabel';
-import { ReplayRun } from './ui/replayRun';
+import { admitPressOrStopReplay, ReplayRun } from './ui/replayRun';
 import { isCc2FileName, CC2_ERROR_NO_LEVELS_KEY } from './ui/cc2Import';
 import { cc2PlayBannerText } from './ui/cc2Display';
 import { TwsFiles } from './storage/TwsFiles';
@@ -1288,8 +1288,7 @@ class EpoxyApplication {
   /** `reannounce`: a message that may equal the one on screen is read again by a screen reader (see emptyForReannounce). */
   private showTransientStatus(message: string, reannounce = false): void {
     this.customStatusMessage = message;
-    const region = reannounce ? byId('status-toast') : null;
-    const emptied = region !== null && emptyForReannounce(region, message);
+
     if (this.customStatusTimeout !== null) {
       clearTimeout(this.customStatusTimeout);
     }
@@ -1297,8 +1296,7 @@ class EpoxyApplication {
       this.customStatusMessage = null;
       this.updateHUD();
     }, TOAST_DURATION_MS);
-    if (emptied) window.setTimeout(() => this.updateHUD(), STATUS_REANNOUNCE_DELAY_MS);
-    else this.updateHUD();
+    presentStatus(byId('status-toast'), message, reannounce, () => this.updateHUD(), (task, delayMs) => void window.setTimeout(task, delayMs));
   }
 
   /** Records a failed save; the notice shows after the current tick so it merges with the toasts posted in it. */
@@ -1366,11 +1364,14 @@ class EpoxyApplication {
    */
   private admitPress(): boolean {
     // Any press, from the keys, the d-pad, the joystick or a swipe, takes the game back from a recorded game of any kind.
-    if (this.replayActive()) {
-      this.stopAutoMoveAndReplay();
-      this.updateHUD();
-      return false;
-    }
+    const goesOn = admitPressOrStopReplay(
+      () => this.replayActive(),
+      () => {
+        this.stopAutoMoveAndReplay();
+        this.updateHUD();
+      }
+    );
+    if (!goesOn) return false;
     this.clearAutoMove();
     return true;
   }
