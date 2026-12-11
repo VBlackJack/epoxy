@@ -1221,7 +1221,7 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   if (arrivalMarks.length > 0) parts.push(`L${arrivalMarks.join(',')}`);
   // The pad a player or monster jumped from, read by a block that settles in the tick after the jump (Cc2PadJump); a stale mark is left out.
   const jumpMarks = [...w.entities.map((e) => ({ id: `m${e.uid}`, jump: e.cc2PadJump })), ...playersOf(w).map((p, index) => ({ id: `p${index}`, jump: p.cc2PadJump }))].flatMap(({ id, jump }) =>
-    jump !== undefined && jump.landTick >= (w.cc2TickSerial ?? 0) ? [`${id}:${jump.x}.${jump.y}f${jump.frame}t${jump.landTick - (w.cc2TickSerial ?? 0)}`] : []
+    jump !== undefined && jump.landTick >= cc2PadClock(w) ? [`${id}:${jump.x}.${jump.y}f${jump.frame}t${jump.landTick - cc2PadClock(w)}`] : []
   );
   if (jumpMarks.length > 0) parts.push(`N${jumpMarks.join(',')}`);
   // A light switch or pulse source worked by a monster waits for the next settle.
@@ -1252,6 +1252,14 @@ export function blastedEdgeDiff(w: EpoxyWorld): string[] {
 }
 
 /** The search key of what waits on the players of a converted CC3D level: empty when nothing does. */
+/**
+ * The clock of the pad jump marks (Cc2PadJump): the tick counter of the tick being played in Lexy. Without actor order the pre-pass of a
+ * tick runs at the end of the one before (see GameEngine.runEndOfTickPrePass), when the counter is still one behind.
+ */
+export function cc2PadClock(w: EpoxyWorld): number {
+  return (w.cc2TickSerial ?? 0) + (w.cc2ActorOrder === true ? 0 : 1);
+}
+
 export function cc3dArrivalKey(w: EpoxyWorld): string {
   const parts: string[] = [];
   playersOf(w).forEach((p, index) => {
