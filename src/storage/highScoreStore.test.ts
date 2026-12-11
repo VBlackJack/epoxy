@@ -144,6 +144,8 @@ describe('HighScoreStore', () => {
     const store = new HighScoreStore();
     record(store, FIRST, MOVES_FIRST);
     store.records[LEVEL_ID].replaySignature = 'lynx:0';
+    // The stored table is the truth: the old signature is written there, as another build would have left it.
+    localStorage.setItem(storageKey(), JSON.stringify(store.records));
     record(store, LOWER_SCORE_MORE_TIME, MOVES_WORSE);
     expect(store.records[LEVEL_ID].replayTimedMoves).toEqual(MOVES_WORSE);
     expect(store.records[LEVEL_ID].replaySignature).toBe(replaySignature(level()));

@@ -25,7 +25,8 @@ import type { CompiledLevel, Direction, TimedMove } from '../core/types';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { idleTicks, playMove } from '../test/cc2Play';
 import { room, ROOM_ROW } from '../test/cc2Room';
-import { HighScoreStore } from './highScoreStore';
+import { HighScoreStore, REPAIR_BUDGET_MS } from './highScoreStore';
+import { replayFingerprint } from './replayRepair';
 import type { StoredHighScore } from './persistedState';
 import { replaySignature } from './replaySignature';
 
@@ -117,7 +118,6 @@ describe('repair of a record that misses its last move', () => {
     expect(store.repairRecord(level)).toBe(true);
     const rec = store.records[level.id];
     expect(rec.minSteps).toBe(full.steps);
-    expect(rec.countedSteps).toBe(full.steps);
     expect(rec.bestTimeRemaining).toBe(BEST_TIME);
     expect(rec.bestScore).toBe(BEST_SCORE);
     expect(rec.replayTimedMoves).toHaveLength(full.moves.length);
@@ -134,7 +134,6 @@ describe('repair of a record that misses its last move', () => {
     const store = loaded();
     expect(store.repairRecord(level)).toBe(true);
     expect(store.records[level.id].minSteps).toBe(lowerSteps);
-    expect(store.records[level.id].countedSteps).toBeUndefined();
     expect(store.records[level.id].replayTimedMoves).toHaveLength(full.moves.length);
   });
 
@@ -165,6 +164,7 @@ describe('repair of a record that misses its last move', () => {
     seed(level, { minSteps: full.steps - 1, replayTimedMoves: full.moves.slice(0, -1) });
     const first = loaded();
     first.repairRecord(level);
+    expect(first.records[level.id].checkedFingerprint).toBeDefined();
     // An older build keeps the marker, writes a lower count and a truncated replay.
     const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
     const table = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, StoredHighScore>;
@@ -172,7 +172,6 @@ describe('repair of a record that misses its last move', () => {
     table[level.id].replayTimedMoves = full.moves.slice(0, -1);
     localStorage.setItem(key, JSON.stringify(table));
     const second = loaded();
-    expect(second.records[level.id].countedSteps).toBe(full.steps);
     expect(second.repairRecord(level)).toBe(true);
     expect(second.records[level.id].minSteps).toBe(full.steps);
   });
@@ -180,7 +179,8 @@ describe('repair of a record that misses its last move', () => {
   it('trusts a marker that still matches the steps', () => {
     const level = walkLevel();
     const full = play(level, ['E', 'E', 'E']);
-    seed(level, { minSteps: full.steps - 1, countedSteps: full.steps - 1, replayTimedMoves: full.moves.slice(0, -1) });
+    const truncated = full.moves.slice(0, -1);
+    seed(level, { minSteps: full.steps - 1, replayTimedMoves: truncated, checkedFingerprint: replayFingerprint(replaySignature(level), full.steps - 1, truncated) });
     expect(loaded().repairRecord(level)).toBe(false);
   });
 
@@ -220,7 +220,7 @@ describe('repair of a record that misses its last move', () => {
     localStorage.setItem(
       key,
       JSON.stringify({
-        [level.id]: { bestTimeRemaining: BEST_TIME, minSteps: 3, bestScore: BEST_SCORE, replayTimedMoves: [{ tick: 'x', dir: 'Z' }], countedSteps: 'many' }
+        [level.id]: { bestTimeRemaining: BEST_TIME, minSteps: 3, bestScore: BEST_SCORE, replayTimedMoves: [{ tick: 'x', dir: 'Z' }], checkedFingerprint: 7 }
       })
     );
     const store = loaded();
@@ -228,7 +228,7 @@ describe('repair of a record that misses its last move', () => {
     const rec = store.records[level.id];
     expect(rec.minSteps).toBe(3);
     expect(rec.bestScore).toBe(BEST_SCORE);
-    expect(rec.countedSteps).toBeUndefined();
+    expect(rec.checkedFingerprint).toBeUndefined();
   });
 
   it('does not repair a record of a replay signature the level no longer plays', () => {
@@ -273,8 +273,15 @@ describe('repair of a record that misses its last move', () => {
     const full = play(level, ['E', 'E', 'E']);
     seed(level, { minSteps: full.steps - 1, replayTimedMoves: full.moves.slice(0, -1) });
     const store = loaded();
-    expect(store.repairRecord(level, 0)).toBe(false);
+    // The clock jumps past the budget at every look.
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += REPAIR_BUDGET_MS + 1));
+    expect(store.repairRecord(level)).toBe(false);
+    clock.mockRestore();
     expect(store.records[level.id].checkedFingerprint).toBeUndefined();
+    expect(store.records[level.id].minSteps).toBe(full.steps - 1);
+    expect(store.records[level.id].replayTimedMoves).toHaveLength(full.moves.length - 1);
+    // Unmarked, so the next "Revoir" tries again, and succeeds within the budget.
     expect(store.repairRecord(level)).toBe(true);
   });
 });

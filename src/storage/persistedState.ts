@@ -25,11 +25,6 @@ export type StoredHighScore = LevelHighScore & {
   replayTimedMoves?: TimedMove[];
   /** Engine and rules version the replay was recorded on; absent on records made before the tag. */
   replaySignature?: string;
-  /**
-   * The step count this record's minSteps had when a replay repair raised it (see repairRecord). It is trusted only while it equals
-   * minSteps: a build that writes a lower minSteps leaves it behind, and the record is checked again.
-   */
-  countedSteps?: number;
   /** Fingerprint of the replay and steps when the replay was last checked (see replayFingerprint): a replay is checked once. */
   checkedFingerprint?: string;
 };
@@ -67,7 +62,6 @@ export function sanitizeHighScores(value: unknown): Record<string, StoredHighSco
       // Present but malformed: never matches a level, so the replay is kept and not played.
       record.replaySignature = UNKNOWN_REPLAY_SIGNATURE;
     }
-    if (!isFiniteNumber(rec.countedSteps)) delete record.countedSteps;
     if (typeof rec.checkedFingerprint !== 'string') delete record.checkedFingerprint;
     result[levelId] = record;
   }

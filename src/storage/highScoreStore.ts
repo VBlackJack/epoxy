@@ -16,21 +16,84 @@
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import type { CompiledLevel, TimedMove } from '../core/types';
-import { mergeHighScores } from './highScoreMerge';
 import { emptyHighScores, sanitizeHighScores, StoredHighScore } from './persistedState';
 import { checkReplay, isRepairableLevel, replayFingerprint } from './replayRepair';
 import { isReplayPlayable, replaySignature, shouldReplaceReplay } from './replaySignature';
 
-/** Milliseconds the check of a record may take at a win; a longer one waits for the "Revoir" of the level. */
-export const REPAIR_WIN_BUDGET_MS = 150;
+/** Milliseconds the check of a record may take at "Revoir"; a longer one leaves the record as it is, unmarked. */
+export const REPAIR_BUDGET_MS = 1000;
 
-/** The best record and replay of every level of the open pack, kept in local storage. */
+/** What one write to the table changes: one level, or none (a mark). Kept in memory only while storage cannot be written. */
+type Change =
+  | { kind: 'win'; levelId: string; timeRemaining: number; steps: number; score: number; timedMoves: TimedMove[]; level: CompiledLevel }
+  | { kind: 'clear'; levelId: string }
+  | { kind: 'set'; levelId: string; expectedFingerprint: string; record: StoredHighScore };
+
+/** True when `longer` is `shorter` with one move added at its end: the stored replay lacked the move that won. */
+function addsOneMove(shorter: readonly TimedMove[], longer: readonly TimedMove[]): boolean {
+  return (
+    longer.length === shorter.length + 1 &&
+    shorter.every((m, i) => m.tick === longer[i].tick && m.dir === longer[i].dir && m.alt === longer[i].alt && m.drop === longer[i].drop)
+  );
+}
+
+function fingerprintOf(rec: StoredHighScore): string {
+  return replayFingerprint(rec.replaySignature, rec.minSteps, rec.replayTimedMoves ?? []);
+}
+
+/** Puts the result of a win in the table. The record is the best of the old one and the win; see addsOneMove for the one case that edits it first. */
+function applyWin(table: Record<string, StoredHighScore>, change: Extract<Change, { kind: 'win' }>): void {
+  const { levelId, timeRemaining, steps, score, timedMoves, level } = change;
+  const signature = replaySignature(level);
+  let existing = table[levelId];
+  // A win told before its last move was counted left a record one move short: the same route with its last move is that record, repaired.
+  const stored = existing?.replayTimedMoves;
+  if (existing && stored && stored.length > 0 && isRepairableLevel(level) && isReplayPlayable(level, existing.replaySignature) && addsOneMove(stored, timedMoves)) {
+    existing = {
+      ...existing,
+      replayTimedMoves: timedMoves,
+      replaySignature: signature,
+      minSteps: existing.minSteps === steps - 1 ? steps : existing.minSteps
+    };
+  }
+  const isBetterOrFirst = shouldReplaceReplay(level, existing, !existing || steps <= existing.minSteps || score >= existing.bestScore);
+  table[levelId] = {
+    // Legacy fields of an older record stay as they were.
+    ...existing,
+    bestTimeRemaining: existing ? Math.max(existing.bestTimeRemaining, timeRemaining) : timeRemaining,
+    minSteps: existing ? Math.min(existing.minSteps, steps) : steps,
+    bestScore: existing ? Math.max(existing.bestScore, score) : score,
+    replayTimedMoves: isBetterOrFirst ? timedMoves : existing.replayTimedMoves || timedMoves,
+    replaySignature: isBetterOrFirst ? signature : existing.replaySignature
+  };
+}
+
+function applyChange(table: Record<string, StoredHighScore>, change: Change): void {
+  if (change.kind === 'win') {
+    applyWin(table, change);
+  } else if (change.kind === 'clear') {
+    delete table[change.levelId];
+  } else {
+    // The record is replaced only if it is still the one that was checked: another tab may have written the level since.
+    const current = table[change.levelId];
+    if (current && fingerprintOf(current) === change.expectedFingerprint) table[change.levelId] = change.record;
+  }
+}
+
+/**
+ * The best record and replay of every level of the open pack, kept in local storage. The stored table is the truth: every write
+ * reads it again, changes the one level concerned and writes it at once, so that two tabs never overwrite each other. The table
+ * in memory serves only to show it, and to hold this tab's changes when storage cannot be read or written (they are written with
+ * the next write that works).
+ */
 export class HighScoreStore {
   private scores: Record<string, StoredHighScore> = emptyHighScores();
   /** True when the last attempt to store the high scores failed, so the player is told. */
   private unsaved = false;
+  /** Changes made while storage could not be written; written, in order, by the next write that can. */
+  private pending: Change[] = [];
 
-  /** The live records by level id; the object is replaced when the scores are loaded. */
+  /** The live records by level id; the object is replaced when the scores are loaded or written. */
   get records(): Record<string, StoredHighScore> {
     return this.scores;
   }
@@ -52,72 +115,82 @@ export class HighScoreStore {
     return isReplayPlayable(level, rec.replaySignature) ? rec.replayTimedMoves : null;
   }
 
-  /**
-   * Reads the table another tab of the page may have written since this one loaded it, and keeps the best of each level, so that a
-   * write from this tab never takes a record away. `removed` is a level this tab just forgot, which stays forgotten.
-   */
-  private mergeStored(removed?: string): void {
+  private storageKey(): string {
+    return ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
+  }
+
+  /** The table in storage, empty when there is none; null when it cannot be read. */
+  private readStored(): Record<string, StoredHighScore> | null {
     try {
-      const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
-      const raw = localStorage.getItem(key);
-      if (!raw) return;
-      this.scores = mergeHighScores(sanitizeHighScores(JSON.parse(raw)), this.scores);
-      if (removed !== undefined) delete this.scores[removed];
+      const raw = localStorage.getItem(this.storageKey());
+      return raw ? sanitizeHighScores(JSON.parse(raw)) : emptyHighScores();
     } catch {
-      // Unreadable storage keeps this tab's table.
+      return null;
     }
   }
 
-  persist(removed?: string): void {
-    this.mergeStored(removed);
+  /** Reads the table again, and shows it with this tab's unwritten changes on top. */
+  private refresh(): void {
+    const stored = this.readStored();
+    if (stored === null) return;
+    for (const change of this.pending) applyChange(stored, change);
+    this.scores = stored;
+  }
+
+  /** Reads the stored table, applies the change to its one level and writes it back at once. */
+  private commit(change: Change): void {
+    const stored = this.readStored();
+    // Storage unreadable: the table last shown, which already holds the pending changes, is the base.
+    const table = stored ?? { ...this.scores };
+    if (stored !== null) for (const earlier of this.pending) applyChange(table, earlier);
+    applyChange(table, change);
+    this.scores = Object.assign(emptyHighScores(), table);
     try {
-      const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
-      localStorage.setItem(key, JSON.stringify(this.scores));
+      localStorage.setItem(this.storageKey(), JSON.stringify(this.scores));
+      this.pending = [];
       this.unsaved = false;
     } catch {
-      // Storage unavailable: the level-complete overlay tells the player the score was not kept.
+      // Storage unavailable: the level-complete overlay tells the player the score was not kept; the change is kept for the next write.
+      this.pending.push(change);
       this.unsaved = true;
     }
   }
 
   /**
-   * Gives a record its last move back when it was stored without it (a win told before its last move was counted): the replay gains
-   * that move, and minSteps rises to the repaired count when it was the count of that replay. Nothing is ever deleted or lowered, and a
-   * record that is sound, cannot be proven short of a move, or does not play is left as it is. Returns true when the record changed.
+   * Gives a record its last move back when it was stored without it, by playing it. Only for a record not yet checked: a replay is
+   * checked once (the marker stops matching when a build rewrites the replay or the steps). The replay gains that move, and minSteps
+   * rises by it only when it was the count of that replay. Nothing is lowered or lost. A check over REPAIR_BUDGET_MS leaves the
+   * record as it is, unmarked. Returns true when the record changed.
    */
-  repairRecord(level: CompiledLevel, budgetMs?: number): boolean {
-    this.mergeStored();
+  repairRecord(level: CompiledLevel): boolean {
+    this.refresh();
     const rec = this.scores[level.id];
     const stored = rec?.replayTimedMoves;
     if (!rec || !stored || stored.length === 0) return false;
-    if (rec.countedSteps === rec.minSteps) return false;
     if (!isRepairableLevel(level) || !isReplayPlayable(level, rec.replaySignature)) return false;
-    // A replay is checked once: the fingerprint stops matching when a build rewrites the replay or the steps.
-    const before = replayFingerprint(rec.replaySignature, rec.minSteps, stored);
+    const before = fingerprintOf(rec);
     if (rec.checkedFingerprint === before) return false;
-    const outcome = checkReplay(level, stored, budgetMs);
+    const outcome = checkReplay(level, stored, REPAIR_BUDGET_MS);
     if (outcome.kind === 'aborted') return false;
     if (outcome.kind !== 'repaired') {
-      this.scores[level.id] = { ...rec, checkedFingerprint: before };
-      this.persist();
+      this.commit({ kind: 'set', levelId: level.id, expectedFingerprint: before, record: { ...rec, checkedFingerprint: before } });
       return false;
     }
     const repaired = outcome.replay;
-    const raisesSteps = repaired.stepsBefore === rec.minSteps;
-    const minSteps = raisesSteps ? repaired.steps : rec.minSteps;
     const signature = replaySignature(level);
-    this.scores[level.id] = {
+    const minSteps = repaired.stepsBefore === rec.minSteps ? repaired.steps : rec.minSteps;
+    const record: StoredHighScore = {
       ...rec,
       replayTimedMoves: repaired.moves,
       replaySignature: signature,
-      ...(raisesSteps ? { minSteps, countedSteps: minSteps } : {}),
+      minSteps,
       checkedFingerprint: replayFingerprint(signature, minSteps, repaired.moves)
     };
-    this.persist();
+    this.commit({ kind: 'set', levelId: level.id, expectedFingerprint: before, record });
     return true;
   }
 
-  /** The stored replay of a level, repaired first when it misses its last move; null when it cannot play on the level now. */
+  /** The stored replay of a level, repaired first when it misses its last move (the one place the engine plays a record); null when it cannot play now. */
   repairedReplayFor(level: CompiledLevel): TimedMove[] | null {
     this.repairRecord(level);
     return this.storedReplayFor(level);
@@ -125,9 +198,9 @@ export class HighScoreStore {
 
   /** Forgets the best record and replay of a level. */
   clear(levelId: string): void {
-    if (!(levelId in this.scores)) return;
-    delete this.scores[levelId];
-    this.persist(levelId);
+    this.refresh();
+    if (!(levelId in this.scores) && this.pending.length === 0) return;
+    this.commit({ kind: 'clear', levelId });
   }
 
   record(
@@ -138,40 +211,12 @@ export class HighScoreStore {
     timedMoves: TimedMove[],
     level: CompiledLevel
   ): void {
-    // Another tab may have saved this level since the page loaded: compare with what is stored now.
-    this.mergeStored();
-    // A record that misses its last move is repaired first, so that the same route ties with it.
-    // The win must not pause: the check gives up after a short budget, and the record is checked again at its next replay.
-    if (this.scores[levelId] !== undefined && level.id === levelId) this.repairRecord(level, REPAIR_WIN_BUDGET_MS);
-    const existing = this.scores[levelId];
-    const signature = replaySignature(level);
-    const isBetterOrFirst = shouldReplaceReplay(
-      level,
-      existing,
-      !existing || steps <= existing.minSteps || score >= existing.bestScore
-    );
-    this.scores[levelId] = {
-      // Legacy fields of an older record stay as they were.
-      ...existing,
-      bestTimeRemaining: existing ? Math.max(existing.bestTimeRemaining, timeRemaining) : timeRemaining,
-      minSteps: existing ? Math.min(existing.minSteps, steps) : steps,
-      bestScore: existing ? Math.max(existing.bestScore, score) : score,
-      replayTimedMoves: isBetterOrFirst ? timedMoves : existing.replayTimedMoves || timedMoves,
-      replaySignature: isBetterOrFirst ? signature : existing.replaySignature
-    };
-    this.persist();
+    this.commit({ kind: 'win', levelId, timeRemaining, steps, score, timedMoves, level });
   }
 
   load(): void {
-    try {
-      const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
-      const raw = localStorage.getItem(key);
-      if (!raw) return;
-      // Legacy records (untimed replayMoves only) keep their scores but lose
-      // the replay button: untimed moves cannot replay faithfully.
-      this.scores = sanitizeHighScores(JSON.parse(raw));
-    } catch {
-      // Ignore corrupt high scores
-    }
+    const stored = this.readStored();
+    // Legacy records (untimed replayMoves only) keep their scores but lose the replay button: untimed moves cannot replay faithfully.
+    if (stored !== null) this.scores = stored;
   }
 }
