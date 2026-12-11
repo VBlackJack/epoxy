@@ -28,7 +28,7 @@ import { railRedirect } from './epoxyRailsCc2';
 import { enterSwivel, leaveSwivel } from './epoxySwivels';
 import { getTurretDef, turnsOnPush } from './epoxyTurrets';
 import { shieldedFromContact, shieldedPlayerAt } from './epoxyWard';
-import { frameModelOn, steppingFrame, tagPushedBlock } from './epoxyFrames';
+import { fixedForceFloor, frameModelOn, steppingFrame, tagPushedBlock } from './epoxyFrames';
 import { CC2_DEFAULT_FRAME, CC2_LATE_RELEASE_FRAME } from './epoxyDevices';
 import { pressOrangeButtonAtArrival } from './epoxySignals';
 import { ejectTrapsOpenedBy } from './epoxyPlayer';
@@ -912,6 +912,27 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   const refusal: PushRefusal = {};
   noteBump(w, entity, nx, ny, slideDir, refusal);
   revealBump(w, refusal);
+  // A queued push refused on a fixed force floor bonks too: the block steps on the cell again, the floor turns it back to its own way,
+  // and it tries that way in the same step (Lexy _possibly_bonk, game.js:1127-1160, after attempt_step refused the queued push).
+  if (pending !== undefined && usesCc2Engine(w.level) && fixedForceFloor(w, entity) && tile.forceDirection !== slideDir) {
+    const floorDir = tile.forceDirection as Direction;
+    const fv = DIRECTION_VECTORS[floorDir];
+    const fx = entity.x + fv.dx;
+    const fy = entity.y + fv.dy;
+    entity.dir = floorDir;
+    settleAheadEarly(ctx, fx, fy);
+    if (!isCanBlockEnter(w, entity, fx, fy, floorDir) && slidePushesAhead(ctx, entity, fx, fy, floorDir)) {
+      if (!w.player.alive) return BLOCK_STEP_DONE;
+    }
+    if (isCanBlockEnter(w, entity, fx, fy, floorDir)) {
+      moveBlockTo(ctx, entity, fx, fy, floorDir, true, arrivesAtStepEnd(w, fx, fy));
+      return BLOCK_STEP_DONE;
+    }
+    // Refused that way too: it rests on the floor and the usual retry of a force floor takes over.
+    entity.isSliding = false;
+    const heldFloorWay = (isInBounds(w, fx, fy) && getEntityAt(w, fx, fy) !== undefined) || playerAtCell(w, fx, fy) !== undefined;
+    return heldFloorWay ? { refusedOnForce: true, retryDir: floorDir } : BLOCK_STEP_REFUSED_ON_FORCE;
+  }
   // Wave 35 (RFB): refused on a turning floor, the block bonks: it steps on the cell again, the floor turns it, and it tries the new way at
   // once (Lexy _possibly_bonk); still refused, it stays sliding and tries again in the next frame.
   if (rffActive(w) && tile.forceCycle === true && ConfigRegistry.getEntityDef(entity.type)?.stopsAtWall !== true) {
