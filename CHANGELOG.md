@@ -7,6 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- On Chip's Challenge 2 levels, a block or a clone that lands on a yellow button turns the yellow tanks at once, instead of up to six tics later, as in the original game (stored CC2LP1 replays won: 198 of 200, unchanged; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 90).
 - On Chip's Challenge 2 levels with several players, a green button pressed early in a tic opens or closes its walls before the next move the player is holding is judged, as in the original game; level 023 of the CC2 Level Pack 1 can be won (stored CC2LP1 replays won: 197 -> 198 of 200, no level lost; official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 89).
 - Very large levels crowded with creatures and blocks stay smooth: with 3,000 of them on a 100x100 map, a game tick takes 20 to 30 ms instead of 130 to 220 ms.
 - On Chip's Challenge 2 levels with several players, undoing a change of tool made right after a refused key no longer changes the player's next move.
