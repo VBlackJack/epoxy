@@ -2457,7 +2457,16 @@ body.fullscreen-mode .view-section {
   #hud-btn-pause,
   #hud-btn-next,
   #hud-password-badge {
-    min-height: 24px;
+    min-height: var(--target-min);
+  }
+}
+
+/* The same buttons with a finger: the comfortable size, as the other small buttons */
+@media (max-width: 980px) and (orientation: portrait) and (pointer: coarse) {
+  #hud-btn-prev,
+  #hud-btn-pause,
+  #hud-btn-next {
+    min-height: var(--target-min-coarse);
   }
 }
 
@@ -2467,7 +2476,8 @@ body.fullscreen-mode .view-section {
 @media (max-width: 699px) and (pointer: fine) {
   .play-shell .viewport-wrapper,
   body.fullscreen-mode .play-shell .viewport-wrapper {
-    width: 94dvw;
+    /* Wide as the window, and no taller than it: a window zoomed in is short as well as narrow */
+    width: min(94dvw, 100dvh);
   }
 
   .viewport-overlay {
