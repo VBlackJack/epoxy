@@ -309,7 +309,7 @@ export interface EpoxyWorld {
   cc2HeldForce?: HeldForceWays;
   /** CC2 engine: the frames a flip made now is held for (see holdForceWay). Transient, set around a wire phase or a gray press. */
   cc2HoldScope?: HoldScope;
-  /** CC2 engine: the player's key was refused this tick, so the floor under him is read as it is now, not as stored. Transient. */
+  /** CC2 engine: the player's key was refused this tick, so the floor under him is read as it is now, not as stored. Cleared at the tick end; saved in an undo snapshot and read by the hidden key. */
   cc2KeyRefused?: true;
   /** CC2 engine, frame pre-pass: an arrival of frame 0 or 1 happened, so the wires settle before the decisions. Transient, deleted in a finally. */
   cc2PrePassArrived?: true;
@@ -1102,6 +1102,9 @@ export function padHoldsExit(w: EpoxyWorld, x: number, y: number): boolean {
   return usesCc2Engine(w.level) && !w.cc3dPace && ConfigRegistry.getTile(w.terrain[y]?.[x]).teleportsToSelf === true;
 }
 
+/** The hidden state key part of a refused player key (see EpoxyWorld.cc2KeyRefused). */
+const KEY_REFUSED_PART = 'U';
+
 /** The step-end frame marks of a monster the hook of the player reads, with the state key part each one writes. */
 const STEP_FRAME_MARK_PARTS: ReadonlyArray<readonly [string, 'cc2StepEndsInFrame2' | 'cc2StepEndsInFrame0']> = [
   ['Y', 'cc2StepEndsInFrame2'],
@@ -1246,6 +1249,8 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   const playerMarks = [w.player, ...w.parked].map(playerMark);
   if (playerMarks.some((m) => m !== '')) parts.push(`P${playerMarks.join(',')}`);
   if (w.cc2PrePassDone === true) parts.push('Q');
+  // A refused key makes the floor under the player read as it is now until the tick end: a state restored between the key and the tick needs it.
+  if (w.cc2KeyRefused === true) parts.push(KEY_REFUSED_PART);
   if (w.cc2WireFrameNext !== undefined) parts.push(`W${w.cc2WireFrameNext}`);
   const heldWays = HELD_FRAMES.flatMap((f) => [...(w.cc2HeldForce?.[f] ?? [])].sort((a, b) => a[0] - b[0]).map(([cell, way]) => `${f}:${cell}${way}`));
   if (heldWays.length > 0) parts.push(`V${heldWays.join(',')}`);

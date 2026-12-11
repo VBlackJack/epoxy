@@ -2968,6 +2968,8 @@ export interface UndoSnapshot {
   cc2WireFrameNext?: 0 | 1;
   /** CC2 engine: the force floor ways still held for a coming frame (see EpoxyWorld.cc2HeldForce). Absent otherwise. */
   cc2HeldForce?: Partial<Record<0 | 1 | 2 | 3, Map<number, Direction>>>;
+  /** CC2 engine: the player's key was refused since the last tick end (see EpoxyWorld.cc2KeyRefused). Absent otherwise. */
+  cc2KeyRefused?: true;
   terrain: string[][];
   items: (string | null)[][];
   entities: RuntimeEntity[];
