@@ -1419,6 +1419,10 @@ body.editor-mode #app {
 /* The whole text of the tile in hand: fixed height, so a long text scrolls instead of resizing the panel. */
 .editor-tile-description {
   flex: 0 0 auto;
+  /* The palette is long and its panel scrolls: the box stays at the bottom of the visible panel */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   height: var(--editor-description-height);
   overflow-y: auto;
   box-sizing: border-box;
