@@ -2334,8 +2334,9 @@ body.fullscreen-mode .view-section {
 
 }
 
-/* PORTRAIT SMARTPHONE & TABLET LAYOUT */
-@media (max-width: 980px) and (orientation: portrait) {
+/* PORTRAIT SMARTPHONE & TABLET LAYOUT. A desktop zoomed to 200 % is under 700 px wide with a fine pointer: it takes this
+   single column too, as the three columns of a phone in landscape leave the board 127 px wide. */
+@media (max-width: 980px) and (orientation: portrait), (max-width: 699px) and (pointer: fine) {
   .lcd-screen {
     flex-direction: column;
     align-items: center;
@@ -2400,8 +2401,33 @@ body.fullscreen-mode .view-section {
   }
 }
 
+/* A zoomed desktop is a window under 700 px wide with a fine pointer; a phone in landscape (coarse pointer, 667 px wide)
+   keeps the columns. */
+/* ZOOMED DESKTOP: the board takes the width, the page scrolls, and the end card covers the screen */
+@media (max-width: 699px) and (pointer: fine) {
+  .play-shell .viewport-wrapper,
+  body.fullscreen-mode .play-shell .viewport-wrapper {
+    width: 94dvw;
+  }
+
+  .viewport-overlay {
+    position: fixed;
+    z-index: 20;
+  }
+
+  .viewport-overlay .overlay-card {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  .overlay-card h2 {
+    overflow-wrap: anywhere;
+  }
+}
+
 /* LANDSCAPE SMARTPHONE LAYOUT (3-column play layout: Left D-Pad ONLY | Adaptive Center Viewport | Right HUD + Actions) */
-@media (max-width: 980px) and (orientation: landscape), (max-height: 600px) and (orientation: landscape) {
+@media (max-width: 980px) and (orientation: landscape) and (not ((max-width: 699px) and (pointer: fine))),
+  (max-height: 600px) and (orientation: landscape) and (not ((max-width: 699px) and (pointer: fine))) {
   .view-section {
     padding: 0.15rem var(--land-pad);
     align-items: stretch;
@@ -2561,6 +2587,14 @@ body.fullscreen-mode .view-section {
 
   .inv-title {
     margin-bottom: 0.12rem;
+  }
+}
+
+/* A phone held upright has no room for the code column: the buttons of the row keep their place */
+@media (max-width: 480px) and (orientation: portrait) {
+  .scores-table th:nth-child(3),
+  .scores-table td:nth-child(3) {
+    display: none;
   }
 }
 
