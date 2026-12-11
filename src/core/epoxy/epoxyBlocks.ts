@@ -21,6 +21,7 @@ import { CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK
 import { turnClockwise } from '../lynx/directions';
 import { Direction, EntityDefinition, RuntimeEntity, TileDefinition } from '../types';
 import { isPushAllowed } from './epoxyArrowBlocks';
+import { padHoldsExit } from './epoxyWorld';
 import { CC1_CHIP_ONLY_ITEMS, usesCc2Engine } from './ccRules';
 import { forceCycleArrival, rffActive, rffDefer, rffStepStart } from './epoxyForceCycle';
 import { markYellowButtonArrival } from './epoxySteering';
@@ -443,7 +444,7 @@ function defersArrival(w: EpoxyWorld, block: RuntimeEntity, destX: number, destY
  */
 export function arrivesAtStepEnd(w: EpoxyWorld, x: number, y: number): boolean {
   const tile = ConfigRegistry.getTile(w.terrain[y][x]);
-  if (usesCc2Engine(w.level) && !w.cc3dPace) return tile.slideType === undefined && tile.teleportsToSelf !== true;
+  if (usesCc2Engine(w.level) && !w.cc3dPace) return tile.slideType === undefined;
   return tile.slideType === undefined && tile.isTeleporter !== true && tile.teleportsToSelf !== true;
 }
 
@@ -764,8 +765,12 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
   }
 
   // A jump resolves the arrival (and the sliding state) at the exit itself.
-  if ((tile.isTeleporter || tile.teleportsToSelf) && allowTeleport && ctx.teleportEntity(block, destX, destY, dir)) {
-    return;
+  if ((tile.isTeleporter || tile.teleportsToSelf) && allowTeleport) {
+    if (ctx.teleportEntity(block, destX, destY, dir)) return;
+    if (padHoldsExit(w, destX, destY) && w.entities.includes(block)) {
+      holdBlockOnPad(w, block, dir);
+      return;
+    }
   }
 
   const updatedTile = ConfigRegistry.getTile(w.terrain[block.y][block.x]);
@@ -870,6 +875,23 @@ function takeForceFloorDrift(w: EpoxyWorld, entity: RuntimeEntity): void {
   entity.cooldownTicks = 0;
 }
 
+/** CC2 engine: the block stays on the pad with its forced exit, tried from the frame after the refusal (frame 2 is the main pass). */
+function holdBlockOnPad(w: EpoxyWorld, block: RuntimeEntity, dir: Direction): void {
+  block.dir = dir;
+  block.isSliding = true;
+  block.cooldownTicks = 0;
+  delete block.cc2SlideFrame;
+  delete block.cc2SlideDue;
+  if (w.cc2SettleFrame === 1) return;
+  block.cc2SlideFrame = w.cc2SettleFrame === 0 ? 1 : 0;
+  block.cc2SlideDue = 1;
+}
+
+/** Whether the block is held on a pad by a refused forced exit (see padHoldsExit). */
+export function isBlockHeldOnPad(w: EpoxyWorld, block: RuntimeEntity): boolean {
+  return block.isSliding && block.arrivalTicks === undefined && padHoldsExit(w, block.x, block.y);
+}
+
 /** Advances one block of the entity loop by a tick: a block moves only while it slides. */
 export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): BlockStepResult {
   const w = ctx.world;
@@ -916,6 +938,7 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   // else would ever count that cooldown down. On a force floor the drift clears it at the block's turn, as before.
   const takesQueue = entity.cooldownTicks <= 0 || (!entity.isSliding && !fixedForceFloor(w, entity));
   const pending = usesCc2Engine(w.level) && !w.cc3dPace && takesQueue ? entity.cc2PendingPush : undefined;
+  const wasSliding = entity.isSliding;
   if (pending !== undefined) {
     delete entity.cc2PendingPush;
     entity.dir = pending;
@@ -1039,6 +1062,9 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
     }
   } else if (tile.slideType === 'force' && ConfigRegistry.getEntityDef(entity.type)?.stopsAtWall === true) {
     // Cc3dSimulation.forceStep: a refused step on a force floor keeps the drift, so the block tries again next tick.
+  } else if (wasSliding && padHoldsExit(w, entity.x, entity.y)) {
+    // The pad holds the refused exit; a refused push leaves the block held the way it was pushed.
+    entity.dir = slideDir;
   } else {
     entity.isSliding = false;
   }

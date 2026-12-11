@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { isBlockHeldOnPad } from './epoxyBlocks';
+import { padHoldsExit } from './epoxyWorld';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { Direction, RuntimeEntity } from '../types';
 import { followsCcCadence, OPPOSITE_DIRECTION } from '../coreConstants';
@@ -218,7 +220,8 @@ function settleFrameArrival(ctx: EpoxyContext, block: RuntimeEntity, frame: 0 | 
     delete w.cc2ReleaseFrame;
     delete w.cc2SettleFrame;
   }
-  if (w.entities.includes(block)) block.cc2PrePassMoved = true;
+  // A block the pad holds has its forced exit still to try in this tick.
+  if (w.entities.includes(block) && !isBlockHeldOnPad(w, block)) block.cc2PrePassMoved = true;
   w.cc2PrePassArrived = true;
 }
 
@@ -804,7 +807,7 @@ export function steppingFrame(w: EpoxyWorld, slider: RuntimeEntity | undefined):
 
 /** Whether the block stands on ice (a boxed-in slide there retries in the next frame). */
 function boxedOnIce(w: EpoxyWorld, block: RuntimeEntity): boolean {
-  return ConfigRegistry.getTile(w.terrain[block.y]?.[block.x]).slideType === 'ice';
+  return ConfigRegistry.getTile(w.terrain[block.y]?.[block.x]).slideType === 'ice' || padHoldsExit(w, block.x, block.y);
 }
 
 /**

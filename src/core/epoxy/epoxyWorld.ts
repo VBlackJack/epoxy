@@ -1068,6 +1068,14 @@ export function cc2PlayerViewKey(w: EpoxyWorld): string {
  * modifier, the sink edges deferred to the next tick, the pending steer of each yellow tank, the buttons a rolling ball
  * toggled, the teleports waiting for the turn of their monster, and the tools and keys held by the actors. Empty when none is set.
  */
+/**
+ * CC2 engine: whether the cell is a pad that sends back to itself (an unpowered red pad). A forced exit refused there is tried again
+ * until a way opens or the pad gets its power (Lexy teleport-forever, game.js:1211).
+ */
+export function padHoldsExit(w: EpoxyWorld, x: number, y: number): boolean {
+  return usesCc2Engine(w.level) && !w.cc3dPace && ConfigRegistry.getTile(w.terrain[y]?.[x]).teleportsToSelf === true;
+}
+
 export function cc2HiddenStateKey(w: EpoxyWorld): string {
   const parts: string[] = [];
   // Passes are stored relative to the running one: the same position reached at another time must give the same key.
