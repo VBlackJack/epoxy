@@ -50,6 +50,20 @@ const QUEUED_DUE_PASSES = 3;
 const CORRIDOR_BUTTON_X = 6;
 const CORRIDOR_BUG_X = 7;
 const TANK_FACING: Direction = 'N';
+/** The ice runway of the two-press scene: row, first and last column; the tank starts on the cell before it. */
+const ICE_RUNWAY_Y = 2;
+const ICE_RUNWAY_FROM_X = 6;
+const ICE_RUNWAY_TO_X = 11;
+/** The player's steps of the two-press scene, by tic (east onto the button, east off it, west back onto it), as in the Lexy run. */
+const TWO_PRESS_INPUTS: Partial<Record<number, Direction>> = { 0: 'E', 4: 'E', 8: 'W' };
+/** The tank (x,y,facing) after each tic of the two-press scene in Lexy (steam-strict). */
+const TWO_PRESS_LEXY_TANK: readonly string[] = [
+  '5,2N', '5,2N', '5,2N', '5,2N', '6,2E', '6,2E', '7,2E', '7,2E',
+  '8,2E', '8,2E', '9,2E', '9,2E', '10,2E', '10,2E', '11,2E', '11,2E',
+  '10,2W', '10,2W', '9,2W', '9,2W', '8,2W', '8,2W', '7,2W', '7,2W',
+  '6,2W', '6,2W', '5,2W', '5,2W', '5,2W', '5,2W', '4,2W', '4,2W',
+  '4,2W', '4,2W', '4,2W', '4,2W'
+];
 
 const world = (engine: GameEngine): EpoxyWorld => (engine as unknown as { w: EpoxyWorld }).w;
 const tankOf = (engine: GameEngine, type: string = TANK): RuntimeEntity => {
@@ -229,6 +243,25 @@ describe('yellow tank decisions that wait', () => {
     world(engine).ccPlans.clear();
     engine.tick();
     expect(first.pendingSteer).toBe(STEER);
+  });
+
+  it('carries a tank sliding on ice while a second press waits, and takes that press once it stands on solid floor (Lexy scene: yellow tank, ice runway, button pressed twice)', () => {
+    // The first press (east) sends the tank onto the runway, the second (west, the player coming back onto the button) lands while it
+    // slides. Every value is the tank (x, y, facing) after the tic, read from a Lexy run of the same scene (steam-strict): the tank
+    // slides to the wall, comes back along the ice and then steps one cell more west on solid floor, where it takes the second press.
+    const terrain: Record<string, string> = { [`${BUTTON_X},${ROOM_ROW}`]: BUTTON };
+    for (let x = ICE_RUNWAY_FROM_X; x <= ICE_RUNWAY_TO_X; x++) terrain[`${x},${ICE_RUNWAY_Y}`] = 'ice';
+    const engine = new GameEngine();
+    engine.loadLevel(room({ mode: 'cc2', terrain, entities: [{ type: TANK, x: ICE_RUNWAY_FROM_X - 1, y: ICE_RUNWAY_Y, dir: 'N' }] }));
+    const seen: string[] = [];
+    for (let tic = 0; tic < TWO_PRESS_LEXY_TANK.length; tic++) {
+      const dir = TWO_PRESS_INPUTS[tic];
+      if (dir !== undefined) engine.attemptPlayerMove(dir);
+      engine.tick();
+      const tank = tankOf(engine);
+      seen.push(`${tank.x},${tank.y}${tank.dir}`);
+    }
+    expect(seen).toEqual(TWO_PRESS_LEXY_TANK);
   });
 
   it('applies the steer on solid floor', () => {
