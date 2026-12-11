@@ -55,6 +55,7 @@ import {
   STATIONARY_PATTERN,
   STONE_DEATH_REASON_KEY,
   teethCycleOf,
+  spentBombItem,
   teethMayDecide,
   TURTLE_TILE_ID
 } from '../coreConstants';
@@ -1902,7 +1903,7 @@ function applyPendingRemoval(ctx: EpoxyContext, entity: RuntimeEntity): void {
   if (removal === null && usesCc2Engine(w.level) && def?.ignoresFloorEffects === true && ConfigRegistry.getTile(w.terrain[entity.y][entity.x]).burnsOccupants === true && !holdsProtection(w, entity)) removal = 'burn';
   if (removal === null) return;
   if (removal === 'bomb') {
-    w.items[entity.y][entity.x] = null;
+    w.items[entity.y][entity.x] = spentBombItem(w.items[entity.y][entity.x]);
     const applied = bombRemovalsApplied.get(w) ?? new Set<number>();
     applied.add(entity.uid);
     bombRemovalsApplied.set(w, applied);
@@ -2293,6 +2294,7 @@ function applyProbeKills(ctx: EpoxyContext): boolean {
  * entity check to the caller, which pushes the block in the way (a steered puppet). `mayPush` lets a monster
  * that pushes blocks (the CC2 rover) count a block it could push away as no obstacle. `choosing` is the probe a monster
  * makes when it picks its way: it takes a tile that monsters reveal (an appearing wall) for open floor, as CC3D does.
+ * `pastLitDynamite` skips the lit dynamite test alone: the rolling ball judges that actor itself, after the terrain.
  */
 export function canMonsterEnter(
   w: EpoxyWorld,
@@ -2300,7 +2302,8 @@ export function canMonsterEnter(
   wanted: Direction,
   ignoreOccupant = false,
   mayPush = false,
-  choosing = false
+  choosing = false,
+  pastLitDynamite = false
 ): boolean {
   // On a track cell the step is judged where it would really go: turned onto the track, as the move itself will be.
   const dir =
@@ -2330,7 +2333,7 @@ export function canMonsterEnter(
   if (destTile.showsHint === true && isClassicCc1(w)) return false;
   // CC2 engine: lit dynamite is an actor that bars every other actor, monsters included (Lexy dynamite_lit blocks_collision all).
   const destItemId = w.items[ny][nx];
-  if (destItemId !== null && usesCc2Engine(w.level) && ConfigRegistry.getTile(destItemId).cc2Dynamite === true && isLitChargeItem(destItemId)) return false;
+  if (!pastLitDynamite && destItemId !== null && usesCc2Engine(w.level) && ConfigRegistry.getTile(destItemId).cc2Dynamite === true && isLitChargeItem(destItemId)) return false;
   // CC2 engine: a ghost is barred from the cells the import lists (custom floors and walls, Lexy blocks_collision ghost); a blast
   // that turns one to floor removes it from the set.
   if (def?.passesSolidTiles === true && usesCc2Engine(w.level) && w.ghostBar?.has(ny * mapWidth(w) + nx) === true) return false;

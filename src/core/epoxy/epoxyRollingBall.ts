@@ -21,6 +21,7 @@ import { ROLLING_BALL_PATTERN, STONE_DEATH_REASON_KEY } from '../coreConstants';
 import type { Direction, EntityDefinition, PlayerState, RuntimeEntity } from '../types';
 import { usesCc2Engine } from './ccRules';
 import { leaveBlockSplash } from './epoxyBlocks';
+import { isLitChargeItem } from './epoxyCharges';
 import { canMonsterEnter, stepClassicMonsterOutOfTurn } from './epoxyMonsters';
 import { railRedirect } from './epoxyRailsCc2';
 import { actorAtRest, isHeldSignalButton, toggleHeldButton } from './epoxySignals';
@@ -29,8 +30,14 @@ import { type EpoxyContext, type EpoxyWorld, getEntityAt, killPlayerAt, playerAt
 /** Sound of a ball blowing up, and of the actor it kills. */
 const BALL_BLAST_SFX = 'bomb';
 
-/** What stops a rolling ball: an actor (a block, a monster or a player) it kills as it blows up, or the terrain. */
-type BallBlocker = { entity: RuntimeEntity } | { player: PlayerState } | 'terrain';
+/** A lit dynamite in the way of a ball: where it lies. */
+interface LitDynamiteBlocker {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** What stops a rolling ball: an actor (a block, a monster, a player or a lit dynamite) it kills as it blows up, or the terrain. */
+type BallBlocker = { entity: RuntimeEntity } | { player: PlayerState } | { dynamite: LitDynamiteBlocker } | 'terrain';
 
 /** The id of the actor an item becomes when a player sets it down on a CC2-engine level (the dropsAsActorCc2 of its tile), or undefined for an item that stays an item. */
 export function droppedActorId(itemId: string): string | undefined {
@@ -57,15 +64,41 @@ function keepHeldButton(w: EpoxyWorld, x: number, y: number, gone: RuntimeEntity
 
 /** What the ball would run into trying to roll from its cell toward `dir`, or null when the way is free. */
 function ballBlocker(w: EpoxyWorld, ball: RuntimeEntity, dir: Direction): BallBlocker | null {
-  // The same probe a step makes (a track turns it, an appearing wall looks like floor); the occupants are judged here.
-  if (!canMonsterEnter(w, ball, dir, true, false, true)) return 'terrain';
+  // The same probe a step makes (a track turns it, an appearing wall looks like floor); the occupants are judged here. A lit
+  // dynamite bars the probe like any actor, but the ball judges it below, after the terrain: Lexy checks the walls first
+  // (game.js 486), so behind a thin wall or on a closed pop-up wall only the ball blows up.
+  if (!canMonsterEnter(w, ball, dir, true, false, true, litDynamiteIsJudgedHere(w))) return 'terrain';
   const vec = DIRECTION_VECTORS[railRedirect(w, ball.x, ball.y, dir, 'walker')];
   const nx = ball.x + vec.dx;
   const ny = ball.y + vec.dy;
   const player = playerAtCell(w, nx, ny);
   if (player !== undefined) return { player };
   const entity = getEntityAt(w, nx, ny);
-  return entity !== undefined ? { entity } : null;
+  if (entity !== undefined) return { entity };
+  return litDynamiteIsJudgedHere(w) && isLitCc2Dynamite(w.items[ny][nx]) ? { dynamite: { x: nx, y: ny } } : null;
+}
+
+/** True when a lit dynamite is an actor the ball kills: on the CC2 engine, never at the CC3D pace. */
+function litDynamiteIsJudgedHere(w: EpoxyWorld): boolean {
+  return usesCc2Engine(w.level) && !w.cc3dPace;
+}
+
+/** True for the item of a lit CC2 dynamite (a lit blast charge of the other engines is no actor). */
+function isLitCc2Dynamite(itemId: string | null | undefined): boolean {
+  return itemId !== null && itemId !== undefined && isLitChargeItem(itemId) && ConfigRegistry.getTile(itemId).cc2Dynamite === true;
+}
+
+/**
+ * Kills the lit dynamite a ball ran into (Lexy rolling_ball.on_blocked, tiletypes.js 3239-3245): it is gone with its fuse and no
+ * blast, and its cell holds an explosion that bars the player. The score is unchanged and no button is kept: the dynamite holds none.
+ */
+function killLitDynamite(ctx: EpoxyContext, spot: LitDynamiteBlocker): void {
+  const w = ctx.world;
+  w.items[spot.y][spot.x] = null;
+  w.litCharges = w.litCharges.filter((charge) => charge.x !== spot.x || charge.y !== spot.y);
+  w.beamDirty = true;
+  ctx.emitVisual('explosion', spot.x, spot.y);
+  leaveBlockSplash(w, spot.x, spot.y, true);
 }
 
 /**
@@ -91,6 +124,8 @@ function settleBlocked(ctx: EpoxyContext, ball: RuntimeEntity, blocker: BallBloc
   if (blocker !== 'terrain') {
     if ('player' in blocker) {
       killPlayerAt(ctx, blocker.player, STONE_DEATH_REASON_KEY, BALL_BLAST_SFX);
+    } else if ('dynamite' in blocker) {
+      killLitDynamite(ctx, blocker.dynamite);
     } else {
       const victim = blocker.entity;
       removeEntity(w, victim.uid);

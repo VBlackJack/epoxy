@@ -17,7 +17,7 @@
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
-import { FLOOR_TILE_ID, STONE_DEATH_REASON_KEY, STONE_SHOT_PAYLOAD, reflectOnMirror } from '../coreConstants';
+import { FLOOR_TILE_ID, STONE_DEATH_REASON_KEY, STONE_SHOT_PAYLOAD, reflectOnMirror, spentBombItem } from '../coreConstants';
 import { Direction, PlayerState, RuntimeEntity, Shot, ShotEffect } from '../types';
 import { isLitChargeItem } from './epoxyCharges';
 import {
@@ -139,7 +139,7 @@ function enterCell(ctx: EpoxyContext, fromX: number, fromY: number, dir: Directi
   // A lit blast charge lets a shot through, as it lets a creature or a block through.
   if (itemId && !isLitChargeItem(itemId)) {
     if (ConfigRegistry.getTile(itemId).hazard === 'bomb') {
-      w.items[ny][nx] = null;
+      w.items[ny][nx] = spentBombItem(itemId);
       AudioManager.playSfx(SHOT_BOMB_SFX);
       ctx.emitVisual('explosion', nx, ny);
     }

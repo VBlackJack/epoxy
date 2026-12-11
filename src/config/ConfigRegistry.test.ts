@@ -26,8 +26,8 @@ import {
   InvalidLevelError,
   isCompiledLevelShape
 } from './ConfigValidation';
-import { DEFAULT_LEVEL_PASSWORD, PACK_JSON_VERSION_V13_IDS, PACK_JSON_VERSION_V20_IDS } from './constants';
-import { NO_SIGN_EMPTY_ID, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, NO_SIGN_LEGACY_ITEM_IDS } from '../core/coreConstants';
+import { DEFAULT_LEVEL_PASSWORD, PACK_JSON_VERSION_V13_IDS, PACK_JSON_VERSION_V20_IDS, PACK_JSON_VERSION_V21_IDS } from './constants';
+import { NO_SIGN_BOMB_ID, NO_SIGN_EMPTY_ID, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, NO_SIGN_LEGACY_ITEM_IDS } from '../core/coreConstants';
 import { LevelBlueprint, MusicTrackConfig } from '../core/types';
 import { createTestBundle, loadTestConfigs } from '../test/loadTestConfigs';
 
@@ -311,11 +311,17 @@ describe('tiles.json mechanics', () => {
       expect(['key', 'boot', 'charge', 'gate', 'stone', 'token'], itemId).toContain(ConfigRegistry.getTile(itemId).collectible);
     }
     const signs = Object.keys(ConfigRegistry.getTiles().tiles).filter((id) => id.startsWith(NO_SIGN_ITEM_PREFIX));
-    // One sign per carried item, and the empty sign that names none.
-    expect(signs.length).toBe(NO_SIGN_ITEM_IDS.length + 1);
+    // One sign per carried item, the empty sign that names none and the sign over a bomb (a format 21 id that names no item either).
+    expect(signs.length).toBe(NO_SIGN_ITEM_IDS.length + 2);
     expect(signs).toContain(NO_SIGN_EMPTY_ID);
     expect(ConfigRegistry.getTile(NO_SIGN_EMPTY_ID).forbiddenItem).toBeUndefined();
     expect(PACK_JSON_VERSION_V20_IDS.has(NO_SIGN_EMPTY_ID)).toBe(true);
+    expect(signs).toContain(NO_SIGN_BOMB_ID);
+    expect(ConfigRegistry.getTile(NO_SIGN_BOMB_ID).forbiddenItem).toBeUndefined();
+    expect(ConfigRegistry.getTile(NO_SIGN_BOMB_ID).hazard).toBe('bomb');
+    expect(NO_SIGN_ITEM_IDS).not.toContain('bomb');
+    expect(PACK_JSON_VERSION_V21_IDS.has(NO_SIGN_BOMB_ID)).toBe(true);
+    expect(PACK_JSON_VERSION_V20_IDS.has(NO_SIGN_BOMB_ID)).toBe(false);
   });
 
   it('points every tile reference at an existing tile', () => {

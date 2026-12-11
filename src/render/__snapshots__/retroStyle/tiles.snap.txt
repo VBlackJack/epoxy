@@ -1258,6 +1258,11 @@ tile theme=cyber_neon id=no_sign_empty eea97a9c21e8c73e
 tile theme=arctic_lab id=no_sign_empty 927d6abeae83afbc
 tile theme=magma_core id=no_sign_empty 14fe677440e3c8ba
 tile theme=lynx_lcd id=no_sign_empty 24dda11f95c64fde
+tile theme=default id=no_sign_bomb 60630e4a5491e528
+tile theme=cyber_neon id=no_sign_bomb 779bb2be6ae07876
+tile theme=arctic_lab id=no_sign_bomb 13746e01ac601d61
+tile theme=magma_core id=no_sign_bomb 9e34f28db5de569c
+tile theme=lynx_lcd id=no_sign_bomb fdbac8f27cb2f820
 tile theme=default id=dynamite f8c56993836551a4
 tile theme=cyber_neon id=dynamite f0551f34d486bb34
 tile theme=arctic_lab id=dynamite 0f8b2ead912afcf9

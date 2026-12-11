@@ -540,6 +540,8 @@ editor tile no_sign_helmet closed=true 045c5224cce909f9
 editor tile no_sign_helmet closed=false 595a9d8f8798e43d
 editor tile no_sign_empty closed=true 7ec4ba5ab4571f3a
 editor tile no_sign_empty closed=false 872e9b931335c9c4
+editor tile no_sign_bomb closed=true 251fe2c7af310645
+editor tile no_sign_bomb closed=false d996dbbb5f3a1bc3
 editor tile dynamite closed=true 365c7976f68bc9fc
 editor tile dynamite closed=false 6aaad7d5ab91a8cc
 editor tile dynamite_lit closed=true 49f1fc270f82f0d5
@@ -608,6 +610,7 @@ editor item over floor no_sign_bribe 94e365f061d6207d
 editor item over floor no_sign_lightning_bolt 7006f6b20a6dccb8
 editor item over floor no_sign_helmet ef48cad26fe87edf
 editor item over floor no_sign_empty b11c7e1697ecb4b8
+editor item over floor no_sign_bomb 08cb41574a17aea1
 editor item over floor dynamite 2a3ced1841b84dd7
 editor item over floor dynamite_lit 42b39eeed06b775e
 editor item over floor no_sign_dynamite f49a69133c6851e1

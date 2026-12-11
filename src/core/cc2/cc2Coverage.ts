@@ -78,7 +78,7 @@ const NO_SIGN_ITEM_REASON =
 const NO_SIGN_BONUS_REASON =
   'A no-sign over a bonus flag, a stopwatch or the toggle clock bars nobody, since no player ever carries one: Epoxy drops the item so it cannot be picked up, as the sign does in Lexy\'s Labyrinth; the cell is then open to monsters (and, for the clock, to blocks), which an item would have kept out [unverified against CC2 itself].';
 const NO_SIGN_NO_EFFECT_REASON =
-  'A no-sign bars only an actor that already carries the item shown under it (Lexy\'s Labyrinth no_sign.blocks in tiletypes.js). On a steel wall everyone is stopped anyway (a plain wall keeps the sign on the item layer, since a ghost walks through it, unless the item is one a ghost never carries), and no player carries a chip or a bomb (chips are counted, a bomb is not an item), so Epoxy drops the sign and keeps the wall, chip or bomb working as usual. Not modelled: a sign that would also stop the chip or bomb from being taken or set off, and a steel wall destroyed later that would uncover the sign [unverified against CC2 itself].';
+  'A no-sign bars only an actor that already carries the item shown under it (Lexy\'s Labyrinth no_sign.blocks in tiletypes.js). On a steel wall everyone is stopped anyway (a plain wall keeps the sign on the item layer, since a ghost walks through it, unless the item is one a ghost never carries), and no player carries a chip (chips are counted), so Epoxy drops the sign and keeps the wall or chip working as usual (a sign over a bomb is kept as no_sign_bomb). Not modelled: a sign that would also stop the chip, the green chip or the green bomb from being taken or set off, and a steel wall destroyed later that would uncover the sign [unverified against CC2 itself].';
 const EXTRA_CHIP_REASON =
   'The extra chip is picked up like a chip but is not counted toward the socket: Epoxy plays it as a chip and the socket requirement counts only the computer chips of the level.';
 const STEEL_WALL_REASON =
@@ -129,7 +129,7 @@ const EXACT_KEYS: readonly string[] = [
   'bonus_flag_10', 'bonus_flag_100', 'bonus_flag_1000', 'bonus_flag_2x', 'extra_chip', 'no_sign_empty',
   'green_chip', 'green_bomb', 'hiking_boots', 'gender_sign_male', 'gender_sign_female', 'melinda_player', 'bribe', 'railroad_sign',
   'purple_wall', 'purple_floor', 'toggle_switch', 'black_button', 'nand_gate',
-  'wire_tunnel', 'secret_eye', 'speed_boots', 'steel_foil', 'no_sign_key', 'no_sign_boots', 'no_sign_item',
+  'wire_tunnel', 'secret_eye', 'speed_boots', 'steel_foil', 'no_sign_key', 'no_sign_boots', 'no_sign_item', 'no_sign_bomb',
   'wired_trap', KEY_WIRED_TRACK, 'green_wall', KEY_CANOPY, 'popup_wall', KEY_TRAP_OPEN, 'arrow_block_cross', KEY_WIRE,
   'turtle', 'helmet', 'green_wall_fake'
 ];
@@ -192,7 +192,7 @@ const APPROX_ENTRIES: Readonly<Record<string, string>> = {
   // Epoxy: steel_wall next to a destroyer other than dynamite; the importer no longer sets this key for dynamite.
   [KEY_STEEL_WALL_DESTROYER]:
     'A steel wall resists what destroys plain walls in CC2 (dynamite, a time bomb); Epoxy steel walls resist dynamite as CC2 does, and the time bomb is not played [unverified].',
-  // Epoxy: the sign is dropped, the wall, chip or bomb stays.
+  // Epoxy: the sign is dropped, the wall or chip stays.
   no_sign_no_effect: NO_SIGN_NO_EFFECT_REASON,
   // Epoxy: the bonus or time item is dropped.
   no_sign_bonus: NO_SIGN_BONUS_REASON,

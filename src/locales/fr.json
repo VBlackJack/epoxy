@@ -5161,6 +5161,12 @@
         "label": "Un panneau d'interdiction qui ne nomme encore aucun objet. Rien ne s'y ramasse, et sur les niveaux CC2 tout le monde passe (sur les niveaux Epoxy, pas les monstres). Le premier objet qu'un joueur y dépose devient l'objet que le panneau nomme pour de bon, et ensuite quiconque porte cet objet ne peut plus entrer."
       }
     },
+    "no_sign_bomb": {
+      "name": "Panneau Interdit : Bombe",
+      "desc": {
+        "label": "Un panneau d'interdiction posé sur une bombe active. La bombe fonctionne comme d'habitude et explose pour qui ou quoi la déclenche. Quand un bloc, un monstre ou un joueur la déclenche, le panneau reste et devient un panneau d'interdiction vide, qui prend le premier objet qu'on y dépose. Le souffle d'une dynamite retire la bombe et le panneau ensemble."
+      }
+    },
     "door_red": {
       "name": "Porte Rouge"
     },

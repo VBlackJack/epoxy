@@ -20,7 +20,7 @@
  * vector style and in the art of the Runeward style. Pure module: no DOM.
  */
 
-import { CC2_GATE_BASE_IDS, NO_SIGN_EMPTY_ID, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, SIGNAL_GATE_CC2_ID_SUFFIX } from '../core/coreConstants';
+import { BOMB_ITEM_ID, CC2_GATE_BASE_IDS, NO_SIGN_BOMB_ID, NO_SIGN_EMPTY_ID, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, SIGNAL_GATE_CC2_ID_SUFFIX } from '../core/coreConstants';
 import type { RunewardArtConfig } from '../core/types';
 import {
   MELINDA_BOW_COLOURS,
@@ -77,6 +77,8 @@ export const CC2_ITEM_VARIANTS: Readonly<Record<string, Cc2ItemVariant>> = {
   teleport_yellow_item: { base: 'pocket_gate', mark: 'forward' },
   // The empty no-sign shows the sign over nothing.
   [NO_SIGN_EMPTY_ID]: { base: null, mark: 'no_sign' },
+  // The sign over a bomb shows the sign over the bomb it covers.
+  [NO_SIGN_BOMB_ID]: { base: BOMB_ITEM_ID, mark: 'no_sign' },
   ...Object.fromEntries(NO_SIGN_ITEM_IDS.map((id): [string, Cc2ItemVariant] => [`${NO_SIGN_ITEM_PREFIX}${id}`, { base: id, mark: 'no_sign' }]))
 };
 
