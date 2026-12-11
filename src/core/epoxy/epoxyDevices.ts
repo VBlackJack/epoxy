@@ -842,6 +842,7 @@ function spawnFromClonerOneWay(
   const beforePass = usesCc2Engine(w.level) && (w.cc2BeforePass === true || (frameRelease && kind === 'monster'));
   // A clone whose step is the slide step is not stretched: 6 frames from press frame p end in frame 0 two tics later, before that tic's
   // decisions, so the tick the 12-frame clone needs does not apply (Lexy game.js:2218-2242; MAP099 ftrace t65f1-t67f2).
+  // Exception (rules 79): a yellow tank is stretched even when its step is the slide step (Lexy lanes: ice exit t8 -> t10, t14).
   const slideStepClone = entryStepTicks < plainStepTicks;
   if (beforePass && spawned.kind === 'monster' && spawned.cooldownTicks > 0 && (!slideStepClone || yellowClone)) spawned.cooldownTicks += CC2_CLONE_BEFORE_PASS_TICKS;
   if (spawned.kind === 'block') {

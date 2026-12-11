@@ -330,6 +330,7 @@ export class GameEngine {
     restoreBombRemovals(this.w, undefined);
     blowUpLoadBombs(this.ctx);
     this.ticksElapsed = 0;
+    this.w.cc2TickSerial = 0;
     this.stepsCount = 0;
     this.lastLevelScore = 0;
     this.lastTimeBonus = 0;
