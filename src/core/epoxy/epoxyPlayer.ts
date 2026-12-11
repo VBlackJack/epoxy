@@ -124,8 +124,9 @@ export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: {
   // The step's button press is queued to its step end (queuesButtonPress reads the flag), as for any monster step.
   w.cc2TrapEject = true;
   if (press !== undefined) w.cc2TrapEjection = true;
-  // A block that opens the trap in frame 0 of the settle, the ejected monster listed before it: Lexy presses a tic earlier than for a monster
-  // listed after it (measured on the lanes l107_bomb_before and l107_bomb_glider; the actor lists differ only in order).
+  // A block that opens the trap in frame 0 of the settle, the ejected monster listed before it: Lexy's actor loop runs from the last actor to
+  // the first, so that monster is visited later in the same frame, cools down once more and presses one frame earlier (frame 1 instead of
+  // frame 2). Lane l107_bomb_before (t7) and its twin l107_bomb_glider (monster listed after the block, t8).
   if (press?.blockPresserOrdinal !== undefined && w.cc2SettleFrame === 0 && e.listOrdinal !== undefined && e.listOrdinal < press.blockPresserOrdinal) w.cc2EjectListedBeforePresser = true;
   try {
     stepClassicMonsterOutOfTurn(ctx, e);

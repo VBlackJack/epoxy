@@ -219,8 +219,17 @@ describe('CC2 engine: a tank held in a clone machine keeps the mark and leaves w
 
 describe('CC2 engine: a glider cloned onto a blue button', () => {
   // Lexy: the block on the red button releases a glider from the cloner onto the blue button; its press lands when its step ends.
-  it('turns the tank at tic 8 (lane l107_clone_glider)', async () => {
+  // A plain check: it gives the same tic without the blue entry of CC2_CLONE_STEP_END_ACTIONS.
+  it('turns the tank at tic 8 after a block pressed the red button (lane l107_clone_glider)', async () => {
     expect(firstMove(playTank(await loadLane('clone_glider'), TICS))).toBe(8);
+  });
+
+  // Lexy: the player steps east once at tic 0 onto the red button, the cloner releases a glider onto the blue button, the tank turns at
+  // tic 8. Without the blue entry of CC2_CLONE_STEP_END_ACTIONS the press lands at the clock arithmetic and the tank turns at tic 4.
+  it('turns the tank at tic 8 when a player step released the clone (lane l107_clone_blue)', async () => {
+    const engine = await loadLane('clone_blue');
+    engine.attemptPlayerMoveHeld([E]);
+    expect(firstMove(playTank(engine, TICS, false))).toBe(8);
   });
 });
 
