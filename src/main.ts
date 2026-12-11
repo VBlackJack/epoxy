@@ -144,7 +144,7 @@ import {
 import { FloatingJoystick, joystickOptionsFromTouchConfig } from './ui/joystick';
 import { setupTouchDrawers } from './ui/touchDrawers';
 import type { TouchDrawers } from './ui/touchDrawers';
-import { applyTimedMove, collectDueMoves } from './ui/replaySchedule';
+import { ReplayRun } from './ui/replayRun';
 import { isCc2FileName, CC2_ERROR_NO_LEVELS_KEY } from './ui/cc2Import';
 import { cc2PlayBannerText } from './ui/cc2Display';
 import { TwsFiles } from './storage/TwsFiles';
@@ -384,9 +384,8 @@ class EpoxyApplication {
   /** The tapped walk: its plan, its wait for a monster to pass and its steps aside (all the rules live in TappedWalk). */
   private readonly walk = new TappedWalk(this.walkForecast);
   private readonly objectiveMarker = new ObjectiveMarker();
-  private replayMoves: TimedMove[] = [];
-  private replayIndex: number = 0;
-  private isReplaying: boolean = false;
+  /** The recorded game being played back: the stored replay of a level or the game's own solution. */
+  private readonly replayRun = new ReplayRun();
   /** A run that started from a Tile World solution: its replay while it plays, and the mark that keeps the run off the records. */
   private readonly twsRun = new TwsRun();
   private lastWarnedSecond: number = NO_WARNED_SECOND;
@@ -677,12 +676,13 @@ class EpoxyApplication {
       // A run that started from a Tile World solution never raises the total: it is put back to what it was at the start.
       const carriedTotal = this.twsRun.totalScoreToCarry();
       if (carriedTotal !== null) this.engine.carryTotalScore(carriedTotal);
-      const tookOver = this.twsRun.seeded() && this.twsRun.player() === null && !this.isReplaying;
+      const tookOver = this.twsRun.seeded() && this.twsRun.player() === null && !this.replayRun.isRunning;
       // Only a save attempted for this win may raise the unsaved note.
       this.highScoreStore.resetUnsaved();
       // A test play of an editor draft is not a record for the stored level that shares its id, and a run that started
       // from a Tile World solution is not one either.
-      if (this.twsRun.mayRecordWin(this.isReplaying, this.isTestPlaying())) {
+      // A replay stays the run's owner after its last move: a win that comes in a later tick is the replay's, not the player's.
+      if (this.twsRun.mayRecordWin(this.replayRun.ownsRun(this.engine), this.isTestPlaying())) {
         this.recordHighScore(
           levelId,
           timeRemaining,
@@ -797,8 +797,8 @@ class EpoxyApplication {
     let walkTurn: WalkTurn | null = null;
     if (twsPlayer !== null) {
       twsPlayer.beforeTick(this.engine);
-    } else if (this.isReplaying) {
-      this.advanceReplay();
+    } else if (this.replayRun.isRunning) {
+      this.replayRun.advance(this.engine);
     } else if (this.heldDirection) {
       this.clearAutoMove();
       // An engine without holds is told again every tick, as it always was.
@@ -862,18 +862,6 @@ class EpoxyApplication {
         this.showTransientStatus(t(stuckMessageKey(engine.getLevel().winRule)));
       }
     }, 0);
-  }
-
-  /** Applies every recorded move due at the current engine tick; failed moves are skipped. */
-  private advanceReplay(): void {
-    // A paused engine refuses moves: leave them due so the replay resumes in step with the engine.
-    if (this.engine.isPaused()) return;
-    const { due, nextIndex } = collectDueMoves(this.replayMoves, this.replayIndex, this.engine.getTick());
-    for (const move of due) applyTimedMove(this.engine, move);
-    this.replayIndex = nextIndex;
-    if (this.replayIndex >= this.replayMoves.length) {
-      this.isReplaying = false;
-    }
   }
 
   /**
@@ -1680,10 +1668,8 @@ class EpoxyApplication {
   private stopAutoMoveAndReplay(): void {
     this.clearAutoMove();
     this.pendingSwap.cancel();
-    this.isReplaying = false;
+    this.replayRun.stop();
     this.twsRun.stopReplay();
-    this.replayMoves = [];
-    this.replayIndex = 0;
   }
 
   /** Loads a level into the engine its ruleset asks for; the run it starts is an ordinary one. */
@@ -1811,9 +1797,7 @@ class EpoxyApplication {
     this.stopAutoMoveAndReplay();
     this.forgetWalkAids();
     this.loadPlayLevel(this.engine.getLevel());
-    this.replayMoves = [...moves];
-    this.replayIndex = 0;
-    this.isReplaying = true;
+    this.replayRun.start(moves);
     this.updateHUD();
   }
 
@@ -1848,7 +1832,7 @@ class EpoxyApplication {
 
   /** True while a replay owns the engine: the stored solution playing, or a Tile World solution playing. */
   private replayActive(): boolean {
-    return this.twsRun.replayActive(this.isReplaying);
+    return this.twsRun.replayActive(this.replayRun.isRunning);
   }
 
   /** The pack whose solution file the level on screen would play from, or null (a test play of an editor draft has none). */
@@ -3779,10 +3763,10 @@ class EpoxyApplication {
     const twsPlayer = this.twsRun.player();
     if (twsPlayer !== null) {
       message = t('hud.messages.tws_replaying_banner.label', twsPlayer.progress(this.engine.getTick()));
-    } else if (this.isReplaying) {
+    } else if (this.replayRun.isRunning) {
       message = t('hud.messages.replaying_banner.label', {
-        step: this.replayIndex,
-        total: this.replayMoves.length
+        step: this.replayRun.step,
+        total: this.replayRun.total
       });
     } else if (this.customStatusMessage) {
       message = this.customStatusMessage;
@@ -3790,7 +3774,7 @@ class EpoxyApplication {
       message = t(bannerKey);
     }
     // A replay step counter changes at every step: only its first appearance and the message that replaces it are announced.
-    const showsStepCounter = twsPlayer !== null || this.isReplaying;
+    const showsStepCounter = twsPlayer !== null || this.replayRun.isRunning;
     statusToast.setAttribute('aria-live', showsStepCounter && this.toastShowsStepCounter ? 'off' : 'polite');
     this.toastShowsStepCounter = showsStepCounter;
     if (message !== null) {
