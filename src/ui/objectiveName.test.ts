@@ -81,6 +81,16 @@ describe('the arrow of an objective off the screen', () => {
     expect(above?.angle).toBeCloseTo(-Math.PI / 2);
   });
 
+  it('keeps its tip below the clear band at the top, where the message is shown', () => {
+    const TOP_CLEAR = 70;
+    const above = objectiveEdgeArrow(200, -500, WIDTH, HEIGHT, INSET, TOP_CLEAR);
+    expect(above?.y).toBeCloseTo(TOP_CLEAR);
+    const diagonal = objectiveEdgeArrow(-1000, -1000, WIDTH, HEIGHT, INSET, TOP_CLEAR);
+    expect(diagonal!.y).toBeGreaterThanOrEqual(TOP_CLEAR - 1e-9);
+    // The other edges keep the plain inset.
+    expect(objectiveEdgeArrow(900, 150, WIDTH, HEIGHT, INSET, TOP_CLEAR)).toEqual({ x: WIDTH - INSET, y: 150, angle: 0 });
+  });
+
   it('keeps a diagonal objective inside the canvas', () => {
     const corner = objectiveEdgeArrow(-1000, 1000, WIDTH, HEIGHT, INSET);
     expect(corner).not.toBeNull();

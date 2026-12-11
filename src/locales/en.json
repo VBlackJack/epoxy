@@ -132,6 +132,9 @@
       "drawer_title": {
         "label": "⚙️ Menu & Packs"
       },
+      "drawer_title_desktop": {
+        "label": "⚙️ Options"
+      },
       "drawer_close": {
         "action": "✕ Close"
       },
@@ -1316,7 +1319,7 @@
         "action": "Next Level"
       },
       "password_btn": {
-        "action": "Enter Password"
+        "action": "Enter Code"
       },
       "password_badge": {
         "label": "Enter a level code"
@@ -1579,10 +1582,10 @@
         "label": "Your solution file has no solution for this level."
       },
       "tws_password_mismatch": {
-        "label": "Your solution file was recorded on another level {number} (the password differs)."
+        "label": "Your solution file was recorded on another level {number} (the code differs)."
       },
       "tws_no_solution": {
-        "label": "Your solution file holds only the password of this level."
+        "label": "Your solution file holds only the code of this level."
       },
       "tws_mouse_moves": {
         "label": "This solution uses mouse moves, which Epoxy does not play."
@@ -1612,7 +1615,7 @@
         "hint": "Play the level again (Enter)"
       },
       "replay_action": {
-        "action": "Watch Solution Replay"
+        "action": "Watch Replay"
       },
       "swap_done": {
         "label": "Now playing {name} ({remaining} on the map)"
@@ -1621,7 +1624,7 @@
         "label": "No other player to swap to"
       },
       "replaying_banner": {
-        "label": "REPLAYING SOLUTION ({step}/{total}) - Click or press any key to take control"
+        "label": "REPLAYING ({step}/{total}) - Click or press any key to take control"
       },
       "death_water": {
         "label": "Splash! You cannot swim without Flippers!"
@@ -1734,7 +1737,7 @@
     },
     "password_modal": {
       "title": {
-        "label": "Level Password Access"
+        "label": "Level Code Access"
       },
       "placeholder": {
         "label": "4-letter code (e.g. ABCD)"
@@ -1746,7 +1749,7 @@
         "action": "Cancel"
       },
       "invalid": {
-        "label": "Unknown password code."
+        "label": "Unknown code."
       }
     },
     "scores_modal": {
@@ -1863,7 +1866,7 @@
         "label": "Shift + direction key (arrows or ZQSD/WASD): turn in place"
       },
       "kb_click": {
-        "label": "Left Click / Tap: Auto-pathfind (A*) to tile"
+        "label": "Click or tap: go to that cell"
       },
       "kb_undo": {
         "label": "U / Backspace / Ctrl+Z: Undo step (even after death)"
@@ -3074,7 +3077,7 @@
         "area_player_moved": "The player start was moved by the paste.",
         "resize_mobs_dropped": "{count, plural, one {# creature or block was removed.} other {# creatures or blocks were removed.}}",
         "resize_player_moved": "The player start was moved inside the level.",
-        "export_xml_notice": "Exported. The hint, the password and the time limit are not stored in the XML file.",
+        "export_xml_notice": "Exported. The hint, the code and the time limit are not stored in the XML file.",
         "export_xml_failed": "The level could not be exported to XML."
       }
     },
@@ -3928,7 +3931,7 @@
         "label": "Author"
       },
       "password": {
-        "label": "Password (4 chars)"
+        "label": "Code (4 chars)"
       },
       "time_limit": {
         "label": "Time Limit (s)"
@@ -4080,6 +4083,17 @@
           "label": "A thin wall on one side of a cell. Click near a side to add or remove it (keyboard: the side of the direction control)."
         }
       },
+      "name_separator": {
+        "label": ": "
+      },
+      "description": {
+        "aria": {
+          "label": "What the selected tile does"
+        },
+        "empty": {
+          "label": "Pick a tile in the palette to read what it does and what it needs."
+        }
+      },
       "status": {
         "coords": {
           "label": "Tile ({x}, {y})"
@@ -4089,6 +4103,9 @@
         },
         "ready": {
           "label": "Left: paint | Right: erase | Alt+Click: eyedropper | K link | T test | L beams"
+        },
+        "ready_touch": {
+          "label": "Tap to use the tool"
         },
         "picked": {
           "label": "Picked: {name}"
@@ -4768,49 +4785,49 @@
       "name": "Appearing Wall (On Touch)"
     },
     "thin_wall_n": {
-      "name": "Thin Panel North"
+      "name": "Thin Wall North"
     },
     "thin_wall_e": {
-      "name": "Thin Panel East"
+      "name": "Thin Wall East"
     },
     "thin_wall_s": {
-      "name": "Thin Panel South"
+      "name": "Thin Wall South"
     },
     "thin_wall_w": {
-      "name": "Thin Panel West"
+      "name": "Thin Wall West"
     },
     "thin_wall_se": {
-      "name": "Thin Panel (South-East)"
+      "name": "Thin Wall (South-East)"
     },
     "thin_wall_ne": {
-      "name": "Thin Panel (North-East)"
+      "name": "Thin Wall (North-East)"
     },
     "thin_wall_nw": {
-      "name": "Thin Panel (North-West)"
+      "name": "Thin Wall (North-West)"
     },
     "thin_wall_sw": {
-      "name": "Thin Panel (South-West)"
+      "name": "Thin Wall (South-West)"
     },
     "thin_wall_ns": {
-      "name": "Thin Panel (North-South)"
+      "name": "Thin Wall (North-South)"
     },
     "thin_wall_ew": {
-      "name": "Thin Panel (East-West)"
+      "name": "Thin Wall (East-West)"
     },
     "thin_wall_nes": {
-      "name": "Thin Panel N-E-S"
+      "name": "Thin Wall N-E-S"
     },
     "thin_wall_new": {
-      "name": "Thin Panel N-E-W"
+      "name": "Thin Wall N-E-W"
     },
     "thin_wall_nsw": {
-      "name": "Thin Panel N-S-W"
+      "name": "Thin Wall N-S-W"
     },
     "thin_wall_esw": {
-      "name": "Thin Panel E-S-W"
+      "name": "Thin Wall E-S-W"
     },
     "thin_wall_nesw": {
-      "name": "Thin Panel (All Sides)"
+      "name": "Thin Wall (All Sides)"
     },
     "swivel_door_ne": {
       "name": "Swivel Door (North-East)",
@@ -5167,13 +5184,13 @@
       }
     },
     "no_sign_empty": {
-      "name": "No Sign: Empty",
+      "name": "No Sign (Empty)",
       "desc": {
         "label": "A no-sign with no item named yet. Nothing is picked up here, and on CC2 levels everyone passes (on Epoxy levels monsters do not). The first item a player drops on it becomes the item the sign names for good, and from then on anyone carrying that item cannot enter."
       }
     },
     "no_sign_bomb": {
-      "name": "No Sign: Bomb",
+      "name": "No Sign (over a Bomb)",
       "desc": {
         "label": "A no-sign over a live bomb. The bomb works as usual and goes off for whoever or whatever sets it off. When a block, a monster or a player spends it, the sign stays and becomes an empty no-sign that takes the first item dropped on it. A blast of dynamite removes the bomb and the sign together."
       }

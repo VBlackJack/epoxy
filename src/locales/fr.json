@@ -132,6 +132,9 @@
       "drawer_title": {
         "label": "⚙️ Menu & Packs"
       },
+      "drawer_title_desktop": {
+        "label": "⚙️ Options"
+      },
       "drawer_close": {
         "action": "✕ Fermer"
       },
@@ -332,7 +335,7 @@
         "label": "Non exporté : {levels} utilise des plaques de pression, des portes à plaque, des murs bascules de couleur ou des blocs de couleur, que le format .DAT ne peut pas porter."
       },
       "refused_cell_edges": {
-        "label": "Non exporté : {levels} a des murs fins posés sur des cases, que le format .DAT ne peut pas porter."
+        "label": "Non exporté : {levels} a des cloisons fines posées sur des cases, que le format .DAT ne peut pas porter."
       },
       "refused_epoxy_only_items": {
         "label": "Non exporté : {levels} contient un objet que seul Epoxy joue (comme le Ralentisseur, les Bottes de Vitesse ou les Bottes de Clairvoyance), que le format .DAT ne peut pas porter."
@@ -1047,7 +1050,7 @@
       },
       "cclp_move": {
         "moved": {
-          "label": "{packs, plural, one {# pack importé d'un fichier .DAT se joue} other {# packs importés de fichiers .DAT se jouent}} désormais avec les règles de la communauté. Scores et progression sont conservés ; les anciens rejeux ne sont plus proposés."
+          "label": "{packs, plural, one {# pack importé d'un fichier .DAT se joue} other {# packs importés de fichiers .DAT se jouent}} désormais avec les règles de la communauté. Scores et progression sont conservés ; les anciens replays ne sont plus proposés."
         },
         "kept": {
           "label": "{count, plural, one {# pack importé d'un fichier .DAT garde ses anciennes règles. Importez à nouveau le fichier pour les règles de la communauté : la nouvelle copie part sans score.} other {# packs importés de fichiers .DAT gardent leurs anciennes règles. Importez à nouveau les fichiers pour les règles de la communauté : les nouvelles copies partent sans score.}}"
@@ -1546,7 +1549,7 @@
         "label": "Aucun objectif à indiquer d'ici"
       },
       "solution_playing": {
-        "label": "Lecture de la solution prouvée. Appuyez sur une touche ou touchez le plateau pour reprendre la main."
+        "label": "Replay de la solution prouvée. Appuyez sur une touche ou touchez le plateau pour reprendre la main."
       },
       "solution_confirm": {
         "label": "Voir la solution ? Le niveau recommence et se joue tout seul jusqu'à la sortie."
@@ -1564,10 +1567,10 @@
         "label": "Recherche d'un fichier de solutions enregistré. Réessayez dans un instant."
       },
       "tws_playing": {
-        "label": "Lecture de votre solution Tile World. Appuyez sur une touche ou touchez le plateau pour reprendre la main."
+        "label": "Replay de votre solution Tile World. Appuyez sur une touche ou touchez le plateau pour reprendre la main."
       },
       "tws_replaying_banner": {
-        "label": "LECTURE DE LA SOLUTION TILE WORLD ({step}/{total}) - Cliquez ou appuyez sur une touche pour reprendre la main"
+        "label": "REPLAY DE LA SOLUTION TILE WORLD ({step}/{total}) - Cliquez ou appuyez sur une touche pour reprendre la main"
       },
       "tws_not_reached": {
         "label": "La solution n'a pas atteint la sortie. Elle a peut-être été enregistrée sur une autre version de ce niveau."
@@ -1591,7 +1594,7 @@
         "label": "Ce fichier contient des solutions en règles MS. Ce pack se joue en règles Lynx : chargez son fichier Lynx (souvent nommé -lynx.tws)."
       },
       "tws_run_unscored": {
-        "label": "Cette partie part d'une lecture de solution : elle n'est pas enregistrée comme score."
+        "label": "Cette partie part d'un replay de solution : elle n'est pas enregistrée comme score."
       },
       "inspect_format": {
         "label": "🔍 ({x}, {y}) : {details}"
@@ -1612,7 +1615,7 @@
         "hint": "Rejouer le niveau (Entrée)"
       },
       "replay_action": {
-        "action": "Revoir la solution"
+        "action": "Voir le replay"
       },
       "swap_done": {
         "label": "Vous jouez maintenant {name} ({remaining} sur la carte)"
@@ -1863,7 +1866,7 @@
         "label": "Maj + touche de direction (flèches ou ZQSD/WASD) : tourner sur place"
       },
       "kb_click": {
-        "label": "Clic Gauche / Tap : Déplacement auto (A*) vers la case"
+        "label": "Clic ou toucher : aller à cette case"
       },
       "kb_undo": {
         "label": "U / Retour Arrière / Ctrl+Z : Annuler un pas (même après la mort)"
@@ -2049,7 +2052,7 @@
         "label": "Avertissement : la simulation juge le portail de sortie inaccessible, mais la solution enregistrée gagne."
       },
       "socket_bypass": {
-        "label": "Erreur : La sortie est accessible sans passer par la serrure à puces."
+        "label": "Erreur : La sortie est accessible sans passer par le verrou de puces."
       },
       "no_start": {
         "label": "Erreur : Le niveau importé n'a pas de point de départ du joueur."
@@ -2190,10 +2193,10 @@
         "label": "Info : les jets de flammes en ({x}, {y}) (au total : {count}) ne changent jamais : le niveau ne contient pas de bouton orange."
       },
       "swivel_sealed": {
-        "label": "Info : une porte pivotante en ({x}, {y}) (au total : {count}) est scellée : chaque côté par lequel elle s'ouvre donne sur un mur, un mur fin, un émetteur ou un récepteur laser, ou le bord de la carte."
+        "label": "Info : une porte pivotante en ({x}, {y}) (au total : {count}) est scellée : chaque côté par lequel elle s'ouvre donne sur un mur, une cloison fine, un émetteur ou un récepteur laser, ou le bord de la carte."
       },
       "arrow_block_locked": {
-        "label": "Info : un bloc fléché en ({x}, {y}) (au total : {count}) ne pourra jamais être poussé : chaque côté où il montre une flèche donne sur un mur, un mur fin ou le bord de la carte."
+        "label": "Info : un bloc fléché en ({x}, {y}) (au total : {count}) ne pourra jamais être poussé : chaque côté où il montre une flèche donne sur un mur, une cloison fine ou le bord de la carte."
       },
       "turn_plate_idle": {
         "label": "Info : une plaque tournante en ({x}, {y}) (au total : {count}) n'a aucun bloc fléché à faire tourner."
@@ -3817,7 +3820,7 @@
         "cc2_notice_dropped": "Ce niveau n'utilise plus ses règles CC2 car sa carte a changé. Annulez les modifications de la carte pour les retrouver.",
         "description": {
           "epoxy": "Epoxy : les règles natives, avec lasers, canaux de couleur, cibles de blocs et toutes les tuiles de l'éditeur.",
-          "lynx": "Lynx : les règles des packs communautaires. Les lasers, les miroirs, les canaux de couleur (plaques, portes à maintien, murs et boutons à bascule de couleur, blocs flottants, blocs de couleur), les cibles de blocs, les murs fins sur les cases et le terrain caché sous des tuiles ne sont pas disponibles.",
+          "lynx": "Lynx : les règles des packs communautaires. Les lasers, les miroirs, les canaux de couleur (plaques, portes à maintien, murs et boutons à bascule de couleur, blocs flottants, blocs de couleur), les cibles de blocs, les cloisons fines sur les cases et le terrain caché sous des tuiles ne sont pas disponibles.",
           "cc3d": "CC3D : les règles des niveaux de Chuck's Challenge 3D. Le moteur d'un tel niveau ne peut pas être changé."
         }
       },
@@ -3864,7 +3867,7 @@
         "dropped_links": "{count, plural, one {# lien a été retiré} other {# liens ont été retirés}}.",
         "start_moved": "Le départ du joueur a été ramené à l'intérieur du niveau.",
         "dropped_players": "{count, plural, one {# deuxième joueur a été retiré} other {# deuxièmes joueurs ont été retirés}}.",
-        "dropped_edges": "{count, plural, one {# case a perdu ses murs fins} other {# cases ont perdu leurs murs fins}}.",
+        "dropped_edges": "{count, plural, one {# case a perdu ses cloisons fines} other {# cases ont perdu leurs cloisons fines}}.",
         "dropped_underlays": "{count, plural, one {# case a perdu son terrain caché} other {# cases ont perdu leur terrain caché}}.",
         "border_kept": "Le contour a été refermé avec des murs."
       }
@@ -3970,7 +3973,7 @@
         "label": "Lynx (packs communautaires)"
       },
       "ruleset_lynx_unavailable": {
-        "label": "Les niveaux à cibles de bloc, à lasers, à canaux de couleur, à murs fins sur des cases ou à terrain caché sous des tuiles ne se jouent qu'avec les règles Epoxy"
+        "label": "Les niveaux à cibles de bloc, à lasers, à canaux de couleur, à cloisons fines sur des cases ou à terrain caché sous des tuiles ne se jouent qu'avec les règles Epoxy"
       },
       "ruleset_cc3d": {
         "label": "CC3D (Chuck's Challenge 3D)"
@@ -4080,6 +4083,17 @@
           "label": "Une cloison fine sur un côté d'une case. Cliquez près d'un côté pour l'ajouter ou le retirer (clavier : le côté du contrôle de direction)."
         }
       },
+      "name_separator": {
+        "label": " : "
+      },
+      "description": {
+        "aria": {
+          "label": "Ce que fait la tuile choisie"
+        },
+        "empty": {
+          "label": "Choisissez une tuile dans la palette pour lire ce qu'elle fait et ce qu'il lui faut."
+        }
+      },
       "status": {
         "coords": {
           "label": "Case ({x}, {y})"
@@ -4089,6 +4103,9 @@
         },
         "ready": {
           "label": "Clic : peindre | Droit : gommer | Alt+Clic : pipette | K relier | T tester | L faisceaux"
+        },
+        "ready_touch": {
+          "label": "Touchez pour utiliser l'outil"
         },
         "picked": {
           "label": "Pipette : {name} sélectionné"
@@ -4153,7 +4170,7 @@
       },
       "migration": {
         "converted": {
-          "label": "{count, plural, one {# niveau CC3D a été converti en niveau Epoxy} other {# niveaux CC3D ont été convertis en niveaux Epoxy}}. Vos scores et votre progression sont conservés ; les anciens rejeux de ces niveaux ne sont plus proposés."
+          "label": "{count, plural, one {# niveau CC3D a été converti en niveau Epoxy} other {# niveaux CC3D ont été convertis en niveaux Epoxy}}. Vos scores et votre progression sont conservés ; les anciens replays de ces niveaux ne sont plus proposés."
         },
         "kept": {
           "label": "{kept, plural, one {# niveau n'a pas pu être converti et reste sur le moteur CC3D.} other {# niveaux n'ont pas pu être convertis et restent sur le moteur CC3D.}}"
@@ -4768,49 +4785,49 @@
       "name": "Mur Apparaissant au Contact"
     },
     "thin_wall_n": {
-      "name": "Paroi Fine Nord"
+      "name": "Cloison Fine Nord"
     },
     "thin_wall_e": {
-      "name": "Paroi Fine Est"
+      "name": "Cloison Fine Est"
     },
     "thin_wall_s": {
-      "name": "Paroi Fine Sud"
+      "name": "Cloison Fine Sud"
     },
     "thin_wall_w": {
-      "name": "Paroi Fine Ouest"
+      "name": "Cloison Fine Ouest"
     },
     "thin_wall_se": {
-      "name": "Paroi Fine (Sud-Est)"
+      "name": "Cloison Fine (Sud-Est)"
     },
     "thin_wall_ne": {
-      "name": "Paroi Fine (Nord-Est)"
+      "name": "Cloison Fine (Nord-Est)"
     },
     "thin_wall_nw": {
-      "name": "Paroi Fine (Nord-Ouest)"
+      "name": "Cloison Fine (Nord-Ouest)"
     },
     "thin_wall_sw": {
-      "name": "Paroi Fine (Sud-Ouest)"
+      "name": "Cloison Fine (Sud-Ouest)"
     },
     "thin_wall_ns": {
-      "name": "Paroi Fine (Nord-Sud)"
+      "name": "Cloison Fine (Nord-Sud)"
     },
     "thin_wall_ew": {
-      "name": "Paroi Fine (Est-Ouest)"
+      "name": "Cloison Fine (Est-Ouest)"
     },
     "thin_wall_nes": {
-      "name": "Paroi Fine N-E-S"
+      "name": "Cloison Fine N-E-S"
     },
     "thin_wall_new": {
-      "name": "Paroi Fine N-E-O"
+      "name": "Cloison Fine N-E-O"
     },
     "thin_wall_nsw": {
-      "name": "Paroi Fine N-S-O"
+      "name": "Cloison Fine N-S-O"
     },
     "thin_wall_esw": {
-      "name": "Paroi Fine E-S-O"
+      "name": "Cloison Fine E-S-O"
     },
     "thin_wall_nesw": {
-      "name": "Paroi Fine (Quatre Côtés)"
+      "name": "Cloison Fine (Quatre Côtés)"
     },
     "swivel_door_ne": {
       "name": "Porte Pivotante (Nord-Est)",
@@ -5167,13 +5184,13 @@
       }
     },
     "no_sign_empty": {
-      "name": "Panneau Interdit : Vide",
+      "name": "Panneau Interdit (vide)",
       "desc": {
         "label": "Un panneau d'interdiction qui ne nomme encore aucun objet. Rien ne s'y ramasse, et sur les niveaux CC2 tout le monde passe (sur les niveaux Epoxy, pas les monstres). Le premier objet qu'un joueur y dépose devient l'objet que le panneau nomme pour de bon, et ensuite quiconque porte cet objet ne peut plus entrer."
       }
     },
     "no_sign_bomb": {
-      "name": "Panneau Interdit : Bombe",
+      "name": "Panneau Interdit (sur bombe)",
       "desc": {
         "label": "Un panneau d'interdiction posé sur une bombe active. La bombe fonctionne comme d'habitude et explose pour qui ou quoi la déclenche. Quand un bloc, un monstre ou un joueur la déclenche, le panneau reste et devient un panneau d'interdiction vide, qui prend le premier objet qu'on y dépose. Le souffle d'une dynamite retire la bombe et le panneau ensemble."
       }
@@ -5523,13 +5540,13 @@
     "transmogrifier_cc2": {
       "name": "Transmogrificateur (CC2)",
       "desc": {
-        "label": "Échange un monstre ou un bloc qui arrive dessus selon la table de Chip's Challenge 2 : scarabée en planeur, planeur en paramécie, paramécie en boule de feu, boule de feu en scarabée ; balle rose et marcheur ; traqueur et dents timides ; bloc de terre et bloc de glace. Un blob devient un monstre tiré au hasard parmi planeur, paramécie, boule de feu, scarabée, marcheur, balle rose, traqueur, tank et dents timides (le même tirage à chaque rejeu). Tout le reste, objets compris, passe sans changement."
+        "label": "Échange un monstre ou un bloc qui arrive dessus selon la table de Chip's Challenge 2 : scarabée en planeur, planeur en paramécie, paramécie en boule de feu, boule de feu en scarabée ; balle rose et marcheur ; traqueur et dents timides ; bloc de terre et bloc de glace. Un blob devient un monstre tiré au hasard parmi planeur, paramécie, boule de feu, scarabée, marcheur, balle rose, traqueur, tank et dents timides (le même tirage à chaque replay). Tout le reste, objets compris, passe sans changement."
       }
     },
     "teleport_random": {
       "name": "Téléporteur aléatoire",
       "desc": {
-        "label": "Ne se relie qu'aux autres téléporteurs aléatoires, et envoie le joueur, un bloc ou un monstre hors de l'un des autres, tiré au hasard (le même tirage à chaque rejeu). Nécessite : un autre téléporteur aléatoire."
+        "label": "Ne se relie qu'aux autres téléporteurs aléatoires, et envoie le joueur, un bloc ou un monstre hors de l'un des autres, tiré au hasard (le même tirage à chaque replay). Nécessite : un autre téléporteur aléatoire."
       }
     },
     "teleport_red_cc2": {
@@ -6446,7 +6463,7 @@
     "wisp": {
       "name": "Feu follet (Traverse les Cases)",
       "desc": {
-        "label": "Avance tout droit à travers les murs, les portes, l'eau, le feu, la glace et les tapis de force : le terrain n'a aucun effet sur lui et il n'appuie sur aucune plaque. Seuls un mur fin, le bord de la carte ou toute autre entité (monstre, bloc, miroir, tourelle) l'arrêtent : il fait alors demi-tour une fois, et reste sur place s'il est bloqué des deux côtés. Il tue au contact. Un tir, un faisceau laser, une pierre lancée, une explosion ou une égide le détruit. Il ne peut pas être cloné."
+        "label": "Avance tout droit à travers les murs, les portes, l'eau, le feu, la glace et les tapis de force : le terrain n'a aucun effet sur lui et il n'appuie sur aucune plaque. Il n'est arrêté que par une cloison fine, le bord de la carte ou une autre entité (monstre, bloc, miroir, tourelle) : il fait alors demi-tour une fois, et reste sur place s'il est bloqué des deux côtés. Il tue au contact. Un tir, un faisceau laser, une pierre lancée, une explosion ou une égide le détruit. Il ne peut pas être cloné."
       }
     },
     "floor_mimic": {
@@ -6464,7 +6481,7 @@
     "ghost": {
       "name": "Fantôme (Traverse les Murs)",
       "desc": {
-        "label": "Va tout droit, sinon tourne à gauche, à droite ou fait demi-tour. Il traverse les murs, les portes, les serrures et les murs fins, mais pas les murs d'acier, les machines à clones ni l'eau. La glace, les tapis de force, les rails, les pièges, les bombes, le feu et la bave n'ont aucun effet sur lui ; avec les règles Epoxy il passe sur tous les objets sans les prendre (dans les imports CC1 et CC2 et les conversions CC3D il ramasse les clés, sauf la rouge, et les outils qu'il croise), et actionne les boutons qu'il croise. Il tue au contact."
+        "label": "Va tout droit, sinon tourne à gauche, à droite ou fait demi-tour. Il traverse les murs, les portes, les verrous de puces et les cloisons fines, mais pas les murs d'acier, les machines à clones ni l'eau. La glace, les tapis de force, les rails, les pièges, les bombes, le feu et la bave n'ont aucun effet sur lui ; avec les règles Epoxy il passe sur tous les objets sans les prendre (dans les imports CC1 et CC2 et les conversions CC3D il ramasse les clés, sauf la rouge, et les outils qu'il croise), et actionne les boutons qu'il croise. Il tue au contact."
       }
     },
     "rolling_ball": {
@@ -6717,7 +6734,7 @@
   "levels": {
     "level_1": {
       "title": "Mise sous tension",
-      "hint": "Ramasse toutes les puces pour ouvrir le socle, puis franchis la sortie."
+      "hint": "Ramasse toutes les puces pour ouvrir le verrou, puis franchis la sortie."
     },
     "level_2": {
       "title": "Code couleur",
@@ -6932,11 +6949,11 @@
     "levels": {
       "level_1": {
         "title": "Mise sous tension",
-        "hint": "Ramasse toutes les puces pour ouvrir le socle, puis franchis la sortie."
+        "hint": "Ramasse toutes les puces pour ouvrir le verrou, puis franchis la sortie."
       },
       "level_2": {
         "title": "Les quatre enclos",
-        "hint": "Un mur fin ne ferme qu'un seul bord d'une case : repère le côté ouvert de chaque enclos avant d'y entrer."
+        "hint": "Une cloison fine ne ferme qu'un seul bord d'une case : repère le côté ouvert de chaque enclos avant d'y entrer."
       },
       "level_3": {
         "title": "Deux portes, deux clés",
@@ -6956,15 +6973,15 @@
       },
       "level_7": {
         "title": "Circuit imprimé",
-        "hint": "Le socle s'ouvre quand son compteur atteint zéro."
+        "hint": "Le verrou s'ouvre quand son compteur atteint zéro."
       },
       "level_8": {
         "title": "Le panier le moins cher",
-        "hint": "Le compteur indique combien de puces il manque encore au socle, pas combien il y en a sur le plateau : inutile de toutes les prendre."
+        "hint": "Le compteur indique combien de puces il manque encore au verrou, pas combien il y en a sur le plateau : inutile de toutes les prendre."
       },
       "level_9": {
         "title": "La prise-porte",
-        "hint": "Le socle n'est pas toujours la dernière barrière : regarde ce qu'il y a derrière lui avant de compter sur la sortie."
+        "hint": "Le verrou n'est pas toujours la dernière barrière : regarde ce qu'il y a derrière lui avant de compter sur la sortie."
       },
       "level_10": {
         "title": "Le trousseau",
@@ -6976,7 +6993,7 @@
       },
       "level_12": {
         "title": "Le verger",
-        "hint": "Le socle demande six puces, pas les neuf : détermine les pièces dont tu as vraiment besoin avant qu'une clé rouge n'en ouvre une."
+        "hint": "Le verrou demande six puces, pas les neuf : détermine les pièces dont tu as vraiment besoin avant qu'une clé rouge n'en ouvre une."
       },
       "level_13": {
         "title": "Jardin zen",
@@ -6984,7 +7001,7 @@
       },
       "level_14": {
         "title": "Deux trousseaux",
-        "hint": "Une clé peut se cacher derrière une porte de l'autre couleur : remonte la chaîne à l'envers pour trouver la serrure dont tout le reste dépend."
+        "hint": "Une clé peut se cacher derrière une porte de l'autre couleur : remonte la chaîne à l'envers pour trouver la porte dont tout le reste dépend."
       },
       "level_15": {
         "title": "L'horloger",
@@ -7291,8 +7308,8 @@
         "hint": "Touchez un mur bleu : un faux disparaît, un vrai devient un mur ordinaire (bleu dans CC1). Certains murs restent invisibles. Un mur escamotable se referme."
       },
       "thin_walls": {
-        "title": "Parois fines",
-        "hint": "Une paroi fine ne bloque qu'un bord de sa case. Entrez par les autres côtés, jamais à travers le bord bloqué. Dans Epoxy, toute case peut en porter une."
+        "title": "Cloisons fines",
+        "hint": "Une cloison fine ne bloque qu'un bord de sa case. Entrez par les autres côtés, jamais à travers le bord bloqué. Dans Epoxy, toute case peut en porter une."
       },
       "dirt_gravel": {
         "title": "Terre et gravier",

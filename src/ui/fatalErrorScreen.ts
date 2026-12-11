@@ -15,7 +15,7 @@
  */
 
 import { ConfigLoadError } from '../config/ConfigValidation';
-import { t } from '../i18n/I18nManager';
+import { revealPage, t } from '../i18n/I18nManager';
 
 /** Translation key and parameters describing why start-up failed. */
 export function describeInitError(err: unknown): { key: string; params?: Record<string, string> } {
@@ -30,6 +30,8 @@ export function describeInitError(err: unknown): { key: string; params?: Record<
  * Locales are bundled, so translations work even when configs failed.
  */
 export function showFatalErrorScreen(err: unknown): void {
+  // The page may still be hidden while it waits for its first translation: the card must show and take the focus now.
+  revealPage();
   const { key, params } = describeInitError(err);
 
   const screen = document.createElement('div');

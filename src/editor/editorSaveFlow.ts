@@ -42,6 +42,9 @@ import {
   type SaveSource
 } from './saveTarget';
 
+/** Between two validator issues in a confirmation dialog: one line each. */
+export const ISSUE_DIALOG_SEPARATOR = '\n';
+
 /** Answer of the imported-pack question. */
 const IMPORTED_COPY_CHOICE = 'copy';
 
@@ -59,7 +62,7 @@ export interface SaveFlowHost {
   /** The level as the editor exports it. */
   exportCompiledLevel(): CompiledLevel;
   /** The text a list of validator issues is shown with. */
-  formatIssues(issues: ValidationIssue[]): string;
+  formatIssues(issues: ValidationIssue[], separator?: string): string;
   /** Writes a line in the editor status bar. */
   setStatusText(text: string): void;
   /** Counts the levels the editor has loaded; a save compares it with its value when it started. */
@@ -114,11 +117,11 @@ export class SaveFlow {
     if (!this.host.isCc3d()) return true;
     const report = LevelValidator.validate(this.host.exportCompiledLevel(), storedSolutionWins);
     if (report.valid) return true;
-    const issuesText = this.host.formatIssues(report.issues.filter((issue) => issue.severity === 'error'));
-    this.host.setStatusText(issuesText);
+    const errors = report.issues.filter((issue) => issue.severity === 'error');
+    this.host.setStatusText(this.host.formatIssues(errors));
     return confirmDialog({
       title: t('app.confirm.title.label'),
-      message: t('editor.toolbar.confirm_save_invalid.label', { issues: issuesText }),
+      message: t('editor.toolbar.confirm_save_invalid.label', { issues: this.host.formatIssues(errors, ISSUE_DIALOG_SEPARATOR) }),
       confirmLabel: t('editor.pack.save_anyway.action'),
       cancelLabel: t('app.confirm.cancel.action')
     });

@@ -18,7 +18,7 @@ import { storedSolutionWins } from '../generator/SolutionReplay';
 import { ConfigBundle, ConfigRegistry } from '../config/ConfigRegistry';
 import { isForeignAuthoringEnabled } from '../config/featureFlags';
 import { i18n, t } from '../i18n/I18nManager';
-import { nameWithDescription, paletteDescription } from './paletteDescriptions';
+import { nameWithDescription, PALETTE_NAME_SEPARATOR_KEY, paletteDescription } from './paletteDescriptions';
 import { choiceDialog } from '../ui/choiceDialog';
 import { confirmDialog } from '../ui/confirmDialog';
 import { PixelRenderer } from '../render/PixelRenderer';
@@ -128,7 +128,8 @@ import {
 } from './cc3dPalette';
 import { CC3D_ROOM_CHOICE_ID, emptyCc3dRoom } from './cc3dRoom';
 import { applyCc3dTool, cc3dContinuesOnDrag, nearestSide, pickCc3dCell } from './cc3dTools';
-import { SaveFlow } from './editorSaveFlow';
+import { ISSUE_DIALOG_SEPARATOR, SaveFlow } from './editorSaveFlow';
+import { COARSE_POINTER_QUERY } from '../ui/touchOverlay';
 import { ENTITIES_CATEGORY, PaletteView } from './editorPaletteView';
 import { EditorFileImport } from './editorFileImport';
 import { EditorHistory } from './editorHistory';
@@ -326,6 +327,11 @@ const SEPARATOR_BETWEEN_PARTS = ', ';
 const NO_COORDS_TEXT = '--';
 /** Locale template joining the coordinates to the description of the pointed cell (the colon spacing differs by language). */
 const COORDS_DESCRIPTION_KEY = 'editor.palette.status.coords_description';
+const TILE_DESCRIPTION_ID = 'editor-tile-description';
+const TILE_DESCRIPTION_EMPTY_KEY = 'editor.palette.description.empty.label';
+const STATUS_READY_KEY = 'editor.palette.status.ready.label';
+const STATUS_READY_TOUCH_KEY = 'editor.palette.status.ready_touch.label';
+const STATUS_BAR_ID = 'editor-status-bar';
 const LAYERS_SECTION_ID = 'editor-layers-section';
 const LAYERS_LIST_ID = 'editor-layers-list';
 const LAYERS_CELL_ID = 'editor-layers-cell';
@@ -745,7 +751,7 @@ export class LevelEditor {
     this.saveFlow = new SaveFlow({
       isCc3d: () => this.isCc3d(),
       exportCompiledLevel: () => this.exportCompiledLevel(),
-      formatIssues: (issues) => this.formatIssues(issues),
+      formatIssues: (issues, separator) => this.formatIssues(issues, separator),
       setStatusText: (text) => this.setStatusText(text),
       loadGeneration: () => this.loadGeneration,
       source: () => this.source,
@@ -1039,7 +1045,7 @@ export class LevelEditor {
     this.clearPaletteSearch();
     this.renderCategoryTabs();
     this.renderPaletteItems();
-    this.setStatusText(t('editor.palette.status.ready.label'));
+    this.showReadyStatus();
     this.refreshContext();
     this.updateCanvasLabel();
     // The previous level's verdict says nothing about this one: back to the idle badge and note until the next check.
@@ -1174,8 +1180,9 @@ export class LevelEditor {
     return formatValidationIssue(issue);
   }
 
-  private formatIssues(issues: ValidationIssue[]): string {
-    return issues.map((iss) => this.formatIssue(iss)).join(t('validator.status.issue_separator.label'));
+  /** The issues in one text; the status bar takes the default one-line separator, a dialog passes line breaks. */
+  private formatIssues(issues: ValidationIssue[], separator = t('validator.status.issue_separator.label')): string {
+    return issues.map((iss) => this.formatIssue(iss)).join(separator);
   }
 
   public refreshTranslations(): void {
@@ -1205,6 +1212,38 @@ export class LevelEditor {
 
   private renderPaletteItems(): void {
     this.palette.renderPaletteItems();
+    this.refreshTileDescription();
+  }
+
+  /** The whole text of the tile in hand, under the palette: the status line keeps one line, and a title does not reach a touch screen. */
+  private refreshTileDescription(): void {
+    const box = byId(TILE_DESCRIPTION_ID);
+    if (!box) return;
+    const description = paletteDescription(this.brush.kind, this.brush.id, t);
+    box.replaceChildren();
+    if (description === undefined) {
+      box.textContent = t(TILE_DESCRIPTION_EMPTY_KEY);
+      return;
+    }
+    const name = document.createElement('strong');
+    name.textContent = brushLabel(this.brush);
+    const body = document.createElement('p');
+    body.textContent = description;
+    box.append(name, body);
+  }
+
+  /** The line the status bar starts with: the pointer's own gestures, chosen by pointer type and not by width. */
+  private readyStatusKey(): string {
+    const coarse = typeof window.matchMedia === 'function' && window.matchMedia(COARSE_POINTER_QUERY).matches;
+    return coarse ? STATUS_READY_TOUCH_KEY : STATUS_READY_KEY;
+  }
+
+  /** Back to the starting line of the status bar. */
+  private showReadyStatus(): void {
+    const key = this.readyStatusKey();
+    // A language switch re-translates the bar from this key.
+    document.getElementById(STATUS_BAR_ID)?.setAttribute('data-i18n', key);
+    this.setStatusText(t(key));
   }
 
   private clearPaletteSearch(): void {
@@ -1295,7 +1334,7 @@ export class LevelEditor {
       if (brush.kind === 'cell_edge' && brush.id === CELL_EDGE_BRUSH_ID) this.setStatusText(t('editor.palette.status.cell_edge_mode'));
       else {
         const description = paletteDescription(brush.kind, brush.id, t);
-        if (description !== undefined) this.setStatusText(nameWithDescription(brushLabel(brush), description));
+        if (description !== undefined) this.setStatusText(nameWithDescription(brushLabel(brush), description, t(PALETTE_NAME_SEPARATOR_KEY)));
       }
     }
     // The side bar of the thin wall tool appears and goes away with its entry.
@@ -1359,7 +1398,7 @@ export class LevelEditor {
         if (gridHadFocus) this.palette.focusGridEntry(this.brush.kind, step.id);
         const description = paletteDescription(this.brush.kind, step.id, t);
         const label = brushLabel(this.brush);
-        if (step.rail) this.setStatusText(description === undefined ? label : nameWithDescription(label, description));
+        if (step.rail) this.setStatusText(description === undefined ? label : nameWithDescription(label, description, t(PALETTE_NAME_SEPARATOR_KEY)));
         else this.setStatusText(t('editor.palette.status.variant.label', { name: label, position: step.position, count: step.count }));
         return;
       }
@@ -2287,16 +2326,27 @@ export class LevelEditor {
       clearTimeout(this.checkTimer);
       this.checkTimer = null;
     }
+    const previousIssues = this.lastIssues;
     this.lastCheck = summary;
     this.lastIssues = issues;
     this.lastIssuesContentKey = contentKey;
     // The Connections section is rebuilt only when the problems it shows at its cell changed (a repeated check is quiet).
     if (this.issuesSignature(this.issuesAt(issues, this.connectionIssuesSubject)) !== this.connectionIssuesSignature) this.issuesRevision++;
     this.updateCheckBadge(summary);
+    if (summary.state !== 'errors') this.clearResolvedIssuesStatus(previousIssues);
     this.renderIssues();
     this.refreshConnections();
     // The markers on the map follow the issues (and turn from dimmed to full strength): redraw once the state is complete.
     if (this.issueMarkersOn) this.render();
+  }
+
+  /** Clears the status line when it still lists errors the last check no longer finds; any other text stays. */
+  private clearResolvedIssuesStatus(previous: ValidationIssue[] | null): void {
+    const shown = document.getElementById(STATUS_BAR_ID)?.textContent ?? '';
+    if (shown === '' || previous === null) return;
+    const errors = previous.filter((issue) => issue.severity === 'error');
+    if (errors.length === 0) return;
+    if (shown === this.formatIssues(errors) || shown === this.formatIssues(previous)) this.showReadyStatus();
   }
 
   /** The issues of the last check, or null before any check. */
@@ -4879,7 +4929,7 @@ export class LevelEditor {
       this.setStatusText(issuesText);
       const proceed = await confirmDialog({
         title: t('app.confirm.title.label'),
-        message: t('editor.toolbar.confirm_test_invalid.label', { issues: issuesText }),
+        message: t('editor.toolbar.confirm_test_invalid.label', { issues: this.formatIssues(report.issues, ISSUE_DIALOG_SEPARATOR) }),
         confirmLabel: t('editor.pack.test_anyway.action'),
         cancelLabel: t('app.confirm.cancel.action')
       });

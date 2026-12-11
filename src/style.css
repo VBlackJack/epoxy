@@ -49,14 +49,21 @@
   --desk-lcd-pad: 0.75rem;
   --desk-lcd-border: 2px;
   --desk-gap: 1rem;
+  /* Space between a text and the control or card that follows it */
+  --stack-gap: 0.5rem;
   /* Allowance for a vertical scrollbar, which 100dvw does not exclude */
   --scrollbar-allowance: 16px;
+  /* Wait before the page shows itself when the first translation never comes */
+  --i18n-reveal-delay: 3s;
   /* Widest board that fits beside the HUD */
   --board-fit-width: calc(
     100dvw - var(--hud-width) - var(--desk-gap) - var(--desk-view-pad) * 2 - var(--desk-lcd-pad) * 2 -
       var(--desk-lcd-border) * 2 - var(--scrollbar-allowance)
   );
   --land-touch-min: 32px;
+  /* Smallest target (WCAG 2.5.8) and the comfortable one for a coarse pointer */
+  --target-min: 24px;
+  --target-min-coarse: 40px;
   --land-slot: 24px;
   /* Landscape phone: the keys and boots slots form two columns, so each slot stays wide enough to read */
   --land-slot-columns: 2;
@@ -65,6 +72,20 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Until the first translation is in, the header is empty boxes that grow when the texts arrive and push the board down:
+   keep the page out of sight meanwhile (a hidden element's move is no layout shift). The animation reveals it anyway
+   if the script never answers. */
+html.i18n-pending #app {
+  visibility: hidden;
+  animation: i18n-reveal 0s linear var(--i18n-reveal-delay) forwards;
+}
+
+@keyframes i18n-reveal {
+  to {
+    visibility: visible;
+  }
 }
 
 * {
@@ -219,6 +240,11 @@ body {
 /* Native details: the summary is the section title, the content follows with the same rhythm as a section */
 .drawer-advanced {
   display: block;
+}
+
+/* The drawer is titled Options on a wide screen and Menu & Packs where it also carries the navigation */
+.drawer-title-narrow {
+  display: none;
 }
 
 .drawer-advanced > summary {
@@ -1038,6 +1064,19 @@ body.fullscreen-mode #hud-btn-options-drawer {
   padding: 0.28rem 0.32rem;
 }
 
+/* A small button reaches the smallest target, and the comfortable one with a coarse pointer. :where keeps the
+   specificity at zero, so the compact landscape phone rule (32 px) stays in charge there. */
+:where(.hud-btn.small),
+.hud-password-badge {
+  min-height: var(--target-min);
+}
+
+@media (pointer: coarse) {
+  :where(.hud-btn.small) {
+    min-height: var(--target-min-coarse);
+  }
+}
+
 /* LEVEL EDITOR */
 :root {
   --editor-palette-width: 260px;
@@ -1046,6 +1085,7 @@ body.fullscreen-mode #hud-btn-options-drawer {
   --editor-stage-compact-height: 50dvh;
   --editor-tile-min-width: 4.4rem;
   --editor-strip-tile-width: 5rem;
+  --editor-description-height: 7.5rem;
 }
 
 /* A portrait tablet (single column layout, tall screen) gives the stage more height than a phone does. */
@@ -1249,6 +1289,8 @@ body.editor-mode #app {
 
 .editor-palette-panel {
   grid-area: palette;
+  /* A tile focused by the keyboard scrolls into view above the description box stuck at the bottom */
+  scroll-padding-bottom: calc(var(--editor-description-height) + 0.5rem);
 }
 
 .editor-inspector {
@@ -1374,6 +1416,35 @@ body.editor-mode #app {
   padding: 0.5rem;
   border-radius: 6px;
   border: 1px solid #282f3e;
+}
+
+/* The whole text of the tile in hand: fixed height, so a long text scrolls instead of resizing the panel. */
+.editor-tile-description {
+  flex: 0 0 auto;
+  /* The palette is long and its panel scrolls: the box stays at the bottom of the visible panel */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  height: var(--editor-description-height);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 0.4rem 0.5rem;
+  background: #101319;
+  border: 1px solid #282f3e;
+  border-radius: 6px;
+  color: var(--text-main);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.editor-tile-description strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--accent-yellow);
+}
+
+.editor-tile-description p {
+  margin: 0;
 }
 
 .palette-item-btn {
@@ -1999,6 +2070,15 @@ button.editor-issue-row:focus-visible {
   margin-top: 0.75rem;
 }
 
+.help-more > summary,
+.drawer-advanced > summary,
+.editor-section > summary,
+.convert-report-detail > summary {
+  min-height: var(--target-min);
+  box-sizing: border-box;
+  align-content: center;
+}
+
 .help-more > summary {
   cursor: pointer;
   color: var(--accent-yellow);
@@ -2245,6 +2325,8 @@ body.fullscreen-mode .view-section {
 
 .confirm-message {
   margin: 0;
+  /* Line breaks of the message (one validator issue per line) show as written. */
+  white-space: pre-line;
   color: var(--text-main);
   font-size: 0.9rem;
   line-height: 1.4;
@@ -2273,6 +2355,14 @@ body.fullscreen-mode .view-section {
 
   .mobile-header-actions {
     display: flex;
+  }
+
+  .drawer-title-desktop {
+    display: none;
+  }
+
+  .drawer-title-narrow {
+    display: inline;
   }
 
   .mobile-menu-toggle,
@@ -2306,8 +2396,9 @@ body.fullscreen-mode .view-section {
 
 }
 
-/* PORTRAIT SMARTPHONE & TABLET LAYOUT */
-@media (max-width: 980px) and (orientation: portrait) {
+/* PORTRAIT SMARTPHONE & TABLET LAYOUT. A desktop zoomed to 200 % is under 700 px wide with a fine pointer: it takes this
+   single column too, as the three columns of a phone in landscape leave the board 127 px wide. */
+@media (max-width: 980px) and (orientation: portrait), (max-width: 699px) and (pointer: fine) {
   .lcd-screen {
     flex-direction: column;
     align-items: center;
@@ -2368,12 +2459,47 @@ body.fullscreen-mode .view-section {
   #hud-btn-pause,
   #hud-btn-next,
   #hud-password-badge {
-    min-height: 24px;
+    min-height: var(--target-min);
+  }
+}
+
+/* The same buttons with a finger: the comfortable size, as the other small buttons */
+@media (max-width: 980px) and (orientation: portrait) and (pointer: coarse) {
+  #hud-btn-prev,
+  #hud-btn-pause,
+  #hud-btn-next {
+    min-height: var(--target-min-coarse);
+  }
+}
+
+/* A zoomed desktop is a window under 700 px wide with a fine pointer; a phone in landscape (coarse pointer, 667 px wide)
+   keeps the columns. */
+/* ZOOMED DESKTOP: the board takes the width, the page scrolls, and the end card covers the screen */
+@media (max-width: 699px) and (pointer: fine) {
+  .play-shell .viewport-wrapper,
+  body.fullscreen-mode .play-shell .viewport-wrapper {
+    /* Wide as the window, and no taller than it: a window zoomed in is short as well as narrow */
+    width: min(94dvw, 100dvh);
+  }
+
+  .viewport-overlay {
+    position: fixed;
+    z-index: 20;
+  }
+
+  .viewport-overlay .overlay-card {
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  .overlay-card h2 {
+    overflow-wrap: anywhere;
   }
 }
 
 /* LANDSCAPE SMARTPHONE LAYOUT (3-column play layout: Left D-Pad ONLY | Adaptive Center Viewport | Right HUD + Actions) */
-@media (max-width: 980px) and (orientation: landscape), (max-height: 600px) and (orientation: landscape) {
+@media (max-width: 980px) and (orientation: landscape) and (not ((max-width: 699px) and (pointer: fine))),
+  (max-height: 600px) and (orientation: landscape) and (not ((max-width: 699px) and (pointer: fine))) {
   .view-section {
     padding: 0.15rem var(--land-pad);
     align-items: stretch;
@@ -2536,6 +2662,14 @@ body.fullscreen-mode .view-section {
   }
 }
 
+/* A phone held upright has no room for the code column: the buttons of the row keep their place */
+@media (max-width: 480px) and (orientation: portrait) {
+  .scores-table th:nth-child(3),
+  .scores-table td:nth-child(3) {
+    display: none;
+  }
+}
+
 /* Scores table: records and level codes can be selected and copied */
 .scores-table,
 .hud-level-pass,
@@ -2577,6 +2711,11 @@ body.fullscreen-mode .view-section {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* The page is revealed at once: a transition would keep it hidden when the first dialog takes the focus */
+  #app {
+    transition: none !important;
   }
 
   .led-danger,
@@ -3082,6 +3221,13 @@ body.touch-overlay .play-shell .lcd-screen .cc2-banner {
 .packs-empty {
   color: var(--text-muted);
   margin: 0;
+}
+
+/* The sentence keeps a gap above the action or the card that follows it */
+.packs-empty > p,
+p.packs-empty,
+.packs-tws .hint-text {
+  margin: 0 0 var(--stack-gap);
 }
 
 .packs-levels {

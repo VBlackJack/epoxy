@@ -461,6 +461,32 @@ export function paintCornerBadge(
   ctx.restore();
 }
 
+/**
+ * The outline of the bomb under a no-sign over a bomb: the centre and radius of the bomb body as the vector items draw it
+ * (and the sprite bomb sits on), the width of the light ring and of the dark ring behind it, in tiles. Two rings, one light
+ * and one dark, so the bomb stands out from a dark floor (the light ring) and from a light one (the dark ring).
+ */
+const BOMB_OUTLINE = { x: 0.5, y: 0.56, radius: 0.3, lightLine: 0.06, darkLine: 0.11 } as const;
+/** Colours of the two rings of the bomb outline. */
+const BOMB_OUTLINE_COLOURS = { light: '#ffffff', dark: '#000000' } as const;
+
+/** A light ring with a dark one behind it, around the body of the bomb, drawn before the sign. */
+export function paintBombOutline(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
+  ctx.save();
+  const cx = x + size * BOMB_OUTLINE.x;
+  const cy = y + size * BOMB_OUTLINE.y;
+  const radius = size * BOMB_OUTLINE.radius;
+  ctx.strokeStyle = BOMB_OUTLINE_COLOURS.dark;
+  ctx.lineWidth = lineWidth(size, BOMB_OUTLINE.darkLine);
+  disc(ctx, cx, cy, radius);
+  ctx.stroke();
+  ctx.strokeStyle = BOMB_OUTLINE_COLOURS.light;
+  ctx.lineWidth = lineWidth(size, BOMB_OUTLINE.lightLine);
+  disc(ctx, cx, cy, radius);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** A no-sign: radius of the ring, its line width and the angle of the bar across it, in tiles and radians. */
 const NO_SIGN = { radius: 0.4, line: 0.075, slashAngle: Math.PI * 1.25 } as const;
 

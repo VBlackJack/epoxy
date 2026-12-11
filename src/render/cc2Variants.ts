@@ -25,6 +25,7 @@ import type { RunewardArtConfig } from '../core/types';
 import {
   MELINDA_BOW_COLOURS,
   MarkColours,
+  paintBombOutline,
   paintBoltBadge,
   paintBribeBadge,
   paintDynamiteBadge,
@@ -46,7 +47,7 @@ import {
 export const SEALED_TRAP_TILE = 'trap_sealed';
 
 /** The marks a look-alike can wear. */
-export type Cc2Mark = 'toggle' | 'tread' | 'rivets' | 'sign_chip' | 'sign_melinda' | 'foil' | 'pause' | 'bribe' | 'bolt' | 'no_sign' | 'rail' | 'dynamite' | 'fish' | 'forward' | 'turning' | 'cc2' | 'random' | 'barrier' | 'helmet' | '3d' | 'off';
+export type Cc2Mark = 'toggle' | 'tread' | 'rivets' | 'sign_chip' | 'sign_melinda' | 'foil' | 'pause' | 'bribe' | 'bolt' | 'no_sign' | 'no_sign_bomb' | 'rail' | 'dynamite' | 'fish' | 'forward' | 'turning' | 'cc2' | 'random' | 'barrier' | 'helmet' | '3d' | 'off';
 
 /** The tile a look-alike is drawn on, and the mark drawn over it. */
 export interface Cc2Variant {
@@ -78,7 +79,8 @@ export const CC2_ITEM_VARIANTS: Readonly<Record<string, Cc2ItemVariant>> = {
   // The empty no-sign shows the sign over nothing.
   [NO_SIGN_EMPTY_ID]: { base: null, mark: 'no_sign' },
   // The sign over a bomb shows the sign over the bomb it covers.
-  [NO_SIGN_BOMB_ID]: { base: BOMB_ITEM_ID, mark: 'no_sign' },
+  // The bomb is dark in several styles and nearly vanishes on a dark floor, so its sign also outlines it.
+  [NO_SIGN_BOMB_ID]: { base: BOMB_ITEM_ID, mark: 'no_sign_bomb' },
   ...Object.fromEntries(NO_SIGN_ITEM_IDS.map((id): [string, Cc2ItemVariant] => [`${NO_SIGN_ITEM_PREFIX}${id}`, { base: id, mark: 'no_sign' }]))
 };
 
@@ -192,6 +194,7 @@ export function paletteMarkColours(pal: MarkPalette, mark: Cc2Mark): MarkColours
     case 'sign_melinda':
       return { fill: MELINDA_BOW_COLOURS.fill, edge: pal.glyphInk, ink: pal.hintGlyph };
     case 'no_sign':
+    case 'no_sign_bomb':
       return { fill: pal.forbidSign, edge: pal.forbidSign, ink: pal.forbidSign };
     case 'foil':
       return { fill: pal.gray, edge: pal.wallShadow, ink: pal.hintGlyph };
@@ -237,6 +240,7 @@ export function runewardMarkColours(art: Readonly<RunewardArtConfig>, mark: Cc2M
     case 'sign_melinda':
       return { fill: art.keys.red.main, edge, ink: art.keys.red.glyph };
     case 'no_sign':
+    case 'no_sign_bomb':
       return { fill: art.item.forbid.ring, edge: art.item.forbid.slash, ink: art.item.forbid.ring };
     case 'foil':
       return { fill: art.wall.topLight, edge: art.wall.edge, ink: art.wall.edge };
@@ -318,6 +322,10 @@ export function paintCc2Mark(ctx: CanvasRenderingContext2D, mark: Cc2Mark, x: nu
       paintCornerBadge(ctx, x, y, size, SIGN_LETTERS[mark], colours);
       return;
     case 'no_sign':
+      paintNoSign(ctx, x, y, size, colours);
+      return;
+    case 'no_sign_bomb':
+      paintBombOutline(ctx, x, y, size);
       paintNoSign(ctx, x, y, size, colours);
       return;
   }

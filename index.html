@@ -14,7 +14,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<html lang="fr">
+<html lang="fr" class="i18n-pending">
   <head>
     <meta charset="UTF-8" />
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -82,7 +82,7 @@
       <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
       <aside id="options-drawer" class="options-drawer hidden" role="dialog" aria-modal="true" aria-labelledby="options-drawer-title">
         <div class="drawer-header">
-          <h3 id="options-drawer-title" data-i18n="app.header.drawer_title.label"></h3>
+          <h3 id="options-drawer-title"><span class="drawer-title-desktop" data-i18n="app.header.drawer_title_desktop.label"></span><span class="drawer-title-narrow" data-i18n="app.header.drawer_title.label"></span></h3>
           <button id="btn-close-drawer" class="hud-btn small" type="button" data-i18n="app.header.drawer_close.action"></button>
         </div>
 
@@ -468,6 +468,7 @@
                 />
                 <p id="editor-palette-search-count" class="sr-only" aria-live="polite"></p>
                 <div id="editor-palette-grid" class="editor-palette-grid" role="group"></div>
+                <div id="editor-tile-description" class="editor-tile-description" role="region" tabindex="0" data-i18n-aria-label="editor.palette.description.aria.label"></div>
                 <div id="editor-cc3d-attrs" class="editor-cc3d-attrs hidden"></div>
                 <div id="editor-dir-group" class="editor-dir-group" role="group" data-i18n-aria-label="editor.layout.palette.direction.label">
                   <span class="editor-dir-label" data-i18n="editor.layout.palette.direction.label"></span>
