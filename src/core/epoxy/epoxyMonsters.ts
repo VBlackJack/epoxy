@@ -2291,6 +2291,7 @@ function applyProbeKills(ctx: EpoxyContext): boolean {
  * entity check to the caller, which pushes the block in the way (a steered puppet). `mayPush` lets a monster
  * that pushes blocks (the CC2 rover) count a block it could push away as no obstacle. `choosing` is the probe a monster
  * makes when it picks its way: it takes a tile that monsters reveal (an appearing wall) for open floor, as CC3D does.
+ * `pastLitDynamite` skips the lit dynamite test alone: the rolling ball judges that actor itself, after the terrain.
  */
 export function canMonsterEnter(
   w: EpoxyWorld,
@@ -2298,7 +2299,8 @@ export function canMonsterEnter(
   wanted: Direction,
   ignoreOccupant = false,
   mayPush = false,
-  choosing = false
+  choosing = false,
+  pastLitDynamite = false
 ): boolean {
   // On a track cell the step is judged where it would really go: turned onto the track, as the move itself will be.
   const dir =
@@ -2328,7 +2330,7 @@ export function canMonsterEnter(
   if (destTile.showsHint === true && isClassicCc1(w)) return false;
   // CC2 engine: lit dynamite is an actor that bars every other actor, monsters included (Lexy dynamite_lit blocks_collision all).
   const destItemId = w.items[ny][nx];
-  if (destItemId !== null && usesCc2Engine(w.level) && ConfigRegistry.getTile(destItemId).cc2Dynamite === true && isLitChargeItem(destItemId)) return false;
+  if (!pastLitDynamite && destItemId !== null && usesCc2Engine(w.level) && ConfigRegistry.getTile(destItemId).cc2Dynamite === true && isLitChargeItem(destItemId)) return false;
   // CC2 engine: a ghost is barred from the cells the import lists (custom floors and walls, Lexy blocks_collision ghost); a blast
   // that turns one to floor removes it from the set.
   if (def?.passesSolidTiles === true && usesCc2Engine(w.level) && w.ghostBar?.has(ny * mapWidth(w) + nx) === true) return false;
