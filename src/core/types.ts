@@ -2662,6 +2662,10 @@ export interface RuntimeEntity {
    * when that actor acts first, so the holder goes (game.js 2122-2146). Deleted at every arrival of the monster. Set only while true.
    */
   cc2StepEndsInFrame2?: true;
+  /** CC2 engine: the player's hook pulled this monster or mirror since its last step (Lexy is_pulled): it cannot kill a player. */
+  cc2Pulled?: true;
+  /** CC2 engine: as cc2StepEndsInFrame2, for a step that ends in Lexy frame 0 (taken in pre-pass frame 1). */
+  cc2StepEndsInFrame0?: true;
   /** CC2 engine, actor order: the jump of this monster owes the bump on the cell ahead of its pad, made at its next decision. Set only while true. */
   cc2BumpDue?: true;
   /**

@@ -214,9 +214,11 @@ function settleFrameArrival(ctx: EpoxyContext, block: RuntimeEntity, frame: 0 | 
   w.cc2ReleaseFrame = frame;
   // The frame the arrival ends in, for a teleport it runs (the exit step is timed from it; never read from cc2ReleaseFrame).
   w.cc2SettleFrame = frame;
+  w.cc2ReleaserOrdinal = block.listOrdinal;
   try {
     settleBlockArrival(ctx, block, block.dir, true);
   } finally {
+    delete w.cc2ReleaserOrdinal;
     delete w.cc2ReleaseFrame;
     delete w.cc2SettleFrame;
   }

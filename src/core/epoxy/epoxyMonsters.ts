@@ -73,6 +73,7 @@ import { CC2_FRAMES_PER_TICK, PRE_PASS_END_FRAME_SHIFT, drawRffEntity, forceCycl
 import { heldToolHaste, stepMirrorFloor } from './epoxyMirrors';
 import { followRail } from './epoxyRails';
 import { railRedirect } from './epoxyRailsCc2';
+import { pulledIntoPlayer } from './epoxyWorld';
 import { absorbMonsterContact, shieldedFromContact, shieldedPlayerAt, wardBootsHeld } from './epoxyWard';
 import { bumpRollingBall, checkBallWay, droppedActorId, isRollingBallDef, launchRollingBall } from './epoxyRollingBall';
 import { consumeShotAt, killMonsterByShot } from './epoxyShots';
@@ -1409,6 +1410,7 @@ export function resolveMonsterArrival(
   stepStartedAtTickEnd = false
 ): boolean {
   const w = ctx.world;
+  delete entity.cc2Pulled;
   // CC2 engine: a monster a clone machine let out in the wire phase of a tick end (inTick already false) is still a step under way.
   const stepUnderWay = w.inTick || stepStartedAtTickEnd;
   const nx = entity.x;
@@ -1679,6 +1681,7 @@ function markStepEndFrames(
   if (!usesCc2Engine(w.level) || w.cc3dPace || entity.kind !== 'monster') return;
   delete entity.cc2PressFrame;
   delete entity.cc2StepEndsInFrame2;
+  delete entity.cc2StepEndsInFrame0;
   const exitFrame = entity.cc2ExitFrame;
   delete entity.cc2ExitFrame;
   const onPad = destTile.isTeleporter === true || destTile.teleportsToSelf === true;
@@ -1708,6 +1711,8 @@ function markStepEndFrames(
         : MAIN_PASS_END_FRAME;
   // Whatever the destination: the hook of the player reads it (playerHookHeldBack).
   if (frame === HOOK_RELEASE_END_FRAME) entity.cc2StepEndsInFrame2 = true;
+  // The pull of the player's hook at his decision reads it (pullAtDecision).
+  if (frame === 0) entity.cc2StepEndsInFrame0 = true;
   if (destTile.buttonAction !== 'hold_trap') return;
   if (frame !== MAIN_PASS_END_FRAME) entity.cc2PressFrame = frame as 0 | 2;
 }
@@ -2462,6 +2467,7 @@ export function canMonsterEnter(
 
   // A player in a helmet is not hurt by a monster, so the monster is simply stopped at the player's cell (a rolling ball is no such monster).
   if (def?.killsShieldedPlayer !== true && shieldedPlayerAt(w, nx, ny)) return false;
+  if (pulledIntoPlayer(w, monster, nx, ny)) return false;
 
   if (ignoreOccupant) return true;
   const occupant = getEntityAt(w, nx, ny);

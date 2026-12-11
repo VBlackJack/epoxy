@@ -15,7 +15,7 @@
  */
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
-import { ORDERED_DIRECTIONS } from '../../config/constants';
+import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
 import { BLOCK_TARGET_TILE_ID, BLUE_REVERSE_ACTION, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, toggleParityBitOf, toggleWallOtherForm } from '../coreConstants';
 import { cellEdgeMask, isEdgeBlockedAt } from '../EdgeRules';
@@ -320,9 +320,9 @@ export interface EpoxyWorld {
    */
   cc2PrePassStepFrame?: 0 | 1;
   /**
-   * CC2 engine, wave 37 (PFPMC2): the list ordinal of the monster whose step-end press is firing the cloner now, read by the clone
-   * machine to tell a template listed before the releaser when no player press is running (`cc2PressOrdinal`). Transient, set and deleted
-   * in one call (applyQueuedArrivals), never saved in a snapshot nor read by the hidden key.
+   * CC2 engine, wave 37 (PFPMC2): the list ordinal of the monster or of the block whose press is firing the cloner now (a monster's
+   * step end, or a block's arrival settled in a frame), read by the clone machine to tell a template listed before the releaser when no
+   * player press is running (`cc2PressOrdinal`). Transient, set and deleted in one call (applyQueuedArrivals, settleFrameArrival), never saved in a snapshot nor read by the hidden key.
    */
   cc2ReleaserOrdinal?: number;
   /**
@@ -1010,6 +1010,27 @@ export function canPlayerEnter(w: EpoxyWorld, tile: TileDefinition, itemId?: str
   return !barsCarriedItem(w, itemId);
 }
 
+/**
+ * CC2 engine: whether the hook of a player pulled this monster or mirror since its last step (Lexy is_pulled) and the cell holds a live
+ * player. It is blocked there and does not kill him (Lexy _check_for_player_death, game.js:2042-2068; CC2LP1 110).
+ */
+export function pulledIntoPlayer(w: EpoxyWorld, actor: RuntimeEntity, x: number, y: number): boolean {
+  return actor.cc2Pulled === true && playerAtCell(w, x, y)?.alive === true;
+}
+
+/**
+ * CC2 engine, actor order: the player holding the hook, at (x, y) and free to step `dir`, pulls the monster or mirror at rest behind him
+ * (Lexy check_movement, game.js:2127-2146). A block takes cc2PendingPull instead. `clearedAtOnce` names the one whose own decision, still to
+ * come in this phase, would clear the flag again (Lexy game.js:993-998).
+ */
+export function markPulled(w: EpoxyWorld, x: number, y: number, dir: Direction, clearedAtOnce?: (e: RuntimeEntity) => boolean): void {
+  if (!usesCc2Engine(w.level) || w.cc3dPace || w.cc2ActorOrder !== true) return;
+  const vec = DIRECTION_VECTORS[dir];
+  const behind = getEntityAt(w, x - vec.dx, y - vec.dy);
+  if (behind === undefined || behind.kind !== 'monster' || behind.cooldownTicks > 0 || clearedAtOnce?.(behind) === true) return;
+  behind.cc2Pulled = true;
+}
+
 /** Whether the item layer holds a no-sign for an item the player carries. */
 function barsCarriedItem(w: EpoxyWorld, itemId: string | null | undefined): boolean {
   if (!itemId) return false;
@@ -1070,6 +1091,12 @@ export function cc2PlayerViewKey(w: EpoxyWorld): string {
 export function padHoldsExit(w: EpoxyWorld, x: number, y: number): boolean {
   return usesCc2Engine(w.level) && !w.cc3dPace && ConfigRegistry.getTile(w.terrain[y]?.[x]).teleportsToSelf === true;
 }
+
+/** The step-end frame marks of a monster the hook of the player reads, with the state key part each one writes. */
+const STEP_FRAME_MARK_PARTS: ReadonlyArray<readonly [string, 'cc2StepEndsInFrame2' | 'cc2StepEndsInFrame0']> = [
+  ['Y', 'cc2StepEndsInFrame2'],
+  ['C', 'cc2StepEndsInFrame0']
+];
 
 /**
  * The search key of the rule state a CC2-engine level keeps beyond the grid and that changes what happens next: the blob
@@ -1247,8 +1274,12 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   });
   if (pressMarks.length > 0) parts.push(`Z${pressMarks.join(',')}`);
   // The step-end frame of a monster the hook of the player reads (playerHookHeldBack): readable as long as the press frame is.
-  const frame2Marks = w.entities.filter((e) => e.cc2StepEndsInFrame2 === true && (e.cooldownTicks > 0 || (e.stepEndedPass !== undefined && pass - e.stepEndedPass <= 1))).map((e) => e.uid);
-  if (frame2Marks.length > 0) parts.push(`Y${frame2Marks.join(',')}`);
+  for (const [prefix, flag] of STEP_FRAME_MARK_PARTS) {
+    const marks = w.entities.filter((e) => e[flag] === true && (e.cooldownTicks > 0 || (e.stepEndedPass !== undefined && pass - e.stepEndedPass <= 1))).map((e) => e.uid);
+    if (marks.length > 0) parts.push(`${prefix}${marks.join(',')}`);
+  }
+  const pulledMarks = w.entities.filter((e) => e.cc2Pulled === true).map((e) => e.uid);
+  if (pulledMarks.length > 0) parts.push(`A${pulledMarks.join(',')}`);
   const arrivalMarks = playersOf(w).flatMap((p, index) =>
     p.cc2TrapArrivalFrame !== undefined && (p.moveCooldown > 0 || p.isSliding || p.trapShutAtTurn === true) ? [`${index}:${p.cc2TrapArrivalFrame}`] : []
   );

@@ -60,6 +60,7 @@ import {
   leaveCell,
   leaveThroughExit,
   notePulseArrival,
+  markPulled,
   playerAtCell,
   playerCharacterOf,
   playerGripsTile,
@@ -497,11 +498,40 @@ export function decisionPush(ctx: EpoxyContext, dirs: readonly Direction[], movi
         if (!canPlayerEnter(w, aheadTile, w.items[ahead.y][ahead.x])) continue;
       }
       slapBlockAhead(ctx, dir);
+      pullAtDecision(w, dir);
     }
   } finally {
     w.ccPassOpen = passOpen;
     w.inTick = inTick;
   }
+}
+
+/** Whether the cell ahead admits the player at his decision, after his pushes (Lexy check_movement, push mode). It changes nothing. */
+function stepOpenAtDecision(w: EpoxyWorld, dir: Direction): boolean {
+  const p = w.player;
+  const vec = DIRECTION_VECTORS[dir];
+  const x = p.x + vec.dx;
+  const y = p.y + vec.dy;
+  if (!isInBounds(w, x, y) || isEdgeBlocked(w, p.x, p.y, x, y, dir, false, playerRailActor(w))) return false;
+  if (splashBarsPlayer(w, x, y) || litDynamiteBars(w, x, y) || playerAtCell(w, x, y) !== undefined || getEntityAt(w, x, y) !== undefined) return false;
+  const tile = ConfigRegistry.getTile(w.terrain[y][x]);
+  if (tile.revealsToOnTouch) return false;
+  if (tile.requiresAllChips) return w.chipsRemaining <= 0;
+  if (tile.requiredKey) return (w.player.keys[tile.requiredKey] || 0) > 0;
+  return canPlayerEnter(w, tile, w.items[y][x]);
+}
+
+/**
+ * The hook already pulls at his decision: for every key whose way is open the monster or mirror at rest behind him is pulled, even when
+ * his step is refused later in the tic (Lexy make_player_decision, try_direction). One listed before him decides after him and clears
+ * the flag when its step ended in Lexy frame 1 of this tic, while a step ended in frame 0 (or in frame 2 of the tic before) was cleared before it.
+ */
+function pullAtDecision(w: EpoxyWorld, requestedDir: Direction): void {
+  const p = w.player;
+  if (!bootsPullBlocks(p.boots)) return;
+  const dir = railRedirect(w, p.x, p.y, requestedDir, playerRailActor(w));
+  if (!stepOpenAtDecision(w, dir) || playerHookHeldBack(w, dir, true)) return;
+  markPulled(w, p.x, p.y, dir, (e) => (e.listOrdinal ?? Infinity) < (p.listOrdinal ?? -1) && e.stepEndedPass === currentEntityPass(w) - 1 && e.cc2StepEndsInFrame2 !== true && e.cc2StepEndsInFrame0 !== true);
 }
 
 /**
@@ -820,6 +850,7 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   const cc2Pace = usesCc2Engine(w.level) && !w.cc3dPace;
   leaveSwivel(w, w.player.x, w.player.y, dir);
   leaveCell(w, w.player.x, w.player.y, { leavingPlayer: w.player });
+  if (hadPullBoots) markPulled(w, prevX, prevY, dir);
   w.player.x = targetX;
   w.player.y = targetY;
   w.statusBannerKey = wardSpent ? 'hud.messages.ward_spent' : null;

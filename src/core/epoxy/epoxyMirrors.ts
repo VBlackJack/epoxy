@@ -35,7 +35,7 @@
  * input.
  */
 
-import { padHoldsExit } from './epoxyWorld';
+import { padHoldsExit, pulledIntoPlayer } from './epoxyWorld';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { CC2_BLOCK_WALK_STEP_PASSES, CC2_MIRROR_SLIDE_COOLDOWN_TICKS, CC2_MIRROR_WALK_COOLDOWN_TICKS, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, OPPOSITE_DIRECTION, RAILROAD_SIGN_ITEM_ID } from '../coreConstants';
@@ -264,6 +264,7 @@ function enterAhead(ctx: EpoxyContext, entity: RuntimeEntity, def: EntityDefinit
   if (cc2 && isLitChargeItem(w.items[ny][nx])) return false;
   // A player in a helmet is not hurt by contact, so the mirror stops at the player's cell as any monster does.
   if (shieldedPlayerAt(w, nx, ny)) return false;
+  if (pulledIntoPlayer(w, entity, nx, ny)) return false;
 
   let tile = ConfigRegistry.getTile(w.terrain[ny][nx]);
   // A top that goes away under the step (a blue fake wall, dirt) shows what it hides before the step is judged.
