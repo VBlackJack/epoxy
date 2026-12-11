@@ -29,7 +29,7 @@ type Change =
   | { kind: 'clear'; levelId: string }
   | { kind: 'set'; levelId: string; expectedFingerprint: string; record: StoredHighScore };
 
-/** True when `longer` is `shorter` with one move added at its end: the stored replay lacked the move that won. */
+/** True when `longer` is `shorter` with one move added at its end. */
 function addsOneMove(shorter: readonly TimedMove[], longer: readonly TimedMove[]): boolean {
   return (
     longer.length === shorter.length + 1 &&
@@ -41,20 +41,22 @@ function fingerprintOf(rec: StoredHighScore): string {
   return replayFingerprint(rec.replaySignature, rec.minSteps, rec.replayTimedMoves ?? []);
 }
 
-/** Puts the result of a win in the table. The record is the best of the old one and the win; see addsOneMove for the one case that edits it first. */
+/** Puts the result of a win in the table: the best of the old record and the win, except for a win one move longer than the stored replay (see below). */
 function applyWin(table: Record<string, StoredHighScore>, change: Extract<Change, { kind: 'win' }>): void {
   const { levelId, timeRemaining, steps, score, timedMoves, level } = change;
   const signature = replaySignature(level);
-  let existing = table[levelId];
-  // A win told before its last move was counted left a record one move short: the same route with its last move is that record, repaired.
+  const existing = table[levelId];
+  // A win that is the stored replay with one move more may be that replay with its last move put back (a record one move short), or a
+  // longer way home (a press more on a conveyor). The steps and the replay cannot tell which: the stored ones stay, only time and score
+  // rise, and the "Revoir" of the level decides by playing the record.
   const stored = existing?.replayTimedMoves;
   if (existing && stored && stored.length > 0 && isRepairableLevel(level) && isReplayPlayable(level, existing.replaySignature) && addsOneMove(stored, timedMoves)) {
-    existing = {
+    table[levelId] = {
       ...existing,
-      replayTimedMoves: timedMoves,
-      replaySignature: signature,
-      minSteps: existing.minSteps === steps - 1 ? steps : existing.minSteps
+      bestTimeRemaining: Math.max(existing.bestTimeRemaining, timeRemaining),
+      bestScore: Math.max(existing.bestScore, score)
     };
+    return;
   }
   const isBetterOrFirst = shouldReplaceReplay(level, existing, !existing || steps <= existing.minSteps || score >= existing.bestScore);
   table[levelId] = {

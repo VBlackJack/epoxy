@@ -126,12 +126,6 @@ export function checkReplay(level: CompiledLevel, stored: readonly TimedMove[], 
   }
 }
 
-/** The repaired replay of a stored one, or null when it is sound, unprovable or the budget ran out. */
-export function repairReplay(level: CompiledLevel, stored: readonly TimedMove[], budgetMs?: number): RepairedReplay | null {
-  const outcome = checkReplay(level, stored, budgetMs);
-  return outcome.kind === 'repaired' ? outcome.replay : null;
-}
-
 /** A short fingerprint of a replay and of what the record says it counts: it changes when either is rewritten. */
 export function replayFingerprint(signature: string | undefined, minSteps: number, moves: readonly TimedMove[]): string {
   let hash = 2166136261;

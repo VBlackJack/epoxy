@@ -97,7 +97,7 @@ describe('the records of a level', () => {
     });
   }
 
-  it('takes the new steps and replay when the win is the stored replay plus its last move (native and cc)', () => {
+  it('keeps the stored steps and replay for a win one move longer, raises time and score, and "Revoir" repairs a truncated record (native and cc)', () => {
     for (const mode of ['native', 'cc'] as RoomMode[]) {
       localStorage.clear();
       const level = levelFor(mode, `lvl_${mode}`);
@@ -108,11 +108,31 @@ describe('the records of a level', () => {
         JSON.stringify({ [level.id]: { bestTimeRemaining: TIME, minSteps: 2, bestScore: SCORE, replayTimedMoves: truncated, replaySignature: replaySignature(level) } })
       );
       const store = new HighScoreStore();
-      store.record(level.id, TIME, 3, SCORE - 1, full, level);
-      expect(table()[level.id].minSteps).toBe(3);
-      expect(table()[level.id].replayTimedMoves).toEqual(full);
-      // No engine ran for it.
+      store.record(level.id, TIME + 5, 3, SCORE + 10, full, level);
+      expect(table()[level.id].minSteps).toBe(2);
+      expect(table()[level.id].replayTimedMoves).toEqual(truncated);
+      expect(table()[level.id].bestTimeRemaining).toBe(TIME + 5);
+      expect(table()[level.id].bestScore).toBe(SCORE + 10);
+      // No engine ran at the win; "Revoir" plays the record and puts its last move back.
       expect(checkReplay).not.toHaveBeenCalled();
+      expect(store.repairedReplayFor(level)).toHaveLength(3);
+      expect(table()[level.id].minSteps).toBe(3);
+      vi.mocked(checkReplay).mockClear();
+    }
+  });
+
+  it('never worsens a sound record with a win one press longer (a belt on the way), native and cc', () => {
+    for (const mode of ['native', 'cc'] as RoomMode[]) {
+      localStorage.clear();
+      const level = levelFor(mode, `lvl_belt_${mode}`, 3);
+      const store = tab();
+      const direct = movesOf(['E']);
+      store.record(level.id, TIME, 1, SCORE, direct, level);
+      store.record(level.id, TIME + 5, 2, SCORE + 50, movesOf(['E', 'E']), level);
+      expect(table()[level.id].minSteps).toBe(1);
+      expect(table()[level.id].replayTimedMoves).toEqual(direct);
+      expect(table()[level.id].bestTimeRemaining).toBe(TIME + 5);
+      expect(table()[level.id].bestScore).toBe(SCORE + 50);
     }
   });
 
@@ -233,5 +253,50 @@ describe('the records of a level', () => {
       expect(store.isUnsaved).toBe(false);
       expect(Object.keys(table()).sort()).toEqual([a.id, b.id]);
     });
+  });
+
+  it('is never worse than the 2.73.0 comparison, over random wins on several levels', () => {
+    const SEQUENCES = 300;
+    const WINS_PER_SEQUENCE = 8;
+    const modes: RoomMode[] = ['native', 'cc', 'cc2'];
+    const dirs: Direction[] = ['N', 'E', 'S', 'W'];
+    // A small seeded generator: the same sequences at every run.
+    let state = 20241211;
+    const next = (): number => {
+      state = (state + 0x6d2b79f5) | 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const pick = (n: number): number => Math.floor(next() * n);
+    for (let sequence = 0; sequence < SEQUENCES; sequence++) {
+      localStorage.clear();
+      const mode = modes[pick(modes.length)];
+      const level = levelFor(mode, `lvl_fuzz_${sequence}`);
+      const store = new HighScoreStore();
+      // What 2.73.0 kept: the best of each figure, the minimum of the steps.
+      let ref: { time: number; steps: number; score: number } | null = null;
+      let previous: TimedMove[] | null = null;
+      for (let win = 0; win < WINS_PER_SEQUENCE; win++) {
+        // A new route, or the previous one with a move more or one fewer (the cases the repair rule looks at).
+        let route: Direction[];
+        const base = previous === null ? [] : previous.map((m) => m.dir);
+        const kind = pick(3);
+        if (previous !== null && kind === 0) route = [...base, dirs[pick(4)]];
+        else if (previous !== null && kind === 1 && base.length > 1) route = base.slice(0, -1);
+        else route = Array.from({ length: 1 + pick(6) }, () => dirs[pick(4)]);
+        const moves = movesOf(route);
+        const steps = route.length + (pick(4) === 0 ? 1 : 0);
+        const time = pick(100);
+        const score = pick(1000);
+        store.record(level.id, time, steps, score, moves, level);
+        ref = ref === null ? { time, steps, score } : { time: Math.max(ref.time, time), steps: Math.min(ref.steps, steps), score: Math.max(ref.score, score) };
+        previous = moves;
+        const kept = table()[level.id];
+        expect(kept.minSteps).toBeLessThanOrEqual(ref.steps);
+        expect(kept.bestTimeRemaining).toBeGreaterThanOrEqual(ref.time);
+        expect(kept.bestScore).toBeGreaterThanOrEqual(ref.score);
+      }
+    }
   });
 });

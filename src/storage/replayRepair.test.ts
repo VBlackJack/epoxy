@@ -184,12 +184,16 @@ describe('repair of a record that misses its last move', () => {
     expect(loaded().repairRecord(level)).toBe(false);
   });
 
-  it('ties a new run with 54 steps to a stored 53 of the same route', () => {
+  it('leaves a stored 53 as it is for a new run of 54 on the same route, and "Revoir" then ties them', () => {
     const level = walkLevel();
     const full = play(level, ['E', 'E', 'E']);
     seed(level, { minSteps: full.steps - 1, replayTimedMoves: full.moves.slice(0, -1) });
     const store = loaded();
     store.record(level.id, BEST_TIME - 5, full.steps, BEST_SCORE - 100, full.moves, level);
+    // A win one move longer than the stored replay cannot say whether the record was short: it is left as it is.
+    expect(store.records[level.id].minSteps).toBe(full.steps - 1);
+    expect(store.records[level.id].replayTimedMoves).toHaveLength(full.moves.length - 1);
+    store.repairedReplayFor(level);
     const rec = store.records[level.id];
     expect(rec.minSteps).toBe(full.steps);
     expect(rec.bestTimeRemaining).toBe(BEST_TIME);
