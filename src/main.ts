@@ -17,7 +17,7 @@
 import { ConfigBundle, ConfigRegistry, type PackOperationResult } from './config/ConfigRegistry';
 import { isRemovablePack, removablePackIds } from './ui/importedPacks';
 import { deletionToastKey } from './ui/packManagerModel';
-import { BUILTIN_PACK_IDS, DIRECTION_VECTORS, PLAYTEST_ONLY_PACK_IDS } from './config/constants';
+import { BUILTIN_PACK_IDS, DIRECTION_VECTORS, HINT_LINKS_DEFAULT_SECONDS, PLAYTEST_ONLY_PACK_IDS } from './config/constants';
 import { parseNoticedPackIds } from './packs/cclpMigration';
 import { storedPackNotice } from './packs/storedPackNotices';
 import { isCellGrid } from './config/ConfigValidation';
@@ -145,6 +145,7 @@ import {
 import { FloatingJoystick, joystickOptionsFromTouchConfig } from './ui/joystick';
 import { setupTouchDrawers } from './ui/touchDrawers';
 import type { TouchDrawers } from './ui/touchDrawers';
+import { HintLinks } from './ui/hintLinks';
 import { ReplayRun } from './ui/replayRun';
 import { isCc2FileName, CC2_ERROR_NO_LEVELS_KEY } from './ui/cc2Import';
 import { cc2PlayBannerText } from './ui/cc2Display';
@@ -385,6 +386,23 @@ class EpoxyApplication {
   /** The tapped walk: its plan, its wait for a monster to pass and its steps aside (all the rules live in TappedWalk). */
   private readonly walk = new TappedWalk(this.walkForecast);
   private readonly objectiveMarker = new ObjectiveMarker();
+  /** The hint on the board: the mechanism links and the objective ring, shown by each press and faded after a while. */
+  private readonly hintLinks = new HintLinks(
+    {
+      show: () => {
+        this.renderer.setShowMechanismLinks(true);
+        byId('hud-btn-objective')?.classList.add('active');
+        byId('mobile-btn-objective')?.classList.add('active');
+      },
+      hide: () => {
+        this.renderer.setShowMechanismLinks(false);
+        this.renderer.setObjectivePoint(null);
+        byId('hud-btn-objective')?.classList.remove('active');
+        byId('mobile-btn-objective')?.classList.remove('active');
+      }
+    },
+    () => ConfigRegistry.getGame().timing.hintLinksSeconds ?? HINT_LINKS_DEFAULT_SECONDS
+  );
   /** The recorded game being played back: the stored replay of a level or the game's own solution. */
   private readonly replayRun = new ReplayRun();
   /** A run that started from a Tile World solution: its replay while it plays, and the mark that keeps the run off the records. */
@@ -713,6 +731,7 @@ class EpoxyApplication {
         this.cancelEndlessPrefetch();
         this.switchMode('play');
         this.stopAutoMoveAndReplay();
+        this.hintLinks.clear();
         this.lastWarnedSecond = NO_WARNED_SECOND;
         try {
           this.loadPlayLevel(testLevel);
@@ -1803,25 +1822,19 @@ class EpoxyApplication {
   }
 
   /** `keepLinks`: run only the hint part when the mechanism links already show (the pause card). */
-  private triggerObjectiveAndLinks(keepLinks = false): void {
+  private triggerObjectiveAndLinks(): void {
     if (this.playBlockHint()) {
       this.playtest.hintUsed();
       return;
     }
-    const active = keepLinks && this.renderer.isShowingMechanismLinks() ? true : this.renderer.toggleMechanismLinks();
-    byId('hud-btn-objective')?.classList.toggle('active', active);
-    byId('mobile-btn-objective')?.classList.toggle('active', active);
-
-    if (active) {
-      this.playtest.hintUsed();
-      const target = this.nextObjective();
-      this.renderer.setObjectivePoint(target?.point ?? null);
-      if (target) {
-        const key = target.reachable ? 'hud.messages.objective_found.label' : 'hud.messages.objective_unreachable.label';
-        this.showTransientStatus(t(key, { name: objectiveCellName(this.engine, target.point) }));
-      }
-    } else {
-      this.renderer.setObjectivePoint(null);
+    // Every press shows the hint: it is no switch, and it fades by itself (see HintLinks).
+    this.hintLinks.press();
+    this.playtest.hintUsed();
+    const target = this.nextObjective();
+    this.renderer.setObjectivePoint(target?.point ?? null);
+    if (target) {
+      const key = target.reachable ? 'hud.messages.objective_found.label' : 'hud.messages.objective_unreachable.label';
+      this.showTransientStatus(t(key, { name: objectiveCellName(this.engine, target.point) }));
     }
   }
 
@@ -1951,6 +1964,7 @@ class EpoxyApplication {
     const previousPackId = this.playedPackId;
     this.playtest.levelLeaving(ConfigRegistry.getActivePackId());
     this.stopAutoMoveAndReplay();
+    this.hintLinks.clear();
     this.lastWarnedSecond = NO_WARNED_SECOND;
     this.testPlayLevel = null;
     this.playedPackId = ConfigRegistry.getActivePackId();
@@ -3115,7 +3129,7 @@ class EpoxyApplication {
     byId('overlay-btn-hint')?.addEventListener('click', () => {
       this.engine.setPaused(false);
       this.updateHUD();
-      this.triggerObjectiveAndLinks(true);
+      this.triggerObjectiveAndLinks();
     });
     byId('overlay-btn-solution')?.addEventListener('click', () => {
       void this.showSolution();
@@ -3189,7 +3203,7 @@ class EpoxyApplication {
     closeThen('touch-menu-hint', () => {
       this.engine.setPaused(false);
       this.updateHUD();
-      this.triggerObjectiveAndLinks(true);
+      this.triggerObjectiveAndLinks();
     });
     closeThen('touch-menu-solution', () => {
       void this.showSolution();
