@@ -11,7 +11,7 @@ versions follow Semantic Versioning.
 - The editor shows the whole description of a tile, an empty room no longer starts with three errors, and touch screens get their own status text.
 - At 200 % zoom the board stays readable and the end card fits; small buttons are larger, above all on touch screens.
 - The page no longer jumps while its texts load, and a loading error is shown at once.
-- One word per notion in both languages (lock for chips, replay, thin wall, code), and clearer names for the two newest no-signs.
+- One word per notion in both languages (replay, thin wall, code, and in French a single name for the chip socket), and clearer names for the two newest no-signs.
 - The replay of a best run reaches the exit: the last move and its step were missing from the record. Records already stored are repaired when their replay is watched, if the game can prove the missing move; no score is lost.
 - Watching a replay or the game's solution no longer counts as the player's own win, and any control of the player stops the replay.
 - Saving a score in one tab no longer erases what another tab saved.
