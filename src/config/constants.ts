@@ -566,7 +566,7 @@ export const CC_RULES_VERSION = 9;
  * Rules version of Epoxy levels imported from a CC2-engine source (.c2m), which carry rules of their own; bumping it
  * drops only their stored replays, never those of .DAT or native classic levels (CC_RULES_VERSION).
  */
-export const CC2_RULES_VERSION = 88;
+export const CC2_RULES_VERSION = 89;
 // Version 3: the wave 4 rules (brown button held by a step, step-end pulse sources) change what a recorded replay plays to.
 // Version 3 also covers the wave 5 rules (green teleporter and transmogrifier draws, tools held by ghosts and rovers, the
 // rolling ball), unreleased together with wave 4; bump again if a release ships between two rule changes.
@@ -749,6 +749,7 @@ export const CC2_RULES_VERSION = 88;
 // Version 86: on the CC2 engine a block, a creature, a mirror or the player on an unpowered red teleporter keeps trying to leave it until a way opens or the power returns, a push on a block that reaches a teleporter sends it out of the destination that way, and a creature whose jump finds no exit loses its next move.
 // Version 87: on the CC2 engine a monster or a mirror that the player's hook is pulling cannot step onto a player to kill: it is blocked instead, until its next step ends; and a clone machine listed before the block that presses its button releases one frame earlier.
 // Version 88: on the CC2 engine a force floor flipped by a wire or a gray button carries what stands on it the old way for one more decision, and a step refused that way tries the new way at once.
+// Version 89: on the CC2 engine with several players a green button pressed early in a tic toggles its walls before the next move the player is holding is judged.
 // CC2_RULES_VERSION is the replay signature, not a runtime switch: the rules above run for every CC2-engine level off the CC3D pace.
 // Note: a later change to the two-key rules of the CC2 engine (the slap, the choice between two held keys) changes what a
 // recorded {dir, alt} move replays to, so it needs a bump of CC2_RULES_VERSION.

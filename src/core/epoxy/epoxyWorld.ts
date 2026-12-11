@@ -26,7 +26,7 @@ import { firstValidLinksOf, usesCc2Engine, usesCcRules } from './ccRules';
 import { leaveSplash } from './epoxyBlocks';
 import { CC2_FRAMES_PER_TICK } from './epoxyForceCycle';
 import type { CcGenerators } from './ccGenerators';
-import { DELAYED_GATE_KINDS, DELAYED_MEMORY_KINDS, type SignalEdge } from './signalNetwork';
+import { DELAYED_GATE_KINDS, DELAYED_MEMORY_KINDS, type SignalEdge, type SignalNetwork } from './signalNetwork';
 import type { CcArrival, Cc2MirrorMove, Cc2PendingDecision, Cc2PlayerView, Cc3dPlayerArrival, SignalNodeKind } from '../types';
 import { railEdgeBlocked } from './epoxyRailsCc2';
 import type { RailActor, RailCellState } from './epoxyRailsCc2';
@@ -309,7 +309,7 @@ export interface EpoxyWorld {
   cc2HeldForce?: HeldForceWays;
   /** CC2 engine: the frames a flip made now is held for (see holdForceWay). Transient, set around a wire phase or a gray press. */
   cc2HoldScope?: HoldScope;
-  /** CC2 engine: the player's key was refused this tick, so the floor under him is read as it is now, not as stored. Transient. */
+  /** CC2 engine: the player's key was refused this tick, so the floor under him is read as it is now, not as stored. Cleared at the tick end; saved in an undo snapshot and read by the hidden key. */
   cc2KeyRefused?: true;
   /** CC2 engine, frame pre-pass: an arrival of frame 0 or 1 happened, so the wires settle before the decisions. Transient, deleted in a finally. */
   cc2PrePassArrived?: true;
@@ -1102,11 +1102,89 @@ export function padHoldsExit(w: EpoxyWorld, x: number, y: number): boolean {
   return usesCc2Engine(w.level) && !w.cc3dPace && ConfigRegistry.getTile(w.terrain[y]?.[x]).teleportsToSelf === true;
 }
 
+/**
+ * The prefix that opens each part of the hidden state key, one per part. Two parts that share a prefix read as one, so two worlds that
+ * differ in one of them can give the same key: every value is unique (cc2HiddenStatePrefixes.test.ts keeps it so).
+ */
+export const HIDDEN_KEY_PREFIX = {
+  modifier: 'm',
+  gates: 'g',
+  counters: 'c',
+  blackButtons: 'K',
+  delayedFeed: 'H',
+  deferredEdges: 'd',
+  steers: 's',
+  queuedPresses: 'y',
+  brownHeld: 'b',
+  toggledButtons: 'x',
+  teleportJumps: 'j',
+  pendingPresses: 'p',
+  tankMarks: 'w',
+  blockBluePresses: 'r',
+  tools: 't',
+  heldKeys: 'k',
+  atLoad: 'l',
+  slideArrived: 'a',
+  pendingPushes: 'q',
+  pendingPulls: 'u',
+  cloneFrames: 'F',
+  deferredForceDraw: 'D',
+  slideFrames: 'R',
+  iceRefused: 'I',
+  playerMarks: 'P',
+  prePassDone: 'Q',
+  keyRefused: 'U',
+  wireFrameNext: 'W',
+  heldForceWays: 'V',
+  preMoved: 'O',
+  belts: 'B',
+  softPads: 'f',
+  exits: 'X',
+  padHeld: 'h',
+  entityExits: 'n',
+  bumpsDue: 'bump',
+  pendingDecision: 'S',
+  trapShut: 'T',
+  mirrorMove: 'M',
+  pushedSteps: 'i',
+  trapHeld: 'o',
+  stepEnded: 'e',
+  pressMarks: 'Z',
+  pulled: 'A',
+  trapArrival: 'L',
+  padJump: 'N',
+  pulses: 'z',
+  dropBall: 'v',
+  heldBurns: 'J',
+  blastedEdges: 'E',
+  ghostBar: 'G',
+  stepEndFrame2: 'Y',
+  stepEndFrame0: 'C'
+} as const;
+
 /** The step-end frame marks of a monster the hook of the player reads, with the state key part each one writes. */
 const STEP_FRAME_MARK_PARTS: ReadonlyArray<readonly [string, 'cc2StepEndsInFrame2' | 'cc2StepEndsInFrame0']> = [
-  ['Y', 'cc2StepEndsInFrame2'],
-  ['C', 'cc2StepEndsInFrame0']
+  [HIDDEN_KEY_PREFIX.stepEndFrame2, 'cc2StepEndsInFrame2'],
+  [HIDDEN_KEY_PREFIX.stepEndFrame0, 'cc2StepEndsInFrame0']
 ];
+
+/** Per network: the nodes with a wire into a delayed gate or memory node. A network never changes once built, so it is read once. */
+const delayedFeedCache = new WeakMap<SignalNetwork, ReadonlySet<number>>();
+
+/** The indexes of the nodes a wire of a delayed gate or memory node leaves (cached per network, see delayedFeedCache). */
+export function sourcesFeedingDelayedSinks(network: SignalNetwork): ReadonlySet<number> {
+  let feeding = delayedFeedCache.get(network);
+  if (feeding === undefined) {
+    const found = new Set<number>();
+    for (const node of network.nodes) {
+      if (!DELAYED_GATE_KINDS.has(node.kind) && !DELAYED_MEMORY_KINDS.has(node.kind)) continue;
+      for (const wire of node.wires) found.add(wire.from);
+    }
+    feeding = found;
+    delayedFeedCache.set(network, feeding);
+  }
+  return feeding;
+}
 
 /**
  * The search key of the rule state a CC2-engine level keeps beyond the grid and that changes what happens next: the blob
@@ -1118,7 +1196,7 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   // Passes are stored relative to the running one: the same position reached at another time must give the same key.
   const pass = currentEntityPass(w);
   const modifier = w.ccGenerators?.blobModifier;
-  if (modifier !== undefined) parts.push(`m${modifier}`);
+  if (modifier !== undefined) parts.push(`${HIDDEN_KEY_PREFIX.modifier}${modifier}`);
   // A gate-delay network reads its gates' outputs of the last settle, so those outputs (and the latch bits) are state. A network with
   // no delayed gate and no latch has none: its key stays as it was before the gate delay.
   const network = w.signals?.network;
@@ -1129,10 +1207,10 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
     const { lastOutputs, latchBits, counterValues, counterUnderflow, counterSeen } = w.signals.state;
     const isDelayed = (kind: SignalNodeKind): boolean => DELAYED_GATE_KINDS.has(kind) || kind === 'dlatch' || kind === 'counter';
     const delayed = network.nodes.map((node, i) => (isDelayed(node.kind) && lastOutputs[i] === true ? '1' : '0')).join('');
-    parts.push(`g${delayed}/${latchBits.map((bit) => (bit ? '1' : '0')).join('')}`);
+    parts.push(`${HIDDEN_KEY_PREFIX.gates}${delayed}/${latchBits.map((bit) => (bit ? '1' : '0')).join('')}`);
     if (counterValues !== undefined) {
       const counters = network.nodes.flatMap((node, i) => (node.kind === 'counter' ? [`${counterValues[i]}${counterUnderflow?.[i] === true ? 'u' : ''}${counterSeen?.[i] ?? 0}`] : []));
-      parts.push(`c${counters.join(',')}`);
+      parts.push(`${HIDDEN_KEY_PREFIX.counters}${counters.join(',')}`);
     }
   }
   // A black button of a gate-delay network is a two-bit register (the level it emits and the level it read, see blackNext): both bits are
@@ -1142,7 +1220,7 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
     const blackBits = network.sourceIndexes
       .filter((i) => w.signals?.defs.get(i)?.sample === 'inverted')
       .map((i) => `${lastOutputs[i] === true ? '1' : '0'}${blackNext?.[i] !== false ? '1' : '0'}`);
-    if (blackBits.some((bits) => bits !== '11')) parts.push(`K${blackBits.join(',')}`);
+    if (blackBits.some((bits) => bits !== '11')) parts.push(`${HIDDEN_KEY_PREFIX.blackButtons}${blackBits.join(',')}`);
   }
   // A source keeps the level it emitted at the last wire phase: between two ticks (see keepEmittedLevels), and with one player too, since an
   // arrival at rest emits only at the next frame-1 phase, so the level and the position differ at a tick end. A source a delayed gate reads
@@ -1150,57 +1228,57 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   // while every such source is off, and off the CC3D pace.
   if (network?.gateDelay === true && !w.cc3dPace && w.signals !== undefined) {
     const { lastOutputs } = w.signals.state;
-    const feedsDelayed = (i: number): boolean =>
-      w.signals?.defs.get(i)?.sample !== 'inverted' &&
-      network.nodes.some((node) => (DELAYED_GATE_KINDS.has(node.kind) || DELAYED_MEMORY_KINDS.has(node.kind)) && node.wires.some((wire) => wire.from === i));
-    const sourceBits = network.sourceIndexes.filter(feedsDelayed).map((i) => (lastOutputs[i] === true ? '1' : '0'));
-    if (sourceBits.includes('1')) parts.push(`H${sourceBits.join('')}`);
+    const feeding = sourcesFeedingDelayedSinks(network);
+    const sourceBits = network.sourceIndexes
+      .filter((i) => feeding.has(i) && w.signals?.defs.get(i)?.sample !== 'inverted')
+      .map((i) => (lastOutputs[i] === true ? '1' : '0'));
+    if (sourceBits.includes('1')) parts.push(`${HIDDEN_KEY_PREFIX.delayedFeed}${sourceBits.join('')}`);
   }
   // A deferred edge keeps the choice made when it was raised: a straight one fires with the direct sinks, the others with the gates.
-  if (w.cc2DeferredSinkEdges.length > 0) parts.push(`d${w.cc2DeferredSinkEdges.map((e) => `${e.cell}${e.rising ? '+' : '-'}${e.straight === true ? 's' : ''}`).join(',')}`);
+  if (w.cc2DeferredSinkEdges.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.deferredEdges}${w.cc2DeferredSinkEdges.map((e) => `${e.cell}${e.rising ? '+' : '-'}${e.straight === true ? 's' : ''}`).join(',')}`);
   const steers = w.entities.filter((e) => e.pendingSteer !== undefined).map((e) => `${e.uid}${e.pendingSteer}${e.pendingSteerDue !== undefined ? e.pendingSteerDue - pass : ''}`);
-  if (steers.length > 0) parts.push(`s${steers.join(',')}`);
+  if (steers.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.steers}${steers.join(',')}`);
   // The tanks with a queued press: each press as its direction and its pass-relative due.
   const queued = w.entities
     .filter((e) => (e.cc2SteerQueue?.length ?? 0) > 0)
     .map((e) => `${e.uid}:${(e.cc2SteerQueue ?? []).map((press) => `${press.dir}${press.due - pass}`).join('/')}`);
-  if (queued.length > 0) parts.push(`y${queued.join(',')}`);
-  if (w.cc2BrownHeld !== undefined) parts.push(`b${w.cc2BrownHeld.join(',')}`);
-  if (w.cc2ToggledButtonCells.length > 0) parts.push(`x${w.cc2ToggledButtonCells.join(',')}`);
+  if (queued.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.queuedPresses}${queued.join(',')}`);
+  if (w.cc2BrownHeld !== undefined) parts.push(`${HIDDEN_KEY_PREFIX.brownHeld}${w.cc2BrownHeld.join(',')}`);
+  if (w.cc2ToggledButtonCells.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.toggledButtons}${w.cc2ToggledButtonCells.join(',')}`);
   // A teleport waiting for the turn of its monster decides where that monster stands next: part of the state.
   // A green pad jump applies at the frame point its step ends in, not in its monster's turn: told apart with that frame.
   const jumps = w.ccArrivals.filter((a) => a.teleport === true).map((a) => `${a.uid}@${a.due - pass}${a.greenPad === true ? `g${a.cc2EndFrame ?? 1}` : ''}`);
-  if (jumps.length > 0) parts.push(`j${jumps.join(',')}`);
+  if (jumps.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.teleportJumps}${jumps.join(',')}`);
   // A clone's press waiting for its step end decides what fires next. Ordinary queued monster presses stay out of the key.
   // An afterPass press (the press of a frame-0 pre-pass monster step) applies at another moment than a plain one, so it is told apart.
   // A green press tagged with its end frame applies at that frame's point: it is told apart with the frame.
   const presses = w.ccArrivals
     .filter((a) => a.stepEnd === true || a.afterPass === true || (a.cc2EndFrame !== undefined && a.greenPad !== true))
     .map((a) => `${a.uid}@${a.due - pass}${a.stepEnd === true ? 's' : a.afterPass === true ? 'a' : `t${a.cc2EndFrame}`}`);
-  if (presses.length > 0) parts.push(`p${presses.join(',')}`);
+  if (presses.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.pendingPresses}${presses.join(',')}`);
   // A blue-button mark waits for the decision of its tank (CC2 engine, off the CC3D pace): two worlds that differ only by it act differently.
   const marked = w.entities.filter((e) => e.tankTurn !== undefined).map((e) => e.uid);
-  if (marked.length > 0) parts.push(`u${marked.join(',')}`);
+  if (marked.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.tankMarks}${marked.join(',')}`);
   // The blue press of a block a trap ejected waits for its due: told apart with it.
   const blockBlue = w.ccArrivals.filter((a) => a.action === BLUE_REVERSE_ACTION && a.stepEnd !== true).map((a) => `${a.uid}@${a.due - pass}`);
-  if (blockBlue.length > 0) parts.push(`r${blockBlue.join(',')}`);
+  if (blockBlue.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.blockBluePresses}${blockBlue.join(',')}`);
   const tools = w.entities.filter((e) => e.heldTools !== undefined && e.heldTools.length > 0).map((e) => `${e.uid}:${(e.heldTools as string[]).join('+')}`);
-  if (tools.length > 0) parts.push(`t${tools.join(',')}`);
+  if (tools.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.tools}${tools.join(',')}`);
   const keys = w.entities.filter((e) => e.heldKeys !== undefined && e.heldKeys.length > 0).map((e) => `${e.uid}:${(e.heldKeys as string[]).join('+')}`);
-  if (keys.length > 0) parts.push(`k${keys.join(',')}`);
+  if (keys.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.heldKeys}${keys.join(',')}`);
   // An entity that has not left its load cell decides differently from one that has.
   const atLoad = w.entities.filter((e) => e.atLoadCell === true).map((e) => e.uid);
-  if (atLoad.length > 0) parts.push(`l${atLoad.join(',')}`);
+  if (atLoad.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.atLoad}${atLoad.join(',')}`);
   // A block that landed on a slide cell by its last move, and the push a jammed block waits to take at its own move.
   const slid = w.entities.filter((e) => e.cc2SlideArrived === true).map((e) => e.uid);
-  if (slid.length > 0) parts.push(`a${slid.join(',')}`);
+  if (slid.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.slideArrived}${slid.join(',')}`);
   const pushes = w.entities.filter((e) => e.cc2PendingPush !== undefined).map((e) => `${e.uid}${e.cc2PendingPush}`);
-  if (pushes.length > 0) parts.push(`q${pushes.join(',')}`);
+  if (pushes.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.pendingPushes}${pushes.join(',')}`);
   const pulls = w.entities.filter((e) => e.cc2PendingPull !== undefined).map((e) => `${e.uid}${e.cc2PendingPull}${e.cc2PendingPullLate === true ? 'l' : ''}${e.cc2PullFirst === true ? 'f' : ''}`);
-  if (pulls.length > 0) parts.push(`u${pulls.join(',')}`);
+  if (pulls.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.pendingPulls}${pulls.join(',')}`);
   // The Lexy frame at which a clone released by a wire ends its move (0 and 2 only; frame 1 is the absent default).
   const frames = w.entities.filter((e) => e.cc2Frame !== undefined).map((e) => `${e.uid}${e.cc2Frame}`);
-  if (frames.length > 0) parts.push(`F${frames.join(',')}`);
+  if (frames.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.cloneFrames}${frames.join(',')}`);
   // The deferred turning-floor draw (wave 35), frames relative to the running pass: the same position reached at another time gives
   // the same key.
   const rffBase = pass * CC2_FRAMES_PER_TICK;
@@ -1212,49 +1290,51 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   ]
     .filter(([, mark]) => mark !== '')
     .map(([id, mark]) => `${id}${mark}`);
-  if (rffMarks.length > 0) parts.push(`D${rffMarks.join(',')}`);
+  if (rffMarks.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.deferredForceDraw}${rffMarks.join(',')}`);
   // The frame of a block's slide steps and the frame its held plain step ends in (frame pre-pass).
   const slideFrames = w.entities
     .filter((e) => e.cc2SlideFrame !== undefined || e.cc2ArrivalWait !== undefined)
     .map((e) => `${e.uid}:${e.cc2SlideFrame ?? ''}/${e.cc2SlideDue ?? ''}/${e.cc2ArrivalWait ?? ''}.${e.cc2ArrivalFrame ?? ''}`);
-  if (slideFrames.length > 0) parts.push(`R${slideFrames.join(',')}`);
+  if (slideFrames.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.slideFrames}${slideFrames.join(',')}`);
   // A monster whose ice slide the last pass refused retries in the next pre-pass (cc2IceRefused, stamped with the pass clock).
   const iceRefused = w.entities.filter((e) => e.cc2IceRefused === w.ccMonsterClock).map((e) => e.uid);
-  if (iceRefused.length > 0) parts.push(`I${iceRefused.join(',')}`);
+  if (iceRefused.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.iceRefused}${iceRefused.join(',')}`);
   const playerMark = (pl: PlayerState): string =>
     pl.cc2SlideFrame !== undefined || pl.cc2FrameRetry === true || pl.cc2PrePassMoved === true || pl.cc2ParkFrame !== undefined
       ? `${pl.cc2SlideFrame ?? ''}${pl.cc2FrameRetry === true ? 'r' : ''}${pl.cc2PrePassMoved === true ? 'm' : ''}${pl.cc2ParkFrame !== undefined ? 'k' : ''}`
       : '';
   const playerMarks = [w.player, ...w.parked].map(playerMark);
-  if (playerMarks.some((m) => m !== '')) parts.push(`P${playerMarks.join(',')}`);
-  if (w.cc2PrePassDone === true) parts.push('Q');
-  if (w.cc2WireFrameNext !== undefined) parts.push(`W${w.cc2WireFrameNext}`);
+  if (playerMarks.some((m) => m !== '')) parts.push(`${HIDDEN_KEY_PREFIX.playerMarks}${playerMarks.join(',')}`);
+  if (w.cc2PrePassDone === true) parts.push(HIDDEN_KEY_PREFIX.prePassDone);
+  // A refused key makes the floor under the player read as it is now until the tick end: a state restored between the key and the tick needs it.
+  if (w.cc2KeyRefused === true) parts.push(HIDDEN_KEY_PREFIX.keyRefused);
+  if (w.cc2WireFrameNext !== undefined) parts.push(`${HIDDEN_KEY_PREFIX.wireFrameNext}${w.cc2WireFrameNext}`);
   const heldWays = HELD_FRAMES.flatMap((f) => [...(w.cc2HeldForce?.[f] ?? [])].sort((a, b) => a[0] - b[0]).map(([cell, way]) => `${f}:${cell}${way}`));
-  if (heldWays.length > 0) parts.push(`V${heldWays.join(',')}`);
+  if (heldWays.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.heldForceWays}${heldWays.join(',')}`);
   const preMoved = w.entities.filter((e) => e.cc2PrePassMoved === true).map((e) => e.uid);
-  if (preMoved.length > 0) parts.push(`O${preMoved.join(',')}`);
+  if (preMoved.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.preMoved}${preMoved.join(',')}`);
   // The tool belt (order matters) and the soft pad decision of each player.
   const belts = playersOf(w).map((p, index) => (p.belt !== undefined && p.belt.length > 0 ? `${index}:${p.belt.join('+')}` : '')).filter((part) => part !== '');
-  if (belts.length > 0) parts.push(`B${belts.join(',')}`);
+  if (belts.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.belts}${belts.join(',')}`);
   const soft = playersOf(w).flatMap((p, index) => (p.softPadDue === true ? [index] : []));
-  if (soft.length > 0) parts.push(`f${soft.join(',')}`);
+  if (soft.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.softPads}${soft.join(',')}`);
   // A forced exit step still pending on a pad (a failed jump leaves one) decides what the next turn does, unlike a free rest on it.
   const exits = playersOf(w).flatMap((p, index) => (p.teleportExit !== undefined ? [`${index}${p.teleportExit}`] : []));
-  if (exits.length > 0) parts.push(`X${exits.join(',')}`);
+  if (exits.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.exits}${exits.join(',')}`);
   const padHeld = playersOf(w).flatMap((p, index) => (p.padHeld === true ? [index] : []));
-  if (padHeld.length > 0) parts.push(`h${padHeld.join(',')}`);
+  if (padHeld.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.padHeld}${padHeld.join(',')}`);
   const entityExits = w.entities.flatMap((e) => (e.teleportExit !== undefined ? [`${e.uid}${e.teleportExit}`] : []));
-  if (entityExits.length > 0) parts.push(`x${entityExits.join(',')}`);
+  if (entityExits.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.entityExits}${entityExits.join(',')}`);
   const bumpsDue = w.entities.filter((e) => e.cc2BumpDue === true).map((e) => e.uid);
-  if (bumpsDue.length > 0) parts.push(`bump${bumpsDue.join(',')}`);
+  if (bumpsDue.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.bumpsDue}${bumpsDue.join(',')}`);
   // The input stored for the player's turn (its tick is always the running one, so it stays out of the key) and the trap that was shut at his last turn decide what the next tick does.
   const pending = w.cc2PendingDecision;
   if (pending !== undefined) {
     const actions = (pending.actions ?? []).map((a) => (a.kind === 'drop' ? `d${a.itemId ?? ''}` : 'c')).join('+');
-    parts.push(`P${pending.dirs.join('')}${pending.held ? 'h' : ''}${actions !== '' ? `:${actions}` : ''}`);
+    parts.push(`${HIDDEN_KEY_PREFIX.pendingDecision}${pending.dirs.join('')}${pending.held ? 'h' : ''}${actions !== '' ? `:${actions}` : ''}`);
   }
   const trapShut = playersOf(w).flatMap((p, index) => (p.trapShutAtTurn === true ? [p.trapShutFresh === true ? `${index}f` : index] : []));
-  if (trapShut.length > 0) parts.push(`T${trapShut.join(',')}`);
+  if (trapShut.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.trapShut}${trapShut.join(',')}`);
   // The decisions the mirror players copy, the mirrors held by a shut trap and the steps that ended in the running pass.
   const mirror = w.mirrorMove;
   if (mirror !== undefined) {
@@ -1262,20 +1342,20 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
     const swap = mirror.swap !== undefined ? `s${mirror.swap.ordinal ?? '-'}.${mirror.swap.newOrdinal ?? '-'}.${mirror.swap.oldCharacter ?? '-'}.${mirror.swap.oldSnapshot ?? '-'}.${mirror.swap.newFree === true ? 1 : 0}` : '';
     // The character that decided a move matters only while that move is there to copy.
     const deciders = `${mirror.remembered !== null ? (mirror.rememberedCharacter ?? '-') : ''}.${mirror.snapshot !== null ? (mirror.snapshotCharacter ?? '-') : ''}`;
-    parts.push(`M${mirror.remembered ?? '-'}${mirror.snapshot ?? '-'}${mirror.attempted ? 1 : 0}${exit}${swap}${deciders !== '.' ? `c${deciders}` : ''}`);
+    parts.push(`${HIDDEN_KEY_PREFIX.mirrorMove}${mirror.remembered ?? '-'}${mirror.snapshot ?? '-'}${mirror.attempted ? 1 : 0}${exit}${swap}${deciders !== '.' ? `c${deciders}` : ''}`);
   }
   // A block still walking a step a mirror pushed it on (only while ahead of the clock).
   const pushedSteps = w.entities.flatMap((e) => (e.cc2PushedStepEndPass !== undefined && e.cc2PushedStepEndPass > pass ? [`${e.uid}.${e.cc2PushedStepEndPass - pass}`] : []));
-  if (pushedSteps.length > 0) parts.push(`k${pushedSteps.join(',')}`);
+  if (pushedSteps.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.pushedSteps}${pushedSteps.join(',')}`);
   const held = w.entities.filter((e) => e.trapHeld === true).map((e) => e.uid);
-  if (held.length > 0) parts.push(`h${held.join(',')}`);
+  if (held.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.trapHeld}${held.join(',')}`);
   // A record older than the running pass and the one before it no longer matters (the monster step drops it), so it is left out.
   const ended = w.entities.flatMap((e) => {
     if (e.stepEndedPass === undefined) return [];
     const age = pass - e.stepEndedPass;
     return age === 0 || age === 1 ? [`${e.uid}@${age}.${e.stepEndedCell ?? ''}`] : [];
   });
-  if (ended.length > 0) parts.push(`e${ended.join(',')}`);
+  if (ended.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.stepEnded}${ended.join(',')}`);
   // Wave 37 marks, only while they can still be read (a stale one stays on its object but is left out, so the same position reached
   // later gives the same key): a press frame from its step start onto the button until one pass after the step ended, a pad frame while
   // set (with its jumped flag), a trap arrival frame while the player steps onto the trap or is marked shut on it.
@@ -1284,35 +1364,35 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
     if (!readable && e.cc2PadFrame === undefined) return [];
     return [`${e.uid}:${readable ? e.cc2PressFrame : '-'}${e.cc2PadFrame !== undefined ? `p${e.cc2PadFrame}${e.cc2PadJumped === true ? 'j' : ''}` : ''}`];
   });
-  if (pressMarks.length > 0) parts.push(`Z${pressMarks.join(',')}`);
+  if (pressMarks.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.pressMarks}${pressMarks.join(',')}`);
   // The step-end frame of a monster the hook of the player reads (playerHookHeldBack): readable as long as the press frame is.
   for (const [prefix, flag] of STEP_FRAME_MARK_PARTS) {
     const marks = w.entities.filter((e) => e[flag] === true && (e.cooldownTicks > 0 || (e.stepEndedPass !== undefined && pass - e.stepEndedPass <= 1))).map((e) => e.uid);
     if (marks.length > 0) parts.push(`${prefix}${marks.join(',')}`);
   }
   const pulledMarks = w.entities.filter((e) => e.cc2Pulled === true).map((e) => e.uid);
-  if (pulledMarks.length > 0) parts.push(`A${pulledMarks.join(',')}`);
+  if (pulledMarks.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.pulled}${pulledMarks.join(',')}`);
   const arrivalMarks = playersOf(w).flatMap((p, index) =>
     p.cc2TrapArrivalFrame !== undefined && (p.moveCooldown > 0 || p.isSliding || p.trapShutAtTurn === true) ? [`${index}:${p.cc2TrapArrivalFrame}`] : []
   );
-  if (arrivalMarks.length > 0) parts.push(`L${arrivalMarks.join(',')}`);
+  if (arrivalMarks.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.trapArrival}${arrivalMarks.join(',')}`);
   // The pad a player or monster jumped from, read by a block that settles in the tick after the jump (Cc2PadJump); a stale mark is left out.
   const jumpMarks = [...w.entities.map((e) => ({ id: `m${e.uid}`, jump: e.cc2PadJump })), ...playersOf(w).map((p, index) => ({ id: `p${index}`, jump: p.cc2PadJump }))].flatMap(({ id, jump }) =>
     jump !== undefined && jump.landTick >= cc2PadClock(w) ? [`${id}:${jump.x}.${jump.y}f${jump.frame}t${jump.landTick - cc2PadClock(w)}`] : []
   );
-  if (jumpMarks.length > 0) parts.push(`N${jumpMarks.join(',')}`);
+  if (jumpMarks.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.padJump}${jumpMarks.join(',')}`);
   // A light switch or pulse source worked by a monster waits for the next settle.
   const pulses = w.ccArrivals.filter((a) => a.pulse === true).map((a) => `${a.uid}@${a.due - pass}`);
-  if (pulses.length > 0) parts.push(`u${pulses.join(',')}`);
+  if (pulses.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.pulses}${pulses.join(',')}`);
   // A bowling ball a monster's pickup pushed off its belt waits for that step's end to roll off.
   const drops = w.ccArrivals.filter((a) => a.dropBall !== undefined).map((a) => `${a.uid}@${a.due - pass}${a.dropBall}`);
-  if (drops.length > 0) parts.push(`D${drops.join(',')}`);
+  if (drops.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.dropBall}${drops.join(',')}`);
   // A mirror's burn on a lit jet held for the player's press decides whether that mirror lives.
   const heldBurns = w.ccArrivals.filter((a) => a.jetHeld === true).map((a) => `${a.uid}@${a.due - pass}`);
-  if (heldBurns.length > 0) parts.push(`J${heldBurns.join(',')}`);
+  if (heldBurns.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.heldBurns}${heldBurns.join(',')}`);
   // Thin walls removed by a blast, and the custom cells a blast turned to floor.
-  if (w.blastedEdgeMask !== undefined) parts.push(`E${blastedEdgeDiff(w).join(',')}`);
-  if (ghostBarEdited(w)) parts.push(`g${[...(w.ghostBar as Set<number>)].sort((a, b) => a - b).join(',')}`);
+  if (w.blastedEdgeMask !== undefined) parts.push(`${HIDDEN_KEY_PREFIX.blastedEdges}${blastedEdgeDiff(w).join(',')}`);
+  if (ghostBarEdited(w)) parts.push(`${HIDDEN_KEY_PREFIX.ghostBar}${[...(w.ghostBar as Set<number>)].sort((a, b) => a - b).join(',')}`);
   return parts.join(';');
 }
 

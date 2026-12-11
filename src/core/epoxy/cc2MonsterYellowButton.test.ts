@@ -34,7 +34,10 @@ beforeEach(() => {
   loadTestConfigs();
 });
 
-const TANK = 'golem_yellow';
+/** The yellow tank of a CC2 level, as the importer maps it (cc2Mapping.ts). */
+const TANK = 'puppet';
+/** The Epoxy-only yellow golem (interval 3, ignores sliding floors): not the CC2 tank, kept where a test is about the golem itself. */
+const GOLEM = 'golem_yellow';
 const BUTTON = 'puppet_control';
 const WALKER = 'glider';
 const WALKER_X = 3;
@@ -49,7 +52,7 @@ const find = (engine: GameEngine, type: string): RuntimeEntity => {
 };
 
 /** The tick on which the monster's step onto the button ends (its cooldown reaches 0) and the tick on which the tank has turned east; undefined when it never does. */
-function ticks(mode: RoomMode): { arrived: number | undefined; turned: number | undefined } {
+function ticks(mode: RoomMode, type: string = TANK): { arrived: number | undefined; turned: number | undefined } {
   const engine = new GameEngine();
   engine.loadLevel(
     room({
@@ -58,7 +61,7 @@ function ticks(mode: RoomMode): { arrived: number | undefined; turned: number | 
       terrain: { [`${BUTTON_X},${ROOM_ROW}`]: BUTTON },
       entities: [
         { type: WALKER, x: WALKER_X, y: ROOM_ROW, dir: 'E' },
-        { type: TANK, x: TANK_CELL.x, y: TANK_CELL.y, dir: 'N' }
+        { type, x: TANK_CELL.x, y: TANK_CELL.y, dir: 'N' }
       ]
     })
   );
@@ -69,7 +72,7 @@ function ticks(mode: RoomMode): { arrived: number | undefined; turned: number | 
     engine.tick();
     const walker = find(engine, WALKER);
     if (arrived === undefined && walker.x === BUTTON_X && walker.cooldownTicks === 0) arrived = t;
-    if (find(engine, TANK).dir === 'E') turned = t;
+    if (find(engine, type).dir === 'E') turned = t;
   }
   return { arrived, turned };
 }
@@ -83,5 +86,9 @@ describe('a monster arriving on the yellow button', () => {
 
   it.each(['cc', 'native'] as RoomMode[])('does not steer the tank on a %s level', (mode) => {
     expect(ticks(mode).turned).toBeUndefined();
+  });
+
+  it.each(['cc', 'native'] as RoomMode[])('does not steer the Epoxy yellow golem (golem_yellow, not the CC2 tank) on a %s level', (mode) => {
+    expect(ticks(mode, GOLEM).turned).toBeUndefined();
   });
 });
