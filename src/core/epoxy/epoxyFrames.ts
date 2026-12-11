@@ -19,7 +19,7 @@ import { padHoldsExit } from './epoxyWorld';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { Direction, RuntimeEntity } from '../types';
 import { followsCcCadence, OPPOSITE_DIRECTION } from '../coreConstants';
-import { applyGreenFrameToggles, canMonsterEnter, slideImmune, stepClassicMonsterOutOfTurn } from './epoxyMonsters';
+import { applyGreenFrameToggles, slideImmune, stepClassicMonsterOutOfTurn, tryMonsterWay } from './epoxyMonsters';
 import {
   CC2_FRAMES_PER_TICK,
   drawRffEntity,
@@ -276,7 +276,7 @@ function runPrePass(ctx: EpoxyContext): 0 | 1 | undefined {
       if (block.kind === 'monster' && monsterFrameStep(w, block, frame)) {
         if (!stepMonsterInFrame(ctx, block, frame)) return arrivalFrame;
         // A slide step on ice refused in frame 0 is decided again in frame 1 (Lexy forces a decision in every frame, game.js:869-888).
-        if (frame === 0 && monsterSlideHere(w, block) === 'ice' && block.cc2PrePassMoved !== true && block.cc2SlideFrame === 0 && w.entities.includes(block)) block.cc2SlideFrame = 1;
+        if (frame === 0 && monsterSlideHere(w, block) !== undefined && block.cc2PrePassMoved !== true && block.cc2SlideFrame === 0 && w.entities.includes(block)) block.cc2SlideFrame = 1;
         continue;
       }
       if (block.kind === 'monster' && monsterRffRetry(w, block)) {
@@ -532,12 +532,14 @@ function monsterRffRetry(w: EpoxyWorld, e: RuntimeEntity): boolean {
 function retryRffMonster(ctx: EpoxyContext, e: RuntimeEntity, frame: 0 | 1): boolean {
   const w = ctx.world;
   let dir = e.dir;
-  if (!canMonsterEnter(w, e, dir)) {
+  const first = tryMonsterWay(ctx, e, dir);
+  if (first === 'dead' || first === 'gone') return w.player.alive;
+  if (first === 'refused') {
     const redraw = forceCycleArrival(w, ConfigRegistry.getTile(w.terrain[e.y]?.[e.x]));
     if (redraw === null) return w.player.alive;
     e.dir = redraw;
     dir = redraw;
-    if (!canMonsterEnter(w, e, dir)) return w.player.alive;
+    if (tryMonsterWay(ctx, e, dir) !== 'open') return w.player.alive;
   }
   return stepMonsterAlong(ctx, e, dir, frame);
 }
@@ -587,7 +589,10 @@ function stepMonsterInFrame(ctx: EpoxyContext, e: RuntimeEntity, frame: 0 | 1): 
   const plan = (tile.slideType === 'ice' ? tile.deflectionMap?.[e.dir] || e.dir : tile.forceDirection) as Direction;
   if (tile.slideType === 'ice') {
     const bounce = (tile.deflectionMap?.[OPPOSITE_DIRECTION[plan]] || OPPOSITE_DIRECTION[plan]) as Direction;
-    if (!canMonsterEnter(w, e, plan) && !canMonsterEnter(w, e, bounce)) {
+    let way = tryMonsterWay(ctx, e, plan);
+    if (way === 'refused') way = tryMonsterWay(ctx, e, bounce);
+    if (way === 'dead' || way === 'gone') return w.player.alive;
+    if (way === 'refused') {
       // The refused retry bonks: the monster faces the bounce way (Lexy game.js:1192-1207).
       e.dir = bounce;
       return w.player.alive;
@@ -629,9 +634,12 @@ function stepMonsterAlong(ctx: EpoxyContext, e: RuntimeEntity, dir: Direction, f
 function stepForcedMonster(ctx: EpoxyContext, e: RuntimeEntity, now: Direction, frame: 0 | 1): boolean {
   const w = ctx.world;
   const held = forceWayAt(w, e.x, e.y) ?? now;
-  if (held !== now && canMonsterEnter(w, e, held)) return stepMonsterAlong(ctx, e, held, frame);
-  // The refused try may have killed the player or removed the monster.
-  if (!w.player.alive || !w.entities.includes(e) || !canMonsterEnter(w, e, now)) return w.player.alive;
+  if (held !== now) {
+    const first = tryMonsterWay(ctx, e, held);
+    if (first === 'open') return stepMonsterAlong(ctx, e, held, frame);
+    if (first !== 'refused') return w.player.alive;
+  }
+  if (tryMonsterWay(ctx, e, now) !== 'open') return w.player.alive;
   return stepMonsterAlong(ctx, e, now, frame);
 }
 

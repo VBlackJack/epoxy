@@ -120,6 +120,7 @@ export const WORLD_FIELDS = {
   cc2PrePassMonsterFrame: 'transient',
   cc2PrePassStepFrame: 'transient',
   cc2ReleaserOrdinal: 'transient',
+  cc2ReleaserFrame: 'transient',
   cc2ActorOrder: 'static',
   cc2PrePassPlayer: 'transient',
   cc2RffPre: 'transient',

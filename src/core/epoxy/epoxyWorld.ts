@@ -342,6 +342,8 @@ export interface EpoxyWorld {
    * player press is running (`cc2PressOrdinal`). Transient, set and deleted in one call (applyQueuedArrivals, settleFrameArrival), never saved in a snapshot nor read by the hidden key.
    */
   cc2ReleaserOrdinal?: number;
+  /** CC2 engine: the Lexy frame the press of that releaser lands in (its step's end). Set and deleted with cc2ReleaserOrdinal, never saved nor read by the hidden key. */
+  cc2ReleaserFrame?: 0 | 1 | 2;
   /**
    * CC2 engine, wave 9: true when the player takes his turn at his place in the actor list (CC2 engine, not cc3dPace, classic
    * rules, no parked player; mirror levels included). Decided once at load, never changed; absent otherwise.
@@ -1248,7 +1250,7 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   // The tanks with a queued press: each press as its direction and its pass-relative due.
   const queued = w.entities
     .filter((e) => (e.cc2SteerQueue?.length ?? 0) > 0)
-    .map((e) => `${e.uid}:${(e.cc2SteerQueue ?? []).map((press) => `${press.dir}${press.due - pass}${press.early === true ? 'e' : ''}`).join('/')}`);
+    .map((e) => `${e.uid}:${(e.cc2SteerQueue ?? []).map((press) => `${press.dir}${press.due - pass}${press.early === true ? 'e' : ''}${press.press !== undefined ? `f${press.press.frame}o${press.press.ordinal ?? ''}` : ''}`).join('/')}`);
   if (queued.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.queuedPresses}${queued.join(',')}`);
   if (w.cc2BrownHeld !== undefined) parts.push(`${HIDDEN_KEY_PREFIX.brownHeld}${w.cc2BrownHeld.join(',')}`);
   if (w.cc2ToggledButtonCells.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.toggledButtons}${w.cc2ToggledButtonCells.join(',')}`);
