@@ -342,7 +342,9 @@ const TICK_END_SUB_FRAMES: readonly (0 | 1 | 2)[] = [2, 0, 1];
  * Frames from frame 0 of this tic to the end of the 12-frame out-of-turn step of a clone released in the first tick-end wire phase (frame 2,
  * then 11 more frames, game.js:2218-2242); each later sub-settle is one frame later.
  */
-const TICK_END_FIRST_RELEASE_TOTAL = CC2_LATE_RELEASE_FRAME + PLAIN_CLONE_STEP_END_FRAMES;
+function tickEndFirstReleaseTotal(): number {
+  return CC2_LATE_RELEASE_FRAME + PLAIN_CLONE_STEP_END_FRAMES;
+}
 /** Gate sub-settles after a frame-0 arrival of the pre-pass: it reaches the f0 and the f1 wire phase. */
 const PRE_PASS0_SUB_SETTLES = 2;
 /** Gate sub-settles after a frame-1 arrival of the pre-pass: it reaches the f1 wire phase only. */
@@ -776,7 +778,7 @@ function tickEndGateRelease(runtime: SignalRuntime, edge: SignalEdge, subOf: Rea
   if (!edge.rising || index === undefined || runtime.defs.get(index)?.fires !== 'cloner') return undefined;
   const sub = subOf.get(edge);
   if (sub === undefined) return undefined;
-  return { frame: TICK_END_SUB_FRAMES[sub - 1], total: TICK_END_FIRST_RELEASE_TOTAL + sub - 1 };
+  return { frame: TICK_END_SUB_FRAMES[sub - 1], total: tickEndFirstReleaseTotal() + sub - 1 };
 }
 
 /**
