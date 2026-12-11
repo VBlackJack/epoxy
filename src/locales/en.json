@@ -4090,6 +4090,9 @@
         "ready": {
           "label": "Left: paint | Right: erase | Alt+Click: eyedropper | K link | T test | L beams"
         },
+        "ready_touch": {
+          "label": "Tap: use the selected tool | Picker tool: take the tile under your finger"
+        },
         "picked": {
           "label": "Picked: {name}"
         },

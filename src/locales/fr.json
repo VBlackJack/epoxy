@@ -4090,6 +4090,9 @@
         "ready": {
           "label": "Clic : peindre | Droit : gommer | Alt+Clic : pipette | K relier | T tester | L faisceaux"
         },
+        "ready_touch": {
+          "label": "Toucher : utiliser l'outil choisi | Outil Pipette : prendre la tuile sous le doigt"
+        },
         "picked": {
           "label": "Pipette : {name} sélectionné"
         },

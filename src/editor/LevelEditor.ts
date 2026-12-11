@@ -129,6 +129,7 @@ import {
 import { CC3D_ROOM_CHOICE_ID, emptyCc3dRoom } from './cc3dRoom';
 import { applyCc3dTool, cc3dContinuesOnDrag, nearestSide, pickCc3dCell } from './cc3dTools';
 import { SaveFlow } from './editorSaveFlow';
+import { COARSE_POINTER_QUERY } from '../ui/touchOverlay';
 import { ENTITIES_CATEGORY, PaletteView } from './editorPaletteView';
 import { EditorFileImport } from './editorFileImport';
 import { EditorHistory } from './editorHistory';
@@ -328,6 +329,9 @@ const NO_COORDS_TEXT = '--';
 const COORDS_DESCRIPTION_KEY = 'editor.palette.status.coords_description';
 const TILE_DESCRIPTION_ID = 'editor-tile-description';
 const TILE_DESCRIPTION_EMPTY_KEY = 'editor.palette.description.empty.label';
+const STATUS_READY_KEY = 'editor.palette.status.ready.label';
+const STATUS_READY_TOUCH_KEY = 'editor.palette.status.ready_touch.label';
+const STATUS_BAR_ID = 'editor-status-bar';
 const LAYERS_SECTION_ID = 'editor-layers-section';
 const LAYERS_LIST_ID = 'editor-layers-list';
 const LAYERS_CELL_ID = 'editor-layers-cell';
@@ -1041,7 +1045,7 @@ export class LevelEditor {
     this.clearPaletteSearch();
     this.renderCategoryTabs();
     this.renderPaletteItems();
-    this.setStatusText(t('editor.palette.status.ready.label'));
+    this.showReadyStatus();
     this.refreshContext();
     this.updateCanvasLabel();
     // The previous level's verdict says nothing about this one: back to the idle badge and note until the next check.
@@ -1225,6 +1229,20 @@ export class LevelEditor {
     const body = document.createElement('p');
     body.textContent = description;
     box.append(name, body);
+  }
+
+  /** The line the status bar starts with: the pointer's own gestures, chosen by pointer type and not by width. */
+  private readyStatusKey(): string {
+    const coarse = typeof window.matchMedia === 'function' && window.matchMedia(COARSE_POINTER_QUERY).matches;
+    return coarse ? STATUS_READY_TOUCH_KEY : STATUS_READY_KEY;
+  }
+
+  /** Back to the starting line of the status bar. */
+  private showReadyStatus(): void {
+    const key = this.readyStatusKey();
+    // A language switch re-translates the bar from this key.
+    document.getElementById(STATUS_BAR_ID)?.setAttribute('data-i18n', key);
+    this.setStatusText(t(key));
   }
 
   private clearPaletteSearch(): void {
