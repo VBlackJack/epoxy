@@ -106,7 +106,11 @@ export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: {
     // first (the level is lost either way); Lexy checks actors before items, so a block onto a player standing on an item still
     // squishes there while isCanBlockEnter refuses it here. CC2 player pushes and sliding blocks onto parked players are not covered.
     const crushParked = usesCc2Engine(w.level) && !w.cc3dPace;
-    if (!e.isSliding && e.arrivalTicks === undefined) attemptPushBlock(ctx, e, e.dir, TRAP_EJECT_ALLOW_CHAIN, TRAP_EJECT_GUARD_PLAYER_CELL, undefined, TRAP_EJECT_BY_PLAYER, crushParked);
+    if (!e.isSliding && e.arrivalTicks === undefined) {
+      // The ejected block takes its own step out: a queued push it holds is spent by that step, never a refusal (Lexy attempt_step, game.js:2159).
+      delete e.cc2PendingPush;
+      attemptPushBlock(ctx, e, e.dir, TRAP_EJECT_ALLOW_CHAIN, TRAP_EJECT_GUARD_PLAYER_CELL, undefined, TRAP_EJECT_BY_PLAYER, crushParked);
+    }
     return;
   }
   if (e.kind !== 'monster' || e.cooldownTicks !== 0) return;
@@ -830,6 +834,8 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
         (!(usesCc2Engine(w.level) && !w.cc3dPace) && isHeldSignalButton(behindTile)) ||
         behindTileId === BLOCK_TARGET_TILE_ID;
       if (!lockedOnPlate) {
+        // The pull overwrites a queued push of the block (Lexy pending_push is set by the hook without can_push, game.js:2139-2142).
+        delete blockBehind.cc2PendingPush;
         if (defersHookPull(w, blockBehind)) {
           blockBehind.cc2PendingPull = dir;
           // Not for a step of the pre-pass: it runs at the end of the tick, before the next pass, in which the block still has its turn

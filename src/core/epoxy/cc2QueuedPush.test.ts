@@ -34,6 +34,8 @@ import { loadCc2Lane } from '../../test/cc2LaneFixture';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
 import type { Direction, RuntimeEntity } from '../types';
+import type { EpoxyContext } from './epoxyWorld';
+import { ejectFromTrap } from './epoxyPlayer';
 
 beforeEach(() => {
   loadTestConfigs();
@@ -54,6 +56,7 @@ async function load(lane: string): Promise<GameEngine> {
 }
 
 const blocks = (engine: GameEngine): RuntimeEntity[] => engine.getEntities().filter((e) => e.kind === BLOCK_KIND);
+const playerCell = (engine: GameEngine): Cell => [engine.getPlayer().x, engine.getPlayer().y];
 const blockCell = (engine: GameEngine): Cell => [blocks(engine)[0].x, blocks(engine)[0].y];
 
 /**
@@ -89,6 +92,49 @@ describe('a queued push the block cannot make falls back to the floor way (commi
   it('spends the queued push whatever way the block went', async () => {
     const engine = await load('inj_fallback');
     trace(engine, 6, blockCell, {}, { 1: 'S' });
+    expect(blocks(engine)[0].cc2PendingPush).toBeUndefined();
+  });
+});
+
+/** What a lane of an older wave is loaded under. */
+const LANE_109_PREFIX = 'l109_';
+const TRAP_X = 6;
+const TRAP_Y = 6;
+
+describe('a block with a queued push cannot be pushed again (commit 2)', () => {
+  it('refuses the push of the player and takes its own queued way (Lexy lane l158_pin, a push to the south queued before tic 0)', async () => {
+    // Lexy: the block goes south at tic 0 and the player, whose push east is refused, walks into the cell it left.
+    const engine = await load('pin');
+    const read = (e: GameEngine): { block: Cell; player: Cell } => ({ block: blockCell(e), player: playerCell(e) });
+    const seen = trace(engine, 4, read, { 0: ['E'], 1: ['E'] }, { 0: 'S' });
+    for (const tic of seen) expect(tic).toEqual({ block: [3, 4], player: [3, 3] });
+  });
+
+  it('leaves the queue to the block when the player pushes it a second time with the key held', async () => {
+    const engine = await load('pin');
+    trace(engine, 4, blockCell, { 0: ['E'], 1: ['E'], 2: ['E'], 3: ['E'] }, { 0: 'S' });
+    expect(blocks(engine)[0].cc2PendingPush).toBeUndefined();
+  });
+
+  it('lets a hook pull overwrite the queue of the block behind him (Lexy lane l158_hook, queue set before the hooked step of tic 7)', async () => {
+    // Lexy: with a push to the south queued when he steps away west, the hook sets the pull west over it: the block follows him at tic 7.
+    const engine = await load('hook');
+    const read = (e: GameEngine): { block: Cell; player: Cell } => ({ block: blockCell(e), player: playerCell(e) });
+    const seen = trace(engine, 8, read, { 0: ['W'], 1: ['W'], 7: ['W'], 8: ['W'] }, { 7: 'S' });
+    expect(seen[6]).toEqual({ block: [4, 3], player: [3, 3] });
+    expect(seen[7]).toEqual({ block: [3, 3], player: [2, 3] });
+    expect(blocks(engine)[0].cc2PendingPush).toBeUndefined();
+  });
+
+  it('lets a trap ejection push out a block that holds a queued push, and spends the queue (Lexy lane l109_block, queue set before the ejection)', async () => {
+    // Lexy: the ejection is the block's own step east out of the trap at tic 4 (attempt_step spends the queue first, game.js:2159).
+    const engine = new GameEngine();
+    engine.loadLevel(await loadCc2Lane('block', LANE_109_PREFIX), SEED);
+    for (let tic = 0; tic < 4; tic++) engine.tick();
+    expect(blockCell(engine)).toEqual([TRAP_X, TRAP_Y]);
+    blocks(engine)[0].cc2PendingPush = 'S';
+    ejectFromTrap((engine as unknown as { ctx: EpoxyContext }).ctx, TRAP_X, TRAP_Y);
+    expect(blockCell(engine)).toEqual([TRAP_X + 1, TRAP_Y]);
     expect(blocks(engine)[0].cc2PendingPush).toBeUndefined();
   });
 });

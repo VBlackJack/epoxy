@@ -74,21 +74,26 @@ describe('cc2PendingPush on a jammed block', () => {
     }
   });
 
-  it('is spent by any move of the block, a push by the player included (Lexy attempt_step, game.js:2159)', () => {
-    const run = (mode: RoomMode): { x: number; pending: Direction | undefined } => {
+  it('is taken by the block itself: a push of the player is refused while it is held (Lexy can_push, game.js:113)', () => {
+    const run = (mode: RoomMode): { x: number; y: number; pending: Direction | undefined } => {
       const engine = new GameEngine();
       engine.loadLevel(room({ mode, startX: START_X, entities: [{ type: 'dirt_block', x: START_X + 1, y: ROOM_ROW, dir: 'E' }] }));
       engine.getEntities()[0].cc2PendingPush = 'S';
       playMove(engine, 'E');
       const block = engine.getEntities()[0];
-      return { x: block.x, pending: block.cc2PendingPush };
+      return { x: block.x, y: block.y, pending: block.cc2PendingPush };
     };
+    // Lexy (lane l158_pin, a push to the south queued before tic 0, the player pushes east at tic 0): the block goes south at tic 0,
+    // the push of the player never moves it, and he walks into the cell it left.
     const cc2 = run('cc2');
-    expect(cc2.x).toBe(START_X + 2);
+    expect(cc2.x).toBe(START_X + 1);
+    expect(cc2.y).toBe(ROOM_ROW + 1);
     expect(cc2.pending).toBeUndefined();
+    // The classic and native rules have no queue: the push moves the block east and the field is left alone.
     for (const mode of ['cc', 'native'] as const) {
       const other = run(mode);
       expect(other.x, mode).toBe(START_X + 2);
+      expect(other.y, mode).toBe(ROOM_ROW);
       expect(other.pending, mode).toBe('S');
     }
   });

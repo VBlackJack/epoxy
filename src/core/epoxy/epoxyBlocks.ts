@@ -184,6 +184,9 @@ function canBeShoved(w: EpoxyWorld, block: RuntimeEntity, dir: Direction, arriva
   if (usesCc2Engine(w.level) && !w.cc3dPace && ConfigRegistry.getTile(w.terrain[block.y]?.[block.x]).isCloneMachine === true) return false;
   // CC2 engine: a block whose own arrival press is running cannot be pushed meanwhile (Lexy _being_pushed, game.js 2356-2358, checked at 1944).
   if (usesCc2Engine(w.level) && !w.cc3dPace && w.cc2PressingBlockUid === block.uid) return false;
+  // CC2 engine: a block that already holds a queued push refuses every other push (Lexy can_push, game.js:113: only the lynx rules allow
+  // repushing). A hook pull and a trap ejection are no push: their callers clear the queue first (Lexy attempt_step spends it, game.js:2159).
+  if (usesCc2Engine(w.level) && !w.cc3dPace && block.cc2PendingPush !== undefined) return false;
   return !isCellClosedTrap(w, block.x, block.y) && isPushAllowed(block, dir);
 }
 
@@ -848,17 +851,22 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
       return BLOCK_STEP_DONE;
     }
     delete entity.cc2PendingPull;
+    delete entity.cc2PendingPush;
     attemptPushBlock(ctx, entity, pull, false);
     w.turnSpent.set(entity.uid, w.ccMonsterClock);
     return BLOCK_STEP_DONE;
   }
   // CC2 engine: a push the player's decision left on a jammed block turns the block's own move of the tick, then is spent
   // (Lexy pending_push, game.js:1703-1710).
-  const pending = usesCc2Engine(w.level) && !w.cc3dPace && entity.cooldownTicks <= 0 ? entity.cc2PendingPush : undefined;
+  // A block at rest off a force floor takes it whatever cooldown it still shows (a pushed block keeps the step's cooldown at rest): nothing
+  // else would ever count that cooldown down. On a force floor the drift clears it at the block's turn, as before.
+  const takesQueue = entity.cooldownTicks <= 0 || (!entity.isSliding && !fixedForceFloor(w, entity));
+  const pending = usesCc2Engine(w.level) && !w.cc3dPace && takesQueue ? entity.cc2PendingPush : undefined;
   if (pending !== undefined) {
     delete entity.cc2PendingPush;
     entity.dir = pending;
     entity.isSliding = true;
+    entity.cooldownTicks = 0;
   } else if (!entity.isSliding && usesCc2Engine(w.level)) takeForceFloorDrift(w, entity);
   if (!entity.isSliding) return BLOCK_STEP_DONE;
   if (entity.cooldownTicks > 0) {
