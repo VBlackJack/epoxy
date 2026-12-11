@@ -2636,6 +2636,12 @@ export interface RuntimeEntity {
   /** CC2 engine, on a block with a cc2PendingPull: its turn of the pass the player pulled in already went (Lexy reverse list order), so the pull waits for the next pass. */
   cc2PendingPullLate?: true;
   /**
+   * CC2 engine, on a block with a cc2PendingPull set by the hook of a mirror: the pull is the block's move at the start of the next
+   * tick, before the frame pre-pass moves (Lexy takes pending_push in the first frame of the tic, game.js:1703-1710, before the
+   * decisions), where a player's pull waits for the block's turn of the pass. Deleted with the pull. Set only while true.
+   */
+  cc2PullFirst?: true;
+  /**
    * CC2 engine, on a clone a wire released: the Lexy frame (within the 3-frame tic) at which this actor's current move ends
    * when it is not 1 (game.js:2218-2242 and 872-888). Set only under the CC2 engine, never on cc3dPace, and deleted rather
    * than set to 1; absent means frame 1. 0 is falsy: read it with `!== undefined`.
@@ -2649,6 +2655,13 @@ export interface RuntimeEntity {
    * the CC2 engine, never on cc3dPace. 0 is falsy: read it with `!== undefined`.
    */
   cc2PressFrame?: 0 | 2;
+  /**
+   * CC2 engine, off the CC3D pace: the step this monster just took ends in Lexy frame 2 (a pre-pass step taken in pre-pass frame 0),
+   * whatever its destination. Lexy's hook reads the movement cooldown of the actor behind a holder at the decision and again at the
+   * step: a step that ends in frame 2 reads 1 at the decision and 0 at the action when that actor acts first, so the holder goes
+   * (game.js 2122-2146). Deleted at every arrival of the monster. Set only while true.
+   */
+  cc2StepEndsInFrame2?: true;
   /**
    * CC2 engine, actor order only (wave 37, PFPMT): the PRE-PASS frame (0 or 1, not a Lexy frame) of the step that put this monster onto
    * the teleport pad it stands on. Its forced exit step carries it, so a press at the end of that exit step lands in Lexy frame

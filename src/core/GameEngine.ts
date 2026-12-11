@@ -77,6 +77,7 @@ import {
   FORCE_FLOOR_MOVE_COOLDOWN_TICKS,
   executePlayerMove,
   decisionPush,
+  playerHookHeldBack,
   slapBlockAhead,
   steerMirrorsOnce,
   isCarriedByForceFloor,
@@ -1698,7 +1699,7 @@ export class GameEngine {
       const v = DIRECTION_VECTORS[d];
       const x = p.x + v.dx;
       const y = p.y + v.dy;
-      return w.entities.some((e) => e.x === x && e.y === y) || w.parked.some((o) => o.x === x && o.y === y);
+      return playerHookHeldBack(w, d, true) || w.entities.some((e) => e.x === x && e.y === y) || w.parked.some((o) => o.x === x && o.y === y);
     });
     stored.blockedAtDecision = blocked;
   }
