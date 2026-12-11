@@ -16,6 +16,7 @@
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import type { CompiledLevel, TimedMove } from '../core/types';
+import { mergeHighScores } from './highScoreMerge';
 import { emptyHighScores, sanitizeHighScores, StoredHighScore } from './persistedState';
 import { checkReplay, isRepairableLevel, replayFingerprint } from './replayRepair';
 import { isReplayPlayable, replaySignature, shouldReplaceReplay } from './replaySignature';
@@ -51,7 +52,24 @@ export class HighScoreStore {
     return isReplayPlayable(level, rec.replaySignature) ? rec.replayTimedMoves : null;
   }
 
-  persist(): void {
+  /**
+   * Reads the table another tab of the page may have written since this one loaded it, and keeps the best of each level, so that a
+   * write from this tab never takes a record away. `removed` is a level this tab just forgot, which stays forgotten.
+   */
+  private mergeStored(removed?: string): void {
+    try {
+      const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
+      const raw = localStorage.getItem(key);
+      if (!raw) return;
+      this.scores = mergeHighScores(sanitizeHighScores(JSON.parse(raw)), this.scores);
+      if (removed !== undefined) delete this.scores[removed];
+    } catch {
+      // Unreadable storage keeps this tab's table.
+    }
+  }
+
+  persist(removed?: string): void {
+    this.mergeStored(removed);
     try {
       const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
       localStorage.setItem(key, JSON.stringify(this.scores));
@@ -68,6 +86,7 @@ export class HighScoreStore {
    * record that is sound, cannot be proven short of a move, or does not play is left as it is. Returns true when the record changed.
    */
   repairRecord(level: CompiledLevel, budgetMs?: number): boolean {
+    this.mergeStored();
     const rec = this.scores[level.id];
     const stored = rec?.replayTimedMoves;
     if (!rec || !stored || stored.length === 0) return false;
@@ -108,7 +127,7 @@ export class HighScoreStore {
   clear(levelId: string): void {
     if (!(levelId in this.scores)) return;
     delete this.scores[levelId];
-    this.persist();
+    this.persist(levelId);
   }
 
   record(
@@ -119,6 +138,8 @@ export class HighScoreStore {
     timedMoves: TimedMove[],
     level: CompiledLevel
   ): void {
+    // Another tab may have saved this level since the page loaded: compare with what is stored now.
+    this.mergeStored();
     // A record that misses its last move is repaired first, so that the same route ties with it.
     // The win must not pause: the check gives up after a short budget, and the record is checked again at its next replay.
     if (this.scores[levelId] !== undefined && level.id === levelId) this.repairRecord(level, REPAIR_WIN_BUDGET_MS);
