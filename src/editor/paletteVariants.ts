@@ -19,7 +19,7 @@ import type { TileDefinition } from '../core/types';
 
 /** Names of the variant families, read from the tile configs: a family is a set of tiles that differ by one field. */
 export const VARIANT_FAMILY = {
-  /** A no sign on the item layer: one tile per forbidden item (forbiddenItem), , the empty sign that names none yet and the sign over a bomb. */
+  /** A no sign on the item layer: one tile per forbidden item (forbiddenItem), the empty sign that names none yet, and the sign over a bomb (a live bomb that leaves the empty sign when spent). */
   noSign: 'no_sign',
   /** A counter gate: one tile per starting value (signalCounterStart). */
   signalCounter: 'signal_counter',
