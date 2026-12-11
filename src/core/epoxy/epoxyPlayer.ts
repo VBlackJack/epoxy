@@ -24,6 +24,7 @@ import { bootsPullBlocks } from '../RulesetFeatures';
 import { Cc2PlayerView, Cc3dPlayerArrival, Direction, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
 import { STEP_TICKS } from '../cc3d/cc3dConstants';
 import { isPushAllowed } from './epoxyArrowBlocks';
+import { padHoldsExit } from './epoxyWorld';
 import { attemptPushBlock, isBlockHeldOnPad, isCc3dPush, pushVerdict, queueOnHeldBlock, PUSH_VERDICT_PUSH, PUSH_VERDICT_QUEUE, refusesPrePassEjection, splashBarsPlayer } from './epoxyBlocks';
 import { bribeThief, foilBumpedWall, toggleTimerOnStep } from './epoxyCc2Items';
 import { triggerButton } from './epoxyDevices';
@@ -1612,6 +1613,11 @@ function jumpAtStepEnd(ctx: EpoxyContext, at: { x: number; y: number; dir: Direc
     // The green pad (teleport_random) jumps at the step start and already walked out forward before this: it is no case of this line.
     const pad = ConfigRegistry.getTile(w.terrain[y][x]);
     if (pad.isTeleporter && pad.teleportSoftCc2 !== true && !pad.teleportsToSelf) w.player.teleportExit = dir;
+    else if (padHoldsExit(w, x, y)) {
+      delete p.padHeld;
+      p.teleportExit = dir;
+      p.softPadDue = true;
+    }
     return;
   }
   ctx.emitVisual('teleport', w.player.x, w.player.y);
@@ -1804,6 +1810,8 @@ export function processTeleportExit(ctx: EpoxyContext): void {
   // CC2 engine: the exit step begins from the destination pad, which is where the teeth aim on this first exit tick.
   resetCc2PlayerView(w, dir);
   const moved = executePlayerMove(ctx, dir, true);
+  delete mover.padHeld;
+  if (!moved && mover === w.player) holdPlayerOnPad(w, dir);
   if (moved && mover === w.player && w.player.alive && w.player.exited !== true && w.cc3dPace) {
     // CC3D: the exit is a fast step, started on the tick after the jump (the rest of its wait is what is left here).
     if (w.player.isSliding) w.player.slideCooldown = Math.min(w.player.slideCooldown, CC3D_SLIDE_ENTRY_COOLDOWN_TICKS - 1);
@@ -1836,8 +1844,20 @@ export function softPadOverrideDue(w: EpoxyWorld): boolean {
   return w.player.softPadDue === true && w.player.moveCooldown <= 0 && onSoftPad(w);
 }
 
+/**
+ * CC2 engine: an exit refused on a pad that holds it (padHoldsExit) is forced again, the way it was tried. Returns whether he is held.
+ */
+export function holdPlayerOnPad(w: EpoxyWorld, dir: Direction): boolean {
+  if (!w.player.alive || !padHoldsExit(w, w.player.x, w.player.y)) return false;
+  w.player.teleportExit = dir;
+  w.player.softPadDue = true;
+  w.player.padHeld = true;
+  return true;
+}
+
 /** CC2 engine: takes the soft pad decision of the controlled player: the forced exit is gone and he decides from the pad. */
 export function takeSoftPadOverride(w: EpoxyWorld): void {
+  delete w.player.padHeld;
   delete w.player.softPadDue;
   delete w.player.teleportExit;
   resetCc2PlayerView(w, w.player.dir);

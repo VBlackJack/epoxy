@@ -32,6 +32,7 @@ import { loadCc2Lane } from '../../test/cc2LaneFixture';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
 import type { CompiledLevel, Direction } from '../types';
+import { cc2HiddenStateKey, type EpoxyWorld } from './epoxyWorld';
 
 beforeEach(() => {
   loadTestConfigs();
@@ -53,8 +54,11 @@ const KEY_BITS: ReadonlyArray<readonly [number, Direction]> = [
 ];
 const NONE = 0;
 const S = 2;
+const W = 4;
 const E = 8;
 const N = 16;
+
+const world = (engine: GameEngine): EpoxyWorld => (engine as unknown as { w: EpoxyWorld }).w;
 
 /** A run of `count` Lexy tics with the key byte `byte` held. */
 type Keys = ReadonlyArray<readonly [number, number]>;
@@ -263,5 +267,107 @@ describe('a creature or a mirror keeps trying to leave an unpowered red pad (com
   // Not Lexy: the values the parent commit gave on these paces, which the rules do not touch.
   it.each<[Pace]>([['cc'], ['native'], ['cc3d']])('%s pace keeps the parent walk of the bug', async (pace) => {
     expect(await trackOf(HELD_CREATURES[0], pace)).toEqual(PARENT_BUG_WALK);
+  });
+});
+
+describe('the player keeps trying to leave an unpowered red pad (commit 4)', () => {
+  /** The pad (5,4) of lanes undo_pad*: walled to the east and to the north, with the player arriving from the west. */
+  const HELD_NORTH: Keys = [[E, 5], [NONE, 6], [N, 25], [NONE, 10]];
+  const HELD_NORTH_EAST: Keys = [[E, 5], [NONE, 6], [N | E, 25], [NONE, 10]];
+  const HELD_THEN_AWAY: Keys = [[E, 5], [NONE, 6], [N, 10], [NONE, 3], [W, 1], [NONE, 20]];
+  /** A tic by which the forced try of the pad has failed (the key N goes down at tic 11): a held key only repeats it from there. */
+  const HELD_AFTER_TIC = 13;
+  const UNDO_STACK_AFTER_HELD_KEY = 2;
+  /** The end of lane undo_pad on the paces that do not run the rule, as the parent commit played it. */
+  const PARENT_HELD_KEY_END = { cell: '5,4', held: false, depth: 2 };
+  const undoDepth = (engine: GameEngine): number => (engine as unknown as { undoStack: unknown[] }).undoStack.length;
+  const padHeldOf = (engine: GameEngine): boolean => engine.getPlayer().padHeld === true;
+  const cellNow = (engine: GameEngine): string => `${engine.getPlayer().x},${engine.getPlayer().y}`;
+
+  describe('the exit is forced again where the pad keeps the player', () => {
+    const FREE: LaneCase = { lane: 'player_free', track: PLAYER_TRACK, tics: 26, keys: [[E, 1], [NONE, 25]], expected: [[0, '5,4'], [24, '6,4']] };
+    const REFUSED: LaneCase = { lane: 'player_refused', track: PLAYER_TRACK, tics: 26, keys: [[E, 1], [NONE, 8], [N, 2], [NONE, 15]], expected: [[0, '5,4'], [24, '5,3']] };
+    const LEAVING_WEST: LaneCase = { lane: 'guard_player_w', track: PLAYER_TRACK, tics: 12, keys: [[W, 1], [NONE, 11]], expected: [[0, '5,4'], [4, '4,4']] };
+
+    it('with no key, steps out east at tic 24 when the wall opens (Lexy lane l154_player_free)', async () => {
+      expect(await trackOf(FREE)).toEqual(FREE.expected);
+    });
+
+    it('after a key north that was refused, goes north at tic 24 when the way opens (Lexy lane l154_player_refused)', async () => {
+      expect(await trackOf(REFUSED)).toEqual(REFUSED.expected);
+    });
+
+    // Guard, passing on the parent too: a player who leaves west goes at once.
+    it('leaves west at tic 4 (Lexy lane l154_guard_player_w)', async () => {
+      expect(await trackOf(LEAVING_WEST)).toEqual(LEAVING_WEST.expected);
+    });
+  });
+
+  describe('a key held against a wall on the pad', () => {
+    const lanes: ReadonlyArray<[string, Keys]> = [
+      ['undo_pad', HELD_NORTH],
+      ['undo_pad_ne', HELD_NORTH_EAST]
+    ];
+
+    it.each(lanes)('follows Lexy: the player arrives at tic 4 and stays on the pad (Lexy lane l154_%s)', async (lane, keys) => {
+      const c: LaneCase = { lane, track: PLAYER_TRACK, tics: 46, keys, expected: [[0, '4,4'], [4, '5,4']] };
+      expect(await trackOf(c)).toEqual(c.expected);
+    });
+
+    it.each(lanes)('keeps the undo stack at two snapshots and the timed history as it was at the first refusal (%s)', async (lane, keys) => {
+      const engine = await load(lane);
+      const seen = play(engine, bytesOf(keys), (e) => ({ depth: undoDepth(e), timed: e.getTimedMoveHistory().length, held: padHeldOf(e) }));
+      const first = seen[HELD_AFTER_TIC];
+      const last = seen[seen.length - 1];
+      expect(first.held).toBe(true);
+      expect(last.held).toBe(true);
+      expect(last.depth).toBe(UNDO_STACK_AFTER_HELD_KEY);
+      expect(last.depth).toBe(first.depth);
+      expect(last.timed).toBe(first.timed);
+    });
+
+    // Guard, passing on the parent too: an ordinary undo around the pad goes back one player move.
+    it('goes back one player move at a time around the pad', async () => {
+      const engine = await load('undo_pad');
+      play(engine, bytesOf(HELD_NORTH), cellNow);
+      const cells: string[] = [];
+      while (engine.undo()) cells.push(cellNow(engine));
+      expect(cells).toEqual(['4,4', '3,4']);
+    });
+
+    it('restores the held player at the turn that is undone once the key is let go and he has stepped away', async () => {
+      const engine = await load('undo_pad_away');
+      play(engine, bytesOf(HELD_THEN_AWAY), cellNow);
+      expect(cellNow(engine)).toBe('4,4');
+      const cells: string[] = [];
+      const held: boolean[] = [];
+      while (engine.undo()) {
+        cells.push(cellNow(engine));
+        held.push(padHeldOf(engine));
+      }
+      expect(cells).toEqual(['5,4', '4,4', '3,4']);
+      expect(held).toEqual([true, false, false]);
+    });
+
+    it('keeps the held state through an undo snapshot and tells it in the hidden state key', async () => {
+      const engine = await load('undo_pad');
+      play(engine, bytesOf(HELD_NORTH).slice(0, HELD_AFTER_TIC + 1), cellNow);
+      expect(padHeldOf(engine)).toBe(true);
+      const keyHeld = cc2HiddenStateKey(world(engine));
+      const snapshot = engine.captureState();
+      delete engine.getPlayer().padHeld;
+      expect(cc2HiddenStateKey(world(engine))).not.toBe(keyHeld);
+      engine.restoreState(snapshot);
+      expect(padHeldOf(engine)).toBe(true);
+      expect(cc2HiddenStateKey(world(engine))).toBe(keyHeld);
+    });
+  });
+
+  // Not Lexy: the values the parent commit gave on these paces, which the rules do not touch.
+  it.each<[Pace]>([['cc'], ['native'], ['cc3d']])('%s pace keeps the parent track and undo depth of the held key', async (pace) => {
+    const engine = await load('undo_pad', pace);
+    const seen = play(engine, bytesOf(HELD_NORTH), (e) => ({ cell: cellNow(e), held: padHeldOf(e), depth: undoDepth(e) }));
+    expect(seen.some((s) => s.held)).toBe(false);
+    expect(seen[seen.length - 1]).toEqual(PARENT_HELD_KEY_END);
   });
 });

@@ -106,6 +106,7 @@ import { CC2_FRAMES_PER_TICK, drawRffPlayer } from './epoxy/epoxyForceCycle';
 import { beginCc2MirrorTick, copiesControllerMove, copyMirrorMove, endCc2MirrorTick, hasCc2MirrorCadence, noteCc2Swap, rememberPlayerMove } from './epoxy/epoxyMirrors';
 import { startLevelWorld } from './epoxy/epoxyLevelStart';
 import { teleportEntity } from './epoxy/epoxyTeleports';
+import { holdPlayerOnPad } from './epoxy/epoxyPlayer';
 import { refreshBeams, resolveLasers } from './epoxy/epoxyLasers';
 import { droppedActorId, launchRollingBall } from './epoxy/epoxyRollingBall';
 import { advanceShots, canThrowStone, shotsStateKey, throwStone } from './epoxy/epoxyShots';
@@ -612,7 +613,7 @@ export class GameEngine {
           .join('+'),
         [...p.boots].sort().join('+'),
         p.belt !== undefined && p.belt.length > 0 ? p.belt.join('+') : '',
-        p.softPadDue === true ? 'f' : '',
+        `${p.softPadDue === true ? 'f' : ''}${p.padHeld === true ? 'h' : ''}`,
         ...(p.teleportExit !== undefined ? [`e${p.teleportExit}`] : []),
         // CC2 engine: the frame marks of a parked player (cc2SlideFrame, cc2FrameRetry, cc2PrePassMoved, cc2ParkFrame); absent elsewhere.
         ...(marks === '' ? [] : [marks])
@@ -1086,6 +1087,7 @@ export class GameEngine {
       ...(p.cc3dArrival !== undefined ? { cc3dArrival: copyCc3dArrival(p.cc3dArrival) } : {}),
       ...(p.belt !== undefined && p.belt.length > 0 ? { belt: [...p.belt] } : {}),
       ...(p.softPadDue === true ? { softPadDue: true as const } : {}),
+      ...(p.padHeld === true ? { padHeld: true as const } : {}),
       ...(p.listOrdinal !== undefined ? { listOrdinal: p.listOrdinal } : {}),
       ...(p.trapShutAtTurn === true ? { trapShutAtTurn: true as const } : {}),
       ...(p.trapShutFresh === true ? { trapShutFresh: true as const } : {}),
@@ -1121,6 +1123,7 @@ export class GameEngine {
       ...(snap.cc3dArrival !== undefined ? { cc3dArrival: copyCc3dArrival(snap.cc3dArrival) } : {}),
       ...(snap.belt !== undefined ? { belt: [...snap.belt] } : {}),
       ...(snap.softPadDue === true ? { softPadDue: true as const } : {}),
+      ...(snap.padHeld === true ? { padHeld: true as const } : {}),
       ...(snap.listOrdinal !== undefined ? { listOrdinal: snap.listOrdinal } : {}),
       ...(snap.trapShutAtTurn === true ? { trapShutAtTurn: true as const } : {}),
       ...(snap.trapShutFresh === true ? { trapShutFresh: true as const } : {}),
@@ -2093,6 +2096,8 @@ export class GameEngine {
     const permissionBefore = player.forcePermission;
     let mutated = false;
     this.saveUndoSnapshot();
+    const wasPadHeld = softOverride && player.padHeld === true;
+    let heldAgain = false;
     if (softOverride) takeSoftPadOverride(this.w);
     const undoWithSlap = this.undoState();
     let slapped = false;
@@ -2117,6 +2122,7 @@ export class GameEngine {
           // Both ways refused: he faces the horizontal key, as the original does.
           decision = order.find((d) => CC2_HORIZONTAL_DIRECTIONS.includes(d)) ?? order[0];
           player.dir = decision;
+          heldAgain = wasPadHeld && this.w.player === player && holdPlayerOnPad(this.w, decision);
         }
       } finally {
         this.w.mirrorsHeldBack = false;
@@ -2124,7 +2130,7 @@ export class GameEngine {
       // The controlled player stays in place unless he left through an exit, which hands control on without a copy.
       if (this.w.player === player && player.exited !== true) steerMirrorsOnce(this.ctx, decision, decidingCharacter);
     }
-    const changed = slapped || moved || mutated || softOverride || player.dir !== dirBefore || player.forcePermission !== permissionBefore;
+    const changed = slapped || moved || mutated || (softOverride && !heldAgain) || player.dir !== dirBefore || (!heldAgain && player.forcePermission !== permissionBefore);
     // The attempts recorded and pushed snapshots of their own; the hold keeps one of each, or none.
     this.timedMoveHistory.length = historyBefore;
     if (!changed) {
@@ -2189,6 +2195,7 @@ export class GameEngine {
     }
 
     const evictedSnapshot = this.saveUndoSnapshot();
+    const wasPadHeld = softOverride && this.w.player.padHeld === true;
     if (softOverride) takeSoftPadOverride(this.w);
     // CC2 engine: the teeth of the coming tick aim at where he stands now, not at the cell this move takes him to.
     if (usesCc2Engine(this.w.level) && this.w.cc2PlayerView === undefined) this.w.cc2PlayerView = cc2PlayerViewOf(this.w);
@@ -2260,8 +2267,11 @@ export class GameEngine {
       // A move that revealed an underlay and was then rejected still spends the key and drops its undo
       // snapshot; the bump is not in moveHistory, only the timed history records it (below).
       // A chain push that stopped partway moved blocks: its snapshot stays so that undo puts them back.
-      // A refused move on a soft pad still ended the forced exit: it keeps its undo step.
-      if (!this.w.rejectedPushMovedBlocks && !this.w.mirrorsMovedByMove && !softOverride) this.dropLastUndoSnapshot(evictedSnapshot);
+      // A refused move on a soft pad still ended the forced exit: it keeps its undo step. Not where the pad holds him: he is forced
+      // again, so the key changed nothing but his facing and a held key must not fill the undo stack.
+      const heldAgain = wasPadHeld && mover === this.w.player && holdPlayerOnPad(this.w, dir);
+      const endedExit = softOverride && !heldAgain;
+      if (!this.w.rejectedPushMovedBlocks && !this.w.mirrorsMovedByMove && !endedExit) this.dropLastUndoSnapshot(evictedSnapshot);
       // A partial chain push that moved blocks settles like an accepted move: a block on a plate or in a beam acts now, not a tick later.
       if ((this.w.rejectedPushMovedBlocks || (this.w.mirrorsMovedByMove && !this.w.ccRules && !this.w.cc3dPace)) && !usesCc2Engine(this.w.level)) {
         const edges = this.w.signals !== undefined ? settleWorldSignals(this.w, false, SIGNAL_PHASE_MOVE) : [];
@@ -2271,7 +2281,7 @@ export class GameEngine {
         resolveLasers(this.ctx);
         this.checkTargetsWin();
       }
-      if (this.w.gridMutatedByMove || this.w.rejectedPushMovedBlocks || this.w.mirrorsMovedByMove || softOverride || this.w.player.dir !== dirBefore || mover.forcePermission !== permissionBefore) {
+      if (this.w.gridMutatedByMove || this.w.rejectedPushMovedBlocks || this.w.mirrorsMovedByMove || endedExit || this.w.player.dir !== dirBefore || (!heldAgain && mover.forcePermission !== permissionBefore)) {
         this.timedMoveHistory.push({ tick: tickAtMove, dir });
       }
     }

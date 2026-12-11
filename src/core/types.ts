@@ -2824,6 +2824,8 @@ export interface PlayerState {
   belt?: string[];
   /** CC2-engine level only: the player stands on a soft pad (red or yellow teleporter) and decides his exit at his next decision. Set only while due. */
   softPadDue?: true;
+  /** CC2-engine level only: a forced exit of this player was already refused on a pad that holds it (padHoldsExit): a refused key then keeps him held. */
+  padHeld?: true;
   /** CC2-engine level: the position of this player in the actor order of the source (see RuntimeEntity.listOrdinal). Absent on every other level. */
   listOrdinal?: number;
   /** CC2-engine level: the player's trap was shut at his last turn (actor order) or pass start (several players, parked players too); when it is open he steps out of it. Set only while true. */
@@ -2925,6 +2927,8 @@ export interface PlayerSnapshot {
   belt?: string[];
   /** The player's softPadDue; written only while due. */
   softPadDue?: true;
+  /** The player's padHeld; written only while set. */
+  padHeld?: true;
   /** The player's listOrdinal; written only when set. */
   listOrdinal?: number;
   /** The player's trapShutAtTurn; written only while true. */
