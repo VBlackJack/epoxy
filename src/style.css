@@ -1289,6 +1289,8 @@ body.editor-mode #app {
 
 .editor-palette-panel {
   grid-area: palette;
+  /* A tile focused by the keyboard scrolls into view above the description box stuck at the bottom */
+  scroll-padding-bottom: calc(var(--editor-description-height) + 0.5rem);
 }
 
 .editor-inspector {
