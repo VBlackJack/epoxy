@@ -1999,7 +1999,11 @@ export interface EntityPlacement {
   y: number;
   type: string;
   dir: Direction;
-  /** The own movement direction of a directional block imported on a clone machine; the clone it releases leaves this way, while `dir` stays its arrows. */
+  /**
+   * The own movement direction of a directional block imported on a clone machine; the clone it releases leaves this way, while `dir`
+   * stays its arrows. Absent when it equals `dir`, and on every other entity; a level imported before this field existed gets it only
+   * after a re-import. Ignored by a build that predates it (it starts the block along its arrows), so the pack format version stays.
+   */
   heading?: Direction;
 }
 
