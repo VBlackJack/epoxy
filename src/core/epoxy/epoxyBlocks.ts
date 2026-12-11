@@ -28,7 +28,7 @@ import { railRedirect } from './epoxyRailsCc2';
 import { enterSwivel, leaveSwivel } from './epoxySwivels';
 import { getTurretDef, turnsOnPush } from './epoxyTurrets';
 import { shieldedFromContact, shieldedPlayerAt } from './epoxyWard';
-import { frameModelOn, steppingFrame, tagPushedBlock } from './epoxyFrames';
+import { fixedForceFloor, frameModelOn, steppingFrame, tagPushedBlock } from './epoxyFrames';
 import { CC2_DEFAULT_FRAME, CC2_LATE_RELEASE_FRAME } from './epoxyDevices';
 import { pressOrangeButtonAtArrival } from './epoxySignals';
 import { ejectTrapsOpenedBy } from './epoxyPlayer';
@@ -176,6 +176,34 @@ const CC2_PUSH_STEP_TICKS = 4;
 /** CC2 engine: passes sooner a block arrival on the yellow button is due than the block's step end (as for a monster). */
 const CC2_BLOCK_YELLOW_BUTTON_EARLY_PASSES = 1;
 
+/** What a push of a block comes to on the CC2 engine: made now, queued for the block's own move, or refused. */
+export type PushVerdict = 'push' | 'queue' | 'refuse';
+export const PUSH_VERDICT_PUSH: PushVerdict = 'push';
+export const PUSH_VERDICT_QUEUE: PushVerdict = 'queue';
+export const PUSH_VERDICT_REFUSE: PushVerdict = 'refuse';
+
+/**
+ * CC2 engine: what a push of `block` comes to (Lexy can_push, game.js:113, and must_pending_push, game.js:1980-1996). A block that holds a
+ * queued push refuses; one on a slide cell that moves (a step in progress), slides, has landed there by a move or stands on a force
+ * floor takes the push as a queued one, which it turns at its own move; any other block is pushed now. Step kind and frame do not matter.
+ * Other rules (classic, native, CC3D pace) push at once.
+ *
+ * `coolingOnIceOnly` narrows the queue to a block sliding on ice between two steps (cooldown above 0, no step in progress): the step a player
+ * of a level with several players chose himself stands for Lexy's decision-time push, and only that case is queued there (a block at rest, or
+ * one that Lexy moves first in the same tic, is pushed at once).
+ */
+export function pushVerdict(w: EpoxyWorld, block: RuntimeEntity, coolingOnIceOnly = false): PushVerdict {
+  if (!usesCc2Engine(w.level) || w.cc3dPace) return PUSH_VERDICT_PUSH;
+  if (block.cc2PendingPush !== undefined) return PUSH_VERDICT_REFUSE;
+  const tile = ConfigRegistry.getTile(w.terrain[block.y]?.[block.x]);
+  if (tile.slideType === undefined) return PUSH_VERDICT_PUSH;
+  if (coolingOnIceOnly) {
+    return tile.slideType === 'ice' && block.isSliding && block.cooldownTicks > 0 && block.arrivalTicks === undefined ? PUSH_VERDICT_QUEUE : PUSH_VERDICT_PUSH;
+  }
+  const moving = block.arrivalTicks !== undefined || block.isSliding || block.cc2SlideArrived === true;
+  return moving || tile.slideType === 'force' ? PUSH_VERDICT_QUEUE : PUSH_VERDICT_PUSH;
+}
+
 /** Whether a block may take part in a push toward a direction (its own rules, not the cell ahead). */
 function canBeShoved(w: EpoxyWorld, block: RuntimeEntity, dir: Direction, arrivalEndsFirst = false): boolean {
   // A CC3D block still finishing its step is refused (Cc3dSimulation planPush: a block in motion cannot be pushed), unless its
@@ -185,6 +213,9 @@ function canBeShoved(w: EpoxyWorld, block: RuntimeEntity, dir: Direction, arriva
   if (usesCc2Engine(w.level) && !w.cc3dPace && ConfigRegistry.getTile(w.terrain[block.y]?.[block.x]).isCloneMachine === true) return false;
   // CC2 engine: a block whose own arrival press is running cannot be pushed meanwhile (Lexy _being_pushed, game.js 2356-2358, checked at 1944).
   if (usesCc2Engine(w.level) && !w.cc3dPace && w.cc2PressingBlockUid === block.uid) return false;
+  // CC2 engine: a block that already holds a queued push refuses every other push (Lexy can_push, game.js:113: only the lynx rules allow
+  // repushing). A hook pull and a trap ejection are no push: their callers clear the queue first (Lexy attempt_step spends it, game.js:2159).
+  if (usesCc2Engine(w.level) && !w.cc3dPace && block.cc2PendingPush !== undefined) return false;
   return !isCellClosedTrap(w, block.x, block.y) && isPushAllowed(block, dir);
 }
 
@@ -860,17 +891,22 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
       return BLOCK_STEP_DONE;
     }
     delete entity.cc2PendingPull;
+    delete entity.cc2PendingPush;
     attemptPushBlock(ctx, entity, pull, false);
     w.turnSpent.set(entity.uid, w.ccMonsterClock);
     return BLOCK_STEP_DONE;
   }
   // CC2 engine: a push the player's decision left on a jammed block turns the block's own move of the tick, then is spent
   // (Lexy pending_push, game.js:1703-1710).
-  const pending = usesCc2Engine(w.level) && !w.cc3dPace && entity.cooldownTicks <= 0 ? entity.cc2PendingPush : undefined;
+  // A block at rest off a force floor takes it whatever cooldown it still shows (a pushed block keeps the step's cooldown at rest): nothing
+  // else would ever count that cooldown down. On a force floor the drift clears it at the block's turn, as before.
+  const takesQueue = entity.cooldownTicks <= 0 || (!entity.isSliding && !fixedForceFloor(w, entity));
+  const pending = usesCc2Engine(w.level) && !w.cc3dPace && takesQueue ? entity.cc2PendingPush : undefined;
   if (pending !== undefined) {
     delete entity.cc2PendingPush;
     entity.dir = pending;
     entity.isSliding = true;
+    entity.cooldownTicks = 0;
   } else if (!entity.isSliding && usesCc2Engine(w.level)) takeForceFloorDrift(w, entity);
   if (!entity.isSliding) return BLOCK_STEP_DONE;
   if (entity.cooldownTicks > 0) {
@@ -924,6 +960,27 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   const refusal: PushRefusal = {};
   noteBump(w, entity, nx, ny, slideDir, refusal);
   revealBump(w, refusal);
+  // A queued push refused on a fixed force floor bonks too: the block steps on the cell again, the floor turns it back to its own way,
+  // and it tries that way in the same step (Lexy _possibly_bonk, game.js:1127-1160, after attempt_step refused the queued push).
+  if (pending !== undefined && usesCc2Engine(w.level) && fixedForceFloor(w, entity) && tile.forceDirection !== slideDir) {
+    const floorDir = tile.forceDirection as Direction;
+    const fv = DIRECTION_VECTORS[floorDir];
+    const fx = entity.x + fv.dx;
+    const fy = entity.y + fv.dy;
+    entity.dir = floorDir;
+    settleAheadEarly(ctx, fx, fy);
+    if (!isCanBlockEnter(w, entity, fx, fy, floorDir) && slidePushesAhead(ctx, entity, fx, fy, floorDir)) {
+      if (!w.player.alive) return BLOCK_STEP_DONE;
+    }
+    if (isCanBlockEnter(w, entity, fx, fy, floorDir)) {
+      moveBlockTo(ctx, entity, fx, fy, floorDir, true, arrivesAtStepEnd(w, fx, fy));
+      return BLOCK_STEP_DONE;
+    }
+    // Refused that way too: it rests on the floor and the usual retry of a force floor takes over.
+    entity.isSliding = false;
+    const heldFloorWay = (isInBounds(w, fx, fy) && getEntityAt(w, fx, fy) !== undefined) || playerAtCell(w, fx, fy) !== undefined;
+    return heldFloorWay ? { refusedOnForce: true, retryDir: floorDir } : BLOCK_STEP_REFUSED_ON_FORCE;
+  }
   // Wave 35 (RFB): refused on a turning floor, the block bonks: it steps on the cell again, the floor turns it, and it tries the new way at
   // once (Lexy _possibly_bonk); still refused, it stays sliding and tries again in the next frame.
   if (rffActive(w) && tile.forceCycle === true && ConfigRegistry.getEntityDef(entity.type)?.stopsAtWall !== true) {
