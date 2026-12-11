@@ -16,7 +16,7 @@
 
 
 /**
- * CC2 engine, rules 83 (CC2LP1 185): the hook of the player and of a mirror, and what a mirror pushes. Played on the Lexy lanes of
+ * CC2 engine, rules 85 (CC2LP1 185): the hook of the player and of a mirror, and what a mirror pushes. Played on the Lexy lanes of
  * src/core/epoxy/__fixtures__/cc2-lanes (prefix l185_), small scenes built from an empty grid and random-room fuzzer rooms.
  *
  * tick() call k plays the Lexy tic k - 1, so the value read after call k is the end-of-tic value of Lexy tic k - 1. Every expected
@@ -156,7 +156,7 @@ describe('the hook lets the player go when the actor behind ends its step in fra
     expect(cc2HiddenStateKey(world(engine))).not.toBe(marked);
   });
 
-  it('leaves the mark out of the key once the step is old, and drops it at the next arrival', async () => {
+  it('leaves the mark out of the key once the step is old', async () => {
     const { engine, monster } = await untilMarked();
     monster.cooldownTicks = 0;
     delete monster.stepEndedPass;
@@ -505,6 +505,101 @@ describe('a sliding block does not push a block that slides itself (rules 85)', 
       runs([
         [2, 'ice_block@10,6 ice_block@10,7 ice_block@9,7 player@1,5'],
         [1, 'ice_block@10,6 ice_block@10,7 ice_block@8,7 player@1,5']
+      ])
+    );
+  });
+});
+
+describe('the mirror and hook rules, pinned one by one (rules 85)', () => {
+  // Each lane is a small scene cut down from a random room by deleting everything the divergence does not need; the expected rows are
+  // those of the Lexy run of the same lane and the same inputs. Each test fails when the line it names is taken out.
+
+  it('keeps no cooldown on a mirror whose slide the block ahead refuses (Lexy lane l185_mirror_stay_cooldown)', async () => {
+    const seen = play(await load('mirror_stay_cooldown'), [0, 2, 0, 0, 0], lexyRow);
+    expect(seen).toEqual(
+      runs([
+        [1, 'dirt_block@11,3 mirror_melinda@10,2 player@2,10'],
+        [3, 'dirt_block@11,3 mirror_melinda@10,3 player@2,11'],
+        [1, 'dirt_block@12,3 mirror_melinda@11,3 player@2,11']
+      ])
+    );
+  });
+
+  it('gives the mirror that bounces off a blocked slide on ice the cooldown of a step of its own (Lexy lane l185_mirror_bounce_cooldown)', async () => {
+    const inputs = [0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0];
+    const seen = play(await load('mirror_bounce_cooldown'), inputs, lexyRow);
+    expect(seen).toEqual(
+      runs([
+        [5, 'ice_block@11,4 mirror_chip@11,1 player@1,7'],
+        [12, 'ice_block@11,4 mirror_chip@11,2 player@1,8'],
+        [2, 'ice_block@11,4 mirror_chip@11,3 player@1,9'],
+        [2, 'ice_block@11,5 mirror_chip@11,4 player@1,9'],
+        [2, 'ice_block@11,5 mirror_chip@11,3 player@1,9'],
+        [1, 'ice_block@11,5 mirror_chip@11,2 player@1,9']
+      ])
+    );
+  });
+
+  it('holds the player at the decision while the glider behind him is still in its step, with two keys down (Lexy lane l185_hook_decision_hold)', async () => {
+    const seen = play(await load('hook_decision_hold'), [0, 0, 0, 2, 0, 0, 0, 0, 20], lexyRow);
+    expect(seen).toEqual(
+      runs([
+        [2, 'glider@7,12 player@7,8'],
+        [1, 'glider@7,11 player@7,8'],
+        [1, 'glider@7,11 player@7,9'],
+        [4, 'glider@7,10 player@7,9'],
+        [1, 'glider@7,10 player@7,8']
+      ])
+    );
+  });
+
+  it('lets a mirror step onto the player ahead of it, though the glider behind it is moving, and kills him at tic 14 (Lexy lane l185_mirror_hook_player_ahead)', async () => {
+    const inputs = [0, 8, 8, 8, 8, 4, 0, 4, 4, 4, 4, 4, 4, 4, 4];
+    const alive: boolean[] = [];
+    const seen = play(await load('mirror_hook_player_ahead'), inputs, (engine) => {
+      alive.push(world(engine).player.alive);
+      return lexyRow(engine);
+    });
+    // Lexy ends the run at tic 14 with the player at (7,9) killed by the mirror that steps west onto him; its row of that tic is not kept.
+    expect(seen.slice(0, 14)).toEqual(
+      runs([
+        [1, 'dirt_block@4,9 glider@9,10 mirror_chip@9,9 player@1,1 player@7,9'],
+        [3, 'dirt_block@4,9 glider@9,10 mirror_chip@9,9 player@2,1 player@7,9'],
+        [1, 'dirt_block@4,9 glider@8,10 mirror_chip@10,9 player@2,1 player@7,9'],
+        [1, 'dirt_block@4,9 glider@8,10 mirror_chip@10,9 player@1,1 player@7,9'],
+        [2, 'dirt_block@4,9 glider@8,10 mirror_chip@9,9 player@1,1 player@7,9'],
+        [2, 'dirt_block@4,9 glider@9,10 mirror_chip@9,9 player@1,1 player@7,9'],
+        [2, 'dirt_block@4,9 glider@9,10 mirror_chip@8,9 player@1,1 player@7,9'],
+        [2, 'dirt_block@4,9 glider@9,9 mirror_chip@8,9 player@1,1 player@7,9']
+      ])
+    );
+    expect(alive.slice(0, 14).every(Boolean)).toBe(true);
+    expect(alive[14]).toBe(false);
+  });
+
+  it('lets a mirror go when the glider behind it ended its step in frame 2 (Lexy lane l185_mirror_hook_monster_frame2)', async () => {
+    const seen = play(await load('mirror_hook_monster_frame2'), [0, 0, 2, 0, 0, 0, 2], lexyRow);
+    expect(seen).toEqual(
+      runs([
+        [2, 'glider@11,2 mirror_chip@10,2 player@3,7'],
+        [1, 'glider@11,2 mirror_chip@10,3 player@3,8'],
+        [3, 'glider@10,2 mirror_chip@10,3 player@3,8'],
+        [1, 'glider@10,2 mirror_chip@10,4 player@3,9']
+      ])
+    );
+  });
+
+  it('drops the frame 2 mark at the next arrival, so the player is held by the tank again at tic 12 (Lexy lane l185_hook_stale_frame2_mark)', async () => {
+    const seen = play(await load('hook_stale_frame2_mark'), [0, 2, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 16], lexyRow);
+    expect(seen).toEqual(
+      runs([
+        [1, 'fireball@8,9 player@8,7 tank@8,10'],
+        [3, 'fireball@8,9 player@8,8 tank@8,10'],
+        [1, 'fireball@7,9 player@8,8 tank@8,10'],
+        [3, 'fireball@7,9 player@8,8 tank@8,9'],
+        [1, 'fireball@6,9 player@8,7 tank@8,9'],
+        [3, 'fireball@6,9 player@8,7 tank@8,8'],
+        [1, 'fireball@5,9 player@8,7 tank@8,8']
       ])
     );
   });

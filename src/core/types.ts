@@ -2656,10 +2656,10 @@ export interface RuntimeEntity {
    */
   cc2PressFrame?: 0 | 2;
   /**
-   * CC2 engine, off the CC3D pace: the step this monster just took ends in Lexy frame 2 (a pre-pass step taken in pre-pass frame 0),
-   * whatever its destination. Lexy's hook reads the movement cooldown of the actor behind a holder at the decision and again at the
-   * step: a step that ends in frame 2 reads 1 at the decision and 0 at the action when that actor acts first, so the holder goes
-   * (game.js 2122-2146). Deleted at every arrival of the monster. Set only while true.
+   * CC2 engine, off the CC3D pace: the step this monster just took ends in Lexy frame 2 (a pre-pass step taken in pre-pass frame 0, or
+   * a clone machine's release whose own frame is 2), whatever its destination. Lexy's hook reads the movement cooldown of the actor
+   * behind a holder at the decision and again at the step: a step that ends in frame 2 reads 1 at the decision and 0 at the action
+   * when that actor acts first, so the holder goes (game.js 2122-2146). Deleted at every arrival of the monster. Set only while true.
    */
   cc2StepEndsInFrame2?: true;
   /**
