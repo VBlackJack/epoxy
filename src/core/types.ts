@@ -2583,8 +2583,8 @@ export interface RuntimeEntity {
   uid: number;
   type: string;
   kind: 'block' | 'monster';
-  x: number;
-  y: number;
+  readonly x: number;
+  readonly y: number;
   dir: Direction;
   cooldownTicks: number;
   isSliding: boolean;
@@ -2618,9 +2618,10 @@ export interface RuntimeEntity {
   /**
    * A steered tank of a CC2-engine level: the yellow-button presses made by a monster or a block whose step ends at a later entity
    * pass, in due order (`due` is the entity pass the press lands at). A press whose due is reached becomes `pendingSteer`; a press with
-   * no due (the player's) sets `pendingSteer` at once and does not touch the queue. Absent when none waits.
+   * no due (the player's) sets `pendingSteer` at once and drops the early presses due by then (`early`: a block that settled at its push, a
+   * cloned monster). Absent when none waits.
    */
-  cc2SteerQueue?: { dir: Direction; due: number }[];
+  cc2SteerQueue?: { dir: Direction; due: number; early?: true }[];
   /** CC2-engine level only: the entity still stands on the cell it was loaded on and has made no decision elsewhere; set at load, cleared on its first decision away from that cell. Absent otherwise. */
   atLoadCell?: true;
   /**

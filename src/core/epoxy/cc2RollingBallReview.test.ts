@@ -36,6 +36,7 @@ import { resolveMonsterArrival } from './epoxyMonsters';
 import { checkBallWay, droppedActorId, isRollingBall, launchRollingBall } from './epoxyRollingBall';
 import { isHeldSignalButton } from './epoxySignals';
 import { cc2HiddenStateKey, type EpoxyContext, type EpoxyWorld } from './epoxyWorld';
+import { moveEntity } from './entityTestKit';
 
 const LAST_FLOOR_X = ROOM_SIZE - 2;
 
@@ -88,7 +89,7 @@ describe('a player who walks into a ball', () => {
     const ball = ballOf(engine) as RuntimeEntity;
     // The step toward the player was planned while the cell was free; the arrival then reaches the helmet bypass of the arrival rule.
     w.ccPlans.set(ball.uid, 'E');
-    ball.x = w.player.x;
+    moveEntity(w, ball, { x: w.player.x });
     expect(resolveMonsterArrival(ctx, ball, false)).toBe(false);
     expect(engine.getPlayer().alive).toBe(false);
     expect(engine.getPlayer().deathReasonKey).toBe(STONE_DEATH_REASON_KEY);
@@ -218,8 +219,7 @@ describe('a ball that does not blow up on terrain', () => {
     const engine = bowler({ terrain: terrain === undefined ? {} : { [`${LAST_FLOOR_X},${ROOM_ROW}`]: terrain } });
     expect(playDrop(engine, STONE_ITEM_ID)).toBe(true);
     const ball = ballOf(engine) as RuntimeEntity;
-    ball.x = LAST_FLOOR_X;
-    ball.y = ROOM_ROW;
+    moveEntity(engine, ball, { x: LAST_FLOOR_X, y: ROOM_ROW });
     ball.dir = 'E';
     return { engine, ball };
   }

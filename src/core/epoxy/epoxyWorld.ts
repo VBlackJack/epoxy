@@ -29,6 +29,8 @@ import type { CcGenerators } from './ccGenerators';
 import { DELAYED_GATE_KINDS, DELAYED_MEMORY_KINDS, type SignalEdge, type SignalNetwork } from './signalNetwork';
 import type { CcArrival, Cc2MirrorMove, Cc2PendingDecision, Cc2PlayerView, Cc3dPlayerArrival, SignalNodeKind } from '../types';
 import { railEdgeBlocked } from './epoxyRailsCc2';
+import { firstEntityAt, type EntityCellIndex } from './epoxyEntityIndex';
+export { placeEntity } from './epoxyEntityIndex';
 import type { RailActor, RailCellState } from './epoxyRailsCc2';
 import type { SignalRuntime } from './epoxySignals';
 import {
@@ -76,6 +78,11 @@ export interface EpoxyWorld {
   terrain: string[][];
   items: (string | null)[][];
   entities: RuntimeEntity[];
+  /**
+   * The entities by cell, built on demand once the list is long enough (see epoxyEntityIndex); tied to the array in `entities`, so a new
+   * array makes it stale. Transient: derived from the list, never saved, and dropped at the start of every tick.
+   */
+  cellIndex?: EntityCellIndex;
   trapLinks: TrapLink[];
   cloneLinks: CloneLink[];
   /** The controlled player (the only one on a native level). */
@@ -1241,7 +1248,7 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   // The tanks with a queued press: each press as its direction and its pass-relative due.
   const queued = w.entities
     .filter((e) => (e.cc2SteerQueue?.length ?? 0) > 0)
-    .map((e) => `${e.uid}:${(e.cc2SteerQueue ?? []).map((press) => `${press.dir}${press.due - pass}`).join('/')}`);
+    .map((e) => `${e.uid}:${(e.cc2SteerQueue ?? []).map((press) => `${press.dir}${press.due - pass}${press.early === true ? 'e' : ''}`).join('/')}`);
   if (queued.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.queuedPresses}${queued.join(',')}`);
   if (w.cc2BrownHeld !== undefined) parts.push(`${HIDDEN_KEY_PREFIX.brownHeld}${w.cc2BrownHeld.join(',')}`);
   if (w.cc2ToggledButtonCells.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.toggledButtons}${w.cc2ToggledButtonCells.join(',')}`);
@@ -1877,7 +1884,7 @@ export function killPlayer(ctx: EpoxyContext, reasonKey: string, sfxId: string):
 }
 
 export function getEntityAt(w: EpoxyWorld, x: number, y: number): RuntimeEntity | undefined {
-  return w.entities.find((e) => e.x === x && e.y === y);
+  return firstEntityAt(w, x, y);
 }
 
 /** The shot in the cell, if any. Two shots may share a cell: the first fired is returned. */

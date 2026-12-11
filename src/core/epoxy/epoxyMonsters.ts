@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { padHoldsExit } from './epoxyWorld';
+import { padHoldsExit, placeEntity } from './epoxyWorld';
+import { entityByUid, isListed } from './epoxyEntityIndex';
 import { usesCc2Engine } from './ccRules';
 import { foilBumpedWall } from './epoxyCc2Items';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
@@ -346,7 +347,7 @@ function applyQueuedArrivals(
   const hazardStepEnded = (a: CcArrival): boolean | undefined => {
     if (!cc2 || w.cc3dPace || ((a.removal === undefined || a.removal === 'bomb') && a.transmogrify !== true && a.dropBall === undefined)) return undefined;
     if (a.removal === 'burn' && ConfigRegistry.getTile(w.terrain[a.y]?.[a.x]).burnsOccupants === true) return undefined;
-    const monster = w.entities.find((e) => e.uid === a.uid);
+    const monster = entityByUid(w, a.uid);
     // A monster that is gone or has left the cell makes the arrival void: the old arithmetic drops it.
     if (monster === undefined || monster.x !== a.x || monster.y !== a.y) return undefined;
     // The fallback keeps a removal from outliving its step, whatever the cooldown does: a monster whose cooldown never counts down (a
@@ -362,7 +363,7 @@ function applyQueuedArrivals(
   // A monster that is gone or has left the cell makes it void: it is due at once and dropped by the loop below.
   const stepEndDue = (a: CcArrival): boolean | undefined => {
     if (a.stepEnd !== true) return undefined;
-    const monster = w.entities.find((e) => e.uid === a.uid);
+    const monster = entityByUid(w, a.uid);
     if (monster === undefined || monster.x !== a.x || monster.y !== a.y) return true;
     return monster.cooldownTicks === 0 || a.due + HAZARD_REMOVAL_MARGIN_PASSES <= pass;
   };
@@ -408,7 +409,7 @@ function applyQueuedArrivals(
         }
         continue;
       }
-      const monster = w.entities.find((e) => e.uid === arrival.uid);
+      const monster = entityByUid(w, arrival.uid);
       if (monster !== undefined && arrival.jetHeld === true && (monster.x !== arrival.x || monster.y !== arrival.y)) {
         // The mirror stepped off before its held burn came due: it would have burnt when its step ended, unless the jet went out since.
         burnHeldMirror(ctx, monster, arrival);
@@ -1321,8 +1322,7 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   if (!phases) monsterLeavesCell(w, entity);
   const fromX = entity.x;
   const fromY = entity.y;
-  entity.x = nx;
-  entity.y = ny;
+  placeEntity(w, entity, nx, ny);
   entity.dir = moveDir;
 
   if (phases) return resolvePhasedArrival(ctx, entity);
@@ -1582,7 +1582,9 @@ export function resolveMonsterArrival(
     const passesCounted = w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1;
     // Lexy button_yellow on_arrive sets the pending decision of the tanks at once (tiletypes.js:2241-2250): they decide one pass
     // earlier than the base count, in the tick the step ends. CC3D pace keeps the base count.
-    markYellowButtonArrival(w, entity.dir, passesCounted + entity.cooldownTicks + 1 - (w.cc3dPace ? 0 : YELLOW_BUTTON_EARLY_PASSES));
+    // A cloned monster's decision is one pass earlier still (its release is outside the pass).
+    const early = cloneRelease && !w.cc3dPace;
+    markYellowButtonArrival(w, entity.dir, passesCounted + entity.cooldownTicks + 1 - (w.cc3dPace ? 0 : YELLOW_BUTTON_EARLY_PASSES) - (early ? 1 : 0), early);
   }
   // A button worked by the player alone (a steering pad) does nothing when a monster steps on it.
   // A monster that presses nothing (the CC3D blinky and screamer) works no button either.
@@ -2292,7 +2294,7 @@ function canStep(w: EpoxyWorld, monster: RuntimeEntity, wanted: Direction, killC
   // Lexy tests the canopy, thin wall, item and terrain layers before the actor layer: a ball is bumped only once those admit the monster.
   if (!canMonsterEnter(w, monster, wanted, true, true, true)) return false;
   bumpRollingBall(w, monster, wanted);
-  if (!w.entities.includes(monster)) return false;
+  if (!isListed(w, monster)) return false;
   if (!canMonsterEnter(w, monster, wanted, false, true, true)) return false;
   if (hookHeldBack(w, monster, wanted)) return false;
   return !killCell || !cc2KillCellRefuses(w, monster, wanted);
