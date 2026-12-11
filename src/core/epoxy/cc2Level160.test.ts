@@ -146,6 +146,28 @@ describe('the held ways of a force floor are part of the saved state (commit 1)'
   });
 });
 
+describe('a block on a force floor follows the way the floor has now (commit 2)', () => {
+  const BLOCKS = ['ice', 'dirt', 'frame'];
+
+  it.each(BLOCKS)('%s block: it reads the floor when it decides, not when its step onto the floor began (Lexy lane l160_c_open_*)', async (block) => {
+    // Floors east, the floors flip west under the block while it slides: Lexy has it turn back after one more frame.
+    expect(await columns(`c_open_${block}`, 4, 8)).toEqual([5, 5, 4, 4, 3]);
+  });
+
+  it.each(BLOCKS)('%s block: a refused slide tries the new way of the floor in the same step (Lexy lane l160_c_wall_*)', async (block) => {
+    expect(await columns(`c_wall_${block}`, 10, 14)).toEqual([2, 2, 3, 3, 4]);
+  });
+
+  it('a gray button flips the floors as an action: a block keeps the old way for one frame (Lexy lane l160_e_gray_ice)', async () => {
+    expect(await columns('e_gray_ice', 2, 6)).toEqual([4, 4, 5, 5, 4]);
+  });
+
+  it('the wire phase of frame 0 and the level start hold the old way for a block (Lexy lane l160_f_clock_ice, ring clock)', async () => {
+    expect(await columns('f_clock_ice', 0, 4)).toEqual([3, 3, 2, 2, 3]);
+    expect(await columns('f_clock_ice', 0, 2)).toEqual([3, 3, 2]);
+  });
+});
+
 /** The lane a_wall_glider as the parent commit played it on the paces the rule does not touch (the classic and native rules have no wired floor). */
 const PARENT_COLUMNS: Record<string, number[]> = {
   cc: repeat(2, 20),
