@@ -1268,15 +1268,12 @@ export function blastedEdgeDiff(w: EpoxyWorld): string[] {
   return changed;
 }
 
-/** The search key of what waits on the players of a converted CC3D level: empty when nothing does. */
-/**
- * The clock of the pad jump marks (Cc2PadJump): the tick counter of the tick being played in Lexy. Without actor order the pre-pass of a
- * tick runs at the end of the one before (see GameEngine.runEndOfTickPrePass), when the counter is still one behind.
- */
+/** The tick counter of the tick being played in Lexy, which the pad jump marks (Cc2PadJump) read: one ahead of the stored one when the pre-pass runs without actor order. */
 export function cc2PadClock(w: EpoxyWorld): number {
   return (w.cc2TickSerial ?? 0) + (w.cc2ActorOrder === true ? 0 : 1);
 }
 
+/** The search key of what waits on the players of a converted CC3D level: empty when nothing does. */
 export function cc3dArrivalKey(w: EpoxyWorld): string {
   const parts: string[] = [];
   playersOf(w).forEach((p, index) => {
