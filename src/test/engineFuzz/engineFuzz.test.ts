@@ -29,6 +29,8 @@ import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { ORDERED_DIRECTIONS } from '../../config/constants';
 import { timedSolution } from '../../generator/SolutionReplay';
 import { loadTestConfigs } from '../loadTestConfigs';
+import { room } from '../cc2Room';
+import type { CompiledLevel, EntityPlacement } from '../../core/types';
 import { configureEntityIndex } from '../../core/epoxy/epoxyEntityIndex';
 import { ciCorpus } from './corpora';
 import type { FuzzCapabilities, FuzzOp } from './fuzzAdapter';
@@ -80,6 +82,35 @@ describe('engine fuzz: GameEngine, CI sample', () => {
       expect(outcome.stats.ops).toBeGreaterThan(0);
     }, LEVEL_TIMEOUT_MS);
   }
+});
+
+/** The modes the corpus above hardly walks: a classic-rules room and a converted CC3D room (the id carries the suffix), each crowded. */
+const MODE_ROOM_TYPES = ['dirt_block', 'bug', 'glider', 'walker', 'pink_ball', 'tank', 'teeth', 'blob', 'fireball'] as const;
+const MODE_ROOM_TERRAIN: Record<string, string> = { '3,3': 'teleport', '9,3': 'teleport', '3,9': 'clone_machine', '9,9': 'button_red', '6,6': 'ice', '7,6': 'force_e' };
+const MODE_ROOM_FIRST_CELL = 4;
+const MODE_ROOM_LAST_CELL = 11;
+const MODE_ROOM_STEPS = 400;
+
+function modeRoom(mode: 'cc' | 'native', id: string): CompiledLevel {
+  const entities: EntityPlacement[] = [{ type: 'bug', x: 3, y: 9, dir: 'E' }];
+  let k = 0;
+  for (let y = MODE_ROOM_FIRST_CELL; y <= MODE_ROOM_LAST_CELL; y++) {
+    for (let x = MODE_ROOM_FIRST_CELL; x <= MODE_ROOM_LAST_CELL; x += 2) entities.push({ type: MODE_ROOM_TYPES[k++ % MODE_ROOM_TYPES.length], x, y, dir: ORDERED_DIRECTIONS[k % ORDERED_DIRECTIONS.length] });
+  }
+  const level = room({ mode, startX: 1, terrain: MODE_ROOM_TERRAIN, entities });
+  level.cloneLinks = [{ buttonX: 9, buttonY: 9, clonerX: 3, clonerY: 9, templateType: 'bug', templateDir: 'E' }];
+  return { ...level, id };
+}
+
+describe('engine fuzz: GameEngine, classic and converted CC3D rooms', () => {
+  it.each([
+    ['classic', 'room_classic', 'cc'],
+    ['converted CC3D', 'room_pack~epoxy', 'native']
+  ] as const)('walks a crowded %s room with the entity index checked', (_name, id, mode) => {
+    const outcome = fuzzLevel(() => new GameEngineFuzzAdapter(modeRoom(mode, id)), id, { seed: CI_SEED, steps: MODE_ROOM_STEPS });
+    if (outcome.message !== undefined) throw new Error(outcome.message);
+    expect(outcome.stats.ops).toBeGreaterThan(0);
+  }, LEVEL_TIMEOUT_MS);
 });
 
 describe('engine fuzz: GameEngine, lowered undo cap', () => {

@@ -298,7 +298,7 @@ describe('entity index: the pad exit of a block pushed out of a pad', () => {
     verifyEntityIndex(w);
   });
 
-  it('pushed out: the block ends on the cell of the push, and the index has it there (Teleports, the step out)', () => {
+  it('pushed out: the block ends on the cell of the push; mirrors the code, since the arrival repairs a direct write, so it pins the call (Teleports, the step out)', () => {
     const { engine, block } = load(false);
     const w = worldOf(engine);
     placed.calls.length = 0;
@@ -322,17 +322,19 @@ describe('entity index: the template of a CC3D cloner', () => {
   const BUTTON = { x: 8, y: 8 };
 
   it('steps out of the machine and a new template takes its cell (Devices)', () => {
-    const level = room({
+    // The id carries the suffix of a converted CC3D level, which is what makes the world play at CC3D pace.
+    const base = room({
       mode: 'native',
       startX: 2,
       terrain: { [`${CLONER_X},${ROOM_ROW}`]: 'clone_machine', [`${BUTTON.x},${BUTTON.y}`]: 'button_red' },
       entities: [{ type: 'pink_ball', x: CLONER_X, y: ROOM_ROW, dir: 'E' }]
     });
+    const level = { ...base, id: 'room_pack~epoxy' };
     level.cloneLinks = [{ buttonX: BUTTON.x, buttonY: BUTTON.y, clonerX: CLONER_X, clonerY: ROOM_ROW, templateType: 'pink_ball', templateDir: 'E' }];
     const engine = new GameEngine();
     engine.loadLevel(level);
     const w = worldOf(engine);
-    (w as { cc3dPace: boolean }).cc3dPace = true;
+    expect(w.cc3dPace).toBe(true);
     const template = w.entities[0];
     expect(getEntityAt(w, CLONER_X, ROOM_ROW)).toBe(template);
     contextOf(engine).triggerButton(BUTTON.x, BUTTON.y, 'trigger_cloner');
