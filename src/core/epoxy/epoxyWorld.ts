@@ -320,9 +320,9 @@ export interface EpoxyWorld {
    */
   cc2PrePassStepFrame?: 0 | 1;
   /**
-   * CC2 engine, wave 37 (PFPMC2): the list ordinal of the monster whose step-end press is firing the cloner now, read by the clone
-   * machine to tell a template listed before the releaser when no player press is running (`cc2PressOrdinal`). Transient, set and deleted
-   * in one call (applyQueuedArrivals), never saved in a snapshot nor read by the hidden key.
+   * CC2 engine, wave 37 (PFPMC2): the list ordinal of the monster or of the block whose press is firing the cloner now (a monster's
+   * step end, or a block's arrival settled in a frame), read by the clone machine to tell a template listed before the releaser when no
+   * player press is running (`cc2PressOrdinal`). Transient, set and deleted in one call (applyQueuedArrivals, settleFrameArrival), never saved in a snapshot nor read by the hidden key.
    */
   cc2ReleaserOrdinal?: number;
   /**
