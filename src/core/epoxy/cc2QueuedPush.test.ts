@@ -37,6 +37,7 @@ import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
 import type { Direction, RuntimeEntity } from '../types';
 import { cc2HiddenStateKey, type EpoxyContext, type EpoxyWorld } from './epoxyWorld';
+import { pushVerdict, type PushVerdict } from './epoxyBlocks';
 import { ejectFromTrap } from './epoxyPlayer';
 
 beforeEach(() => {
@@ -245,5 +246,60 @@ describe('the other rules push at once, as before (commit 3)', () => {
     const result = carried(mode, paced);
     expect(result.queue).toBeUndefined();
     expect(result.block).toEqual(cell);
+  });
+});
+
+describe('with several players a push on a sliding block is queued too (commit 4)', () => {
+  it('queues the push of a block sliding on ice between two steps, and walks in after it left (Lexy lane l158_two, south held at tics 6 and 7)', async () => {
+    // Two players: the level has no actor order, his own step stands for the decision push. Lexy: the block slides east on the ice, at (5,4)
+    // at tic 6 with the push queued and the player still at (5,3); the queue turns the block south, and he stays out of the cell.
+    // The engine's block is a tic ahead of Lexy's at tic 7 on this level (two players), so only tics 6 and 11 are read.
+    const engine = await load('two');
+    expect(world(engine).cc2ActorOrder).not.toBe(true);
+    const seen = trace(engine, 12, readTic, { 6: ['S'], 7: ['S'] });
+    expect(seen[6]).toEqual({ block: [5, 4], player: [5, 3], queue: 'S' });
+    expect(seen[11]).toEqual({ block: [5, 5], player: [5, 3], queue: null });
+  });
+
+  describe('pushVerdict', () => {
+    const verdictOf = async (set: (block: RuntimeEntity) => void, narrow: boolean, terrain: string): Promise<PushVerdict> => {
+      const engine = new GameEngine();
+      const level = room({ mode: 'cc2', terrain: { [`${START_BLOCK_X},${ROOM_ROW}`]: terrain }, entities: [{ type: 'dirt_block', x: START_BLOCK_X, y: ROOM_ROW, dir: 'E' }] });
+      engine.loadLevel(level);
+      const block = blocks(engine)[0];
+      block.isSliding = false;
+      block.cooldownTicks = 0;
+      delete block.arrivalTicks;
+      delete block.cc2SlideArrived;
+      set(block);
+      return pushVerdict(world(engine), block, narrow);
+    };
+    const START_BLOCK_X = 5;
+
+    it('pushes a block on a plain floor, and a block at rest on ice', async () => {
+      expect(await verdictOf(() => undefined, false, 'floor')).toBe('push');
+      expect(await verdictOf(() => undefined, false, 'ice')).toBe('push');
+    });
+
+    it('queues a block that arrives, slides, has landed on its cell by a move, or stands on a force floor', async () => {
+      expect(await verdictOf((b) => { b.arrivalTicks = 2; }, false, 'ice')).toBe('queue');
+      expect(await verdictOf((b) => { b.isSliding = true; }, false, 'ice')).toBe('queue');
+      expect(await verdictOf((b) => { b.cc2SlideArrived = true; }, false, 'ice')).toBe('queue');
+      expect(await verdictOf(() => undefined, false, 'force_e')).toBe('queue');
+    });
+
+    it('refuses a block that holds a queued push', async () => {
+      expect(await verdictOf((b) => { b.cc2PendingPush = 'N'; }, false, 'ice')).toBe('refuse');
+      expect(await verdictOf((b) => { b.cc2PendingPush = 'N'; }, true, 'floor')).toBe('refuse');
+    });
+
+    it('narrowed, queues only a block sliding on ice with a cooldown and no step in progress', async () => {
+      const cooling = (b: RuntimeEntity): void => { b.isSliding = true; b.cooldownTicks = 1; };
+      expect(await verdictOf(cooling, true, 'ice')).toBe('queue');
+      expect(await verdictOf((b) => { cooling(b); b.arrivalTicks = 1; }, true, 'ice')).toBe('push');
+      expect(await verdictOf((b) => { b.isSliding = true; }, true, 'ice')).toBe('push');
+      expect(await verdictOf(cooling, true, 'force_e')).toBe('push');
+      expect(await verdictOf(() => undefined, true, 'force_e')).toBe('push');
+    });
   });
 });
