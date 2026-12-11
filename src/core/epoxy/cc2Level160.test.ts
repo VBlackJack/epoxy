@@ -189,6 +189,18 @@ describe('the player and the mirrors follow a flipped force floor as the origina
     expect(await columns('d_key_player', 18, 22, 'cc2', true, true)).toEqual([3, 3, 4, 4, 5]);
   });
 
+  it('a refused key only changes the way of the player who pressed it: a parked player keeps his held way (Lexy lane l160_i_two_refused)', async () => {
+    // The controlled player is boxed in and holds north, so every key is refused; the parked player on the floors is not the one who pressed.
+    const engine = await load('i_two_refused');
+    const parkedX: number[] = [];
+    for (let tic = 0; tic < 8; tic++) {
+      if (tic >= NORTH_FROM_TIC) engine.attemptPlayerMoveHeld(['N']);
+      engine.tick();
+      parkedX.push(world(engine).parked[0].x);
+    }
+    expect(parkedX).toEqual([3, 3, 4, 4, 5, 5, 4, 4]);
+  });
+
   it('a gray button flips the floors as an action: the player keeps the old way one frame (Lexy lane l160_e_gray_player)', async () => {
     expect(await columns('e_gray_player', 2, 6, 'cc2', true)).toEqual([4, 4, 5, 5, 4]);
   });

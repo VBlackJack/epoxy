@@ -1572,11 +1572,14 @@ export class GameEngine {
       const early = loadEdges.filter((e) => loadSub.get(e) === 1);
       const later = loadEdges.filter((e) => loadSub.get(e) !== 1);
       const hold = frameModelOn(this.w);
-      if (hold) this.w.cc2HoldScope = { frames: [1] };
-      fireSignalSinks(this.ctx, early, SIGNAL_PHASE_TICK, undefined, 0);
-      if (hold) this.w.cc2HoldScope = { frames: [1, 2] };
-      fireSignalSinks(this.ctx, later, SIGNAL_PHASE_TICK, undefined, 0);
-      delete this.w.cc2HoldScope;
+      try {
+        if (hold) this.w.cc2HoldScope = { frames: [1] };
+        fireSignalSinks(this.ctx, early, SIGNAL_PHASE_TICK, undefined, 0);
+        if (hold) this.w.cc2HoldScope = { frames: [1, 2] };
+        fireSignalSinks(this.ctx, later, SIGNAL_PHASE_TICK, undefined, 0);
+      } finally {
+        delete this.w.cc2HoldScope;
+      }
       fireSinksBeforePass(this.ctx, CC2_LOAD_PRESS_FRAME);
     } else {
       fireSinksBeforePass(this.ctx);
@@ -2227,7 +2230,7 @@ export class GameEngine {
     const walkWaitAtStart = playerWalkCooldown(this.w);
     const bootsAtStart = new Set(this.w.player.boots);
     const moved = executePlayerMove(this.ctx, dir, false);
-    if (!moved && usesCc2Engine(this.w.level) && !this.w.cc3dPace) this.w.cc2KeyRefused = true;
+    if (!moved && usesCc2Engine(this.w.level) && !this.w.cc3dPace && this.w.swappedIn === null) this.w.cc2KeyRefused = true;
     this.w.beamDirty = true;
     // A converted CC3D level: a step into a monster kills the player where he stands; it counts as a step (Cc3dSimulation.decidePlayer) but leaves nothing behind.
     const diedInPlace = moved && this.w.cc3dPace && !mover.alive && mover.x === fromX && mover.y === fromY;

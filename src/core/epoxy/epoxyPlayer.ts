@@ -1908,7 +1908,7 @@ function refusedOnTurningForceFloor(w: EpoxyWorld, tile: TileDefinition, mover: 
 
 /** The way the floor carries him: the stored one, or the one it has now once a refused key made him step on the cell again. */
 function playerForceWay(w: EpoxyWorld): Direction | undefined {
-  return w.cc2KeyRefused === true ? fixedForceWay(ConfigRegistry.getTile(w.terrain[w.player.y][w.player.x])) : forceWayAt(w, w.player.x, w.player.y);
+  return w.cc2KeyRefused === true && w.swappedIn === null ? fixedForceWay(ConfigRegistry.getTile(w.terrain[w.player.y][w.player.x])) : forceWayAt(w, w.player.x, w.player.y);
 }
 
 export function processPlayerSlideStep(ctx: EpoxyContext): void {
