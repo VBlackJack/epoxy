@@ -29,6 +29,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { decodeC2m } from '../../formats/C2mCodec';
+import { cc2ReplaySections } from '../../formats/cc2Model';
+import { decodeCc2Replay } from '../../formats/cc2Replay';
+import { checkCc2Replay } from '../../formats/cc2ReplayCheck';
 import { loadCc2Lane } from '../../test/cc2LaneFixture';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
@@ -225,6 +231,30 @@ const SCENES: Record<string, Scene> = {
     ],
     deathTic: 15
   },
+  noHook: {
+    inputs: [2],
+    rows: [],
+    deathTic: 0
+  },
+  markDropped: {
+    inputs: [16,16,16,0,0,8,0,0,2,2,2],
+    rows: [
+      [2, 'player@6,7 tank@6,4'],
+      [4, 'player@6,7 tank@6,5'],
+      [4, 'player@6,7 tank@6,6']
+    ],
+    deathTic: 10
+  },
+  markDropped2: {
+    inputs: [0,0,4,0,8,8,8,8,8,8,8,8,8],
+    rows: [
+      [2, 'player@6,4 tank@2,4'],
+      [2, 'player@5,4 tank@3,4'],
+      [4, 'player@5,4 tank@4,4'],
+      [4, 'player@6,4 tank@5,4']
+    ],
+    deathTic: 12
+  },
   walk_in: {
     inputs: [4, 0, 0, 0, 0, 0, 0, 8],
     rows: [
@@ -235,9 +265,9 @@ const SCENES: Record<string, Scene> = {
   }
 };
 
-/** The end row of lane decision on the paces that do not run the rule, as the parent commit played it. */
-const PARENT_DECISION_END_ROW = 'mirror_chip@8,8 player@7,8';
-const PARENT_DECISION_END: Record<string, string> = { cc: PARENT_DECISION_END_ROW, native: PARENT_DECISION_END_ROW, cc3d: PARENT_DECISION_END_ROW };
+/** The end row of lane step on the paces that do not run the rule, as the parent commit played it. */
+const PARENT_STEP_END_ROW = 'pink_ball@5,4 pink_ball@7,2 player@10,7 teeth@9,7';
+const PARENT_STEP_END: Record<string, string> = { cc: PARENT_STEP_END_ROW, native: PARENT_STEP_END_ROW, cc3d: PARENT_STEP_END_ROW };
 
 /** The condition of the rule each scene stands for: the test fails when that condition is taken out. */
 const SCENE_TITLES: ReadonlyArray<readonly [string, string]> = [
@@ -246,16 +276,24 @@ const SCENE_TITLES: ReadonlyArray<readonly [string, string]> = [
   ['mirror', 'blocks a mirror that is pulled, as it blocks a monster'],
   ['monster', 'blocks a monster that is pulled instead of letting it step onto the player'],
   ['clear', 'clears the mark when the actor ends a step, so it kills the player afterwards'],
+  ['notPB2', 'a mirror pulled once clears the mark with its own next step, so the second contact kills the player'],
   ['list', 'leaves a follower listed before the player to clear the mark at its own decision when its step ended in frame 1'],
   ['frame0', 'does not let a follower whose step ended in frame 0 clear the mark of the same tic'],
   ['frame2', 'does not let a follower whose step ended in frame 2 of the tic before clear the mark'],
-  ['notPB', 'still kills the player when the hook held a monster not pulled (the rule is not the hook alone)'],
-  ['notPB2', 'still kills the player when the hook was held back, so nothing was pulled (the rule is not the hook alone)'],
-  ['walk_in', 'still kills a player who walks into a pulled monster']
+  ['markDropped', 'drops the frame 0 mark at the next step of the follower, so a stale one does not spare the hook holder (force floor)'],
+  ['markDropped2', 'drops the frame 0 mark at the next step of the follower, so a stale one does not spare the hook holder (west run)'],
+  ['noHook', 'marks nothing when the player holds no hook, so the tank kills him']
+];
+
+/** Controls: the parent commit passes them too, they guard the rule against being derived from the hook alone and from reaching the player's own step. */
+const CONTROL_TITLES: ReadonlyArray<readonly [string, string]> = [
+  ['notPB', 'control: the player is still killed by a monster that the hook held but did not pull'],
+  ['walk_in', 'control: a player who walks into a pulled monster still dies']
 ];
 
 describe('an actor pulled by the hook cannot kill the player (rules 87, Lexy lanes l110_*)', () => {
-  it.each(SCENE_TITLES)('%s: %s', async (name) => {
+  /** Plays a scene and checks the Lexy rows and the tic of the death. */
+  async function checkScene(name: string): Promise<void> {
     const scene = SCENES[name];
     const alive: boolean[] = [];
     const seen = play(await load(name), scene.inputs, (engine) => {
@@ -271,7 +309,11 @@ describe('an actor pulled by the hook cannot kill the player (rules 87, Lexy lan
       expect(alive.slice(0, scene.deathTic).every(Boolean)).toBe(true);
       expect(alive[scene.deathTic]).toBe(false);
     }
-  });
+  }
+
+  it.each(SCENE_TITLES)('%s: %s', async (name) => checkScene(name));
+
+  it.each(CONTROL_TITLES)('%s: %s', async (name) => checkScene(name));
 
   /** Plays a lane until the first tic after which an entity holds the flag, and returns the engine and that entity. */
   async function untilFlag(lane: string, flag: 'cc2Pulled' | 'cc2StepEndsInFrame0'): Promise<{ engine: GameEngine; entity: RuntimeEntity }> {
@@ -310,15 +352,48 @@ describe('an actor pulled by the hook cannot kill the player (rules 87, Lexy lan
     expect(cc2HiddenStateKey(world(engine))).toBe(key);
   });
 
-  // Not Lexy: the values the parent commit gave on these paces, which the rule does not touch.
-  it.each<[Pace]>([['cc'], ['native'], ['cc3d']])('%s pace: no actor is marked and the lane ends as the parent left it', async (pace) => {
-    const engine = await load('decision', pace);
+  // The clone machine: played by the replay checker with the held strategy, as the lane was run in Lexy, because it holds the key until the
+  // step is accepted. Lexy kills the player at tic 13 (cloner) and 15 (cloner2); the engine kills him one tic later, at the tick 15 and 17
+  // the checker reports. The parent never kills him: its release is a frame late, the clone stays behind the hook and the replay goes on.
+  it.each<[string, string, number]>([
+    ['cloner', 'a bug', 15],
+    ['cloner2', 'a tank', 17]
+  ])('%s: %s cloned by a template listed before the block that presses its button is released one frame earlier and kills the player at tick %s', async (lane, _clone, tick) => {
+    const file = fileURLToPath(new URL(`__fixtures__/cc2-lanes/${PREFIX}${lane}.c2m`, import.meta.url));
+    const bytes = new Uint8Array(readFileSync(file));
+    const replay = decodeCc2Replay(cc2ReplaySections(decodeC2m(bytes))[0]);
+    const result = checkCc2Replay(await load(lane).then((e) => e.getLevel()), replay, 'held', 'epoxy');
+    expect(result.won).toBe(false);
+    expect(result.divergence?.kind).toBe('death');
+    expect(result.divergence?.tick).toBe(tick);
+  });
+
+  // Not Lexy: the values the parent commit gave on these paces, which the rule does not touch. Lane step is the one that marks a monster at
+  // the step of the player, so a rule that ran on these paces would show in the marks.
+  it.each<[Pace, string]>([
+    ['cc', 'classic pace'],
+    ['native', 'native pace']
+  ])('%s pace (%s): no actor is marked and the step lane ends as the parent left it', async (pace) => {
+    const { marked, last } = await playPace('step', pace);
+    expect(marked).toBe(false);
+    expect(last).toBe(PARENT_STEP_END[pace]);
+  });
+
+  // A control only: no lane was found whose outcome changes at CC3D pace when the rule is left unguarded, since the monsters of that pace
+  // do not pass through the checks of the rule.
+  it('cc3d pace (control only): no actor is marked and the step lane ends as the parent left it', async () => {
+    const { marked, last } = await playPace('step', 'cc3d');
+    expect(marked).toBe(false);
+    expect(last).toBe(PARENT_STEP_END.cc3d);
+  });
+
+  async function playPace(lane: string, pace: Pace): Promise<{ marked: boolean; last: string }> {
+    const engine = await load(lane, pace);
     let marked = false;
-    const seen = play(engine, SCENES.decision.inputs, (e) => {
+    const seen = play(engine, SCENES[lane].inputs, (e) => {
       marked ||= e.getEntities().some((a) => a.cc2Pulled === true || a.cc2StepEndsInFrame0 === true);
       return lexyRow(e);
     });
-    expect(marked).toBe(false);
-    expect(seen[seen.length - 1]).toBe(PARENT_DECISION_END[pace]);
-  });
+    return { marked, last: seen[seen.length - 1] };
+  }
 });
