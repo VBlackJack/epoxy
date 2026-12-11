@@ -31,6 +31,7 @@ import type { CompiledLevel, EntityPlacement } from '../types';
 import { resolveMonsterArrival } from './epoxyMonsters';
 import { playerWalkCooldown } from './epoxyPlayer';
 import { addClonedEntity, removeEntity, type EpoxyContext, type EpoxyWorld } from './epoxyWorld';
+import { moveEntity } from './entityTestKit';
 
 beforeEach(() => {
   loadTestConfigs();
@@ -213,8 +214,7 @@ describe('classic queued monster button arrivals', () => {
   function stepOntoButton(state: ReturnType<typeof buttonLevel>, type: string, passOpen = true): void {
     const { w, ctx } = state;
     const monster = monsters(w).find((e) => e.type === type)!;
-    monster.x = GREEN_CELL.x;
-    monster.y = GREEN_CELL.y;
+    moveEntity(w, monster, { x: GREEN_CELL.x, y: GREEN_CELL.y });
     w.inTick = true;
     w.ccPassOpen = passOpen;
     resolveMonsterArrival(ctx, monster, true);
@@ -245,8 +245,7 @@ describe('classic queued monster button arrivals', () => {
     const { engine, w } = state;
     const monster = monsters(w)[0];
     monster.cooldownTicks = 50;
-    monster.x = GREEN_CELL.x;
-    monster.y = GREEN_CELL.y;
+    moveEntity(w, monster, { x: GREEN_CELL.x, y: GREEN_CELL.y });
     w.ccArrivals.push({ uid: monster.uid, x: GREEN_CELL.x, y: GREEN_CELL.y, action: 'toggle_walls', due: w.ccMonsterClock });
     w.terrain[GREEN_CELL.y][GREEN_CELL.x] = 'floor';
     engine.tick();
@@ -259,8 +258,7 @@ describe('classic queued monster button arrivals', () => {
     const { engine, w } = state;
     const monster = monsters(w)[0];
     // Keep the bug on the button for the whole run.
-    monster.x = GREEN_CELL.x;
-    monster.y = GREEN_CELL.y;
+    moveEntity(w, monster, { x: GREEN_CELL.x, y: GREEN_CELL.y });
     monster.cooldownTicks = 50;
     w.ccArrivals.push({ uid: monster.uid, x: GREEN_CELL.x, y: GREEN_CELL.y, action: 'toggle_walls', due: w.ccMonsterClock + CC_MONSTER_BUTTON_DELAY_PASSES });
     const toggled: boolean[] = [];
@@ -312,8 +310,7 @@ describe('classic queued monster button arrivals', () => {
     w.terrain[1][9] = 'wall';
     const bug = monsters(w).find((e) => e.type === 'bug')!;
     const tank = monsters(w).find((e) => e.type === 'tank')!;
-    bug.x = GREEN_CELL.x;
-    bug.y = GREEN_CELL.y;
+    moveEntity(w, bug, { x: GREEN_CELL.x, y: GREEN_CELL.y });
     bug.cooldownTicks = 50;
     const applyPass = w.ccMonsterClock;
     w.ccArrivals.push({ uid: bug.uid, x: GREEN_CELL.x, y: GREEN_CELL.y, action: 'reverse_tanks', due: applyPass });
@@ -330,8 +327,7 @@ describe('classic queued monster button arrivals', () => {
       const { engine, w } = state;
       const monster = monsters(w)[0];
       monster.cooldownTicks = 50;
-      monster.x = GREEN_CELL.x;
-      monster.y = GREEN_CELL.y;
+      moveEntity(w, monster, { x: GREEN_CELL.x, y: GREEN_CELL.y });
       w.ccArrivals.push({ uid: monster.uid, x: GREEN_CELL.x, y: GREEN_CELL.y, action: 'toggle_walls', due: w.ccMonsterClock + 3 });
       engine.tick();
       engine.attemptPlayerMove('W');

@@ -247,6 +247,10 @@ export class GameEngine {
   private paused: boolean = false;
   private undoStack: UndoSnapshot[] = [];
   private moveHistory: Direction[] = [];
+  /** How many player moves are running (a held move runs single ones inside it); the win is told when the outermost one ends. */
+  private moveDepth = 0;
+  /** The win of a move in progress, waiting until that move has its step count and its history entry. */
+  private winToTell: (() => void) | undefined;
   private timedMoveHistory: TimedMove[] = [];
   /** CC2 engine, actor order: the running tick's own state; undefined between ticks and on any other level. */
   private actorTick: ActorTick | undefined;
@@ -340,6 +344,7 @@ export class GameEngine {
     this.paused = false;
     this.undoStack = [];
     this.moveHistory = [];
+    this.winToTell = undefined;
     this.timedMoveHistory = [];
     this.actorTick = undefined;
     this.playingStored = false;
@@ -1182,6 +1187,7 @@ export class GameEngine {
     this.w.rng.setState(snap.rngState);
     this.w.nextEntityUid = snap.nextEntityUid;
     this.moveHistory.length = snap.moveHistoryLength;
+    this.winToTell = undefined;
     this.timedMoveHistory.length = snap.timedMoveHistoryLength;
     this.w.playStartTick = snap.playStartTick ?? NO_PLAY_START_TICK;
     this.w.shots = (snap.shots ?? []).map((shot) => ({ ...shot }));
@@ -1314,6 +1320,8 @@ export class GameEngine {
     if (this.paused || !this.w.player.alive || this.w.levelCompleted) {
       return;
     }
+    // The cell index of the entities is derived: a tick starts from a fresh one (see epoxyEntityIndex).
+    this.w.cellIndex = undefined;
     if (!this.flushCc2StepEnd()) return;
     // CC2 engine: the parked players' step ends act right after his, before the time-out check (Lexy runs every player's step end alike).
     if (!flushParkedStepEnds(this.ctx)) return;
@@ -2039,6 +2047,10 @@ export class GameEngine {
    * and no step count (it is not something the player did, so a stored solution does not hold it).
    */
   private playForcedStep(dir: Direction): void {
+    this.tellWinAfter(() => this.playForcedStepBody(dir));
+  }
+
+  private playForcedStepBody(dir: Direction): void {
     const w = this.w;
     const steps = this.stepsCount;
     const moves = this.moveHistory.length;
@@ -2112,6 +2124,10 @@ export class GameEngine {
    * (CC2 engine, actor order: the keys an actor held when the player decided, from his stored decision) changes the order of the pair.
    */
   public attemptPlayerMoveHeld(dirs: readonly Direction[], blockedAtDecision?: readonly Direction[]): boolean {
+    return this.tellWinAfter(() => this.attemptPlayerMoveHeldBody(dirs, blockedAtDecision));
+  }
+
+  private attemptPlayerMoveHeldBody(dirs: readonly Direction[], blockedAtDecision?: readonly Direction[]): boolean {
     if (dirs.length === 0) return false;
     if (this.defersInput()) return this.deferMove(dirs, true);
     if (!this.beginInput()) return false;
@@ -2194,6 +2210,10 @@ export class GameEngine {
    * the tick. A second input before the tick replaces the first (the last wins). Any other level steps at once and returns the outcome.
    */
   public attemptPlayerMove(dir: Direction): boolean {
+    return this.tellWinAfter(() => this.attemptPlayerMoveBody(dir));
+  }
+
+  private attemptPlayerMoveBody(dir: Direction): boolean {
     if (this.defersInput()) return this.deferMove([dir], false);
     if (!this.beginInput()) return false;
     const currentTile = ConfigRegistry.getTile(this.w.terrain[this.w.player.y][this.w.player.x]);
@@ -2584,15 +2604,31 @@ export class GameEngine {
       this.w.levelScoreMultiplier;
     this.totalScore += this.lastLevelScore;
     AudioManager.playSfx('win');
-    if (this.onWinCallback) {
-      this.onWinCallback(
-        this.w.level.id,
-        timeRemaining,
-        this.stepsCount,
-        this.lastLevelScore,
-        [...this.moveHistory]
-      );
+    const levelId = this.w.level.id;
+    const levelScore = this.lastLevelScore;
+    // The step count and the history are read when the callback runs: a win inside a move comes before that move is counted.
+    const tell = (): void => {
+      this.onWinCallback?.(levelId, timeRemaining, this.stepsCount, levelScore, [...this.moveHistory]);
+    };
+    if (this.moveDepth > 0) this.winToTell = tell;
+    else tell();
+  }
+
+  /** A win inside a move is told once the outermost move has its step and its history entry. */
+  private tellWinAfter<T>(move: () => T): T {
+    this.moveDepth++;
+    let result: T;
+    try {
+      result = move();
+    } finally {
+      this.moveDepth--;
     }
+    if (this.moveDepth === 0 && this.winToTell !== undefined) {
+      const tell = this.winToTell;
+      this.winToTell = undefined;
+      tell();
+    }
+    return result;
   }
 
 }

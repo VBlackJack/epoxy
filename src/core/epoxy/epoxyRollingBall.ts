@@ -26,6 +26,7 @@ import { canMonsterEnter, stepClassicMonsterOutOfTurn } from './epoxyMonsters';
 import { railRedirect } from './epoxyRailsCc2';
 import { actorAtRest, isHeldSignalButton, toggleHeldButton } from './epoxySignals';
 import { type EpoxyContext, type EpoxyWorld, getEntityAt, killPlayerAt, playerAtCell, removeEntity } from './epoxyWorld';
+import { firstEntityAt } from './epoxyEntityIndex';
 
 /** Sound of a ball blowing up, and of the actor it kills. */
 const BALL_BLAST_SFX = 'bomb';
@@ -177,7 +178,7 @@ export function bumpRollingBall(w: EpoxyWorld, monster: RuntimeEntity, wanted: D
   const vec = DIRECTION_VECTORS[moved];
   const nx = monster.x + vec.dx;
   const ny = monster.y + vec.dy;
-  const ball = w.entities.find((e) => e.x === nx && e.y === ny && e.uid !== monster.uid && isRollingBall(e));
+  const ball = firstEntityAt(w, nx, ny, (e) => e.uid !== monster.uid && isRollingBall(e));
   if (ball === undefined) return;
   removeEntity(w, monster.uid);
   removeEntity(w, ball.uid);

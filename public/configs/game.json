@@ -728,7 +728,8 @@
     "walkForecastBudgetMs": 15,
     "walkCatchUpTicks": 40,
     "walkObjectiveExpansionBudget": 1200,
-    "walkStepAsideLimit": 2
+    "walkStepAsideLimit": 2,
+    "hintLinksSeconds": 8
   },
   "storage": {
     "saveSlotKey": "save_state",

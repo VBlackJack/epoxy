@@ -38,6 +38,7 @@ import {
   isInBounds,
   playerAtCell,
   playersOf,
+  placeEntity,
   CC2_WIRED_PAD_ID,
   UNLISTED_ACTOR_ORDINAL,
   isClassicCc1,
@@ -442,8 +443,7 @@ function stepOutPushed(ctx: EpoxyContext, block: RuntimeEntity, dir: Direction):
   const settled = w.cc2SettleFrame;
   const stepFrame = settled !== undefined ? ((settled + 1) as 1 | 2) : undefined;
   if (pushed !== undefined && !attemptPushBlock(ctx, pushed, dir, true, true, block, false, false, false, stepFrame)) return;
-  block.x = x;
-  block.y = y;
+  placeEntity(w, block, x, y);
   moveBlockTo(ctx, block, x, y, dir, false, arrivesAtStepEnd(w, x, y));
   if (block.arrivalTicks !== undefined) holdFrameArrival(w, block, (settled ?? 2) + PLAIN_STEP_FRAMES, settled === undefined);
 }
@@ -507,8 +507,7 @@ export function teleportEntity(
             canMonsterEnter(w, probe, exitDir, false, landOnPad && usesCc2Engine(w.level) && !w.cc3dPace);
       if (!canExit) continue;
       if (pushedOut !== undefined) {
-        entity.x = candidate.x;
-        entity.y = candidate.y;
+        placeEntity(w, entity, candidate.x, candidate.y);
         stepOutPushed(ctx, entity, pushedOut);
         return true;
       }
@@ -518,15 +517,13 @@ export function teleportEntity(
 
       if (landOnPad) {
         // The entity stands on the pad; the exit is a forced step it takes on the next tick (entity.teleportExit).
-        entity.x = candidate.x;
-        entity.y = candidate.y;
+        placeEntity(w, entity, candidate.x, candidate.y);
         entity.dir = exitDir;
         entity.teleportExit = exitDir;
         if (entity.kind === 'monster') markPadJump(w, entity, { x: fromX, y: fromY }, monsterLandingFrame(entity));
         return true;
       }
-      entity.x = exitX;
-      entity.y = exitY;
+      placeEntity(w, entity, exitX, exitY);
       entity.dir = exitDir;
       if (entity.kind === 'block') {
         // Already standing on the exit cell: resolves the arrival without another jump. On the CC2 engine the exit is a step of its

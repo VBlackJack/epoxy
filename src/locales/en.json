@@ -1540,10 +1540,13 @@
         "label": "A monster blocks the way: the walk stops here."
       },
       "objective_unreachable": {
-        "label": "Next objective at ({x}, {y}) - no path reaches it from here yet - Mechanism links visible"
+        "label": "Next goal: {name} - no path reaches it from here yet"
       },
       "objective_found": {
-        "label": "Next objective located at ({x}, {y}) - Mechanism links visible"
+        "label": "Next goal: {name}"
+      },
+      "objective_none": {
+        "label": "No goal left to point at from here"
       },
       "solution_playing": {
         "label": "Playing the proven solution. Press a key or tap the board to take back control."
@@ -1602,6 +1605,14 @@
       "next_action": {
         "action": "Next Level",
         "hint": "Next level (Enter)"
+      },
+      "back_to_first_action": {
+        "action": "Back to level 1",
+        "hint": "Back to level 1 (Enter)"
+      },
+      "play_again_action": {
+        "action": "Play the level again",
+        "hint": "Play the level again (Enter)"
       },
       "replay_action": {
         "action": "Watch Replay"

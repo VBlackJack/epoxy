@@ -31,6 +31,7 @@ import { GameEngine } from '../GameEngine';
 import type { Cc2LevelData, CompiledLevel } from '../types';
 import { canMonsterEnter } from './epoxyMonsters';
 import type { EpoxyWorld } from './epoxyWorld';
+import { moveEntity } from './entityTestKit';
 
 beforeEach(() => {
   loadTestConfigs();
@@ -73,8 +74,7 @@ describe.each(DIRT_TILES)('%s packed down by the player', (dirt) => {
     expect(w.player.cc3dArrival?.opening).toEqual(DIRT);
     // The tick that played the step let the glider consider the cell and turn away from it: put it back at its post to ask again.
     expect({ x: glider.x, y: glider.y }).not.toEqual(DIRT);
-    glider.x = GLIDER_CELL.x;
-    glider.y = GLIDER_CELL.y;
+    moveEntity(w, glider, { x: GLIDER_CELL.x, y: GLIDER_CELL.y });
     expect(canMonsterEnter(w, glider, 'W')).toBe(false);
     let ticks = 0;
     while (w.player.cc3dArrival !== undefined && ticks < MAX_STEP_TICKS) {

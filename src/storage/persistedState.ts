@@ -25,6 +25,8 @@ export type StoredHighScore = LevelHighScore & {
   replayTimedMoves?: TimedMove[];
   /** Engine and rules version the replay was recorded on; absent on records made before the tag. */
   replaySignature?: string;
+  /** Fingerprint of the replay and steps when the replay was last checked (see replayFingerprint): a replay is checked once. */
+  checkedFingerprint?: string;
 };
 
 /** An empty high score table with no prototype, so level ids such as "__proto__" or "constructor" are plain keys. */
@@ -60,6 +62,7 @@ export function sanitizeHighScores(value: unknown): Record<string, StoredHighSco
       // Present but malformed: never matches a level, so the replay is kept and not played.
       record.replaySignature = UNKNOWN_REPLAY_SIGNATURE;
     }
+    if (typeof rec.checkedFingerprint !== 'string') delete record.checkedFingerprint;
     result[levelId] = record;
   }
   return result;

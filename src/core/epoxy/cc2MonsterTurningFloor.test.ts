@@ -34,6 +34,7 @@ import { GameEngine } from '../GameEngine';
 import type { Direction, RuntimeEntity } from '../types';
 import { cc2HiddenStateKey } from './epoxyWorld';
 import type { EpoxyWorld } from './epoxyWorld';
+import { moveEntity } from './entityTestKit';
 
 beforeEach(() => {
   loadTestConfigs();
@@ -173,7 +174,7 @@ describe('CC2 engine: a monster keeps the frame of its slide steps (MAP120 t849-
   it('drops the tag when the monster is no longer carried by a slide', () => {
     const engine = forceRow('cc2');
     monsterOf(engine, PARAMECIUM).cc2SlideFrame = FRAME_0;
-    monsterOf(engine, PARAMECIUM).y = ROOM_ROW + 3;
+    moveEntity(engine, monsterOf(engine, PARAMECIUM), { y: ROOM_ROW + 3 });
     engine.tick();
     expect(monsterOf(engine, PARAMECIUM).cc2SlideFrame).toBeUndefined();
   });

@@ -40,6 +40,12 @@ const LINK_STYLE = {
   objectivePulseAmplitude: 0.12,
   objectivePulseSpeed: 0.16,
   objectiveHaloOffset: 0.14,
+  /** Distance of the edge arrow's tip from the board's edge, in tiles. */
+  objectiveArrowInsetTile: 0.55,
+  /** Length of the edge arrow, in tiles. */
+  objectiveArrowLengthTile: 0.55,
+  /** Half width of the edge arrow's base, in tiles. */
+  objectiveArrowHalfWidthTile: 0.32,
   objectiveRingWidthTile: 0.058,
   objectiveHaloWidthTile: 0.029
 } as const;
@@ -65,6 +71,53 @@ export interface LinkOverlayEnv extends PixelArtEnv {
   activeTheme(): ThemePalette | undefined;
   /** The wired mark of a cell a signal link ends on; routed to the renderer's public method. */
   drawWiredMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void;
+}
+
+/** Where the arrow that points at an objective off the screen sits, and the way it points. */
+export interface EdgeArrow {
+  x: number;
+  y: number;
+  /** Radians, 0 pointing right. */
+  angle: number;
+}
+
+/**
+ * The arrow at the board's edge for an objective whose centre (`cx`, `cy`, in canvas pixels) is outside the `width` by `height` canvas,
+ * or null when it is on screen. It sits on the edge, `inset` pixels in, on the line from the middle of the canvas to the objective.
+ */
+export function objectiveEdgeArrow(cx: number, cy: number, width: number, height: number, inset: number): EdgeArrow | null {
+  if (cx >= 0 && cx <= width && cy >= 0 && cy <= height) return null;
+  const midX = width / 2;
+  const midY = height / 2;
+  const dx = cx - midX;
+  const dy = cy - midY;
+  const spanX = midX - inset;
+  const spanY = midY - inset;
+  if (spanX <= 0 || spanY <= 0) return null;
+  // How far along the line from the middle the edge box (the canvas less the inset) is reached.
+  const scale = Math.min(dx === 0 ? Infinity : spanX / Math.abs(dx), dy === 0 ? Infinity : spanY / Math.abs(dy));
+  return { x: midX + dx * scale, y: midY + dy * scale, angle: Math.atan2(dy, dx) };
+}
+
+/** Draws the arrow of an off-screen objective: a triangle whose tip is at the arrow's point. */
+function drawEdgeArrow(ctx: CanvasRenderingContext2D, arrow: EdgeArrow, tilePixelSize: number, fill: string, outline: string): void {
+  const length = tilePixelSize * LINK_STYLE.objectiveArrowLengthTile;
+  const half = tilePixelSize * LINK_STYLE.objectiveArrowHalfWidthTile;
+  ctx.save();
+  ctx.translate(arrow.x, arrow.y);
+  ctx.rotate(arrow.angle);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-length, -half);
+  ctx.lineTo(-length, half);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = outline;
+  ctx.lineWidth = Math.max(1, tilePixelSize * LINK_STYLE.objectiveHaloWidthTile);
+  ctx.globalAlpha = LINK_STYLE.objectiveAlpha;
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Draws the A* click-to-move path: a line through the waypoints and a ring on the destination. */
@@ -302,6 +355,10 @@ export function drawMechanismLinksAndObjective(
     ctx.beginPath();
     ctx.arc(ox, oy, tilePixelSize * (pulse + LINK_STYLE.objectiveHaloOffset), 0, FULL_TURN);
     ctx.stroke();
+
+    // An objective beyond the screen is pointed at from the edge.
+    const arrow = objectiveEdgeArrow(ox, oy, ctx.canvas.width, ctx.canvas.height, tilePixelSize * LINK_STYLE.objectiveArrowInsetTile);
+    if (arrow !== null) drawEdgeArrow(ctx, arrow, tilePixelSize, pal.objectiveRing, pal.objectiveHalo);
   }
 
   ctx.restore();

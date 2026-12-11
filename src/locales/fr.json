@@ -1540,10 +1540,13 @@
         "label": "Un monstre barre le chemin : la marche s'arrête ici."
       },
       "objective_unreachable": {
-        "label": "Prochain objectif en ({x}, {y}) - aucun chemin n'y mène encore d'ici - Liaisons mécaniques activées"
+        "label": "Prochain objectif : {name} - aucun chemin n'y mène encore d'ici"
       },
       "objective_found": {
-        "label": "Prochain objectif localisé en ({x}, {y}) - Liaisons mécaniques activées"
+        "label": "Prochain objectif : {name}"
+      },
+      "objective_none": {
+        "label": "Aucun objectif à indiquer d'ici"
       },
       "solution_playing": {
         "label": "Replay de la solution prouvée. Appuyez sur une touche ou touchez le plateau pour reprendre la main."
@@ -1602,6 +1605,14 @@
       "next_action": {
         "action": "Niveau suivant",
         "hint": "Niveau suivant (Entrée)"
+      },
+      "back_to_first_action": {
+        "action": "Revenir au niveau 1",
+        "hint": "Revenir au niveau 1 (Entrée)"
+      },
+      "play_again_action": {
+        "action": "Rejouer le niveau",
+        "hint": "Rejouer le niveau (Entrée)"
       },
       "replay_action": {
         "action": "Voir le replay"

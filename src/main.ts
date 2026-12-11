@@ -17,7 +17,7 @@
 import { ConfigBundle, ConfigRegistry, type PackOperationResult } from './config/ConfigRegistry';
 import { isRemovablePack, removablePackIds } from './ui/importedPacks';
 import { deletionToastKey } from './ui/packManagerModel';
-import { BUILTIN_PACK_IDS, DIRECTION_VECTORS, PLAYTEST_ONLY_PACK_IDS } from './config/constants';
+import { BUILTIN_PACK_IDS, DIRECTION_VECTORS, HINT_LINKS_DEFAULT_SECONDS, PLAYTEST_ONLY_PACK_IDS } from './config/constants';
 import { parseNoticedPackIds } from './packs/cclpMigration';
 import { storedPackNotice } from './packs/storedPackNotices';
 import { isCellGrid } from './config/ConfigValidation';
@@ -28,6 +28,7 @@ import { CclpEngine } from './core/cclp/CclpEngine';
 import { padCancelsWalk, padKeysCancelWalk, pathEngineOf } from './ui/cclpAutoWalk';
 import { TappedWalk, WalkChange, WalkTurn } from './ui/tappedWalk';
 import { MarkedObjective, ObjectiveMarker } from './ui/objectiveMarker';
+import { objectiveCellName } from './ui/objectiveName';
 import { WalkForecaster } from './ui/walkForecast';
 import { EngineSelector } from './core/EngineSelector';
 import { PlayEngine } from './core/PlayEngine';
@@ -144,7 +145,10 @@ import {
 import { FloatingJoystick, joystickOptionsFromTouchConfig } from './ui/joystick';
 import { setupTouchDrawers } from './ui/touchDrawers';
 import type { TouchDrawers } from './ui/touchDrawers';
-import { applyTimedMove, collectDueMoves } from './ui/replaySchedule';
+import { HintLinks } from './ui/hintLinks';
+import { presentStatus } from './ui/statusAnnounce';
+import { nextButtonKeys } from './ui/nextButtonLabel';
+import { admitPressOrStopReplay, ReplayRun } from './ui/replayRun';
 import { isCc2FileName, CC2_ERROR_NO_LEVELS_KEY } from './ui/cc2Import';
 import { cc2PlayBannerText } from './ui/cc2Display';
 import { TwsFiles } from './storage/TwsFiles';
@@ -384,9 +388,25 @@ class EpoxyApplication {
   /** The tapped walk: its plan, its wait for a monster to pass and its steps aside (all the rules live in TappedWalk). */
   private readonly walk = new TappedWalk(this.walkForecast);
   private readonly objectiveMarker = new ObjectiveMarker();
-  private replayMoves: TimedMove[] = [];
-  private replayIndex: number = 0;
-  private isReplaying: boolean = false;
+  /** The hint on the board: the mechanism links and the objective ring, shown by each press and faded after a while. */
+  private readonly hintLinks = new HintLinks(
+    {
+      show: () => {
+        this.renderer.setShowMechanismLinks(true);
+        byId('hud-btn-objective')?.classList.add('active');
+        byId('mobile-btn-objective')?.classList.add('active');
+      },
+      hide: () => {
+        this.renderer.setShowMechanismLinks(false);
+        this.renderer.setObjectivePoint(null);
+        byId('hud-btn-objective')?.classList.remove('active');
+        byId('mobile-btn-objective')?.classList.remove('active');
+      }
+    },
+    () => ConfigRegistry.getGame().timing.hintLinksSeconds ?? HINT_LINKS_DEFAULT_SECONDS
+  );
+  /** The recorded game being played back: the stored replay of a level or the game's own solution. */
+  private readonly replayRun = new ReplayRun();
   /** A run that started from a Tile World solution: its replay while it plays, and the mark that keeps the run off the records. */
   private readonly twsRun = new TwsRun();
   private lastWarnedSecond: number = NO_WARNED_SECOND;
@@ -409,6 +429,7 @@ class EpoxyApplication {
     startLevelByIndex: (index, announce) => this.startLevelByIndex(index, announce),
     startReplay: (moves) => this.startReplay(moves),
     storedReplayFor: (level) => this.storedReplayFor(level),
+    repairedReplayFor: (level) => this.highScoreStore.repairedReplayFor(level),
     getMedalTierFor: (timeRemaining, timeLimit) => this.getMedalTierFor(timeRemaining, timeLimit)
   });
   private overlayState: OverlayState = 'none';
@@ -676,12 +697,13 @@ class EpoxyApplication {
       // A run that started from a Tile World solution never raises the total: it is put back to what it was at the start.
       const carriedTotal = this.twsRun.totalScoreToCarry();
       if (carriedTotal !== null) this.engine.carryTotalScore(carriedTotal);
-      const tookOver = this.twsRun.seeded() && this.twsRun.player() === null && !this.isReplaying;
+      const tookOver = this.twsRun.seeded() && this.twsRun.player() === null && !this.replayRun.isRunning;
       // Only a save attempted for this win may raise the unsaved note.
       this.highScoreStore.resetUnsaved();
       // A test play of an editor draft is not a record for the stored level that shares its id, and a run that started
       // from a Tile World solution is not one either.
-      if (this.twsRun.mayRecordWin(this.isReplaying, this.isTestPlaying())) {
+      // A replay stays the run's owner after its last move: a win that comes in a later tick is the replay's, not the player's.
+      if (this.twsRun.mayRecordWin(this.replayRun.ownsRun(this.engine), this.isTestPlaying())) {
         this.recordHighScore(
           levelId,
           timeRemaining,
@@ -711,6 +733,7 @@ class EpoxyApplication {
         this.cancelEndlessPrefetch();
         this.switchMode('play');
         this.stopAutoMoveAndReplay();
+        this.hintLinks.clear();
         this.lastWarnedSecond = NO_WARNED_SECOND;
         try {
           this.loadPlayLevel(testLevel);
@@ -796,8 +819,9 @@ class EpoxyApplication {
     let walkTurn: WalkTurn | null = null;
     if (twsPlayer !== null) {
       twsPlayer.beforeTick(this.engine);
-    } else if (this.isReplaying) {
-      this.advanceReplay();
+    } else if (this.replayRun.isRunning) {
+      this.replayRun.skipLeadIn(this.engine);
+      this.replayRun.advance(this.engine);
     } else if (this.heldDirection) {
       this.clearAutoMove();
       // An engine without holds is told again every tick, as it always was.
@@ -807,6 +831,7 @@ class EpoxyApplication {
       this.applyWalkChange(walkTurn);
     }
     this.engine.tick();
+    this.replayRun.noteTick(this.engine);
     this.checkTwsReplay();
     // The CCLP copy of the monster watch plays the tick that was just played, so a forecast never replays the history.
     if (this.cclpEngine() && featuresFor(this.engine.getLevel()).tapToPath && this.twsRun.walkAidsAllowed()) this.walkForecast.follow(this.engine);
@@ -861,18 +886,6 @@ class EpoxyApplication {
         this.showTransientStatus(t(stuckMessageKey(engine.getLevel().winRule)));
       }
     }, 0);
-  }
-
-  /** Applies every recorded move due at the current engine tick; failed moves are skipped. */
-  private advanceReplay(): void {
-    // A paused engine refuses moves: leave them due so the replay resumes in step with the engine.
-    if (this.engine.isPaused()) return;
-    const { due, nextIndex } = collectDueMoves(this.replayMoves, this.replayIndex, this.engine.getTick());
-    for (const move of due) applyTimedMove(this.engine, move);
-    this.replayIndex = nextIndex;
-    if (this.replayIndex >= this.replayMoves.length) {
-      this.isReplaying = false;
-    }
   }
 
   /**
@@ -1272,16 +1285,29 @@ class EpoxyApplication {
   // Status, haptics, input helpers
   // ---------------------------------------------------------------------------
 
-  private showTransientStatus(message: string): void {
-    this.customStatusMessage = message;
-    if (this.customStatusTimeout !== null) {
-      clearTimeout(this.customStatusTimeout);
-    }
-    this.customStatusTimeout = window.setTimeout(() => {
-      this.customStatusMessage = null;
-      this.updateHUD();
-    }, TOAST_DURATION_MS);
-    this.updateHUD();
+  /** `reannounce`: a message that may equal the one on screen is read again by a screen reader (see emptyForReannounce). */
+  private showTransientStatus(message: string, reannounce = false): void {
+    presentStatus(
+      byId('status-toast'),
+      message,
+      reannounce,
+      {
+        show: () => {
+          this.customStatusMessage = message;
+          if (this.customStatusTimeout !== null) clearTimeout(this.customStatusTimeout);
+          this.customStatusTimeout = window.setTimeout(() => {
+            this.customStatusMessage = null;
+            this.updateHUD();
+          }, TOAST_DURATION_MS);
+          this.updateHUD();
+        },
+        // The message is out of the way for the gap, so that no update of the HUD puts it back before the toast was read as empty.
+        hold: () => {
+          this.customStatusMessage = null;
+        }
+      },
+      (task, delayMs) => void window.setTimeout(task, delayMs)
+    );
   }
 
   /** Records a failed save; the notice shows after the current tick so it merges with the toasts posted in it. */
@@ -1348,11 +1374,15 @@ class EpoxyApplication {
    * the tapped walk. False when the press ends here.
    */
   private admitPress(): boolean {
-    if (this.twsRun.player() !== null) {
-      this.stopAutoMoveAndReplay();
-      this.updateHUD();
-      return false;
-    }
+    // Any press, from the keys, the d-pad, the joystick or a swipe, takes the game back from a recorded game of any kind.
+    const goesOn = admitPressOrStopReplay(
+      () => this.replayActive(),
+      () => {
+        this.stopAutoMoveAndReplay();
+        this.updateHUD();
+      }
+    );
+    if (!goesOn) return false;
     this.clearAutoMove();
     return true;
   }
@@ -1679,10 +1709,8 @@ class EpoxyApplication {
   private stopAutoMoveAndReplay(): void {
     this.clearAutoMove();
     this.pendingSwap.cancel();
-    this.isReplaying = false;
+    this.replayRun.stop();
     this.twsRun.stopReplay();
-    this.replayMoves = [];
-    this.replayIndex = 0;
   }
 
   /** Loads a level into the engine its ruleset asks for; the run it starts is an ordinary one. */
@@ -1810,32 +1838,27 @@ class EpoxyApplication {
     this.stopAutoMoveAndReplay();
     this.forgetWalkAids();
     this.loadPlayLevel(this.engine.getLevel());
-    this.replayMoves = [...moves];
-    this.replayIndex = 0;
-    this.isReplaying = true;
+    this.replayRun.start(moves);
     this.updateHUD();
   }
 
   /** `keepLinks`: run only the hint part when the mechanism links already show (the pause card). */
-  private triggerObjectiveAndLinks(keepLinks = false): void {
+  private triggerObjectiveAndLinks(): void {
     if (this.playBlockHint()) {
       this.playtest.hintUsed();
       return;
     }
-    const active = keepLinks && this.renderer.isShowingMechanismLinks() ? true : this.renderer.toggleMechanismLinks();
-    byId('hud-btn-objective')?.classList.toggle('active', active);
-    byId('mobile-btn-objective')?.classList.toggle('active', active);
-
-    if (active) {
-      this.playtest.hintUsed();
-      const target = this.nextObjective();
-      this.renderer.setObjectivePoint(target?.point ?? null);
-      if (target) {
-        const key = target.reachable ? 'hud.messages.objective_found.label' : 'hud.messages.objective_unreachable.label';
-        this.showTransientStatus(t(key, { x: target.point.x, y: target.point.y }));
-      }
-    } else {
-      this.renderer.setObjectivePoint(null);
+    // Every press shows the hint: it is no switch, and it fades by itself (see HintLinks).
+    this.hintLinks.press();
+    this.playtest.hintUsed();
+    const target = this.nextObjective();
+    this.renderer.setObjectivePoint(target?.point ?? null);
+    if (target) {
+      const key = target.reachable ? 'hud.messages.objective_found.label' : 'hud.messages.objective_unreachable.label';
+      this.showTransientStatus(t(key, { name: objectiveCellName(this.engine, target.point) }), true);
+    } else if (featuresFor(this.engine.getLevel()).objectiveMarker) {
+      // The level has goals to point at and none is left from here.
+      this.showTransientStatus(t('hud.messages.objective_none.label'), true);
     }
   }
 
@@ -1847,7 +1870,7 @@ class EpoxyApplication {
 
   /** True while a replay owns the engine: the stored solution playing, or a Tile World solution playing. */
   private replayActive(): boolean {
-    return this.twsRun.replayActive(this.isReplaying);
+    return this.twsRun.replayActive(this.replayRun.isRunning);
   }
 
   /** The pack whose solution file the level on screen would play from, or null (a test play of an editor draft has none). */
@@ -1965,6 +1988,7 @@ class EpoxyApplication {
     const previousPackId = this.playedPackId;
     this.playtest.levelLeaving(ConfigRegistry.getActivePackId());
     this.stopAutoMoveAndReplay();
+    this.hintLinks.clear();
     this.lastWarnedSecond = NO_WARNED_SECOND;
     this.testPlayLevel = null;
     this.playedPackId = ConfigRegistry.getActivePackId();
@@ -3129,7 +3153,7 @@ class EpoxyApplication {
     byId('overlay-btn-hint')?.addEventListener('click', () => {
       this.engine.setPaused(false);
       this.updateHUD();
-      this.triggerObjectiveAndLinks(true);
+      this.triggerObjectiveAndLinks();
     });
     byId('overlay-btn-solution')?.addEventListener('click', () => {
       void this.showSolution();
@@ -3203,7 +3227,7 @@ class EpoxyApplication {
     closeThen('touch-menu-hint', () => {
       this.engine.setPaused(false);
       this.updateHUD();
-      this.triggerObjectiveAndLinks(true);
+      this.triggerObjectiveAndLinks();
     });
     closeThen('touch-menu-solution', () => {
       void this.showSolution();
@@ -3778,10 +3802,10 @@ class EpoxyApplication {
     const twsPlayer = this.twsRun.player();
     if (twsPlayer !== null) {
       message = t('hud.messages.tws_replaying_banner.label', twsPlayer.progress(this.engine.getTick()));
-    } else if (this.isReplaying) {
+    } else if (this.replayRun.isRunning) {
       message = t('hud.messages.replaying_banner.label', {
-        step: this.replayIndex,
-        total: this.replayMoves.length
+        step: this.replayRun.step,
+        total: this.replayRun.total
       });
     } else if (this.customStatusMessage) {
       message = this.customStatusMessage;
@@ -3789,7 +3813,7 @@ class EpoxyApplication {
       message = t(bannerKey);
     }
     // A replay step counter changes at every step: only its first appearance and the message that replaces it are announced.
-    const showsStepCounter = twsPlayer !== null || this.isReplaying;
+    const showsStepCounter = twsPlayer !== null || this.replayRun.isRunning;
     statusToast.setAttribute('aria-live', showsStepCounter && this.toastShowsStepCounter ? 'off' : 'polite');
     this.toastShowsStepCounter = showsStepCounter;
     if (message !== null) {
@@ -3896,6 +3920,20 @@ class EpoxyApplication {
         endless: this.isEndlessActive()
       });
     ovNextBtn.classList.toggle('hidden', !buttons.next || offerPlayEpoxy);
+    // On the last level of a pack the button goes round to level 1 and says so; data-i18n follows, so a language switch keeps it.
+    const nextKeys = nextButtonKeys({
+      onLastLevel: this.isOnLastLevel(),
+      levelCount: ConfigRegistry.getLevels().length,
+      testPlaying: this.isTestPlaying(),
+      endless: this.isEndlessActive(),
+      tutorialEnd: ConfigRegistry.getActivePackId() === BUILTIN_PACK_IDS.TUTORIAL
+    });
+    if (ovNextBtn.getAttribute('data-i18n') !== nextKeys.label) {
+      ovNextBtn.setAttribute('data-i18n', nextKeys.label);
+      ovNextBtn.setAttribute('data-i18n-title', nextKeys.hint);
+      ovNextBtn.textContent = t(nextKeys.label);
+      ovNextBtn.title = t(nextKeys.hint);
+    }
     const replayAvailable =
       this.engine.getTimedMoveHistory().length > 0 || this.storedReplayFor(this.engine.getLevel()) !== null;
     ovReplayBtn?.classList.toggle('hidden', !buttons.replay || !replayAvailable);

@@ -34,6 +34,7 @@ import { GameEngine } from '../GameEngine';
 import type { CompiledLevel } from '../types';
 import { toggleHeldButton } from './epoxySignals';
 import { mapWidth, type EpoxyWorld } from './epoxyWorld';
+import { moveEntity } from './entityTestKit';
 
 const ORANGE = 'button_orange_cc2';
 const BROWN = 'button_brown';
@@ -91,8 +92,7 @@ describe('toggleHeldButton: an orange button toggled with nothing on it', () => 
 
     // The orange button reads an actor at rest (Lexy on_arrive at the end of the step, tiletypes.js:2332-2341): while the visitor is
     // still mid-step on it, nothing is toggled.
-    visitor.x = BUTTON.x;
-    visitor.y = BUTTON.y;
+    moveEntity(engine, visitor, { x: BUTTON.x, y: BUTTON.y });
     tick(engine, SETTLE_TICKS);
     expect(jet(engine)).toBe(JET_ON);
 
