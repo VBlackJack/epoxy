@@ -17,6 +17,7 @@
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import type { CompiledLevel, TimedMove } from '../core/types';
 import { emptyHighScores, sanitizeHighScores, StoredHighScore } from './persistedState';
+import { isRepairableLevel, repairReplay } from './replayRepair';
 import { isReplayPlayable, replaySignature, shouldReplaceReplay } from './replaySignature';
 
 /** The best record and replay of every level of the open pack, kept in local storage. */
@@ -58,6 +59,36 @@ export class HighScoreStore {
     }
   }
 
+  /**
+   * Gives a record its last move back when it was stored without it (a win told before its last move was counted): the replay gains
+   * that move, and minSteps rises to the repaired count when it was the count of that replay. Nothing is ever deleted or lowered, and a
+   * record that is sound, cannot be proven short of a move, or does not play is left as it is. Returns true when the record changed.
+   */
+  repairRecord(level: CompiledLevel): boolean {
+    const rec = this.scores[level.id];
+    const stored = rec?.replayTimedMoves;
+    if (!rec || !stored || stored.length === 0) return false;
+    if (rec.countedSteps === rec.minSteps) return false;
+    if (!isRepairableLevel(level) || !isReplayPlayable(level, rec.replaySignature)) return false;
+    const repaired = repairReplay(level, stored);
+    if (repaired === null) return false;
+    const raisesSteps = repaired.stepsBefore === rec.minSteps;
+    this.scores[level.id] = {
+      ...rec,
+      replayTimedMoves: repaired.moves,
+      replaySignature: replaySignature(level),
+      ...(raisesSteps ? { minSteps: repaired.steps, countedSteps: repaired.steps } : {})
+    };
+    this.persist();
+    return true;
+  }
+
+  /** The stored replay of a level, repaired first when it misses its last move; null when it cannot play on the level now. */
+  repairedReplayFor(level: CompiledLevel): TimedMove[] | null {
+    this.repairRecord(level);
+    return this.storedReplayFor(level);
+  }
+
   /** Forgets the best record and replay of a level. */
   clear(levelId: string): void {
     if (!(levelId in this.scores)) return;
@@ -73,6 +104,8 @@ export class HighScoreStore {
     timedMoves: TimedMove[],
     level: CompiledLevel
   ): void {
+    // A record that misses its last move is repaired first, so that the same route ties with it.
+    if (this.scores[levelId] !== undefined && level.id === levelId) this.repairRecord(level);
     const existing = this.scores[levelId];
     const signature = replaySignature(level);
     const isBetterOrFirst = shouldReplaceReplay(

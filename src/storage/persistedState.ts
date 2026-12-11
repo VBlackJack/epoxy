@@ -25,6 +25,11 @@ export type StoredHighScore = LevelHighScore & {
   replayTimedMoves?: TimedMove[];
   /** Engine and rules version the replay was recorded on; absent on records made before the tag. */
   replaySignature?: string;
+  /**
+   * The step count this record's minSteps had when a replay repair raised it (see repairRecord). It is trusted only while it equals
+   * minSteps: a build that writes a lower minSteps leaves it behind, and the record is checked again.
+   */
+  countedSteps?: number;
 };
 
 /** An empty high score table with no prototype, so level ids such as "__proto__" or "constructor" are plain keys. */
@@ -60,6 +65,7 @@ export function sanitizeHighScores(value: unknown): Record<string, StoredHighSco
       // Present but malformed: never matches a level, so the replay is kept and not played.
       record.replaySignature = UNKNOWN_REPLAY_SIGNATURE;
     }
+    if (!isFiniteNumber(rec.countedSteps)) delete record.countedSteps;
     result[levelId] = record;
   }
   return result;

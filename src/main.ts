@@ -409,6 +409,7 @@ class EpoxyApplication {
     startLevelByIndex: (index, announce) => this.startLevelByIndex(index, announce),
     startReplay: (moves) => this.startReplay(moves),
     storedReplayFor: (level) => this.storedReplayFor(level),
+    repairedReplayFor: (level) => this.highScoreStore.repairedReplayFor(level),
     getMedalTierFor: (timeRemaining, timeLimit) => this.getMedalTierFor(timeRemaining, timeLimit)
   });
   private overlayState: OverlayState = 'none';

@@ -43,6 +43,7 @@ function host(): ScoresModalHost {
     startLevelByIndex: () => undefined,
     startReplay: () => undefined,
     storedReplayFor: () => null,
+    repairedReplayFor: () => null,
     getMedalTierFor: () => null
   };
 }

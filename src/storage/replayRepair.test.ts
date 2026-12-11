@@ -1,0 +1,232 @@
+// @vitest-environment happy-dom
+/*
+ * Copyright 2026 Julien Bombled
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
+
+import { ConfigRegistry } from '../config/ConfigRegistry';
+import { GameEngine } from '../core/GameEngine';
+import type { CompiledLevel, Direction, TimedMove } from '../core/types';
+import { loadTestConfigs } from '../test/loadTestConfigs';
+import { idleTicks, playMove } from '../test/cc2Play';
+import { room, ROOM_ROW } from '../test/cc2Room';
+import { HighScoreStore } from './highScoreStore';
+import type { StoredHighScore } from './persistedState';
+import { replaySignature } from './replaySignature';
+
+/** Ticks run between two inputs so that the step wait has elapsed. */
+const STEP_WAIT_TICKS = 12;
+/** Ticks run after the last input so that a slide ends. */
+const SETTLE_TICKS = 60;
+const BEST_TIME = 77;
+const BEST_SCORE = 4321;
+
+/** Three cells east of the start, then the exit. */
+function walkLevel(): CompiledLevel {
+  return room({ mode: 'native', terrain: { [`5,${ROOM_ROW}`]: 'exit' } });
+}
+
+/** Two cells of ice, then the exit: one move slides to the win. */
+function slideLevel(): CompiledLevel {
+  return room({ mode: 'native', terrain: { [`3,${ROOM_ROW}`]: 'ice', [`4,${ROOM_ROW}`]: 'ice', [`5,${ROOM_ROW}`]: 'exit' } });
+}
+
+/** A level whose exit is out of reach of one more move after two steps. */
+function farLevel(): CompiledLevel {
+  return room({ mode: 'native', terrain: { [`10,${ROOM_ROW}`]: 'exit' } });
+}
+
+/** The complete timed moves and step count of a run on the engine as it is now. */
+function play(level: CompiledLevel, dirs: readonly Direction[]): { moves: TimedMove[]; steps: number; won: boolean } {
+  const engine = new GameEngine();
+  engine.loadLevel(level);
+  for (const dir of dirs) {
+    playMove(engine, dir);
+    idleTicks(engine, STEP_WAIT_TICKS);
+  }
+  idleTicks(engine, SETTLE_TICKS);
+  return { moves: engine.getTimedMoveHistory(), steps: engine.getStepsCount(), won: engine.isLevelCompleted() };
+}
+
+function won(level: CompiledLevel, moves: readonly TimedMove[]): boolean {
+  const engine = new GameEngine();
+  engine.loadLevel(level);
+  let index = 0;
+  for (let i = 0; i < 2000 && !engine.isLevelCompleted(); i++) {
+    while (index < moves.length && moves[index].tick <= engine.getTick()) {
+      engine.attemptPlayerMove(moves[index].dir);
+      index++;
+    }
+    engine.tick();
+  }
+  return engine.isLevelCompleted();
+}
+
+function seed(level: CompiledLevel, record: Partial<StoredHighScore> & Pick<StoredHighScore, 'minSteps' | 'replayTimedMoves'>): void {
+  const stored: StoredHighScore = { bestTimeRemaining: BEST_TIME, bestScore: BEST_SCORE, replaySignature: replaySignature(level), ...record };
+  const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
+  localStorage.setItem(key, JSON.stringify({ [level.id]: stored }));
+}
+
+function loaded(): HighScoreStore {
+  const store = new HighScoreStore();
+  store.load();
+  return store;
+}
+
+describe('repair of a record that misses its last move', () => {
+  beforeAll(async () => {
+    await loadTestConfigs();
+  });
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('puts the last move back and raises the steps it counted, keeping time and score', () => {
+    const level = walkLevel();
+    const full = play(level, ['E', 'E', 'E']);
+    expect(full.won).toBe(true);
+    const truncated = full.moves.slice(0, -1);
+    expect(won(level, truncated)).toBe(false);
+    seed(level, { minSteps: full.steps - 1, replayTimedMoves: truncated });
+    const store = loaded();
+    expect(store.repairRecord(level)).toBe(true);
+    const rec = store.records[level.id];
+    expect(rec.minSteps).toBe(full.steps);
+    expect(rec.countedSteps).toBe(full.steps);
+    expect(rec.bestTimeRemaining).toBe(BEST_TIME);
+    expect(rec.bestScore).toBe(BEST_SCORE);
+    expect(rec.replayTimedMoves).toHaveLength(full.moves.length);
+    expect(won(level, rec.replayTimedMoves ?? [])).toBe(true);
+    // The repair is stored.
+    expect(loaded().records[level.id].minSteps).toBe(full.steps);
+  });
+
+  it('leaves the steps alone when the replay and the minimum come from different runs', () => {
+    const level = walkLevel();
+    const full = play(level, ['E', 'E', 'E']);
+    const lowerSteps = full.steps - 2;
+    seed(level, { minSteps: lowerSteps, replayTimedMoves: full.moves.slice(0, -1) });
+    const store = loaded();
+    expect(store.repairRecord(level)).toBe(true);
+    expect(store.records[level.id].minSteps).toBe(lowerSteps);
+    expect(store.records[level.id].countedSteps).toBeUndefined();
+    expect(store.records[level.id].replayTimedMoves).toHaveLength(full.moves.length);
+  });
+
+  it('leaves an honest slide record untouched', () => {
+    const level = slideLevel();
+    const full = play(level, ['E']);
+    expect(full.won).toBe(true);
+    seed(level, { minSteps: full.steps, replayTimedMoves: full.moves });
+    const store = loaded();
+    const before = JSON.stringify(store.records[level.id]);
+    expect(store.repairRecord(level)).toBe(false);
+    expect(JSON.stringify(store.records[level.id])).toBe(before);
+  });
+
+  it('leaves a record it cannot prove untouched', () => {
+    const level = farLevel();
+    const partial = play(level, ['E', 'E']);
+    seed(level, { minSteps: partial.steps, replayTimedMoves: partial.moves });
+    const store = loaded();
+    const before = JSON.stringify(store.records[level.id]);
+    expect(store.repairRecord(level)).toBe(false);
+    expect(JSON.stringify(store.records[level.id])).toBe(before);
+  });
+
+  it('checks a record again when an older build rewrote its steps lower', () => {
+    const level = walkLevel();
+    const full = play(level, ['E', 'E', 'E']);
+    seed(level, { minSteps: full.steps - 1, replayTimedMoves: full.moves.slice(0, -1) });
+    const first = loaded();
+    first.repairRecord(level);
+    // An older build keeps the marker, writes a lower count and a truncated replay.
+    const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
+    const table = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, StoredHighScore>;
+    table[level.id].minSteps = full.steps - 1;
+    table[level.id].replayTimedMoves = full.moves.slice(0, -1);
+    localStorage.setItem(key, JSON.stringify(table));
+    const second = loaded();
+    expect(second.records[level.id].countedSteps).toBe(full.steps);
+    expect(second.repairRecord(level)).toBe(true);
+    expect(second.records[level.id].minSteps).toBe(full.steps);
+  });
+
+  it('trusts a marker that still matches the steps', () => {
+    const level = walkLevel();
+    const full = play(level, ['E', 'E', 'E']);
+    seed(level, { minSteps: full.steps - 1, countedSteps: full.steps - 1, replayTimedMoves: full.moves.slice(0, -1) });
+    expect(loaded().repairRecord(level)).toBe(false);
+  });
+
+  it('ties a new run with 54 steps to a stored 53 of the same route', () => {
+    const level = walkLevel();
+    const full = play(level, ['E', 'E', 'E']);
+    seed(level, { minSteps: full.steps - 1, replayTimedMoves: full.moves.slice(0, -1) });
+    const store = loaded();
+    store.record(level.id, BEST_TIME - 5, full.steps, BEST_SCORE - 100, full.moves, level);
+    const rec = store.records[level.id];
+    expect(rec.minSteps).toBe(full.steps);
+    expect(rec.bestTimeRemaining).toBe(BEST_TIME);
+    expect(rec.bestScore).toBe(BEST_SCORE);
+    expect(won(level, rec.replayTimedMoves ?? [])).toBe(true);
+  });
+
+  it('leaves a replay that no longer plays as it is', () => {
+    const level = walkLevel();
+    const walls: TimedMove[] = [
+      { tick: 1, dir: 'N' },
+      { tick: 20, dir: 'N' },
+      { tick: 40, dir: 'N' },
+      { tick: 60, dir: 'N' },
+      { tick: 80, dir: 'N' }
+    ];
+    // The moves run into the wall of the room and the exit stays far from where they end.
+    seed(level, { minSteps: 4, replayTimedMoves: walls });
+    const store = loaded();
+    const before = JSON.stringify(store.records[level.id]);
+    expect(store.repairRecord(level)).toBe(false);
+    expect(JSON.stringify(store.records[level.id])).toBe(before);
+  });
+
+  it('keeps the scores of a record whose replay is corrupt, and leaves it alone', () => {
+    const level = walkLevel();
+    const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        [level.id]: { bestTimeRemaining: BEST_TIME, minSteps: 3, bestScore: BEST_SCORE, replayTimedMoves: [{ tick: 'x', dir: 'Z' }], countedSteps: 'many' }
+      })
+    );
+    const store = loaded();
+    expect(store.repairRecord(level)).toBe(false);
+    const rec = store.records[level.id];
+    expect(rec.minSteps).toBe(3);
+    expect(rec.bestScore).toBe(BEST_SCORE);
+    expect(rec.countedSteps).toBeUndefined();
+  });
+
+  it('does not repair a record of a replay signature the level no longer plays', () => {
+    const level = walkLevel();
+    const full = play(level, ['E', 'E', 'E']);
+    seed(level, { minSteps: full.steps - 1, replayTimedMoves: full.moves.slice(0, -1), replaySignature: 'epoxy:0' });
+    expect(loaded().repairRecord(level)).toBe(false);
+  });
+});
