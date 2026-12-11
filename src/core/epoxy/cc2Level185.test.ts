@@ -485,3 +485,27 @@ describe('a mirror pulls the block behind it with the hook (commit 5)', () => {
     expect(seen[seen.length - 1]).toBe(PARENT_PULL_END[pace]);
   });
 });
+
+/** Every monster, block and player of the engine as "type@x,y", sorted and joined: the row a Lexy run prints for a tic. */
+const lexyRow = (engine: GameEngine): string => {
+  const w = world(engine);
+  const actors = w.entities.filter((e) => e.kind === BLOCK_KIND || e.kind === MONSTER_KIND).map((e) => `${e.type}@${e.x},${e.y}`);
+  const players = [w.player, ...w.parked].map((p) => `player@${p.x},${p.y}`);
+  return [...actors, ...players].sort().join(' ');
+};
+/** The rows of Lexy run-length encoded as [tics, row]. */
+const runs = (spec: ReadonlyArray<readonly [number, string]>): string[] => spec.flatMap(([count, row]) => repeat(row, count));
+
+describe('a sliding block does not push a block that slides itself (rules 85)', () => {
+  // Lane slide_ahead_slide: a block on a force floor east of an ice block, and a block that leaves a force floor north. Lexy: the
+  // block at (8,7) is not carried on past (9,7) at tic 2, it stays where it is (it is refused, not queued).
+  it('refuses the block ahead that is on a force floor or has just landed (Lexy lane l185_slide_ahead_slide)', async () => {
+    const seen = play(await load('slide_ahead_slide'), repeat(NO_KEYS, 3), lexyRow);
+    expect(seen).toEqual(
+      runs([
+        [2, 'ice_block@10,6 ice_block@10,7 ice_block@9,7 player@1,5'],
+        [1, 'ice_block@10,6 ice_block@10,7 ice_block@8,7 player@1,5']
+      ])
+    );
+  });
+});

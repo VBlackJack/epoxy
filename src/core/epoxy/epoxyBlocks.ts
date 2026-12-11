@@ -211,6 +211,11 @@ function inSlideMode(w: EpoxyWorld, block: RuntimeEntity): boolean {
   return pushVerdict(w, block) === PUSH_VERDICT_QUEUE;
 }
 
+/** CC2 engine: whether a pusher leaves a block in a slide mode where it stands; a frame block pushes a dirt block there all the same. */
+function leavesSlideModeBlock(w: EpoxyWorld, pusher: RuntimeEntity, next: RuntimeEntity): boolean {
+  return inSlideMode(w, next) && !(pusher.type.startsWith(FRAME_BLOCK_TYPE_PREFIX) && next.type === CC2_DIRT_BLOCK_TYPE);
+}
+
 /** Whether a block may take part in a push toward a direction (its own rules, not the cell ahead). */
 export function canBeShoved(w: EpoxyWorld, block: RuntimeEntity, dir: Direction, arrivalEndsFirst = false): boolean {
   // A CC3D block still finishing its step is refused (Cc3dSimulation planPush: a block in motion cannot be pushed), unless its
@@ -261,7 +266,7 @@ function planPushLine(
       // CC2: a block never pushes a sliding block, and a trapped or off-arrow block does not yield. Nor does a member in a slide mode
       // (moving, landed by a move, or on a force floor: the blocks pushVerdict queues): Lexy queues the push of the pusher's own
       // move, it does not carry the member (can_actor_enter_cell, game.js:1980-1996). A frame block pushes a dirt block there all the same.
-      if (next.isSliding || (bends && inSlideMode(w, next) && !(current.type.startsWith(FRAME_BLOCK_TYPE_PREFIX) && next.type === CC2_DIRT_BLOCK_TYPE)) || !canBeShoved(w, next, dir, memberEndsFirst?.(next) ?? false)) return undefined;
+      if (next.isSliding || (bends && leavesSlideModeBlock(w, current, next)) || !canBeShoved(w, next, dir, memberEndsFirst?.(next) ?? false)) return undefined;
       // CC2: the pusher must be let into the cell's terrain before the block standing there is pushed (Lexy can_actor_enter_cell
       // checks the cell's tiles before its pushables, game.js:1813-1935). The item layer is not read: Lexy mines items (game.js:1895-1905).
       if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, current, destX, destY, dir)) return undefined;
@@ -810,6 +815,8 @@ export function slidePushesAhead(ctx: EpoxyContext, slider: RuntimeEntity, nx: n
   // CC2 engine: the slider must be let into the cell's terrain before the block standing there is pushed (a block resting on a closed
   // toggle wall stays: Lexy can_actor_enter_cell is refused by the terrain before it reaches the pushables, game.js:1813-1935).
   if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, slider, nx, ny, dir)) return false;
+  // CC2 engine: the slide refuses a block ahead that is in a slide mode itself (it is refused, not queued: Lexy can_actor_enter_cell).
+  if (usesCc2Engine(w.level) && !w.cc3dPace && leavesSlideModeBlock(w, slider, ahead)) return false;
   const flagBefore = w.rejectedPushMovedBlocks;
   const countBefore = w.chainPushCount;
   const pushed = attemptPushBlock(ctx, ahead, dir, true, true, slider);
