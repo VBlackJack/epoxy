@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.74.0] - 2026-12-11
+
 ### Fixed
 
 - The bomb under a no-sign has a light outline, so it can be told from an empty no-sign in every style.
