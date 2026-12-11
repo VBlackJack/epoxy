@@ -52,7 +52,8 @@ import {
   mapWidth,
   UNLISTED_ACTOR_ORDINAL,
   isClassicCc1,
-  takeRevealedTerrain
+  takeRevealedTerrain,
+  forceWayAt
 } from './epoxyWorld';
 
 /**
@@ -974,6 +975,9 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
     return BLOCK_STEP_DONE;
   }
   const tile = ConfigRegistry.getTile(w.terrain[entity.y][entity.x]);
+  const cc2Floor = usesCc2Engine(w.level) && !w.cc3dPace && fixedForceFloor(w, entity);
+  // A block on a fixed force floor decides by the way the floor has now, or the one it held for this frame; a queued push goes first.
+  if (pending === undefined && cc2Floor && ConfigRegistry.getEntityDef(entity.type)?.slidesOnForce === true) entity.dir = forceWayAt(w, entity.x, entity.y) ?? entity.dir;
   const slideDir = entity.dir;
   const vec = DIRECTION_VECTORS[slideDir];
   const nx = entity.x + vec.dx;
@@ -1020,9 +1024,9 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   const refusal: PushRefusal = {};
   noteBump(w, entity, nx, ny, slideDir, refusal);
   revealBump(w, refusal);
-  // A queued push refused on a fixed force floor bonks too: the block steps on the cell again, the floor turns it back to its own way,
-  // and it tries that way in the same step (Lexy _possibly_bonk, game.js:1127-1160, after attempt_step refused the queued push).
-  if (pending !== undefined && usesCc2Engine(w.level) && fixedForceFloor(w, entity) && tile.forceDirection !== slideDir) {
+  // A step refused on a fixed force floor bonks too: the block steps on the cell again, the floor turns it back to its own way,
+  // and it tries that way in the same step (Lexy _possibly_bonk, game.js:1127-1160, after attempt_step refused the step).
+  if (cc2Floor && tile.forceDirection !== slideDir) {
     const floorDir = tile.forceDirection as Direction;
     const fv = DIRECTION_VECTORS[floorDir];
     const fx = entity.x + fv.dx;

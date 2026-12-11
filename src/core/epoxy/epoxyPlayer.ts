@@ -69,7 +69,9 @@ import {
   takeRevealedTerrain,
   withPlayer,
   CC2_PARK_FRAME,
-  isCc2FloorLike
+  isCc2FloorLike,
+  fixedForceWay,
+  forceWayAt
 } from './epoxyWorld';
 
 /** Out-of-turn ejection from a trap: a block is pushed out its facing, chain allowed (Lexy attempt_step pushes of the ice block), not by the player. */
@@ -316,8 +318,8 @@ export function resumeForceCarry(w: EpoxyWorld): void {
   }
   if (!tile.forceDirection) return;
   w.player.isSliding = true;
-  w.player.slideDir = tile.forceDirection;
-  w.player.dir = tile.forceDirection;
+  w.player.slideDir = playerForceWay(w) ?? tile.forceDirection;
+  w.player.dir = w.player.slideDir;
   w.player.slideCooldown = 0;
 }
 
@@ -1904,6 +1906,11 @@ function refusedOnTurningForceFloor(w: EpoxyWorld, tile: TileDefinition, mover: 
   return usesCc2Engine(w.level) && !w.cc3dPace && tile.forceCycle === true && isCarriedByForceFloor(w, tile) && mover === w.player && w.player.alive;
 }
 
+/** The way the floor carries him: the stored one, or the one it has now once a refused key made him step on the cell again. */
+function playerForceWay(w: EpoxyWorld): Direction | undefined {
+  return w.cc2KeyRefused === true ? fixedForceWay(ConfigRegistry.getTile(w.terrain[w.player.y][w.player.x])) : forceWayAt(w, w.player.x, w.player.y);
+}
+
 export function processPlayerSlideStep(ctx: EpoxyContext): void {
   const w = ctx.world;
   drawRffPlayer(w, true);
@@ -1915,8 +1922,8 @@ export function processPlayerSlideStep(ctx: EpoxyContext): void {
     && currentTile.forceDirection && currentTile.forceDirection !== 'RANDOM' && currentTile.forceCycle !== true
     && isCarriedByForceFloor(w, currentTile)
   ) {
-    w.player.slideDir = currentTile.forceDirection;
-    w.player.dir = currentTile.forceDirection;
+    w.player.slideDir = playerForceWay(w) ?? currentTile.forceDirection;
+    w.player.dir = w.player.slideDir;
   }
   const dir = w.player.slideDir || w.player.dir;
 
@@ -1925,6 +1932,7 @@ export function processPlayerSlideStep(ctx: EpoxyContext): void {
   // CC2 engine: speed boots taken by this step act from the next one, so the walking wait is read before it.
   const walkWaitAtStart = playerWalkCooldown(w);
   const bootsAtStart = new Set(w.player.boots);
+  const floorWay = usesCc2Engine(w.level) && !w.cc3dPace && isCarriedByForceFloor(w, currentTile) ? fixedForceWay(currentTile) : undefined;
   const moved = executePlayerMove(ctx, dir, true);
   let steppedOff = moved;
   if (!moved) {
@@ -1954,6 +1962,14 @@ export function processPlayerSlideStep(ctx: EpoxyContext): void {
         w.player.isSliding = true;
         w.player.slideDir = w.player.dir;
         w.player.slideCooldown = 0;
+      }
+    } else if (floorWay !== undefined && floorWay !== dir && mover === w.player && w.player.alive) {
+      w.player.slideDir = floorWay;
+      w.player.dir = floorWay;
+      steppedOff = executePlayerMove(ctx, floorWay, true);
+      if (!steppedOff && w.player === mover) {
+        w.player.isSliding = false;
+        w.player.slideDir = null;
       }
     } else if (w.cc3dPace && isCarriedByForceFloor(w, currentTile)) {
       // Cc3dSimulation.forceStep: a refused forced step on a force floor keeps the drift (the drawn direction of a
