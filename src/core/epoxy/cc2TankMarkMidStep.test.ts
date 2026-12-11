@@ -17,6 +17,8 @@
 /**
  * CC2 engine: a blue-button mark on a tank in the middle of a step is kept until its next decision, and the tank turns
  * then (Lexy keeps pending_reverse); a classic-rules level spends the mark at once and the tank ignores the press.
+ * Played through the real engine path (tick): the CC2 engine turns a marked tank in planClassicDecisions, off the CC3D pace;
+ * the pass-start turn (turnMarkedTanks) is the path of the CC3D pace and of the classic rules.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -36,6 +38,7 @@ beforeEach(() => {
 const TANK = 'tank';
 const TANK_X = 6;
 const MID_STEP_WAIT = 3;
+const MAX_TICKS = 12;
 
 const world = (engine: GameEngine): EpoxyWorld => (engine as unknown as { w: EpoxyWorld }).w;
 
@@ -51,19 +54,24 @@ describe('CC2 engine: a tank in the middle of a step keeps the blue-button mark'
   it('keeps the mark and the facing while the step lasts, then turns at its decision', () => {
     const { engine, tank } = markedTank('cc2');
     tank.cooldownTicks = MID_STEP_WAIT;
-    turnMarkedTanks(world(engine));
-    expect(tank.tankTurn).toBeDefined();
-    expect(tank.dir).toBe('W');
-    tank.cooldownTicks = 0;
-    turnMarkedTanks(world(engine));
+    // The cooldown counts down one pass per tick: the tank decides on the tick that finds it at 0.
+    for (let i = 0; i < MID_STEP_WAIT - 1; i++) {
+      engine.tick();
+      expect(tank.cooldownTicks).toBeGreaterThan(0);
+      expect(tank.tankTurn).toBeDefined();
+      expect(tank.dir).toBe('W');
+    }
+    let guard = 0;
+    while (tank.tankTurn !== undefined && guard++ < MAX_TICKS) engine.tick();
     expect(tank.tankTurn).toBeUndefined();
     expect(tank.dir).toBe('E');
   });
 
-  it('turns a tank at rest at once', () => {
+  it('turns a tank at rest at its next decision', () => {
     const { engine, tank } = markedTank('cc2');
     tank.cooldownTicks = 0;
-    turnMarkedTanks(world(engine));
+    engine.tick();
+    expect(tank.tankTurn).toBeUndefined();
     expect(tank.dir).toBe('E');
   });
 });
@@ -72,8 +80,23 @@ describe('a classic-rules level spends the mark of a tank in the middle of a ste
   it('cc level', () => {
     const { engine, tank } = markedTank('cc');
     tank.cooldownTicks = MID_STEP_WAIT;
-    turnMarkedTanks(world(engine));
+    engine.tick();
     expect(tank.tankTurn).toBeUndefined();
     expect(tank.dir).toBe('W');
+  });
+});
+
+describe('the CC3D pace of a CC2 level keeps the pass-start turn: a tank in the middle of a step keeps the mark', () => {
+  it('keeps the mark and the facing while the step lasts, then turns', () => {
+    const { engine, tank } = markedTank('cc2');
+    world(engine).cc3dPace = true;
+    tank.cooldownTicks = MID_STEP_WAIT;
+    turnMarkedTanks(world(engine));
+    expect(tank.tankTurn).toBeDefined();
+    expect(tank.dir).toBe('W');
+    tank.cooldownTicks = 0;
+    turnMarkedTanks(world(engine));
+    expect(tank.tankTurn).toBeUndefined();
+    expect(tank.dir).toBe('E');
   });
 });

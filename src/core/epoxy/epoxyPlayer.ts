@@ -106,7 +106,14 @@ export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: {
     // first (the level is lost either way); Lexy checks actors before items, so a block onto a player standing on an item still
     // squishes there while isCanBlockEnter refuses it here. CC2 player pushes and sliding blocks onto parked players are not covered.
     const crushParked = usesCc2Engine(w.level) && !w.cc3dPace;
-    if (!e.isSliding && e.arrivalTicks === undefined) attemptPushBlock(ctx, e, e.dir, TRAP_EJECT_ALLOW_CHAIN, TRAP_EJECT_GUARD_PLAYER_CELL, undefined, TRAP_EJECT_BY_PLAYER, crushParked);
+    if (!e.isSliding && e.arrivalTicks === undefined) {
+      w.cc2BlockEject = true;
+      try {
+        attemptPushBlock(ctx, e, e.dir, TRAP_EJECT_ALLOW_CHAIN, TRAP_EJECT_GUARD_PLAYER_CELL, undefined, TRAP_EJECT_BY_PLAYER, crushParked);
+      } finally {
+        delete w.cc2BlockEject;
+      }
+    }
     return;
   }
   if (e.kind !== 'monster' || e.cooldownTicks !== 0) return;
