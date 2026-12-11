@@ -40,17 +40,24 @@ export function isCc2YellowTank(w: EpoxyWorld, entity: RuntimeEntity): boolean {
  * (Lexy tiletypes.js tank_yellow). The tank takes it at its next decision. `dueClock` is the first entity pass at which
  * it may be taken (the end of the arriving actor's step); absent, the tank may take it at once.
  */
-export function markYellowButtonArrival(w: EpoxyWorld, dir: Direction, dueClock?: number): void {
+export function markYellowButtonArrival(w: EpoxyWorld, dir: Direction, dueClock?: number, early = false): void {
   for (const entity of w.entities) {
     if (!isCc2YellowTank(w, entity)) continue;
     // A press due at a later step end is queued: it overrides the pending steer when its step ends (Lexy button_yellow on_arrive at the
     // step end, tiletypes.js 2241-2250), so a press made in between (the player's, with no due) does not erase it.
     if (dueClock !== undefined && !w.cc3dPace && dueClock > w.ccMonsterClock) {
       const queue = entity.cc2SteerQueue ?? [];
-      queue.push({ dir, due: dueClock });
+      queue.push({ dir, due: dueClock, ...(early ? { early: true as const } : {}) });
       queue.sort((a, b) => a.due - b.due);
       entity.cc2SteerQueue = queue;
       continue;
+    }
+    // This press lands after an early one due in the same pass: the early one is spent.
+    if (dueClock === undefined && !w.cc3dPace && entity.cc2SteerQueue !== undefined) {
+      const coming = w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1;
+      const left = entity.cc2SteerQueue.filter((p) => !(p.early === true && p.due <= coming));
+      if (left.length === 0) delete entity.cc2SteerQueue;
+      else entity.cc2SteerQueue = left;
     }
     entity.pendingSteer = dir;
     if (dueClock !== undefined) entity.pendingSteerDue = dueClock;

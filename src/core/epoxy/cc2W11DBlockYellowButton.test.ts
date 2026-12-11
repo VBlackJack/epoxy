@@ -35,18 +35,12 @@ const BUTTON_X = 4;
 const TANK_CELL = { x: 6, y: 2 };
 const WAIT_TICKS = 20;
 const TANK_FACING = 'N';
-/**
- * Passes between the block's landing and the first pass at which the tank may take the decision: the block's cooldown and one
- * pass for its step end, one less than the other actors' arrival rule gave before (button_yellow on_arrive, tiletypes.js:2241-2250).
- * Measured on this room: the base rule gave 6. The block now lands in frame 0 of the tic four after the push (a 12-frame out-of-turn
- * step, Lexy game.js:2218-2242; map033 t12-t16, defs.js:199-202 allow_double_cooldowns), before the decisions of that tick: the
- * press reaches the tank one pass earlier, so the margin is 4, not 5.
- */
-const DUE_MARGIN_PASSES = 4;
+/** The tick (counted from the push) at which Lexy lands the block and turns the tank: the step of four ends in tic 4 (map033 t12-t16). */
+const LEXY_TURN_TIC = 4;
 
 /**
- * The ticks (counted from the push) at which the block has landed, the tank holds its queued press (the press lands when the block's
- * step ends: the tank decides at the due pass, not before) and the tank has turned to it.
+ * The ticks (counted from the push) at which the block has landed and the tank has turned. The tank never holds a queued press: the
+ * block's press lands at once when its step ends.
  */
 interface Observation {
   landedAt: number | undefined;
@@ -104,16 +98,14 @@ beforeEach(() => {
 });
 
 describe('CC2 engine: a block arriving on the yellow button', () => {
-  it('hands the tank its decision in the tick it lands, due one pass earlier', () => {
-    const { landedAt, decidedAt, dueMargin, pressDue, turnClock, turnedAt, turnedTo } = observe('cc2');
-    expect(landedAt).toBeDefined();
-    expect(decidedAt).toBe(landedAt);
-    expect(dueMargin).toBe(DUE_MARGIN_PASSES);
-    // The tank takes the press at the due pass: it faces east then, and not in the tick the press was queued.
+  it('turns the tank in the tick the block lands, as Lexy does', () => {
+    const { landedAt, decidedAt, dueMargin, pressDue, turnedAt, turnedTo } = observe('cc2');
+    expect(landedAt).toBe(LEXY_TURN_TIC);
+    expect(turnedAt).toBe(LEXY_TURN_TIC);
     expect(turnedTo).toBe('E');
-    expect(turnedAt).toBeGreaterThan(landedAt ?? 0);
-    expect(pressDue).toBeDefined();
-    expect(turnClock).toBeGreaterThanOrEqual(pressDue ?? Infinity);
+    expect(decidedAt).toBeUndefined();
+    expect(dueMargin).toBeUndefined();
+    expect(pressDue).toBeUndefined();
   });
 
   it.each(['cc', 'native'] as RoomMode[])('does nothing outside the CC2 engine (%s)', (mode) => {

@@ -597,7 +597,7 @@ export function moveBlockTo(
     block.arrivalTicks = (usesCc2Engine(w.level) ? CC2_PUSH_STEP_TICKS : CC3D_PUSH_STEP_TICKS) - (w.entityPassSeen.has(block.uid) ? 1 : 0);
     return;
   }
-  settleBlockArrival(ctx, block, dir, allowTeleport);
+  settleBlockArrival(ctx, block, dir, allowTeleport, false);
 }
 
 /**
@@ -615,7 +615,7 @@ function blockSlideCooldown(w: EpoxyWorld, def: ReturnType<typeof ConfigRegistry
  * The cell a block has just reached acts on it: dirt, water, slime, fire, a bomb, a button, a teleporter, ice. Runs at
  * once for most blocks and, for a CC3D block the player pushed, when its step ends (Cc3dSimulation.onArrival).
  */
-export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir: Direction, allowTeleport: boolean): void {
+export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir: Direction, allowTeleport: boolean, stepEnded = true): void {
   const w = ctx.world;
   const destX = block.x;
   const destY = block.y;
@@ -745,8 +745,11 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
   // CC2 engine: a block arriving on the yellow button sets the pending decision of the yellow tanks, at its step end.
   if (tile.buttonAction === STEER_MONSTERS_ACTION && usesCc2Engine(w.level)) {
     const passesCounted = w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1;
-    // The decision is due one pass earlier, as for a monster arrival (Lexy button_yellow on_arrive takes any actor, tiletypes.js:2241-2250).
-    markYellowButtonArrival(w, dir, passesCounted + block.cooldownTicks + 1 - (w.cc3dPace ? 0 : CC2_BLOCK_YELLOW_BUTTON_EARLY_PASSES));
+    // Lexy button_yellow on_arrive fires in the frame the step ends (tiletypes.js:2241-2250) and the tank decides in frame 2 of that tic: a
+    // block that settles at its step end turns the tanks at once, one that settled at its push turns them when its step of four ends.
+    if (w.cc3dPace) markYellowButtonArrival(w, dir, passesCounted + block.cooldownTicks + 1);
+    else if (stepEnded) markYellowButtonArrival(w, dir);
+    else markYellowButtonArrival(w, dir, passesCounted + CC2_PUSH_STEP_TICKS - CC2_BLOCK_YELLOW_BUTTON_EARLY_PASSES, true);
   }
 
   // A button worked by the player alone (a steering pad) does nothing when a block slides onto it.
