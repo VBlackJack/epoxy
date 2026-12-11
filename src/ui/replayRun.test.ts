@@ -23,7 +23,7 @@ import type { CompiledLevel, Direction, TimedMove } from '../core/types';
 import { idleTicks, playMove } from '../test/cc2Play';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { room, ROOM_ROW, type RoomMode } from '../test/cc2Room';
-import { ReplayRun } from './replayRun';
+import { REPLAY_LEAD_IN_TICKS_PER_FRAME, ReplayRun } from './replayRun';
 
 /** Ticks between two inputs of a recorded game, so that the step wait has elapsed. */
 const STEP_WAIT_TICKS = 12;
@@ -120,5 +120,44 @@ describe('a replay owns its run until the player takes over', () => {
     run.stop();
     expect(run.ownsRun(engine)).toBe(false);
     expect(run.isRunning).toBe(false);
+  });
+
+  it('runs the wait before the first move at once, a batch of ticks per frame, and plays that move on its tick', () => {
+    const level = room({ mode: 'native', terrain: { [`3,${ROOM_ROW}`]: 'exit' } });
+    const waitTicks = REPLAY_LEAD_IN_TICKS_PER_FRAME * 2 + 5;
+    const engine = new GameEngine();
+    const run = new ReplayRun();
+    engine.loadLevel(level);
+    run.start([{ tick: waitTicks, dir: 'E' }]);
+    let frames = 0;
+    while (run.step === 0 && frames < MAX_FRAMES) {
+      run.skipLeadIn(engine);
+      run.advance(engine);
+      if (run.step === 0) engine.tick();
+      frames++;
+    }
+    expect(run.step).toBe(1);
+    expect(engine.getTick()).toBe(waitTicks);
+    // Three frames instead of the whole wait.
+    expect(frames).toBeLessThanOrEqual(4);
+    expect(engine.getMoveHistory()).toEqual(['E']);
+  });
+
+  it('does not skip once the first move has been played, nor on a replay that has stopped', () => {
+    const level = room({ mode: 'native', terrain: { [`9,${ROOM_ROW}`]: 'exit' } });
+    const engine = new GameEngine();
+    const run = new ReplayRun();
+    engine.loadLevel(level);
+    run.start([
+      { tick: 0, dir: 'E' },
+      { tick: 400, dir: 'E' }
+    ]);
+    run.advance(engine);
+    const tick = engine.getTick();
+    run.skipLeadIn(engine);
+    expect(engine.getTick()).toBe(tick);
+    run.stop();
+    run.skipLeadIn(engine);
+    expect(engine.getTick()).toBe(tick);
   });
 });

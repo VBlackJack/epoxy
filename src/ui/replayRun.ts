@@ -14,9 +14,13 @@
  * limitations under the License.
  */
 
+import { AudioManager } from '../audio/AudioManager';
 import type { PlayEngine } from '../core/PlayEngine';
 import type { TimedMove } from '../core/types';
 import { applyTimedMove, collectDueMoves } from './replaySchedule';
+
+/** Ticks of the wait before the first recorded move that one frame runs at once (the engine sees each of them). */
+export const REPLAY_LEAD_IN_TICKS_PER_FRAME = 120;
 
 /**
  * A recorded game played back by the shell (the stored replay of a level, or the game's own solution): the moves, how far they
@@ -72,5 +76,20 @@ export class ReplayRun {
     for (const move of due) applyTimedMove(engine, move);
     this.index = nextIndex;
     if (this.index >= this.moves.length) this.running = false;
+  }
+
+  /**
+   * Runs the wait before the first move quickly instead of showing it: the engine ticks as it would have, silently and a batch
+   * of ticks per frame, until the tick of that move. Does nothing once the first move has been played.
+   */
+  public skipLeadIn(engine: PlayEngine): void {
+    if (!this.running || this.index > 0 || this.moves.length === 0 || engine.isPaused()) return;
+    const firstTick = this.moves[0].tick;
+    AudioManager.runSilently(() => {
+      for (let ran = 0; ran < REPLAY_LEAD_IN_TICKS_PER_FRAME && engine.getTick() < firstTick; ran++) {
+        if (!engine.getPlayer().alive || engine.isLevelCompleted()) return;
+        engine.tick();
+      }
+    });
   }
 }

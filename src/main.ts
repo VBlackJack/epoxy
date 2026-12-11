@@ -818,6 +818,7 @@ class EpoxyApplication {
     if (twsPlayer !== null) {
       twsPlayer.beforeTick(this.engine);
     } else if (this.replayRun.isRunning) {
+      this.replayRun.skipLeadIn(this.engine);
       this.replayRun.advance(this.engine);
     } else if (this.heldDirection) {
       this.clearAutoMove();
