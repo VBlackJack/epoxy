@@ -128,7 +128,7 @@ import {
 } from './cc3dPalette';
 import { CC3D_ROOM_CHOICE_ID, emptyCc3dRoom } from './cc3dRoom';
 import { applyCc3dTool, cc3dContinuesOnDrag, nearestSide, pickCc3dCell } from './cc3dTools';
-import { SaveFlow } from './editorSaveFlow';
+import { ISSUE_DIALOG_SEPARATOR, SaveFlow } from './editorSaveFlow';
 import { COARSE_POINTER_QUERY } from '../ui/touchOverlay';
 import { ENTITIES_CATEGORY, PaletteView } from './editorPaletteView';
 import { EditorFileImport } from './editorFileImport';
@@ -751,7 +751,7 @@ export class LevelEditor {
     this.saveFlow = new SaveFlow({
       isCc3d: () => this.isCc3d(),
       exportCompiledLevel: () => this.exportCompiledLevel(),
-      formatIssues: (issues) => this.formatIssues(issues),
+      formatIssues: (issues, separator) => this.formatIssues(issues, separator),
       setStatusText: (text) => this.setStatusText(text),
       loadGeneration: () => this.loadGeneration,
       source: () => this.source,
@@ -1180,8 +1180,9 @@ export class LevelEditor {
     return formatValidationIssue(issue);
   }
 
-  private formatIssues(issues: ValidationIssue[]): string {
-    return issues.map((iss) => this.formatIssue(iss)).join(t('validator.status.issue_separator.label'));
+  /** The issues in one text; the status bar takes the default one-line separator, a dialog passes line breaks. */
+  private formatIssues(issues: ValidationIssue[], separator = t('validator.status.issue_separator.label')): string {
+    return issues.map((iss) => this.formatIssue(iss)).join(separator);
   }
 
   public refreshTranslations(): void {
@@ -2325,16 +2326,27 @@ export class LevelEditor {
       clearTimeout(this.checkTimer);
       this.checkTimer = null;
     }
+    const previousIssues = this.lastIssues;
     this.lastCheck = summary;
     this.lastIssues = issues;
     this.lastIssuesContentKey = contentKey;
     // The Connections section is rebuilt only when the problems it shows at its cell changed (a repeated check is quiet).
     if (this.issuesSignature(this.issuesAt(issues, this.connectionIssuesSubject)) !== this.connectionIssuesSignature) this.issuesRevision++;
     this.updateCheckBadge(summary);
+    if (summary.state !== 'errors') this.clearResolvedIssuesStatus(previousIssues);
     this.renderIssues();
     this.refreshConnections();
     // The markers on the map follow the issues (and turn from dimmed to full strength): redraw once the state is complete.
     if (this.issueMarkersOn) this.render();
+  }
+
+  /** Clears the status line when it still lists errors the last check no longer finds; any other text stays. */
+  private clearResolvedIssuesStatus(previous: ValidationIssue[] | null): void {
+    const shown = document.getElementById(STATUS_BAR_ID)?.textContent ?? '';
+    if (shown === '' || previous === null) return;
+    const errors = previous.filter((issue) => issue.severity === 'error');
+    if (errors.length === 0) return;
+    if (shown === this.formatIssues(errors) || shown === this.formatIssues(previous)) this.showReadyStatus();
   }
 
   /** The issues of the last check, or null before any check. */
@@ -4917,7 +4929,7 @@ export class LevelEditor {
       this.setStatusText(issuesText);
       const proceed = await confirmDialog({
         title: t('app.confirm.title.label'),
-        message: t('editor.toolbar.confirm_test_invalid.label', { issues: issuesText }),
+        message: t('editor.toolbar.confirm_test_invalid.label', { issues: this.formatIssues(report.issues, ISSUE_DIALOG_SEPARATOR) }),
         confirmLabel: t('editor.pack.test_anyway.action'),
         cancelLabel: t('app.confirm.cancel.action')
       });

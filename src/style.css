@@ -2271,6 +2271,8 @@ body.fullscreen-mode .view-section {
 
 .confirm-message {
   margin: 0;
+  /* Line breaks of the message (one validator issue per line) show as written. */
+  white-space: pre-line;
   color: var(--text-main);
   font-size: 0.9rem;
   line-height: 1.4;

@@ -24,6 +24,7 @@ import { loadTestConfigs } from '../test/loadTestConfigs';
 import { LevelEditor } from './LevelEditor';
 
 const STATUS_ID = 'editor-status-bar';
+const CHIPS_FIELD_ID = 'editor-meta-chips';
 const COARSE_QUERY = '(pointer: coarse)';
 
 const fake = new FakeIndexedDb();
@@ -85,6 +86,13 @@ afterEach(async () => {
 });
 
 describe('Editor status line', () => {
+  it('opens a new empty room asking for no chip', () => {
+    stubPointer(false);
+    mountEditor();
+    editor.initBlankMap();
+    expect(byId<HTMLInputElement>(CHIPS_FIELD_ID).value).toBe('0');
+  });
+
   it('starts with the mouse gestures for a fine pointer and with its own text for a touch screen', () => {
     stubPointer(false);
     mountEditor();
@@ -101,4 +109,25 @@ describe('Editor status line', () => {
     expect(status()).not.toMatch(/Right|Alt|Left/);
   });
 
+  it('clears the errors it still lists once the level is valid, and leaves any other text alone', () => {
+    stubPointer(false);
+    mountEditor();
+    editor.initBlankMap();
+    const internals = editor as unknown as {
+      setStatusText(text: string): void;
+      setCheck(summary: { state: string; count: number }, issues: unknown[]): void;
+      formatIssues(issues: unknown[]): string;
+    };
+    const issue = { severity: 'error', i18nKey: 'validator.issues.no_exit.label' };
+    internals.setCheck({ state: 'errors', count: 1 }, [issue]);
+    const listed = internals.formatIssues([issue]);
+    internals.setStatusText(listed);
+    internals.setCheck({ state: 'valid', count: 0 }, []);
+    expect(status()).toBe(t('editor.palette.status.ready.label'));
+    // Another message is the player's to read: a later valid check keeps it.
+    internals.setCheck({ state: 'errors', count: 1 }, [issue]);
+    internals.setStatusText('Copied');
+    internals.setCheck({ state: 'valid', count: 0 }, []);
+    expect(status()).toBe('Copied');
+  });
 });
