@@ -67,7 +67,10 @@ import {
   removeEntity,
   signalSinkOn,
   killPlayerAt,
-  playersOf
+  playersOf,
+  holdForceWay,
+  type HeldFrame,
+  type HoldScope
 } from './epoxyWorld';
 
 /** Hard cap on live entities off the CC2 engine, so a cloner wired to a held button cannot flood the grid. */
@@ -218,6 +221,7 @@ export function flipCellAt(w: EpoxyWorld, x: number, y: number): void {
   const poweredFlip = here.flipsOnPower === true && usesCc2Engine(w.level) ? (here.grayFlipsTo ?? here.swivelTurns?.cw) : undefined;
   const next = here.togglesTo ?? poweredFlip;
   if (next === undefined) return;
+  holdForceWay(w, x, y);
   w.terrain[y][x] = next;
   w.beamDirty = true;
   AudioManager.playSfx(HOLD_DOOR_SFX);
@@ -273,6 +277,7 @@ function turnSwivelAt(w: EpoxyWorld, x: number, y: number): void {
 function flipGrayCellAt(w: EpoxyWorld, x: number, y: number): void {
   const next = ConfigRegistry.getTile(w.terrain[y][x]).grayFlipsTo;
   if (next === undefined) return;
+  holdForceWay(w, x, y);
   w.terrain[y][x] = next;
   AudioManager.playSfx(HOLD_DOOR_SFX);
 }
@@ -287,12 +292,26 @@ function flipGrayCellAt(w: EpoxyWorld, x: number, y: number): void {
 function pulseWiredDevices(ctx: EpoxyContext, bx: number, by: number): boolean {
   // The frame of the clone's release that pressed this button is dropped by the first cloner the area fires (spawnFromCloner): every
   // cloner of the area is released at that frame, so it is put back before each one and gone when the pulse ends.
-  const releaseFrame = ctx.world.cc2ReleaseFrame;
+  const w = ctx.world;
+  const releaseFrame = w.cc2ReleaseFrame;
+  const outerScope = w.cc2HoldScope;
+  if (usesCc2Engine(w.level) && !w.cc3dPace) w.cc2HoldScope = grayHoldScope(w, bx, by);
   try {
     return pulseAreaDevices(ctx, bx, by, releaseFrame);
   } finally {
+    if (outerScope === undefined) delete w.cc2HoldScope;
+    else w.cc2HoldScope = outerScope;
     delete ctx.world.cc2ReleaseFrame;
   }
+}
+
+/** A gray press of frame f is an action: every occupant keeps its way up to f, one listed after the presser (it has idled already) up to f + 1. */
+function grayHoldScope(w: EpoxyWorld, bx: number, by: number): HoldScope {
+  const block = w.cc2PressingBlockUid !== undefined ? w.entities.find((e) => e.uid === w.cc2PressingBlockUid) : undefined;
+  const presser = block ?? w.entities.find((e) => e.x === bx && e.y === by);
+  const pressed = w.cc2SettleFrame ?? w.cc2PrePassFrame ?? (block !== undefined ? 2 : (presser?.cc2PressFrame ?? 1));
+  const frames = ([0, 1, 2] as const).filter((f) => f <= pressed);
+  return { frames, after: (pressed + 1) as HeldFrame, ordinal: (presser ?? w.player).listOrdinal };
 }
 
 /** The pulse of pulseWiredDevices; `releaseFrame` is set again on the world before each clone machine fires. */

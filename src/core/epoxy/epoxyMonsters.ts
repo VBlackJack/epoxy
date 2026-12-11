@@ -102,7 +102,9 @@ import {
   killPlayerAt,
   CC2_PARK_FRAME,
   isClassicCc1,
-  isCc2FloorLike
+  isCc2FloorLike,
+  fixedForceWay,
+  forceWayAt
 } from './epoxyWorld';
 import { CC2_DEFAULT_FRAME, turnMarkedTanks } from './epoxyDevices';
 import { ejectTrapsOpenedBy, tickParkedPlayer } from './epoxyPlayer';
@@ -699,7 +701,7 @@ function planYellowTankCarried(w: EpoxyWorld, tank: RuntimeEntity): boolean {
     return true;
   }
   if (here.slideType === 'force' && here.forceDirection !== undefined && here.forceDirection !== 'RANDOM' && here.forceCycle !== true) {
-    w.ccPlans.set(tank.uid, here.forceDirection);
+    w.ccPlans.set(tank.uid, forceWayAt(w, tank.x, tank.y) ?? here.forceDirection);
     return true;
   }
   // Wave 35 (RFY): a turning floor carries it the way its arrival drew (the bonk at the move turns it).
@@ -776,7 +778,15 @@ function blockedForcedPlan(w: EpoxyWorld, entity: RuntimeEntity, def: EntityDefi
   // A turning floor plans the way it gave on arrival even when that way is held: the bonk is tried at the move (turnsBlockedOnForce).
   if (!w.cc3dPace && here.slideType === 'force' && here.forceCycle === true) return entity.dir;
   if (here.slideType !== 'force' || here.forceCycle === true || here.forceDirection === undefined || here.forceDirection === 'RANDOM') return null;
-  return here.forceDirection;
+  return forceWayAt(w, entity.x, entity.y) ?? here.forceDirection;
+}
+
+/** CC2 engine: a forced step refused on a fixed force floor that points another way now tries that way at once (_possibly_bonk). */
+function bonksToFloorWay(w: EpoxyWorld, entity: RuntimeEntity, def: EntityDefinition | undefined, plan: Direction): boolean {
+  if (def === undefined || def.movementPattern === PHASE_LINE_PATTERN || def.ignoresSlidingFloors === true || def.ignoresFloorEffects === true) return false;
+  const here = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
+  const now = fixedForceWay(here);
+  return now !== undefined && now !== plan && !slideImmune(w, entity, here);
 }
 
 /** CC2 engine: whether a turning force floor carries this monster (the floor turns it when its forced step is refused). */
@@ -915,7 +925,9 @@ function runEntityPass(ctx: EpoxyContext): void {
       entity.cooldownTicks = 0;
     }
     // CC2 engine: a move of the main pass ends the frame a monster's slide kept in the pre-pass.
-    if (entity.cc2SlideFrame !== undefined && (entity.x !== fromX || entity.y !== fromY)) delete entity.cc2SlideFrame;
+    // A mirror loaded on a force floor keeps the frame of its slide: floorCarry reads the held way of that frame.
+    const keepsFrame = ConfigRegistry.getEntityDef(entity.type)?.mirrorsCharacter !== undefined && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined;
+    if (entity.cc2SlideFrame !== undefined && !keepsFrame && (entity.x !== fromX || entity.y !== fromY)) delete entity.cc2SlideFrame;
     // The first step away from the load cell forgets it on every step path (a yellow tank steps through stepMonster).
     if (entity.atLoadCell === true && (entity.x !== fromX || entity.y !== fromY)) delete entity.atLoadCell;
   }
@@ -1226,7 +1238,7 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
     } else if (bounce !== null && canStep(w, entity, bounce)) {
       // Lexy game.js:1164-1210: refused on ice, the monster turns round, the ice corner deflects it, and it tries again at once.
       chosenDir = bounce;
-    } else if (plan !== null && usesCc2Engine(w.level) && !w.cc3dPace && turnsBlockedOnForce(w, entity, def)) {
+    } else if (plan !== null && usesCc2Engine(w.level) && !w.cc3dPace && (turnsBlockedOnForce(w, entity, def) || bonksToFloorWay(w, entity, def, plan))) {
       // Refused on a turning force floor at the move: the monster steps on the cell again, which turns the floor, and tries the new
       // way at once (Lexy _possibly_bonk in the action phase, after the earlier actors of the frame moved, game.js:1050-1063 and 1127-1162).
       // A rolling ball first runs its on_blocked, as at its decision (Lexy game.js:1789-1790, 2107-2108, before the bonk of 1103-1106).
@@ -1234,7 +1246,8 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
         if (!checkBallWay(ctx, entity, plan)) return false;
         if (!w.entities.includes(entity)) return true;
       }
-      const redraw = forceCycleArrival(w, ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]));
+      const under = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
+      const redraw = fixedForceWay(under) ?? forceCycleArrival(w, under);
       if (redraw !== null) entity.dir = redraw;
       chosenDir = redraw !== null && canStep(w, entity, redraw) ? redraw : null;
     } else {
@@ -1658,7 +1671,8 @@ const HOOK_RELEASE_END_FRAME = 2;
 
 /**
  * CC2 engine, off the CC3D pace (wave 37: PFPM, PFPMT, PFPMC): keeps the Lexy frame the step that just ended on `destTile` presses in.
- * releaseAllowed ranks a monster's press of a brown button by it against the arrival frame of the trapped player (Lexy refuses the
+ * releaseAllowed ranks a monster's press of a brown button by it against the arrival frame of the trapped player, and the hold scope of a
+ * gray press (grayHoldScope) reads it for the frames the old way of a force floor is kept (Lexy refuses the
  * ejection when the first press lands before the lead's arrival frame: tiletypes.js 1768-1779, game.js 2155).
  *
  * Frame vocabulary: "pre-pass frame f" is the Epoxy pre-pass slot (0 or 1) a step is taken in; "Lexy frame" is the frame (0, 1, 2) of
@@ -1713,7 +1727,7 @@ function markStepEndFrames(
   if (frame === HOOK_RELEASE_END_FRAME) entity.cc2StepEndsInFrame2 = true;
   // The pull of the player's hook at his decision reads it (pullAtDecision).
   if (frame === 0) entity.cc2StepEndsInFrame0 = true;
-  if (destTile.buttonAction !== 'hold_trap') return;
+  if (destTile.buttonAction !== 'hold_trap' && destTile.buttonAction !== PULSE_WIRED_ACTION) return;
   if (frame !== MAIN_PASS_END_FRAME) entity.cc2PressFrame = frame as 0 | 2;
 }
 
@@ -2073,7 +2087,7 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
     const forceDir =
       currentTile.forceDirection === 'RANDOM'
         ? ORDERED_DIRECTIONS[w.rng.nextInt(0, ORDERED_DIRECTIONS.length - 1)]
-        : currentTile.forceDirection;
+        : (forceWayAt(w, monster.x, monster.y) ?? currentTile.forceDirection);
     return canStep(w, monster, forceDir, false) ? forceDir : null;
   }
 
