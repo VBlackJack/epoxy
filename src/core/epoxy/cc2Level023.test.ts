@@ -87,7 +87,7 @@ describe('with several players a green button acts before the next held move', (
     expect(play(await load('e_single_e3'), 0, TICS, 3, ['E'])).toEqual(WALL_OPENS_AT_TIC_4);
   });
 
-  it('a green-pad jump due with the toggle goes first: the monster leaves the exit pad by the way Lexy gives (Lexy lane l023_f_pad_jump)', async () => {
+  it('guards the pad condition (rules 88 passes it too): a green-pad jump due with the toggle goes first, the monster leaves the exit pad by the way Lexy gives (Lexy lane l023_f_pad_jump)', async () => {
     // The glider on the pad at 3,4 jumps to the pad at 6,2 in the frame the glider on the button opens the wall at 6,1: Lexy jumps, then
     // toggles, so the exit that is open at the jump is 6,3 (south), not 6,1.
     const engine = await load('f_pad_jump');
@@ -105,6 +105,45 @@ describe('with several players a green button acts before the next held move', (
       );
     }
     expect(monsters).toEqual([...Array(4).fill('3,4 5,4'), ...Array(4).fill('6,3 6,4'), '7,3 7,4']);
+  });
+
+  it('a player who arrives on a green chip as the toggle falls due keeps it and lives (Lexy lane l023_g_chip_e0)', async () => {
+    const engine = await load('g_chip_e0');
+    const states: string[] = [];
+    for (let tic = 0; tic < 10; tic++) {
+      if (tic === 0) engine.attemptPlayerMoveHeld(['E']);
+      engine.tick();
+      const p = engine.getPlayer();
+      states.push(p.alive ? `${p.x},${p.y}` : 'dead');
+    }
+    expect(states).toEqual(cells(['3,2', 10]));
+  });
+
+  it('a player who arrives on a green bomb as the toggle falls due is killed in tic 4 (Lexy lane l023_g_bomb_e0)', async () => {
+    const engine = await load('g_bomb_e0');
+    const states: string[] = [];
+    for (let tic = 0; tic < 5; tic++) {
+      if (tic === 0) engine.attemptPlayerMoveHeld(['E']);
+      engine.tick();
+      const p = engine.getPlayer();
+      states.push(p.alive ? `${p.x},${p.y}` : 'dead');
+    }
+    expect(states).toEqual([...cells(['3,2', 4]), 'dead']);
+  });
+
+  it('a ball whose step ends on a green bomb as the toggle falls due is gone after tic 4 (Lexy lane l023_g_ball_bomb)', async () => {
+    const engine = await load('g_ball_bomb');
+    const balls: number[] = [];
+    for (let tic = 0; tic < 10; tic++) {
+      engine.tick();
+      balls.push(engine.getEntities().filter((e) => e.type === 'pink_ball').length);
+    }
+    expect(balls).toEqual([...Array(4).fill(1), ...Array(6).fill(0)]);
+  });
+
+  it('a player on a force floor takes the forced step due with the toggle before it closes the floor he enters (Lexy lane l023_h_forced_step)', async () => {
+    // Three force floors lead east to a toggle floor at 4,4 that a glider's press closes at tic 4: Lexy steps him onto it first.
+    expect(play(await load('h_forced_step'), 0, 8, 0, [])).toEqual(cells(['2,4', 2], ['3,4', 2], ['4,4', 4]));
   });
 
   it('undo gives the same walk again: the early toggle is part of the saved state', async () => {

@@ -1509,7 +1509,7 @@ export class GameEngine {
     w.ccPassOpen = true;
     let alive: boolean;
     try {
-      alive = runFramePrePass(this.ctx, true) && (this.greenPadJumpDueFirst() || applyGreenFrameToggles(this.ctx, 1, 'toggle'));
+      alive = runFramePrePass(this.ctx, true) && (this.arrivalDueBeforeGreenToggle() || applyGreenFrameToggles(this.ctx, 1, 'toggle'));
     } finally {
       w.ccPassOpen = passOpen;
     }
@@ -1519,11 +1519,23 @@ export class GameEngine {
   }
 
   /**
-   * Whether a monster's green-pad jump falls due in the frame the green toggles of the pre-pass belong to. Lexy jumps the monster, then
-   * toggles, so the walls must not flip first: the monster would leave the pad another way. The toggles are left to the frame's own pass.
+   * Whether something arrives in the frame the green toggles of the pre-pass belong to, and so is judged before them: Lexy runs the
+   * actors' turns of a frame, arrivals included, and toggles after them (do_post_actor_phase). A monster's green-pad jump that falls due
+   * would otherwise leave the pad another way, a player who arrives on a green chip or a green bomb would find it already turned into the
+   * other, and a monster or block whose step ends on a bomb would find a chip. The toggles are left to the frame's own pass.
    */
-  private greenPadJumpDueFirst(): boolean {
+  private arrivalDueBeforeGreenToggle(): boolean {
     const w = this.w;
+    if (
+      [w.player, ...w.parked].some(
+        (p) => (p.cc3dArrival?.teleport ?? p.cc3dArrival?.bomb ?? p.cc3dArrival?.chip) !== undefined && (p.isSliding ? p.slideCooldown : p.moveCooldown) <= 0
+      )
+    ) {
+      return true;
+    }
+    // A forced step of a player (force floor, ice) that falls due is taken before the toggle can close the cell it enters.
+    if ([w.player, ...w.parked].some((p) => p.alive && p.isSliding && p.slideCooldown <= 0)) return true;
+    if (w.ccArrivals.some((a) => a.removal === 'bomb' && a.due <= w.ccMonsterClock)) return true;
     return w.ccArrivals.some((a) => a.greenPad === true && a.due <= w.ccMonsterClock && (a.cc2EndFrame ?? 1) <= 1);
   }
 
