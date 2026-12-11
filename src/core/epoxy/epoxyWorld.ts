@@ -478,7 +478,7 @@ export interface EpoxyContext {
   checkTargetsWin(): void;
   /** Returns false when a clone spawned by the button killed the player. */
   triggerButton(x: number, y: number, action: ButtonAction): boolean;
-  teleportEntity(entity: RuntimeEntity, fromX: number, fromY: number, dir: Direction, landOnPad?: boolean): boolean;
+  teleportEntity(entity: RuntimeEntity, fromX: number, fromY: number, dir: Direction, landOnPad?: boolean, pushedOut?: Direction): boolean;
   /**
    * CC2 engine, actor order: the player's decision at his place among the decisions of the pass (his early push). The engine
    * sets a no-op; a context built by hand may leave it out.
@@ -1068,6 +1068,14 @@ export function cc2PlayerViewKey(w: EpoxyWorld): string {
  * modifier, the sink edges deferred to the next tick, the pending steer of each yellow tank, the buttons a rolling ball
  * toggled, the teleports waiting for the turn of their monster, and the tools and keys held by the actors. Empty when none is set.
  */
+/**
+ * CC2 engine: whether the cell is a pad that sends back to itself (an unpowered red pad). A forced exit refused there is tried again
+ * until a way opens or the pad gets its power (Lexy teleport-forever, game.js:1211).
+ */
+export function padHoldsExit(w: EpoxyWorld, x: number, y: number): boolean {
+  return usesCc2Engine(w.level) && !w.cc3dPace && ConfigRegistry.getTile(w.terrain[y]?.[x]).teleportsToSelf === true;
+}
+
 export function cc2HiddenStateKey(w: EpoxyWorld): string {
   const parts: string[] = [];
   // Passes are stored relative to the running one: the same position reached at another time must give the same key.
@@ -1194,6 +1202,10 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   // A forced exit step still pending on a pad (a failed jump leaves one) decides what the next turn does, unlike a free rest on it.
   const exits = playersOf(w).flatMap((p, index) => (p.teleportExit !== undefined ? [`${index}${p.teleportExit}`] : []));
   if (exits.length > 0) parts.push(`X${exits.join(',')}`);
+  const padHeld = playersOf(w).flatMap((p, index) => (p.padHeld === true ? [index] : []));
+  if (padHeld.length > 0) parts.push(`h${padHeld.join(',')}`);
+  const entityExits = w.entities.flatMap((e) => (e.teleportExit !== undefined ? [`${e.uid}${e.teleportExit}`] : []));
+  if (entityExits.length > 0) parts.push(`x${entityExits.join(',')}`);
   // The input stored for the player's turn (its tick is always the running one, so it stays out of the key) and the trap that was shut at his last turn decide what the next tick does.
   const pending = w.cc2PendingDecision;
   if (pending !== undefined) {
