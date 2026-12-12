@@ -7150,6 +7150,10 @@
       "level_51": {
         "title": "Aiguillage",
         "hint": "Un bloc posé sur la case où tu ressortirais ferme ce côté, et tu prends le premier côté libre dans l'ordre nord, est, sud, ouest. Un bloc poussé dans un téléporteur ressort tout droit de l'autre : où veux-tu qu'il atterrisse ?"
+      },
+      "level_52": {
+        "title": "Correspondance",
+        "hint": "Un tapis roulant t'emporte droit dans un téléporteur, et tu en ressors dans le même sens. Les téléporteurs rouges et bleus forment deux réseaux séparés : suis chaque chaîne jusqu'au bout avant d'y monter."
       }
     },
     "chapter": {

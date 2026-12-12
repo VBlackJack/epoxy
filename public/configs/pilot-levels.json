@@ -2560,6 +2560,55 @@
       "trapLinks": [],
       "cloneLinks": [],
       "solution": "EEENNNSSSWWWWNNNNENWNEEENESSNWWEENNEE"
+    },
+    {
+      "id": "epoxy_p_52",
+      "theme": "cyber_neon",
+      "number": 52,
+      "titleKey": "pilot.levels.level_52.title",
+      "hintKey": "pilot.levels.level_52.hint",
+      "password": "CONN",
+      "timeLimitSeconds": 64,
+      "chipsRequired": 3,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "E"
+      },
+      "rows": [
+        "###################",
+        "#..<<<###v<<#######",
+        "#.###^###v#^###.C.#",
+        "#..>>O###v#O>>...k#",
+        "#.###^###v#^###.###",
+        "#.H>>^###v#^<<<.###",
+        "#.#######v#########",
+        "#..<<<###>>v#######",
+        "#.###^#####v###.C.#",
+        "#..>>.#####.>>....#",
+        "#####v#####^##G##.#",
+        "#ES.<C#####^<<.##.#",
+        "###^#############v#",
+        "###^<<<<<<<<<<<<<<#",
+        "###################"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 9,
+          "id": "teleport_red"
+        },
+        {
+          "x": 11,
+          "y": 9,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNNEEENEESWWSSWWSSSSSSSSEEENESWWSSWWNNEEWWW"
     }
   ]
 }

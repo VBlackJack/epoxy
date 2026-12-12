@@ -80,6 +80,9 @@
     ],
     "50": [
       "teleport"
+    ],
+    "52": [
+      "teleport_red"
     ]
   },
   "firstTimedLevel": 45,
