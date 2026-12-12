@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Pilot campaign level 52 "Connection" is the eighth level of chapter 4, "Currents", and chains force floor lanes with two teleporter pairs (`teleport` and `teleport_red`): a rider carried into a pad comes out on the other pad of the same colour moving the same way, including a double transfer from the blue network to the red one. From the west hall, the first lane jumps across the blue pair to the first chip and the green key, the second jumps across the red pair to the second chip behind the green door (with an unreturnable outer lane straight to the socket room), and the middle lane rides both networks in one chain to the third chip and the exit. Taking the middle lane early or skipping the green door strands you at the socket with missing chips. It is timed at 64 seconds.
+
 ## [2.74.0] - 2026-12-11
 
 ### Fixed
