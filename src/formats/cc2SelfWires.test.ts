@@ -15,11 +15,11 @@
  */
 
 /**
- * CC2 rules 77: a counter whose output wire reaches one of its own inputs keeps that wire in the cc2 record (Cc2LevelData.selfWires: the
- * cell and the full port text), never in signalLinks and never in selfLinks (an older build would drop that whole list, the OR and NOT
- * gates with it). The other gate kinds keep what they had: OR and NOT in selfLinks, AND, XOR and NAND dropped (a stated gap). The wire is
- * added to the signal spec on the CC2 engine only, for a counter already on the network.
- * Lexy reference: game.js do_wire_phase (a gate's output powers its circuit); tiletypes.js 2602-2632 (the counter).
+ * CC2 rules 77 and 92: a counter, a latch, an AND, a XOR or a NAND gate whose output wire reaches one of its own inputs keeps that wire in
+ * the cc2 record (Cc2LevelData.selfWires: the cell and the full port text), never in signalLinks and never in selfLinks (an older build
+ * would drop that whole list, the OR and NOT gates with it). OR and NOT keep selfLinks; the diode (Lexy type 6, imported as OR) keeps
+ * neither. The wire is added to the signal spec on the CC2 engine only, for a gate of those kinds already on the network.
+ * Lexy reference: game.js do_wire_phase (a gate's output powers its circuit); tiletypes.js 2541-2640 (the gates and the counter).
  */
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -49,12 +49,18 @@ const NAND_EAST = 0x15;
 const AND_EAST = 0x05;
 const XOR_EAST = 0x0d;
 const OR_EAST = 0x09;
+const DIODE_EAST = 0x19;
+const LATCH_CW_EAST = 0x11;
+const LATCH_CCW_EAST = 0x41;
 const WIDTH = 6;
 const HEIGHT = 5;
 const COUNTER_X = 2;
 const COUNTER_Y = 2;
 const COUNTER_CELL = COUNTER_Y * WIDTH + COUNTER_X;
 const OTHER_CELL = 0;
+const LOOP_WIDTH = 5;
+const LOOP_HEIGHT = 3;
+const GATE_CELL = LOOP_WIDTH + 1;
 
 beforeAll(() => {
   loadTestConfigs();
@@ -98,13 +104,25 @@ function bothLoopMap() {
 
 /** A two-input gate facing east at (1,1) wired to its own input (the loop of cc2SelfLinks.test.ts). */
 function gateLoopMap(gateMod: number) {
-  return makeMap(5, 3, [
+  return makeMap(LOOP_WIDTH, LOOP_HEIGHT, [
     player(4, 2),
     put(1, 2, modTile(PINK, N)),
     put(1, 1, modTile(GATE, gateMod)),
     wire(2, 1, W | N | E),
     wire(2, 0, S | W),
     wire(1, 0, E | S)
+  ]);
+}
+
+/** The loop of gateLoopMap run round to the south input instead: a pink button over the gate feeds its north input. */
+function gateSouthLoopMap(gateMod: number) {
+  return makeMap(LOOP_WIDTH, LOOP_HEIGHT + 1, [
+    player(4, 3),
+    put(1, 0, modTile(PINK, S)),
+    put(1, 1, modTile(GATE, gateMod)),
+    wire(2, 1, W | S),
+    wire(2, 2, N | W),
+    wire(1, 2, E | N)
   ]);
 }
 
@@ -132,16 +150,30 @@ describe('cc2Wires counter self wires', () => {
 
   it('keeps an OR gate in selfLinks, with no self wire', () => {
     const result = buildCc2Wires(gateLoopMap(OR_EAST));
-    expect(result.selfLinks).toEqual([1 * 5 + 1]);
+    expect(result.selfLinks).toEqual([GATE_CELL]);
     expect(result.selfWires).toBeUndefined();
   });
 
-  it('drops an AND, XOR or NAND self link, as a stated gap', () => {
+  it('keeps an AND, XOR or NAND self wire with its port, outside selfLinks', () => {
     for (const mod of [AND_EAST, XOR_EAST, NAND_EAST]) {
       const result = buildCc2Wires(gateLoopMap(mod));
       expect(result.selfLinks, `0x${mod.toString(16)}`).toBeUndefined();
-      expect(result.selfWires, `0x${mod.toString(16)}`).toBeUndefined();
+      expect(result.selfWires, `0x${mod.toString(16)}`).toEqual([{ cell: GATE_CELL, port: 'out0>in1' }]);
     }
+  });
+
+  it('keeps a latch self wire with the port of its rotation: the clock is on the side after the facing, clockwise', () => {
+    const ports = (mod: number, south: boolean) => buildCc2Wires((south ? gateSouthLoopMap : gateLoopMap)(mod)).selfWires;
+    expect(ports(LATCH_CW_EAST, false)).toEqual([{ cell: GATE_CELL, port: 'out0>in0' }]);
+    expect(ports(LATCH_CCW_EAST, false)).toEqual([{ cell: GATE_CELL, port: 'out0>in1' }]);
+    expect(ports(LATCH_CW_EAST, true)).toEqual([{ cell: GATE_CELL, port: 'out0>in1' }]);
+    expect(ports(LATCH_CCW_EAST, true)).toEqual([{ cell: GATE_CELL, port: 'out0>in0' }]);
+  });
+
+  it('keeps no self wire for the diode, which is in neither list', () => {
+    const result = buildCc2Wires(gateLoopMap(DIODE_EAST));
+    expect(result.selfLinks).toBeUndefined();
+    expect(result.selfWires).toBeUndefined();
   });
 });
 
@@ -239,6 +271,33 @@ describe('compileSignalSpec counter self wires', () => {
     expect(selfIn(withWires([{ cell: COUNTER_CELL, port: 'in1' }]))).toEqual([]);
     expect(selfIn(withWires([{ cell: COUNTER_CELL, port: 'out0>in1' }, { cell: COUNTER_CELL, port: 'out0>in1' }]))).toHaveLength(1);
     expect(selfIn(withWires('x'))).toEqual([]);
+  });
+
+  it('adds the wire of an AND, XOR or NAND gate and of a latch, with its port', () => {
+    for (const mod of [AND_EAST, XOR_EAST, NAND_EAST]) {
+      const { level } = convertCc2Map(gateLoopMap(mod), OPTIONS);
+      expect(selfIn(level), `0x${mod.toString(16)}`).toEqual([{ from: GATE_CELL, to: GATE_CELL, port: 'out0>in1' }]);
+    }
+    const latch = convertCc2Map(gateLoopMap(LATCH_CCW_EAST), OPTIONS).level;
+    expect(selfIn(latch)).toEqual([{ from: GATE_CELL, to: GATE_CELL, port: 'out0>in1' }]);
+  });
+
+  it('does not add an OR gate twice: its selfLinks entry is the one link, a self wire entry on it is skipped', () => {
+    const { level } = convertCc2Map(gateLoopMap(OR_EAST), OPTIONS);
+    const record = level.cc2 as NonNullable<CompiledLevel['cc2']>;
+    expect(selfIn(level)).toEqual([{ from: GATE_CELL, to: GATE_CELL }]);
+    const forced: CompiledLevel = { ...level, cc2: { ...record, selfWires: [{ cell: GATE_CELL, port: 'out0>in1' }] } };
+    expect(selfIn(forced)).toEqual([{ from: GATE_CELL, to: GATE_CELL }]);
+  });
+
+  it('skips an AND gate wire on a cell that is not a gate of those kinds, outside the grid or without a full port', () => {
+    const { level } = convertCc2Map(gateLoopMap(AND_EAST), OPTIONS);
+    const record = level.cc2 as NonNullable<CompiledLevel['cc2']>;
+    const withWires = (selfWires: unknown): CompiledLevel => ({ ...level, cc2: { ...record, selfWires: selfWires as Cc2SelfWire[] } });
+    expect(selfIn(withWires([{ cell: OTHER_CELL, port: 'out0>in1' }]))).toEqual([]);
+    expect(selfIn(withWires([{ cell: LOOP_WIDTH * LOOP_HEIGHT, port: 'out0>in1' }]))).toEqual([]);
+    expect(selfIn(withWires([{ cell: GATE_CELL, port: 'in1' }]))).toEqual([]);
+    expect(selfIn(withWires([{ cell: GATE_CELL, port: 'out0>in1' }, { cell: GATE_CELL, port: 'out0>in1' }]))).toHaveLength(1);
   });
 
   it('downgrade: with the field removed the spec holds every other link', () => {
