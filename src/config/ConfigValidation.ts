@@ -657,7 +657,7 @@ function isAscendingCellList(list: unknown): boolean {
 }
 
 /**
- * True for a non-empty list of counter self wires (see Cc2LevelData.selfWires): each a non-negative integer cell and a full port text
+ * True for a non-empty list of gate self wires (see Cc2LevelData.selfWires): each a non-negative integer cell and a full port text
  * (an output and an input, written as the importer writes it), sorted by cell then port text, no pair twice.
  */
 export function isSelfWireList(value: unknown): boolean {
@@ -696,7 +696,7 @@ export function withValidTeleportNets(cc2: Cc2LevelData): Cc2LevelData {
     const { selfLinks: _droppedSelf, ...rest } = out;
     out = rest;
   }
-  // The counter self wires are checked on their own: a malformed list never takes the OR and NOT self links down with it.
+  // The gate self wires are checked on their own: a malformed list never takes the OR and NOT self links down with it.
   if (out.selfWires !== undefined && !isSelfWireList(out.selfWires)) {
     const { selfWires: _droppedWires, ...rest } = out;
     out = rest;

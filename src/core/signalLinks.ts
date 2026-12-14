@@ -44,6 +44,9 @@ import { usesCc2Engine } from './epoxy/ccRules';
 import { SELF_LOOP_KINDS } from './epoxy/signalNetwork';
 import type { CellUnderlay, CompiledLevel, SignalLink, SignalNodeDef, SignalSpec, TileDefinition } from './types';
 
+/** The node kinds whose self wire the cc2 record keeps with its port; OR and NOT go through selfLinks. */
+const SELF_WIRE_NODE_KINDS: ReadonlySet<string> = new Set<string>(['and', 'xor', 'nand', 'dlatch', 'counter']);
+
 /** What a tile is to a signal network. */
 type SignalRole = 'source' | 'gate' | 'sink';
 
@@ -235,7 +238,7 @@ export function compileSignalSpec(
       specLinks.push({ from: cell as number, to: cell as number });
     }
   }
-  // The counter self wires of the cc2 record, CC2 engine only: each in the grid and on a counter already on the network, with a full
+  // The self wires of the cc2 record, CC2 engine only: each in the grid and on an AND, XOR, NAND, latch or counter already on the network, with a full
   // port text; anything else is skipped alone. A pair listed twice is one wire.
   const wires: unknown = level.cc2?.selfWires;
   if (usesCc2Engine(level) && Array.isArray(wires)) {
@@ -246,7 +249,8 @@ export function compileSignalSpec(
       const { cell, port } = entry as { cell?: unknown; port?: unknown };
       if (!Number.isInteger(cell) || (cell as number) < 0 || (cell as number) >= cellCount || typeof port !== 'string') continue;
       const pair = parseSignalPort(port);
-      if (pair.out === undefined || pair.in === undefined || nodes.get(cell as number)?.kind !== 'counter') continue;
+      const kind = nodes.get(cell as number)?.kind;
+      if (pair.out === undefined || pair.in === undefined || kind === undefined || !SELF_WIRE_NODE_KINDS.has(kind)) continue;
       const text = formatSignalPort(pair) as string;
       if (added.has(`${cell}:${text}`)) continue;
       added.add(`${cell}:${text}`);

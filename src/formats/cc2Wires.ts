@@ -215,9 +215,10 @@ export interface Cc2WireResult {
    */
   selfLinks?: number[];
   /**
-   * The supported counters whose output wire reaches one of their own inputs, one entry per output and input pair: the cell index
-   * and the full port text (`out1>in0`). Sorted by cell, then by port text. Never in the links; absent when there is none. The OR and
-   * NOT gates keep selfLinks; an AND, XOR or NAND self link is dropped (a stated gap).
+   * The supported counters, latches, AND, XOR and NAND gates whose output wire reaches one of their own inputs, one entry per output
+   * and input pair: the cell index and the full port text (`out1>in0`). Sorted by cell, then by port text. Never in the links; absent
+   * when there is none. The OR and NOT gates keep selfLinks. The diode (Lexy type 6, imported as OR) is in neither list: its
+   * self wire is still dropped.
    */
   selfWires?: Cc2SelfWire[];
 }
@@ -308,6 +309,14 @@ class DisjointSet {
     if (ra !== rb) this.parent[ra] = rb;
   }
 }
+
+/**
+ * The gates whose own output wire reaching one of their inputs is kept as a self wire, with its ports: a counter, a latch and the
+ * two-input gates the OR self link does not cover. Lexy powers the circuit from the gate's output in the same wire phase, and every
+ * logic_gate reads its inputs from the last wire phase (game.js do_wire_phase, tiletypes.js update_power_emission), so such a wire is a
+ * one-phase feedback: an AND fed back to one side holds itself on while its other side stays on.
+ */
+const SELF_WIRE_GATE_KINDS: ReadonlySet<Cc2GateKind> = new Set<Cc2GateKind>(['counter', 'latch', 'and', 'xor', 'nand']);
 
 /** The CC2 gates with two inputs, one on each side next to the facing one (Lexy and, or, xor, nand). */
 const TWO_SIDED_GATE_KINDS: ReadonlySet<Cc2GateKind> = new Set<Cc2GateKind>(['and', 'or', 'xor', 'nand']);
@@ -564,10 +573,10 @@ export function buildCc2Wires(map: Cc2Map, options: Cc2WireOptions = {}): Cc2Wir
   };
   const emit = (from: number, to: number, fromName?: string, toName?: string): void => {
     if (from === to) {
-      // Only a supported OR or NOT gate keeps its self link, and a supported counter its self wires; the other kinds drop it, as before.
+      // Only a supported OR or NOT gate keeps its self link, and a supported counter, latch, AND, XOR or NAND its self wires; the other kinds drop it.
       const own = cells[from] as CellInfo;
       if (own.role === 'gate' && own.supported && SELF_LOOP_KINDS.has(own.gate?.kind as string)) selfLinks.add(from);
-      else if (own.role === 'gate' && own.supported && own.gate?.kind === 'counter') {
+      else if (own.role === 'gate' && own.supported && own.gate !== undefined && SELF_WIRE_GATE_KINDS.has(own.gate.kind)) {
         const port = formatSignalPort({ out: outPortOf(fromName ?? '').out ?? 0, in: inPortOf(toName ?? '').in ?? 0 }) as string;
         selfWires.set(`${from}:${port}`, { cell: from, port });
       }
