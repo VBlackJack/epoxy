@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.75.0] - 2026-12-15
+
 ### Fixed
 
 - On Chip's Challenge 2 levels, an AND, XOR or NAND gate, a latch or a counter whose output is wired back to one of its own inputs keeps that wire, so it can hold a short pulse as in the original game; level LittleBird of CC2 Rejects can be won once the pack is imported again (stored CC2 Rejects replays won: 8 -> 9 of 11, the other two also fail in the reference engine; CC2 Level Pack 1 199/200, official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 92).
