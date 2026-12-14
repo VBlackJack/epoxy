@@ -5,7 +5,7 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
-## [2.75.0] - 2026-12-15
+## [2.75.0] - 2026-12-14
 
 ### Fixed
 
