@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Chip's Challenge 2 levels, an AND, XOR or NAND gate, a latch or a counter whose output is wired back to one of its own inputs keeps that wire, so it can hold a short pulse as in the original game; level LittleBird of CC2 Rejects can be won once the pack is imported again (stored CC2 Rejects replays won: 8 -> 9 of 11, the other two also fail in the reference engine; CC2 Level Pack 1 199/200, official replays still win 200/200 on CC2 and 149/149 on CC1 Steam). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 92).
+
 ### Added
 
 - Pilot campaign level 52 "Connection" is the eighth level of chapter 4, "Currents", and chains force floor lanes with two teleporter pairs (`teleport` and `teleport_red`): a rider carried into a pad comes out on the other pad of the same colour moving the same way, including a double transfer from the blue network to the red one. From the west hall, the first lane jumps across the blue pair to the first chip and the green key, the second jumps across the red pair to the second chip behind the green door (with an unreturnable outer lane straight to the socket room), and the middle lane rides both networks in one chain to the third chip and the exit. Taking the middle lane early or skipping the green door strands you at the socket with missing chips. It is timed at 64 seconds.
