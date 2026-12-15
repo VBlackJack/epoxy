@@ -27,8 +27,10 @@
  * destination pad until its exit step in Lexy while Epoxy folds that step into the jump (4 rooms in 6,000 random block pairs; a monster
  * that steps onto that pad in that tic differs).
  *
- * A monster that slides onto a pad lands in frame 0, two tics after the jump of Epoxy (2,805 rooms measured) before rules 94 ran the
- * jump of a monster a tic later (cc2JumpDue), so its mark now lasts one tic after the jump, until the same landing; the last lane has two such pads in line. The tests after the lanes cover the mark in the state key and in the undo.
+ * A monster that slides onto a pad lands in frame 0. Before rules 94 the jump of a monster ran at the step end and the landing came
+ * two tics after it (2,805 rooms measured); rules 94 ran the jump a tic later (cc2JumpDue) and rules 95 removed the extra tic of a
+ * frame-0 landing (a step the pre-pass makes ends in its own pass), so the mark now ends in the tic of the jump itself: the jump runs in
+ * frame 0 of the landing tic. The tests after the lanes cover the mark in the state key and in the undo.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -183,7 +185,9 @@ const LANES: Lane[] = [
     lexy: [2, 5]
   },
   {
-    name: 'glider slide (lands in frame 0 two tics after the jump): the destination pad is free for the block that jumps the tic after',
+    // Known gap: the glider jumps at call 5 as Lexy does (main 4), but lands on (11,5) and then (10,5) where a scan-ordered Lexy room
+    // gives (3,7) then (3,6): the glider landing differs when the Epoxy room lists the block before it. The test pins the block only.
+    name: 'glider slide (lands in frame 0, the jump lands in its own tic): the destination pad is free for the block that jumps the tic after',
     pads: [[11, 5], [3, 7], [6, 5]],
     floors: [[3, 8, 'N'], [6, 6, 'N']],
     block: [3, 8],
@@ -252,7 +256,7 @@ describe('CC2 engine: a jumper of the same tic holds a pad as Lexy does', () => 
 });
 
 const worldOf = (engine: GameEngine): EpoxyWorld => (engine as unknown as { w: EpoxyWorld }).w;
-const SLIDE_LANE = LANES.find((lane) => lane.monster !== undefined && lane.name.includes('two tics after')) as Lane;
+const SLIDE_LANE = LANES.find((lane) => lane.monster !== undefined && lane.name.includes('lands in its own tic')) as Lane;
 const PLAYER_LANE = LANES.find((lane) => lane.name.startsWith('player walk, listed after')) as Lane;
 /** The part of the hidden state key that holds the pad jump marks (the prefix is the one epoxyWorld gives them). */
 const marksOf = (engine: GameEngine): string[] => cc2HiddenStateKey(worldOf(engine)).split(';').filter((part) => /^N[mp][0-9]/.test(part));
@@ -270,28 +274,29 @@ function playUntilJump(lane: Lane): GameEngine {
 }
 
 describe('CC2 engine: the pad jump mark', () => {
-  it('lasts until the landing tic, one tic after the jump for a monster that lands in frame 0', () => {
+  it('lasts until the landing tic, the tic of the jump itself for a monster that lands in frame 0', () => {
     const engine = playUntilJump(SLIDE_LANE);
     const monster = worldOf(engine).entities.find((e) => e.type === MONSTER);
     const jump = monster?.cc2PadJump;
     expect(jump?.frame).toBe(0);
-    expect((jump?.landTick ?? 0) - (worldOf(engine).cc2TickSerial ?? 0)).toBe(1);
+    expect((jump?.landTick ?? 0) - (worldOf(engine).cc2TickSerial ?? 0)).toBe(0);
     const seen: number[] = [];
     for (let i = 0; i < 4; i++) {
       seen.push(marksOf(engine).length);
       engine.tick();
     }
-    // Held in the tick of the jump and the next one, gone after.
-    expect(seen).toEqual([1, 1, 0, 0]);
+    // Held in the tick of the jump only (Lexy lane: the glider jumps in frame 0 of its landing tic), gone after.
+    expect(seen).toEqual([1, 0, 0, 0]);
   });
 
   it('is part of the state key, with the tics left to the landing', () => {
     const engine = playUntilJump(SLIDE_LANE);
     const [first] = marksOf(engine);
-    expect(first).toMatch(/t1$/);
+    expect(first).toMatch(/t0$/);
     const before = cc2HiddenStateKey(worldOf(engine));
     engine.tick();
-    expect(marksOf(engine)[0]).toMatch(/t0$/);
+    // The mark is gone one tic on, and the key still tells the two states apart.
+    expect(marksOf(engine)).toHaveLength(0);
     expect(cc2HiddenStateKey(worldOf(engine))).not.toBe(before);
     // The same room without the mark gives another key.
     const bare = playUntilJump(SLIDE_LANE);

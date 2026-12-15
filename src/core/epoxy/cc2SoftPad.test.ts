@@ -20,8 +20,12 @@
  * and the forced exit is gone); with no direction the forced exit is taken at his next turn, as on a plain pad. The jump is made
  * at his turn when the step onto the pad ends (step_on_cell marks the pad, game.js:2316-2327; attempt_teleport runs from
  * do_actor_idle, game.js:1371-1372), and the decision opens in that very tick. The plain pads and the classic rules keep the
- * forced exit. A plain pad jumps in his slot of the frame after the step ended, so he lands and leaves in one tic (the tic after the
- * step); the soft pads keep the earlier timing of their jump, a known gap of one tic (a deferral lost CC2LP1 147, see deferPlayerJump).
+ * forced exit. Every pad jumps in his slot of the frame after the step ended (deferPlayerJump), so he lands and decides in one tic
+ * (the tic after the step): rules 95 deferred the jump of the soft pads like the plain one.
+ *
+ * tick() call k plays the Lexy tic k - 1 of the lane (a blue, red or yellow pad pair at (3,5) and (8,5), the player starting at (2,5)
+ * and walking east at call 1; Lexy steam-strict, read from the lane run): he is on the near pad through call 4 and the decision is
+ * taken at call 5, so a key given at call 5 or later is read there; one given at call 4 or earlier is ignored.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,10 +33,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
-import { playHeld, playMove } from '../../test/cc2Play';
+import { idleTicks, playHeld, playMove } from '../../test/cc2Play';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { room, ROOM_ROW, type RoomMode } from '../../test/cc2Room';
 import { GameEngine } from '../GameEngine';
+import { cc2HiddenStateKey } from './epoxyWorld';
 import { playerWalkCooldown } from './epoxyPlayer';
 import type { EpoxyWorld } from './epoxyWorld';
 
@@ -49,6 +54,8 @@ const EXIT_X = FAR_PAD + 1;
 const SETTLE_TICKS = 20;
 /** On a CC2-engine level the pad step ends in the tic before the jump, which leaves by the exit in its own tic: the step tic, then the exit. */
 const EXIT_AFTER_STEP_TICKS = 1;
+/** The tick() call whose decision opens on the destination pad: the step onto the near pad is call 1, he waits through call 4. */
+const DECISION_CALL = 5;
 
 const world = (engine: GameEngine): EpoxyWorld => (engine as unknown as { w: EpoxyWorld }).w;
 
@@ -76,6 +83,16 @@ function waitOutLanding(engine: GameEngine): void {
   for (let t = 0; t < SETTLE_TICKS && engine.getPlayer().moveCooldown > 0; t++) engine.tick();
   expect(engine.getPlayer().moveCooldown).toBe(0);
 }
+
+/** A player who stepped onto the near pad and waited through the call before the decision: the next tick() call is the decision call. */
+function beforeDecision(pad: string, extra: Record<string, string> = {}): GameEngine {
+  const engine = stepped('cc2', pad, extra);
+  idleTicks(engine, DECISION_CALL - 2);
+  expect(engine.getPlayer().x).toBe(NEAR_PAD);
+  return engine;
+}
+
+const cell = (engine: GameEngine): [number, number] => [engine.getPlayer().x, engine.getPlayer().y];
 
 /** The number of ticks from the one that played the step onto the near pad until the forced exit step is taken (that tick counted). */
 function ticksToExit(mode: RoomMode, pad: string): number {
@@ -112,13 +129,10 @@ describe('the exit of a soft pad with no direction held', () => {
     expect(ticksToExit('cc2', YELLOW_PAD)).toBe(plain);
   });
 
-  it('opens the decision in the tick of the jump and leaves on the next', () => {
-    const engine = landed('cc2', RED_PAD);
-    waitOutLanding(engine);
-    expect(engine.getPlayer().x).toBe(FAR_PAD);
-    expect(engine.getPlayer().softPadDue).toBe(true);
-    engine.tick();
-    expect(engine.getPlayer().x).toBe(EXIT_X);
+  it('jumps and leaves in the tick of the decision (Lexy: (3,5) at call 4, (9,5) at call 5)', () => {
+    const engine = beforeDecision(RED_PAD);
+    idleTicks(engine);
+    expect(cell(engine)).toEqual([EXIT_X, ROOM_ROW]);
     expect(engine.getPlayer().teleportExit).toBeUndefined();
     expect(engine.getPlayer().softPadDue).toBeUndefined();
   });
@@ -136,36 +150,39 @@ describe('the exit of a soft pad with no direction held', () => {
 });
 
 describe('a direction held at the decision on a soft pad', () => {
+  // Lexy: north given at call 5 leaves the pad pair northward, to (8,4).
   it('is a normal move from the destination pad and the forced exit is gone', () => {
-    const engine = landed('cc2', RED_PAD);
-    waitOutLanding(engine);
-    expect(engine.getPlayer().softPadDue).toBe(true);
+    const engine = beforeDecision(RED_PAD);
     expect(playMove(engine, 'N').moved).toBe(true);
-    expect(engine.getPlayer().x).toBe(FAR_PAD);
-    expect(engine.getPlayer().y).toBe(ROOM_ROW - 1);
+    expect(cell(engine)).toEqual([FAR_PAD, ROOM_ROW - 1]);
+    expect(engine.getPlayer().dir).toBe('N');
     expect(engine.getPlayer().teleportExit).toBeUndefined();
     expect(engine.getPlayer().softPadDue).toBeUndefined();
   });
 
+  // Lexy: north refused at call 5 (a wall): he stays on the destination pad (8,5) facing north, and no exit follows.
   it('leaves him on the pad with the forced exit gone when the move is refused', () => {
-    const engine = landed('cc2', RED_PAD, { [`${FAR_PAD},${ROOM_ROW - 1}`]: 'wall' });
-    waitOutLanding(engine);
+    const engine = beforeDecision(RED_PAD, { [`${FAR_PAD},${ROOM_ROW - 1}`]: 'wall' });
     expect(playMove(engine, 'N').moved).toBe(false);
-    expect(engine.getPlayer().x).toBe(FAR_PAD);
-    expect(engine.getPlayer().y).toBe(ROOM_ROW);
+    expect(cell(engine)).toEqual([FAR_PAD, ROOM_ROW]);
+    expect(engine.getPlayer().dir).toBe('N');
     expect(engine.getPlayer().teleportExit).toBeUndefined();
     for (let t = 0; t < SETTLE_TICKS; t++) engine.tick();
-    expect(engine.getPlayer().x).toBe(FAR_PAD);
+    expect(cell(engine)).toEqual([FAR_PAD, ROOM_ROW]);
   });
 
-  it('is refused before the decision opens, as a forced exit always was', () => {
-    const engine = stepped('cc2', RED_PAD);
-    // Still on the source pad: the step onto it is under way, the jump has not been made.
-    expect(engine.getPlayer().x).toBe(NEAR_PAD);
-    expect(engine.attemptPlayerMove('N')).toBe(false);
-    expect(engine.getPlayer().softPadDue).toBeUndefined();
-    for (let t = 0; t < SETTLE_TICKS && engine.getPlayer().x !== FAR_PAD; t++) engine.tick();
-    expect(engine.getPlayer().teleportExit).toBe('E');
+  // Lexy: north given at call 4 or earlier is ignored and he leaves by the exit (9,5) at call 5.
+  it('is ignored before the decision opens, as a forced exit always was', () => {
+    for (let call = 2; call < DECISION_CALL; call++) {
+      const engine = stepped('cc2', RED_PAD);
+      idleTicks(engine, call - 2);
+      engine.attemptPlayerMove('N');
+      engine.tick();
+      expect(cell(engine)).toEqual([NEAR_PAD, ROOM_ROW]);
+      idleTicks(engine, DECISION_CALL - call);
+      expect(cell(engine)).toEqual([EXIT_X, ROOM_ROW]);
+      expect(engine.getPlayer().dir).toBe('E');
+    }
   });
 
   // Lexy (steam-strict), a blue pad with north held at call 5 (and at calls 5-7): he leaves by the exit (9,5) at call 5 and the key is ignored.
@@ -192,49 +209,45 @@ describe('a direction held at the decision on a soft pad', () => {
     }
   });
 
-  it('is undone with the forced exit it took away', () => {
-    const engine = landed('cc2', YELLOW_PAD);
-    waitOutLanding(engine);
-    expect(engine.getPlayer().softPadDue).toBe(true);
+  // Lexy: after the undo he is on the near pad (3,5) with the jump pending, and with no key the next call leaves by the exit (9,5).
+  it('is undone with the jump it took away', () => {
+    const engine = beforeDecision(YELLOW_PAD);
+    const before = `${cc2HiddenStateKey(world(engine))}|${engine.getRuntimeKeyExtra()}`;
     expect(playMove(engine, 'N').moved).toBe(true);
     expect(engine.undo()).toBe(true);
-    expect(engine.getPlayer().x).toBe(FAR_PAD);
-    expect(engine.getPlayer().y).toBe(ROOM_ROW);
-    expect(engine.getPlayer().teleportExit).toBe('E');
-    expect(engine.getPlayer().softPadDue).toBe(true);
+    expect(cell(engine)).toEqual([NEAR_PAD, ROOM_ROW]);
+    expect(`${cc2HiddenStateKey(world(engine))}|${engine.getRuntimeKeyExtra()}`).toBe(before);
+    idleTicks(engine);
+    expect(cell(engine)).toEqual([EXIT_X, ROOM_ROW]);
   });
 });
 
 describe('two keys held at the decision on a soft pad', () => {
+  // Lexy: north and west at call 5: the horizontal key leads, so he steps west off the destination pad to (7,5).
   it('are resolved as a normal two-key move from the destination pad', () => {
-    const engine = landed('cc2', RED_PAD);
-    waitOutLanding(engine);
-    expect(engine.getPlayer().softPadDue).toBe(true);
-    // North and west: the horizontal key leads, so he steps west off the pad.
+    const engine = beforeDecision(RED_PAD);
     expect(playHeld(engine, ['N', 'W']).moved).toBe(true);
-    expect(engine.getPlayer().x).toBe(FAR_PAD - 1);
-    expect(engine.getPlayer().y).toBe(ROOM_ROW);
+    expect(cell(engine)).toEqual([FAR_PAD - 1, ROOM_ROW]);
     expect(engine.getPlayer().teleportExit).toBeUndefined();
     expect(engine.getPlayer().softPadDue).toBeUndefined();
   });
 
+  // Lexy: west walled: north is taken, (8,4).
   it('fall back on the other key when the first is blocked', () => {
-    const engine = landed('cc2', RED_PAD, { [`${FAR_PAD - 1},${ROOM_ROW}`]: 'wall' });
-    waitOutLanding(engine);
+    const engine = beforeDecision(RED_PAD, { [`${FAR_PAD - 1},${ROOM_ROW}`]: 'wall' });
     expect(playHeld(engine, ['N', 'W']).moved).toBe(true);
-    expect(engine.getPlayer().x).toBe(FAR_PAD);
-    expect(engine.getPlayer().y).toBe(ROOM_ROW - 1);
+    expect(cell(engine)).toEqual([FAR_PAD, ROOM_ROW - 1]);
     expect(engine.getPlayer().teleportExit).toBeUndefined();
   });
 
+  // Lexy: both walled: he stays on the destination pad (8,5) facing west and no exit follows.
   it('leave him on the pad with the forced exit gone when both are blocked', () => {
-    const engine = landed('cc2', RED_PAD, { [`${FAR_PAD - 1},${ROOM_ROW}`]: 'wall', [`${FAR_PAD},${ROOM_ROW - 1}`]: 'wall' });
-    waitOutLanding(engine);
+    const engine = beforeDecision(RED_PAD, { [`${FAR_PAD - 1},${ROOM_ROW}`]: 'wall', [`${FAR_PAD},${ROOM_ROW - 1}`]: 'wall' });
     playHeld(engine, ['N', 'W']);
-    expect(engine.getPlayer().x).toBe(FAR_PAD);
-    expect(engine.getPlayer().y).toBe(ROOM_ROW);
+    expect(cell(engine)).toEqual([FAR_PAD, ROOM_ROW]);
+    expect(engine.getPlayer().dir).toBe('W');
     expect(engine.getPlayer().teleportExit).toBeUndefined();
     for (let t = 0; t < SETTLE_TICKS; t++) engine.tick();
-    expect(engine.getPlayer().x).toBe(FAR_PAD);
+    expect(cell(engine)).toEqual([FAR_PAD, ROOM_ROW]);
   });
 });
