@@ -27,8 +27,8 @@
  * destination pad until its exit step in Lexy while Epoxy folds that step into the jump (4 rooms in 6,000 random block pairs; a monster
  * that steps onto that pad in that tic differs).
  *
- * A monster that slides onto a pad lands in frame 0, two tics after the jump of Epoxy (2,805 rooms measured), so its mark lasts until
- * then; the last lane has two such pads in line. The tests after the lanes cover the mark in the state key and in the undo.
+ * A monster that slides onto a pad lands in frame 0, two tics after the jump of Epoxy (2,805 rooms measured) before rules 94 ran the
+ * jump of a monster a tic later (cc2JumpDue), so its mark now lasts one tic after the jump, until the same landing; the last lane has two such pads in line. The tests after the lanes cover the mark in the state key and in the undo.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -270,28 +270,28 @@ function playUntilJump(lane: Lane): GameEngine {
 }
 
 describe('CC2 engine: the pad jump mark', () => {
-  it('lasts until the landing tic, two tics after the jump for a monster that lands in frame 0', () => {
+  it('lasts until the landing tic, one tic after the jump for a monster that lands in frame 0', () => {
     const engine = playUntilJump(SLIDE_LANE);
     const monster = worldOf(engine).entities.find((e) => e.type === MONSTER);
     const jump = monster?.cc2PadJump;
     expect(jump?.frame).toBe(0);
-    expect((jump?.landTick ?? 0) - (worldOf(engine).cc2TickSerial ?? 0)).toBe(2);
+    expect((jump?.landTick ?? 0) - (worldOf(engine).cc2TickSerial ?? 0)).toBe(1);
     const seen: number[] = [];
     for (let i = 0; i < 4; i++) {
       seen.push(marksOf(engine).length);
       engine.tick();
     }
-    // Held in the tick of the jump and the next two, gone after.
-    expect(seen).toEqual([1, 1, 1, 0]);
+    // Held in the tick of the jump and the next one, gone after.
+    expect(seen).toEqual([1, 1, 0, 0]);
   });
 
   it('is part of the state key, with the tics left to the landing', () => {
     const engine = playUntilJump(SLIDE_LANE);
     const [first] = marksOf(engine);
-    expect(first).toMatch(/t2$/);
+    expect(first).toMatch(/t1$/);
     const before = cc2HiddenStateKey(worldOf(engine));
     engine.tick();
-    expect(marksOf(engine)[0]).toMatch(/t1$/);
+    expect(marksOf(engine)[0]).toMatch(/t0$/);
     expect(cc2HiddenStateKey(worldOf(engine))).not.toBe(before);
     // The same room without the mark gives another key.
     const bare = playUntilJump(SLIDE_LANE);

@@ -384,7 +384,12 @@ describe('CC2 wave 37 (t): the marks are in the hidden key only while they can b
   it('holds the pad entry while the tank stands on the pad, the jumped flag after the arrival jump (Lexy lane w37_ftp_sp_c_tank_b_o6)', async () => {
     const engine = await load('ftp_sp_c_tank_b_o6', PREFIX_FORCE);
     const seen = sample(engine, TELEPORT_INPUTS, [3, 4, 5, 6, 7, 10, 11, 14], (e) => [entries(e, 'Z'), entries(e, 'L')]);
-    expect(seen.slice(0, 4).map(([z]) => z)).toEqual([['Z1:-p1'], ['Z1:-p1'], ['Z1:-p1j'], ['Z1:-p1j']]);
+    expect(seen.slice(0, 4).map(([z]) => z)).toEqual([['Z1:-p1'], ['Z1:-p1'], ['Z1:-p1'], ['Z1:-p1j']]);
+    // At call 5 the tank's jump is pending (jd1:0, its frame-0 jump of the next tic). Known gap: a monster that lands in frame 0 still jumps
+    // one tic early inside Epoxy (call 6; Lexy jumps at call 7), which the pad mark hides.
+    const pending = await load('ftp_sp_c_tank_b_o6', PREFIX_FORCE);
+    play(pending, TELEPORT_INPUTS, 5);
+    expect(cc2HiddenStateKey(world(pending))).toContain('jd1:0');
     expect(seen.slice(4, 6)).toEqual([[['Z1:0'], ['L0:1']], [['Z1:0'], ['L0:1']]]);
     expect(seen.slice(6)).toEqual([[[], []], [[], []]]);
     expect(world(engine).entities.find((e) => e.type === TANK)?.cc2PadFrame).toBeUndefined();

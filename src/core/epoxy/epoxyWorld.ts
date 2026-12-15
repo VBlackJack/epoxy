@@ -292,6 +292,13 @@ export interface EpoxyWorld {
    * the hidden key.
    */
   cc2PrePassFire?: boolean;
+  /** CC2 engine, frame model: true while the frame pre-pass runs (runPrePass). Transient, never saved in a snapshot nor read by the hidden key. */
+  cc2InPrePass?: boolean;
+  /** CC2 engine: true while a step-end jump deferred to the pre-pass runs (cc2JumpDue, or the player's at his frame-1 slot), so the pad
+   * it leaves is timed from the tic the jump belongs to. Transient, as cc2PrePassFire. */
+  cc2DeferredJump?: boolean;
+  /** CC2 engine: set by teleportPlayer when an exit probe bumps a monster, read and deleted by its caller at once. Transient. */
+  cc2TeleportBumpKill?: boolean;
   /**
    * CC2 engine: the uid of the block whose arrival press is running (Lexy _being_pushed, game.js 2356-2358): a push cannot move it
    * meanwhile. Transient: set and restored inside one call (settleBlockArrival), never saved in a snapshot nor read by the hidden key.
@@ -1168,7 +1175,8 @@ export const HIDDEN_KEY_PREFIX = {
   blastedEdges: 'E',
   ghostBar: 'G',
   stepEndFrame2: 'Y',
-  stepEndFrame0: 'C'
+  stepEndFrame0: 'C',
+  jumpDue: 'jd'
 } as const;
 
 /** The step-end frame marks of a monster the hook of the player reads, with the state key part each one writes. */
@@ -1308,6 +1316,9 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   // A monster whose ice slide the last pass refused retries in the next pre-pass (cc2IceRefused, stamped with the pass clock).
   const iceRefused = w.entities.filter((e) => e.cc2IceRefused === w.ccMonsterClock).map((e) => e.uid);
   if (iceRefused.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.iceRefused}${iceRefused.join(',')}`);
+  // A monster whose step onto a pad ended in the last pass jumps in the next pre-pass (cc2JumpDue).
+  const jumpsDue = w.entities.filter((e) => e.cc2JumpDue !== undefined).map((e) => `${e.uid}:${e.cc2JumpDue}`);
+  if (jumpsDue.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.jumpDue}${jumpsDue.join(',')}`);
   const playerMark = (pl: PlayerState): string =>
     pl.cc2SlideFrame !== undefined || pl.cc2FrameRetry === true || pl.cc2PrePassMoved === true || pl.cc2ParkFrame !== undefined
       ? `${pl.cc2SlideFrame ?? ''}${pl.cc2FrameRetry === true ? 'r' : ''}${pl.cc2PrePassMoved === true ? 'm' : ''}${pl.cc2ParkFrame !== undefined ? 'k' : ''}`

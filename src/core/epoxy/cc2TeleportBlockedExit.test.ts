@@ -48,8 +48,8 @@ function jump(mode: RoomMode, opts: { blockType?: string; wallBehind?: boolean }
     })
   );
   playMove(engine, 'E');
-  // A CC2-engine level jumps at his turn when the step onto the pad ends (Lexy step_on_cell, game.js:2316-2327; attempt_teleport from
-  // do_actor_idle, game.js:1371-1372): the tick the wait runs out.
+  // A CC2-engine level jumps at his slot of the frame after the step onto the pad ends (Lexy step_on_cell, game.js:2316-2327;
+  // attempt_teleport from do_actor_idle, game.js:1371-1372): this runs to call 4, the last tic of the pad step, and the jump is call 5.
   if (mode === 'cc2') for (let i = 0; i < SETTLE_TICKS && engine.getPlayer().moveCooldown > 0; i++) engine.tick();
   return engine;
 }
@@ -59,17 +59,20 @@ const blockOf = (engine: GameEngine) => engine.getEntities().find((e) => e.kind 
 describe('CC2 teleport exit held by a pushable block', () => {
   it('counts as open: the player lands and the exit step pushes the block', () => {
     const engine = jump('cc2');
-    expect(engine.getPlayer().x).toBe(FAR_PAD);
-    expect(engine.getPlayer().teleportExit).toBe('E');
-    for (let i = 0; i < SETTLE_TICKS; i++) engine.tick();
+    // Lexy (steam-strict), the same room: he is on the near pad (3,5) through call 4; at call 5 he is on the exit cell (9,5) and the
+    // block is pushed to (10,5).
+    expect(engine.getPlayer().x).toBe(NEAR_PAD);
+    engine.tick();
     expect(engine.getPlayer().x).toBe(EXIT_X);
     expect(blockOf(engine)?.x).toBe(BEYOND_X);
   });
 
   it('stays closed when the block cannot be pushed', () => {
     const engine = jump('cc2', { wallBehind: true });
-    // The far pad stays closed; the jump falls back on the pad he stepped on, as before.
+    // The far pad stays closed; the jump falls back on the pad he stepped on, and Lexy walks him on to (4,5) at call 5.
     expect(engine.getPlayer().x).toBe(NEAR_PAD);
+    engine.tick();
+    expect(engine.getPlayer().x).toBe(NEAR_PAD + 1);
   });
 
   // Classic CC1 imports follow the Lynx rule too (findLanding through canStep, rules/teleports.ts:34-46): see ccTeleportExitHeld.test.ts.

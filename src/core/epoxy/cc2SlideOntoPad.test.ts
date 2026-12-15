@@ -62,8 +62,9 @@ function cooldownOnLanding(mode: RoomMode): { cooldown: number; walk: number } {
 }
 
 /**
- * On a CC2-engine level the jump is made at his turn when the step onto the pad ends (Lexy step_on_cell, game.js:2316-2327;
- * attempt_teleport from do_actor_idle, game.js:1371-1372): the ticks from the one that put him on the near pad, counted, to the jump.
+ * On a CC2-engine level the jump is made at his slot of the frame after the step onto the pad ends (Lexy step_on_cell, game.js:2316-2327;
+ * attempt_teleport from do_actor_idle, game.js:1371-1372): the ticks he stands on the near pad, from the one that put him there. Lexy
+ * (steam-strict), the same room: the pad holds him at calls 5-8 and he is on the exit cell (11,5) at call 9.
  */
 function ticksOnNearPad(): { ticks: number; walk: number } {
   const engine = new GameEngine();
@@ -81,9 +82,10 @@ function ticksOnNearPad(): { ticks: number; walk: number } {
   for (let t = 0; t < MAX_SLIDE_TICKS; t++) {
     engine.tick();
     const p = engine.getPlayer();
+    // The jump and the exit step come in the tic after the step onto the pad ended: he is on the exit cell then.
+    if (p.x === FAR_PAD + 1) return { ticks, walk };
     if (p.x === NEAR_PAD) onPad = true;
     if (onPad) ticks++;
-    if (p.x === FAR_PAD && p.teleportExit !== undefined) return { ticks, walk };
   }
   throw new Error('the player never landed on the far pad');
 }
@@ -100,7 +102,7 @@ describe('a slide onto a teleporter pad', () => {
     expect(cooldown).toBeLessThanOrEqual(CC_TELEPORT_SLIDE_WAIT_TICKS);
   });
 
-  it('takes the exit step one tick after the landing and keeps a walking wait less the tick the jump counted', () => {
+  it('takes the exit step in the tic of the jump and keeps a walking wait less that tick', () => {
     const engine = new GameEngine();
     engine.loadLevel(
       room({
@@ -111,15 +113,13 @@ describe('a slide onto a teleporter pad', () => {
     );
     const walk = playerWalkCooldown((engine as unknown as { w: EpoxyWorld }).w);
     engine.attemptPlayerMove('E');
-    let landed = false;
-    for (let t = 1; t <= MAX_SLIDE_TICKS && !landed; t++) {
+    let left = false;
+    for (let t = 1; t <= MAX_SLIDE_TICKS && !left; t++) {
       engine.tick();
-      landed = engine.getPlayer().x === FAR_PAD && engine.getPlayer().teleportExit !== undefined;
+      left = engine.getPlayer().x === FAR_PAD + 1;
     }
-    expect(landed).toBe(true);
-    // The exit step is decided at his next turn, the tick after the landing.
-    engine.tick();
-    expect(engine.getPlayer().x).toBe(FAR_PAD + 1);
+    // Lexy: he is on the exit cell at call 9, the tic that follows the four of the pad step (calls 5-8).
+    expect(left).toBe(true);
     // Its wait is a walking step less the tick of the jump (CC2_TELEPORT_EXIT_COUNTED_TICKS).
     expect(engine.getPlayer().moveCooldown).toBe(walk - 1);
   });

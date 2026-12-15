@@ -120,17 +120,15 @@ describe('HB: the hook holds him back on a forced step', () => {
   // He steps east onto the first cell of the row (his own step pulls C into his old cell), then the forced step east meets C still moving.
   const SLID_TO = START_X + 1;
 
-  // Lexy lane w93 ice: he stays on the ice cell while the block behind moves, then slides on. Epoxy turns him back west into the block
-  // (see the skipped test below for what Lexy does with the reverse step).
-  it('pins the current Epoxy result, not the Lexy one: refuses the slide step on ice and turns him back west', () => {
+  // Lexy lane w93 ice: he stays on the ice cell while the block behind moves, refused both ways, and keeps the ice slide (game.js:1191-1207).
+  it('refuses the slide step on ice and keeps sliding, refused both ways', () => {
     const engine = load(rowOf('ice', 6, 10), [4]);
     const seen = stepEast(engine, 3, (tic) => {
       if (tic === 1 || tic === 2) setMoving(engine.getEntities()[0]);
     });
-    expect(seen.slice(0, 2)).toEqual([SLID_TO, SLID_TO]);
-    expect(seen[2]).toBeLessThan(SLID_TO + 1);
+    expect(seen).toEqual([SLID_TO, SLID_TO, SLID_TO]);
     const player = engine.getPlayer();
-    expect({ sliding: player.isSliding, slideDir: player.slideDir }).toEqual({ sliding: false, slideDir: null });
+    expect(player.isSliding).toBe(true);
   });
 
   // Lexy lane w93 force: he stays on the force cell for the two tics, then the carry resumes (the hold ends with the cooldown).
@@ -159,8 +157,8 @@ describe('HB: the hook holds him back on a forced step', () => {
   });
 
   // Lexy lane w93 ice (hand-set cooldown): the slide step is refused and so is the reverse step, which would push a block that is
-  // moving, so he stays and keeps the ice slide; he goes on east once the block has stopped. Known gap, listed in epoxyPlayer.ts.
-  it.skip('keeps the ice slide when both ways are refused (Epoxy lets him push the moving block west and ends the slide)', () => {
+  // moving, so he stays and keeps the ice slide; he goes on east once the block has stopped.
+  it('goes on east once the block has stopped', () => {
     const engine = load(rowOf('ice', 6, 10), [4]);
     const seen = stepEast(engine, 5, (tic) => {
       if (tic === 1 || tic === 2) setMoving(engine.getEntities()[0]);

@@ -35,6 +35,7 @@ import { GameEngine } from '../GameEngine';
 import type { EpoxyWorld } from './epoxyWorld';
 
 const PAD = 'teleport_forward';
+const BLUE_PAD = 'teleport_blue';
 const GREEN_PAD = 'teleport_random';
 const UNFLAGGED_PAD = 'teleport_green';
 const ENTRY_X = 3;
@@ -64,9 +65,9 @@ function load(opts: Partial<RoomOptions> = {}, pad = PAD): GameEngine {
     room({
       mode: 'cc2',
       startX: FAR_X,
-      terrain: { [`${ENTRY_X},${ROOM_ROW}`]: pad, [`${EXIT_PAD_X},${ROOM_ROW}`]: pad, ...(opts.terrain ?? {}) },
       entities: [{ type: 'walker', x: MONSTER_START_X, y: ROOM_ROW, dir: 'E' }],
-      ...opts
+      ...opts,
+      terrain: { [`${ENTRY_X},${ROOM_ROW}`]: pad, [`${EXIT_PAD_X},${ROOM_ROW}`]: pad, ...(opts.terrain ?? {}) }
     })
   );
   return engine;
@@ -80,30 +81,43 @@ const walker = (engine: GameEngine) => engine.getEntities().find((e) => e.type =
 const generators = (engine: GameEngine): string => JSON.stringify(world(engine).ccGenerators);
 
 describe('CC2 monster teleport at the end of its step', () => {
-  it('stays on the entry pad while its step lasts, lands on the destination pad when it ends, and leaves by the exit', () => {
+  // Lexy (steam-strict), the same room: the walker stands on the entry pad (3,5) through call 4 and is on the exit cell (10,5) at call 5:
+  // its jump runs in frame 1 of the tic after its step ended, and the forced exit step follows at once.
+  it('stays on the entry pad while its step lasts, goes through the tic after it ends, and leaves by the exit', () => {
     const engine = load();
     tick(engine, 1);
     expect(walker(engine)).toMatchObject({ x: ENTRY_X });
-    tick(engine, CC_MONSTER_STEP_TICKS - 2);
+    tick(engine, CC_MONSTER_STEP_TICKS - 1);
     expect(walker(engine)).toMatchObject({ x: ENTRY_X });
-    tick(engine, 1);
-    expect(walker(engine)).toMatchObject({ x: EXIT_PAD_X, y: ROOM_ROW });
     tick(engine, 1);
     expect(walker(engine)).toMatchObject({ x: EXIT_PAD_X + 1, y: ROOM_ROW });
   });
 
-  it('makes no draw for its forced exit, and a blocked exit waits one decision before it decides normally', () => {
-    const engine = load();
+  // Lexy, the same room with yellow pads (entry (3,5), exit (9,5)) and walls on both exit cells (4,5) and (10,5) from the start: a monster whose jump fails takes the
+  // yellow pad (game.js 557-560, 2420-2431), so there is no forced exit and no draw for it. The walker arrives on the entry pad (3,5)
+  // and stays through call 4, then decides normally and is on (3,6) at call 5. Epoxy matches at every call.
+  it('takes the yellow pad when its jump fails: no draw for a forced exit, and it decides normally at once', () => {
+    const engine = load({ terrain: { [`${ENTRY_X + 1},${ROOM_ROW}`]: 'wall', [`${EXIT_PAD_X + 1},${ROOM_ROW}`]: 'wall' } });
+    const start = generators(engine);
     tick(engine, CC_MONSTER_STEP_TICKS);
-    expect(walker(engine)).toMatchObject({ x: EXIT_PAD_X });
-    // The way out closes after the monster landed.
-    world(engine).terrain[ROOM_ROW][EXIT_PAD_X + 1] = 'wall';
-    const before = generators(engine);
+    expect(walker(engine)).toMatchObject({ x: ENTRY_X, y: ROOM_ROW });
+    expect(generators(engine)).toBe(start);
     tick(engine, 1);
-    expect(walker(engine)).toMatchObject({ x: EXIT_PAD_X });
-    expect(generators(engine)).toBe(before);
+    expect(walker(engine)).toMatchObject({ x: ENTRY_X, y: ROOM_ROW + 1 });
+    expect(generators(engine)).not.toBe(start);
+  });
+
+  // Lexy, the same room with blue pads (checked in a Lexy run): the blocked forced exit spends the decision of call 5 with no draw, so the
+  // walker is still on (3,5) at call 5 and steps south to (3,6) at call 6.
+  it('makes no draw for its forced exit on blue pads, and a blocked exit waits one decision before it decides normally', () => {
+    const engine = load({ terrain: { [`${ENTRY_X + 1},${ROOM_ROW}`]: 'wall', [`${EXIT_PAD_X + 1},${ROOM_ROW}`]: 'wall' } }, BLUE_PAD);
+    const start = generators(engine);
+    tick(engine, CC_MONSTER_STEP_TICKS + 1);
+    expect(walker(engine)).toMatchObject({ x: ENTRY_X, y: ROOM_ROW });
+    expect(generators(engine)).toBe(start);
     tick(engine, 1);
-    expect(generators(engine)).not.toBe(before);
+    expect(walker(engine)).toMatchObject({ x: ENTRY_X, y: ROOM_ROW + 1 });
+    expect(generators(engine)).not.toBe(start);
   });
 
   it('the green pad holds a monster until its step ends', async () => {
