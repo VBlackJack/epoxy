@@ -81,6 +81,8 @@ const TRAP_EJECT_BY_PLAYER = false;
 const TRAP_EJECT_GUARD_PLAYER_CELL = false;
 /** Extra cooldown tick of a monster stepped out of a trap: the press is counted by the pass before the ejection, unlike the bowling ball set down inside the player's own turn (the drop key, or the oldest tool pushed off a full belt by a pickup: Lexy attempt_take places it with _place_dropped_item, game.js:3221-3280), which takes none. */
 const TRAP_EJECT_EXTRA_COOLDOWN_TICKS = 1;
+/** CC2 engine: the last of Lexy's three frames in a tic (frame 2, the decision frame). */
+const LAST_LEXY_FRAME = 2;
 
 /**
  * A trap that a press just opened ejects what it holds, out of turn (Lexy trap add_press -> attempt_out_of_turn_step,
@@ -97,7 +99,7 @@ const TRAP_EJECT_EXTRA_COOLDOWN_TICKS = 1;
  * most once per tic: its step leaves it a cooldown, which bars a second ejection). A teeth so ejected steps out whatever its phase
  * (the world transient cc2TrapEjection, read by stepClassicMonster).
  */
-export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: { extraTick: boolean; lead: boolean; blockedDecides?: boolean; blockPresserOrdinal?: number; coolsTwice?: boolean }): void {
+export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: { extraTick: boolean; lead: boolean; blockedDecides?: boolean; blockPresserOrdinal?: number; coolsTwice?: boolean; pressFrame?: number; visitedAfter?: boolean }): void {
   const w = ctx.world;
   if (press?.lead === true && w.player.alive && w.player.x === x && w.player.y === y && w.player.moveCooldown === 0 && !w.player.isSliding) {
     ctx.cc2ReleaseTrappedPlayer?.();
@@ -137,6 +139,16 @@ export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: {
   if (press?.blockPresserOrdinal !== undefined && w.cc2SettleFrame === 0 && e.listOrdinal !== undefined && e.listOrdinal < press.blockPresserOrdinal) w.cc2EjectListedBeforePresser = true;
   try {
     stepClassicMonsterOutOfTurn(ctx, e);
+    // CC2 engine: a monster press ejects by attempt_out_of_turn_step in the press frame fp: the step's cooldown less the extra cooldown
+    // of one frame (update_rate 1 under emulate_60fps, game.js:393-399, 2233-2242), less one more when the loop visits the monster after
+    // the presser in that frame. Steps last a multiple of three frames, so it ends in frame (fp - 1 - d) mod 3.
+    if (usesCc2Engine(w.level) && !w.cc3dPace && press?.pressFrame !== undefined && (e.x !== fromX || e.y !== fromY)) {
+      const end = (((press.pressFrame - 1 - (press.visitedAfter === true ? 1 : 0)) % CC2_FRAMES_PER_TICK) + CC2_FRAMES_PER_TICK) % CC2_FRAMES_PER_TICK;
+      delete e.cc2StepEndsInFrame0;
+      delete e.cc2StepEndsInFrame2;
+      if (end === 0) e.cc2StepEndsInFrame0 = true;
+      if (end === LAST_LEXY_FRAME) e.cc2StepEndsInFrame2 = true;
+    }
   } finally {
     delete w.cc2TrapEject;
     delete w.cc2TrapEjection;
@@ -179,6 +191,9 @@ export interface TrapOpeningPress {
   readonly waiting?: ReadonlyArray<{ readonly x: number; readonly y: number }>;
   /** The press latches the button for good (a block destroyed by a bomb on it keeps the press): the latch is set here, once the trap is judged. */
   readonly latches?: boolean;
+  /** A monster's press: the pass its step ended in (stepEndedPass) and the Lexy frame it ended in (stepEndFrameOf). */
+  readonly presserStepEnd?: number;
+  readonly presserEndFrame?: number;
   /** The Lexy frame the press lands in, when the caller knows it. */
   readonly pressFrame?: number;
 }
@@ -186,6 +201,20 @@ export interface TrapOpeningPress {
 /** Whether a press of a trap button lands in frame 0 of its tic. */
 function firstFramePress(w: EpoxyWorld, press: TrapOpeningPress): boolean {
   return (press.presser === 'block' ? w.cc2SettleFrame : press.pressFrame) === 0;
+}
+
+/** CC2 engine: the Lexy frame the last step of this monster ends in (markStepEndFrames): 0, 2, or the main-pass default 1. */
+export function stepEndFrameOf(e: RuntimeEntity): number {
+  return e.cc2StepEndsInFrame0 === true ? 0 : e.cc2StepEndsInFrame2 === true ? 2 : 1;
+}
+
+/**
+ * CC2 engine: the absolute Lexy frame (tic * 3 + frame) a monster step ends in, from the pass it ended in and its end frame: a step
+ * ending in frame 2 (a pre-pass frame-0 step, an out-of-turn step) ends inside that pass's tic, a step ending in frame 0 or 1 (a
+ * main-pass step, a pre-pass frame-1 step) in the next tic, before its decisions.
+ */
+export function lexyEndFrame(pass: number, frame: number): number {
+  return frame === LAST_LEXY_FRAME ? pass * CC2_FRAMES_PER_TICK + frame : (pass + 1) * CC2_FRAMES_PER_TICK + frame;
 }
 
 /** Whether the ejected monster is visited after the presser in the reverse list loop (an actor with no ordinal is listed last). */
@@ -241,8 +270,23 @@ export function ejectTrapsOpenedBy(ctx: EpoxyContext, x: number, y: number, pres
         const held = getEntityAt(w, l.trapX, l.trapY);
         if (held?.kind === 'monster' && ConfigRegistry.getEntityDef(held.type)?.mirrorsCharacter !== undefined) continue;
       }
+      // Lexy's ejection is an out-of-turn step that the trapped actor's movement cooldown refuses (trap add_press, tiletypes.js:1768-1777;
+      // attempt_step, game.js:2152-2156): a monster whose step ends in a later Lexy frame than the press, or in the same frame with the
+      // loop visiting it after the presser (listed before it), is still in motion. It then decides with the trap open, and moves only if
+      // the button still holds the trap at its own move (can_actor_leave_cell reads traps, game.js:1798): freedByPress, refrozenAtItsTurn.
+      // A monster still cooling at the pass start (cooldownTicks above 0) is refused in ejectFromTrap and reads the trap live.
+      if (usesCc2Engine(w.level) && !w.cc3dPace && press.presser === 'monster' && press.presserStepEnd !== undefined && press.presserEndFrame !== undefined) {
+        const held = getEntityAt(w, l.trapX, l.trapY);
+        const heldEnd = held?.stepEndedPass === undefined ? undefined : lexyEndFrame(held.stepEndedPass, stepEndFrameOf(held));
+        const pressEnd = lexyEndFrame(press.presserStepEnd, press.presserEndFrame);
+        if (held?.kind === 'monster' && held.cooldownTicks === 0 && heldEnd !== undefined && (heldEnd > pressEnd || (heldEnd === pressEnd && listedBefore(held, press.presserOrdinal)))) {
+          run.done.add(trapCell);
+          markFreedByPress(w, held.uid);
+          continue;
+        }
+      }
       run.done.add(trapCell);
-      ejectFromTrap(ctx, l.trapX, l.trapY, press.presser === 'player' ? undefined : { extraTick: press.extraTick, lead: press.lead, blockedDecides: press.presser === 'monster', ...(press.presser === 'block' ? { blockPresserOrdinal: press.presserOrdinal ?? Number.POSITIVE_INFINITY } : {}), coolsTwice: firstFramePress(w, press) && listedBefore(getEntityAt(w, l.trapX, l.trapY), press.presserOrdinal) });
+      ejectFromTrap(ctx, l.trapX, l.trapY, press.presser === 'player' ? undefined : { extraTick: press.extraTick, lead: press.lead, blockedDecides: press.presser === 'monster', ...(press.presser === 'block' ? { blockPresserOrdinal: press.presserOrdinal ?? Number.POSITIVE_INFINITY } : {}), coolsTwice: firstFramePress(w, press) && listedBefore(getEntityAt(w, l.trapX, l.trapY), press.presserOrdinal), ...(press.presser === 'monster' && press.pressFrame !== undefined ? { pressFrame: press.pressFrame, visitedAfter: listedBefore(getEntityAt(w, l.trapX, l.trapY), press.presserOrdinal) } : {}) });
     }
   } finally {
     run.depth--;
@@ -483,6 +527,8 @@ export function decisionPush(ctx: EpoxyContext, dirs: readonly Direction[], movi
   // A player carried by a force floor who may override it decides (and pushes) too (Lexy may_move, game.js:1576-1579).
   const overridesForce = p.isSliding && p.forcePermission === true && ConfigRegistry.getTile(w.terrain[p.y][p.x]).slideType === 'force' && !cc2OverrideWaits(w, p);
   if (!p.alive || w.levelCompleted || p.moveCooldown > 0 || (p.isSliding && !overridesForce) || isCellClosedTrap(w, p.x, p.y)) return;
+  // A pending hard teleport slide is a forced move: no key is read for it (Lexy make_player_decision may_move, game.js:1577-1620).
+  if (p.teleportExit !== undefined && !onSoftPad(w)) return;
   for (const entity of w.entities) {
     if (entity.kind === 'block' && (entity.arrivalTicks !== undefined || (entity.isSliding && entity.cooldownTicks > 0))) {
       movingAtDecision.add(entity.uid);
@@ -808,7 +854,11 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       // A step he chose himself on a level with several players is queued only for a block sliding on ice between two steps (the same verdict, narrowed).
       const verdict = fromSlide ? pushVerdict(w, entityAtTarget) : w.cc2ActorOrder !== true ? pushVerdict(w, entityAtTarget, true) : PUSH_VERDICT_PUSH;
       if (verdict === PUSH_VERDICT_QUEUE) entityAtTarget.cc2PendingPush = dir;
-      const pushed = inMotionAtDecision || verdict !== PUSH_VERDICT_PUSH ? false : attemptPushBlock(ctx, entityAtTarget, dir, true, false, undefined, true);
+      // CC2 engine: a forced step (an ice slide, a bounce) does not push a block still in motion on a cell with no slide mode: Lexy
+      // pushes it out of turn and attempt_step refuses an actor with a movement cooldown (game.js:2153-2156, 2218-2232); on a slide
+      // cell the verdict above queues the push instead (must_pending_push, game.js:1985-1996).
+      const movingOffSlide = fromSlide && usesCc2Engine(w.level) && !w.cc3dPace && !actorAtRest(entityAtTarget);
+      const pushed = inMotionAtDecision || movingOffSlide || verdict !== PUSH_VERDICT_PUSH ? false : attemptPushBlock(ctx, entityAtTarget, dir, true, false, undefined, true);
       if (!pushed) {
         if (!fromSlide) AudioManager.playSfx('blocked');
         return false;
@@ -885,9 +935,8 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   // holding the hook follows (hookHeldBack, epoxyMonsters). A block he pushed stays pushed, with its undo step (CC2LP1 185, t3406).
   // Known gap: Lexy holds him only for an actor he could pull (can_pull, game.js:145-155), so a frame block whose arrows miss the
   // direction does not hold him there; Epoxy holds him, on a forced step too (the hold-back applies to slide steps on the CC2 engine,
-  // Lexy game.js:2131-2133). Another known gap: with both ways refused on ice (the slide step by the hold-back, the reverse step because it
-  // would push the moving block), Lexy stays put and keeps sliding; Epoxy pushes the moving block and ends the slide (skipped test in
-  // cc2HookPushPull.test.ts).
+  // Lexy game.js:2131-2133). With both ways refused on ice (the slide step by the hold-back, the reverse step because it
+  // would push the moving block), he keeps the slide and retries in the next frames (processPlayerSlideStep, playerFrameStep).
   if ((!fromSlide || (usesCc2Engine(w.level) && !w.cc3dPace)) && playerHookHeldBack(w, dir)) {
     if (pushedBlock) w.rejectedPushMovedBlocks = true;
     if (!fromSlide) AudioManager.playSfx('blocked');
@@ -1546,6 +1595,23 @@ export function deferPlayerJetHazard(w: EpoxyWorld, p: PlayerState, at: { x: num
   return p.x === at.x && p.y === at.y && ConfigRegistry.getTile(w.terrain[at.y]?.[at.x]).burnsOccupants === true;
 }
 
+/**
+ * CC2 engine, actor order: whether the jump of his step that ended on a pad waits for his slot in frame 1 of the pre-pass, as a monster's
+ * does (cc2JumpDue): Lexy runs it in his own action of the frame his step ends in (do_actor_idle -> attempt_teleport, game.js:1346-1373),
+ * after the actors listed after him. Not while the pre-pass fires it, nor for a step the pre-pass made, nor for a pad that jumps at the
+ * step start (the green one), nor with parked players.
+ */
+function deferPlayerJump(w: EpoxyWorld, p: PlayerState, at: { x: number; y: number; landFrame?: 0 | 1 }): boolean {
+  if (p !== w.player || w.cc2ActorOrder !== true || w.cc3dPace || !usesCc2Engine(w.level)) return false;
+  if (w.parked.length > 0 || w.cc2PrePassFire === true || w.cc2PrePassPlayer === true || w.cc2InPrePass === true) return false;
+  if (at.landFrame !== undefined || p.cc2SlideFrame !== undefined || p.cc2FrameRetry === true) return false;
+  // Known gap: a soft pad (red, yellow) keeps the jump at the step end; its exit decision (softPadDue) is timed from that jump, and
+  // deferring it lost a stored CC2LP1 replay (147).
+  const pad = ConfigRegistry.getTile(w.terrain[at.y]?.[at.x]);
+  if (pad.teleportJumpsAtStepStartCc2 === true || pad.teleportSoftCc2 === true) return false;
+  return p.alive && p.x === at.x && p.y === at.y;
+}
+
 /** Whether the player holds a flame jet hazard that waits for his slot in the pre-pass (see deferPlayerJetHazard). */
 export function pendingJetHazard(w: EpoxyWorld): boolean {
   const p = w.player;
@@ -1660,6 +1726,10 @@ export function applyCc3dStepEnd(ctx: EpoxyContext): boolean {
     if (pending.exit.reached !== true) ctx.emitVisual('win', p.x, p.y);
     cc3dArrivalOf(p).exit = { x: pending.exit.x, y: pending.exit.y, reached: true };
   }
+  if (pending.teleport !== undefined && !w.cc3dPace && deferPlayerJump(w, p, pending.teleport)) {
+    cc3dArrivalOf(p).teleport = pending.teleport;
+    return true;
+  }
   if (pending.teleport !== undefined && !w.cc3dPace) {
     jumpAtStepEnd(ctx, pending.teleport);
   } else if (pending.teleport !== undefined) {
@@ -1688,6 +1758,11 @@ function jumpAtStepEnd(ctx: EpoxyContext, at: { x: number; y: number; dir: Direc
   if (p.x !== x || p.y !== y || !p.alive) return;
   ctx.emitVisual('teleport', x, y);
   if (!teleportPlayer(w, x, y, dir, w.ccRules, (px, py, item) => takeYellowPadOntoBelt(ctx, px, py, item))) {
+    if (w.cc2TeleportBumpKill === true) {
+      delete w.cc2TeleportBumpKill;
+      killPlayer(ctx, 'hud.messages.death_monster', 'death');
+      return;
+    }
     // A jump that finds no exit still forces the exit step in the entry direction (Lexy attempt_teleport sets the slide and the
     // direction whether or not it jumped, game.js:2437-2454). A blocked exit is one attempt: he stays on the pad, free afterwards.
     // A soft pad (red, yellow) that finds no exit is left to his own decision, except the unpowered red pad: it holds him (padHoldsExit).
@@ -1992,7 +2067,10 @@ export function processPlayerSlideStep(ctx: EpoxyContext): void {
       w.player.dir = deflectedBounce;
       const bouncedMoved = executePlayerMove(ctx, deflectedBounce, true);
       steppedOff = bouncedMoved;
-      if (!bouncedMoved) {
+      // CC2 engine: a player refused both ways on ice keeps the slide (Lexy _possibly_bonk turns him and leaves the slide mode,
+      // game.js:1191-1207) and tries again in the next frames (cc2FrameRetry below), so he goes on once the way is clear.
+      const keepsIceSlide = !bouncedMoved && usesCc2Engine(w.level) && !w.cc3dPace && w.player === mover && w.player.alive;
+      if (!bouncedMoved && !keepsIceSlide) {
         w.player.isSliding = false;
         w.player.slideDir = null;
       }
@@ -2033,7 +2111,7 @@ export function processPlayerSlideStep(ctx: EpoxyContext): void {
   // refused retries in frames 0 and 1 of the next tick (pre-pass). Only the controlled player in his own slot carries the marks.
   if (w.cc2PrePassPlayer !== true && usesCc2Engine(w.level) && !w.cc3dPace && w.swappedIn === null && mover === w.player) {
     delete mover.cc2SlideFrame;
-    if (!steppedOff && currentTile.slideType === 'force') mover.cc2FrameRetry = true;
+    if (!steppedOff && (currentTile.slideType === 'force' || (currentTile.slideType === 'ice' && mover.isSliding))) mover.cc2FrameRetry = true;
   }
   // A converted CC3D level: a slide goes on at the fast pace once its first step is made, and the step that ends it
   // leaves the player busy one more tick.

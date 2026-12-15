@@ -28,6 +28,7 @@ import { usesCc2Engine } from './ccRules';
 import { drawWalkerByte } from './ccGenerators';
 import { canMonsterEnter, holdTool, padDropBlocked } from './epoxyMonsters';
 import { foilBumpedWall } from './epoxyCc2Items';
+import { shieldedFromContact } from './epoxyWard';
 import {
   DEFAULT_TELEPORT_GROUP,
   EpoxyContext,
@@ -262,7 +263,10 @@ export function markPadJump(w: EpoxyWorld, actor: RuntimeEntity | PlayerState, f
   delete actor.cc2PadJump;
   if (!usesCc2Engine(w.level) || w.cc3dPace || w.cc2PrePassStepping === true) return;
   // A monster that lands in frame 0 lands two tics after Epoxy's jump (measured on 2,805 rooms), every other jumper one.
-  const tics = 'kind' in actor && actor.kind === 'monster' && frame === 0 ? 2 : 1;
+  // A jump deferred to the pre-pass of the next tic (cc2JumpDue, the player's frame-1 slot) runs one tic later than Epoxy's old jump at the
+  // step end, in the same Lexy frame: the landing tic stays where it was.
+  const deferred = w.cc2DeferredJump === true || (w.cc2PrePassFire === true && !('kind' in actor));
+  const tics = ('kind' in actor && actor.kind === 'monster' && frame === 0 ? 2 : 1) - (deferred ? 1 : 0);
   actor.cc2PadJump = { x: from.x, y: from.y, frame, landTick: (w.cc2TickSerial ?? 0) + tics };
 }
 
@@ -392,6 +396,16 @@ export function teleportPlayer(
           foilBumpedWall(w, exitX, exitY, w.player.boots);
         }
         const exitTile = ConfigRegistry.getTile(w.terrain[exitY][exitX]);
+        // CC2 engine: the probe of an exit is a bump (check_movement 'bump'), and a player who thinks about moving into a monster dies
+        // there (Lexy can_actor_enter_cell, _check_for_player_death, game.js:1847-1874). A tile that bars him is checked first and saves
+        // him (a door he holds the key of, a socket his chips open, do not bar him); a helmet saves him too, and the monster then only
+        // blocks the exit (player_protected_by_items). The caller kills him (cc2TeleportBumpKill).
+        const ahead = usesCc2Engine(w.level) && !w.cc3dPace && w.ccRules ? getEntityAt(w, exitX, exitY) : undefined;
+        const barring = doorOpenedByHeldKey(w, exitTile) ?? socketOpenedByChips(w, exitTile) ?? exitTile;
+        if (ahead?.kind === 'monster' && !shieldedFromContact(w.player) && canPlayerEnter(w, barring, w.items[exitY][exitX]) && !isEdgeBlocked(w, candidate.x, candidate.y, exitX, exitY, tryDir, false, playerRailActor(w))) {
+          w.cc2TeleportBumpKill = true;
+          return false;
+        }
         // A door he holds the key of is open to him: the exit step after the landing spends the key.
         const openedDoor = landOnPad ? doorOpenedByHeldKey(w, exitTile) : undefined;
         if (

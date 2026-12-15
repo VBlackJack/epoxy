@@ -19,7 +19,7 @@ import { padHoldsExit } from './epoxyWorld';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { Direction, RuntimeEntity } from '../types';
 import { followsCcCadence, OPPOSITE_DIRECTION } from '../coreConstants';
-import { applyGreenFrameToggles, slideImmune, stepClassicMonsterOutOfTurn, tryMonsterWay } from './epoxyMonsters';
+import { applyGreenFrameToggles, applyStepEndTeleport, slideImmune, stepClassicMonsterOutOfTurn, tryMonsterWay } from './epoxyMonsters';
 import {
   CC2_FRAMES_PER_TICK,
   drawRffEntity,
@@ -238,6 +238,16 @@ function arrivalDue(wait: number): boolean {
  * arrival it settled (the earliest, since frame 0 runs first), undefined when none settled.
  */
 function runPrePass(ctx: EpoxyContext): 0 | 1 | undefined {
+  ctx.world.cc2InPrePass = true;
+  try {
+    return runPrePassFrames(ctx);
+  } finally {
+    delete ctx.world.cc2InPrePass;
+  }
+}
+
+/** The body of runPrePass: frames 0 and 1, then the cleanup of the pre-pass. */
+function runPrePassFrames(ctx: EpoxyContext): 0 | 1 | undefined {
   const w = ctx.world;
   let arrivalFrame: 0 | 1 | undefined;
   const pendingArrivals = w.entities.filter((e) => e.kind === 'block' && e.cc2ArrivalWait !== undefined);
@@ -270,6 +280,17 @@ function runPrePass(ctx: EpoxyContext): 0 | 1 | undefined {
       // Wave 35: the actor's turning-floor draw due at its slot of this frame, and the idle draw of an actor loaded on such a floor.
       drawRffEntity(w, block);
       if (loadDrawFrame) drawRffLoadEntity(w, block, rffLoadSubject(w, block));
+      // A monster whose step onto a pad ends in this frame jumps at its slot (cc2JumpDue).
+      if (block.kind === 'monster' && block.cc2JumpDue === frame) {
+        delete block.cc2JumpDue;
+        w.cc2DeferredJump = true;
+        try {
+          if (!applyStepEndTeleport(ctx, block)) return arrivalFrame;
+        } finally {
+          delete w.cc2DeferredJump;
+        }
+        continue;
+      }
       if (firedNow.has(block.uid)) continue;
       // Tic 0, frame 0 moves no monster loaded on a fixed force floor: the floors only schedule their slides (Lexy on_stand in the idle phase).
       if (rffActive(w) && frame === 0 && w.ccMonsterClock === 0 && block.kind === 'monster' && block.cc2SlideFrame === 1) continue;
@@ -440,7 +461,9 @@ function pendingPlayerPress(w: EpoxyWorld): boolean {
   if (!frameModelOn(w) || w.cc2ActorOrder !== true || w.parked.length > 0) return false;
   const p = w.player;
   const press = p.cc3dArrival?.press;
-  if ((press === undefined || p.x !== press.x || p.y !== press.y) && !pendingJetHazard(w)) return false;
+  const jump = p.cc3dArrival?.teleport;
+  const jumpHere = jump !== undefined && p.x === jump.x && p.y === jump.y;
+  if ((press === undefined || p.x !== press.x || p.y !== press.y) && !pendingJetHazard(w) && !jumpHere) return false;
   // The level gate, a press, the player on its cell; the step must have ended (else the press is not due at all).
   return !stepStillRuns(p);
 }
@@ -455,6 +478,7 @@ export function fireDeferredPlayerPress(ctx: EpoxyContext): boolean {
 /** Whether the world holds anything the pre-pass acts on. */
 function prePassHasWork(w: EpoxyWorld): boolean {
   if (pendingPlayerPress(w)) return true;
+  if (w.entities.some((e) => e.cc2JumpDue !== undefined)) return true;
   // Wave 35: a turning floor at tic 0 (the idle draw), an actor holding a pending draw or a stuck block.
   if (rffActive(w) && w.ccMonsterClock === 0 && w.hasForceCycle) return true;
   if (rffActive(w) && (rffHolds(w.player) || w.entities.some((x) => rffHolds(x) || x.cc2RffStuck === true))) return true;
@@ -501,7 +525,9 @@ export function monsterForcedRetry(w: EpoxyWorld, e: RuntimeEntity): boolean {
   if (tile.slideType !== 'force' || tile.forceCycle === true || tile.forceDirection === undefined || tile.forceDirection === 'RANDOM' || tile.isCloneMachine === true) return false;
   // A step that ended in the last pass: it arrived in the frames just before, so its first forced try is the main pass.
   const coming = w.ccMonsterClock + 1;
-  if (e.stepEndedPass !== undefined && e.stepEndedPass >= coming - 1) return false;
+  // A step that ended in frame 2 of the last tic missed that frame's decisions: its first forced try is frame 0 (game.js:869-888).
+  const endedInFrame2 = e.cc2StepEndsInFrame2 === true && e.stepEndedPass === coming - 1;
+  if (e.stepEndedPass !== undefined && e.stepEndedPass >= coming - 1 && !endedInFrame2) return false;
   if ((e.heldTools ?? []).length > 0) return false;
   return true;
 }
@@ -664,7 +690,10 @@ function playerFrameStep(ctx: EpoxyContext, frame: 0 | 1): boolean {
   const p = w.player;
   if (!frameModelOn(w) || !p.alive || w.levelCompleted || w.swappedIn !== null || p.cc2PrePassMoved === true) return p.alive;
   const tile = ConfigRegistry.getTile(w.terrain[p.y]?.[p.x]);
-  if (tile.slideType !== 'force' || !isCarriedByForceFloor(w, tile)) {
+  // A player who kept his ice slide with both ways refused (processPlayerSlideStep) retries it here too: Lexy runs a slide
+  // in every frame (game.js:869-888).
+  const iceRetry = tile.slideType === 'ice' && p.cc2FrameRetry === true && p.isSliding;
+  if (!iceRetry && (tile.slideType !== 'force' || !isCarriedByForceFloor(w, tile))) {
     delete p.cc2SlideFrame;
     delete p.cc2FrameRetry;
     return true;

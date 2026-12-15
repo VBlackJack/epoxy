@@ -108,7 +108,7 @@ import {
   forceWayAt
 } from './epoxyWorld';
 import { CC2_DEFAULT_FRAME, turnMarkedTanks } from './epoxyDevices';
-import { ejectTrapsOpenedBy, tickParkedPlayer } from './epoxyPlayer';
+import { ejectTrapsOpenedBy, stepEndFrameOf, tickParkedPlayer } from './epoxyPlayer';
 import { closeFramePass, finishFrameWirePhases, fixedForceFloor, frameModelOn, holdMainPassArrival, runFramePrePass, tagBoxedMainPassSlider } from './epoxyFrames';
 
 /**
@@ -440,6 +440,25 @@ function applyQueuedArrivals(
         if (!w.player.alive) return false;
         continue;
       }
+      // CC2 engine, actor order: a main-pass step onto a pad ends in frame 0 or 1 of the next tic, and Lexy runs its jump there, in the
+      // monster's own action of that frame (do_actor_cooldown -> step_on_cell -> do_actor_idle -> attempt_teleport, game.js:1072-1085,
+      // 1346-1373, 2310-2335), after the decisions of this tic. The frame pre-pass runs it at the monster's slot (cc2JumpDue).
+      if (
+        arrival.teleport === true &&
+        cc2 &&
+        !w.cc3dPace &&
+        arrival.greenPad !== true &&
+        frameModelOn(w) &&
+        w.cc2ActorOrder === true &&
+        w.cc2InPrePass !== true &&
+        monster.cc2StepEndsInFrame2 !== true &&
+        // The step still runs as its turn opens, so it ends in this turn: one that ended before it (a release step) decides in this very
+        // turn and jumps now, as before, so the jump is never lost.
+        monster.cooldownTicks > 0
+      ) {
+        monster.cc2JumpDue = monster.cc2StepEndsInFrame0 === true ? 0 : 1;
+        continue;
+      }
       if (arrival.teleport === true) {
         if (!(cc2 ? applyStepEndTeleport(ctx, monster) : applyQueuedTeleport(ctx, monster, arrival, pass))) return false;
         continue;
@@ -470,7 +489,7 @@ function applyQueuedArrivals(
       // The presses still due in this pass are not held yet: they must not keep a trap shut against this one.
       if (tile.buttonAction === 'hold_trap') {
         const waiting = due.slice(dueIndex + 1).filter((a) => a.action === 'hold_trap').map((a) => ({ x: a.x, y: a.y }));
-        ejectTrapsOpenedBy(ctx, arrival.x, arrival.y, { presser: 'monster', lead: false, extraTick: !endOfPass, waiting, pressFrame: monster.cc2PressFrame ?? MAIN_PASS_END_FRAME, presserOrdinal: monster.listOrdinal });
+        ejectTrapsOpenedBy(ctx, arrival.x, arrival.y, { presser: 'monster', lead: false, extraTick: !endOfPass, waiting, pressFrame: monster.cc2PressFrame ?? MAIN_PASS_END_FRAME, presserOrdinal: monster.listOrdinal, presserStepEnd: monster.stepEndedPass, presserEndFrame: stepEndFrameOf(monster) });
         if (!w.player.alive) return false;
       }
     }
@@ -520,7 +539,7 @@ function bumpAhead(w: EpoxyWorld, monster: RuntimeEntity): void {
  * stands on the destination pad, and its next decision is the forced exit (see stepMonsterCore). The countdown is left as it
  * is: it reaches 0 in this very pass. It also runs the green pad jump at the frame point its step ends in. Returns false when the arrival killed the player.
  */
-function applyStepEndTeleport(ctx: EpoxyContext, monster: RuntimeEntity): boolean {
+export function applyStepEndTeleport(ctx: EpoxyContext, monster: RuntimeEntity): boolean {
   // The jump bumps the cell ahead of its own pad (Lexy check_movement bump, game.js:2439): a player there dies of it. A pad that sends
   // back to itself offers no other exit, so it bumps before the jump; any other pad comes last, so it bumps once the others failed.
   const bumps = usesCc2Engine(ctx.world.level) && !ctx.world.cc3dPace && ConfigRegistry.getEntityDef(monster.type)?.mirrorsCharacter === undefined;
@@ -2522,6 +2541,9 @@ export function canMonsterEnter(
   if (ignoreOccupant) return true;
   const occupant = getEntityAt(w, nx, ny);
   if (occupant === undefined) return true;
+  // CC2 engine: a teleport exit probe (a copy of the monster on the candidate pad) does not bump into the monster itself, still on the pad
+  // it entered: the exit back into that cell is open (Lexy attempt_teleport check_movement, game.js:2439).
+  if (usesCc2Engine(w.level) && !w.cc3dPace && occupant.uid === monster.uid) return true;
   // A monster that pushes (the CC2 rover) enters the cell of a block it could push out of the way, never onto a live player.
   return mayPush && def?.pushesBlocks === true && occupant.kind === 'block' && canPushBlock(w, occupant, dir, monsterChainsPush(w), true);
 }

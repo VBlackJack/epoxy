@@ -2739,6 +2739,10 @@ export interface RuntimeEntity {
    * retries the slide in frames 0 and 1 and deletes the stamp at its end. Set on every monster refused on ice by a frame-2 decision;
    * only one the ice carries is retried. Never on cc3dPace. */
   cc2IceRefused?: number;
+  /** CC2 engine, actor order: the pre-pass frame (0 or 1) of the next tic in which this monster's step onto a teleporter ends and its jump
+   * runs, at its slot in the reverse actor loop (Lexy do_actor_cooldown -> step_on_cell -> do_actor_idle -> attempt_teleport, game.js:
+   * 1072-1085, 1346-1373). Set by the arrival of a main-pass step, deleted when the jump runs. Never on cc3dPace. */
+  cc2JumpDue?: 0 | 1;
   /** CC2 engine, a mirror: held by a shut trap, to be ejected forward when it opens. Absent otherwise. */
   trapHeld?: true;
   /**
