@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- The undo button on the death card now reads "Step back" ("Revenir d'un pas" in French), so it no longer looks like a button that closes the card; the shortcuts are unchanged.
+
 ## [2.75.0] - 2026-12-14
 
 ### Fixed
