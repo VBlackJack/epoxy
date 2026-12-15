@@ -615,6 +615,16 @@ function litDynamiteBars(w: EpoxyWorld, x: number, y: number): boolean {
   return w.litCharges.some((charge) => charge.dynamite === true && charge.awaitingDeparture !== true && charge.x === x && charge.y === y);
 }
 
+/** CC2 engine: whether the lit dynamite on (x, y) inherited a helmet from the player who lit it. */
+function litDynamiteShielded(w: EpoxyWorld, x: number, y: number): boolean {
+  return w.litCharges.some((charge) => charge.dynamite === true && charge.shielded === true && charge.x === x && charge.y === y);
+}
+
+/** CC2 engine: whether stepping into the lit dynamite on (x, y) kills the player (no helmet of his own, none inherited from its lighter). */
+function litDynamiteKillsPlayer(w: EpoxyWorld, x: number, y: number): boolean {
+  return litDynamiteBars(w, x, y) && !shieldedFromContact(w.player) && !litDynamiteShielded(w, x, y);
+}
+
 /** The player's own step toward `requestedDir`: the track redirect, the checks of the cell ahead, the push of a block and the arrival. */
 function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide: boolean): boolean {
   const w = ctx.world;
@@ -638,12 +648,6 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
 
   // CC2 engine: the splash a block left in the water bars the real player from its cell while it lasts.
   if (splashBarsPlayer(w, targetX, targetY)) {
-    if (!fromSlide) AudioManager.playSfx('blocked');
-    return false;
-  }
-
-  // CC2 engine: lit dynamite is an actor that bars the player from its cell (Lexy tiletypes.js dynamite_lit blocks_collision).
-  if (litDynamiteBars(w, targetX, targetY)) {
     if (!fromSlide) AudioManager.playSfx('blocked');
     return false;
   }
@@ -681,9 +685,10 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   }
 
   // CC2 engine: the hook holds him back (playerHookHeldBack) before the cell ahead acts on his step, so a door keeps its key and a
-  // socket stays shut (Lexy check_movement runs before on_arrive). A block ahead is pushed first and judged below, after the push.
-  if (!fromSlide && getEntityAt(w, targetX, targetY)?.kind !== 'block' && playerHookHeldBack(w, dir)) {
-    AudioManager.playSfx('blocked');
+  // socket stays shut (Lexy check_movement runs before on_arrive). A block ahead is pushed first and judged below, after the push. Not
+  // before a lit dynamite that kills him: Lexy judges can_actor_enter_cell, death included, before the hold-back (game.js:2101, 2127-2135).
+  if ((!fromSlide || (usesCc2Engine(w.level) && !w.cc3dPace)) && getEntityAt(w, targetX, targetY)?.kind !== 'block' && !litDynamiteKillsPlayer(w, targetX, targetY) && playerHookHeldBack(w, dir)) {
+    if (!fromSlide) AudioManager.playSfx('blocked');
     return false;
   }
 
@@ -756,6 +761,19 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       w.statusBannerKey = 'hud.messages.forbidden_item';
     } else if (updatedTargetTile.bootsForCharacter?.[playerCharacterOf(w)] !== undefined) {
       w.statusBannerKey = 'hud.messages.needs_hiking_boots';
+    }
+    if (!fromSlide) AudioManager.playSfx('blocked');
+    return false;
+  }
+
+  // CC2 engine: lit dynamite is a monster actor (Lexy tiletypes.js dynamite_lit is_monster, blocks_collision). Lexy judges the terrain
+  // before the actor (game.js:486-487), so this comes after the terrain checks above. A player with no helmet who steps into it dies
+  // where he stands (_check_for_player_death, game.js:2063); a helmet, his own or the one the dynamite inherited from its lighter
+  // (tiletypes.js:3084-3086, game.js:2043), only bars him.
+  if (litDynamiteBars(w, targetX, targetY)) {
+    if (litDynamiteKillsPlayer(w, targetX, targetY)) {
+      killPlayer(ctx, 'hud.messages.death_monster', 'death');
+      return true;
     }
     if (!fromSlide) AudioManager.playSfx('blocked');
     return false;
@@ -865,13 +883,14 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   // CC2 engine: holding the hook, he cannot step away from an actor behind him that is still in motion (Lexy check_movement, legacy
   // hooking, game.js:2127-2146: after the pushes, the movement cooldown of the actor behind refuses the move), the same rule a monster
   // holding the hook follows (hookHeldBack, epoxyMonsters). A block he pushed stays pushed, with its undo step (CC2LP1 185, t3406).
-  // Known gaps: Lexy judges slide steps too and only an actor he could pull (can_pull, game.js:145-155: no frame block whose arrows
-  // miss the direction); Epoxy keeps both to the measured case, a step he takes himself. A forced step is not refused when the
-  // block behind is moving (here and at the hold-back above): Lexy refuses it, Epoxy lets him go, and the pull of that step is then
-  // not made either (the block is moving: defersHookPull and the pull below leave it alone).
-  if (!fromSlide && playerHookHeldBack(w, dir)) {
+  // Known gap: Lexy holds him only for an actor he could pull (can_pull, game.js:145-155), so a frame block whose arrows miss the
+  // direction does not hold him there; Epoxy holds him, on a forced step too (the hold-back applies to slide steps on the CC2 engine,
+  // Lexy game.js:2131-2133). Another known gap: with both ways refused on ice (the slide step by the hold-back, the reverse step because it
+  // would push the moving block), Lexy stays put and keeps sliding; Epoxy pushes the moving block and ends the slide (skipped test in
+  // cc2HookPushPull.test.ts).
+  if ((!fromSlide || (usesCc2Engine(w.level) && !w.cc3dPace)) && playerHookHeldBack(w, dir)) {
     if (pushedBlock) w.rejectedPushMovedBlocks = true;
-    AudioManager.playSfx('blocked');
+    if (!fromSlide) AudioManager.playSfx('blocked');
     return false;
   }
 
@@ -899,10 +918,10 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
 
   if (
     // CC2 engine: the hook pulls on a successful step, forced ones too (ice, force floor, pad exit: Lexy check_movement,
-    // game.js:2122-2142), so only a classic, native or CC3D-pace level keeps the pull to a step he takes himself. Known gap: a step
-    // that pushes a block (entityAtTarget) does not pull here, where Lexy does.
+    // game.js:2122-2142), so only a classic, native or CC3D-pace level keeps the pull to a step he takes himself. On the CC2 engine a
+    // step that pushes a block pulls too (Lexy check_movement pulls once can_actor_enter_cell, pushes included, let him through).
     (!fromSlide || cc2Pace) &&
-    !entityAtTarget &&
+    (!entityAtTarget || (cc2Pace && entityAtTarget.kind === 'block')) &&
     // CC2 engine: Lexy's pull never looks at the destination tile (game.js:2122-2142), so a teleporter does not stop the hook.
     (cc2Pace || (!updatedTargetTile.isTeleporter && !updatedTargetTile.teleportsToSelf)) &&
     w.player.alive &&
@@ -1134,7 +1153,7 @@ function setDownPushedOutTool(ctx: EpoxyContext, x: number, y: number, itemId: s
   const def = ConfigRegistry.getTile(itemId);
   w.beamDirty = true;
   if (def.collectible === 'charge' && def.cc2Dynamite === true) {
-    setDownDynamite(w, x, y, itemId);
+    setDownDynamite(w, x, y, itemId, shieldedFromContact(w.player));
   } else if (def.collectible === 'gate' && def.dropsAsTerrain !== undefined) {
     w.terrain[y][x] = def.dropsAsTerrain;
     w.gridMutatedByMove = true;

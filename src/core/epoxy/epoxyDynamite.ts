@@ -50,9 +50,18 @@ export function isDynamiteItem(itemId: string | null | undefined): boolean {
  * Sets the dynamite down on the player's cell. It stays unlit, as the item the player carried, until the player leaves
  * the cell (see lightDepartedDynamite).
  */
-export function setDownDynamite(w: EpoxyWorld, x: number, y: number, itemId: string): void {
+export function setDownDynamite(w: EpoxyWorld, x: number, y: number, itemId: string, shielded = false): void {
   w.items[y][x] = itemId;
-  w.litCharges.push({ x, y, detonateTick: DYNAMITE_NOT_LIT_TICK, dynamite: true, awaitingDeparture: true });
+  // The lit dynamite inherits the helmet of the player who lights it (Lexy tiletypes.js dynamite.on_depart copies the toolbelt). The
+  // player who sets it down is the one who leaves the cell, so the helmet is read here and carried through the lighting.
+  w.litCharges.push({
+    x,
+    y,
+    detonateTick: DYNAMITE_NOT_LIT_TICK,
+    dynamite: true,
+    awaitingDeparture: true,
+    ...(shielded ? { shielded: true as const } : {})
+  });
 }
 
 /**
