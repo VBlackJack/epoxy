@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- The editor's new level chooser shows its templates as a grid, each with one line saying what it sets up.
+
 ### Changed
 
 - The undo button on the death card now reads "Step back" ("Revenir d'un pas" in French), so it no longer looks like a button that closes the card; the shortcuts are unchanged.

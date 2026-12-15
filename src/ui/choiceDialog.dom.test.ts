@@ -121,4 +121,36 @@ describe('confirmDialog (DOM)', () => {
     pressKey(cancel, 'Escape');
     expect(await answer).toBe(false);
   });
+
+  it('renders a description under the label and links it with aria-describedby', () => {
+    void choiceDialog({
+      ...request,
+      options: [
+        { id: 'a', label: 'Alpha', description: 'Does alpha things.' },
+        { id: 'b', label: 'Beta', description: 'Does beta things.' },
+        { id: 'c', label: 'Gamma' }
+      ]
+    });
+    const [, alpha, beta, gamma] = buttons();
+    const alphaHint = document.getElementById(alpha.getAttribute('aria-describedby') ?? '');
+    const betaHint = document.getElementById(beta.getAttribute('aria-describedby') ?? '');
+    expect(alphaHint?.textContent).toBe('Does alpha things.');
+    expect(betaHint?.textContent).toBe('Does beta things.');
+    expect(alphaHint?.id).not.toBe(betaHint?.id);
+    expect(alpha.querySelector('.choice-option-label')?.textContent).toBe('Alpha');
+    expect(gamma.textContent).toBe('Gamma');
+    expect(gamma.hasAttribute('aria-describedby')).toBe(false);
+    expect(gamma.children).toHaveLength(0);
+  });
+
+  it('keeps the compact layout unless the grid layout is requested', () => {
+    const dialog = document.querySelector('#choice-modal .modal-dialog');
+    const actions = document.getElementById('choice-modal-actions');
+    void choiceDialog({ ...request, layout: 'grid' });
+    expect(actions?.classList.contains('choice-grid')).toBe(true);
+    expect(dialog?.classList.contains('wide-dialog')).toBe(true);
+    void choiceDialog(request);
+    expect(actions?.classList.contains('choice-grid')).toBe(false);
+    expect(dialog?.classList.contains('wide-dialog')).toBe(false);
+  });
 });

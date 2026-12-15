@@ -3407,44 +3407,57 @@
       "message": "Choose what the new level starts from.",
       "lynx_only": "This pack is mostly Lynx, and templates are Epoxy levels: only the empty rooms are offered here.",
       "empty": {
-        "label": "Empty room"
+        "label": "Empty room",
+        "hint": "A blank room to build from scratch."
       },
       "cc3d_room": {
-        "label": "Empty CC3D room"
+        "label": "Empty CC3D room",
+        "hint": "A blank room that follows the CC3D rules."
       },
       "sokoban": {
-        "label": "Sokoban room"
+        "label": "Sokoban room",
+        "hint": "Push two blocks onto their target tiles."
       },
       "laser": {
-        "label": "Laser puzzle"
+        "label": "Laser puzzle",
+        "hint": "Aim a laser with a mirror at a red receiver."
       },
       "boulder_sluice": {
-        "label": "Boulder sluice"
+        "label": "Boulder sluice",
+        "hint": "Push a block into the water to cross, then reach the exit."
       },
       "counterweight_hold": {
-        "label": "Counterweight hold-plate"
+        "label": "Counterweight hold-plate",
+        "hint": "Park a block on a plate to hold a door open."
       },
       "grappling_alcove": {
-        "label": "Grappling alcove"
+        "label": "Grappling alcove",
+        "hint": "Use pull boots and a plate to open the way to the exit."
       },
       "prism_slalom": {
-        "label": "Prism laser slalom"
+        "label": "Prism laser slalom",
+        "hint": "Bend a laser with mirrors to open a gate."
       },
       "elemental_alchemy": {
-        "label": "Elemental fire-water sluice"
+        "label": "Elemental fire-water sluice",
+        "hint": "Melt the fire with an ice block to reach the chip and exit."
       },
       "load_failed": "The level templates could not be loaded; starting from an empty room.",
       "rail_switchyard": {
-        "label": "Rail switchyard"
+        "label": "Rail switchyard",
+        "hint": "Steer a ball along rails with a switch to a plate."
       },
       "monster_clock": {
-        "label": "Monster clockwork"
+        "label": "Monster clockwork",
+        "hint": "Let a rolling ball reach the plate that holds the door."
       },
       "turning_force": {
-        "label": "Turning force distributor"
+        "label": "Turning force distributor",
+        "hint": "Force floors turn you and a block toward a plate."
       },
       "hurl_stone_ricochet": {
-        "label": "Hurl stone ricochet"
+        "label": "Hurl stone ricochet",
+        "hint": "Throw a stone off a mirror to clear the way to the exit."
       }
     },
     "draft": {

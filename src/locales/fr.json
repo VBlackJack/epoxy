@@ -3407,44 +3407,57 @@
       "message": "Choisissez le point de départ du nouveau niveau.",
       "lynx_only": "Ce pack est surtout en Lynx, et les modèles sont des niveaux Epoxy : seules les salles vides sont proposées ici.",
       "empty": {
-        "label": "Salle vide"
+        "label": "Salle vide",
+        "hint": "Une salle vide à construire de zéro."
       },
       "cc3d_room": {
-        "label": "Salle CC3D vide"
+        "label": "Salle CC3D vide",
+        "hint": "Une salle vide qui suit les règles de CC3D."
       },
       "sokoban": {
-        "label": "Salle de Sokoban"
+        "label": "Salle de Sokoban",
+        "hint": "Poussez deux blocs sur leurs cases cibles."
       },
       "laser": {
-        "label": "Puzzle laser"
+        "label": "Puzzle laser",
+        "hint": "Orientez un laser avec un miroir vers un récepteur rouge."
       },
       "boulder_sluice": {
-        "label": "Écluse à rocher"
+        "label": "Écluse à rocher",
+        "hint": "Poussez un bloc dans l'eau pour traverser, puis rejoignez la sortie."
       },
       "counterweight_hold": {
-        "label": "Dalle à contrepoids"
+        "label": "Dalle à contrepoids",
+        "hint": "Posez un bloc sur une plaque pour garder une porte ouverte."
       },
       "grappling_alcove": {
-        "label": "Alcôve au grappin"
+        "label": "Alcôve au grappin",
+        "hint": "Utilisez les bottes de traction et une plaque pour ouvrir la voie."
       },
       "prism_slalom": {
-        "label": "Slalom de prismes"
+        "label": "Slalom de prismes",
+        "hint": "Courbez un laser avec des miroirs pour ouvrir une grille."
       },
       "elemental_alchemy": {
-        "label": "Écluse alchimique feu-eau"
+        "label": "Écluse alchimique feu-eau",
+        "hint": "Faites fondre le feu avec un bloc de glace pour atteindre la puce et la sortie."
       },
       "load_failed": "Les modèles de niveau n'ont pas pu être chargés ; départ sur une salle vide.",
       "rail_switchyard": {
-        "label": "Triage sur rails"
+        "label": "Triage sur rails",
+        "hint": "Guidez une boule sur des rails avec un aiguillage jusqu'à une plaque."
       },
       "monster_clock": {
-        "label": "Horloge à monstre"
+        "label": "Horloge à monstre",
+        "hint": "Laissez une boule rouler jusqu'à la plaque qui tient la porte."
       },
       "turning_force": {
-        "label": "Tapis de force tournant"
+        "label": "Tapis de force tournant",
+        "hint": "Des sols de force vous font tourner, vous et un bloc, vers une plaque."
       },
       "hurl_stone_ricochet": {
-        "label": "Ricochet de pierre de jet"
+        "label": "Ricochet de pierre de jet",
+        "hint": "Lancez une pierre contre un miroir pour dégager le chemin de la sortie."
       }
     },
     "draft": {
