@@ -1605,10 +1605,9 @@ function deferPlayerJump(w: EpoxyWorld, p: PlayerState, at: { x: number; y: numb
   if (p !== w.player || w.cc2ActorOrder !== true || w.cc3dPace || !usesCc2Engine(w.level)) return false;
   if (w.parked.length > 0 || w.cc2PrePassFire === true || w.cc2PrePassPlayer === true || w.cc2InPrePass === true) return false;
   if (at.landFrame !== undefined || p.cc2SlideFrame !== undefined || p.cc2FrameRetry === true) return false;
-  // Known gap: a soft pad (red, yellow) keeps the jump at the step end; its exit decision (softPadDue) is timed from that jump, and
-  // deferring it lost a stored CC2LP1 replay (147).
+  // A soft pad (red, yellow) defers too: the exit decision (softPadDue) opens in his frame-2 decision of the same tic (game.js:1600-1620).
   const pad = ConfigRegistry.getTile(w.terrain[at.y]?.[at.x]);
-  if (pad.teleportJumpsAtStepStartCc2 === true || pad.teleportSoftCc2 === true) return false;
+  if (pad.teleportJumpsAtStepStartCc2 === true) return false;
   return p.alive && p.x === at.x && p.y === at.y;
 }
 

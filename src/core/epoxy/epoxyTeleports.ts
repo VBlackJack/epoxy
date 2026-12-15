@@ -262,11 +262,13 @@ function monsterLandingFrame(monster: RuntimeEntity): 0 | 1 | 2 {
 export function markPadJump(w: EpoxyWorld, actor: RuntimeEntity | PlayerState, from: GridPoint, frame: 0 | 1 | 2): void {
   delete actor.cc2PadJump;
   if (!usesCc2Engine(w.level) || w.cc3dPace || w.cc2PrePassStepping === true) return;
-  // A monster that lands in frame 0 lands two tics after Epoxy's jump (measured on 2,805 rooms), every other jumper one.
-  // A jump deferred to the pre-pass of the next tic (cc2JumpDue, the player's frame-1 slot) runs one tic later than Epoxy's old jump at the
-  // step end, in the same Lexy frame: the landing tic stays where it was.
+  // Every jumper lands one tic after a jump at the step end. A jump deferred to the pre-pass of the next tic (cc2JumpDue, the player's
+  // frame-1 slot) runs in its Lexy frame of the landing tic itself. A monster that lands in frame 0 took its step in pre-pass frame 1,
+  // whose arrival is due in the right pass (resolveMonsterArrival), so it needs no extra tic.
+  // Known gaps (measured against Lexy, not fixed): a block pulled onto a pad keeps its own arrival ticks, a hazard reached by a pre-pass
+  // step is judged one tic late, and two players are not modelled.
   const deferred = w.cc2DeferredJump === true || (w.cc2PrePassFire === true && !('kind' in actor));
-  const tics = ('kind' in actor && actor.kind === 'monster' && frame === 0 ? 2 : 1) - (deferred ? 1 : 0);
+  const tics = 1 - (deferred ? 1 : 0);
   actor.cc2PadJump = { x: from.x, y: from.y, frame, landTick: (w.cc2TickSerial ?? 0) + tics };
 }
 
