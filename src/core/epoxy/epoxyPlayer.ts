@@ -620,6 +620,11 @@ function litDynamiteShielded(w: EpoxyWorld, x: number, y: number): boolean {
   return w.litCharges.some((charge) => charge.dynamite === true && charge.shielded === true && charge.x === x && charge.y === y);
 }
 
+/** CC2 engine: whether stepping into the lit dynamite on (x, y) kills the player (no helmet of his own, none inherited from its lighter). */
+function litDynamiteKillsPlayer(w: EpoxyWorld, x: number, y: number): boolean {
+  return litDynamiteBars(w, x, y) && !shieldedFromContact(w.player) && !litDynamiteShielded(w, x, y);
+}
+
 /** The player's own step toward `requestedDir`: the track redirect, the checks of the cell ahead, the push of a block and the arrival. */
 function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide: boolean): boolean {
   const w = ctx.world;
@@ -680,8 +685,9 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   }
 
   // CC2 engine: the hook holds him back (playerHookHeldBack) before the cell ahead acts on his step, so a door keeps its key and a
-  // socket stays shut (Lexy check_movement runs before on_arrive). A block ahead is pushed first and judged below, after the push.
-  if ((!fromSlide || (usesCc2Engine(w.level) && !w.cc3dPace)) && getEntityAt(w, targetX, targetY)?.kind !== 'block' && playerHookHeldBack(w, dir)) {
+  // socket stays shut (Lexy check_movement runs before on_arrive). A block ahead is pushed first and judged below, after the push. Not
+  // before a lit dynamite that kills him: Lexy judges can_actor_enter_cell, death included, before the hold-back (game.js:2101, 2127-2135).
+  if ((!fromSlide || (usesCc2Engine(w.level) && !w.cc3dPace)) && getEntityAt(w, targetX, targetY)?.kind !== 'block' && !litDynamiteKillsPlayer(w, targetX, targetY) && playerHookHeldBack(w, dir)) {
     if (!fromSlide) AudioManager.playSfx('blocked');
     return false;
   }
@@ -765,7 +771,7 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   // where he stands (_check_for_player_death, game.js:2063); a helmet, his own or the one the dynamite inherited from its lighter
   // (tiletypes.js:3084-3086, game.js:2043), only bars him.
   if (litDynamiteBars(w, targetX, targetY)) {
-    if (!shieldedFromContact(w.player) && !litDynamiteShielded(w, targetX, targetY)) {
+    if (litDynamiteKillsPlayer(w, targetX, targetY)) {
       killPlayer(ctx, 'hud.messages.death_monster', 'death');
       return true;
     }
@@ -879,7 +885,9 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   // holding the hook follows (hookHeldBack, epoxyMonsters). A block he pushed stays pushed, with its undo step (CC2LP1 185, t3406).
   // Known gap: Lexy holds him only for an actor he could pull (can_pull, game.js:145-155), so a frame block whose arrows miss the
   // direction does not hold him there; Epoxy holds him, on a forced step too (the hold-back applies to slide steps on the CC2 engine,
-  // Lexy game.js:2131-2133).
+  // Lexy game.js:2131-2133). Another known gap: with both ways refused on ice (the slide step by the hold-back, the reverse step because it
+  // would push the moving block), Lexy stays put and keeps sliding; Epoxy pushes the moving block and ends the slide (skipped test in
+  // cc2HookPushPull.test.ts).
   if ((!fromSlide || (usesCc2Engine(w.level) && !w.cc3dPace)) && playerHookHeldBack(w, dir)) {
     if (pushedBlock) w.rejectedPushMovedBlocks = true;
     if (!fromSlide) AudioManager.playSfx('blocked');
