@@ -104,6 +104,18 @@ describe('the Tile World solutions section of the pack manager (DOM)', () => {
     }
   });
 
+  it('is a details element, closed by default, whose summary holds the section title', () => {
+    section.render();
+    const details = document.getElementById('packs-tws') as HTMLDetailsElement;
+    expect(details.tagName).toBe('DETAILS');
+    expect(details.open).toBe(false);
+    const summary = details.querySelector(':scope > summary') as HTMLElement;
+    expect(summary).not.toBeNull();
+    expect(summary.id).toBe('packs-tws-title');
+    expect(summary.getAttribute('tabindex')).toBeNull();
+    expect(details.contains(document.getElementById('packs-tws-list'))).toBe(true);
+  });
+
   it('is hidden when no pack can play a Tile World file', () => {
     packs = [packs[0]];
     section.render();
