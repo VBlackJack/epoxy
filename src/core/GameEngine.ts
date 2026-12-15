@@ -178,6 +178,8 @@ const COUNTED_COLLECTIBLES: ReadonlySet<string> = new Set(['key', 'charge', 'gat
 
 /** Pairs of boots needed for the cycle key to change anything. */
 const MIN_BOOTS_TO_CYCLE = 2;
+/** Ticks a player left sliding by a refused ice bonk waits before his forced slide step (Lexy make_player_decision, game.js:1612-1620). */
+const ICE_BONK_SLIDE_COOLDOWN = 1;
 
 /** CC2 engine: the frame of the wire phase of tic 0 (Lexy game.js:872-876): a clone let out then carries frame 0. */
 const CC2_LOAD_PRESS_FRAME = 0;
@@ -2177,7 +2179,7 @@ export class GameEngine {
       try {
         for (const dir of order) {
           decision = dir;
-          moved = this.attemptPlayerMove(dir);
+          moved = this.tellWinAfter(() => this.attemptPlayerMoveBody(dir, dir === order[order.length - 1]));
           // A refused step that still altered the world (a revealed wall, pushed blocks) is a move of its own.
           if (this.w.gridMutatedByMove || this.w.rejectedPushMovedBlocks) mutated = true;
           if (moved) break;
@@ -2216,7 +2218,8 @@ export class GameEngine {
     return this.tellWinAfter(() => this.attemptPlayerMoveBody(dir));
   }
 
-  private attemptPlayerMoveBody(dir: Direction): boolean {
+  /** `bonkOnIce` false: a refusal on load-cell ice does not bonk yet (a held pair bonks only once its last key is refused). */
+  private attemptPlayerMoveBody(dir: Direction, bonkOnIce = true): boolean {
     if (this.defersInput()) return this.deferMove([dir], false);
     if (!this.beginInput()) return false;
     const currentTile = ConfigRegistry.getTile(this.w.terrain[this.w.player.y][this.w.player.x]);
@@ -2281,7 +2284,7 @@ export class GameEngine {
     let moved = executePlayerMove(this.ctx, dir, false);
     // CC2 engine: a step refused on ice he stands at rest on (his load cell) bonks: he turns round, the corner turns him, and he tries
     // that way at once (Lexy _possibly_bonk reads the terrain, not the slide, game.js:1164-1207).
-    if (!moved && usesCc2Engine(this.w.level) && !this.w.cc3dPace && this.w.swappedIn === null && mover === this.w.player && mover.alive && !mover.isSliding) {
+    if (!moved && bonkOnIce && usesCc2Engine(this.w.level) && !this.w.cc3dPace && this.w.swappedIn === null && mover === this.w.player && mover.alive && !mover.isSliding) {
       const here = ConfigRegistry.getTile(this.w.terrain[mover.y][mover.x]);
       if (mover.x === fromX && mover.y === fromY && cc2GoalSlideAtStart(this.w, here, mover.boots) === 'ice') {
         const back = OPPOSITE_DIRECTION[dir];
@@ -2294,7 +2297,7 @@ export class GameEngine {
           mover.isSliding = true;
           mover.slideDir = bounce;
           mover.dir = bounce;
-          mover.slideCooldown = 1;
+          mover.slideCooldown = ICE_BONK_SLIDE_COOLDOWN;
         }
       }
     }
