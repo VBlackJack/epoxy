@@ -46,6 +46,7 @@ import { countPausedTick } from './epoxy/epoxyCc2Items';
 import { railStateKey, railStateOf, restoreRailState } from './epoxy/epoxyRailsCc2';
 import { CC2_SPLASH_BLOCK_PASSES, stepSlidingBlock } from './epoxy/epoxyBlocks';
 import { copyLitCharges, detonateCharges, lightCharge, litChargesStateKey } from './epoxy/epoxyCharges';
+import { shieldedFromContact } from './epoxy/epoxyWard';
 import { lightDepartedDynamite, setDownDynamite } from './epoxy/epoxyDynamite';
 import { CC2_DEFAULT_FRAME, setHoldDoors, setPoweredCells, triggerButton } from './epoxy/epoxyDevices';
 import {
@@ -798,7 +799,7 @@ export class GameEngine {
       this.w.items[y][x] = signVariant;
     } else if (def.collectible === 'charge' && def.cc2Dynamite === true) {
       // Dynamite lights once the player has left the cell, not when it is set down.
-      setDownDynamite(this.w, x, y, itemId);
+      setDownDynamite(this.w, x, y, itemId, shieldedFromContact(this.w.player));
     } else if (def.collectible === 'charge') {
       lightCharge(this.w, x, y, def.dropsAs as string, this.ticksElapsed, ConfigRegistry.getGame().timing.chargeFuseTicks);
     } else if (def.collectible === 'gate') {
