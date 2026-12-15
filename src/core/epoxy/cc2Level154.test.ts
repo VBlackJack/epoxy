@@ -485,3 +485,33 @@ describe('the jump a creature owes is part of the state (actor order)', () => {
     expect(owing(engine)).toBeUndefined();
   });
 });
+
+describe('the bump a jump owes its creature is part of the state (actor order)', () => {
+  const marked = (engine: GameEngine) => engine.getEntities().find((e) => e.cc2BumpDue === true);
+
+  /**
+   * Since the deferred jump, no Lexy lane keeps the mark across a tic boundary (the jump runs before the decision pass that makes the
+   * bump), so the mark is set by hand on the tank of lane tank_leave_red, the way the jump leaves it in a main pass step end.
+   */
+  async function untilOwed(): Promise<GameEngine> {
+    const engine = await load('tank_leave_red');
+    const tank = engine.getEntities().find((e) => e.type === 'tank');
+    if (tank === undefined) throw new Error('no tank in the lane');
+    tank.cc2BumpDue = true;
+    return engine;
+  }
+
+  it('is told by the hidden state key and kept through an undo snapshot', async () => {
+    const engine = await untilOwed();
+    const tank = marked(engine);
+    const keyOwed = cc2HiddenStateKey(world(engine));
+    expect(keyOwed).toContain(`bump${tank?.uid}`);
+    const snapshot = engine.captureState();
+    for (let tic = 0; tic < 4; tic++) engine.tick();
+    engine.restoreState(snapshot);
+    expect(marked(engine)?.uid).toBe(tank?.uid);
+    expect(cc2HiddenStateKey(world(engine))).toBe(keyOwed);
+    delete marked(engine)?.cc2BumpDue;
+    expect(cc2HiddenStateKey(world(engine))).not.toBe(keyOwed);
+  });
+});

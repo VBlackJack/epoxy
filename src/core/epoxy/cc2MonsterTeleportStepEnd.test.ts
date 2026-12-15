@@ -35,6 +35,7 @@ import { GameEngine } from '../GameEngine';
 import type { EpoxyWorld } from './epoxyWorld';
 
 const PAD = 'teleport_forward';
+const BLUE_PAD = 'teleport_blue';
 const GREEN_PAD = 'teleport_random';
 const UNFLAGGED_PAD = 'teleport_green';
 const ENTRY_X = 3;
@@ -92,13 +93,27 @@ describe('CC2 monster teleport at the end of its step', () => {
     expect(walker(engine)).toMatchObject({ x: EXIT_PAD_X + 1, y: ROOM_ROW });
   });
 
-  // Lexy, the same room with walls on both exit cells (4,5) and (10,5) from the start: the walker stands on the entry pad (3,5) through call 4,
-  // the blocked forced exit spends its decision with no draw, and it decides normally after it. Known gap: Lexy's walker is still at (3,5)
-  // at call 5 and steps south to (3,6) at call 6; Epoxy steps one tic earlier, as the challenge of the teleporter round decided.
-  it('makes no draw for its forced exit, and a blocked exit waits one decision before it decides normally', () => {
+  // Lexy, the same room with yellow pads and walls on both exit cells (4,5) and (10,5) from the start: a monster whose jump fails takes the
+  // yellow pad (game.js 557-560, 2420-2431), so there is no forced exit and no draw for it. The walker arrives on the entry pad (3,5)
+  // and stays through call 4, then decides normally and is on (3,6) at call 5. Epoxy matches at every call.
+  it('takes the yellow pad when its jump fails: no draw for a forced exit, and it decides normally at once', () => {
     const engine = load({ terrain: { [`${ENTRY_X + 1},${ROOM_ROW}`]: 'wall', [`${EXIT_PAD_X + 1},${ROOM_ROW}`]: 'wall' } });
     const start = generators(engine);
     tick(engine, CC_MONSTER_STEP_TICKS);
+    expect(walker(engine)).toMatchObject({ x: ENTRY_X, y: ROOM_ROW });
+    expect(generators(engine)).toBe(start);
+    tick(engine, 1);
+    expect(walker(engine)).toMatchObject({ x: ENTRY_X, y: ROOM_ROW + 1 });
+    expect(generators(engine)).not.toBe(start);
+  });
+
+  // Lexy, the same room with blue pads (checked in a Lexy run): the blocked forced exit spends the decision of call 5 with no draw, so the
+  // walker is still on (3,5) at call 5 and steps south to (3,6) at call 6. KNOWN GAP: Epoxy steps to (3,6) at call 5, one tic early
+  // (it.fails: remove it when the engine matches).
+  it.fails('makes no draw for its forced exit on blue pads, and a blocked exit waits one decision before it decides normally', () => {
+    const engine = load({ terrain: { [`${ENTRY_X + 1},${ROOM_ROW}`]: 'wall', [`${EXIT_PAD_X + 1},${ROOM_ROW}`]: 'wall' } }, BLUE_PAD);
+    const start = generators(engine);
+    tick(engine, CC_MONSTER_STEP_TICKS + 1);
     expect(walker(engine)).toMatchObject({ x: ENTRY_X, y: ROOM_ROW });
     expect(generators(engine)).toBe(start);
     tick(engine, 1);

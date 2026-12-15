@@ -157,8 +157,8 @@ describe('HB: the hook holds him back on a forced step', () => {
   });
 
   // Lexy lane w93 ice (hand-set cooldown): the slide step is refused and so is the reverse step, which would push a block that is
-  // moving, so he stays and keeps the ice slide; he goes on east once the block has stopped. Known gap, listed in epoxyPlayer.ts.
-  it.skip('keeps the ice slide when both ways are refused (Epoxy lets him push the moving block west and ends the slide)', () => {
+  // moving, so he stays and keeps the ice slide; he goes on east once the block has stopped.
+  it('goes on east once the block has stopped', () => {
     const engine = load(rowOf('ice', 6, 10), [4]);
     const seen = stepEast(engine, 5, (tic) => {
       if (tic === 1 || tic === 2) setMoving(engine.getEntities()[0]);

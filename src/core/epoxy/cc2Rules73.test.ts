@@ -192,6 +192,30 @@ describe('a jump that finds no exit', () => {
     expect(resting).not.toBe(pending);
   });
 
+  // The failed jump writes the forced exit mark (the `X0E` part of the state key) and the exit step consumes it in the same tic, so the
+  // mark is read at its assignment; once settled no `X` part is left and the pad holds him free.
+  it('writes the forced exit mark when the jump finds no exit, and leaves no mark once settled', () => {
+    const engine = load({ terrain: { [key(OUT)]: 'wall' } });
+    const player = engine.getPlayer() as unknown as { teleportExit?: string };
+    const written: (string | undefined)[] = [];
+    let current = player.teleportExit;
+    Object.defineProperty(player, 'teleportExit', {
+      get: () => current,
+      set: (value: string | undefined) => {
+        written.push(value);
+        current = value;
+      },
+      configurable: true
+    });
+    expect(playMove(engine, 'E').moved).toBe(true);
+    expect(written).toEqual([]);
+    idleTicks(engine, SETTLE_TICKS);
+    expect(written).toContain('E');
+    expect(where(engine)).toEqual(PAD);
+    expect(engine.getPlayer().teleportExit).toBeUndefined();
+    expect(engine.getRuntimeKeyExtra()).not.toContain('X');
+  });
+
   it('tells a parked player with a pending exit from one at rest in the state key', () => {
     const base = room({ mode: 'cc2', startX: START_X });
     const engine = new GameEngine();
