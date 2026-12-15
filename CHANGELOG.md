@@ -7,7 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
-- On Chip's Challenge 2 levels, three rules now play as in the reference engine: a player without a helmet who walks into lit dynamite dies on the spot (dynamite lit by a player wearing a helmet still only bars the way); a player sliding on ice or a force floor who pushes a block also pulls the block behind him with the hook; and a block still moving behind a hooked player holds him back on a forced step too. Stored replays still win as before (CC2 Level Pack 1 199/200, CC2 official 200/200, CC1 Steam 149/149, CC2 Rejects 9/11). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 93).
+- On Chip's Challenge 2 levels, three rules now play as in the reference engine: a player without a helmet who walks into lit dynamite dies on the spot (dynamite lit by a player wearing a helmet still only bars the way); a player whose step pushes a block, on foot or sliding on ice or a force floor, also pulls the block behind him with the hook; and a block still moving behind a hooked player holds him back on a forced step too. Stored replays still win as before (CC2 Level Pack 1 199/200, CC2 official 200/200, CC1 Steam 149/149, CC2 Rejects 9/11). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 93).
 
 ## [2.75.0] - 2026-12-14
 
