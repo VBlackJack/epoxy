@@ -1479,6 +1479,10 @@
         "action": "Resume Game",
         "hint": "Resume (P / Space)"
       },
+      "step_back_action": {
+        "action": "Step back",
+        "hint": "Step back (U / Ctrl+Z)"
+      },
       "level_complete": {
         "label": "LEVEL COMPLETE!"
       },
