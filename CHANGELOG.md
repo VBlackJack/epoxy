@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.76.0] - 2026-12-15
+
 ### Added
 
 - The editor's new level chooser shows its templates as a grid, each with one line saying what it sets up.
