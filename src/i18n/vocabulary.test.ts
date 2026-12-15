@@ -50,6 +50,19 @@ describe('glossary', () => {
     expect(found).toEqual([]);
   });
 
+  it("speaks to the player with tu in the game's own French voice", () => {
+    // Interface texts keep vous; the levels, tutorial, pilot, excavation and citadel texts say tu.
+    const GAME_VOICE_SECTIONS = ['levels', 'tutorial', 'pilot', 'excavation', 'citadel'];
+    const VOUS_FORM = /\b(vous|votre|vos)\b/i;
+    // Imperative in -ez ("Prenez", "Évitez"), minus the nouns and adverbs that end the same way.
+    const VOUS_IMPERATIVE = /(?<![\p{L}-])(?!chez\b|assez\b|nez\b|rez\b)\p{L}+ez(?![\p{L}])/iu;
+    const found = leaves(FR)
+      .filter(([key]) => GAME_VOICE_SECTIONS.includes(key.split('.')[0]))
+      .filter(([, text]) => VOUS_FORM.test(text) || VOUS_IMPERATIVE.test(text))
+      .map(([key]) => key);
+    expect(found).toEqual([]);
+  });
+
   it('keeps the retired English words out of every English text', () => {
     // The CC1 "password" survives in the keys and in the pack format, never in a text the player reads.
     const found = leaves(EN).flatMap(([key, text]) => RETIRED_ENGLISH.filter(([pattern]) => pattern.test(text)).map(([, use]) => `${key}: use ${use}`));
