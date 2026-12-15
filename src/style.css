@@ -2073,7 +2073,8 @@ button.editor-issue-row:focus-visible {
 .help-more > summary,
 .drawer-advanced > summary,
 .editor-section > summary,
-.convert-report-detail > summary {
+.convert-report-detail > summary,
+.packs-tws > summary {
   min-height: var(--target-min);
   box-sizing: border-box;
   align-content: center;
@@ -2825,6 +2826,22 @@ body.fullscreen-mode .view-section {
 
 .packs-tws {
   margin-top: 0.75rem;
+}
+
+.packs-tws > summary {
+  cursor: pointer;
+  color: var(--accent-yellow);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.packs-tws > summary:focus-visible {
+  outline: 2px solid var(--accent-yellow);
+  outline-offset: 2px;
+}
+
+.packs-tws[open] > summary {
+  margin-bottom: 0.4rem;
 }
 
 .packs-tws-list {

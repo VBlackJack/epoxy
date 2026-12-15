@@ -8,6 +8,7 @@ versions follow Semantic Versioning.
 ### Changed
 
 - The undo button on the death card now reads "Step back" ("Revenir d'un pas" in French), so it no longer looks like a button that closes the card; the shortcuts are unchanged.
+- In My packs, the Tile World solutions are now a section folded by default, so the pack library and the solution files no longer read as one list; the Solution button of a level still opens its solution.
 
 ### Fixed
 
