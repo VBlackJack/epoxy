@@ -4,7 +4,7 @@
 
 **Play online:** [https://vblackjack.github.io/epoxy/](https://vblackjack.github.io/epoxy/)
 
-**EPOXY** is a web-based tile puzzle game in the spirit of the handheld puzzlers of the Atari Lynx era, built with TypeScript, HTML5 Canvas, and the Web Audio API.
+**EPOXY** is a browser tile puzzle game with its own campaign, an endless procedural mode and a level editor, built with TypeScript, HTML5 Canvas, and the Web Audio API. It can also import level packs you own.
 
 ## Features
 

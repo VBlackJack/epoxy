@@ -1,6 +1,7 @@
 {
   "name": "Epoxy",
   "short_name": "Epoxy",
+  "description": "Browser tile puzzle game with its own campaign, an endless mode and a level editor",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

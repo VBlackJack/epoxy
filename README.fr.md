@@ -4,7 +4,7 @@
 
 **Jouer en ligne :** [https://vblackjack.github.io/epoxy/](https://vblackjack.github.io/epoxy/)
 
-**EPOXY** est un jeu de puzzle à tuiles pour navigateur, dans l'esprit des jeux de réflexion portables de l'époque Atari Lynx, écrit en TypeScript avec HTML5 Canvas et la Web Audio API.
+**EPOXY** est un jeu de puzzle à tuiles pour navigateur, avec sa propre campagne, un mode infini procédural et un éditeur de niveaux, écrit en TypeScript avec HTML5 Canvas et la Web Audio API. Il peut aussi importer des packs de niveaux que vous possédez.
 
 ## Fonctionnalités
 
