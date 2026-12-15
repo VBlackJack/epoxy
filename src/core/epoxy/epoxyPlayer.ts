@@ -681,8 +681,8 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
 
   // CC2 engine: the hook holds him back (playerHookHeldBack) before the cell ahead acts on his step, so a door keeps its key and a
   // socket stays shut (Lexy check_movement runs before on_arrive). A block ahead is pushed first and judged below, after the push.
-  if (!fromSlide && getEntityAt(w, targetX, targetY)?.kind !== 'block' && playerHookHeldBack(w, dir)) {
-    AudioManager.playSfx('blocked');
+  if ((!fromSlide || (usesCc2Engine(w.level) && !w.cc3dPace)) && getEntityAt(w, targetX, targetY)?.kind !== 'block' && playerHookHeldBack(w, dir)) {
+    if (!fromSlide) AudioManager.playSfx('blocked');
     return false;
   }
 
@@ -877,13 +877,12 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   // CC2 engine: holding the hook, he cannot step away from an actor behind him that is still in motion (Lexy check_movement, legacy
   // hooking, game.js:2127-2146: after the pushes, the movement cooldown of the actor behind refuses the move), the same rule a monster
   // holding the hook follows (hookHeldBack, epoxyMonsters). A block he pushed stays pushed, with its undo step (CC2LP1 185, t3406).
-  // Known gaps: Lexy judges slide steps too and only an actor he could pull (can_pull, game.js:145-155: no frame block whose arrows
-  // miss the direction); Epoxy keeps both to the measured case, a step he takes himself. A forced step is not refused when the
-  // block behind is moving (here and at the hold-back above): Lexy refuses it, Epoxy lets him go, and the pull of that step is then
-  // not made either (the block is moving: defersHookPull and the pull below leave it alone).
-  if (!fromSlide && playerHookHeldBack(w, dir)) {
+  // Known gap: Lexy holds him only for an actor he could pull (can_pull, game.js:145-155), so a frame block whose arrows miss the
+  // direction does not hold him there; Epoxy holds him, on a forced step too (the hold-back applies to slide steps on the CC2 engine,
+  // Lexy game.js:2131-2133).
+  if ((!fromSlide || (usesCc2Engine(w.level) && !w.cc3dPace)) && playerHookHeldBack(w, dir)) {
     if (pushedBlock) w.rejectedPushMovedBlocks = true;
-    AudioManager.playSfx('blocked');
+    if (!fromSlide) AudioManager.playSfx('blocked');
     return false;
   }
 
@@ -911,10 +910,10 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
 
   if (
     // CC2 engine: the hook pulls on a successful step, forced ones too (ice, force floor, pad exit: Lexy check_movement,
-    // game.js:2122-2142), so only a classic, native or CC3D-pace level keeps the pull to a step he takes himself. Known gap: a step
-    // that pushes a block (entityAtTarget) does not pull here, where Lexy does.
+    // game.js:2122-2142), so only a classic, native or CC3D-pace level keeps the pull to a step he takes himself. On the CC2 engine a
+    // step that pushes a block pulls too (Lexy check_movement pulls once can_actor_enter_cell, pushes included, let him through).
     (!fromSlide || cc2Pace) &&
-    !entityAtTarget &&
+    (!entityAtTarget || (cc2Pace && entityAtTarget.kind === 'block')) &&
     // CC2 engine: Lexy's pull never looks at the destination tile (game.js:2122-2142), so a teleporter does not stop the hook.
     (cc2Pace || (!updatedTargetTile.isTeleporter && !updatedTargetTile.teleportsToSelf)) &&
     w.player.alive &&
