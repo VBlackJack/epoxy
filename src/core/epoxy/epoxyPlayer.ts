@@ -615,6 +615,11 @@ function litDynamiteBars(w: EpoxyWorld, x: number, y: number): boolean {
   return w.litCharges.some((charge) => charge.dynamite === true && charge.awaitingDeparture !== true && charge.x === x && charge.y === y);
 }
 
+/** CC2 engine: whether the lit dynamite on (x, y) inherited a helmet from the player who lit it. */
+function litDynamiteShielded(w: EpoxyWorld, x: number, y: number): boolean {
+  return w.litCharges.some((charge) => charge.dynamite === true && charge.shielded === true && charge.x === x && charge.y === y);
+}
+
 /** The player's own step toward `requestedDir`: the track redirect, the checks of the cell ahead, the push of a block and the arrival. */
 function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide: boolean): boolean {
   const w = ctx.world;
@@ -638,12 +643,6 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
 
   // CC2 engine: the splash a block left in the water bars the real player from its cell while it lasts.
   if (splashBarsPlayer(w, targetX, targetY)) {
-    if (!fromSlide) AudioManager.playSfx('blocked');
-    return false;
-  }
-
-  // CC2 engine: lit dynamite is an actor that bars the player from its cell (Lexy tiletypes.js dynamite_lit blocks_collision).
-  if (litDynamiteBars(w, targetX, targetY)) {
     if (!fromSlide) AudioManager.playSfx('blocked');
     return false;
   }
@@ -756,6 +755,19 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       w.statusBannerKey = 'hud.messages.forbidden_item';
     } else if (updatedTargetTile.bootsForCharacter?.[playerCharacterOf(w)] !== undefined) {
       w.statusBannerKey = 'hud.messages.needs_hiking_boots';
+    }
+    if (!fromSlide) AudioManager.playSfx('blocked');
+    return false;
+  }
+
+  // CC2 engine: lit dynamite is a monster actor (Lexy tiletypes.js dynamite_lit is_monster, blocks_collision). Lexy judges the terrain
+  // before the actor (game.js:486-487), so this comes after the terrain checks above. A player with no helmet who steps into it dies
+  // where he stands (_check_for_player_death, game.js:2063); a helmet, his own or the one the dynamite inherited from its lighter
+  // (tiletypes.js:3084-3086, game.js:2043), only bars him.
+  if (litDynamiteBars(w, targetX, targetY)) {
+    if (!shieldedFromContact(w.player) && !litDynamiteShielded(w, targetX, targetY)) {
+      killPlayer(ctx, 'hud.messages.death_monster', 'death');
+      return true;
     }
     if (!fromSlide) AudioManager.playSfx('blocked');
     return false;
@@ -1134,7 +1146,7 @@ function setDownPushedOutTool(ctx: EpoxyContext, x: number, y: number, itemId: s
   const def = ConfigRegistry.getTile(itemId);
   w.beamDirty = true;
   if (def.collectible === 'charge' && def.cc2Dynamite === true) {
-    setDownDynamite(w, x, y, itemId);
+    setDownDynamite(w, x, y, itemId, shieldedFromContact(w.player));
   } else if (def.collectible === 'gate' && def.dropsAsTerrain !== undefined) {
     w.terrain[y][x] = def.dropsAsTerrain;
     w.gridMutatedByMove = true;

@@ -105,6 +105,6 @@ function blast(ctx: EpoxyContext, charge: LitCharge): void {
  */
 export function litChargesStateKey(w: EpoxyWorld, tick: number): string {
   return w.litCharges
-    .map((charge) => `${charge.x},${charge.y}:${charge.awaitingDeparture === true ? 'w' : charge.detonateTick - tick}`)
+    .map((charge) => `${charge.x},${charge.y}:${charge.awaitingDeparture === true ? 'w' : charge.detonateTick - tick}${charge.shielded === true ? 'h' : ''}`)
     .join(';');
 }
