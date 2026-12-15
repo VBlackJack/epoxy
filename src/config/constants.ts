@@ -566,7 +566,7 @@ export const CC_RULES_VERSION = 9;
  * Rules version of Epoxy levels imported from a CC2-engine source (.c2m), which carry rules of their own; bumping it
  * drops only their stored replays, never those of .DAT or native classic levels (CC_RULES_VERSION).
  */
-export const CC2_RULES_VERSION = 94;
+export const CC2_RULES_VERSION = 95;
 // Version 3: the wave 4 rules (brown button held by a step, step-end pulse sources) change what a recorded replay plays to.
 // Version 3 also covers the wave 5 rules (green teleporter and transmogrifier draws, tools held by ghosts and rovers, the
 // rolling ball), unreleased together with wave 4; bump again if a release ships between two rule changes.
@@ -755,6 +755,7 @@ export const CC2_RULES_VERSION = 94;
 // Version 92: on the CC2 engine the self wire of an AND, XOR, NAND or latch gate (its output wired to one of its own inputs) is kept by the import with its port, as the counter's already was, so the gate feeds itself one wire phase later as in Lexy.
 // Version 93: on the CC2 engine a player without a helmet who walks into a lit dynamite dies where he stands, and a dynamite lit by a player in a helmet keeps the helmet and only bars him; a step that pushes a block also pulls with the hook, and the hook holds him back on a forced step too.
 // Version 94: on the CC2 engine a monster pressing a brown button frees the trapped one only when that one has finished its step, a player refused both ways on ice keeps sliding and a forced step does not push a block still in motion, a monster stepping onto a teleporter jumps at its slot in the next tic, a hard-pad exit reads no key, an exit back into the traveller's own cell is open, and a player probing an exit onto a monster dies unless a helmet shields him.
+// Version 95: on the CC2 engine a player stepping onto a red or yellow pad jumps at his own decision like a blue one, and the inventory cycle pressed then counts the tools after the pickup; a monster standing on its ice load cell decides as on plain ground, a corner turning its facing first and a refused last preference bonking; a player refused on the ice he stands on bonks and tries the other way at once, and refused both ways he slides on with his keys ignored; a fireball forced off a force floor melts an ice block ahead and tries again next frame; a step made in the pre-pass ends in its own pass and a monster landing from a pad in frame 0 no longer takes an extra tic.
 // CC2_RULES_VERSION is the replay signature, not a runtime switch: the rules above run for every CC2-engine level off the CC3D pace.
 // Note: a later change to the two-key rules of the CC2 engine (the slap, the choice between two held keys) changes what a
 // recorded {dir, alt} move replays to, so it needs a bump of CC2_RULES_VERSION.

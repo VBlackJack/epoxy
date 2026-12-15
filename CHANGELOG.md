@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Chip's Challenge 2 levels, more rules now play as in the reference engine: a player stepping onto a red or yellow teleporter jumps at his own turn like on a blue one, so the inventory key pressed in that tic cycles the belt after the pickup the jump makes; a monster standing on the ice it was placed on decides as on plain floor, the ice corner turning it first and a refused last choice bumping instead of sliding it on; a player refused on the ice he stands on bumps and tries the other way at once, and refused both ways he keeps turning in place with his keys ignored; a fireball forced off a force floor melts the ice block ahead and steps in on the next frame; a monster that steps onto a teleporter in the pre-pass of a tic lands in the right tic and in the right order against a block jumping in the same frame. Stored replays still win as before (CC2 Level Pack 1 199/200, CC2 official 200/200, CC1 Steam 149/149, CC2 Rejects 9/11). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 95).
+
 ## [2.77.0] - 2026-12-15
 
 ### Fixed

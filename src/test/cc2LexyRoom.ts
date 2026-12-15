@@ -30,8 +30,8 @@ export interface LexyRoom {
   cloneLinks?: CloneLink[];
 }
 
-/** One held key per tic, or null for none. */
-export type HeldKeys = ReadonlyArray<Direction | null>;
+/** The keys held at each tic (one key, or a held pair, most recent first), or null for none. */
+export type HeldKeys = ReadonlyArray<Direction | readonly Direction[] | null>;
 
 /** Loads the room on the CC2 engine. */
 export function loadLexyRoom(spec: LexyRoom): GameEngine {
@@ -66,7 +66,7 @@ export function playRoom(engine: GameEngine, keys: HeldKeys, tics: number, watch
   const seen: string[] = [];
   for (let tic = 0; tic < tics; tic++) {
     const key = keys[tic] ?? null;
-    if (key !== null) engine.attemptPlayerMoveHeld([key]);
+    if (key !== null) engine.attemptPlayerMoveHeld(typeof key === 'string' ? [key] : key);
     engine.tick();
     seen.push(watch(engine));
   }

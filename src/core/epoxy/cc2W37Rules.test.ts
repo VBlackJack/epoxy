@@ -381,17 +381,20 @@ describe('CC2 wave 37 (t): the marks are in the hidden key only while they can b
     expect(world(engine).player.cc2TrapArrivalFrame).toBeUndefined();
   });
 
-  it('holds the pad entry while the tank stands on the pad, the jumped flag after the arrival jump (Lexy lane w37_ftp_sp_c_tank_b_o6)', async () => {
+  it('holds the pad entry while the tank stands on the pad and its jump is pending at call 6 (Lexy lane w37_ftp_sp_c_tank_b_o6)', async () => {
     const engine = await load('ftp_sp_c_tank_b_o6', PREFIX_FORCE);
-    const seen = sample(engine, TELEPORT_INPUTS, [3, 4, 5, 6, 7, 10, 11, 14], (e) => [entries(e, 'Z'), entries(e, 'L')]);
-    expect(seen.slice(0, 4).map(([z]) => z)).toEqual([['Z1:-p1'], ['Z1:-p1'], ['Z1:-p1'], ['Z1:-p1j']]);
-    // At call 5 the tank's jump is pending (jd1:0, its frame-0 jump of the next tic). Known gap: a monster that lands in frame 0 still jumps
-    // one tic early inside Epoxy (call 6; Lexy jumps at call 7), which the pad mark hides.
+    const seen = sample(engine, TELEPORT_INPUTS, [3, 4, 5, 6, 7, 10, 11, 14], (e) => ({ z: entries(e, 'Z'), l: entries(e, 'L'), tank: cellsOfType(TANK)(e) }));
+    // The tank stands on the pad (7,3) through call 6 and jumps to (10,3) at call 7 (Lexy lane): the pad entry holds meanwhile, without
+    // the jumped flag.
+    expect(seen.slice(0, 4).map((s) => s.z)).toEqual([['Z1:-p1'], ['Z1:-p1'], ['Z1:-p1'], ['Z1:-p1']]);
+    expect(seen.slice(0, 4).map((s) => s.tank)).toEqual([[[7, 3]], [[7, 3]], [[7, 3]], [[7, 3]]]);
+    expect(seen[4].tank).toEqual([[10, 3]]);
+    // At call 6 the tank's jump is pending (jd1:0, its frame-0 jump of the next tic).
     const pending = await load('ftp_sp_c_tank_b_o6', PREFIX_FORCE);
-    play(pending, TELEPORT_INPUTS, 5);
+    play(pending, TELEPORT_INPUTS, 6);
     expect(cc2HiddenStateKey(world(pending))).toContain('jd1:0');
-    expect(seen.slice(4, 6)).toEqual([[['Z1:0'], ['L0:1']], [['Z1:0'], ['L0:1']]]);
-    expect(seen.slice(6)).toEqual([[[], []], [[], []]]);
+    expect(seen.slice(4, 6).map((s) => [s.z, s.l])).toEqual([[['Z1:0'], ['L0:1']], [['Z1:0'], ['L0:1']]]);
+    expect(seen.slice(6).map((s) => [s.z, s.l])).toEqual([[[], []], [[], []]]);
     expect(world(engine).entities.find((e) => e.type === TANK)?.cc2PadFrame).toBeUndefined();
   });
 

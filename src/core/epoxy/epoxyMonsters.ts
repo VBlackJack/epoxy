@@ -638,7 +638,15 @@ function planClassicDecisions(ctx: EpoxyContext): boolean {
     const cc2 = usesCc2Engine(w.level);
     // A floor the monster is immune to does not carry it (a rover with the boots of that floor), so it decides as on plain ground.
     const slideTileHere = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
-    const sliding = slideTileHere.slideType !== undefined && !slideImmune(w, entity, slideTileHere);
+    // Lexy ice has no on_ready: a monster still on its ice load cell has no pending slide and decides as on plain ground.
+    const loadIce = cc2 && !w.cc3dPace && slideTileHere.slideType === 'ice' && entity.atLoadCell === true;
+    const sliding = slideTileHere.slideType !== undefined && !slideImmune(w, entity, slideTileHere) && !loadIce;
+    // An ice corner turns the facing of a monster at rest on it in every frame (corner on_stand in the idle phase, tiletypes.js:137-143),
+    // so a monster still on its load corner decides facing the turned way (frames 0 and 1 run before the decision of frame 2).
+    if (loadIce && slideTileHere.deflectionMap !== undefined && def?.ignoresFloorEffects !== true && def?.ignoresSlidingFloors !== true && !slideImmune(w, entity, slideTileHere)) {
+      const turned = slideTileHere.deflectionMap[entity.dir];
+      if (turned !== undefined) entity.dir = turned as Direction;
+    }
     const behaviour = sliding ? emulatedDef(entity, def) : advanceEmulation(entity, def);
     // A rover imitating teeth chases only in the teeth window and decides nothing otherwise: it waits and decides again next tick.
     const behaviourType = behaviour?.id ?? entity.type;
@@ -669,14 +677,11 @@ function planClassicDecisions(ctx: EpoxyContext): boolean {
           }
         }
       } else if (iceHere.slideType === 'ice' && entity.atLoadCell === true && !w.cc3dPace) {
-        // A monster loaded on ice decides normally (Lexy ice has no on_ready). The ice corner has already turned its facing in the
-        // frames before the decision (corner on_stand), blocked or not; then its whole preference list is tried in order and, every way
-        // refused, the last preference is tried anyway (make_actor_decision, game.js 1752-1772). A refused try bonks at the move and the
-        // monster slides from then on.
+        // A monster loaded on ice decides normally (Lexy ice has no on_ready). The ice corner has already turned its facing (loadIce,
+        // above); then its whole preference list is tried in order and, every way refused, the last preference is tried anyway
+        // (make_actor_decision, game.js 1752-1772). A refused try bonks at the move and the monster slides from then on.
         const order = def?.turnOrder;
         if (order !== undefined && order.length > 1 && LOAD_CELL_ICE_PATTERNS.has(def?.movementPattern ?? '')) {
-          const turned = iceHere.deflectionMap?.[entity.dir];
-          if (turned !== undefined) entity.dir = turned as Direction;
           let chosen: Direction | null = null;
           for (const turn of order) {
             const way = applyRelativeTurn(entity.dir, turn);
@@ -689,7 +694,8 @@ function planClassicDecisions(ctx: EpoxyContext): boolean {
         }
       }
     }
-    if (plan === null && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType === undefined && !(followsTeethPhase(behaviourType, cc2) && entity.x === w.player.x && entity.y === w.player.y)) {
+    // A monster on its ice load cell tries its last preference too: a refused step bonks there (Lexy _possibly_bonk reads the terrain).
+    if (plan === null && (ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType === undefined || loadIce) && !(followsTeethPhase(behaviourType, cc2) && entity.x === w.player.x && entity.y === w.player.y)) {
       plan = entity.dir;
     }
     // CC2 engine: every monster decides first and moves after (Lexy game.js:960-1074), so a monster on a force floor plans the
@@ -1258,7 +1264,14 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
     const plan = w.ccPlans.get(entity.uid) ?? null;
     w.ccPlans.delete(entity.uid);
     const bounce = plan !== null ? iceBounceDirection(w, entity, def, plan) : null;
-    if (plan !== null && canStep(w, entity, plan)) {
+    // CC2 engine: a fireball's forced step off a force floor into an ice block melts it on the bump and is refused there; the step is
+    // tried again in the next frame (Lexy ice_block.on_after_bumped, tiletypes.js:1386-1395, from attempt_step, game.js:1100-1106).
+    const meltedOnForce =
+      plan !== null && usesCc2Engine(w.level) && !w.cc3dPace && def?.meltsIceOnBumpCc2 === true && slideTileAt.slideType === 'force' &&
+      !slideImmune(w, entity, slideTileAt) && !canStep(w, entity, plan) && meltIceBlockAhead(w, entity, plan, true);
+    if (meltedOnForce) {
+      chosenDir = null;
+    } else if (plan !== null && canStep(w, entity, plan)) {
       chosenDir = plan;
     } else if (bounce !== null && canStep(w, entity, bounce)) {
       // Lexy game.js:1164-1210: refused on ice, the monster turns round, the ice corner deflects it, and it tries again at once.
@@ -1674,7 +1687,10 @@ export function resolveMonsterArrival(
       w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, teleport: true, greenPad: true, cc2EndFrame: endFrame, due: (w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1) + entity.cooldownTicks });
       return true;
     }
-    w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, teleport: true, due: (w.ccPassOpen ? w.ccMonsterClock : w.ccMonsterClock + 1) + entity.cooldownTicks - 1 });
+    // A step the frame pre-pass makes (frame 0 or 1) ends in this tic's main pass three passes on, as a main-pass step does: the clock
+    // still reads the last pass there (Lexy: a step started in frame 1 ends in frame 0 four tics on, game.js:1072-1085).
+    const passBase = w.ccPassOpen && w.cc2InPrePass !== true ? w.ccMonsterClock : w.ccMonsterClock + 1;
+    w.ccArrivals.push({ uid: entity.uid, x: nx, y: ny, teleport: true, due: passBase + entity.cooldownTicks - 1 });
     return true;
   }
   if ((destTile.isTeleporter || destTile.teleportsToSelf) && allowTeleport && w.cc3dPace && w.inTick && entity.kind === 'monster') {
@@ -2081,7 +2097,10 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
   const ownDef = ConfigRegistry.getEntityDef(monster.type);
   const floorFree = ownDef?.ignoresFloorEffects === true;
   // A monster that ice and force floors do not carry (a blinky, a screamer) treats them as plain floor.
-  const slidesFree = ownDef?.ignoresSlidingFloors === true || slideImmune(w, monster, currentTile);
+  // CC2 engine: Lexy ice has no on_ready, so a monster still on its ice load cell decides as on plain ground (make_actor_decision).
+  // The wall followers and the ball keep their own load-cell decision (see LOAD_CELL_ICE_PATTERNS at the decision pass).
+  const loadIce = usesCc2Engine(w.level) && !w.cc3dPace && currentTile.slideType === 'ice' && monster.atLoadCell === true && !LOAD_CELL_ICE_PATTERNS.has(def.movementPattern ?? '');
+  const slidesFree = ownDef?.ignoresSlidingFloors === true || slideImmune(w, monster, currentTile) || loadIce;
   // CC2 engine: an actor that slides (ice, force floor, a ghost on ice) decides its way with no collision check (Lexy game.js 1713-1722),
   // so these probes kill nobody (killCell false); the step probe of its move still does.
   if (floorFree) {
