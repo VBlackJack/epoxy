@@ -2915,6 +2915,8 @@ export interface LitCharge extends GridPoint {
   dynamite?: true;
   /** Dynamite set down but not lit yet: the fuse starts once the player leaves the cell. Absent otherwise. */
   awaitingDeparture?: true;
+  /** Dynamite lit by a player in a helmet: it keeps the helmet and only bars a player who walks into it (CC2 engine). Absent otherwise, and in old saves. */
+  shielded?: true;
 }
 
 /** The saved state of one player. */
