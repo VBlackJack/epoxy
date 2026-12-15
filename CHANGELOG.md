@@ -14,6 +14,7 @@ versions follow Semantic Versioning.
 - The undo button on the death card now reads "Step back" ("Revenir d'un pas" in French), so it no longer looks like a button that closes the card; the shortcuts are unchanged.
 - The button that imports a game folder moved from the page header into My packs, next to the other import and pack actions; the header keeps the general import button.
 - In My packs, the Tile World solutions are now a section folded by default, so the pack library and the solution files no longer read as one list; the Solution button of a level still opens its solution.
+- In French, the game now speaks to the player with "tu" everywhere in its own voice (endless mode hints, the tutorial and its refresher rooms), as the campaign hints already did; menus and dialogs keep "vous".
 
 ### Fixed
 

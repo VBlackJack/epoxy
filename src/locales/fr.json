@@ -6876,62 +6876,62 @@
       },
       "fire": {
         "title": "Traversée des Braises #{number}",
-        "hint": "Le feu brûle sans bottes ignifugées. Trouvez-les avant d'y mettre le pied."
+        "hint": "Le feu brûle sans bottes ignifugées. Trouve-les avant d'y mettre le pied."
       },
       "water": {
         "title": "Salles Inondées #{number}",
-        "hint": "L'eau vous noie sans palmes. Prenez-les d'abord."
+        "hint": "L'eau te noie sans palmes. Prends-les d'abord."
       },
       "blocks_water": {
         "title": "Bâtisseurs de Ponts #{number}",
-        "hint": "Poussez un bloc dans l'eau pour en faire de la terre praticable. Prévoyez la poussée avant de bouger."
+        "hint": "Pousse un bloc dans l'eau pour en faire de la terre praticable. Prévois la poussée avant de bouger."
       },
       "ice": {
         "title": "Dérive Glaciaire #{number}",
-        "hint": "La glace vous fait glisser jusqu'à un obstacle. Les angles dévient la glissade."
+        "hint": "La glace te fait glisser jusqu'à un obstacle. Les angles dévient la glissade."
       },
       "force": {
         "title": "Atelier des Convoyeurs #{number}",
-        "hint": "Les tapis roulants vous emportent. Les bottes de force permettent de marcher à contre-courant."
+        "hint": "Les tapis roulants t'emportent. Les bottes de force permettent de marcher à contre-courant."
       },
       "thief": {
         "title": "Repaire des Voleurs #{number}",
-        "hint": "Le voleur prend toutes vos bottes. Servez-vous-en avant de le croiser."
+        "hint": "Le voleur prend toutes tes bottes. Sers-t'en avant de le croiser."
       },
       "toggle_walls": {
         "title": "Gare de Triage #{number}",
-        "hint": "Chaque bouton vert inverse tous les murs bascules. Comptez vos pressions."
+        "hint": "Chaque bouton vert inverse tous les murs bascules. Compte tes pressions."
       },
       "trap": {
         "title": "Allée des Pièges #{number}",
-        "hint": "Un piège vous retient tant que son bouton brun n'est pas pressé. Un bloc peut maintenir le bouton."
+        "hint": "Un piège te retient tant que son bouton brun n'est pas pressé. Un bloc peut maintenir le bouton."
       },
       "teleport": {
         "title": "Saut Quantique #{number}",
-        "hint": "Entrez dans un téléporteur pour ressortir par un autre, dans la même direction. Avec plusieurs plaques, l'ordre compte."
+        "hint": "Entre dans un téléporteur pour ressortir par un autre, dans la même direction. Avec plusieurs plaques, l'ordre compte."
       },
       "sokoban": {
         "title": "Entrepôt #{number}",
-        "hint": "Chaque bouton brun maintient un piège ouvert. Poussez un bloc sur chaque bouton, et jamais dans un coin."
+        "hint": "Chaque bouton brun maintient un piège ouvert. Pousse un bloc sur chaque bouton, et jamais dans un coin."
       },
       "monsters": {
         "title": "Ménagerie #{number}",
-        "hint": "Les monstres suivent des trajectoires fixes. Observez-les, attendez l'ouverture, puis foncez."
+        "hint": "Les monstres suivent des trajectoires fixes. Observe-les, attends l'ouverture, puis fonce."
       },
       "bomb": {
         "title": "Chantier de Démolition #{number}",
-        "hint": "Les bombes détruisent tout ce qui les touche. Poussez-y un bloc pour dégager le passage."
+        "hint": "Les bombes détruisent tout ce qui les touche. Pousses-y un bloc pour dégager le passage."
       },
       "cloner": {
         "title": "Atelier de Clonage #{number}",
-        "hint": "Un bouton rouge fait déposer par la machine à cloner une copie de son bloc. Clonez autant de blocs que nécessaire."
+        "hint": "Un bouton rouge fait déposer par la machine à cloner une copie de son bloc. Clone autant de blocs que nécessaire."
       },
       "dirt": {
         "title": "Fouilles #{number}",
-        "hint": "Les blocs ne traversent ni la terre ni les faux murs bleus tant que vous ne les avez pas dégagés à pied. Ouvrez le bon passage avant de pousser."
+        "hint": "Les blocs ne traversent ni la terre ni les faux murs bleus tant que tu ne les as pas dégagés à pied. Ouvre le bon passage avant de pousser."
       },
       "default": {
-        "hint": "Utilisez le bouton Objectif (ou H) pour repérer le prochain mécanisme et visualiser les liens des pièges, cloneurs et portes."
+        "hint": "Utilise le bouton Objectif (ou H) pour repérer le prochain mécanisme et visualiser les liens des pièges, cloneurs et portes."
       }
     }
   },
@@ -7312,29 +7312,29 @@
     "basics": {
       "move": {
         "title": "Premiers pas",
-        "hint": "Déplacez-vous avec les flèches ou ZQSD (téléphone : joystick ou toucher). Marchez sur une case d'indice pour lire un conseil, puis gagnez la sortie."
+        "hint": "Déplace-toi avec les flèches ou ZQSD (téléphone : joystick ou toucher). Marche sur une case d'indice pour lire un conseil, puis gagne la sortie."
       },
       "chips": {
         "title": "Les puces et le verrou",
-        "hint": "Ramassez toutes les puces. Le verrou reste fermé tant que vous ne les avez pas toutes, puis il s'ouvre et mène à la sortie."
+        "hint": "Ramasse toutes les puces. Le verrou reste fermé tant que tu ne les as pas toutes, puis il s'ouvre et mène à la sortie."
       },
       "detour": {
         "title": "Le chemin le plus long",
-        "hint": "La sortie est proche mais le verrou la bloque. Éloignez-vous, ramassez toutes les puces, puis revenez."
+        "hint": "La sortie est proche mais le verrou la bloque. Éloigne-toi, ramasse toutes les puces, puis reviens."
       }
     },
     "refresher": {
       "secret_walls": {
         "title": "Murs menteurs",
-        "hint": "Touchez un mur bleu : un faux disparaît, un vrai devient un mur ordinaire (bleu dans CC1). Certains murs restent invisibles. Un mur escamotable se referme."
+        "hint": "Touche un mur bleu : un faux disparaît, un vrai devient un mur ordinaire (bleu dans CC1). Certains murs restent invisibles. Un mur escamotable se referme."
       },
       "thin_walls": {
         "title": "Cloisons fines",
-        "hint": "Une cloison fine ne bloque qu'un bord de sa case. Entrez par les autres côtés, jamais à travers le bord bloqué. Dans Epoxy, toute case peut en porter une."
+        "hint": "Une cloison fine ne bloque qu'un bord de sa case. Entre par les autres côtés, jamais à travers le bord bloqué. Dans Epoxy, toute case peut en porter une."
       },
       "dirt_gravel": {
         "title": "Terre et gravier",
-        "hint": "La terre devient du sol dès que vous la traversez, le gravier reste. Vous passez sur les deux, mais aucun monstre ne peut y entrer."
+        "hint": "La terre devient du sol dès que tu la traverses, le gravier reste. Tu passes sur les deux, mais aucun monstre ne peut y entrer."
       },
       "keys": {
         "title": "Clés et portes",
@@ -7342,27 +7342,27 @@
       },
       "elements": {
         "title": "Eau, feu et bottes",
-        "hint": "L'eau vous noie et le feu vous brûle. Les palmes rendent l'eau sans danger, les bottes ignifugées le feu. Ramassez-les avant de traverser."
+        "hint": "L'eau te noie et le feu te brûle. Les palmes rendent l'eau sans danger, les bottes ignifugées le feu. Ramasse-les avant de traverser."
       },
       "ice": {
         "title": "Glace et crampons",
-        "hint": "Sur la glace, vous glissez jusqu'à un obstacle et les coins vous font tourner. Les crampons permettent de marcher normalement : prenez-les pour vous arrêter."
+        "hint": "Sur la glace, tu glisses jusqu'à un obstacle et les coins te font tourner. Les crampons permettent de marcher normalement : prends-les pour t'arrêter."
       },
       "force": {
         "title": "Tapis roulants",
-        "hint": "Les tapis roulants vous poussent. Un tapis aléatoire pousse n'importe où. Les bottes ventouses permettent de marcher à contre-courant."
+        "hint": "Les tapis roulants te poussent. Un tapis aléatoire pousse n'importe où. Les bottes ventouses permettent de marcher à contre-courant."
       },
       "toggle": {
         "title": "Murs bascules",
-        "hint": "Un bouton vert inverse tous les murs bascules : les fermés s'ouvrent, les ouverts se ferment. Anticipez de quel côté vous serez en appuyant."
+        "hint": "Un bouton vert inverse tous les murs bascules : les fermés s'ouvrent, les ouverts se ferment. Anticipe de quel côté tu seras en appuyant."
       },
       "teleport": {
         "title": "Téléporteurs",
-        "hint": "Un téléporteur mène au précédent dans l'ordre de lecture, en boucle. Si sa sortie est bloquée, vous sortez par un autre côté libre (CC1 passe au suivant)."
+        "hint": "Un téléporteur mène au précédent dans l'ordre de lecture, en boucle. Si sa sortie est bloquée, tu sors par un autre côté libre (CC1 passe au suivant)."
       },
       "followers": {
         "title": "Les longeurs de murs",
-        "hint": "Les scarabées longent le mur à leur gauche, les paramécies à leur droite. Les balles roses rebondissent en ligne droite. Observez-les, puis faufilez-vous."
+        "hint": "Les scarabées longent le mur à leur gauche, les paramécies à leur droite. Les balles roses rebondissent en ligne droite. Observe-les, puis faufile-toi."
       },
       "skewers": {
         "title": "Planeurs et boules de feu",
@@ -7370,19 +7370,19 @@
       },
       "wanderers": {
         "title": "Marcheurs et blobs",
-        "hint": "Les marcheurs vont droit puis tournent au hasard. Les blobs errent au hasard. Le gravier les arrête : traversez la brèche quand ils sont loin."
+        "hint": "Les marcheurs vont droit puis tournent au hasard. Les blobs errent au hasard. Le gravier les arrête : traverse la brèche quand ils sont loin."
       },
       "teeth": {
         "title": "Traqueurs",
-        "hint": "Les traqueurs vont deux fois moins vite que vous et ne traversent pas les murs. Regardez-les vous suivre par en dessous en marchant vers la sortie."
+        "hint": "Les traqueurs vont deux fois moins vite que toi et ne traversent pas les murs. Regarde-les te suivre par en dessous en marchant vers la sortie."
       },
       "tank": {
         "title": "Les tanks",
-        "hint": "Un tank roule droit jusqu'à un obstacle, puis attend. Un bouton bleu inverse tous les tanks. Appuyez dessus pour le renvoyer."
+        "hint": "Un tank roule droit jusqu'à un obstacle, puis attend. Un bouton bleu inverse tous les tanks. Appuie dessus pour le renvoyer."
       },
       "trap": {
         "title": "Les pièges",
-        "hint": "Un piège vous retient tant que son bouton brun est libre. Maintenez la direction : vous sortez quand le scarabée passe dessus."
+        "hint": "Un piège te retient tant que son bouton brun est libre. Maintiens la direction : tu sors quand le scarabée passe dessus."
       },
       "clone": {
         "title": "Machines de clonage",
@@ -7414,7 +7414,7 @@
           "label": "Nouveau : le tutoriel"
         },
         "body": {
-          "label": "Un tutoriel enseigne désormais le jeu une mécanique à la fois, salle après salle. Essayez-le quand vous voulez."
+          "label": "Un tutoriel enseigne désormais le jeu une mécanique à la fois, salle après salle. Essaie-le quand tu veux."
         },
         "start": {
           "action": "Commencer"
