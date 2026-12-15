@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- In My packs, the Tile World solutions are now a section folded by default, so the pack library and the solution files no longer read as one list; the Solution button of a level still opens its solution.
+
 ### Fixed
 
 - On Chip's Challenge 2 levels, three rules now play as in the reference engine: a player without a helmet who walks into lit dynamite dies on the spot (dynamite lit by a player wearing a helmet still only bars the way); a player sliding on ice or a force floor who pushes a block also pulls the block behind him with the hook; and a block still moving behind a hooked player holds him back on a forced step too. Stored replays still win as before (CC2 Level Pack 1 199/200, CC2 official 200/200, CC1 Steam 149/149, CC2 Rejects 9/11). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 93).
