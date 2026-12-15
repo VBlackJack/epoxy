@@ -450,30 +450,38 @@ describe('each pad rule pinned by a lane (random rooms of the fuzzer, kept as la
   });
 });
 
-describe('the bump a jump owes its creature is part of the state (actor order)', () => {
-  const marked = (engine: GameEngine) => engine.getEntities().find((e) => e.cc2BumpDue === true);
+describe('the jump a creature owes is part of the state (actor order)', () => {
+  const owing = (engine: GameEngine) => engine.getEntities().find((e) => e.cc2JumpDue !== undefined);
+  /** The call the tank's jump is pending at: Lexy (steam-strict, lane tank_leave_red) runs it at tic 4, one call later, and kills the player. */
+  const PENDING_CALL = 4;
 
-  /** Plays lane tank_leave_red until the tank owes its bump. */
-  async function untilOwed(): Promise<GameEngine> {
+  /** Plays lane tank_leave_red until the tank's step onto the pad has ended and its jump is due in the next tic. */
+  async function untilOwing(): Promise<GameEngine> {
     const engine = await load('tank_leave_red');
-    for (let call = 0; call < 12; call++) {
-      engine.tick();
-      if (marked(engine) !== undefined) return engine;
-    }
-    throw new Error('no creature owed a bump');
+    for (let call = 1; call <= PENDING_CALL; call++) engine.tick();
+    if (owing(engine) === undefined) throw new Error('no creature owed a jump');
+    return engine;
   }
 
   it('is told by the hidden state key and kept through an undo snapshot', async () => {
-    const engine = await untilOwed();
-    const tank = marked(engine);
+    const engine = await untilOwing();
+    const tank = owing(engine);
     const keyOwed = cc2HiddenStateKey(world(engine));
-    expect(keyOwed).toContain(`bump${tank?.uid}`);
+    expect(keyOwed).toContain(`jd${tank?.uid}:${tank?.cc2JumpDue}`);
     const snapshot = engine.captureState();
     for (let tic = 0; tic < 4; tic++) engine.tick();
     engine.restoreState(snapshot);
-    expect(marked(engine)?.uid).toBe(tank?.uid);
+    expect(owing(engine)?.uid).toBe(tank?.uid);
     expect(cc2HiddenStateKey(world(engine))).toBe(keyOwed);
-    delete marked(engine)?.cc2BumpDue;
+    delete owing(engine)?.cc2JumpDue;
     expect(cc2HiddenStateKey(world(engine))).not.toBe(keyOwed);
+  });
+
+  it('runs the jump in the next tic, which bumps the player (Lexy lane l154_tank_leave_red, death at call 5)', async () => {
+    const engine = await untilOwing();
+    expect(engine.getPlayer().alive).toBe(true);
+    engine.tick();
+    expect(engine.getPlayer().alive).toBe(false);
+    expect(owing(engine)).toBeUndefined();
   });
 });

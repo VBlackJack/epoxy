@@ -104,10 +104,11 @@ const EAST_FROM_0_TO_7: Inputs = { 1: 'E', 2: 'E', 3: 'E', 4: 'E', 5: 'E', 6: 'E
 describe('CC2 wave 28 (a): a ball set down onto a teleporter goes through when its first step ends', () => {
   it('lands on the destination pad at the step end, not at the drop (Lexy lane w28_rbt_blue_g0_p1_d6)', async () => {
     const engine = await load('rbt_blue_g0_p1_d6');
-    // k10 is Epoxy's own value: the end-of-tick view of Lexy's t10f0 landing (Lexy shows (4,4) there).
+    // The ball stands on the pad (4,4) through call 10 and is on the destination pad (7,7) at call 11: its jump runs in the frame after its
+    // step ended (Lexy run of the lane, steam-strict).
     expect(sample(engine, DROP_AT_6, [8, 10, 11, 15], (e) => cellOf(e, BALL_TYPE))).toEqual([
       [4, 4],
-      [6, 7],
+      [4, 4],
       [7, 7],
       [8, 7]
     ]);
@@ -318,22 +319,22 @@ describe('CC2 wave 28 (G3): the launch flag does not outlive the drop', () => {
   });
 });
 
-describe('CC2 wave 28 (G4): a blocked forced exit spends the decision, the next one waits for the window', () => {
-  it('keeps the teeth on the landing cell until the window of the next decision', async () => {
+describe('CC2 wave 28 (G4): a blocked landing exit keeps the teeth on their pad', () => {
+  it('holds the teeth on the source pad when the way out of the destination pad is closed before the jump (Lexy lane w28_ttx_x5_w0)', async () => {
     const engine = await load('ttx_x5_w0');
     play(engine, {}, 23);
-    // The teeth landed on (4,7) with an exit east; the way out closes before they use it.
-    expect(cellOf(engine, TEETH_TYPE)).toEqual([4, 7]);
+    // The teeth wait on the source pad (8,3) with their step over; the exit cell of the destination pad (4,7), (5,7), becomes a wall before
+    // the jump of call 24. Lexy (steam-strict, the lane with that wall): the jump finds no exit, and the teeth stay on (8,3) from call 24 to 40.
+    expect(cellOf(engine, TEETH_TYPE)).toEqual([8, 3]);
     world(engine).terrain[7][5] = 'wall';
-    expect(sample(engine, {}, [24, 25, 26, 27], (e) => cellOf(e, TEETH_TYPE), 23)).toEqual([
-      [4, 7],
-      [4, 7],
-      [4, 7],
-      [4, 7]
+    expect(sample(engine, {}, [24, 25, 26, 27, 28, 40], (e) => cellOf(e, TEETH_TYPE), 23)).toEqual([
+      [8, 3],
+      [8, 3],
+      [8, 3],
+      [8, 3],
+      [8, 3],
+      [8, 3]
     ]);
-    play(engine, {}, 28, 27);
-    expect(cellOf(engine, TEETH_TYPE)).not.toEqual([4, 7]);
-    expect(cellOf(engine, TEETH_TYPE)).toEqual([4, 6]);
   });
 });
 

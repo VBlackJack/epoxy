@@ -20,7 +20,8 @@
  * and the forced exit is gone); with no direction the forced exit is taken at his next turn, as on a plain pad. The jump is made
  * at his turn when the step onto the pad ends (step_on_cell marks the pad, game.js:2316-2327; attempt_teleport runs from
  * do_actor_idle, game.js:1371-1372), and the decision opens in that very tick. The plain pads and the classic rules keep the
- * forced exit.
+ * forced exit. A plain pad jumps in his slot of the frame after the step ended, so he lands and leaves in one tic (the tic after the
+ * step); the soft pads keep the earlier timing of their jump, a known gap of one tic (a deferral lost CC2LP1 147, see deferPlayerJump).
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -46,8 +47,8 @@ const NEAR_PAD = 3;
 const FAR_PAD = 8;
 const EXIT_X = FAR_PAD + 1;
 const SETTLE_TICKS = 20;
-/** On a CC2-engine level: the jump tick, then the exit step at his next turn. */
-const JUMP_TO_EXIT_TICKS = 2;
+/** On a CC2-engine level the pad step ends in the tic before the jump, which leaves by the exit in its own tic: the step tic, then the exit. */
+const EXIT_AFTER_STEP_TICKS = 1;
 
 const world = (engine: GameEngine): EpoxyWorld => (engine as unknown as { w: EpoxyWorld }).w;
 
@@ -76,15 +77,22 @@ function waitOutLanding(engine: GameEngine): void {
   expect(engine.getPlayer().moveCooldown).toBe(0);
 }
 
-/** The number of ticks from the landing until the forced exit step is taken. */
+/** The number of ticks from the one that played the step onto the near pad until the forced exit step is taken (that tick counted). */
 function ticksToExit(mode: RoomMode, pad: string): number {
-  const engine = landed(mode, pad);
-  // The landing tick (the one that played the step) is part of the count.
+  const engine = stepped(mode, pad);
   for (let t = 1; t <= SETTLE_TICKS; t++) {
+    if (engine.getPlayer().x === EXIT_X) return t;
     engine.tick();
-    if (engine.getPlayer().x === EXIT_X) return t + 1;
   }
   throw new Error('the player never left the pad');
+}
+
+/** A player who stepped onto the near pad and left by its exit; the engine stands at the tick of the exit step. */
+function exited(mode: RoomMode, pad: string): GameEngine {
+  const engine = stepped(mode, pad);
+  for (let t = 0; t < SETTLE_TICKS && engine.getPlayer().x !== EXIT_X; t++) engine.tick();
+  expect(engine.getPlayer().x).toBe(EXIT_X);
+  return engine;
 }
 
 describe('soft pads', () => {
@@ -96,9 +104,10 @@ describe('soft pads', () => {
 });
 
 describe('the exit of a soft pad with no direction held', () => {
+  // Lexy (steam-strict), a blue pad: he is on the near pad through call 4 and on the exit cell at call 5.
   it('is taken at his next turn after the jump, in the same tick as the exit of a plain pad', () => {
     const plain = ticksToExit('cc2', PLAIN_PAD);
-    expect(plain).toBe(JUMP_TO_EXIT_TICKS);
+    expect(plain).toBe(playerWalkCooldown(world(stepped('cc2', PLAIN_PAD))) + EXIT_AFTER_STEP_TICKS);
     expect(ticksToExit('cc2', RED_PAD)).toBe(plain);
     expect(ticksToExit('cc2', YELLOW_PAD)).toBe(plain);
   });
@@ -115,10 +124,8 @@ describe('the exit of a soft pad with no direction held', () => {
   });
 
   it('gives the exit step the wait of a plain pad: the jump tick counted one tick of it already', () => {
-    const plain = landed('cc2', PLAIN_PAD);
-    for (let t = 0; plain.getPlayer().x !== EXIT_X; t++) plain.tick();
-    const soft = landed('cc2', RED_PAD);
-    for (let t = 0; soft.getPlayer().x !== EXIT_X; t++) soft.tick();
+    const plain = exited('cc2', PLAIN_PAD);
+    const soft = exited('cc2', RED_PAD);
     expect(soft.getPlayer().moveCooldown).toBe(plain.getPlayer().moveCooldown);
     expect(soft.getPlayer().moveCooldown).toBe(playerWalkCooldown(world(soft)) - 1);
   });
@@ -161,15 +168,17 @@ describe('a direction held at the decision on a soft pad', () => {
     expect(engine.getPlayer().teleportExit).toBe('E');
   });
 
+  // Lexy (steam-strict), a blue pad with north held at call 5 (and at calls 5-7): he leaves by the exit (9,5) at call 5 and the key is ignored.
   it('is not offered on a plain pad: the forced exit is taken at his next turn after the jump', () => {
-    const engine = landed('cc2', PLAIN_PAD);
-    expect(engine.attemptPlayerMove('N')).toBe(false);
-    waitOutLanding(engine);
+    const engine = stepped('cc2', PLAIN_PAD);
+    const walk = playerWalkCooldown(world(engine));
+    for (let t = 1; t < walk; t++) engine.tick();
+    expect(engine.getPlayer().x).toBe(NEAR_PAD);
+    playMove(engine, 'N');
     expect(engine.getPlayer().softPadDue).toBeUndefined();
-    expect(engine.getPlayer().teleportExit).toBe('E');
-    engine.tick();
     expect(engine.getPlayer().teleportExit).toBeUndefined();
     expect(engine.getPlayer().x).toBe(EXIT_X);
+    expect(engine.getPlayer().y).toBe(ROOM_ROW);
   });
 
   it('is not offered on a classic-rules level: the forced exit is taken as the wait ends', () => {

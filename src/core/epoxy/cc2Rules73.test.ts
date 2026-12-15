@@ -84,12 +84,18 @@ function enter(engine: GameEngine): void {
 const where = (engine: GameEngine): { x: number; y: number } => ({ x: engine.getPlayer().x, y: engine.getPlayer().y });
 const blocks = (engine: GameEngine): number[] => engine.getEntities().map((e) => e.x);
 
-/** Ticks until the player holds a forced exit, returning the engine key of that moment. */
+/**
+ * The tics after the one that played the step onto the pad, up to the last of them: the jump is not made yet (it is made in his slot of the
+ * frame after the step ended, Lexy attempt_teleport from do_actor_idle, game.js:1346-1373), so the pad holds him with the jump pending, and
+ * the engine key of that moment tells it (the arrival record `ca0:-:-:3.5E`). Lexy (steam-strict), the same room: on the pad through call 4.
+ */
+const PENDING_JUMP_TICKS = 3;
+const PENDING_JUMP_KEY = 'ca0:-:-:3.5E';
+
+/** Plays the tics up to the last one the jump is pending in, returning the engine key of that moment. */
 function keyWhilePending(engine: GameEngine): string {
-  for (let waited = 0; engine.getPlayer().teleportExit === undefined; waited++) {
-    if (waited > MAX_WAIT_TICKS) throw new Error('no forced exit was ever pending');
-    engine.tick();
-  }
+  idleTicks(engine, PENDING_JUMP_TICKS);
+  expect(engine.getPlayer().teleportExit).toBeUndefined();
   return engine.getRuntimeKeyExtra();
 }
 
@@ -165,8 +171,8 @@ describe('a jump that finds no exit', () => {
   it('is undone with the step that entered the pad', () => {
     const engine = load();
     expect(playMove(engine, 'E').moved).toBe(true);
-    keyWhilePending(engine);
-    expect(engine.getPlayer().teleportExit).toBe('E');
+    expect(keyWhilePending(engine)).toContain(PENDING_JUMP_KEY);
+    expect(where(engine)).toEqual(PAD);
     expect(engine.undo()).toBe(true);
     expect(where(engine)).toEqual({ x: START_X, y: ROOM_ROW });
     expect(engine.getPlayer().teleportExit).toBeUndefined();
@@ -178,11 +184,11 @@ describe('a jump that finds no exit', () => {
     const engine = load({ terrain: { [key(OUT)]: 'wall' } });
     expect(playMove(engine, 'E').moved).toBe(true);
     const pending = keyWhilePending(engine);
-    expect(pending).toContain('X0E');
+    expect(pending).toContain(PENDING_JUMP_KEY);
     idleTicks(engine, SETTLE_TICKS);
     expect(where(engine)).toEqual(PAD);
     const resting = engine.getRuntimeKeyExtra();
-    expect(resting).not.toContain('X');
+    expect(resting).not.toContain(PENDING_JUMP_KEY);
     expect(resting).not.toBe(pending);
   });
 
