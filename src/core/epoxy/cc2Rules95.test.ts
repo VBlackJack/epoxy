@@ -267,6 +267,24 @@ describe('P: a player refused on the ice he stands on bonks', () => {
     expect(rows).toEqual(['5,5 N', '5,5 N', '5,4 N', '5,4 N', '5,4 N', '5,4 N', '5,4 N', '5,4 N']);
   });
 
+  /** A held pair at tics 2-5, as `keysOf` gives a single key. */
+  const pairKeys = (tics: number, pair: readonly Direction[]): HeldKeys =>
+    Array.from({ length: tics }, (_, tic) => (tic >= 2 && tic <= 5 ? pair : null));
+
+  // Lexy: south and east held at tics 2-5, wall east: east is refused but south is free, so no bonk: he steps south, to (5,6) at call 3.
+  it('does not bonk when the other held key is free (south and east, wall east)', () => {
+    const engine = loadLexyRoom({ terrain: { '5,5': 'ice', '6,5': 'wall' }, entities: [], player: START });
+    const rows = playerRows(engine, pairKeys(8, ['S', 'E']), 8);
+    expect(rows.map((row) => row.slice(0, 3))).toEqual(['5,5', '5,5', '5,6', '5,6', '5,6', '5,6', '5,6', '5,6']);
+  });
+
+  // Lexy: north and east held at tics 2-5, wall north: north is refused but east is free, so no bonk: he steps east, to (6,5) at call 3.
+  it('does not bonk when the other held key is free (north and east, wall north)', () => {
+    const engine = loadLexyRoom({ terrain: { '5,5': 'ice', '5,4': 'wall' }, entities: [], player: START });
+    const rows = playerRows(engine, pairKeys(8, ['N', 'E']), 8);
+    expect(rows.map((row) => row.slice(0, 3))).toEqual(['5,5', '5,5', '6,5', '6,5', '6,5', '6,5', '6,5', '6,5']);
+  });
+
   /** From call 3, a forced flip west then east at every call, whatever the keys: the cell never changes. */
   const FLIPPING = ['5,5 N', '5,5 N', ...Array.from({ length: 22 }, (_, i) => (i % 2 === 0 ? '5,5 W' : '5,5 E'))];
 
