@@ -77,7 +77,14 @@ import { clonerTemplateMessage, describeEditorCell, entityDisplayName, sideDispl
 import { entityHasFacing } from './entityFacing';
 import { BlockCheckRunner, BlockCheckWorkerLike } from './blockCheckRunner';
 import { LevelCheckResult, LevelCheckRunner, LevelCheckWorkerLike } from './levelCheckRunner';
-import { EMPTY_TEMPLATE_ID, LevelTemplate, loadLevelTemplates, offeredTemplates, templateContent } from './levelTemplates';
+import {
+  EMPTY_TEMPLATE_ID,
+  LevelTemplate,
+  loadLevelTemplates,
+  offeredTemplates,
+  templateContent,
+  templateHintKey
+} from './levelTemplates';
 import {
   GridCell,
   levelStartingAt,
@@ -1138,10 +1145,28 @@ export class LevelEditor {
         title: t('editor.template.title'),
         message: t(lynxPack ? 'editor.template.lynx_only' : 'editor.template.message'),
         options: [
-          { id: EMPTY_TEMPLATE_ID, label: t('editor.template.empty.label'), primary: true },
-          ...(foreign ? [{ id: CC3D_ROOM_CHOICE_ID, label: t('editor.template.cc3d_room.label') }] : []),
-          ...offeredTemplates(templates).map((template) => ({ id: template.id, label: t(template.labelKey) }))
+          {
+            id: EMPTY_TEMPLATE_ID,
+            label: t('editor.template.empty.label'),
+            description: t('editor.template.empty.hint'),
+            primary: true
+          },
+          ...(foreign
+            ? [
+                {
+                  id: CC3D_ROOM_CHOICE_ID,
+                  label: t('editor.template.cc3d_room.label'),
+                  description: t('editor.template.cc3d_room.hint')
+                }
+              ]
+            : []),
+          ...offeredTemplates(templates).map((template) => ({
+            id: template.id,
+            label: t(template.labelKey),
+            description: t(templateHintKey(template.id))
+          }))
         ],
+        layout: 'grid',
         cancelLabel: t('app.confirm.cancel.action')
       });
       if (choice === null) return;

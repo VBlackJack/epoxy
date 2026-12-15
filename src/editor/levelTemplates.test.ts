@@ -25,7 +25,7 @@ import { LevelValidator } from '../core/LevelValidator';
 import { CompiledLevel } from '../core/types';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { evaluateBlocks } from './blockCheck';
-import { EMPTY_TEMPLATE_ID, findTemplateErrors, LevelTemplate, templateContent } from './levelTemplates';
+import { EMPTY_TEMPLATE_ID, findTemplateErrors, LevelTemplate, templateContent, templateHintKey } from './levelTemplates';
 
 const templates = (templatesJson as unknown as { templates: LevelTemplate[] }).templates;
 
@@ -76,6 +76,14 @@ describe('templates.json', () => {
     for (const template of templates) {
       expect(typeof lookup(en, template.labelKey), template.labelKey).toBe('string');
       expect(typeof lookup(fr, template.labelKey), template.labelKey).toBe('string');
+    }
+  });
+
+  it('describes every template, the empty room and the CC3D room in both languages', () => {
+    const ids = [...templates.map((template) => template.id), EMPTY_TEMPLATE_ID, 'cc3d_room'];
+    for (const id of ids) {
+      expect(typeof lookup(en, templateHintKey(id)), `en ${id}`).toBe('string');
+      expect(typeof lookup(fr, templateHintKey(id)), `fr ${id}`).toBe('string');
     }
   });
 

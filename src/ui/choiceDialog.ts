@@ -22,11 +22,20 @@ const TITLE_ID = 'choice-modal-title';
 const MESSAGE_ID = 'choice-modal-message';
 const NOTE_ID = 'choice-modal-note';
 const ACTIONS_ID = 'choice-modal-actions';
+const GRID_CLASS = 'choice-grid';
+const WIDE_CLASS = 'wide-dialog';
+const OPTION_CLASS = 'choice-option';
+const OPTION_LABEL_CLASS = 'choice-option-label';
+const OPTION_HINT_CLASS = 'choice-option-hint';
+const OPTION_HINT_ID_PREFIX = 'choice-modal-option-hint-';
+const CANCEL_CLASS = 'choice-cancel';
 
 /** One answer other than "cancel". */
 export interface ChoiceOption {
   id: string;
   label: string;
+  /** One line under the label saying what the option does; linked to the button with aria-describedby. */
+  description?: string;
   primary?: boolean;
   /** The dialog stays open after this option, e.g. an export done before a deletion. */
   keepOpen?: boolean;
@@ -40,6 +49,8 @@ export interface ChoiceRequest {
   options: readonly ChoiceOption[];
   /** Label of the Cancel button; Cancel, Escape and the backdrop all answer null and do nothing else. */
   cancelLabel: string;
+  /** 'grid' lays the options out as a wider grid of cards; the default is the compact row of buttons. */
+  layout?: 'grid';
 }
 
 /** The option with this id, or null. */
@@ -88,17 +99,34 @@ export function choiceDialog(request: ChoiceRequest): Promise<string | null> {
   if (noteEl) noteEl.textContent = '';
 
   actions.innerHTML = '';
+  const grid = request.layout === 'grid';
+  actions.classList.toggle(GRID_CLASS, grid);
+  actions.closest('.modal-dialog')?.classList.toggle(WIDE_CLASS, grid);
   const cancel = document.createElement('button');
   cancel.type = 'button';
-  cancel.className = 'action-btn';
+  cancel.className = grid ? `action-btn ${CANCEL_CLASS}` : 'action-btn';
   cancel.textContent = request.cancelLabel;
   cancel.addEventListener('click', () => closeDialog(modal));
   actions.appendChild(cancel);
-  for (const option of request.options) {
+  request.options.forEach((option, index) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `action-btn${option.primary ? ' primary' : ''}`;
-    button.textContent = option.label;
+    if (option.description) {
+      const hintId = `${OPTION_HINT_ID_PREFIX}${index}`;
+      const label = document.createElement('span');
+      label.className = OPTION_LABEL_CLASS;
+      label.textContent = option.label;
+      const hint = document.createElement('span');
+      hint.className = OPTION_HINT_CLASS;
+      hint.id = hintId;
+      hint.textContent = option.description;
+      button.classList.add(OPTION_CLASS);
+      button.setAttribute('aria-describedby', hintId);
+      button.append(label, hint);
+    } else {
+      button.textContent = option.label;
+    }
     button.addEventListener('click', () => {
       const note = option.onSelect?.();
       if (noteEl && typeof note === 'string') noteEl.textContent = note;
@@ -107,7 +135,7 @@ export function choiceDialog(request: ChoiceRequest): Promise<string | null> {
       closeDialog(modal);
     });
     actions.appendChild(button);
-  }
+  });
 
   return new Promise<string | null>((resolve) => {
     pendingResolve = resolve;

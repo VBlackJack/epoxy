@@ -58,6 +58,11 @@ export interface TemplateContent {
 /** Id of the empty room choice of the New dialog; no template may take it. */
 export const EMPTY_TEMPLATE_ID = 'empty';
 
+/** The i18n key of the one-line description a template shows in the new level chooser. */
+export function templateHintKey(templateId: string): string {
+  return `editor.template.${templateId}.hint`;
+}
+
 const WIN_RULES: readonly WinRule[] = ['exit', 'targets', 'receivers'];
 /** The rulesets a template may name: Epoxy and Lynx (the empty CC3D room is built by the editor, not read from data). */
 const TEMPLATE_RULESETS: readonly Ruleset[] = ['epoxy', 'lynx'];
