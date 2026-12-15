@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.77.0] - 2026-12-15
+
 ### Fixed
 
 - On Chip's Challenge 2 levels, more rules now play as in the reference engine: a monster stepping onto a teleporter jumps at its turn in the next tic rather than at once; a player reaching a blue teleporter also jumps at his turn (the green one still jumps at the start of his step, the red and yellow ones at the end of it); a player whose teleporter exit holds a monster dies unless he wears a helmet; an exit back onto the traveller's own cell is open; a pending exit ignores the keys; a trapped monster freed by a monster pressing the button in the same tic as its own step stays in until its turn; a player sliding on ice who is refused both ways keeps sliding; a forced step no longer pushes a block still in motion. Stored replays still win as before (CC2 Level Pack 1 199/200, CC2 official 200/200, CC1 Steam 149/149, CC2 Rejects 9/11). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 94).
