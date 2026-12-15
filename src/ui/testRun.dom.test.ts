@@ -63,6 +63,21 @@ describe('firstVisibleOverlayAction on the shipped overlay', () => {
     expect(focusedIdFor('dead', true, true)).toBe('overlay-btn-undo');
   });
 
+  it('labels the death card undo button "Step back" through its own keys', () => {
+    focusedIdFor('dead', true, true);
+    const undo = document.getElementById('overlay-btn-undo') as HTMLElement;
+    expect(undo.getAttribute('data-i18n')).toBe('hud.messages.step_back_action.action');
+    expect(undo.getAttribute('data-i18n-title')).toBe('hud.messages.step_back_action.hint');
+    for (const file of ['en', 'fr']) {
+      const locale = JSON.parse(readFileSync(resolve(process.cwd(), 'src/locales', file + '.json'), 'utf8'));
+      const entry = locale.hud.messages.step_back_action;
+      expect(typeof entry.action).toBe('string');
+      expect(typeof entry.hint).toBe('string');
+      expect(entry.action.length).toBeGreaterThan(0);
+      expect(entry.hint.length).toBeGreaterThan(0);
+    }
+  });
+
   it('falls back to Retry after a lost test run without undo', () => {
     expect(focusedIdFor('dead', true, false)).toBe('overlay-btn-retry');
   });
