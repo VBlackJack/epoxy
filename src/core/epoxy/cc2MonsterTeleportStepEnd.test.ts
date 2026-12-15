@@ -65,9 +65,9 @@ function load(opts: Partial<RoomOptions> = {}, pad = PAD): GameEngine {
     room({
       mode: 'cc2',
       startX: FAR_X,
-      terrain: { [`${ENTRY_X},${ROOM_ROW}`]: pad, [`${EXIT_PAD_X},${ROOM_ROW}`]: pad, ...(opts.terrain ?? {}) },
       entities: [{ type: 'walker', x: MONSTER_START_X, y: ROOM_ROW, dir: 'E' }],
-      ...opts
+      ...opts,
+      terrain: { [`${ENTRY_X},${ROOM_ROW}`]: pad, [`${EXIT_PAD_X},${ROOM_ROW}`]: pad, ...(opts.terrain ?? {}) }
     })
   );
   return engine;
@@ -93,7 +93,7 @@ describe('CC2 monster teleport at the end of its step', () => {
     expect(walker(engine)).toMatchObject({ x: EXIT_PAD_X + 1, y: ROOM_ROW });
   });
 
-  // Lexy, the same room with yellow pads and walls on both exit cells (4,5) and (10,5) from the start: a monster whose jump fails takes the
+  // Lexy, the same room with yellow pads (entry (3,5), exit (9,5)) and walls on both exit cells (4,5) and (10,5) from the start: a monster whose jump fails takes the
   // yellow pad (game.js 557-560, 2420-2431), so there is no forced exit and no draw for it. The walker arrives on the entry pad (3,5)
   // and stays through call 4, then decides normally and is on (3,6) at call 5. Epoxy matches at every call.
   it('takes the yellow pad when its jump fails: no draw for a forced exit, and it decides normally at once', () => {
@@ -108,9 +108,8 @@ describe('CC2 monster teleport at the end of its step', () => {
   });
 
   // Lexy, the same room with blue pads (checked in a Lexy run): the blocked forced exit spends the decision of call 5 with no draw, so the
-  // walker is still on (3,5) at call 5 and steps south to (3,6) at call 6. KNOWN GAP: Epoxy steps to (3,6) at call 5, one tic early
-  // (it.fails: remove it when the engine matches).
-  it.fails('makes no draw for its forced exit on blue pads, and a blocked exit waits one decision before it decides normally', () => {
+  // walker is still on (3,5) at call 5 and steps south to (3,6) at call 6.
+  it('makes no draw for its forced exit on blue pads, and a blocked exit waits one decision before it decides normally', () => {
     const engine = load({ terrain: { [`${ENTRY_X + 1},${ROOM_ROW}`]: 'wall', [`${EXIT_PAD_X + 1},${ROOM_ROW}`]: 'wall' } }, BLUE_PAD);
     const start = generators(engine);
     tick(engine, CC_MONSTER_STEP_TICKS + 1);
