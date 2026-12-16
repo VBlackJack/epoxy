@@ -7179,6 +7179,10 @@
       "level_54": {
         "title": "Transit",
         "hint": "With force boots on, a teleporter side under a no-boots sign is closed to you, and you come out by the next free side, north first. Without them you come out straight ahead. Decide what you carry before every jump, on the way in as on the way out."
+      },
+      "level_55": {
+        "title": "Undertow",
+        "hint": "A block pushed into a teleporter comes out straight ahead and closes that side of the other one. Only one block can go up into the first teleporter: which one? Close the north side only once the north wing is done. While you wear force boots, a no-boots sign shuts a teleporter side or a force floor: put them down where you will need them again."
       }
     },
     "chapter": {
