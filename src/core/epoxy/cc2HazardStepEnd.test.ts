@@ -254,6 +254,33 @@ describe('a due hazard removal is applied before the wire phase of its pass', ()
   });
 });
 
+describe('a due hazard removal is applied at the pass start, before the player steps', () => {
+  /** A fireball boxed in on the water east of the player, its removal due in the pass about to run. */
+  function waterNextToPlayer(): { engine: GameEngine; victim: RuntimeEntity } {
+    const next = { x: 2, y: ROOM_ROW };
+    const level = room({ mode: 'cc2', startX: 1, terrain: { [`${next.x},${next.y}`]: 'water' }, entities: [{ type: 'fireball', x: next.x, y: next.y, dir: 'E' }] });
+    const engine = new GameEngine();
+    engine.loadLevel(level);
+    const w = world(engine);
+    const victim = w.entities.find((e) => e.type === 'fireball') as RuntimeEntity;
+    victim.cooldownTicks = 0;
+    victim.stepEndedPass = w.ccMonsterClock;
+    victim.stepEndedCell = next.y * mapWidth(w) + next.x;
+    w.ccArrivals.push({ uid: victim.uid, x: next.x, y: next.y, removal: 'splash', due: w.ccMonsterClock });
+    engine.getPlayer().boots.add('boots_water');
+    return { engine, victim };
+  }
+
+  it('lets the player step onto the cell of a monster the water kills in the pass about to run', () => {
+    const { engine, victim } = waterNextToPlayer();
+    expect(engine.attemptPlayerMove('E')).toBe(true);
+    engine.tick();
+    expect(engine.getPlayer().alive).toBe(true);
+    expect(engine.getPlayer().x).toBe(2);
+    expect(world(engine).entities.some((e) => e.uid === victim.uid)).toBe(false);
+  });
+});
+
 describe('a yellow tank holds a brown button from the pass after its step ended (HZE3 probe)', () => {
   it('isButtonPressed is false right after the tank turn that ends its step, true one pass later', () => {
     const engine = steeredTank('button_brown');

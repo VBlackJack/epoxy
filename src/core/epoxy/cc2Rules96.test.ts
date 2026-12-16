@@ -29,7 +29,7 @@ import { loadCc2Lane } from '../../test/cc2LaneFixture';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
 import type { Direction } from '../types';
-import type { EpoxyWorld } from './epoxyWorld';
+import { isCellClosedTrap, isTrapOpenedByWireOnly, type EpoxyWorld } from './epoxyWorld';
 
 beforeEach(() => {
   loadTestConfigs();
@@ -124,9 +124,22 @@ describe('A2: a parked player on a trap', () => {
     expect(seen.slice(PRESS_OUT_CALL - 1)).toEqual(Array.from({ length: RUN_CALLS - PRESS_OUT_CALL + 1 }, () => OUT));
   });
 
-  // Lexy lane a2_wire (a pink button wired to the trap): the trap opens, nothing ejects, Chip stays for the whole run.
+  // Lexy lane a2_wire (a pink button wired to the trap by a chain of wires): the trap has 1 press and is powered from call 9, and
+  // nothing ejects: Chip stays on (5,3) through call 14.
   it('stays when only a wire opened the trap (Lexy lane a2_wire)', async () => {
-    const seen = await play('a2_wire');
+    const engine = await load('a2_wire');
+    expect(isCellClosedTrap(world(engine), TRAP[0], TRAP[1])).toBe(true);
+    const seen: Cell[] = [];
+    for (let call = 1; call <= RUN_CALLS; call++) {
+      if (call - 1 < EAST_TICS) engine.attemptPlayerMoveHeld(['E']);
+      engine.tick();
+      if (call === PRESS_OUT_CALL) {
+        expect(isCellClosedTrap(world(engine), TRAP[0], TRAP[1])).toBe(false);
+        expect(isTrapOpenedByWireOnly(world(engine), TRAP[0], TRAP[1])).toBe(true);
+      }
+      const parked = engine.getParkedPlayers() ?? [];
+      seen.push([parked[0].x, parked[0].y]);
+    }
     expect(seen).toEqual(Array.from({ length: RUN_CALLS }, () => TRAP));
   });
 });
