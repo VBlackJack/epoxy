@@ -177,7 +177,7 @@ describe('pilot level 56 Flip Side', () => {
   it('is the first level of chapter 5, Circuits, in both languages', () => {
     const chapters = ConfigRegistry.getPilotChapters();
     expect(chapters.map((c) => c.id)).toEqual(['pilot_chapter_1', 'pilot_chapter_2', 'pilot_chapter_3', 'pilot_chapter_4', 'pilot_chapter_5']);
-    expect(chapters[4].levels).toEqual([LEVEL_ID, 'epoxy_p_57', 'epoxy_p_58', 'epoxy_p_59']);
+    expect(chapters[4].levels).toEqual([LEVEL_ID, 'epoxy_p_57', 'epoxy_p_58', 'epoxy_p_59', 'epoxy_p_60']);
     expect(chapters[4].titleKey).toBe('pilot.chapter.5.title');
     expect(chapters[4].subtitleKey).toBe('pilot.chapter.5.subtitle');
     expect(resolveMessage(EN, 'pilot.chapter.5.title')).toBe('Circuits');
