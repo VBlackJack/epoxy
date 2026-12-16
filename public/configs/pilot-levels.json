@@ -2805,22 +2805,22 @@
       "titleKey": "pilot.levels.level_56.title",
       "hintKey": "pilot.levels.level_56.hint",
       "password": "TOGL",
-      "timeLimitSeconds": 25,
+      "timeLimitSeconds": 34,
       "chipsRequired": 3,
       "playerStart": {
-        "x": 2,
+        "x": 3,
         "y": 3,
         "dir": "E"
       },
       "rows": [
         "#############",
-        "#######C.C###",
-        "########]####",
-        "##H......####",
-        "##]#####.####",
-        "##!>>>>>.####",
+        "#####C#C.C###",
+        "#####[##]####",
+        "###H.....####",
+        "###]####.####",
+        "###!>>>>.####",
         "########[####",
-        "########.CSE#",
+        "########..SE#",
         "#############"
       ],
       "terrainOverrides": [],
@@ -2828,7 +2828,7 @@
       "entities": [],
       "trapLinks": [],
       "cloneLinks": [],
-      "solution": "EEEEEENNEWWESSWWWWWWSSESSEEE"
+      "solution": "EEEEENNEWWESSWWWWWSSENNWWWNNSSEEESSSSEEE"
     }
   ]
 }

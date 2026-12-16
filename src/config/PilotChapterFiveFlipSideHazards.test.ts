@@ -30,24 +30,24 @@ const STATE_CAP = 1000000;
 const PROOF_TIMEOUT_MS = 240000;
 
 const LEVEL_ID = 'epoxy_p_56';
-const EXPECTED_STATES = 546;
-const EXPECTED_DEAD = 246;
+const EXPECTED_STATES = 544;
+const EXPECTED_DEAD = 255;
 
 /** Ticks the real-time pass lets pass between two inputs (half the player's move cooldown), and the most inputs it follows from one start. */
 const REAL_TIME_TICKS_PER_STEP = 2;
 const REAL_TIME_NODE_CAP = 8000;
 /**
- * Moves that start a ride of the player over every settled state: the step from the button onto the lane (12 states, the
- * walls flipped), and the step west from the hall into the lane head, which the floor sends straight back (35 states, 27 of
- * them with the walls flipped and 8 before the press).
+ * Moves that start a ride of the player over every settled state: the step from the button onto the lane, and the step
+ * west from the hall into the lane head, which the floor sends straight back (before and after the press).
  */
 const EXPECTED_RIDE_STARTS = 47;
 /** The only cell where a ride can stop, whatever keys are pressed during it: the hall cell at the end of the lane. */
 const RIDE_ENDS = ['8,5'];
 /** The walls beside the button, of the chip wing and of the socket wing, as flipped by the one press. */
-const BUTTON_WALL = [2, 4] as const;
+const BUTTON_WALL = [3, 4] as const;
 const WING_WALL = [8, 2] as const;
 const SOCKET_WALL = [8, 6] as const;
+const POCKET_WALL = [5, 2] as const;
 const DIRECTIONS: readonly Direction[] = ['N', 'E', 'S', 'W'];
 
 function levelById(id: string): CompiledLevel {
@@ -57,7 +57,7 @@ function levelById(id: string): CompiledLevel {
 }
 
 function wallsOf(snapshot: UndoSnapshot): string {
-  return [BUTTON_WALL, WING_WALL, SOCKET_WALL].map(([x, y]) => (snapshot.terrain[y][x] === 'toggle_wall_open' ? 'o' : 'c')).join('');
+  return [BUTTON_WALL, WING_WALL, SOCKET_WALL, POCKET_WALL].map(([x, y]) => (snapshot.terrain[y][x] === 'toggle_wall_open' ? 'o' : 'c')).join('');
 }
 
 interface RealTimePass {
@@ -160,13 +160,11 @@ describe('pilot level 56 Flip Side hazard scan', () => {
     expect(scan.deaths).toEqual([]);
   }, PROOF_TIMEOUT_MS);
 
-  it('seals nothing: no block can be shut in a closed wall, and no player stands in a trap, so no state is sealed and every dead state is a branch lost in the open', () => {
+  it('seals nothing: no block can be shut in a closed wall, and no player stands in a trap, so no state is sealed: the dead states are all plain wrong branches lost in the open', () => {
     const scan = scanSealedStates(levelById(LEVEL_ID), { stateCap: STATE_CAP });
     expect(scan.states).toBe(EXPECTED_STATES);
     expect(scan.sealed).toEqual([]);
     expect(scan.sealedDead).toEqual([]);
-    // Every sealed state would be a lost branch or still winnable: there is none, and the dead states are all the plain wrong branches (the button pressed with the wing full).
-    for (const state of scan.sealed) expect(state.canWin || state.situations.length > 0).toBe(true);
     const dead = exploreStateGraph(
       (() => {
         const engine = new GameEngine();
@@ -187,7 +185,7 @@ describe('pilot level 56 Flip Side hazard scan', () => {
     expect(pass.maxNodes).toBeLessThanOrEqual(REAL_TIME_NODE_CAP);
     expect(pass.ends).toEqual(RIDE_ENDS);
     expect(pass.ends.filter((cell) => !pass.settledCells.has(cell))).toEqual([]);
-    expect(pass.walls).toEqual(['cco', 'ooc']);
+    expect(pass.walls).toEqual(['ccoo', 'oocc']);
     expect(pass.wallChanges).toBe(0);
   }, PROOF_TIMEOUT_MS);
 });

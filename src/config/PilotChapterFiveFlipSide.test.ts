@@ -31,7 +31,7 @@ import { applySearchAction, searchActions, searchShortestWin, searchStateKey } f
 import { exploreStateGraph, StateGraph } from '../test/pilotStateGraph';
 import { ConfigRegistry } from './ConfigRegistry';
 
-/** Ceiling of the exhaustive pass: the whole graph holds about 550 states. */
+/** Ceiling of the exhaustive pass: the whole graph holds about 540 states. */
 const STATE_CAP = 1000000;
 const PROOF_TIMEOUT_MS = 240000;
 
@@ -44,11 +44,10 @@ const LANE = 'force_e';
 type Cell = readonly [number, number];
 
 /** The start room: the hint tile, the wall beside the button, the button, and the lane that leaves it. */
-const START: Cell = [2, 3];
-const BUTTON_WALL: Cell = [2, 4];
-const BUTTON_CELL: Cell = [2, 5];
+const START: Cell = [3, 3];
+const BUTTON_WALL: Cell = [3, 4];
+const BUTTON_CELL: Cell = [3, 5];
 const LANE_CELLS: readonly Cell[] = [
-  [3, 5],
   [4, 5],
   [5, 5],
   [6, 5],
@@ -60,13 +59,15 @@ const LANDING: Cell = [8, 5];
 const CROSSROADS: Cell = [8, 3];
 const WING_WALL: Cell = [8, 2];
 const SOCKET_WALL: Cell = [8, 6];
-const CHIP_CELLS = ['7,1', '9,1', '9,7'];
+/** The closed wall over the pocket chip, off the corridor: it opens with the press. */
+const POCKET_WALL: Cell = [5, 2];
+const POCKET_CHIP = '5,1';
+const CHIP_CELLS = [POCKET_CHIP, '7,1', '9,1'];
 const WING_CHIPS = ['7,1', '9,1'];
 const SOCKET_CELL = '10,7';
 const EXIT_CELL = '11,7';
 /** The corridor from the start room to the hall, along the north row of the room. */
 const CORRIDOR_CELLS: readonly Cell[] = [
-  [3, 3],
   [4, 3],
   [5, 3],
   [6, 3],
@@ -74,14 +75,14 @@ const CORRIDOR_CELLS: readonly Cell[] = [
 ];
 
 /** Shortest win of the whole graph (drops allowed): the stored solution is that win. */
-const PROVEN_SHORTEST_WIN = 28;
+const PROVEN_SHORTEST_WIN = 40;
 /** Measured with the one exhaustive pass of the graph. */
-const EXPECTED_STATES = 546;
-const EXPECTED_CAN_WIN = 300;
-const EXPECTED_DEAD = 246;
-/** Seconds the stored solution takes (124 ticks at 20 per second) and the limit set at about four times that, rounded up. */
-const EXPECTED_SOLUTION_SECONDS = 6.2;
-const EXPECTED_TIME_LIMIT = 25;
+const EXPECTED_STATES = 544;
+const EXPECTED_CAN_WIN = 289;
+const EXPECTED_DEAD = 255;
+/** Seconds the stored solution takes (168 ticks at 20 per second) and the limit set at about four times that, rounded up. */
+const EXPECTED_SOLUTION_SECONDS = 8.4;
+const EXPECTED_TIME_LIMIT = 34;
 const MIN_TIME_MARGIN = 3;
 /** Ticks the ride of the lane takes to settle. */
 const SETTLE_TICKS = 60;
@@ -159,9 +160,9 @@ function replayStored(level: CompiledLevel, afterMove: (engine: GameEngine, move
   return engine;
 }
 
-/** The three toggle walls as one word: o for open, c for closed (button wall, chip wing wall, socket wall). */
+/** The four toggle walls as one word: o for open, c for closed (button wall, chip wing wall, socket wall, pocket wall). */
 function wallState(engine: GameEngine): string {
-  return [BUTTON_WALL, WING_WALL, SOCKET_WALL].map((cell) => (terrainNow(engine, cell) === OPEN_WALL ? 'o' : 'c')).join('');
+  return [BUTTON_WALL, WING_WALL, SOCKET_WALL, POCKET_WALL].map((cell) => (terrainNow(engine, cell) === OPEN_WALL ? 'o' : 'c')).join('');
 }
 
 function settle(engine: GameEngine): void {
@@ -188,7 +189,7 @@ describe('pilot level 56 Flip Side', () => {
     expect(levelById(LEVEL_ID).password).toBe('TOGL');
   });
 
-  it('replays its stored solution to a win in 28 moves with no drop and no chain push, and passes the validator with and without it', () => {
+  it('replays its stored solution to a win in 40 moves with no drop and no chain push, and passes the validator with and without it', () => {
     const level = levelById(LEVEL_ID);
     expect(storedSolutionWins(level)).toBe(true);
     expect(level.solution?.length).toBe(PROVEN_SHORTEST_WIN);
@@ -229,10 +230,10 @@ describe('pilot level 56 Flip Side', () => {
   });
 
   describe('the green walls and the button', () => {
-    it('holds one button and three toggle walls: the wall beside the button and the wall of the chip wing are open, the wall of the socket wing is closed', () => {
+    it('holds one button and four toggle walls: the wall beside the button and the wall of the chip wing are open, the wall of the socket wing and the wall over the pocket chip are closed', () => {
       const level = levelById(LEVEL_ID);
       expect(cellsOf(level, OPEN_WALL).sort()).toEqual([key(BUTTON_WALL), key(WING_WALL)].sort());
-      expect(cellsOf(level, CLOSED_WALL)).toEqual([key(SOCKET_WALL)]);
+      expect(cellsOf(level, CLOSED_WALL).sort()).toEqual([key(SOCKET_WALL), key(POCKET_WALL)].sort());
       expect(ConfigRegistry.getTile(OPEN_WALL).togglesTo).toBe(CLOSED_WALL);
       expect(ConfigRegistry.getTile(CLOSED_WALL).togglesTo).toBe(OPEN_WALL);
       expect(ConfigRegistry.getTile(BUTTON).buttonAction).toBe('toggle_walls');
@@ -240,10 +241,10 @@ describe('pilot level 56 Flip Side', () => {
 
     it('flips every green wall once when the player steps onto the button: what is open closes and what is shut opens', () => {
       const engine = engineFor(levelById(LEVEL_ID));
-      expect(wallState(engine)).toBe('ooc');
+      expect(wallState(engine)).toBe('oocc');
       play(engine, 'SS');
       expect(playerAt(engine)).toBe(key(BUTTON_CELL));
-      expect(wallState(engine)).toBe('cco');
+      expect(wallState(engine)).toBe('ccoo');
     });
 
     it('does not flip again while the player stays on the button, rides the lane or walks the hall, and the wall behind him stays shut', () => {
@@ -251,14 +252,14 @@ describe('pilot level 56 Flip Side', () => {
       play(engine, 'SS');
       settle(engine);
       for (let i = 0; i < 20; i++) engine.tick();
-      expect(wallState(engine)).toBe('cco');
+      expect(wallState(engine)).toBe('ccoo');
       // He cannot step back north: the wall he came through is shut.
       expect(engine.attemptPlayerMove('N')).toBe(false);
       expect(playerAt(engine)).toBe(key(BUTTON_CELL));
       play(engine, 'E');
       settle(engine);
       expect(playerAt(engine)).toBe(key(LANDING));
-      expect(wallState(engine)).toBe('cco');
+      expect(wallState(engine)).toBe('ccoo');
     });
 
     it('lets the player on the button go nowhere but down the lane: its other three sides are the shut wall and two walls', () => {
@@ -269,7 +270,7 @@ describe('pilot level 56 Flip Side', () => {
   });
 
   describe('the lane and the hall', () => {
-    it('is a one-way lane of five force floors going east from the button, walled on both flanks, that lets out in the hall', () => {
+    it('is a one-way lane of four force floors going east from the button, walled on both flanks, that lets out in the hall', () => {
       const level = levelById(LEVEL_ID);
       expect(cellsOf(level, LANE).sort()).toEqual(LANE_CELLS.map(key).sort());
       for (const [x, y] of LANE_CELLS) {
@@ -297,11 +298,11 @@ describe('pilot level 56 Flip Side', () => {
       expect(playerAt(engine)).toBe(key(LANDING));
     });
 
-    it('joins the start room to the hall by a plain corridor of five floor cells, walled on both flanks, with the crossroads at its end', () => {
+    it('joins the start room to the hall by a plain corridor of four floor cells, walled on both flanks but for the shut wall over the pocket chip, with the crossroads at its end', () => {
       const level = levelById(LEVEL_ID);
       for (const [x, y] of CORRIDOR_CELLS) {
         expect(terrainAt(level, [x, y]), `${x},${y}`).toBe('floor');
-        expect(terrainAt(level, [x, y - 1]), `north of ${x},${y}`).toBe('wall');
+        expect(terrainAt(level, [x, y - 1]), `north of ${x},${y}`).toBe(x === POCKET_WALL[0] ? CLOSED_WALL : 'wall');
         expect(terrainAt(level, [x, y + 1]), `south of ${x},${y}`).toBe('wall');
       }
       expect(terrainAt(level, CROSSROADS)).toBe('floor');
@@ -309,7 +310,7 @@ describe('pilot level 56 Flip Side', () => {
       expect(terrainAt(level, SOCKET_WALL)).toBe(CLOSED_WALL);
     });
 
-    it('keeps the two chips of the wing behind the open wall, and the third chip, the socket and the exit behind the closed one, none on a floor the other side reaches', () => {
+    it('keeps the two chips of the wing behind the open wall, and the pocket chip, the socket and the exit behind closed ones, none on a floor the other side reaches', () => {
       const level = levelById(LEVEL_ID);
       const reach = (from: Cell, blocked: Set<string>): Set<string> => {
         const seen = new Set<string>([key(from)]);
@@ -328,7 +329,8 @@ describe('pilot level 56 Flip Side', () => {
       // With the walls as they stand, the north wing is open and the south wing is not.
       const before = reach(CROSSROADS, new Set<string>());
       for (const chip of WING_CHIPS) expect(before.has(chip), chip).toBe(true);
-      expect(before.has('9,7')).toBe(false);
+      expect(before.has(SOCKET_CELL)).toBe(false);
+      expect(before.has(POCKET_CHIP)).toBe(false);
       // With the open wall shut, the wing is cut off: its chips are out of reach from the crossroads.
       const after = reach(CROSSROADS, new Set([key(WING_WALL)]));
       for (const chip of WING_CHIPS) expect(after.has(chip), chip).toBe(false);
@@ -361,18 +363,11 @@ describe('pilot level 56 Flip Side', () => {
       expect(graph.dead).toBe(graph.states);
     }, PROOF_TIMEOUT_MS);
 
-    it('needs every chip of the wing: without either one, the socket never lets the player through', () => {
+    it('needs the chips to be three: with only one required, pressing at once can win, so the wing chips are what makes the early press lost', () => {
       const level = levelById(LEVEL_ID);
-      for (const chip of WING_CHIPS) {
-        const [x, y] = chip.split(',').map(Number);
-        const items = level.items.map((row) => [...row]);
-        items[y][x] = null;
-        const terrain = level.terrain.map((row) => [...row]);
-        terrain[y][x] = 'floor';
-        // One chip fewer on the map while three are required: nothing opens the socket.
-        const graph = explore(engineFor({ ...level, items, terrain }));
-        expect(graph.canWin, chip).toBe(0);
-      }
+      const engine = engineFor({ ...level, chipsRequired: 1 });
+      play(engine, 'SSE');
+      expect(explore(engine).canWin).toBeGreaterThan(0);
     }, PROOF_TIMEOUT_MS);
 
     it('presses the button once at most on any line: no action of the graph takes the walls back from flipped to as they started, and the flip is the only change of them', () => {
@@ -390,8 +385,8 @@ describe('pilot level 56 Flip Side', () => {
           engine.restoreState(queue[head]);
           if (!applySearchAction(engine, action) || engine.isLevelCompleted()) continue;
           const after = wallState(engine);
-          if (before === 'ooc' && after === 'cco') flips++;
-          else if (before === 'cco' && after === 'ooc') unflips++;
+          if (before === 'oocc' && after === 'ccoo') flips++;
+          else if (before === 'ccoo' && after === 'oocc') unflips++;
           else if (before !== after) other++;
           const id = searchStateKey(engine);
           if (seen.has(id)) continue;

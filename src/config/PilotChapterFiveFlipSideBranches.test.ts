@@ -29,19 +29,20 @@ const STATE_CAP = 1000000;
 const PROOF_TIMEOUT_MS = 240000;
 
 const LEVEL_ID = 'epoxy_p_56';
-const STORED_WIN = 28;
+const STORED_WIN = 40;
 /**
- * Stored actions: after 6 the player is in the hall, after 9 he holds the east chip of the wing, after 12 both chips of
- * the wing, after 22 he stands on the button, and after 23 the lane has put him in the hall.
+ * Stored actions: after 5 the player is in the hall, after 8 he holds the east chip of the wing, after 11 both chips of
+ * the wing, after 20 he stands on the button, and after 21 the lane has put him in the hall.
  */
-const IN_HALL = 6;
-const ON_BUTTON = 22;
-const PAST_LANE = 23;
+const IN_HALL = 5;
+const EAST_CHIP = 8;
+const ON_BUTTON = 20;
+const PAST_LANE = 21;
 
 type Cell = readonly [number, number];
 
 const CELLS = {
-  buttonWall: [2, 4],
+  buttonWall: [3, 4],
   wingWall: [8, 2],
   lane: [5, 5]
 } as const satisfies Record<string, Cell>;
@@ -90,23 +91,23 @@ const WRONG_BRANCHES: WrongBranch[] = [
     moves: 'SSE',
     at: '8,5',
     chipsLeft: 3,
-    states: 79
+    states: 82
   },
   {
     name: 'pressing it after the east chip of the wing only: the west chip is left behind the shut wall',
-    prefix: 9,
-    moves: 'WSSWWWWWWSSE',
+    prefix: EAST_CHIP,
+    moves: 'WSSWWWWWSSE',
     at: '8,5',
     chipsLeft: 2,
-    states: 79
+    states: 82
   },
   {
     name: 'pressing it after the west chip of the wing only: the east chip is left behind the shut wall',
     prefix: IN_HALL,
-    moves: 'NNWESSWWWWWWSSE',
+    moves: 'NNWESSWWWWWSSE',
     at: '8,5',
     chipsLeft: 2,
-    states: 79
+    states: 82
   }
 ];
 
@@ -130,7 +131,7 @@ describe('pilot level 56 Flip Side wrong branches', () => {
     expect(graph.dead).toBe(states);
   }, PROOF_TIMEOUT_MS);
 
-  it('wins in 6 final actions from the hall with the wing emptied and the walls flipped (positive control, the stored way)', () => {
+  it('wins in 19 final actions from the hall with the wing emptied and the walls flipped (positive control, the stored way)', () => {
     const level = levelById(LEVEL_ID);
     const engine = engineFor(level);
     play(engine, (level.solution ?? '').slice(0, PAST_LANE));
@@ -146,7 +147,7 @@ describe('pilot level 56 Flip Side wrong branches', () => {
     expect(explore(engineFor(level), true).shortestWin).toBe(STORED_WIN);
     const engine = engineFor(level);
     play(engine, (level.solution ?? '').slice(0, ON_BUTTON));
-    expect(`${engine.getPlayer().x},${engine.getPlayer().y}`).toBe('2,5');
+    expect(`${engine.getPlayer().x},${engine.getPlayer().y}`).toBe('3,5');
     expect(explore(engine, true).shortestWin).toBe(STORED_WIN - ON_BUTTON);
   }, PROOF_TIMEOUT_MS);
 
@@ -162,15 +163,15 @@ describe('pilot level 56 Flip Side wrong branches', () => {
     const level = withTerrain(levelById(LEVEL_ID), [CELLS.buttonWall], 'floor');
     const engine = engineFor(level);
     play(engine, 'SS');
-    expect(`${engine.getPlayer().x},${engine.getPlayer().y}`).toBe('2,5');
+    expect(`${engine.getPlayer().x},${engine.getPlayer().y}`).toBe('3,5');
     expect(explore(engine).canWin).toBeGreaterThan(0);
   }, PROOF_TIMEOUT_MS);
 
   it('needs the lane to be a force floor: as plain floor, the player walks back west from the hall onto the button, so pressing at once is no longer lost', () => {
-    const lane = [3, 4, 5, 6, 7].map((x) => [x, 5] as Cell);
+    const lane = [4, 5, 6, 7].map((x) => [x, 5] as Cell);
     const level = withTerrain(levelById(LEVEL_ID), lane, 'floor');
     const engine = engineFor(level);
-    play(engine, 'SSEEEEEE');
+    play(engine, 'SSEEEEE');
     expect(explore(engine).canWin).toBeGreaterThan(0);
   }, PROOF_TIMEOUT_MS);
 });
