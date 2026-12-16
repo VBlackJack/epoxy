@@ -184,7 +184,6 @@ function runPullFirst(ctx: EpoxyContext): void {
     const pull = block.cc2PendingPull;
     delete block.cc2PendingPull;
     delete block.cc2PullFirst;
-    delete block.cc2PendingPullLate;
     attemptPushBlock(ctx, block, pull, false);
     w.turnSpent.set(block.uid, w.ccMonsterClock);
   }

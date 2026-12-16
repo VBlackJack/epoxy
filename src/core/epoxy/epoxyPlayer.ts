@@ -997,10 +997,6 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
         delete blockBehind.cc2PendingPush;
         if (defersHookPull(w, blockBehind)) {
           blockBehind.cc2PendingPull = dir;
-          // Not for a step of the pre-pass: it runs at the end of the tick, before the next pass, in which the block still has its turn
-          // (Lexy takes pending_push in the next frame, game.js:1703-1710, so inside the next tic). Checked against Lexy on two
-          // players on a force floor, the block listed after the hooked player: it moves one tic after his step, not two.
-          if (w.cc2ActorOrder !== true && w.cc2PrePassPlayer !== true && listedAfterPlayer(w, blockBehind)) blockBehind.cc2PendingPullLate = true;
         } else attemptPushBlock(ctx, blockBehind, dir, false);
       }
     }
@@ -1011,10 +1007,7 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
 /**
  * CC2 engine: whether the hook pull leaves the block to its own turn (Lexy pull sets pending_push and the decision, game.js:2127-2146,
  * so every decision of the pass still finds the block where it was). Only for a block at rest with nothing under way; any other case
- * keeps the immediate pull. Where the player moves ahead of the pass (no actor order), a block listed after him already had its turn
- * of this tic in Lexy (the loop runs in reverse list order): it takes the pull in the next pass (cc2PendingPullLate). A step of the
- * pre-pass is made at the end of the tick, so the next pass is the block's first turn after it and it needs no mark. With actor order
- * the pass itself tells: a block it has already walked past takes the pull in the next one.
+ * keeps the immediate pull. The pass itself tells the order: a block it has already walked past takes the pull in the next one.
  */
 function defersHookPull(w: EpoxyWorld, block: RuntimeEntity): boolean {
   if (!usesCc2Engine(w.level) || w.cc3dPace || !w.ccRules) return false;

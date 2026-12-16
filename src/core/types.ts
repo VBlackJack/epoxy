@@ -2641,8 +2641,6 @@ export interface RuntimeEntity {
    * pass already went takes it in the next pass. Deleted once used.
    */
   cc2PendingPull?: Direction;
-  /** CC2 engine, on a block with a cc2PendingPull: its turn of the pass the player pulled in already went (Lexy reverse list order), so the pull waits for the next pass. */
-  cc2PendingPullLate?: true;
   /**
    * CC2 engine, on a block with a cc2PendingPull set by the hook of a mirror: the pull is the block's move at the start of the next
    * tick, before the frame pre-pass moves (Lexy takes pending_push in the first frame of the tic, game.js:1703-1710, before the

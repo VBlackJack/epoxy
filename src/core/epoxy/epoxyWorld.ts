@@ -1292,7 +1292,7 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   if (slid.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.slideArrived}${slid.join(',')}`);
   const pushes = w.entities.filter((e) => e.cc2PendingPush !== undefined).map((e) => `${e.uid}${e.cc2PendingPush}`);
   if (pushes.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.pendingPushes}${pushes.join(',')}`);
-  const pulls = w.entities.filter((e) => e.cc2PendingPull !== undefined).map((e) => `${e.uid}${e.cc2PendingPull}${e.cc2PendingPullLate === true ? 'l' : ''}${e.cc2PullFirst === true ? 'f' : ''}`);
+  const pulls = w.entities.filter((e) => e.cc2PendingPull !== undefined).map((e) => `${e.uid}${e.cc2PendingPull}${e.cc2PullFirst === true ? 'f' : ''}`);
   if (pulls.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.pendingPulls}${pulls.join(',')}`);
   // The Lexy frame at which a clone released by a wire ends its move (0 and 2 only; frame 1 is the absent default).
   const frames = w.entities.filter((e) => e.cc2Frame !== undefined).map((e) => `${e.uid}${e.cc2Frame}`);
@@ -1429,9 +1429,9 @@ export function blastedEdgeDiff(w: EpoxyWorld): string[] {
   return changed;
 }
 
-/** The tick counter of the tick being played in Lexy, which the pad jump marks (Cc2PadJump) read: one ahead of the stored one when the pre-pass runs without actor order. */
+/** The tick counter of the tick being played in Lexy, which the pad jump marks (Cc2PadJump) read: the stored one, every CC2-engine level having the actor order. */
 export function cc2PadClock(w: EpoxyWorld): number {
-  return (w.cc2TickSerial ?? 0) + (w.cc2ActorOrder === true ? 0 : 1);
+  return w.cc2TickSerial ?? 0;
 }
 
 /** The search key of what waits on the players of a converted CC3D level: empty when nothing does. */
