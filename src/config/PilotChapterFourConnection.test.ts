@@ -178,8 +178,8 @@ describe('pilot level 52 Connection', () => {
 
   it('is the eighth level of chapter 4, after Switching', () => {
     const chapters = ConfigRegistry.getPilotChapters();
-    expect(chapters.map((c) => c.id)).toEqual(['pilot_chapter_1', 'pilot_chapter_2', 'pilot_chapter_3', 'pilot_chapter_4']);
-    expect(chapters[3].levels).toEqual(['epoxy_p_45', 'epoxy_p_46', 'epoxy_p_47', 'epoxy_p_48', 'epoxy_p_49', 'epoxy_p_50', 'epoxy_p_51', LEVEL_ID, 'epoxy_p_53', 'epoxy_p_54', 'epoxy_p_55']);
+    const chapterFour = chapters.find((c) => c.id === 'pilot_chapter_4');
+    expect(chapterFour?.levels).toEqual(['epoxy_p_45', 'epoxy_p_46', 'epoxy_p_47', 'epoxy_p_48', 'epoxy_p_49', 'epoxy_p_50', 'epoxy_p_51', LEVEL_ID, 'epoxy_p_53', 'epoxy_p_54', 'epoxy_p_55']);
   });
 
   it('replays its stored solution to a win in 43 moves with no drop and no chain push, and passes the validator with and without it', () => {

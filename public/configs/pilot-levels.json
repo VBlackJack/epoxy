@@ -2797,6 +2797,38 @@
       "trapLinks": [],
       "cloneLinks": [],
       "solution": "SESSSENSWSNNWWSSSSSSNNNNNNEEEEEESSSSSSSSSSWWWNNENEEEEEWWWWWSSSSENNSSSSSBWNNSSENNNNNNBNEE"
+    },
+    {
+      "id": "epoxy_p_56",
+      "theme": "cyber_neon",
+      "number": 56,
+      "titleKey": "pilot.levels.level_56.title",
+      "hintKey": "pilot.levels.level_56.hint",
+      "password": "TOGL",
+      "timeLimitSeconds": 34,
+      "chipsRequired": 3,
+      "playerStart": {
+        "x": 3,
+        "y": 3,
+        "dir": "E"
+      },
+      "rows": [
+        "#############",
+        "#####C#C.C###",
+        "#####[##]####",
+        "###H.....####",
+        "###]####.####",
+        "###!>>>>.####",
+        "########[####",
+        "########..SE#",
+        "#############"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEEEENNEWWESSWWWWWSSENNWWWNNSSEEESSSSEEE"
     }
   ]
 }

@@ -83,6 +83,11 @@
     ],
     "52": [
       "teleport_red"
+    ],
+    "56": [
+      "button_green",
+      "toggle_wall_closed",
+      "toggle_wall_open"
     ]
   },
   "firstTimedLevel": 45,

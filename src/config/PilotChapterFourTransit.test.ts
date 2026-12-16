@@ -217,8 +217,8 @@ describe('pilot level 54 Transit', () => {
 
   it('is the tenth level of chapter 4, after Delta', () => {
     const chapters = ConfigRegistry.getPilotChapters();
-    expect(chapters.map((c) => c.id)).toEqual(['pilot_chapter_1', 'pilot_chapter_2', 'pilot_chapter_3', 'pilot_chapter_4']);
-    expect(chapters[3].levels).toEqual([
+    const chapterFour = chapters.find((c) => c.id === 'pilot_chapter_4');
+    expect(chapterFour?.levels).toEqual([
       'epoxy_p_45',
       'epoxy_p_46',
       'epoxy_p_47',
