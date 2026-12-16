@@ -7179,6 +7179,10 @@
       "level_54": {
         "title": "Transit",
         "hint": "Avec les bottes ventouses aux pieds, un côté de téléporteur sous un panneau d'interdiction t'est fermé : tu sors par le côté libre suivant, le nord d'abord. Sans elles, tu sors tout droit. Choisis ce que tu portes avant chaque saut, à l'aller comme au retour."
+      },
+      "level_55": {
+        "title": "Grand courant",
+        "hint": "Un bloc poussé dans un téléporteur ressort tout droit et ferme ce côté de l'autre. Un seul bloc peut monter dans le premier téléporteur : lequel ? Sans les bottes, le côté est du second téléporteur est un tapis à sens unique vers la salle de sortie. Tant que tu portes les bottes ventouses, un panneau d'interdiction ferme un côté de téléporteur ou un tapis : pose-les là où tu en auras encore besoin."
       }
     },
     "chapter": {

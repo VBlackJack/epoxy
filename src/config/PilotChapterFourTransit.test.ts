@@ -228,7 +228,8 @@ describe('pilot level 54 Transit', () => {
       'epoxy_p_51',
       'epoxy_p_52',
       'epoxy_p_53',
-      LEVEL_ID
+      LEVEL_ID,
+      'epoxy_p_55'
     ]);
   });
 

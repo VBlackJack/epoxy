@@ -2712,6 +2712,91 @@
       "trapLinks": [],
       "cloneLinks": [],
       "solution": "NNNNNSSSEEEEBEEWSNWWSNNWENNEEEBWWESSWESS"
+    },
+    {
+      "id": "epoxy_p_55",
+      "theme": "cyber_neon",
+      "number": 55,
+      "titleKey": "pilot.levels.level_55.title",
+      "hintKey": "pilot.levels.level_55.hint",
+      "password": "UNDR",
+      "timeLimitSeconds": 67,
+      "chipsRequired": 3,
+      "playerStart": {
+        "x": 3,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "###################",
+        "#..W<<<<###########",
+        "#^#####^###########",
+        "#^#####^###########",
+        "#^#####^###########",
+        "#^#####^###########",
+        "#^#####^###########",
+        "#C#####^####v<<<<C#",
+        "###H###^####.######",
+        "###..O#^####O>.SE##",
+        "####..#^#C<..######",
+        "####..>^#.##v######",
+        "####..#.#..#v######",
+        "####v#>.####v######",
+        "####>>^#####v######",
+        "###########..######",
+        "###################"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 10,
+          "y": 12,
+          "id": "teleport_red"
+        },
+        {
+          "x": 11,
+          "y": 15,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "boots_force"
+        },
+        {
+          "x": 13,
+          "y": 9,
+          "id": "no_sign_boots_force"
+        },
+        {
+          "x": 10,
+          "y": 10,
+          "id": "no_sign_boots_force"
+        },
+        {
+          "x": 9,
+          "y": 12,
+          "id": "no_sign_boots_force"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 11,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 12,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SESSSENSWSNNWWSSSSSSNNNNNNEEEEEESSSSSSSSSSWWWNNENEEEEEWWWWWSSSSENNSSSSSBWNNSSENNNNNNBNEE"
     }
   ]
 }
