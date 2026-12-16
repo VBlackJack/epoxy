@@ -1534,6 +1534,8 @@ function resolvePlayerArrival(ctx: EpoxyContext, entryDir: Direction, allowTelep
     // CC2 engine, last player: Lexy's exit.on_arrive fires when the step onto the exit ends (game.js 2176-2195 times the step by its
     // goal cell), and the level is won in that tic's action phase (game.js 1040-1043). So the exit is only noted here: applyCc3dStepEnd
     // reaches it, and the tick that follows wins. The exit is no slide tile, so the rest of the step runs at walking speed.
+    // A player who is not the last also leaves at his step end in Lexy (tiletypes.js 3524-3533: remaining_players, swap_players); here he
+    // still leaves at the step start, a known gap: the deferred exit only wins the level.
     if (usesCc2Engine(w.level) && !w.cc3dPace && !atStepEnd && w.parked.length === 0) {
       cc3dArrivalOf(w.player).exit = { x, y };
       evaluatePlayerSliding(w, tile, entryDir);
@@ -1577,8 +1579,8 @@ function listedAfterPlayer(w: EpoxyWorld, block: RuntimeEntity): boolean {
  */
 export function deferPlayerClonePress(w: EpoxyWorld, p: PlayerState, action: string | undefined): boolean {
   if ((action !== 'trigger_cloner' && action !== 'pulse_wired_area') || p !== w.player || w.cc2ActorOrder !== true || w.cc3dPace || !usesCc2Engine(w.level)) return false;
-  if (w.parked.length > 0) return false;
-  if (w.cc2PrePassFire === true) return false;
+  // A parked player standing in (swappedIn): his step end runs with the parked ones (flushParkedStepEnds), not at a pre-pass slot.
+  if (w.swappedIn !== null || w.cc2PrePassFire === true) return false;
   return p.cc2SlideFrame === undefined && p.cc2FrameRetry !== true;
 }
 
@@ -1586,11 +1588,12 @@ export function deferPlayerClonePress(w: EpoxyWorld, p: PlayerState, action: str
  * Whether the hazard of a lit flame jet his step ended on waits for his slot in frame 1 of the pre-pass (Lexy runs flame_jet_on on_stand
  * from step_on_cell in his own action, after the actors listed after him have acted in that frame, game.js 2365, tiletypes.js 2163-2167):
  * an orange button one of them stands on has put the jet out by then. Not for a jet that is dark when the step ends, nor while the
- * pre-pass fires it (cc2PrePassFire), nor while he slides or retries a forced step, nor with parked players.
+ * pre-pass fires it (cc2PrePassFire), nor while he slides or retries a forced step, nor for a parked player standing in. Other parked
+ * players change nothing: Lexy runs it the same way whatever the number of players (game.js 977-1025 branches only on the controlled one).
  */
 export function deferPlayerJetHazard(w: EpoxyWorld, p: PlayerState, at: { x: number; y: number }): boolean {
   if (p !== w.player || w.cc2ActorOrder !== true || w.cc3dPace || !usesCc2Engine(w.level)) return false;
-  if (w.parked.length > 0 || w.cc2PrePassFire === true) return false;
+  if (w.swappedIn !== null || w.cc2PrePassFire === true) return false;
   if (p.cc2SlideFrame !== undefined || p.cc2FrameRetry === true) return false;
   return p.x === at.x && p.y === at.y && ConfigRegistry.getTile(w.terrain[at.y]?.[at.x]).burnsOccupants === true;
 }
@@ -1599,10 +1602,12 @@ export function deferPlayerJetHazard(w: EpoxyWorld, p: PlayerState, at: { x: num
  * CC2 engine, actor order: whether the jump of his step that ended on a pad waits for his slot in frame 1 of the pre-pass, as a monster's
  * does (cc2JumpDue): Lexy runs it in his own action of the frame his step ends in (do_actor_idle -> attempt_teleport, game.js:1346-1373),
  * after the actors listed after him. Not while the pre-pass fires it, nor for a step the pre-pass made, nor for a pad that jumps at the
- * step start (the green one), nor with parked players.
+ * step start (the green one), nor with parked players (see below).
  */
 function deferPlayerJump(w: EpoxyWorld, p: PlayerState, at: { x: number; y: number; landFrame?: 0 | 1 }): boolean {
   if (p !== w.player || w.cc2ActorOrder !== true || w.cc3dPace || !usesCc2Engine(w.level)) return false;
+  // Parked players: kept on the jump at his turn. The frame-1 walk of the pre-pass does not visit the parked players, who are actors of the
+  // list (Lexy game.js 977-1025), so a jump deferred to his slot there is ordered against an incomplete list (measured: CC2LP1 174 lost).
   if (w.parked.length > 0 || w.cc2PrePassFire === true || w.cc2PrePassPlayer === true || w.cc2InPrePass === true) return false;
   if (at.landFrame !== undefined || p.cc2SlideFrame !== undefined || p.cc2FrameRetry === true) return false;
   // A soft pad (red, yellow) defers too: the exit decision (softPadDue) opens in his frame-2 decision of the same tic (game.js:1600-1620).
@@ -1916,7 +1921,7 @@ export function tickParkedPlayers(ctx: EpoxyContext, players: readonly PlayerSta
   for (const parked of players) {
     if (!w.player.alive || w.levelCompleted) return;
     // A player parked in the frame-2 phase takes his turn at his list slot in the monster pass (runEntityPass), not here.
-    if (parked.cc2ParkFrame === CC2_PARK_FRAME && w.cc2ActorOrder !== true) continue;
+    if (parked.cc2ParkFrame === CC2_PARK_FRAME) continue;
     tickParkedPlayer(ctx, parked);
   }
 }

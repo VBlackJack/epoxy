@@ -1404,6 +1404,7 @@ export class GameEngine {
       }
     }
     // The players not controlled finish their forced moves (slides, force floors); they take no voluntary move.
+    // CC2 engine: a player parked in the frame-2 phase takes his turn at his list slot of the pass instead (runEntityPass).
     if (this.w.parked.length > 0 || (parkedAtStart?.length ?? 0) > 0) {
       tickParkedPlayers(this.ctx, parkedAtStart?.filter((p) => p === this.w.player || this.w.parked.includes(p)));
     }
@@ -1433,25 +1434,17 @@ export class GameEngine {
       this.settleBeforeActorPass();
       if (usesCc2Engine(this.w.level) && !this.w.cc3dPace && !this.releaseAllowed(this.w.player)) this.dropOpenTrapMark(this.w.player);
       else this.releaseTrappedPlayer();
+      // Several players: a parked player whose trap a press opened steps out at the pass start, as without actor order (Lexy trap
+      // add_press ejects any actor, tiletypes.js 1768-1779); the parked players at rest on a closed trap are marked for the next one.
+      if (usesCc2Engine(this.w.level) && !this.w.cc3dPace && this.w.parked.length > 0) {
+        this.releaseTrappedParked();
+        this.markTrappedPlayers(this.w.parked);
+      }
     } else if (usesCc2Engine(this.w.level) && !this.w.cc3dPace) {
       // No actor order (several players): the players at rest on a closed trap are marked, the release of the next input or tick start
       // ejects the ones whose trap a press opened. A trap shut for the first time at this pass start (his step onto it ended in this
       // tick) is marked fresh.
-      for (const p of playersOf(this.w)) {
-        const wasShut = p.trapShutAtTurn === true;
-        if (p.alive && !this.w.levelCompleted && p.moveCooldown === 0 && !p.isSliding && isCellClosedTrap(this.w, p.x, p.y)) {
-          p.trapShutAtTurn = true;
-          if (!wasShut) p.trapShutFresh = true;
-          else {
-            delete p.trapShutFresh;
-            // A player at rest has no fresh arrival: Lexy ejects him.
-            if (p.moveCooldown === 0 && !p.isSliding) delete p.cc2TrapArrivalFrame;
-          }
-        } else {
-          delete p.trapShutAtTurn;
-          delete p.trapShutFresh;
-        }
-      }
+      this.markTrappedPlayers(playersOf(this.w));
     }
     updateEntities(this.ctx);
     // A pass that never reached the player's place (nothing listed after him, or no pass at all) plays his turn now.
@@ -1691,6 +1684,29 @@ export class GameEngine {
     this.w.cc2MovingAtDecision = undefined;
     this.w.cc2PushedLate = undefined;
     this.w.cc2SkipTurn = undefined;
+  }
+
+  /**
+   * CC2 engine: marks the players at rest on a closed trap at this pass start (trapShutAtTurn); a trap shut for the first time here (his
+   * step onto it ended in this tick) is marked fresh. A release (releaseTrappedParked, releaseTrappedNoOrder) ejects the marked players
+   * whose trap a press opened, as Lexy's press ejects any actor in the trap (tiletypes.js 1768-1779).
+   */
+  private markTrappedPlayers(players: readonly PlayerState[]): void {
+    for (const p of players) {
+      const wasShut = p.trapShutAtTurn === true;
+      if (p.alive && !this.w.levelCompleted && p.moveCooldown === 0 && !p.isSliding && isCellClosedTrap(this.w, p.x, p.y)) {
+        p.trapShutAtTurn = true;
+        if (!wasShut) p.trapShutFresh = true;
+        else {
+          delete p.trapShutFresh;
+          // A player at rest has no fresh arrival: Lexy ejects him.
+          delete p.cc2TrapArrivalFrame;
+        }
+      } else {
+        delete p.trapShutAtTurn;
+        delete p.trapShutFresh;
+      }
+    }
   }
 
   /** End of the tick: the player's turn is played when the pass never reached it, and nothing of the tick's order state is kept. */

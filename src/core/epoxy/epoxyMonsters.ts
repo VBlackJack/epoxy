@@ -846,9 +846,15 @@ function runEntityPass(ctx: EpoxyContext): void {
   const playerOrdinal = w.cc2ActorOrder === true ? w.player.listOrdinal : undefined;
   let playerActed = false;
   if (w.cc2ActorOrder === true) w.cc2TurnSeen = new Set<number>();
-  // CC2 engine, several players without actor order: the players parked in the frame-2 phase take their turn at their list slot, the one
-  // listed last first (an unlisted one counts as listed last); the ones left when the walk ends go after the last actor.
-  const parkedActors = w.cc2ActorOrder === true ? [] : w.parked.filter((q) => q.cc2ParkFrame === CC2_PARK_FRAME).sort((a, b) => (b.listOrdinal ?? UNLISTED_ORDINAL) - (a.listOrdinal ?? UNLISTED_ORDINAL));
+  // CC2 engine, several players: the players parked in the frame-2 phase take their turn at their list slot, the one listed last first (an
+  // unlisted one counts as listed last), with or without actor order (Lexy keeps every player in the actor list, game.js 531-541, and walks
+  // it from its end, 977-1025); the ones left when the walk ends go after the last actor. A parked player in another phase keeps his turn
+  // before the pass (tickParkedPlayers): the frame-0 and frame-1 walk of the pre-pass does not visit parked players.
+  const parkedActors = w.parked
+    .filter((q) => q.cc2ParkFrame === CC2_PARK_FRAME)
+    .sort((a, b) => (b.listOrdinal ?? UNLISTED_ORDINAL) - (a.listOrdinal ?? UNLISTED_ORDINAL));
+  // The controlled player goes before a parked player listed before him (the walk runs from the end of the list).
+  const parkedComesFirst = (q: PlayerState): boolean => playerActed || playerOrdinal === undefined || (q.listOrdinal ?? UNLISTED_ORDINAL) > playerOrdinal;
   const playParkedActor = (q: PlayerState): boolean => {
     if (!w.parked.includes(q)) return true;
     // CC2 engine: a player a monster's probe has killed this pass takes no turn.
@@ -857,13 +863,16 @@ function runEntityPass(ctx: EpoxyContext): void {
     return w.player.alive && !w.levelCompleted;
   };
   for (const entity of snapshotEntities) {
-    while (parkedActors.length > 0 && entity.listOrdinal !== undefined && entity.listOrdinal < (parkedActors[0].listOrdinal ?? UNLISTED_ORDINAL)) {
+    while (parkedActors.length > 0 && entity.listOrdinal !== undefined && entity.listOrdinal < (parkedActors[0].listOrdinal ?? UNLISTED_ORDINAL) && parkedComesFirst(parkedActors[0])) {
       if (!playParkedActor(parkedActors.shift() as PlayerState)) return;
     }
     if (!playerActed && playerOrdinal !== undefined && entity.listOrdinal !== undefined && entity.listOrdinal < playerOrdinal) {
       playerActed = true;
       if (!isProbeKilled(w, w.player)) ctx.cc2PlayerActs?.();
       if (!w.player.alive || w.levelCompleted) return;
+      while (parkedActors.length > 0 && entity.listOrdinal < (parkedActors[0].listOrdinal ?? UNLISTED_ORDINAL)) {
+        if (!playParkedActor(parkedActors.shift() as PlayerState)) return;
+      }
     }
     // Wave 35: the turning-floor arrival draw due at this actor's slot of the frame.
     drawRffEntity(w, entity);
@@ -960,6 +969,9 @@ function runEntityPass(ctx: EpoxyContext): void {
     if (entity.cc2SlideFrame !== undefined && !keepsFrame && (entity.x !== fromX || entity.y !== fromY)) delete entity.cc2SlideFrame;
     // The first step away from the load cell forgets it on every step path (a yellow tank steps through stepMonster).
     if (entity.atLoadCell === true && (entity.x !== fromX || entity.y !== fromY)) delete entity.atLoadCell;
+  }
+  while (parkedActors.length > 0 && !playerActed && w.cc2ActorOrder === true && parkedComesFirst(parkedActors[0])) {
+    if (!playParkedActor(parkedActors.shift() as PlayerState)) return;
   }
   if (w.cc2ActorOrder === true && !playerActed) {
     if (!isProbeKilled(w, w.player)) ctx.cc2PlayerActs?.();

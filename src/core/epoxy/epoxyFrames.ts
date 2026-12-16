@@ -458,7 +458,7 @@ function firePlayerPress(ctx: EpoxyContext, frame: 0 | 1, firedNow: Set<number>)
 
 /** Whether the controlled player holds a deferred red-button press. */
 function pendingPlayerPress(w: EpoxyWorld): boolean {
-  if (!frameModelOn(w) || w.cc2ActorOrder !== true || w.parked.length > 0) return false;
+  if (!frameModelOn(w) || w.cc2ActorOrder !== true) return false;
   const p = w.player;
   const press = p.cc3dArrival?.press;
   const jump = p.cc3dArrival?.teleport;
