@@ -7187,6 +7187,10 @@
       "level_56": {
         "title": "L'Envers",
         "hint": "Un appui sur le bouton vert retourne tous les murs verts : ce qui est ouvert se ferme, ce qui est fermé s'ouvre. Ici le bouton est en tête d'un tapis à sens unique : tu n'appuies qu'une fois. Regarde ce qu'il y a derrière chaque mur vert avant d'appuyer."
+      },
+      "level_57": {
+        "title": "Par procuration",
+        "hint": "Un bloc qui arrive sur le bouton vert retourne les murs verts comme toi, et en le poussant plus loin tu te retrouves sur le bouton : un second appui. Le passage vers l'est est ouvert, regarde ce qu'il sera quand le bloc sera posé sur le bouton."
       }
     },
     "chapter": {

@@ -8,6 +8,7 @@ versions follow Semantic Versioning.
 ### Added
 
 - Pilot campaign level 56 "Flip Side" is the first level of chapter 5, "Circuits", and introduces the green button and the toggle walls: one press flips every green wall, so what is open closes and what is shut opens. The button sits at the head of a one-way lane, so it can only be pressed once; the wing of chips behind an open wall is shut for good by the press, and a chip behind a shut wall in the corridor opens with it. It is timed at 34 seconds.
+- Pilot campaign level 57 "Proxy": a block arriving on the green button presses it just as you do, and pushing it off puts you on the button for a second press. The gate east of the button is open now but shuts when the block comes to rest on it, so the button has to be pressed by hand first. It is timed at 23 seconds.
 
 ## [2.80.0] - 2026-12-16
 

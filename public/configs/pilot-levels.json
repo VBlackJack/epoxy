@@ -2829,6 +2829,43 @@
       "trapLinks": [],
       "cloneLinks": [],
       "solution": "EEEEENNEWWESSWWWWWSSENNWWWNNSSEEESSSSEEE"
+    },
+    {
+      "id": "epoxy_p_57",
+      "theme": "cyber_neon",
+      "number": 57,
+      "titleKey": "pilot.levels.level_57.title",
+      "hintKey": "pilot.levels.level_57.hint",
+      "password": "PRXY",
+      "timeLimitSeconds": 23,
+      "chipsRequired": 3,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "E"
+      },
+      "rows": [
+        "###############",
+        "#C#############",
+        "#[#############",
+        "#H.############",
+        "#..############",
+        "#......!].WCCSE",
+        "###############"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSEEEEEEWWWWWWNNNNSSESWSEEEEEEWEEEEEEEE"
     }
   ]
 }
