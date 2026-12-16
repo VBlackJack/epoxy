@@ -7194,7 +7194,7 @@
       },
       "level_58": {
         "title": "Poids mort",
-        "hint": "Une porte rouge ne reste ouverte que tant que quelque chose appuie sur la plaque rouge, et tu ne peux pas rester sur la plaque et franchir la porte en même temps. Un bloc peut peser à ta place, mais alors il ne comblera pas l'eau. Compte tes blocs avant d'en pousser un."
+        "hint": "Une porte rouge ne reste ouverte que tant que quelque chose appuie sur la plaque rouge, et tu ne peux pas rester sur la plaque et franchir la porte en même temps. Un bloc peut peser à ta place, mais le bloc le plus proche de l'eau est le seul qui puisse monter jusqu'à la plaque."
       }
     },
     "chapter": {

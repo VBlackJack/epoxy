@@ -28,7 +28,7 @@ const STATE_CAP = 1000000;
 const PROOF_TIMEOUT_MS = 240000;
 
 const LEVEL_ID = 'epoxy_p_58';
-const EXPECTED_STATES = 2831;
+const EXPECTED_STATES = 6487;
 /** The only settled death: the player walking into the water before a block has filled it. */
 const WATER_DEATH_REASON = 'hud.messages.death_water';
 const WATER_DEATH_CELL = '7,5';
@@ -73,8 +73,8 @@ describe('pilot level 58 Dead Weight hazard scan', () => {
   it('would see a block shut in the door if the plate were one cell lower and the water were floor: the scan is not blind to the door (control)', () => {
     // A block can be pushed up off a plate that has a cell above it, and the water no longer eats the block that would stand in the doorway.
     const level = withTerrain(levelById(LEVEL_ID), [
-      [[3, 1], 'floor'],
-      [[3, 2], 'pressure_plate_red'],
+      [[1, 1], 'floor'],
+      [[1, 2], 'pressure_plate_red'],
       [[7, 5], 'floor']
     ]);
     const scan = scanSealedStates(level, { stateCap: STATE_CAP });
@@ -85,7 +85,7 @@ describe('pilot level 58 Dead Weight hazard scan', () => {
 
   it('has a plate that cannot be left by a block: nothing lies beyond it, so a block on it is a block held for good (the lane ends in a wall)', () => {
     const level = levelById(LEVEL_ID);
-    expect(level.terrain[0][3]).toBe('wall');
-    expect(level.terrain[1][3]).toBe('pressure_plate_red');
+    expect(level.terrain[0][1]).toBe('wall');
+    expect(level.terrain[1][1]).toBe('pressure_plate_red');
   });
 });

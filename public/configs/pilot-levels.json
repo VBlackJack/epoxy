@@ -2874,27 +2874,27 @@
       "titleKey": "pilot.levels.level_58.title",
       "hintKey": "pilot.levels.level_58.hint",
       "password": "WGHT",
-      "timeLimitSeconds": 24,
-      "chipsRequired": 4,
+      "timeLimitSeconds": 38,
+      "chipsRequired": 3,
       "playerStart": {
-        "x": 1,
+        "x": 3,
         "y": 6,
         "dir": "E"
       },
       "rows": [
         "##############",
-        "###.##########",
-        "###.##########",
-        "###.#C.#######",
-        "###.#..####C##",
+        "#.C###########",
+        "#.############",
+        "#.###C.#######",
+        "#.###..####C##",
         "#......W.....#",
-        "#HC.######C#S#",
+        "#..H######.#S#",
         "############E#",
         "##############"
       ],
       "terrainOverrides": [
         {
-          "x": 3,
+          "x": 1,
           "y": 1,
           "id": "pressure_plate_red"
         },
@@ -2908,7 +2908,7 @@
       "entities": [
         {
           "type": "dirt_block",
-          "x": 3,
+          "x": 2,
           "y": 5,
           "dir": "E"
         },
@@ -2921,7 +2921,7 @@
       ],
       "trapLinks": [],
       "cloneLinks": [],
-      "solution": "EENNNNSSSEENNESWSEEEEESNENSESS"
+      "solution": "WWNNNNNEWSSSSSEENWSWNNNNSSSEEEENNESWSEEEEEENSESS"
     }
   ]
 }

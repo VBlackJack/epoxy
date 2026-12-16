@@ -29,17 +29,18 @@ const STATE_CAP = 1000000;
 const PROOF_TIMEOUT_MS = 240000;
 
 const LEVEL_ID = 'epoxy_p_58';
-const STORED_WIN = 30;
-/** Stored actions: after 6 the first block rests on the plate, after 18 the second block has filled the water. */
-const BLOCK_ON_PLATE = 6;
-const WATER_FILLED = 18;
+const STORED_WIN = 48;
+/** Stored actions: after 7 the player stands on the plate, after 24 the first block rests on it, after 38 the second block has filled the water. */
+const BLOCK_ON_PLATE = 24;
+const WATER_FILLED = 38;
 
 type Cell = readonly [number, number];
 
 const CELLS = {
   door: [9, 5],
   water: [7, 5],
-  plate: [3, 1]
+  plate: [1, 1],
+  nook: [2, 1]
 } as const satisfies Record<string, Cell>;
 
 function levelById(id: string): CompiledLevel {
@@ -99,33 +100,41 @@ interface WrongBranch {
 }
 
 /**
- * Only the block beside the start can ever reach the plate: the other one waits in a pocket whose only way out is east
- * along the corridor. So the plate block is also the nearest block to the water, and pushing it east spends the one
- * thing that could hold the door: the water is filled and the door is shut for good.
+ * Only the block beside the start can ever reach the lane and the plate: the other one waits in a pocket whose only way out
+ * is east along the corridor. So the plate block is also the block nearest the water, and pushing it east spends the one
+ * thing that could hold the door. And the chip in the nook beside the plate must be taken by hand, from the plate, before the block goes up the lane.
  */
 const WRONG_BRANCHES: WrongBranch[] = [
   {
-    name: 'pushing the plate block east along the corridor into the water: the water is filled, nothing is left to weigh the plate',
+    name: 'pushing the plate block into the lane head before the nook chip is taken: the lane is then blocked for good, since it can only be pushed up to the plate',
     prefix: 0,
-    moves: 'NEEEEE',
-    at: '6,5',
-    blocks: ['6,4'],
-    states: 1152
+    moves: 'NW',
+    at: '2,5',
+    blocks: ['1,5', '6,4'],
+    states: 1363
   },
   {
-    name: 'pushing the plate block one cell east off the junction: it can no longer be turned north to the lane',
+    name: 'pushing the plate block one cell east off the lane head: it can no longer be pushed back west to the lane',
     prefix: 0,
-    moves: 'NEE',
-    at: '3,5',
-    blocks: ['4,5', '6,4'],
-    states: 1440
+    moves: 'WWNE',
+    at: '2,5',
+    blocks: ['3,5', '6,4'],
+    states: 1561
+  },
+  {
+    name: 'pushing the plate block east along the corridor into the water: the water is filled, nothing is left to weigh the plate',
+    prefix: 0,
+    moves: 'WWNEEEEE',
+    at: '6,5',
+    blocks: ['6,4'],
+    states: 1200
   },
   {
     name: 'pushing the pocket block up into the corner of its pocket after the plate is held: it can neither fall back nor go east',
     prefix: BLOCK_ON_PLATE,
-    moves: 'SSSEEEN',
+    moves: 'SSSEEEEEN',
     at: '6,4',
-    blocks: ['3,1', '6,3'],
+    blocks: ['1,1', '6,3'],
     states: 84
   }
 ];
@@ -153,7 +162,7 @@ describe('pilot level 58 Dead Weight wrong branches', () => {
   it('leaves the door shut in plain view when the plate block is spent on the water: the water is filled, the plate is bare, the door is closed, and the other block cannot go on over the filled water', () => {
     const level = levelById(LEVEL_ID);
     const engine = engineFor(level);
-    play(engine, 'NEEEEE');
+    play(engine, 'WWNEEEEE');
     expect(terrainNow(engine, CELLS.water)).not.toBe('water');
     expect(terrainNow(engine, CELLS.plate)).toBe('pressure_plate_red');
     expect(blocksAt(engine)).toEqual(['6,4']);
@@ -169,16 +178,26 @@ describe('pilot level 58 Dead Weight wrong branches', () => {
     expect(explore(engine).canWin).toBe(0);
   }, PROOF_TIMEOUT_MS);
 
+  it('needs the nook chip: with it taken off the board, pushing the plate block into the lane head is no longer lost', () => {
+    const level = levelById(LEVEL_ID);
+    const items = level.items.map((row) => [...row]);
+    items[CELLS.nook[1]][CELLS.nook[0]] = null;
+    const engine = engineFor({ ...level, items, chipsRequired: level.chipsRequired - 1 });
+    play(engine, 'NW');
+    expect(blocksAt(engine)).toEqual(['1,5', '6,4']);
+    expect(explore(engine).canWin).toBeGreaterThan(0);
+  }, PROOF_TIMEOUT_MS);
+
   it('needs the door: as plain floor, spending the plate block on the water is no longer lost, and neither is pushing it one cell east', () => {
     const level = withTerrain(levelById(LEVEL_ID), [CELLS.door], 'floor');
-    for (const moves of ['NEEEEE', 'NEE']) {
+    for (const moves of ['WWNEEEEE', 'WWNE']) {
       const engine = engineFor(level);
       play(engine, moves);
       expect(explore(engine).canWin, moves).toBeGreaterThan(0);
     }
   }, PROOF_TIMEOUT_MS);
 
-  it('needs the plate to be the one thing that holds the door: with the plate as plain floor even the stored line is lost, so the branches above are lost by the plate and the door together', () => {
+  it('has no win at all with the plate as plain floor, so the east branches are lost by the plate and the door together', () => {
     const level = withTerrain(levelById(LEVEL_ID), [CELLS.plate], 'floor');
     expect(explore(engineFor(level)).canWin).toBe(0);
   }, PROOF_TIMEOUT_MS);
@@ -188,11 +207,11 @@ describe('pilot level 58 Dead Weight wrong branches', () => {
     expect(explore(engineFor(level), true).shortestWin).toBe(STORED_WIN);
     const held = engineFor(level);
     play(held, (level.solution ?? '').slice(0, BLOCK_ON_PLATE));
-    expect(blocksAt(held)).toEqual(['3,1', '6,4']);
+    expect(blocksAt(held)).toEqual(['1,1', '6,4']);
     expect(explore(held, true).shortestWin).toBe(STORED_WIN - BLOCK_ON_PLATE);
     const filled = engineFor(level);
     play(filled, (level.solution ?? '').slice(0, WATER_FILLED));
-    expect(blocksAt(filled)).toEqual(['3,1']);
+    expect(blocksAt(filled)).toEqual(['1,1']);
     expect(terrainNow(filled, CELLS.water)).not.toBe('water');
     const graph = explore(filled, true);
     expect(graph.shortestWin).toBe(STORED_WIN - WATER_FILLED);

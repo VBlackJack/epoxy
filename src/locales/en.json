@@ -7194,7 +7194,7 @@
       },
       "level_58": {
         "title": "Dead Weight",
-        "hint": "A red door stays open only while something presses the red plate, and you cannot stand on the plate and walk through the door as well. A block can sit on the plate in your place, but then it cannot fill the water. Count your blocks before you push one."
+        "hint": "A red door stays open only while something presses the red plate, and you cannot stand on the plate and walk through the door as well. A block can sit on the plate in your place, but the block nearest the water is the only one that can climb to the plate."
       }
     },
     "chapter": {

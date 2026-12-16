@@ -1217,10 +1217,10 @@ exports[`validator output of every shipped level > pilot levels 1`] = `
   "epoxy_p_58": {
     "issues": [],
     "stats": {
-      "chipsPlaced": 4,
-      "chipsRequired": 4,
+      "chipsPlaced": 3,
+      "chipsRequired": 3,
       "exitCount": 1,
-      "reachableChips": 4,
+      "reachableChips": 3,
       "reachableExit": true,
       "targetCount": 0,
     },
