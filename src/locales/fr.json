@@ -7191,6 +7191,10 @@
       "level_57": {
         "title": "Par procuration",
         "hint": "Un bloc qui arrive sur le bouton vert retourne les murs verts comme toi, et en le poussant plus loin tu te retrouves sur le bouton : un second appui. Le passage vers l'est est ouvert, regarde ce qu'il sera quand le bloc sera posé sur le bouton."
+      },
+      "level_58": {
+        "title": "Poids mort",
+        "hint": "Une porte rouge ne reste ouverte que tant que quelque chose appuie sur la plaque rouge, et tu ne peux pas rester sur la plaque et franchir la porte en même temps. Un bloc peut peser à ta place, mais alors il ne comblera pas l'eau. Compte tes blocs avant d'en pousser un."
       }
     },
     "chapter": {

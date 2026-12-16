@@ -88,6 +88,10 @@
       "button_green",
       "toggle_wall_closed",
       "toggle_wall_open"
+    ],
+    "58": [
+      "hold_door_red_closed",
+      "pressure_plate_red"
     ]
   },
   "firstTimedLevel": 45,
