@@ -29,18 +29,20 @@ const STATE_CAP = 1000000;
 const PROOF_TIMEOUT_MS = 240000;
 
 const LEVEL_ID = 'epoxy_p_58';
-const STORED_WIN = 48;
-/** Stored actions: after 7 the player stands on the plate, after 24 the first block rests on it, after 38 the second block has filled the water. */
-const BLOCK_ON_PLATE = 24;
-const WATER_FILLED = 38;
+const STORED_WIN = 40;
+/** Stored actions: after 1 the player stands on the plate, after 6 he is at the foot of the lane, after 16 the first block rests on the plate, after 30 the second block has filled the water. */
+const AT_LANE_FOOT = 6;
+const BLOCK_ON_PLATE = 16;
+const WATER_FILLED = 30;
+/** The stored line up to the foot of the lane: the plate has been visited, the player is on the corridor row's west end. */
+const PAST_PLATE = 'WSSSSS';
 
 type Cell = readonly [number, number];
 
 const CELLS = {
   door: [9, 5],
   water: [7, 5],
-  plate: [1, 1],
-  nook: [2, 1]
+  plate: [1, 1]
 } as const satisfies Record<string, Cell>;
 
 function levelById(id: string): CompiledLevel {
@@ -102,29 +104,21 @@ interface WrongBranch {
 /**
  * Only the block beside the start can ever reach the lane and the plate: the other one waits in a pocket whose only way out
  * is east along the corridor. So the plate block is also the block nearest the water, and pushing it east spends the one
- * thing that could hold the door. And the chip in the nook beside the plate must be taken by hand, from the plate, before the block goes up the lane.
+ * thing that could hold the door. The player starts on the plate's nook, so every one of these losses comes after the plate has done its work.
  */
 const WRONG_BRANCHES: WrongBranch[] = [
   {
-    name: 'pushing the plate block into the lane head before the nook chip is taken: the lane is then blocked for good, since it can only be pushed up to the plate',
-    prefix: 0,
-    moves: 'NW',
-    at: '2,5',
-    blocks: ['1,5', '6,4'],
-    states: 1363
-  },
-  {
-    name: 'pushing the plate block one cell east off the lane head: it can no longer be pushed back west to the lane',
-    prefix: 0,
-    moves: 'WWNE',
+    name: 'pushing the plate block one cell east off the lane head, once the plate has been visited: it can no longer be pushed back west to the lane',
+    prefix: AT_LANE_FOOT,
+    moves: 'NE',
     at: '2,5',
     blocks: ['3,5', '6,4'],
-    states: 1561
+    states: 1558
   },
   {
     name: 'pushing the plate block east along the corridor into the water: the water is filled, nothing is left to weigh the plate',
-    prefix: 0,
-    moves: 'WWNEEEEE',
+    prefix: AT_LANE_FOOT,
+    moves: 'NEEEEE',
     at: '6,5',
     blocks: ['6,4'],
     states: 1200
@@ -162,7 +156,7 @@ describe('pilot level 58 Dead Weight wrong branches', () => {
   it('leaves the door shut in plain view when the plate block is spent on the water: the water is filled, the plate is bare, the door is closed, and the other block cannot go on over the filled water', () => {
     const level = levelById(LEVEL_ID);
     const engine = engineFor(level);
-    play(engine, 'WWNEEEEE');
+    play(engine, `${PAST_PLATE}NEEEEE`);
     expect(terrainNow(engine, CELLS.water)).not.toBe('water');
     expect(terrainNow(engine, CELLS.plate)).toBe('pressure_plate_red');
     expect(blocksAt(engine)).toEqual(['6,4']);
@@ -178,21 +172,21 @@ describe('pilot level 58 Dead Weight wrong branches', () => {
     expect(explore(engine).canWin).toBe(0);
   }, PROOF_TIMEOUT_MS);
 
-  it('needs the nook chip: with it taken off the board, pushing the plate block into the lane head is no longer lost', () => {
+  it('is not lost to push the plate block west into the lane head and up the lane: that is the stored way (positive control)', () => {
     const level = levelById(LEVEL_ID);
-    const items = level.items.map((row) => [...row]);
-    items[CELLS.nook[1]][CELLS.nook[0]] = null;
-    const engine = engineFor({ ...level, items, chipsRequired: level.chipsRequired - 1 });
-    play(engine, 'NW');
+    const engine = engineFor(level);
+    play(engine, `${PAST_PLATE}EENW`);
     expect(blocksAt(engine)).toEqual(['1,5', '6,4']);
-    expect(explore(engine).canWin).toBeGreaterThan(0);
+    const graph = explore(engine, true);
+    expect(graph.canWin).toBeGreaterThan(0);
+    expect(graph.shortestWin).toBe(STORED_WIN - 10);
   }, PROOF_TIMEOUT_MS);
 
   it('needs the door: as plain floor, spending the plate block on the water is no longer lost, and neither is pushing it one cell east', () => {
     const level = withTerrain(levelById(LEVEL_ID), [CELLS.door], 'floor');
-    for (const moves of ['WWNEEEEE', 'WWNE']) {
+    for (const moves of ['NEEEEE', 'NE']) {
       const engine = engineFor(level);
-      play(engine, moves);
+      play(engine, `${PAST_PLATE}${moves}`);
       expect(explore(engine).canWin, moves).toBeGreaterThan(0);
     }
   }, PROOF_TIMEOUT_MS);

@@ -28,7 +28,7 @@ const STATE_CAP = 1000000;
 const PROOF_TIMEOUT_MS = 240000;
 
 const LEVEL_ID = 'epoxy_p_58';
-const EXPECTED_STATES = 6487;
+const EXPECTED_STATES = 4125;
 /** The only settled death: the player walking into the water before a block has filled it. */
 const WATER_DEATH_REASON = 'hud.messages.death_water';
 const WATER_DEATH_CELL = '7,5';

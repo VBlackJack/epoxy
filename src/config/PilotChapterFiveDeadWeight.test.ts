@@ -45,18 +45,17 @@ const HIDDEN_BY_BLOCK = 'warning:validator.issues.hidden_by_block.label';
 
 type Cell = readonly [number, number];
 
-/** The start room: the start and hint tile, and the first block (A) one cell east of the lane head, on the corridor row. */
-const START: Cell = [3, 6];
+/** The start and hint tile: the nook east of the plate, so the first move is onto the plate. The first block (A) sits one cell east of the lane head, on the corridor row. */
+const START: Cell = [2, 1];
 const BLOCK_A: Cell = [2, 5];
 /** The lane head: the cell where the lane meets the corridor row, west of A. The player pushes A into it, then north up the lane. */
 const LANE_HEAD: Cell = [1, 5];
-/** The lane north of the lane head: four cells, the plate at its top end, and a chip nook just east of the plate that only the player can enter. */
+/** The lane north of the lane head: four cells, the plate at its top end, and the start nook just east of the plate, which only the player can enter. */
 const LANE_X = 1;
 const LANE_TOP = 1;
 const LANE_BOTTOM = 4;
 const PLATE_CELL: Cell = [1, 1];
-const NOOK_CELL: Cell = [2, 1];
-const NOOK_CHIP = '2,1';
+const START_CHIP = '2,6';
 /** The pocket east of the lane: the second block (B) waits in its south-east corner, a chip in its north-west corner. */
 const BLOCK_B: Cell = [6, 4];
 const POCKET_TOP: Cell = [6, 3];
@@ -68,30 +67,29 @@ const DOOR: Cell = [9, 5];
 const ALCOVE_CHIP = '11,4';
 const SOCKET_CELL = '12,6';
 const EXIT_CELL = '12,7';
-const CHIP_CELLS = [NOOK_CHIP, POCKET_CHIP, ALCOVE_CHIP];
+const CHIP_CELLS = [START_CHIP, POCKET_CHIP, ALCOVE_CHIP];
 
 /** Shortest win of the whole graph (drops allowed): the stored solution is that win. */
-const PROVEN_SHORTEST_WIN = 48;
+const PROVEN_SHORTEST_WIN = 40;
 /** Measured with the one exhaustive pass of the graph. */
-const EXPECTED_STATES = 6487;
-const EXPECTED_CAN_WIN = 1561;
-const EXPECTED_DEAD = 4926;
+const EXPECTED_STATES = 4125;
+const EXPECTED_CAN_WIN = 1359;
+const EXPECTED_DEAD = 2766;
 /** Seconds the stored solution takes (ticks at 20 per second) and the limit: four times that, the level brings two new tiles. */
-const EXPECTED_SOLUTION_SECONDS = 9.4;
-const EXPECTED_TIME_LIMIT = 38;
+const EXPECTED_SOLUTION_SECONDS = 7.8;
+const EXPECTED_TIME_LIMIT = 32;
 const TIME_MARGIN = 4;
 
 /**
- * Stored actions: after 7 the player stands on the plate, after 8 he is in the nook (off the plate, with its chip), after 9
- * he is back on the plate and after 10 he has stepped down off it; after 24 the first block rests on the plate; after 38
- * the second block has filled the water.
+ * Stored actions: the first move steps west onto the plate (the door opens) and the second steps south off it (the door
+ * shuts); after 6 the player is at the foot of the lane; after 16 the first block rests on the plate; after 30 the second
+ * block has filled the water.
  */
-const ON_PLATE = 7;
-const IN_NOOK = 8;
-const BACK_ON_PLATE = 9;
-const STEPPED_OFF = 10;
-const BLOCK_ON_PLATE = 24;
-const WATER_FILLED = 38;
+const ON_PLATE = 1;
+const STEPPED_OFF = 2;
+const AT_LANE_FOOT = 6;
+const BLOCK_ON_PLATE = 16;
+const WATER_FILLED = 30;
 
 const EN = enLocale as TranslationNode;
 const FR = frLocale as TranslationNode;
@@ -254,7 +252,7 @@ describe('pilot level 58 Dead Weight', () => {
     expect(level.timeLimitSeconds).toBe(Math.ceil(TIME_MARGIN * seconds));
   });
 
-  it('is 14 wide and 9 high with two blocks and no monster, starts on the hint tile, and holds three chips (one in a nook beside the plate), a socket, an exit and one stretch of water, and no key, ordinary door, fire, ice or force floor', () => {
+  it('is 14 wide and 9 high with two blocks and no monster, starts on the hint tile, and holds three chips, a socket, an exit and one stretch of water, and no key, ordinary door, fire, ice or force floor', () => {
     const level = levelById(LEVEL_ID);
     expect(level.terrain[0]).toHaveLength(14);
     expect(level.terrain).toHaveLength(9);
@@ -276,11 +274,9 @@ describe('pilot level 58 Dead Weight', () => {
   });
 
   describe('the plate and the door', () => {
-    it('holds one red plate at the top of the lane, with a chip nook beside it, and one red hold door in the corridor, shut at the start', () => {
+    it('holds one red plate at the top of the lane, and one red hold door in the corridor, shut at the start', () => {
       const level = levelById(LEVEL_ID);
       expect(cellsOf(level, PLATE)).toEqual([key(PLATE_CELL)]);
-      expect(itemCells(level, 'chip')).toContain(NOOK_CHIP);
-      expect(terrainAt(level, NOOK_CELL)).toBe('floor');
       expect(cellsOf(level, DOOR_CLOSED)).toEqual([key(DOOR)]);
       expect(cellsOf(level, DOOR_OPEN)).toEqual([]);
       expect(ConfigRegistry.getTile(PLATE).plateColor).toBe('red');
@@ -291,23 +287,21 @@ describe('pilot level 58 Dead Weight', () => {
       expect(terrainNow(engineFor(level), DOOR)).toBe(DOOR_CLOSED);
     });
 
-    it('puts the player on the plate in the stored line: the door opens the moment he stands on it, shuts when he steps aside to the chip, opens as he returns and shuts when he steps down, so he cannot hold the plate and walk through the door', () => {
+    it('puts the player on the plate with his very first move: the door opens the moment he stands on it and shuts the moment he steps down, so he cannot hold the plate and walk through the door', () => {
       const level = levelById(LEVEL_ID);
       const seen = new Map<number, string>();
       replayStored(level, (engine, move) => {
-        seen.set(move, `${playerAt(engine)} ${terrainNow(engine, DOOR)} chips ${engine.getChipsRemaining()}`);
+        seen.set(move, `${playerAt(engine)} ${terrainNow(engine, DOOR)}`);
       });
-      expect(seen.get(ON_PLATE - 1)).toBe(`1,2 ${DOOR_CLOSED} chips 3`);
-      expect(seen.get(ON_PLATE)).toBe(`${key(PLATE_CELL)} ${DOOR_OPEN} chips 3`);
-      expect(seen.get(IN_NOOK)).toBe(`${key(NOOK_CELL)} ${DOOR_CLOSED} chips 2`);
-      expect(seen.get(BACK_ON_PLATE)).toBe(`${key(PLATE_CELL)} ${DOOR_OPEN} chips 2`);
-      expect(seen.get(STEPPED_OFF)).toBe(`1,2 ${DOOR_CLOSED} chips 2`);
+      expect(seen.get(ON_PLATE)).toBe(`${key(PLATE_CELL)} ${DOOR_OPEN}`);
+      expect(seen.get(STEPPED_OFF)).toBe(`1,2 ${DOOR_CLOSED}`);
+      expect(level.solution?.slice(0, 2)).toBe('WS');
     });
 
     it('opens the door from the plate with no block in the level at all, and the door is too far to reach from it before it shuts: ten cells and four rows away', () => {
       const level = withoutBlockAt(withoutBlockAt(levelById(LEVEL_ID), BLOCK_A), BLOCK_B);
       const engine = engineFor(level);
-      play(engine, 'WWNNNNN');
+      play(engine, 'W');
       expect(playerAt(engine)).toBe(key(PLATE_CELL));
       expect(terrainNow(engine, DOOR)).toBe(DOOR_OPEN);
       play(engine, 'S');
@@ -317,23 +311,21 @@ describe('pilot level 58 Dead Weight', () => {
       expect(Math.abs(DOOR[0] - PLATE_CELL[0]) + Math.abs(DOOR[1] - PLATE_CELL[1])).toBeGreaterThan(1);
     });
 
-    it('keeps the door open for good once the first block rests on the plate, and shut apart from the two moves the player stands on the plate: the block is the weight the player cannot be', () => {
+    it('keeps the door open for good once the first block rests on the plate, and shut apart from the one move the player stands on the plate: the block is the weight the player cannot be', () => {
       const level = levelById(LEVEL_ID);
       const solutionLength = level.solution?.length ?? 0;
       const doorByMove = new Map<number, string>();
       replayStored(level, (engine, move) => {
         if (move < solutionLength) doorByMove.set(move, terrainNow(engine, DOOR));
       });
-      for (let move = 1; move < BLOCK_ON_PLATE; move++) {
-        expect(doorByMove.get(move), `after move ${move}`).toBe(move === ON_PLATE || move === BACK_ON_PLATE ? DOOR_OPEN : DOOR_CLOSED);
-      }
+      for (let move = 1; move < BLOCK_ON_PLATE; move++) expect(doorByMove.get(move), `after move ${move}`).toBe(move === ON_PLATE ? DOOR_OPEN : DOOR_CLOSED);
       for (let move = BLOCK_ON_PLATE; move < solutionLength; move++) expect(doorByMove.get(move), `after move ${move}`).toBe(DOOR_OPEN);
     });
 
     it('lets the player push the first block west into the lane head from the east, then north up the lane onto the plate, and east along the corridor', () => {
       const level = levelById(LEVEL_ID);
       const toHead = engineFor(level);
-      play(toHead, 'NW');
+      play(toHead, `${level.solution?.slice(0, AT_LANE_FOOT)}EENW`);
       expect(blocksAt(toHead)).toEqual([key(LANE_HEAD), key(BLOCK_B)].sort());
       expect(playerAt(toHead)).toBe(key(BLOCK_A));
       const onPlate = engineFor(level);
@@ -341,7 +333,7 @@ describe('pilot level 58 Dead Weight', () => {
       expect(blocksAt(onPlate)).toEqual([key(PLATE_CELL), key(BLOCK_B)].sort());
       expect(playerAt(onPlate)).toBe('1,2');
       const east = engineFor(level);
-      play(east, 'WWNE');
+      play(east, `${level.solution?.slice(0, AT_LANE_FOOT)}NE`);
       expect(blocksAt(east)).toEqual(['3,5', key(BLOCK_B)].sort());
     });
 
@@ -383,7 +375,7 @@ describe('pilot level 58 Dead Weight', () => {
       expect(terrainAt(level, POCKET_TOP)).toBe('floor');
     });
 
-    it('keeps a chip in the nook beside the plate, one in the pocket and one in the alcove beyond the door: every stretch of the way has something to take', () => {
+    it('keeps a chip in the start room, one in the pocket and one in the alcove beyond the door: every stretch of the way has something to take', () => {
       const level = levelById(LEVEL_ID);
       for (const cell of CHIP_CELLS) expect(itemCells(level, 'chip')).toContain(cell);
     });
@@ -412,13 +404,13 @@ describe('pilot level 58 Dead Weight', () => {
       expect(reach.coveredChip).toBe(0);
     }, PROOF_TIMEOUT_MS);
 
-    it('would see a covered chip, and the validator would warn, with a chip in the lane the first block is pushed up (control)', () => {
+    it('would see a covered chip, and the validator would warn, with a chip on the corridor row where the first block is pushed east (control)', () => {
       const level = levelById(LEVEL_ID);
       const items = level.items.map((row) => [...row]);
-      items[3][LANE_X] = 'chip';
-      const lane = { ...level, items, chipsRequired: level.chipsRequired + 1 };
-      expect(validatorIssues(lane, false)).toEqual([HIDDEN_BY_BLOCK]);
-      expect(blockReach(lane).coveredChip).toBeGreaterThan(0);
+      items[CORRIDOR_ROW][3] = 'chip';
+      const covered = { ...level, items, chipsRequired: level.chipsRequired + 1 };
+      expect(validatorIssues(covered, false)).toEqual([HIDDEN_BY_BLOCK]);
+      expect(blockReach(covered).coveredChip).toBeGreaterThan(0);
     }, PROOF_TIMEOUT_MS);
 
     it('would see the start cell covered if a block stood on it (control): the probe is not blind to the hint cell', () => {

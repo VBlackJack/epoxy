@@ -2874,21 +2874,21 @@
       "titleKey": "pilot.levels.level_58.title",
       "hintKey": "pilot.levels.level_58.hint",
       "password": "WGHT",
-      "timeLimitSeconds": 38,
+      "timeLimitSeconds": 32,
       "chipsRequired": 3,
       "playerStart": {
-        "x": 3,
-        "y": 6,
-        "dir": "E"
+        "x": 2,
+        "y": 1,
+        "dir": "W"
       },
       "rows": [
         "##############",
-        "#.C###########",
+        "#.H###########",
         "#.############",
         "#.###C.#######",
         "#.###..####C##",
         "#......W.....#",
-        "#..H######.#S#",
+        "#.C.######.#S#",
         "############E#",
         "##############"
       ],
@@ -2921,7 +2921,7 @@
       ],
       "trapLinks": [],
       "cloneLinks": [],
-      "solution": "WWNNNNNEWSSSSSEENWSWNNNNSSSEEEENNESWSEEEEEENSESS"
+      "solution": "WSSSSSEENWSWNNNNSSSEEEENNESWSEEEEEENSESS"
     }
   ]
 }
