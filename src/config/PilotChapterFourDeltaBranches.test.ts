@@ -30,10 +30,10 @@ const PROOF_TIMEOUT_MS = 240000;
 
 const LEVEL_ID = 'epoxy_p_53';
 const BLOCK_TYPE = 'dirt_block';
-const PROVEN_SHORTEST_WIN = 65;
-/** Stored actions: after 37 moves the far block stands at the feed; after 46 moves the near block closes the north exit of pad B. */
-const FAR_BLOCK_AT_FEED_AT = 37;
-const NORTH_EXIT_CLOSED_AT = 46;
+const STORED_SAFE_WIN = 79;
+/** Stored actions: after 20 moves the far block stands at the feed; after 60 moves the near block closes the north exit of pad B (the bridge is already built). */
+const FAR_BLOCK_AT_FEED_AT = 20;
+const NORTH_EXIT_CLOSED_AT = 60;
 
 type Cell = readonly [number, number];
 
@@ -111,17 +111,17 @@ const WRONG_BRANCHES: WrongBranch[] = [
     moves: 'S',
     at: '4,12',
     chipsLeft: 1,
-    blocks: ['6,3'],
-    states: 2328
+    blocks: [],
+    states: 177
   },
   {
     name: 'pushing the far block past the feed into the hall: it is stuck there for good',
     prefix: FAR_BLOCK_AT_FEED_AT,
     moves: 'N',
     at: '6,3',
-    chipsLeft: 1,
+    chipsLeft: 2,
     blocks: ['4,10', '6,2'],
-    states: 1425
+    states: 2793
   }
 ];
 
@@ -162,13 +162,13 @@ describe('pilot level 53 Delta wrong branches', () => {
     expect(engine.getTerrain()[y][x]).toBe('dirt');
   });
 
-  it('wins in 19 final moves once the north exit is closed with the pocket chip taken and the far block at the feed (positive control, the stored way)', () => {
+  it('wins in 19 final moves once the bridge is built, the pocket chip taken and the north exit closed (positive control, the stored way)', () => {
     const level = levelById(LEVEL_ID);
     const engine = engineFor(level);
     play(engine, (level.solution ?? '').slice(0, NORTH_EXIT_CLOSED_AT));
     const graph = explore(engine, true);
     expect(graph.canWin).toBeGreaterThan(0);
-    expect(graph.shortestWin).toBe(PROVEN_SHORTEST_WIN - NORTH_EXIT_CLOSED_AT);
+    expect(graph.shortestWin).toBe(STORED_SAFE_WIN - NORTH_EXIT_CLOSED_AT);
   }, PROOF_TIMEOUT_MS);
 
   it.each([

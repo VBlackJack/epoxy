@@ -2617,7 +2617,7 @@
       "titleKey": "pilot.levels.level_53.title",
       "hintKey": "pilot.levels.level_53.hint",
       "password": "DLTA",
-      "timeLimitSeconds": 41,
+      "timeLimitSeconds": 50,
       "chipsRequired": 2,
       "playerStart": {
         "x": 5,
@@ -2661,7 +2661,7 @@
       ],
       "trapLinks": [],
       "cloneLinks": [],
-      "solution": "SESEEWENNNNNNNNNNEESWNWSSSSSSSEENNNNNSSSSSWWSSNNNNNNNNEEEESEEWWWW"
+      "solution": "SESWNWSSSSSSSEENNNNNSSSSSWWNNNNNNEEEEWENNNEENNNNNNWWSSSSSSSSNNNNNNNNEEEESEEWWWW"
     }
   ]
 }

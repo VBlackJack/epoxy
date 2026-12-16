@@ -7174,7 +7174,7 @@
       },
       "level_53": {
         "title": "Delta",
-        "hint": "Un bloc sort d'un téléporteur tout droit, et quand ce côté de l'autre est muré, il ressort du sien. Toi, tu prends le premier côté libre, le nord avant le sud. Un bloc construit le pont, l'autre ferme le côté nord : lequel peut l'atteindre ?"
+        "hint": "Un bloc ne sort d'un téléporteur que tout droit : si ce côté de l'autre est muré, il ressort par le sien. Toi, tu prends le premier côté libre, le nord avant le sud. Un bloc construit le pont, l'autre ferme le côté nord : lequel peut l'atteindre ? Et attends que le pont soit posé avant de sauter."
       }
     },
     "chapter": {

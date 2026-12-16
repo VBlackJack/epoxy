@@ -82,18 +82,25 @@ const ISLAND_CHIP = '6,15';
 const SOCKET_CELL = '3,15';
 const EXIT_CELL = '2,15';
 
-/** Shortest win of the whole graph: the stored solution is that win. */
+/** Shortest win of the whole graph: it closes the north exit before the bridge lands, which a hurried jump turns into a drowning. */
 const PROVEN_SHORTEST_WIN = 65;
+const BRIDGE_LAST_LINE = 'SESEEWENNNNNNNNNNEESWNWSSSSSSSEENNNNNSSSSSWWSSNNNNNNNNEEEESEEWWWW';
+/** Move of that line that feeds the far block into the ring while the north exit is already closed. */
+const BRIDGE_LAST_FEED_AT = 57;
+/** Shortest win that bridges the island water before closing the north exit: the stored solution is that win. */
+const STORED_SAFE_WIN = 79;
 /** Measured with the one exhaustive pass of the graph. */
 const EXPECTED_STATES = 42996;
 const EXPECTED_CAN_WIN = 12372;
 const EXPECTED_DEAD = 30624;
-/** Seconds the stored solution takes (273 ticks at 20 per second) and the limit set at three times that, rounded up. */
-const EXPECTED_SOLUTION_SECONDS = 13.65;
-const EXPECTED_TIME_LIMIT = 41;
+/** Seconds the stored solution takes (329 ticks at 20 per second) and the limit set at three times that, rounded up. */
+const EXPECTED_SOLUTION_SECONDS = 16.45;
+const EXPECTED_TIME_LIMIT = 50;
 const MIN_TIME_MARGIN = 3;
 /** Ticks an entry may take to settle (the ring ride takes about twenty). */
 const SETTLE_TICKS = 60;
+/** Ticks a real-time replay waits at most for one move to be accepted. */
+const MAX_WAIT_TICKS = 100;
 
 function levelById(id: string): CompiledLevel {
   const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
@@ -187,6 +194,26 @@ function settle(engine: GameEngine): void {
   for (let i = 0; i < SETTLE_TICKS && engine.getPlayer().alive; i++) engine.tick();
 }
 
+/**
+ * Plays a line as a hurried player would: each move is pressed on every tick until the engine takes it, and the player
+ * must be alive after every tick. Returns the move during which he died, or null when the line wins alive.
+ */
+function hurriedReplay(level: CompiledLevel, line: string): { diedAt: number | null; engine: GameEngine } {
+  const engine = engineFor(level);
+  for (let i = 0; i < line.length; i++) {
+    let waited = 0;
+    while (!engine.attemptPlayerMove(line[i] as Direction)) {
+      engine.tick();
+      if (!engine.getPlayer().alive) return { diedAt: i + 1, engine };
+      expect(++waited, `move ${i + 1} of ${line} is never taken`).toBeLessThanOrEqual(MAX_WAIT_TICKS);
+    }
+    engine.tick();
+    if (!engine.getPlayer().alive) return { diedAt: i + 1, engine };
+  }
+  for (let i = 0; i < SETTLE_TICKS && !engine.isLevelCompleted() && engine.getPlayer().alive; i++) engine.tick();
+  return { diedAt: engine.getPlayer().alive ? null : line.length, engine };
+}
+
 /** Follows a force-floor ride from `first` through pad A (out of pad B, straight on) and returns the cells and the stopping cell. */
 function followRide(level: CompiledLevel, first: Cell): { cells: Cell[]; stop: Cell } {
   const cells: Cell[] = [];
@@ -218,10 +245,10 @@ describe('pilot level 53 Delta', () => {
     expect(chapters[3].levels).toEqual(['epoxy_p_45', 'epoxy_p_46', 'epoxy_p_47', 'epoxy_p_48', 'epoxy_p_49', 'epoxy_p_50', 'epoxy_p_51', 'epoxy_p_52', LEVEL_ID]);
   });
 
-  it('replays its stored solution to a win in 65 moves with no drop and no chain push, and passes the validator with and without it', () => {
+  it('replays its stored solution to a win in 79 moves with no drop and no chain push, and passes the validator with and without it', () => {
     const level = levelById(LEVEL_ID);
     expect(storedSolutionWins(level)).toBe(true);
-    expect(level.solution?.length).toBe(PROVEN_SHORTEST_WIN);
+    expect(level.solution?.length).toBe(STORED_SAFE_WIN);
     expect(level.solution).toMatch(/^[NESW]+$/);
     expect(level.solution).not.toContain(DROP_BOOTS_FORCE_LETTER);
     expect(replayStored(level, () => undefined).getChainPushCount()).toBe(0);
@@ -381,31 +408,72 @@ describe('pilot level 53 Delta', () => {
     });
   });
 
+  describe('the order of the bridge and the closure, in real time', () => {
+    it('drowns a hurried player on the bridge-last line: holding east after the closing feed jumps before the bridge lands, out of pad B southward onto the water', () => {
+      const { diedAt, engine } = hurriedReplay(levelById(LEVEL_ID), BRIDGE_LAST_LINE);
+      expect(diedAt).toBe(BRIDGE_LAST_FEED_AT + 1);
+      expect(playerAt(engine)).toBe(key(ISLAND_WATER));
+      expect(engine.getPlayer().deathReasonKey).toBe(DEATH_WATER_REASON);
+    });
+
+    it('keeps the stored line alive at every tick for a hurried player, and it still wins', () => {
+      const { diedAt, engine } = hurriedReplay(levelById(LEVEL_ID), levelById(LEVEL_ID).solution ?? '');
+      expect(diedAt).toBeNull();
+      expect(engine.isLevelCompleted()).toBe(true);
+    });
+  });
+
   describe('one pass over the whole state graph', () => {
     let graph: StateGraph;
     const ringVisits: string[] = [];
     const parkedBlocks: string[] = [];
+    let nearGoneOpen = 0;
+    let nearGoneOpenWinnable = 0;
 
     beforeAll(() => {
       const ring = new Set(RING_CELLS);
       const forbidden = new Set([key(ISLAND_WATER), key(BASIN), key(PAD_A), key(PAD_B), ...RING_CELLS]);
-      graph = exploreStateGraph(engineFor(levelById(LEVEL_ID)), {
+      const start = engineFor(levelById(LEVEL_ID));
+      const nearUid = start.getEntities().find((b) => b.x === NEAR_BLOCK[0] && b.y === NEAR_BLOCK[1])?.uid;
+      expect(nearUid).toBeDefined();
+      graph = exploreStateGraph(start, {
         stateCap: STATE_CAP,
         allowDrops: true,
         trackDepth: true,
         onState: (engine) => {
           if (ring.has(playerAt(engine))) ringVisits.push(playerAt(engine));
           for (const cell of blockCells(engine)) if (forbidden.has(cell)) parkedBlocks.push(cell);
+        },
+        onResolved: (engine, canWin) => {
+          const nearGone = !engine.getEntities().some((b) => b.uid === nearUid);
+          if (!nearGone || blockCells(engine).includes(key(NORTH_EXIT))) return;
+          nearGoneOpen++;
+          if (canWin) nearGoneOpenWinnable++;
         }
       });
     }, PROOF_TIMEOUT_MS);
 
-    it('holds no win shorter than 65 moves and the stored solution is that shortest win', () => {
+    it('holds no win shorter than 65 moves, and that shortest win closes the north exit before it bridges the island water', () => {
       expect(graph.shortestWin).toBe(PROVEN_SHORTEST_WIN);
-      expect(levelById(LEVEL_ID).solution?.length).toBe(PROVEN_SHORTEST_WIN);
       const win = searchShortestWin(engineFor(levelById(LEVEL_ID)), { stateCap: STATE_CAP, allowDrops: true });
-      expect((win?.actions ?? []).join('')).toBe(levelById(LEVEL_ID).solution);
+      expect((win?.actions ?? []).join('')).toBe(BRIDGE_LAST_LINE);
     }, PROOF_TIMEOUT_MS);
+
+    it('stores the shortest win that bridges the island water before closing the north exit (79 moves)', () => {
+      const level = levelById(LEVEL_ID);
+      const closedFirst = (engine: GameEngine): boolean =>
+        blockCells(engine).includes(key(NORTH_EXIT)) && terrainNow(engine, ISLAND_WATER) === 'water';
+      const safe = exploreStateGraph(engineFor(level), { stateCap: STATE_CAP, allowDrops: true, trackDepth: true, expandIf: (e) => !closedFirst(e) });
+      expect(safe.shortestWin).toBe(STORED_SAFE_WIN);
+      expect(level.solution?.length).toBe(STORED_SAFE_WIN);
+      const replay = replayStored(level, (engine) => expect(closedFirst(engine)).toBe(false));
+      expect(replay.isLevelCompleted()).toBe(true);
+    }, PROOF_TIMEOUT_MS);
+
+    it('loses every state where the near block has gone through a pad while the north exit is open: nothing can close it any more', () => {
+      expect(nearGoneOpen).toBeGreaterThan(0);
+      expect(nearGoneOpenWinnable).toBe(0);
+    });
 
     it('has a graph with 42,996 states, of which 12,372 can still win and the other 30,624 are lost', () => {
       expect(graph.states).toBe(EXPECTED_STATES);
@@ -421,7 +489,7 @@ describe('pilot level 53 Delta', () => {
     });
   });
 
-  it('follows the stored plan: the pocket chip by the first jump, the near block down the corridor, the far block up to the feed, the north exit closed, the bridge, then the island', () => {
+  it('follows the stored plan: the near block down the corridor, the far block up to the feed and into the ring while the north exit is open, the pocket chip by the jump north, then the north exit closed and the island', () => {
     const level = levelById(LEVEL_ID);
     const firsts: Record<string, number> = {};
     const note = (name: string, move: number): void => {
@@ -436,12 +504,12 @@ describe('pilot level 53 Delta', () => {
       for (const left of [1, 0]) if (engine.getChipsRemaining() === left) note(`${left} chips left`, move);
     });
     expect(firsts).toEqual({
-      '1 chips left': 6,
-      'near block at the corridor top': 21,
-      'far block at the feed': 37,
-      'north exit closed': 46,
-      'island water bridged': 57,
-      '0 chips left': 61
+      'near block at the corridor top': 4,
+      'far block at the feed': 20,
+      'island water bridged': 36,
+      '1 chips left': 38,
+      'north exit closed': 60,
+      '0 chips left': 75
     });
     expect(terrainNow(replayStored(level, () => undefined), BASIN)).toBe('water');
   });
