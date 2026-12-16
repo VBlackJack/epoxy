@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Pilot campaign level 53 "Delta" is the ninth level of chapter 4, "Currents", and its first peak: two dirt blocks, one teleporter pair and a force floor ring. A block pushed into the first pad finds the far side of the second pad walled, so it comes back out of its own pad onto the ring, which carries it into the pad again and drops it straight onto the island water as a bridge; you, walking into the same pad, come out by the first open side, north before south. The block next to the feed must instead go down the corridor and close the north exit (after you have taken the chip beside it), while the other block, which can only reach the feed, builds the bridge. Feeding the nearest block first bridges the water but leaves every jump coming out north. It is timed at 41 seconds.
+
 ## [2.78.0] - 2026-12-15
 
 ### Fixed

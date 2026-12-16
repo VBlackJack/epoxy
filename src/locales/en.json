@@ -7171,6 +7171,10 @@
       "level_52": {
         "title": "Connection",
         "hint": "A force floor carries you straight into a teleporter, and you come out moving the same way. Red and blue teleporters form two separate networks: trace each chain to its end before stepping on."
+      },
+      "level_53": {
+        "title": "Delta",
+        "hint": "A block leaves a teleporter straight ahead, and when that side of the other one is walled, it comes back out of its own. You take the first open side, north before south. One block builds the bridge, the other closes the north side: which one can reach it?"
       }
     },
     "chapter": {
