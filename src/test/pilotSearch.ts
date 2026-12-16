@@ -60,8 +60,10 @@ export function dropAction(itemId: string): SearchAction {
  * water turned to dirt and dirt turned to floor count), every entity in its
  * array order (which sets the update order) with position, direction and
  * cooldown (blocks, pink balls and other monsters; the cooldowns carry the
- * tick phase of their moves), and the random generator state, so levels with
- * random elements are never merged wrongly.
+ * tick phase of their moves), the random generator state, so levels with
+ * random elements are never merged wrongly, and the signal network (latch
+ * bits, last outputs, counters) and pending pulses, so two states that differ
+ * only in what the wires remember stay apart.
  */
 export function searchStateKey(engine: GameEngine): string {
   const state: UndoSnapshot = engine.captureState();
@@ -85,7 +87,10 @@ export function searchStateKey(engine: GameEngine): string {
     entities,
     state.rngState,
     ...(phase ? [phase] : []),
-    ...(shots ? [shots] : [])
+    ...(shots ? [shots] : []),
+    // Absent (and the key unchanged) on every level without a signal network.
+    ...(state.signals ? [state.signals] : []),
+    ...(state.signalPulses ? [state.signalPulses] : [])
   ]);
 }
 

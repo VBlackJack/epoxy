@@ -45,6 +45,9 @@ const TERRAIN_CODES: Record<string, string> = {
 };
 const KEY_ID = 'key_red';
 const STATE_CAP = 50000;
+const SIGNAL_PLATE = 'signal_plate';
+const SIGNAL_LATCH = 'signal_latch_off';
+const SIGNAL_DOOR = 'hold_door_red_closed';
 /** Ticks a single block push takes the player, for the phase test: any positive count works. */
 const SOME_TICKS = 1;
 
@@ -180,5 +183,36 @@ describe('pilot search state key', () => {
     const later = engineFor(room(['#######', '#P..O.#', '#######'], 'E'));
     for (let i = 0; i < SOME_TICKS; i++) later.tick();
     expect(searchStateKey(later)).not.toBe(searchStateKey(still));
+  });
+
+  it('tells apart two states that differ only in a latch bit or a last output of the signal network', () => {
+    const level = room(['#######', '#P....#', '#######']);
+    level.terrain[1][3] = SIGNAL_PLATE;
+    level.terrain[1][4] = SIGNAL_LATCH;
+    level.terrain[1][5] = SIGNAL_DOOR;
+    level.signalLinks = [
+      { fromX: 3, fromY: 1, toX: 4, toY: 1 },
+      { fromX: 4, fromY: 1, toX: 5, toY: 1 }
+    ];
+    const engine = engineFor(level);
+    const start = engine.captureState();
+    expect(start.signals).toBeDefined();
+    const sameKey = searchStateKey(engine);
+    engine.restoreState(structuredClone(start));
+    expect(searchStateKey(engine)).toBe(sameKey);
+
+    const latched = structuredClone(start);
+    const bits = latched.signals?.latchBits ?? [];
+    expect(bits.length).toBeGreaterThan(0);
+    if (latched.signals) latched.signals.latchBits = bits.map((bit) => !bit);
+    engine.restoreState(latched);
+    const latchKey = searchStateKey(engine);
+    expect(latchKey).not.toBe(sameKey);
+
+    const outputs = structuredClone(start);
+    if (outputs.signals) outputs.signals.lastOutputs = outputs.signals.lastOutputs.map((out) => !out);
+    engine.restoreState(outputs);
+    expect(searchStateKey(engine)).not.toBe(sameKey);
+    expect(searchStateKey(engine)).not.toBe(latchKey);
   });
 });
