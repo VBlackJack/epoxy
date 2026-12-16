@@ -7191,6 +7191,10 @@
       "level_57": {
         "title": "Proxy",
         "hint": "A block that comes to rest on the green button flips the green walls just as you do, and pushing it off puts you on the button: a second press. The way east is open now, so check what it will be once the block sits on the button."
+      },
+      "level_58": {
+        "title": "Dead Weight",
+        "hint": "A red door stays open only while something presses the red plate, and you cannot stand on the plate and walk through the door as well. A block can sit on the plate in your place, but the block nearest the water is the only one that can climb to the plate."
       }
     },
     "chapter": {
