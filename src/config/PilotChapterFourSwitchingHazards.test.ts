@@ -67,10 +67,10 @@ describe('pilot level 51 Switching hazard scan', () => {
     expect(scan.deaths.map((d) => `${d.x},${d.y}`).sort()).toEqual(WATER_DEATH_CELLS);
   }, PROOF_TIMEOUT_MS);
 
-  it('has no death while a block comes out of a pad, whatever the player does and however fast: every push through a pad is followed by every sequence of inputs, one every two ticks', () => {
+  it('has no crush while a block comes out of a pad, whatever the player does and however fast: every push through a pad is followed by every sequence of inputs, one every two ticks, and the only death is the settled one (the player who walks into the departure pad from the west comes out on the water at 12,5)', () => {
     // The settled scan waits for every move to finish before the next one, so it cannot see the player act while a pushed block
     // is still arriving. Here every settled state is taken, every move that sends a block through a pad is played, and from there
-    // the player may press any direction or nothing every two ticks for a few steps: no state may kill him, by water or by a block.
+    // the player may press any direction or nothing every two ticks for a few steps: no state may crush him, and the only death is the water one.
     const level = levelById(LEVEL_ID);
     const settled: UndoSnapshot[] = [];
     const engine = new GameEngine();
@@ -78,16 +78,25 @@ describe('pilot level 51 Switching hazard scan', () => {
     exploreStateGraph(engine, { stateCap: STATE_CAP, allowDrops: true, onState: (e) => settled.push(e.captureState()) });
     expect(settled).toHaveLength(EXPECTED_STATES);
     let starts = 0;
-    let deaths = 0;
     let crushes = 0;
     let nodes = 0;
+    const deaths = new Map<string, number>();
     const world = new GameEngine();
     world.loadLevel(level);
-    const advance = (from: UndoSnapshot, input: Direction | null): UndoSnapshot => {
+    // A restored snapshot always comes back with a living player, so a death is read right after the ticks that cause it.
+    const recordDeath = (): boolean => {
+      if (world.getPlayer().alive) return false;
+      const reason = world.getPlayer().deathReasonKey;
+      if (reason === DEATH_BLOCK_REASON) crushes++;
+      const death = `${reason}@${world.getPlayer().x},${world.getPlayer().y}`;
+      deaths.set(death, (deaths.get(death) ?? 0) + 1);
+      return true;
+    };
+    const advance = (from: UndoSnapshot, input: Direction | null): UndoSnapshot | null => {
       world.restoreState(from);
       if (input !== null) world.attemptPlayerMove(input);
-      for (let i = 0; i < REAL_TIME_TICKS_PER_STEP; i++) world.tick();
-      return world.captureState();
+      for (let i = 0; i < REAL_TIME_TICKS_PER_STEP && world.getPlayer().alive; i++) world.tick();
+      return recordDeath() ? null : world.captureState();
     };
     const blocksNow = (): string[] =>
       world
@@ -103,6 +112,7 @@ describe('pilot level 51 Switching hazard scan', () => {
           .map((b) => [b.x, b.y]);
         world.attemptPlayerMove(dir);
         world.tick();
+        if (recordDeath()) continue;
         const after = blocksNow();
         // A push through a pad: the block left its cell for another that is not next to it, or it sank.
         const jumped =
@@ -116,32 +126,24 @@ describe('pilot level 51 Switching hazard scan', () => {
           const next: UndoSnapshot[] = [];
           for (const current of layer) {
             world.restoreState(current);
-            if (!world.getPlayer().alive) {
-              deaths++;
-              if (world.getPlayer().deathReasonKey === DEATH_BLOCK_REASON) crushes++;
-              continue;
-            }
             const id = JSON.stringify([Object.entries(current.player), current.entities.map((b) => [b.x, b.y, b.cooldownTicks, b.isSliding])]);
             if (seen.has(id)) continue;
             seen.add(id);
             nodes++;
-            for (const input of [null, ...DIRECTIONS]) next.push(advance(current, input));
+            for (const input of [null, ...DIRECTIONS]) {
+              const advanced = advance(current, input);
+              if (advanced !== null) next.push(advanced);
+            }
           }
           layer = next;
           expect(seen.size, 'the real-time search of one push stays under its cap').toBeLessThanOrEqual(REAL_TIME_NODE_CAP);
-        }
-        for (const current of layer) {
-          world.restoreState(current);
-          if (!world.getPlayer().alive) {
-            deaths++;
-            if (world.getPlayer().deathReasonKey === DEATH_BLOCK_REASON) crushes++;
-          }
         }
       }
     }
     expect(starts).toBe(EXPECTED_REAL_TIME_STARTS);
     expect(nodes).toBeGreaterThan(0);
     expect(crushes).toBe(0);
-    expect(deaths).toBe(0);
+    expect([...deaths.keys()].filter((d) => d.startsWith(DEATH_BLOCK_REASON))).toEqual([]);
+    expect([...deaths.keys()].sort()).toEqual([`${DEATH_WATER_REASON}@12,5`]);
   }, PROOF_TIMEOUT_MS);
 });
