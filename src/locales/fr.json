@@ -7183,6 +7183,10 @@
       "level_55": {
         "title": "Grand courant",
         "hint": "Un bloc poussé dans un téléporteur ressort tout droit et ferme ce côté de l'autre. Un seul bloc peut monter dans le premier téléporteur : lequel ? Sans les bottes, le côté est du second téléporteur est un tapis à sens unique vers la salle de sortie. Tant que tu portes les bottes ventouses, un panneau d'interdiction ferme un côté de téléporteur ou un tapis : pose-les là où tu en auras encore besoin."
+      },
+      "level_56": {
+        "title": "L'Envers",
+        "hint": "Un appui sur le bouton vert retourne tous les murs verts : ce qui est ouvert se ferme, ce qui est fermé s'ouvre. Ici le bouton est en tête d'un tapis à sens unique : tu n'appuies qu'une fois. Regarde ce qui reste derrière un mur avant de le retourner."
       }
     },
     "chapter": {
@@ -7201,6 +7205,10 @@
       "4": {
         "title": "Courants",
         "subtitle": "Les tapis roulants, les téléporteurs et le chrono."
+      },
+      "5": {
+        "title": "Circuits",
+        "subtitle": "Les boutons, les plaques et les fils qui les relient."
       }
     }
   },

@@ -303,7 +303,7 @@ describe('pilot level 49 Freight', () => {
 
   it('is the fifth level of chapter 4, after Customs', () => {
     const chapters = ConfigRegistry.getPilotChapters();
-    expect(chapters.map((c) => c.id)).toEqual(['pilot_chapter_1', 'pilot_chapter_2', 'pilot_chapter_3', 'pilot_chapter_4']);
+    expect(chapters.map((c) => c.id)).toEqual(['pilot_chapter_1', 'pilot_chapter_2', 'pilot_chapter_3', 'pilot_chapter_4', 'pilot_chapter_5']);
     expect(chapters[3].levels[4]).toBe(FREIGHT_LEVEL);
   });
 

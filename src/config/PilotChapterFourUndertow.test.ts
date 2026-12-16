@@ -262,7 +262,7 @@ describe('pilot level 55 Undertow', () => {
 
   it('is the eleventh and last level of chapter 4, after Transit', () => {
     const chapters = ConfigRegistry.getPilotChapters();
-    expect(chapters.map((c) => c.id)).toEqual(['pilot_chapter_1', 'pilot_chapter_2', 'pilot_chapter_3', 'pilot_chapter_4']);
+    expect(chapters.map((c) => c.id)).toEqual(['pilot_chapter_1', 'pilot_chapter_2', 'pilot_chapter_3', 'pilot_chapter_4', 'pilot_chapter_5']);
     expect(chapters[3].levels).toEqual([
       'epoxy_p_45',
       'epoxy_p_46',

@@ -245,7 +245,7 @@ describe('pilot level 50 Through the Wall', () => {
 
   it('is the sixth level of chapter 4, after Freight', () => {
     const chapters = ConfigRegistry.getPilotChapters();
-    expect(chapters.map((c) => c.id)).toEqual(['pilot_chapter_1', 'pilot_chapter_2', 'pilot_chapter_3', 'pilot_chapter_4']);
+    expect(chapters.map((c) => c.id)).toEqual(['pilot_chapter_1', 'pilot_chapter_2', 'pilot_chapter_3', 'pilot_chapter_4', 'pilot_chapter_5']);
     expect(chapters[3].levels[5]).toBe(LEVEL_ID);
   });
 

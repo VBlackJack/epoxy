@@ -7183,6 +7183,10 @@
       "level_55": {
         "title": "Undertow",
         "hint": "A block pushed into a teleporter comes out straight ahead and closes that side of the other one. Only one block can go up into the first teleporter: which one? Without the boots, the east side of the second teleporter is a one-way floor into the exit room. While you wear force boots, a no-boots sign shuts a teleporter side or a force floor: put them down where you will need them again."
+      },
+      "level_56": {
+        "title": "Flip Side",
+        "hint": "One press of the green button flips every green wall: what is open closes, and what is shut opens. Here the button sits at the head of a one-way lane, so you only get one press. Look at what stays behind a wall before you flip it."
       }
     },
     "chapter": {
@@ -7201,6 +7205,10 @@
       "4": {
         "title": "Currents",
         "subtitle": "Force floors, teleporters and the clock."
+      },
+      "5": {
+        "title": "Circuits",
+        "subtitle": "Buttons, plates and the wires between them."
       }
     }
   },

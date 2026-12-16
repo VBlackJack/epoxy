@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Pilot campaign level 56 "Flip Side" is the first level of chapter 5, "Circuits", and introduces the green button and the toggle walls: one press flips every green wall, so what is open closes and what is shut opens. The button sits right below the start, at the head of a one-way lane: stepping on it shuts the wall behind you and the lane carries you to the hall, so it can only be pressed once. The hall holds a wing of two chips behind an open wall, which the press shuts for good, and the way to the socket behind a closed wall, which the press opens: the wing has to be emptied before you press. It is timed at 25 seconds.
+
 ## [2.80.0] - 2026-12-16
 
 ### Fixed
