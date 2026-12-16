@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.81.0] - 2026-12-16
+
 ### Added
 
 - Pilot campaign level 56 "Flip Side" is the first level of chapter 5, "Circuits", and introduces the green button and the toggle walls: one press flips every green wall, so what is open closes and what is shut opens. The button sits at the head of a one-way lane, so it can only be pressed once; the wing of chips behind an open wall is shut for good by the press, and a chip behind a shut wall in the corridor opens with it. It is timed at 34 seconds.
