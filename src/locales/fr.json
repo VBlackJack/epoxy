@@ -7195,6 +7195,10 @@
       "level_58": {
         "title": "Poids mort",
         "hint": "Une porte rouge ne reste ouverte que tant que quelque chose appuie sur la plaque rouge, et tu ne peux pas rester sur la plaque et franchir la porte en même temps. Un bloc peut peser à ta place, mais le bloc le plus proche de l'eau est le seul qui puisse monter jusqu'à la plaque."
+      },
+      "level_59": {
+        "title": "Les mains prises",
+        "hint": "Une porte ne s'ouvre que lorsque toutes les plaques de sa couleur sont appuyées : la porte rouge veut ses deux plaques rouges, et une plaque ne commande que les portes de sa couleur. Tiens une plaque toi-même et laisse un bloc peser sur l'autre, mais la plaque rouge la plus proche du bloc n'est pas la bonne pour lui."
       }
     },
     "chapter": {

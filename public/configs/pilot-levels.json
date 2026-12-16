@@ -2922,6 +2922,79 @@
       "trapLinks": [],
       "cloneLinks": [],
       "solution": "WSSSSSEENWSWNNNNSSSEEEENNESWSEEEEEENSESS"
+    },
+    {
+      "id": "epoxy_p_59",
+      "theme": "cyber_neon",
+      "number": 59,
+      "titleKey": "pilot.levels.level_59.title",
+      "hintKey": "pilot.levels.level_59.hint",
+      "password": "HAND",
+      "timeLimitSeconds": 38,
+      "chipsRequired": 3,
+      "playerStart": {
+        "x": 2,
+        "y": 2,
+        "dir": "N"
+      },
+      "rows": [
+        "###############",
+        "##..>>>>>>.####",
+        "##H.###########",
+        "##C.###########",
+        "###.###########",
+        "###.###########",
+        "###.######C####",
+        "#.....####.####",
+        "#..........####",
+        "#.....#C##SE###",
+        "###############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 10,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 8,
+          "y": 8,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 9,
+          "y": 8,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 8,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NESSSSSSEESWSWNNNNNNNSWESSSSEESEESNEEENNSSSE"
     }
   ]
 }
