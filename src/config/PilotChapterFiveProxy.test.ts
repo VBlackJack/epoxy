@@ -176,7 +176,7 @@ describe('pilot level 57 Proxy', () => {
     expect(levelById(LEVEL_ID).password).toBe('PRXY');
   });
 
-  it('replays its stored solution to a win in 44 moves with no drop and no chain push, and passes the validator with and without it', () => {
+  it('replays its stored solution to a win in 39 moves with no drop and no chain push, and passes the validator with and without it', () => {
     const level = levelById(LEVEL_ID);
     expect(storedSolutionWins(level)).toBe(true);
     expect(level.solution?.length).toBe(PROVEN_SHORTEST_WIN);
