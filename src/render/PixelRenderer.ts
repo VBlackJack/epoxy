@@ -16,7 +16,8 @@
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { usesCc2Engine } from '../core/epoxy/ccRules';
-import { BLOCK_TARGET_TILE_ID, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, PHASE_LINE_PATTERN, STONE_ITEM_ID, TOGGLE_CHANNEL_COLORS } from '../core/coreConstants';
+import { forceFloorSignBox, isForceFloorTile } from './forceFloorSign';
+import { BLOCK_TARGET_TILE_ID, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, PHASE_LINE_PATTERN, isNoSignItemId, STONE_ITEM_ID, TOGGLE_CHANNEL_COLORS } from '../core/coreConstants';
 import { PlayEngine } from '../core/PlayEngine';
 import { bootsRevealHiddenWalls, featuresFor } from '../core/RulesetFeatures';
 import { paintWiredMark } from './relayArt';
@@ -1223,7 +1224,7 @@ export class PixelRenderer {
         if (itemId && !this.isBlockCovered(mx, my)) {
           const px = originX + Math.floor((mx - region.x0) * unit);
           const py = originY + Math.floor((my - region.y0) * unit);
-          this.drawItem(sceneCtx, itemId, px, py, drawSize);
+          this.drawItem(sceneCtx, itemId, px, py, drawSize, isForceFloorTile(terrain[my]?.[mx]));
           if (lit) this.addLight(itemId, mx - camX, my - camY, tilePixelSize, settings);
         }
       }
@@ -2158,8 +2159,15 @@ export class PixelRenderer {
     itemId: string,
     x: number,
     y: number,
-    size: number
+    size: number,
+    onForceFloor = false
   ): void {
+    // A no-sign on a force floor shrinks into a corner, so the chevron under it stays readable (every style).
+    if (onForceFloor && isNoSignItemId(itemId)) {
+      const box = forceFloorSignBox(x, y, size);
+      this.drawItem(ctx, itemId, box.x, box.y, box.size);
+      return;
+    }
     if (isCc2Id(itemId)) {
       paintCc2Placeholder(ctx, itemId, x, y, size, CC2_PLACEHOLDER_INSET_RATIO);
       return;

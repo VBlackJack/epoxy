@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { isForceFloorTile } from '../render/forceFloorSign';
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { displayShowsPanels } from '../core/cc3d/display';
 import type { Cc3dLevel } from '../core/cc3d/model';
@@ -107,7 +108,7 @@ function drawCellLayers(
     if (sides || marked) env.renderer().drawCellOverlay(ctx, sides, marked, x * s, y * s, s, hiddenCells?.get(index));
   }
   const item = doc.items[y][x];
-  if (item) env.renderer().drawItem(ctx, item, x * s, y * s, s);
+  if (item) env.renderer().drawItem(ctx, item, x * s, y * s, s, isForceFloorTile(doc.terrain[y][x]));
   if (!doc.cc3d && canopyCells(doc)?.has(y * width + x)) env.renderer().drawCanopy(ctx, x * s, y * s, s);
 }
 
