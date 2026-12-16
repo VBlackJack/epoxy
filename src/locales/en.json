@@ -7175,6 +7175,10 @@
       "level_53": {
         "title": "Delta",
         "hint": "A block only leaves a teleporter straight ahead: if that side of the other one is walled, it comes back out of its own. You take the first open side, north before south. One block builds the bridge, the other closes the north side: which one can reach it? And wait for the bridge to land before you jump."
+      },
+      "level_54": {
+        "title": "Transit",
+        "hint": "With force boots on, a teleporter side under a no-boots sign is closed to you, and you come out by the next free side, north first. Without them you come out straight ahead. Decide what you carry before every jump, on the way in as on the way out."
       }
     },
     "chapter": {

@@ -2662,6 +2662,56 @@
       "trapLinks": [],
       "cloneLinks": [],
       "solution": "SESWNWSSSSSSSEENNNNNSSSSSWWNNNNNNEEEEWENNNEENNNNNNWWSSSSSSSSNNNNNNNNEEEESEEWWWW"
+    },
+    {
+      "id": "epoxy_p_54",
+      "theme": "cyber_neon",
+      "number": 54,
+      "titleKey": "pilot.levels.level_54.title",
+      "hintKey": "pilot.levels.level_54.hint",
+      "password": "TRNS",
+      "timeLimitSeconds": 27,
+      "chipsRequired": 6,
+      "playerStart": {
+        "x": 1,
+        "y": 7,
+        "dir": "N"
+      },
+      "rows": [
+        "###############",
+        "###############",
+        "#C######C.<<C##",
+        "#v#######v#####",
+        "#v####W##v#####",
+        "#.<<<.O##O.>>v#",
+        "#.####.###^##v#",
+        "#H###C.###^##v#",
+        "######S###....#",
+        "######E###C#C##",
+        "###############"
+      ],
+      "terrainOverrides": [],
+      "items": [
+        {
+          "x": 1,
+          "y": 6,
+          "id": "boots_force"
+        },
+        {
+          "x": 10,
+          "y": 5,
+          "id": "no_sign_boots_force"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "no_sign_boots_force"
+        }
+      ],
+      "entities": [],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNNNNSSSEEEEBEEWSNWWSNNWENNEEEBWWESSWESS"
     }
   ]
 }

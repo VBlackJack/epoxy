@@ -7175,6 +7175,10 @@
       "level_53": {
         "title": "Delta",
         "hint": "Un bloc ne sort d'un téléporteur que tout droit : si ce côté de l'autre est muré, il ressort par le sien. Toi, tu prends le premier côté libre, le nord avant le sud. Un bloc construit le pont, l'autre ferme le côté nord : lequel peut l'atteindre ? Et attends que le pont soit posé avant de sauter."
+      },
+      "level_54": {
+        "title": "Transit",
+        "hint": "Avec les bottes ventouses aux pieds, un côté de téléporteur sous un panneau d'interdiction t'est fermé : tu sors par le côté libre suivant, le nord d'abord. Sans elles, tu sors tout droit. Choisis ce que tu portes avant chaque saut, à l'aller comme au retour."
       }
     },
     "chapter": {
