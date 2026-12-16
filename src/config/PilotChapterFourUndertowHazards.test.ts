@@ -170,6 +170,8 @@ describe('pilot level 55 Undertow hazard scan', () => {
     expect(pass.deaths.filter((d) => d.startsWith(DEATH_BLOCK_REASON))).toEqual([]);
     expect(pass.deaths).toEqual([]);
     expect(pass.maxNodes).toBeLessThanOrEqual(REAL_TIME_NODE_CAP);
+    expect(pass.ends.length).toBeGreaterThan(0);
+    expect(pass.ends.filter((cell) => !pass.settledCells.has(cell))).toEqual([]);
   }, PROOF_TIMEOUT_MS);
 
   it('has no death on any ride of the player but the unbridged water, whatever he presses during it and however fast, and every ride stops where the settled search lets it stop', () => {
