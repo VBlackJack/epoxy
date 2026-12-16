@@ -1224,7 +1224,7 @@ export class PixelRenderer {
         if (itemId && !this.isBlockCovered(mx, my)) {
           const px = originX + Math.floor((mx - region.x0) * unit);
           const py = originY + Math.floor((my - region.y0) * unit);
-          this.drawItem(sceneCtx, itemId, px, py, drawSize, isForceFloorTile(terrain[my]?.[mx]));
+          this.drawItem(sceneCtx, itemId, px, py, drawSize, terrain[my]?.[mx]);
           if (lit) this.addLight(itemId, mx - camX, my - camY, tilePixelSize, settings);
         }
       }
@@ -2160,11 +2160,11 @@ export class PixelRenderer {
     x: number,
     y: number,
     size: number,
-    onForceFloor = false
+    forceFloorId: string | null = null
   ): void {
     // A no-sign on a force floor shrinks into a corner, so the chevron under it stays readable (every style).
-    if (onForceFloor && isNoSignItemId(itemId)) {
-      const box = forceFloorSignBox(x, y, size);
+    if (isForceFloorTile(forceFloorId) && isNoSignItemId(itemId)) {
+      const box = forceFloorSignBox(x, y, size, forceFloorId);
       ctx.save();
       ctx.fillStyle = FORCE_FLOOR_SIGN_BACKDROP_COLOR;
       ctx.beginPath();

@@ -25,21 +25,33 @@ export const FORCE_FLOOR_SIGN_BACKDROP_COLOR = 'rgba(0, 0, 0, 0.55)';
 /** Gap, as a share of the tile, between that smaller sign and the tile edge. */
 export const FORCE_FLOOR_SIGN_MARGIN_TILE = 0.04;
 
-/** Box in which a no-sign over a force floor is drawn: pushed to the lower right corner. */
+/** Box in which a no-sign over a force floor is drawn: in a corner away from the centred chevron. */
 export interface ForceFloorSignBox {
   readonly x: number;
   readonly y: number;
   readonly size: number;
 }
 
+/** Corner of the tile (0 = left or top, 1 = right or bottom) where the sign sits, by the direction the floor pushes. */
+const SIGN_CORNER: Readonly<Record<string, { readonly right: boolean; readonly bottom: boolean }>> = {
+  E: { right: false, bottom: true },
+  W: { right: true, bottom: true },
+  N: { right: true, bottom: true },
+  S: { right: true, bottom: false }
+};
+const DEFAULT_SIGN_CORNER = { right: true, bottom: true } as const;
+
 /** Whether a terrain tile is a force floor of any kind (fixed direction, random or turning). */
 export function isForceFloorTile(terrainId: string | null | undefined): boolean {
   return terrainId !== null && terrainId !== undefined && ConfigRegistry.getTile(terrainId).slideType === 'force';
 }
 
-/** The smaller corner box of a no-sign drawn on the tile at (x, y). */
-export function forceFloorSignBox(x: number, y: number, size: number): ForceFloorSignBox {
+/** The corner box of a no-sign drawn on the tile at (x, y), away from the arrow of the force floor `terrainId`. */
+export function forceFloorSignBox(x: number, y: number, size: number, terrainId?: string | null): ForceFloorSignBox {
   const signSize = size * FORCE_FLOOR_SIGN_SCALE;
-  const offset = size - signSize - size * FORCE_FLOOR_SIGN_MARGIN_TILE;
-  return { x: x + offset, y: y + offset, size: signSize };
+  const far = size - signSize - size * FORCE_FLOOR_SIGN_MARGIN_TILE;
+  const near = size * FORCE_FLOOR_SIGN_MARGIN_TILE;
+  const direction = terrainId ? ConfigRegistry.getTile(terrainId).forceDirection : undefined;
+  const corner = (direction && SIGN_CORNER[direction]) || DEFAULT_SIGN_CORNER;
+  return { x: x + (corner.right ? far : near), y: y + (corner.bottom ? far : near), size: signSize };
 }

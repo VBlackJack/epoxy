@@ -41,7 +41,19 @@ describe('no-sign over a force floor', () => {
     expect(isForceFloorTile(null)).toBe(false);
   });
 
-  it('puts the smaller sign inside the tile, in its lower right corner', () => {
+  it('puts the sign in the corner the arrow points away from', () => {
+    const corner = (id: string): string => {
+      const b = forceFloorSignBox(ORIGIN_X, ORIGIN_Y, TILE_PX, id);
+      return `${b.x + b.size / 2 > ORIGIN_X + TILE_PX / 2 ? 'right' : 'left'} ${b.y + b.size / 2 > ORIGIN_Y + TILE_PX / 2 ? 'bottom' : 'top'}`;
+    };
+    expect(corner('force_e')).toBe('left bottom');
+    expect(corner('force_w')).toBe('right bottom');
+    expect(corner('force_n')).toBe('right bottom');
+    expect(corner('force_s')).toBe('right top');
+    expect(corner('force_random')).toBe('right bottom');
+  });
+
+  it('keeps the smaller sign inside the tile', () => {
     const box = forceFloorSignBox(ORIGIN_X, ORIGIN_Y, TILE_PX);
     expect(box.size).toBeCloseTo(TILE_PX * FORCE_FLOOR_SIGN_SCALE);
     expect(box.x + box.size).toBeCloseTo(ORIGIN_X + TILE_PX * (1 - FORCE_FLOOR_SIGN_MARGIN_TILE));
@@ -53,16 +65,16 @@ describe('no-sign over a force floor', () => {
     const ctx = new Proxy({}, { get: () => () => undefined, set: () => true }) as unknown as CanvasRenderingContext2D;
     const calls: number[][] = [];
     const original = renderer.drawItem.bind(renderer);
-    renderer.drawItem = (c, id, x, y, size, onForce) => {
+    renderer.drawItem = (c, id, x, y, size, floorId) => {
       calls.push([x, y, size]);
-      original(c, id, x, y, size, onForce);
+      original(c, id, x, y, size, floorId);
     };
-    renderer.drawItem(ctx, SIGN_ID, ORIGIN_X, ORIGIN_Y, TILE_PX, true);
-    const box = forceFloorSignBox(ORIGIN_X, ORIGIN_Y, TILE_PX);
+    renderer.drawItem(ctx, SIGN_ID, ORIGIN_X, ORIGIN_Y, TILE_PX, 'force_e');
+    const box = forceFloorSignBox(ORIGIN_X, ORIGIN_Y, TILE_PX, 'force_e');
     expect(calls[0]).toEqual([ORIGIN_X, ORIGIN_Y, TILE_PX]);
     expect(calls[1]).toEqual([box.x, box.y, box.size]);
     calls.length = 0;
-    renderer.drawItem(ctx, SIGN_ID, ORIGIN_X, ORIGIN_Y, TILE_PX, false);
+    renderer.drawItem(ctx, SIGN_ID, ORIGIN_X, ORIGIN_Y, TILE_PX, FLOOR_ID);
     renderer.drawItem(ctx, SIGN_ID, ORIGIN_X, ORIGIN_Y, TILE_PX);
     expect(calls.every(([x, y, size]) => x === ORIGIN_X && y === ORIGIN_Y && size === TILE_PX)).toBe(true);
   });
