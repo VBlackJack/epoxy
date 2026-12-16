@@ -707,7 +707,8 @@ export function buildLevelLookups(w: EpoxyWorld): void {
   // The actor order and the mirror cadence are decided here, once per level; the per-pass sets and the stored input start empty.
   const hasMirror = (type: string): boolean => ConfigRegistry.getEntityDef(type)?.mirrorsCharacter !== undefined;
   const cc2Level = usesCc2Engine(w.level) && !w.cc3dPace;
-  w.cc2ActorOrder = cc2Level && w.ccRules && w.parked.length === 0 ? true : undefined;
+  // Lexy keeps every player in the actor list (game.js 531-541): several players keep the actor order too.
+  w.cc2ActorOrder = cc2Level && w.ccRules ? true : undefined;
   w.cc2MirrorCadence = cc2Level && (w.entities.some((e) => hasMirror(e.type)) || w.cloneLinks.some((link) => hasMirror(link.templateType))) ? true : undefined;
   w.cc2PendingDecision = undefined;
   w.cc2TurnSeen = undefined;
@@ -1291,7 +1292,7 @@ export function cc2HiddenStateKey(w: EpoxyWorld): string {
   if (slid.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.slideArrived}${slid.join(',')}`);
   const pushes = w.entities.filter((e) => e.cc2PendingPush !== undefined).map((e) => `${e.uid}${e.cc2PendingPush}`);
   if (pushes.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.pendingPushes}${pushes.join(',')}`);
-  const pulls = w.entities.filter((e) => e.cc2PendingPull !== undefined).map((e) => `${e.uid}${e.cc2PendingPull}${e.cc2PendingPullLate === true ? 'l' : ''}${e.cc2PullFirst === true ? 'f' : ''}`);
+  const pulls = w.entities.filter((e) => e.cc2PendingPull !== undefined).map((e) => `${e.uid}${e.cc2PendingPull}${e.cc2PullFirst === true ? 'f' : ''}`);
   if (pulls.length > 0) parts.push(`${HIDDEN_KEY_PREFIX.pendingPulls}${pulls.join(',')}`);
   // The Lexy frame at which a clone released by a wire ends its move (0 and 2 only; frame 1 is the absent default).
   const frames = w.entities.filter((e) => e.cc2Frame !== undefined).map((e) => `${e.uid}${e.cc2Frame}`);
@@ -1428,9 +1429,9 @@ export function blastedEdgeDiff(w: EpoxyWorld): string[] {
   return changed;
 }
 
-/** The tick counter of the tick being played in Lexy, which the pad jump marks (Cc2PadJump) read: one ahead of the stored one when the pre-pass runs without actor order. */
+/** The tick counter of the tick being played in Lexy, which the pad jump marks (Cc2PadJump) read: the stored one, every CC2-engine level having the actor order. */
 export function cc2PadClock(w: EpoxyWorld): number {
-  return (w.cc2TickSerial ?? 0) + (w.cc2ActorOrder === true ? 0 : 1);
+  return w.cc2TickSerial ?? 0;
 }
 
 /** The search key of what waits on the players of a converted CC3D level: empty when nothing does. */
@@ -1544,12 +1545,12 @@ export function rotatePlayers(w: EpoxyWorld): boolean {
   pickPreviousPlayer(w);
   const next = w.parked.shift();
   if (next === undefined) return false;
-  // CC2 engine, several players without actor order: a player leaving control while sliding in the frame-2 phase keeps taking his turn at
-  // his list slot among the monsters (wave 39/40). Read before the loop below deletes his frame marks. Not under actor order, nor when
-  // the leaver carries a frame retry or a pre-pass move: his phase is unknown there and he keeps today's early timing.
+  // CC2 engine, several players: a player leaving control while sliding in the frame-2 phase keeps taking his turn at his list slot among
+  // the monsters (wave 39/40), with or without actor order. Read before the loop below deletes his frame marks. Not when the leaver
+  // carries a frame retry or a pre-pass move: his phase is unknown there and he keeps today's early timing.
   if (
     usesCc2Engine(w.level) && !w.cc3dPace && w.player.isSliding && w.player.cc2SlideFrame === undefined &&
-    w.cc2ActorOrder !== true && w.player.cc2FrameRetry !== true && w.player.cc2PrePassMoved !== true
+    w.player.cc2FrameRetry !== true && w.player.cc2PrePassMoved !== true
   ) w.player.cc2ParkFrame = CC2_PARK_FRAME;
   else delete w.player.cc2ParkFrame;
   w.parked.push(w.player);

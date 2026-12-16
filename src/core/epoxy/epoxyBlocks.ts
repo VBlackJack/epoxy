@@ -577,7 +577,6 @@ export function moveBlockTo(
     // Every step attempt spends the queued push (Lexy attempt_step clears pending_push, game.js:2159).
     delete block.cc2PendingPush;
     delete block.cc2PendingPull;
-    delete block.cc2PendingPullLate;
     delete block.cc2PullFirst;
   }
   eraseSplash(w, destX, destY);
@@ -947,10 +946,6 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   // pull sets pending_push, game.js:2127-2146, taken at 1703-1710). The pre-pass frames are not its turn.
   const pull = entity.cc2PendingPull;
   if (pull !== undefined && !entity.isSliding && w.cc2PrePassStepping !== true) {
-    if (entity.cc2PendingPullLate === true) {
-      delete entity.cc2PendingPullLate;
-      return BLOCK_STEP_DONE;
-    }
     delete entity.cc2PendingPull;
     delete entity.cc2PullFirst;
     delete entity.cc2PendingPush;

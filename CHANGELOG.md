@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- On Chip's Challenge 2 levels, two-player levels now run in the same actor order as one-player ones, each player at his place in the list, and a parked player standing on a trap is freed by a press while a trap opened by a wire alone leaves him in. Stored replays still win as before (CC2 Level Pack 1 199/200, CC2 official 200/200, CC1 Steam 149/149, CC2 Rejects 9/11). Replays recorded on CC2 and .c2m imports before this version are no longer offered (scores are kept) (CC2 rules version 96).
+
 ## [2.79.0] - 2026-12-16
 
 ### Added

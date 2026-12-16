@@ -158,10 +158,11 @@ describe('CC2 engine: a clone let out by the step end of the player', () => {
     expect(world(engine).cc2PressOrdinal).toBeUndefined();
   });
 
-  it.each(['parked', 'no actor order'])('keeps the press at the start of the tick when the guard fails (%s)', (guard) => {
+  it.each(['swapped in', 'no actor order'])('keeps the press at the start of the tick when the guard fails (%s)', (guard) => {
     const engine = load('cc2', MONSTER);
-    if (guard === 'parked') {
-      world(engine).parked = [{ ...world(engine).player, x: PLAYER_X, y: ROOM_ROW + 2, boots: new Set(), keys: {} }];
+    if (guard === 'swapped in') {
+      // A parked player standing in for the controlled one: his step end runs with the parked ones, not at a pre-pass slot.
+      world(engine).swappedIn = { ...world(engine).player, boots: new Set(), keys: {} };
     } else {
       delete world(engine).cc2ActorOrder;
     }

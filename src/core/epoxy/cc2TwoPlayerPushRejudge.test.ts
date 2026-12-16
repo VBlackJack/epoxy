@@ -71,7 +71,7 @@ function pushEast(twoPlayers: boolean, blockX = BLOCK_X): GameEngine {
 describe('CC2 engine: a chosen push off a pop-up wall is judged again', () => {
   it('on a level with two players, the player stays behind the wall the block left', () => {
     const engine = pushEast(true);
-    expect(world(engine).cc2ActorOrder).toBeUndefined();
+    expect(world(engine).cc2ActorOrder).toBe(true);
     expect(engine.getEntities().find((e) => e.type === BLOCK)?.x).toBe(BLOCK_X + 1);
     expect(engine.getTerrain()[ROOM_ROW][BLOCK_X]).toBe('wall');
     expect(engine.getPlayer().x).toBe(START_X);

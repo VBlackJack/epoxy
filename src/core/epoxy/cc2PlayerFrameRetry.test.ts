@@ -284,10 +284,9 @@ describe('PFS: undo across a frame-0 forced step', () => {
     const base = eastBelt();
     const engine = load({ ...base, extraPlayers: [{ x: LANE_X + 4, y: ROOM_ROW - 2, dir: 'E' as const, character: 'chip' as const }] });
     const w = worldOf(engine);
-    expect(w.cc2ActorOrder).toBeUndefined();
+    expect(w.cc2ActorOrder).toBe(true);
     openWall(engine);
-    // No actor order: the pre-pass runs at the end of the tick, so the frame-0 step is set up as it leaves it: sliding east with
-    // the frame mark, one tick before the next forced step.
+    // The frame-0 step is set up as the pre-pass leaves it: sliding east with the frame mark, one tick before the next forced step.
     w.player.x = LANE_X + 2;
     w.player.isSliding = true;
     w.player.slideDir = 'E';

@@ -94,14 +94,13 @@ describe('a ball refused on ice retries in the frames of the next tic (CC2 engin
     }
   });
 
-  // The parked player has no actor order, so the end-of-tick pre-pass (runEndOfTickPrePass, GameEngine.ts:1341-1353) runs frame 0 of
-  // the coming tic before the sample: the same cells as Lexy, one tic earlier at the even tics (Lexy at 32 / 34 / 36). Known and
-  // inherent, no divergence. Without the rule the rear ball is at 14,4 after 33 ticks.
-  it('lane ice_pair_w_parked: the parked placement shows frame 0 of the coming tic', async () => {
+  // Two players (one parked): the level plays in actor order like a one-player one, so the rear ball is where Lexy has it after 31, 33
+  // and 35 ticks (Lexy run of the lane, steam-strict: balls at 12,4 and 14,4 / 11,4 and 13,4 / 10,4 and 12,4).
+  it('lane ice_pair_w_parked: the rear ball is where Lexy has it, with a parked second player', async () => {
     const expected: [number, number][] = [
-      [31, 13],
-      [33, 12],
-      [35, 11]
+      [31, 14],
+      [33, 13],
+      [35, 12]
     ];
     const engine = await load('ice_pair_w_parked');
     let played = 0;

@@ -260,13 +260,15 @@ describe('the other rules push at once, as before (commit 3)', () => {
 
 describe('with several players a push on a sliding block is queued too (commit 4)', () => {
   it('queues the push of a block sliding on ice between two steps, and walks in after it left (Lexy lane l158_two, south held at tics 6 and 7)', async () => {
-    // Two players: the level has no actor order, his own step stands for the decision push. Lexy: the block slides east on the ice, at (5,4)
-    // at tic 6 with the push queued and the player still at (5,3); the queue turns the block south, and he stays out of the cell.
-    // The engine's block is a tic ahead of Lexy's at tic 7 on this level (two players), so only tics 6 and 11 are read.
+    // Two players: the level plays in actor order, as a one-player one. Lexy (lane run, steam-strict): the block slides east on the ice,
+    // at (5,4) at tics 6 and 7 with the push queued and the player still at (5,3); the queue turns the block south, it is at (5,5) from
+    // tic 8, and he stays out of the cell.
     const engine = await load('two');
-    expect(world(engine).cc2ActorOrder).not.toBe(true);
+    expect(world(engine).cc2ActorOrder).toBe(true);
     const seen = trace(engine, 12, readTic, { 6: ['S'], 7: ['S'] });
     expect(seen[6]).toEqual({ block: [5, 4], player: [5, 3], queue: 'S' });
+    expect(seen[7]).toEqual({ block: [5, 4], player: [5, 3], queue: 'S' });
+    expect(seen[8].block).toEqual([5, 5]);
     expect(seen[11]).toEqual({ block: [5, 5], player: [5, 3], queue: null });
   });
 

@@ -21,14 +21,14 @@
  * block (c, RFB) draw at their arrival; a pushed block bonks into the player (d, RFB); an actor loaded on a fixed force floor first
  * slides in frame 1 of tic 0 (e, LFF); an actor loaded on a turning floor draws in tic 0 (f the player and a walker, g monsters, LRF);
  * a player whose suction boots cancel the floor draws nothing (h, BTS); the pending draw goes through snapshots (i) and the hidden key
- * (k); a level with a parked player keeps the old timing (j); a clone released onto the floor draws at its arrival (l); a yellow tank
+ * (k); a level with a parked player draws as the one-player levels do (j); a clone released onto the floor draws at its arrival (l); a yellow tank
  * is carried by a turning floor as any monster (m-q, RFY). Played on the Lexy lanes of src/core/epoxy/__fixtures__/cc2-lanes
  * (prefixes w32_, w35_, w35t_, w35y_).
  *
  * tick() call k plays the Lexy tic k - 1, so "after N calls" is the end of Lexy tic N - 1; an input of Lexy tic t is given before the
  * tick() call t + 1. The lanes start the shared turn of the turning floors at north (the replay header of each lane, as the lane
  * runs did), so every load calls setReplayForceStart('N'). The values are the end-of-tic values of the Lexy lane named next to each
- * case (actor oracle), read from the lane run, not from the engine. Every row except j (the actor-order guard) fails with at least one rule removed.
+ * case (actor oracle), read from the lane run, not from the engine. Every row except j (the Lexy values of a parked-player level, see cc2Rules96) fails with at least one rule removed.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -250,19 +250,19 @@ describe('CC2 wave 35 (i, k): the pending draw is state', () => {
   });
 });
 
-describe('CC2 wave 35 (j): a level with a parked player keeps its pinned timing', () => {
+describe('CC2 wave 35 (j): a level with a parked player draws as the one-player levels do', () => {
   it('draws at the step start when Melinda and a parked Chip share the level (Lexy lane w35_parked_a_m0p0)', async () => {
     const engine = await load('parked_a_m0p0', PREFIX_W35);
-    const seen = sample(engine, NO_INPUT, [20, 21], (e) => ({
+    const seen = sample(engine, NO_INPUT, [3, 6], (e) => ({
       melinda: playerFacing(e),
-      sliding: e.getPlayer().isSliding,
-      parked: (e.getParkedPlayers() ?? []).map((p) => ({ cell: [p.x, p.y] as Cell, dir: p.dir }))
+      parked: (e.getParkedPlayers() ?? []).map((p) => [p.x, p.y] as Cell)
     }));
-    // No rule of wave 35 acts here (cc2ActorOrder is off); the values are engine pins, not Lexy values: since wave 39 the parked Chip
-    // is carried on by his fixed force floor (Lexy has him at (10,10) facing south at these two calls too, but both players' traces
-    // diverge from Lexy elsewhere on this lane, through the random force floor cycle they share).
-    expect(seen[0]).toMatchObject({ melinda: { cell: [6, 4], dir: 'E' }, sliding: true, parked: [{ cell: [10, 10], dir: 'S' }] });
-    expect(seen[1]).toMatchObject({ melinda: { cell: [6, 3], dir: 'S' }, parked: [{ cell: [10, 10], dir: 'S' }] });
+    // Rules 96: the level plays in actor order with the second player parked, like the one-player lanes. The values are the Lexy ones
+    // (lane run, steam-strict: Melinda at (6,4) facing west after call 3 and south after call 6, Chip at (10,9) then (10,10)). The two
+    // traces part at call 8, where the random force floor cycle they share is drawn differently (a player bonking on a force floor
+    // redraws, Lexy game.js 1150): a known gap, so no later call is pinned.
+    expect(seen[0]).toMatchObject({ melinda: { cell: [6, 4], dir: 'W' }, parked: [[10, 9]] });
+    expect(seen[1]).toMatchObject({ melinda: { cell: [6, 4], dir: 'S' }, parked: [[10, 10]] });
   });
 });
 

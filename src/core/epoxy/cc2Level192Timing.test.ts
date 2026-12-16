@@ -69,7 +69,7 @@ interface Lane {
   press: number[];
   pressDir?: Direction;
   monster?: { x: number; y: number; dir: Direction };
-  /** A second player, parked from the start: the level then has no actor order (the pre-pass runs at the end of the tick before). */
+  /** A second player, parked from the start: the level keeps the actor order (Lexy keeps every player in the actor list). */
   parked?: Cell;
   /** The final cell of the block on Lexy. */
   lexy: Cell;
@@ -198,7 +198,7 @@ const LANES: Lane[] = [
     lexy: [11, 4]
   },
   {
-    name: 'player walk with a parked player (no actor order): the block skips the pad the player entered and lands on its destination',
+    name: 'player walk with a parked player: the block skips the pad the player entered and lands on its destination',
     pads: [[4, 2], [3, 3], [5, 5]],
     floors: [[6, 5, 'W'], [7, 5, 'W'], [8, 5, 'W']],
     block: [8, 5],
@@ -389,16 +389,16 @@ describe('CC2 engine: the pad jump mark of a player', () => {
 });
 
 describe('CC2 engine: the clock of the pad jump marks', () => {
-  it('is the tick counter with actor order and one ahead of it without (the pre-pass runs at the end of the tick before)', () => {
+  it('is the tick counter, with one player or with a parked second player (both play in actor order)', () => {
     const ordered = new GameEngine();
     ordered.loadLevel(build(PLAYER_LANE));
     const parked = new GameEngine();
     parked.loadLevel(build({ ...PLAYER_LANE, parked: [1, 1] }));
     for (const engine of [ordered, parked]) for (let tic = 0; tic < 3; tic++) engine.tick();
     expect(worldOf(ordered).cc2ActorOrder).toBe(true);
-    expect(worldOf(parked).cc2ActorOrder).toBeUndefined();
+    expect(worldOf(parked).cc2ActorOrder).toBe(true);
     expect(cc2PadClock(worldOf(ordered))).toBe(worldOf(ordered).cc2TickSerial);
-    expect(cc2PadClock(worldOf(parked))).toBe((worldOf(parked).cc2TickSerial ?? 0) + 1);
+    expect(cc2PadClock(worldOf(parked))).toBe(worldOf(parked).cc2TickSerial);
   });
 
   it('is zero again when a level is loaded', () => {

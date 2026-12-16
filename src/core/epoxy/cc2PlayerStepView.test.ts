@@ -226,6 +226,8 @@ describe('CC2 engine: the apparent position on a hand-off', () => {
     const engine = load({ ...room({ mode: 'cc2', terrain: slideCells }), extraPlayers: [{ x: 9, y: ROOM_ROW, dir: 'W', character: 'chip' }] });
     engine.tick();
     expect(engine.attemptPlayerMove('E')).toBe(true);
+    // The input is stored for his turn: one tick plays it, then he waits for his next decision on the force floors.
+    engine.tick();
     waitForDecision(engine);
     expect(engine.getPlayer().isSliding).toBe(true);
     // Swap to B (at rest), let one tick pass, then swap back to A, who is still carried along the force floors.

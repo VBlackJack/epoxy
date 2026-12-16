@@ -254,12 +254,11 @@ describe('a due hazard removal is applied before the wire phase of its pass', ()
   });
 });
 
-describe('a due hazard removal is applied at the input of a level without actor order', () => {
-  /** A fireball boxed in on the water east of the player, its removal due in the pass about to run; a second player parked far away (no actor order). */
+describe('a due hazard removal is applied at the pass start, before the player steps', () => {
+  /** A fireball boxed in on the water east of the player, its removal due in the pass about to run. */
   function waterNextToPlayer(): { engine: GameEngine; victim: RuntimeEntity } {
     const next = { x: 2, y: ROOM_ROW };
     const level = room({ mode: 'cc2', startX: 1, terrain: { [`${next.x},${next.y}`]: 'water' }, entities: [{ type: 'fireball', x: next.x, y: next.y, dir: 'E' }] });
-    level.extraPlayers = [{ x: 11, y: 11, dir: 'W', character: 'chip' }];
     const engine = new GameEngine();
     engine.loadLevel(level);
     const w = world(engine);
@@ -272,13 +271,10 @@ describe('a due hazard removal is applied at the input of a level without actor 
     return { engine, victim };
   }
 
-  it('has no actor order, so the player steps at the input', () => {
-    expect(waterNextToPlayer().engine.playsInActorOrder()).toBe(false);
-  });
-
   it('lets the player step onto the cell of a monster the water kills in the pass about to run', () => {
     const { engine, victim } = waterNextToPlayer();
     expect(engine.attemptPlayerMove('E')).toBe(true);
+    engine.tick();
     expect(engine.getPlayer().alive).toBe(true);
     expect(engine.getPlayer().x).toBe(2);
     expect(world(engine).entities.some((e) => e.uid === victim.uid)).toBe(false);

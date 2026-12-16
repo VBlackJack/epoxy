@@ -157,9 +157,9 @@ describe('the frame pre-pass runs inside the open entity pass (map045 shape)', (
 
 const PARKED_PLAYER_X = 11;
 
-describe('the end-of-tick frame pre-pass shares the open pass view (two player copy of the map045 shape)', () => {
-  // A level with a parked second player has no actor order: the pre-pass runs at the end of the previous tick, outside any pass.
-  // It reads the clock of the pass it belongs to, as the pass-start one does, so the clone gets the same wait (game.js:872-889).
+describe('the frame pre-pass shares the open pass view with a parked second player (two player copy of the map045 shape)', () => {
+  // A level with a parked second player plays in actor order too (rules 96): the pre-pass runs inside the open pass and reads its clock,
+  // so the clone gets the same wait as on the single player lane (game.js:872-889).
   it('a fireball cloned by a block that lands in frame 0 gets the same wait as on the single player lane', () => {
     const level = room({
       mode: 'cc2',
@@ -174,20 +174,14 @@ describe('the end-of-tick frame pre-pass shares the open pass view (two player c
     level.extraPlayers = [{ x: PARKED_PLAYER_X, y: BUTTON_Y, dir: 'E', character: 'chip' }];
     const engine = new GameEngine();
     engine.loadLevel(level);
-    expect(engine.playsInActorOrder()).toBe(false);
+    expect(engine.playsInActorOrder()).toBe(true);
     const block = engine.getEntities().find((e) => e.type === 'dirt_block') as RuntimeEntity;
     block.arrivalTicks = 1;
-    // The tick's own pre-pass takes one off, the end-of-tick one lands the block in frame 0.
-    block.cc2ArrivalWait = 2;
+    // The tick's own pre-pass lands the block in frame 0, as on the single player lane.
+    block.cc2ArrivalWait = 1;
     block.cc2ArrivalFrame = 0;
     engine.tick();
     expect(cloneOf(engine)?.cooldownTicks).toBe(OPEN_PASS_COOLDOWN);
-    // The pass that follows is the one the clone was made for: it does not count the clone down (a pass closed at the end of the
-    // tick left the clone to be counted by it).
-    engine.tick();
-    expect(cloneOf(engine)?.cooldownTicks).toBe(OPEN_PASS_COOLDOWN);
-    engine.tick();
-    expect(cloneOf(engine)?.cooldownTicks).toBe(OPEN_PASS_COOLDOWN - 1);
   });
 });
 

@@ -211,10 +211,9 @@ function candidateCountOf(origin: TileDefinition, linked: number): number {
  * tick before has not landed yet in Lexy (Epoxy puts it on the destination pad when its step ends, up to a tic early, see Cc2PadJump).
  * It does not hold the destination pad then, and it still holds the pad it entered, until its landing frame: before it, or in the same
  * frame when the mover is listed after it (the actors of a frame act in reverse list order).
- * The marks are read on the clock of cc2PadClock (the pre-pass of a level without actor order runs at the end of the tick before) and written
- * on the tick counter, in the main pass.
+ * The marks are read on the clock of cc2PadClock and written on the tick counter, in the main pass.
  * Known gap: two blocks that jump in the same tic are not timed against each other (a few rooms in thousands).
- * Known gap, levels without actor order (a parked player), slides: a glider that jumps leaves the entered pad and stands on its exit cell at
+ * Known gap, slides (measured before rules 96, on levels with a parked player, which then had no actor order): a glider that jumps leaves the entered pad and stands on its exit cell at
  * once, where Lexy keeps it on the entered pad until its next decision (about four tics), so a block that jumps in between sees the exit
  * cell taken and takes another pad (no mark is written for that jump, and writing one made it worse: 419 to 481 wrong of 1,500); a player
  * that slides onto the pad jumps in the main pass of the tick after the block settled in the pre-pass, while Lexy jumps in the same tic, so
