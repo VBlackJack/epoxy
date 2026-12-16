@@ -96,6 +96,10 @@
     "59": [
       "hold_door_blue_closed",
       "pressure_plate_blue"
+    ],
+    "60": [
+      "button_brown",
+      "trap"
     ]
   },
   "firstTimedLevel": 45,

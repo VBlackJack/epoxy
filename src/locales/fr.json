@@ -7199,6 +7199,10 @@
       "level_59": {
         "title": "Les mains prises",
         "hint": "Une porte ne s'ouvre que lorsque toutes les plaques de sa couleur sont appuyées : la porte rouge veut ses deux plaques rouges, et une plaque ne commande que les portes de sa couleur. Tiens une plaque rouge toi-même et laisse un bloc peser sur l'autre, mais la plaque rouge collée à la porte rouge est pour toi, pas pour le bloc."
+      },
+      "level_60": {
+        "title": "Collet",
+        "hint": "Un piège retient ce qui y entre tant que son bouton brun n'est pas tenu. Un bloc posé sur le bouton garde le piège ouvert pour de bon : le bloc prisonnier ne peut être poussé dehors que lorsqu'un autre bloc pèse sur le bouton."
       }
     },
     "chapter": {

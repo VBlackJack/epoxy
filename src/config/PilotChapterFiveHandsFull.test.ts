@@ -231,7 +231,7 @@ describe('pilot level 59 Hands Full', () => {
   it('is the fourth level of chapter 5, Circuits, in both languages', () => {
     const chapters = ConfigRegistry.getPilotChapters();
     expect(chapters.map((c) => c.id)).toEqual(['pilot_chapter_1', 'pilot_chapter_2', 'pilot_chapter_3', 'pilot_chapter_4', 'pilot_chapter_5']);
-    expect(chapters[4].levels).toEqual(['epoxy_p_56', 'epoxy_p_57', 'epoxy_p_58', LEVEL_ID]);
+    expect(chapters[4].levels).toEqual(['epoxy_p_56', 'epoxy_p_57', 'epoxy_p_58', LEVEL_ID, 'epoxy_p_60']);
     expect(resolveMessage(EN, 'pilot.levels.level_59.title')).toBe('Hands Full');
     expect(resolveMessage(FR, 'pilot.levels.level_59.title')).toBe('Les mains prises');
     expect(resolveMessage(EN, 'pilot.levels.level_59.hint')).toContain('red plate');

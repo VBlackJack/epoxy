@@ -2995,6 +2995,69 @@
       "trapLinks": [],
       "cloneLinks": [],
       "solution": "NESSSSSSEESWSWNNNNNNNSWESSSSEESEESNEEENNSSSE"
+    },
+    {
+      "id": "epoxy_p_60",
+      "theme": "cyber_neon",
+      "number": 60,
+      "titleKey": "pilot.levels.level_60.title",
+      "hintKey": "pilot.levels.level_60.hint",
+      "password": "SNAR",
+      "timeLimitSeconds": 30,
+      "chipsRequired": 3,
+      "playerStart": {
+        "x": 8,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##############",
+        "#.....##H#####",
+        "#........#####",
+        "#.....########",
+        "###.##########",
+        "###.##########",
+        "###W#C#C#C####",
+        "###........SE#",
+        "##############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 2,
+          "id": "button_brown"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "trap"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 8,
+          "buttonY": 2,
+          "trapX": 3,
+          "trapY": 5
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "SWWWNWWWSEEEEEWWWWSSSSSEENSEENSEENSEEE"
     }
   ]
 }

@@ -1250,6 +1250,18 @@ exports[`validator output of every shipped level > pilot levels 1`] = `
     },
     "valid": true,
   },
+  "epoxy_p_60": {
+    "issues": [],
+    "stats": {
+      "chipsPlaced": 3,
+      "chipsRequired": 3,
+      "exitCount": 1,
+      "reachableChips": 3,
+      "reachableExit": true,
+      "targetCount": 0,
+    },
+    "valid": true,
+  },
   "epoxy_p_7": {
     "issues": [],
     "stats": {

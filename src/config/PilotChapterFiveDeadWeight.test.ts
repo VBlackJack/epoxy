@@ -223,7 +223,7 @@ describe('pilot level 58 Dead Weight', () => {
   it('is the third level of chapter 5, Circuits, in both languages', () => {
     const chapters = ConfigRegistry.getPilotChapters();
     expect(chapters.map((c) => c.id)).toEqual(['pilot_chapter_1', 'pilot_chapter_2', 'pilot_chapter_3', 'pilot_chapter_4', 'pilot_chapter_5']);
-    expect(chapters[4].levels).toEqual(['epoxy_p_56', 'epoxy_p_57', LEVEL_ID, 'epoxy_p_59']);
+    expect(chapters[4].levels).toEqual(['epoxy_p_56', 'epoxy_p_57', LEVEL_ID, 'epoxy_p_59', 'epoxy_p_60']);
     expect(resolveMessage(EN, 'pilot.levels.level_58.title')).toBe('Dead Weight');
     expect(resolveMessage(FR, 'pilot.levels.level_58.title')).toBe('Poids mort');
     expect(resolveMessage(EN, 'pilot.levels.level_58.hint')).toContain('red plate');
