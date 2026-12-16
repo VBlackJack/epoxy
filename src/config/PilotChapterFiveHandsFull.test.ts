@@ -299,7 +299,7 @@ describe('pilot level 59 Hands Full', () => {
       expect(ConfigRegistry.getTile(BLUE_DOOR_CLOSED).passableByPlayer).toBe(false);
     });
 
-    it('shows the AND before anything can be lost: a block weighs the near red plate from the start and the red door is still shut, and the second move leaves the player standing on that plate with the door still shut', () => {
+    it('shows the AND before anything can be lost: a block weighs the near red plate from the start and the red door is still shut, and after move 2 it leaves the player standing on that plate with the door still shut', () => {
       const level = levelById(LEVEL_ID);
       const engine = engineFor(level);
       expect(blocksAt(engine)).toContain(key(PLATE_NEAR));
@@ -479,7 +479,7 @@ describe('pilot level 59 Hands Full', () => {
     it('needs the blue door: as plain floor, the level is still won, and the rider and the lane are no longer needed', () => {
       const graph = explore(engineFor(withTerrain(levelById(LEVEL_ID), [BLUE_DOOR], 'floor')), true);
       expect(graph.canWin).toBeGreaterThan(0);
-      expect(graph.shortestWin as number).toBeLessThanOrEqual(PROVEN_SHORTEST_WIN);
+      expect(graph.shortestWin as number).toBeLessThan(PROVEN_SHORTEST_WIN);
     }, PROOF_TIMEOUT_MS);
 
     it('needs both red plates: with the near plate as plain floor the far plate alone opens the door and the level is won by a shorter line', () => {

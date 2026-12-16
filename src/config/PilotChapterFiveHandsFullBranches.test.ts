@@ -113,7 +113,7 @@ interface WrongBranch {
  */
 const WRONG_BRANCHES: WrongBranch[] = [
   {
-    name: 'pushing the weight east into the corridor onto the far red plate, the nearer one: the red door stays shut under one plate and the weight cannot be pushed back',
+    name: 'pushing the weight east into the corridor onto the far red plate, the one beside the red door that the hint names: the red door stays shut under one plate and the weight cannot be pushed back',
     prefix: IN_ROOM,
     moves: 'SEEEE',
     at: '7,8',
