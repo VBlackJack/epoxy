@@ -21,10 +21,11 @@ vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
 
 import { BlockPuzzleSolver } from '../core/BlockPuzzleSolver';
 import { GameEngine } from '../core/GameEngine';
-import { CompiledLevel } from '../core/types';
+import { CompiledLevel, UndoSnapshot } from '../core/types';
 import { decodeActions, PieceSolver } from '../generator/PieceSolver';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { ConfigRegistry } from './ConfigRegistry';
+import { applySearchAction, searchActions, searchStateKey } from '../test/pilotSearch';
 import { exploreStateGraph, StateGraph } from '../test/pilotStateGraph';
 
 const STATE_CAP = 1000000;
@@ -39,6 +40,8 @@ const STORED_WIN = 38;
 const RULE_SHOWN = 2;
 const WEST_OF_KEY = 9;
 const KEY_ON_BUTTON = 14;
+/** Fewest moves to a state that cannot win (measured): the key block pushed west from (4,2) to (1,2) after S then six W, move 7. */
+const FIRST_LOST_DEPTH = 7;
 
 type Cell = readonly [number, number];
 
@@ -74,6 +77,25 @@ function blocksAt(engine: GameEngine): string[] {
     .filter((e) => e.kind === 'block')
     .map((e) => `${e.x},${e.y}`)
     .sort();
+}
+
+/** Row of the spur, and the cells of it from which the key block can still be pushed east onto the button (the button included). */
+const SPUR_ROW = 2;
+const PUSHABLE_FIRST = 2;
+const BUTTON_X = 8;
+const BUTTON_AT = `${BUTTON_X},${SPUR_ROW}`;
+
+/** The key block is the first block of the entity list (the plug is the second, and leaves the list when it sinks). */
+function keyBlockCell(engine: GameEngine): Cell {
+  const block = engine.getEntities().find((e) => e.kind === 'block');
+  if (!block) throw new Error('no block left');
+  return [block.x, block.y];
+}
+
+/** Whether the key block is still on a cell of the spur row from which it can be pushed to the button (or is on it). */
+function keyCanReachButton(engine: GameEngine): boolean {
+  const [x, y] = keyBlockCell(engine);
+  return y === SPUR_ROW && x >= PUSHABLE_FIRST && x <= BUTTON_X;
 }
 
 function playerAt(engine: GameEngine): string {
@@ -145,13 +167,19 @@ describe('pilot level 60 Snare wrong branches', () => {
     expect(graph.dead).toBe(states);
   }, PROOF_TIMEOUT_MS);
 
-  it('lets nothing be lost before the key block is first pushed: every state with both blocks where they started, the player anywhere, can win, and so can every state while the player is on the button', () => {
+  it('lets nothing be lost before the key block is first pushed: every state with both blocks where they started, the player anywhere, can win, and a state with the player on the button can win exactly when the key block can still reach the button', () => {
     let before = 0;
     let lostBefore = 0;
+    let onButton = 0;
+    let onButtonWrong = 0;
     const graph = exploreStateGraph(engineFor(levelById(LEVEL_ID)), {
       stateCap: STATE_CAP,
       allowDrops: true,
       onResolved: (engine, canWin) => {
+        if (playerAt(engine) === BUTTON_AT) {
+          onButton++;
+          if (canWin !== keyCanReachButton(engine)) onButtonWrong++;
+        }
         const blocks = blocksAt(engine);
         if (!blocks.includes(KEY_START) || !blocks.includes(PLUG_START)) return;
         before++;
@@ -161,17 +189,51 @@ describe('pilot level 60 Snare wrong branches', () => {
     expect(graph.states).toBeGreaterThan(before);
     expect(before).toBeGreaterThan(0);
     expect(lostBefore).toBe(0);
+    expect(onButton).toBeGreaterThan(0);
+    expect(onButtonWrong).toBe(0);
   }, PROOF_TIMEOUT_MS);
 
-  it('shows the whole rule before the first state that cannot win: that state lies at least ten moves from the start, after both blocks have been left where they started and the player has seen the trap open and close', () => {
+  it('shows the whole rule before the first state that cannot win: that state lies at least seven moves from the start, later than the move at which the player has seen the trap open and close, with both blocks left where they started', () => {
     const level = levelById(LEVEL_ID);
     const shown = engineFor(level);
     play(shown, (level.solution ?? '').slice(0, RULE_SHOWN));
     expect(blocksAt(shown)).toEqual([KEY_START, PLUG_START]);
-    // The first push of the key block is the tenth move at the earliest: nothing is lost before it, so nothing is lost before the rule.
+    // Nothing is lost before the key block is pushed: at the stored 9th action the player stands west of it and every state can still win.
     const early = engineFor(level);
     play(early, (level.solution ?? '').slice(0, WEST_OF_KEY));
     expect(explore(early).canWin).toBeGreaterThan(0);
+    // Breadth-first depth, in moves, of the first state that cannot win (the keys of the lost states come from one pass of the graph).
+    const lost = new Set<string>();
+    exploreStateGraph(engineFor(level), {
+      stateCap: STATE_CAP,
+      allowDrops: true,
+      onResolved: (engine, canWin) => {
+        if (!canWin) lost.add(searchStateKey(engine));
+      }
+    });
+    expect(lost.size).toBeGreaterThan(0);
+    const engine = engineFor(level);
+    const seen = new Set<string>([searchStateKey(engine)]);
+    let frontier: UndoSnapshot[] = [engine.captureState()];
+    let firstLostDepth = -1;
+    for (let depth = 1; frontier.length > 0 && firstLostDepth < 0; depth++) {
+      const next: UndoSnapshot[] = [];
+      for (const state of frontier) {
+        engine.restoreState(state);
+        for (const action of searchActions(engine, true)) {
+          engine.restoreState(state);
+          if (!applySearchAction(engine, action) || engine.isLevelCompleted()) continue;
+          const id = searchStateKey(engine);
+          if (seen.has(id)) continue;
+          seen.add(id);
+          if (lost.has(id)) firstLostDepth = depth;
+          next.push(engine.captureState());
+        }
+      }
+      frontier = next;
+    }
+    expect(firstLostDepth).toBe(FIRST_LOST_DEPTH);
+    expect(firstLostDepth).toBeGreaterThan(RULE_SHOWN);
   }, PROOF_TIMEOUT_MS);
 
   it('is not lost to push the key block east along the spur onto the button: that is the stored way (positive control)', () => {
@@ -194,19 +256,24 @@ describe('pilot level 60 Snare wrong branches', () => {
     expect(explore(seen, true).shortestWin).toBe(STORED_WIN - RULE_SHOWN);
   }, PROOF_TIMEOUT_MS);
 
-  it('stays silent: the dead-end watch judges only the brown button, and says nothing in any of the states of the whole graph, lost or not (measured, so a later change to the watch is noticed)', () => {
+  it('leaves the level unjudged: the dead-end watch never speaks in any state of the whole graph, lost or not, because the trap is not modelled ground for it and so the room is not modelled (measured, so a later change to the watch is noticed)', () => {
     const level = levelById(LEVEL_ID);
     let speaks = 0;
     let lost = 0;
+    let lostInPlainView = 0;
     exploreStateGraph(engineFor(level), {
       stateCap: STATE_CAP,
       allowDrops: true,
       onResolved: (engine, canWin) => {
-        if (!canWin) lost++;
+        if (!canWin) {
+          lost++;
+          if (!keyCanReachButton(engine)) lostInPlainView++;
+        }
         if (BlockPuzzleSolver.isStuck(engine)) speaks++;
       }
     });
     expect(lost).toBeGreaterThan(0);
+    expect(lostInPlainView).toBe(lost);
     expect(speaks).toBe(0);
   }, PROOF_TIMEOUT_MS);
 });

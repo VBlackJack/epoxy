@@ -80,6 +80,8 @@ const EXPECTED_DEAD = 1360;
 const EXPECTED_SOLUTION_SECONDS = 7.4;
 const EXPECTED_TIME_LIMIT = 30;
 const TIME_MARGIN = 4;
+/** The floor every timed level keeps (minTimeMargin of tools/pilot-rhythm.json). */
+const MIN_TIME_MARGIN = 3;
 
 /**
  * Stored actions: after 1 the player stands on the brown button and the trap is open; after 2 he has stepped off it and the
@@ -247,6 +249,7 @@ describe('pilot level 60 Snare', () => {
     expect(seconds).toBe(EXPECTED_SOLUTION_SECONDS);
     expect(level.timeLimitSeconds).toBe(EXPECTED_TIME_LIMIT);
     expect(level.timeLimitSeconds).toBe(Math.ceil(TIME_MARGIN * seconds));
+    expect(level.timeLimitSeconds).toBeGreaterThanOrEqual(MIN_TIME_MARGIN * seconds);
   });
 
   it('is 14 wide and 9 high with two blocks and no monster, starts on the hint tile, and holds three chips, a socket, an exit, one water, and no key, ordinary door, fire, ice or force floor', () => {
@@ -381,7 +384,8 @@ describe('pilot level 60 Snare', () => {
     it('keeps the key block in the room and the spur, and the plug in the trap or the water: no block ever reaches a chip, the corridor, the nook or the hint', () => {
       const level = levelById(LEVEL_ID);
       const reach = blockReach(level);
-      for (const cell of [...CHIP_CELLS, key(START), `${CORRIDOR_FIRST},${CORRIDOR_ROW}`, `${CORRIDOR_LAST},${CORRIDOR_ROW}`]) expect(reach.cells.has(cell), cell).toBe(false);
+      const corridor = Array.from({ length: CORRIDOR_LAST - CORRIDOR_FIRST + 1 }, (_, i) => `${CORRIDOR_FIRST + i},${CORRIDOR_ROW}`);
+      for (const cell of [...CHIP_CELLS, key(START), ...corridor]) expect(reach.cells.has(cell), cell).toBe(false);
       expect(reach.cells.has(key(BUTTON_CELL))).toBe(true);
       expect(reach.cells.has(key(STUB))).toBe(true);
     }, PROOF_TIMEOUT_MS);

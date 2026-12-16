@@ -19,9 +19,11 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
 
+import { GameEngine } from '../core/GameEngine';
 import { CompiledLevel } from '../core/types';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { ConfigRegistry } from './ConfigRegistry';
+import { exploreStateGraph } from '../test/pilotStateGraph';
 import { hasNoCrushHazard, scanHazards } from '../test/pilotHazardScan';
 import { scanSealedStates } from '../test/pilotSealedScan';
 
@@ -34,6 +36,18 @@ const EXPECTED_STATES = 2767;
 const EXPECTED_SEALED = 1725;
 const EXPECTED_SEALED_DEAD = 1312;
 const TRAP_CELL = '3,5';
+/** The spur row, and the cells of it from which the key block can still be pushed east onto the button (the button, at x 8, included). */
+const SPUR_ROW = 2;
+const PUSHABLE_FIRST = 2;
+const BUTTON_X = 8;
+const EXPECTED_LOST = 1360;
+
+/** The key block is the first block of the entity list (the plug is the second, and leaves the list when it sinks). */
+function keyCanReachButton(engine: GameEngine): boolean {
+  const block = engine.getEntities().find((e) => e.kind === 'block');
+  if (!block) throw new Error('no block left');
+  return block.y === SPUR_ROW && block.x >= PUSHABLE_FIRST && block.x <= BUTTON_X;
+}
 
 function levelById(id: string): CompiledLevel {
   const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
@@ -68,6 +82,30 @@ describe('pilot level 60 Snare hazard scan', () => {
     expect(scan.sealed.every((s) => s.situations.every((x) => x.kind === 'block_in_trap' && `${x.x},${x.y}` === TRAP_CELL))).toBe(true);
     expect(scan.sealedDead).toHaveLength(EXPECTED_SEALED_DEAD);
     expect(scan.sealed.length - scan.sealedDead.length).toBeGreaterThan(0);
+    // The rule, over every state of the graph and exactly: a state cannot win when, and only when, the key block is off the spur row
+    // from x 2 to the button at x 8 (so it can no longer be pushed onto the button). The plug in the water does not change that.
+    let states = 0;
+    let lost = 0;
+    let mismatches = 0;
+    exploreStateGraph(
+      (() => {
+        const engine = new GameEngine();
+        engine.loadLevel(levelById(LEVEL_ID));
+        return engine;
+      })(),
+      {
+        stateCap: STATE_CAP,
+        allowDrops: true,
+        onResolved: (engine, canWin) => {
+          states++;
+          if (!canWin) lost++;
+          if (canWin !== keyCanReachButton(engine)) mismatches++;
+        }
+      }
+    );
+    expect(states).toBe(EXPECTED_STATES);
+    expect(lost).toBe(EXPECTED_LOST);
+    expect(mismatches).toBe(0);
   }, PROOF_TIMEOUT_MS);
 
   it('would see a player held in the trap if nothing stood in it: with the plug removed from the trap the player can step in while it is closed and never leaves (control)', () => {
