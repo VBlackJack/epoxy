@@ -768,15 +768,13 @@ function runPrePassAndWires(ctx: EpoxyContext): boolean {
 /**
  * The frame-0 and frame-1 moves of the tick, then the wire phase they reach (an arrival of frame 0 or 1 reaches the wires in its
  * frame's wire phase, game.js:869-888), once per tick before any decision. False when the player died.
- * `betweenTicks`: called from the end of the previous tick, outside any tick; with nothing to run it keeps no state. Inside a tick
- * (tick start, pass start) the done mark is always set, so a tag the pass makes counts from the next tick.
+ * Called at the pass start: the done mark is always set, so a tag the pass makes counts from the next tick.
  */
-export function runFramePrePass(ctx: EpoxyContext, betweenTicks = false): boolean {
+export function runFramePrePass(ctx: EpoxyContext): boolean {
   const w = ctx.world;
   if (!frameModelOn(w) || w.cc2PrePassDone === true) return w.player.alive;
-  if (betweenTicks && !prePassHasWork(w)) return w.player.alive;
   w.cc2PrePassDone = true;
-  if (!betweenTicks && w.ccMonsterClock === 0) tagLoadedForceBlocks(w);
+  if (w.ccMonsterClock === 0) tagLoadedForceBlocks(w);
   if (!prePassHasWork(w)) return w.player.alive;
   return runPrePassAndWires(ctx);
 }

@@ -66,8 +66,8 @@ import {
   signalLinksOf
 } from './epoxy/epoxySignals';
 import { cloneSignalState, createSignalState, type SignalEdge } from './epoxy/signalNetwork';
-import { applyDueHazardRemovals, applyGreenFrameToggles, restoreBombRemovals, snapshotBombRemovals, updateEntities } from './epoxy/epoxyMonsters';
-import { finishFrameWirePhases, fireDeferredPlayerPress, frameModelOn, resetFrameWorld, runFramePrePass } from './epoxy/epoxyFrames';
+import { applyDueHazardRemovals, restoreBombRemovals, snapshotBombRemovals, updateEntities } from './epoxy/epoxyMonsters';
+import { fireDeferredPlayerPress, frameModelOn, resetFrameWorld } from './epoxy/epoxyFrames';
 import { usesCc2Engine } from './epoxy/ccRules';
 import { blowUpLoadBombs } from './epoxy/epoxyLoadBombs';
 import { CC2_HORIZONTAL_DIRECTIONS, CC2_MAX_HELD_KEYS, hasOpposingPair, resolveCc2HeldOrder } from './epoxy/cc2HeldInput';
@@ -1311,11 +1311,6 @@ export class GameEngine {
     // CC2 engine: the parked players' step ends of the previous tick act before this decision, as Lexy runs every step end of a tic
     // before the decisions of the next (idempotent: an applied effect is gone).
     if (!flushParkedStepEnds(this.ctx)) return false;
-    // CC2 engine, no actor order: the player steps at the input, so a monster that water, slime or fire kills in the pass about to run
-    // is gone for him as it is for the pass (a level with actor order plays his turn inside the pass, after the removals).
-    if (this.w.cc2ActorOrder !== true) applyDueHazardRemovals(this.ctx);
-    // CC2 engine, no actor order: a trap a press opened ejects the player before this input, as Lexy's press precedes the decision of its tic.
-    this.releaseTrappedNoOrder();
     return this.w.player.alive && !this.w.levelCompleted;
   }
 
@@ -1328,7 +1323,6 @@ export class GameEngine {
     if (!this.flushCc2StepEnd()) return;
     // CC2 engine: the parked players' step ends act right after his, before the time-out check (Lexy runs every player's step end alike).
     if (!flushParkedStepEnds(this.ctx)) return;
-    this.releaseTrappedNoOrder();
 
     // Entities and terrain may change during the tick, so the cached beams cannot be trusted past it.
     this.w.beamDirty = true;
@@ -1358,19 +1352,12 @@ export class GameEngine {
     const actorOrder = this.w.cc2ActorOrder === true;
     // Native rules: the players parked as the tick starts, so one that takes control when the leader slides out still acts in this tick.
     const parkedAtStart: PlayerState[] | undefined = !this.w.ccRules && !this.w.cc3dPace && !usesCc2Engine(this.w.level) ? [...this.w.parked] : undefined;
-    // No actor order: the frame-0 and frame-1 block moves of the tick come before the player's own moves (a no-op when the end of the
-    // previous tick already ran them; actor-order levels run them at the start of the entity pass).
-    if (!actorOrder && this.w.ccRules && !runFramePrePass(this.ctx)) {
-      this.w.inTick = false;
-      return;
-    }
     if (actorOrder) {
       this.openActorTick();
     } else {
-      // CC2 engine: a forced step the pre-pass already made in this tick is the step of the tick (frames 0 and 1 come before the input):
-      // the wait and the slide do not run again, or the input of the next tick would be let through.
-      const prePassMoved = this.w.player.cc2PrePassMoved === true;
-      if (this.w.player.moveCooldown > 0 && !prePassMoved) {
+      // No actor order (CC1, Lynx, native, CC3D pace): the player's own cooldown and slide run before the pass. Every CC2-engine level off
+      // the CC3D pace has the actor order, with one player or several (Lexy keeps every player in the actor list, game.js 531-541).
+      if (this.w.player.moveCooldown > 0) {
         this.w.player.moveCooldown--;
       }
       // A converted CC3D level: what the player's step onto a cell does acts when that step ends.
@@ -1381,8 +1368,8 @@ export class GameEngine {
 
       // Classic rules: a floor keeps trying to carry the player, so a blocked or never started push still grants the choice.
       // A converted CC3D level retries the carry every tick too (a refused push is tried again, a start on a force floor is carried).
-      if ((this.w.ccRules || this.w.cc3dPace) && !prePassMoved) resumeForceCarry(this.w);
-      if (this.w.player.isSliding && !prePassMoved) {
+      if (this.w.ccRules || this.w.cc3dPace) resumeForceCarry(this.w);
+      if (this.w.player.isSliding) {
         if (this.w.player.slideCooldown > 0) {
           this.w.player.slideCooldown--;
           if (this.w.cc3dPace && this.w.player.slideCooldown === 0 && !applyCc3dStepEnd(this.ctx)) {
@@ -1418,12 +1405,10 @@ export class GameEngine {
       this.w.inTick = false;
       return;
     }
-    // CC2 engine, with or without actor order (a level with parked players has none): the wire phase before the decisions.
+    // CC2 engine: the wire phase before the decisions.
     // Tic 0 has its own (Lexy _advance_tic_lynx60, game.js:871-888, steam-strict emulate_60fps, which has no tic-0 double wire phase: the
     // first wire phase of tic 0 is the frame-0 one): the wires settle once as at a tick end and what rose is released as a frame-0 wire
     // phase, then the press frame is forced to 0. Later ticks fire the press made at a step end.
-    // Without actor order the tic-0 phase runs here, after the player's cooldown, slide, teleport exit and the parked players, where Lexy
-    // runs it before every actor of the tic: an approximation of game.js:872-876 (measured neutral on the 190 levels won).
     if (usesCc2Engine(this.w.level)) {
       // The removals due in this pass come first (Lexy kills at the step end: water 980-1010, slime 1123-1137, fire 954-972), so the dead
       // monster no longer blocks the clone a wire releases before the decisions.
@@ -1432,19 +1417,14 @@ export class GameEngine {
     }
     if (actorOrder) {
       this.settleBeforeActorPass();
-      if (usesCc2Engine(this.w.level) && !this.w.cc3dPace && !this.releaseAllowed(this.w.player)) this.dropOpenTrapMark(this.w.player);
+      if (!this.releaseAllowed(this.w.player)) this.dropOpenTrapMark(this.w.player);
       else this.releaseTrappedPlayer();
-      // Several players: a parked player whose trap a press opened steps out at the pass start, as without actor order (Lexy trap
-      // add_press ejects any actor, tiletypes.js 1768-1779); the parked players at rest on a closed trap are marked for the next one.
-      if (usesCc2Engine(this.w.level) && !this.w.cc3dPace && this.w.parked.length > 0) {
+      // Several players: a parked player whose trap a press opened steps out at the pass start (Lexy trap add_press ejects any actor,
+      // tiletypes.js 1768-1779); the parked players at rest on a closed trap are marked for the next one.
+      if (this.w.parked.length > 0) {
         this.releaseTrappedParked();
         this.markTrappedPlayers(this.w.parked);
       }
-    } else if (usesCc2Engine(this.w.level) && !this.w.cc3dPace) {
-      // No actor order (several players): the players at rest on a closed trap are marked, the release of the next input or tick start
-      // ejects the ones whose trap a press opened. A trap shut for the first time at this pass start (his step onto it ended in this
-      // tick) is marked fresh.
-      this.markTrappedPlayers(playersOf(this.w));
     }
     updateEntities(this.ctx);
     // A pass that never reached the player's place (nothing listed after him, or no pass at all) plays his turn now.
@@ -1488,84 +1468,9 @@ export class GameEngine {
     this.w.cc2BrownHeld = undefined;
     // CC2 engine: the belt follows what the tick took from the player (a thief, a spent bribe); getToolBelt is a pure read.
     if (usesToolBelt(this.w)) syncToolBelt(this.w.player);
-    // CC2 engine, no actor order: the next tick's frames 0 and 1 run first, so the view and the mirror tick end
-    // below see what they moved.
-    this.runEndOfTickPrePass();
-    // No actor order: the frame wire phases belong to this tick end (the pre-pass ran them, or it had nothing to move), unless the
-    // coming tick times out before any frame (game.js:1507-1510).
-    if (this.w.cc2ActorOrder !== true && this.w.cc2WireFrameNext !== undefined && !this.comingTickTimesOut()) finishFrameWirePhases(this.ctx);
     // CC2 engine: where the player appears to be as the next tick starts, before the input of that tick moves him.
     recordCc2PlayerView(this.w);
     this.endMirrorTick();
-  }
-
-  /**
-   * CC2 engine, levels without actor order (parked players): the coming tick's frame-0 and frame-1 moves run now, before the next
-   * input (Lexy runs them right after the cleanup of tic t-1, game.js:872-889). A death in them is counted in the coming tick
-   * (game.js:1507). Not when that tick times out: it ends before any frame (game.js:1507-1510).
-   */
-  private runEndOfTickPrePass(): void {
-    const w = this.w;
-    if (w.cc2ActorOrder === true || !w.ccRules || !w.player.alive || w.levelCompleted) return;
-    if (this.comingTickTimesOut()) return;
-    // What the pre-pass moves changes the beams drawn between ticks.
-    w.beamDirty = true;
-    // The pre-pass reads the clock of the pass it belongs to, like the one at a pass start (open pass view): a clone it makes counts
-    // its wait from that pass and its template is kept out of that pass's turn (cc2SkipTurn).
-    const passOpen = w.ccPassOpen;
-    w.ccPassOpen = true;
-    let alive: boolean;
-    try {
-      alive = runFramePrePass(this.ctx, true) && (this.arrivalDueBeforeGreenToggle() || applyGreenFrameToggles(this.ctx, 1, 'toggle'));
-    } finally {
-      w.ccPassOpen = passOpen;
-    }
-    if (alive || w.player.alive) return;
-    this.ticksElapsed++;
-    countPausedTick(w);
-  }
-
-  /**
-   * Whether something arrives in the frame the green toggles of the pre-pass belong to, and so is judged before them: Lexy runs the
-   * actors' turns of a frame, arrivals included, and toggles after them (do_post_actor_phase). A monster's green-pad jump that falls due
-   * would otherwise leave the pad another way, a player who arrives on a green chip or a green bomb would find it already turned into the
-   * other, and a monster or block whose step ends on a bomb would find a chip. The toggles are left to the frame's own pass.
-   */
-  private arrivalDueBeforeGreenToggle(): boolean {
-    const w = this.w;
-    if (
-      [w.player, ...w.parked].some(
-        (p) => (p.cc3dArrival?.teleport ?? p.cc3dArrival?.bomb ?? p.cc3dArrival?.chip) !== undefined && (p.isSliding ? p.slideCooldown : p.moveCooldown) <= 0
-      )
-    ) {
-      return true;
-    }
-    // A forced step of a player that falls due is taken before the toggle can close the cell it enters. This is right for a player loaded
-    // on a force floor (Lexy steps him in frame 1, before the toggle), but not for one who walked onto a force floor or ice (he steps in
-    // frame 2, after it): there Epoxy is still wrong as before. Telling the two apart is left open.
-    if ([w.player, ...w.parked].some((p) => p.alive && p.isSliding && p.slideCooldown <= 0)) return true;
-    if (w.ccArrivals.some((a) => a.removal === 'bomb' && a.due <= w.ccMonsterClock)) return true;
-    return w.ccArrivals.some((a) => a.greenPad === true && a.due <= w.ccMonsterClock && (a.cc2EndFrame ?? 1) <= 1);
-  }
-
-  /**
-   * Whether the next tick ends the level on time before anything moves (see tick).
-   * Known limitation: it runs before the next tick's step-end flush, so a time item or a toggle clock taken at a step end that the
-   * flush would still apply is not counted here; the verdict can differ from the tick's own when such a pickup lands exactly on the
-   * last second.
-   */
-  private comingTickTimesOut(): boolean {
-    if (this.w.level.timeLimitSeconds <= 0) return false;
-    const ticks = this.ticksElapsed;
-    const paused = this.w.pausedTicks;
-    const run = this.w.timerTicksRun;
-    this.ticksElapsed++;
-    countPausedTick(this.w);
-    const out = this.getTimeRemainingSeconds() <= 0;
-    this.ticksElapsed = ticks;
-    this.w.pausedTicks = paused;
-    this.w.timerTicksRun = run;
-    return out;
   }
 
   /**
@@ -1688,7 +1593,7 @@ export class GameEngine {
 
   /**
    * CC2 engine: marks the players at rest on a closed trap at this pass start (trapShutAtTurn); a trap shut for the first time here (his
-   * step onto it ended in this tick) is marked fresh. A release (releaseTrappedParked, releaseTrappedNoOrder) ejects the marked players
+   * step onto it ended in this tick) is marked fresh. A release (releaseTrappedParked) ejects the marked players
    * whose trap a press opened, as Lexy's press ejects any actor in the trap (tiletypes.js 1768-1779).
    */
   private markTrappedPlayers(players: readonly PlayerState[]): void {
@@ -1962,28 +1867,6 @@ export class GameEngine {
     this.playForcedStep(player.dir);
   }
 
-  /** Guards releaseTrappedNoOrder against re-entry (the forced step it plays runs the engine's own move path). */
-  private releasingNoOrder = false;
-
-  /**
-   * CC2 engine, no actor order (several players), off the CC3D pace: the controlled player and the parked ones whose trap was shut at
-   * the last pass start and is open now step out the way they face, out of turn, before the tick's input and at the tick start (Lexy
-   * trap add_press, attempt_out_of_turn_step, tiletypes.js:1764-1779). A player whose step onto the trap ended in the same tick as the
-   * opening press is still moving for Lexy when a presser listed after him arrives: no ejection then (releaseAllowed).
-   */
-  private releaseTrappedNoOrder(): void {
-    const w = this.w;
-    if (this.releasingNoOrder || !usesCc2Engine(w.level) || w.cc3dPace || w.cc2ActorOrder === true) return;
-    this.releasingNoOrder = true;
-    try {
-      if (this.releaseAllowed(w.player)) this.releaseTrappedPlayer();
-      else this.dropOpenTrapMark(w.player);
-      this.releaseTrappedParked();
-    } finally {
-      this.releasingNoOrder = false;
-    }
-  }
-
   /**
    * False when the player's trap opened in the tick his step onto it ended and the presser listed last on a linked pressed button is
    * listed after him. Lexy ejects only on the first 0 -> 1 press of a trap (tiletypes.js:1768-1779), and within one frame the actor
@@ -2001,11 +1884,10 @@ export class GameEngine {
    * ended in the pass before this one (`stepEndedPass`) is ranked by its press frame (`cc2PressFrame`, default 1) against his arrival frame
    * (`cc2TrapArrivalFrame`): earlier, the ejection is refused (return false); later, he is at rest for it and it adds no ordinal; the
    * same frame goes by list order. An unknown arrival (no mark: a frame-2 arrival, a forced step, a teleport exit, a main-pass slide, any
-   * carried step on a level without actor order) keeps list order for every presser: no lane gives one, and a level without actor order
-   * has no player frame model. Blocks and players keep their ordinals (the block hook, refusesPrePassEjection, ranks block presses).
+   * carried step) keeps list order for every presser: no lane gives one. Blocks and players keep their ordinals (the block hook, refusesPrePassEjection, ranks block presses).
    * A presser with no listOrdinal (a fresh cloner template or a dropped rolling ball: add_actor appends to the list, game.js:3100-3123)
    * counts as listed last.
-   * Several players: the fresh mark is set at the pass start; one player (actor order): at the end of his turn in runPlayerTurn.
+   * The fresh mark of the parked players is set at the pass start (markTrappedPlayers); the player's own, at the end of his turn in runPlayerTurn.
    */
   private releaseAllowed(p: PlayerState): boolean {
     const w = this.w;
