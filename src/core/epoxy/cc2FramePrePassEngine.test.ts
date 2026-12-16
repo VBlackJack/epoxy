@@ -17,8 +17,8 @@
 /**
  * CC2 wave 14, placement of the frame pre-pass in the engine. Lexy runs the frame-0 and frame-1 moves of tic t right after the cleanup
  * of tic t-1 and before the input of tic t (game.js:872-889), a death in them belongs to tic t (game.js:1507), and a tic that times
- * out ends before any frame (game.js:1507-1510). A CC2 level with parked players has no actor order, so its pre-pass runs at the end
- * of the previous tick; a level with actor order runs it at the start of the entity pass. The undo snapshot carries the done mark.
+ * out ends before any frame (game.js:1507-1510). A CC2 level runs it at the start of the entity pass, with one player or with several
+ * (rules 96: every player is an actor of the list). The undo snapshot carries the done mark.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -47,14 +47,10 @@ const BLOCK_TYPE = 'dirt_block';
 const ICE_TILE = 'ice';
 /** Frames from frame 0 of the first pre-pass to the end of a plain step pushed by a decision: frame 0 of tic t+4 (game.js:2218-2242). */
 const HELD_FRAMES = 60;
-/** A hold that outlasts any test run. */
-const LONG_HOLD_FRAMES = 3000;
 const MAX_TICKS = 40;
 const MAX_WALK_TICKS = 12;
-/** Two pre-passes before the first slide step: one runs at the first tick's start, the next at that tick's end. */
-const SLIDE_DUE = 2;
-const TIME_LIMIT_SECONDS = 2;
-const RUN_GUARD_TICKS = 1000;
+/** The pre-pass of the first tick is the one before the first slide step. */
+const SLIDE_DUE = 1;
 
 type Lane = 'two' | 'one';
 const LANES: readonly Lane[] = ['two', 'one'];
@@ -62,14 +58,13 @@ const LANES: readonly Lane[] = ['two', 'one'];
 const worldOf = (engine: GameEngine): EpoxyWorld => (engine as unknown as { w: EpoxyWorld }).w;
 const blockOf = (engine: GameEngine): RuntimeEntity => worldOf(engine).entities.find((e) => e.kind === 'block') as RuntimeEntity;
 
-/** `two`: a second player is parked, so there is no actor order. `one`: a single player, which plays in actor order. */
-function load(lane: Lane, ice: boolean = false, timeLimitSeconds: number = 0): GameEngine {
+/** `two`: a second player is parked. `one`: a single player. Both play in actor order. */
+function load(lane: Lane, ice: boolean = false): GameEngine {
   const built = buildTestLevel(ROWS, { entities: [{ type: BLOCK_TYPE, x: BLOCK_X, y: ROW, dir: ice ? ('W' as Direction) : ('E' as Direction) }] });
   if (ice) built.terrain[ROW][BLOCK_X] = ICE_TILE;
   const level: CompiledLevel = {
     ...built,
     cc2: CC2_RECORD,
-    timeLimitSeconds,
     ...(lane === 'two' ? { extraPlayers: [{ x: PARKED_X, y: ROW, dir: 'E' as Direction, character: 'chip' as const }] } : {})
   };
   const engine = new GameEngine();
@@ -120,8 +115,8 @@ function landingTick(engine: GameEngine, script: (e: GameEngine) => void): numbe
 }
 
 describe.each(LANES)('undo carries the frame pre-pass (%s player lane)', (lane) => {
-  it('has the actor order the lane is named for', () => {
-    expect(load(lane).playsInActorOrder()).toBe(lane === 'one');
+  it('plays in actor order on both lanes', () => {
+    expect(load(lane).playsInActorOrder()).toBe(true);
   });
 
   // Without the done mark in the snapshot the restored state runs its pre-pass twice and the block lands a tick early.
@@ -158,38 +153,16 @@ describe.each(LANES)('undo carries the frame pre-pass (%s player lane)', (lane) 
   });
 });
 
-describe('a rejected input changes nothing but the refusal it records', () => {
-  // Placement C acts on a level with parked players, where the input is judged at once; a level with actor order stores it.
-  it('two player lane', () => {
-    const engine = load('two');
-    holdPlainStep(engine);
-    // One step east, then back to the wall and out of the walk cooldown: the next west input is refused by the wall.
-    walk(engine, 'E');
-    walk(engine, 'W');
-    while (engine.getPlayer().moveCooldown > 0) engine.tick();
-    const before = JSON.stringify(engine.captureState());
-    const tick = engine.getTick();
-    expect(engine.attemptPlayerMove('W')).toBe(false);
-    // A refused key leaves one trace until the tick ends: the refusal itself.
-    const { cc2KeyRefused, ...rest } = engine.captureState();
-    expect(cc2KeyRefused).toBe(true);
-    expect(JSON.stringify(rest)).toBe(before);
-    expect(engine.getTick()).toBe(tick);
-    expect(blockOf(engine).cc2ArrivalWait).toBeDefined();
-  });
-});
-
 describe('a death in the frame pre-pass', () => {
   // game.js:1507: the death belongs to the coming tick; Lexy runs frames 0-1 of it before its input.
-  it('two player lane: the block lands on the parked player at the end of tick 1, and the coming tick counts', () => {
+  it('two player lane: the block lands on the parked player in the pass-start pre-pass, and the death belongs to its own tick', () => {
     const engine = load('two', true);
     armSlide(engine, 'two', SLIDE_DUE);
     const w = worldOf(engine);
-    expect(w.cc2ActorOrder).not.toBe(true);
+    expect(w.cc2ActorOrder).toBe(true);
     engine.tick();
     expect(w.player.alive).toBe(false);
-    // Tick 1 plus the coming tick 2, in which the death belongs.
-    expect(engine.getTick()).toBe(2);
+    expect(engine.getTick()).toBe(1);
   });
 
   it('two player lane: a parked player killed there ends the run like a main-tick death', () => {
@@ -214,7 +187,7 @@ describe('a death in the frame pre-pass', () => {
 
   it.each([
     { lane: 'two' as Lane, due: SLIDE_DUE },
-    { lane: 'one' as Lane, due: 1 }
+    { lane: 'one' as Lane, due: SLIDE_DUE }
   ])('restarting after the death leaves no stale pre-pass state ($lane player lane)', ({ lane, due }) => {
     const engine = load(lane, true);
     armSlide(engine, lane, due);
@@ -233,32 +206,7 @@ describe('a death in the frame pre-pass', () => {
   });
 });
 
-describe('the end-of-tick pre-pass', () => {
-  it('runs on a level without actor order only: actor order waits for the pass start', () => {
-    for (const lane of LANES) {
-      const engine = load(lane);
-      holdPlainStep(engine, LONG_HOLD_FRAMES);
-      engine.tick();
-      // Between ticks the done mark is set by the end-of-tick call (two) or cleared by the end of the pass (one).
-      expect(worldOf(engine).cc2PrePassDone === true).toBe(lane === 'two');
-    }
-  });
-
-  it('is skipped when the coming tick times out (game.js:1507-1510)', () => {
-    const engine = load('two', false, TIME_LIMIT_SECONDS);
-    holdPlainStep(engine, LONG_HOLD_FRAMES);
-    const marks: boolean[] = [];
-    for (let i = 0; i < RUN_GUARD_TICKS && worldOf(engine).player.alive; i++) {
-      engine.tick();
-      marks.push(worldOf(engine).cc2PrePassDone === true);
-    }
-    // The last tick of the run is the one that timed out: it ran nothing. The one before it did not run the pre-pass of that tick.
-    expect(worldOf(engine).player.alive).toBe(false);
-    const played = marks.slice(0, -1);
-    expect(played.slice(0, -1).every((m) => m)).toBe(true);
-    expect(played[played.length - 1]).toBe(false);
-  });
-
+describe('the pre-pass off the CC2 engine', () => {
   it('does not act on a native level', () => {
     const built = buildTestLevel(ROWS, { entities: [{ type: BLOCK_TYPE, x: BLOCK_X, y: ROW, dir: 'E' as Direction }] });
     const engine = new GameEngine();

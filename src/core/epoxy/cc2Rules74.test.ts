@@ -230,29 +230,3 @@ describe('a trailing block that slides with its cooldown spent', () => {
     expect(result).toEqual({ moved: false, x: START_X });
   });
 });
-
-describe('a block hooked by a step of the pre-pass', () => {
-  // Two players: no actor order, the forced step of the controlled player is made at the end of a tick, before the next pass. A block
-  // listed after him has not had its turn in that pass yet, so it takes the pull inside the next tick (Lexy pending_push, game.js:1703).
-  const terrain = { [key(9)]: 'force_w', [key(8)]: 'force_w' };
-
-  function twoPlayers(): GameEngine {
-    const base = room({ mode: 'cc2', startX: 9, dir: 'W', terrain, entities: [DIRT(10)] });
-    const engine = new GameEngine();
-    engine.loadLevel({
-      ...base,
-      cc2: base.cc2 ?? CC2_TEST_RECORD,
-      extraPlayers: [{ x: 8, y: ROOM_ROW, dir: 'W', character: 'chip' }]
-    });
-    engine.getPlayer().boots.add('boots_pull');
-    return engine;
-  }
-
-  it('moves a block listed after him on the next tick, not the one after', () => {
-    const engine = twoPlayers();
-    engine.tick();
-    expect([playerX(engine), ...blocks(engine)]).toEqual([8, 10]);
-    engine.tick();
-    expect(blocks(engine)).toEqual([9]);
-  });
-});

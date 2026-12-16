@@ -16,8 +16,8 @@
 
 /**
  * CC2 wave 19, rules of the one-wire-phase-per-frame model that the lane tests do not reach directly: a settle that is no frame phase
- * holds everything while a frame phase is due (F10), the gate delay is on exactly where the frame model is (F13), and a parked-player
- * level whose coming tick times out leaves the frame phases due (F14, game.js:1507-1510). Each rule has a test that fails without it.
+ * holds everything while a frame phase is due (F10) and the gate delay is on exactly where the frame model is (F13). Each rule has a test
+ * that fails without it.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -41,11 +41,10 @@ vi.mock('./epoxySignals', async (importOriginal) => {
 import { ROOM_ROW, ROOM_SIZE, room, type RoomMode } from '../../test/cc2Room';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
-import type { EntityPlacement, RuntimeEntity, SignalLink } from '../types';
+import type { EntityPlacement, SignalLink } from '../types';
 import { frameModelOn } from './epoxyFrames';
 import { GATE_SETTLE_FRAME2, GATE_SETTLE_HOLD, SIGNAL_PHASE_TICK, settleWorldSignals } from './epoxySignals';
 import type { EpoxyWorld } from './epoxyWorld';
-import { moveEntity } from './entityTestKit';
 
 beforeEach(() => {
   loadTestConfigs();
@@ -64,11 +63,6 @@ const GATE_X = 4;
 const SINK_X = 8;
 const WAITING_BLOCK_X = 6;
 const LANE_TICKS = 16;
-/** The ticks per second of the game clock (game.json timing.ticksPerSecond), for a time limit that ends at a chosen tick. */
-const TICKS_PER_SECOND = 20;
-const TIME_LIMIT_SECONDS = 2;
-/** The last tick that runs: the coming one is the first to time out (elapsed seconds reach the limit). */
-const LAST_TICK_BEFORE_TIMEOUT = TIME_LIMIT_SECONDS * TICKS_PER_SECOND - 1;
 const FRAME_PHASE_DUE_FIRST = 0;
 
 const cell = (x: number): number => ROOM_ROW * ROOM_SIZE + x;
@@ -176,44 +170,5 @@ describe('the gate delay is on exactly where the frame model is (F13)', () => {
   it('is on for the CC2 room and off for the CC1 and native rooms', () => {
     const delayed = MODES.map((mode) => world(lane({ mode, source: PLATE, sink: PURPLE_WALL })).signals?.network.gateDelay === true);
     expect(delayed).toEqual([true, false, false]);
-  });
-});
-
-describe('a parked-player level whose coming tick times out leaves the frame phases due (F14)', () => {
-  /** The plate sits under a block put there by hand in the last tick that runs, so that tick's end settle reads it. */
-  function runToTimeout(timeLimitSeconds: number): GameEngine {
-    const engine = lane({
-      source: PLATE,
-      sink: PURPLE_WALL,
-      timeLimitSeconds,
-      parked: true,
-      entities: [{ type: BLOCK, x: WAITING_BLOCK_X, y: ROOM_ROW, dir: 'E' }]
-    });
-    expect(world(engine).cc2ActorOrder).not.toBe(true);
-    while (engine.getTick() < LAST_TICK_BEFORE_TIMEOUT - 1) engine.tick();
-    moveEntity(engine, engine.getEntities().find((e) => e.kind === 'block') as RuntimeEntity, { x: SOURCE_X });
-    engine.tick();
-    return engine;
-  }
-
-  const plateLevel = (engine: GameEngine): boolean => {
-    const runtime = world(engine).signals;
-    if (runtime === undefined) throw new Error('the lane has no signal network');
-    return runtime.state.lastOutputs[runtime.network.indexOfCell.get(cell(SOURCE_X)) as number] === true;
-  };
-
-  it('keeps the frame-0 phase due and runs none of them at the tick end', () => {
-    const engine = runToTimeout(TIME_LIMIT_SECONDS);
-    expect(engine.getTick()).toBe(LAST_TICK_BEFORE_TIMEOUT);
-    expect(world(engine).cc2WireFrameNext).toBe(FRAME_PHASE_DUE_FIRST);
-    expect(plateLevel(engine)).toBe(false);
-    expect(sinkTile(engine)).toBe(PURPLE_WALL);
-  });
-
-  // The control: with no time limit the same tick end runs both phases (nothing is due afterwards) and the plate has entered the wires.
-  it('runs the frame phases at the tick end when the level has no time limit', () => {
-    const engine = runToTimeout(0);
-    expect(world(engine).cc2WireFrameNext).toBeUndefined();
-    expect(plateLevel(engine)).toBe(true);
   });
 });

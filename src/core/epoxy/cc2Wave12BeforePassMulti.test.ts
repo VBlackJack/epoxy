@@ -15,7 +15,7 @@
  */
 
 /**
- * CC2 wave 12, WDP and W0M: a level with parked players has no actor order, yet its wire phase before the decisions is the one of
+ * CC2 wave 12, WDP and W0M: a level with parked players plays in actor order like the others (rules 96), and its wire phase before the decisions is the one of
  * the other levels (Lexy game.js:869-888): a press made at a step end fires its directly wired clone machine before the pass
  * (WDP), and tic 0 settles the wires and fires what rose with the press frame forced to 0 (W0M, game.js:872-876).
  */
@@ -94,8 +94,8 @@ const deferCloner = (engine: GameEngine): void => {
 };
 
 describe('WDP: a multi-player CC2 level fires the press of a step end before the pass', () => {
-  it('has no actor order, so the branch that used to fire it is not taken', () => {
-    expect(load('cc2').playsInActorOrder()).toBe(false);
+  it('plays in actor order, with the second player parked', () => {
+    expect(load('cc2').playsInActorOrder()).toBe(true);
   });
 
   it('fires a deferred clone machine edge before the decisions of the first tick after tic 0', () => {

@@ -139,8 +139,8 @@ describe('the held ways of a force floor are part of the saved state', () => {
     expect(cc2HiddenStateKey(world(engine))).not.toBe(held);
   });
 
-  it('is put back by an undo snapshot: the run goes on as if it had not been restored (Lexy lane l160_g_undo_glider, two players)', async () => {
-    const lane = 'g_undo_glider';
+  it('is put back by an undo snapshot: the run goes on as if it had not been restored (Lexy lane l160_h_hold0_fireball)', async () => {
+    const lane = 'h_hold0_fireball';
     const straight = play(await load(lane), TICS, laneX);
     const engine = await untilHeld(lane);
     const tic = engine.getTick();

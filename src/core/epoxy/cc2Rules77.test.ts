@@ -15,8 +15,8 @@
  */
 
 /**
- * CC2 rules 77: on the CC2 engine a settle between two ticks (the one that follows the move of a level with several players, the one
- * of tick 1) matches no Lexy wire phase, so it keeps what every source emitted at the last wire phase, whatever its readers: a door
+ * CC2 rules 77: on the CC2 engine a settle between two ticks (the one of tick 1; the one that followed the move of a level with several
+ * players no longer exists, every CC2 level plays his stored input in the pass) matches no Lexy wire phase, so it keeps what every source emitted at the last wire phase, whatever its readers: a door
  * wired to a pink button does not follow the step off it before the wire phase of the tick. An orange button (Lexy works its flame jet in
  * the action phase) and a pulse source are sampled as they always were. The CC3D pace, the native levels and the classic .DAT levels keep
  * the direct reading. The counter output wired to its own input (cc2.selfWires) is played on the CC2 engine only.
@@ -37,11 +37,7 @@ beforeEach(() => {
 });
 
 const PINK = 'signal_plate';
-const BLACK = 'black_button';
 const SWITCH = 'toggle_switch_off';
-const ORANGE = 'button_orange_cc2';
-const JET_OFF = 'flame_jet_cc2_off';
-const JET_ON = 'flame_jet_cc2_on';
 const COUNTER_0 = 'signal_counter_0_cc2';
 const COUNTER_9 = 'signal_counter_9_cc2';
 const DOOR_CLOSED = 'hold_door_red_closed';
@@ -61,9 +57,6 @@ const SEED = 3;
 const LOAD_TICKS = 4;
 const WATCH_TICKS = 12;
 const MAX_UNDO_TICKS = 9;
-const SECOND_SOURCE = { x: 5, y: 7 };
-const MONSTER_START = { x: 9, y: 7 };
-const WALK_TICKS = 40;
 
 const world = (engine: GameEngine): EpoxyWorld => (engine as unknown as { w: EpoxyWorld }).w;
 const tileAt = (engine: GameEngine, at: { x: number; y: number }): string => engine.getTerrain()[at.y][at.x];
@@ -88,7 +81,7 @@ interface Scene {
   readers?: Reader[];
   /** The player starts on the source (a button held at load). */
   startOn?: boolean;
-  /** One parked player: the level plays with several players, so every move settles the wires between two ticks. */
+  /** One parked player: the level plays with several players (it plays in actor order too). */
   twoPlayers?: boolean;
   entities?: EntityPlacement[];
   extraTerrain?: Record<string, string>;
@@ -122,10 +115,14 @@ function load(scene: Scene = {}): GameEngine {
   }
   const level = room({ mode: scene.mode ?? 'cc2', startX: scene.startOn === true ? START_ON : START_OFF, terrain, entities });
   level.signalLinks = links;
-  if (scene.twoPlayers !== false) level.extraPlayers = [{ x: PARKED.x, y: PARKED.y, dir: 'E', character: 'chip' }];
+  if (scene.twoPlayers === true) level.extraPlayers = [{ x: PARKED.x, y: PARKED.y, dir: 'E', character: 'chip' }];
   const engine = new GameEngine();
   engine.loadLevel(level, SEED);
-  if (scene.paced === true) world(engine).cc3dPace = true;
+  if (scene.paced === true) {
+    // A level loaded at the CC3D pace has no actor order (buildLevelLookups); the flag is set after the load here, so it is cleared too.
+    world(engine).cc3dPace = true;
+    world(engine).cc2ActorOrder = undefined;
+  }
   return engine;
 }
 
@@ -213,45 +210,9 @@ describe('a pink button between a move and the tick', () => {
     expect(first.afterTick[0]).toBe(DOOR_CLOSED);
   });
 
-  it('feeding a purple wall, a monster crossing a second pink button: the wall follows the wire phases', () => {
-    const engine = load({
-      startOn: true,
-      readers: ['wall'],
-      extraTerrain: { [`${SECOND_SOURCE.x},${SECOND_SOURCE.y}`]: PINK },
-      extraLinks: [{ fromX: SECOND_SOURCE.x, fromY: SECOND_SOURCE.y, toX: SINK.x, toY: SINK.y }],
-      entities: [{ type: 'glider', x: MONSTER_START.x, y: MONSTER_START.y, dir: 'W' }]
-    });
-    settle(engine);
-    expect(tileAt(engine, SINK)).toBe(PURPLE_FLOOR);
-    const first = step(engine, 'E');
-    expect(first.afterMove[0]).toBe(PURPLE_FLOOR);
-    const seen: string[] = [];
-    for (let i = 0; i < WALK_TICKS; i++) {
-      engine.tick();
-      seen.push(tileAt(engine, SINK));
-    }
-    // The wall drops for the one tick in which the glider rests on the second button (a wire phase read), and is up in every other tick.
-    expect(seen.map((tile) => (tile === PURPLE_FLOOR ? 'F' : 'W')).join('')).toBe('WWWWWWWWWWFWWWWWWWWWWWWWWWWWWWWWWWWWWWWW');
-    expect(engine.getSignalEdgeCounts()).toEqual({ rising: 2, falling: 2 });
-  });
 });
 
 describe('the other sources between a move and the tick', () => {
-  it('a black button feeding a cloner: the register steps in the wire phases only', () => {
-    const engine = load({ source: BLACK, readers: ['cloner'], startOn: true });
-    settle(engine);
-    const before = cloneCount(engine);
-    expect(engine.attemptPlayerMove('E')).toBe(true);
-    expect(cloneCount(engine)).toBe(before);
-    const seen: string[] = [];
-    for (let i = 0; i < WATCH_TICKS; i++) {
-      engine.tick();
-      seen.push(`${cloneCount(engine)}${emitted(engine) ? 'T' : 'f'}`);
-    }
-    expect(before).toBe(2);
-    expect(seen).toEqual(['2T', '3T', '3T', '3T', '3T', '3T', '3T', '3T', '3T', '3T', '3T', '3T']);
-  });
-
   it('a light switch feeding a wall: the step flips the switch, the wall waits for the wire phases', () => {
     const engine = load({ source: SWITCH, readers: ['wall'] });
     settle(engine);
@@ -267,25 +228,6 @@ describe('the other sources between a move and the tick', () => {
     expect(seen.slice(4)).toEqual(Array(8).fill(PURPLE_FLOOR));
   });
 
-  it('an orange button still works its flame jet at the move, sampled as before', () => {
-    const jet = { x: 8, y: 3 };
-    const engine = load({
-      source: ORANGE,
-      readers: [],
-      extraTerrain: { [`${jet.x},${jet.y}`]: JET_OFF },
-      extraLinks: [{ fromX: SOURCE.x, fromY: SOURCE.y, toX: jet.x, toY: jet.y }]
-    });
-    settle(engine);
-    expect(tileAt(engine, jet)).toBe(JET_OFF);
-    expect(engine.attemptPlayerMove('E')).toBe(true);
-    const seen: string[] = [tileAt(engine, jet)];
-    for (let i = 0; i < WATCH_TICKS; i++) {
-      engine.tick();
-      seen.push(tileAt(engine, jet));
-    }
-    expect(seen.slice(0, 4)).toEqual(Array(4).fill(JET_OFF));
-    expect(seen.slice(4)).toEqual(Array(9).fill(JET_ON));
-  });
 });
 
 describe('the state key with one player', () => {

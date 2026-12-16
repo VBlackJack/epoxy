@@ -116,10 +116,10 @@ describe('CC2 wave 28 (a): a ball set down onto a teleporter goes through when i
   });
 });
 
-describe('CC2 wave 28 (b): on a level without actor order the dropped ball is counted down from the frame-2 decision', () => {
+describe('CC2 wave 28 (b): on a level with two players (actor order) the dropped ball is counted down from the frame-2 decision', () => {
   it('rolls its second step one tick later (Lexy lane w28_fdc_p2_d6)', async () => {
     const engine = await load('fdc_p2_d6');
-    expect(world(engine).cc2ActorOrder).not.toBe(true);
+    expect(world(engine).cc2ActorOrder).toBe(true);
     expect(sample(engine, DROP_AT_6, [10, 11, 14, 15], (e) => cellOf(e, BALL_TYPE))).toEqual([
       [4, 4],
       [5, 4],
@@ -286,10 +286,10 @@ describe('CC2 wave 28 (G2): a ball dropped toward a green pad teleports when its
 
   it('holds the ball on the green pad until its step ends, then sends it out (Lexy lane w29_grt_drop_g0_p2_d6)', async () => {
     // The ball set down at tic 6 enters the pad at (4,4) with its launch step; it stays there until the step ends, and is on its
-    // exit (5,7), facing west, one tic later. No actor order on this lane.
+    // exit (5,7), facing west, one tic later. Two players: actor order, as on every CC2-engine lane.
     const green = new GameEngine();
     green.loadLevel(await loadCc2Lane('grt_drop_g0_p2_d6', 'w29_'), SEED);
-    expect(world(green).cc2ActorOrder).not.toBe(true);
+    expect(world(green).cc2ActorOrder).toBe(true);
     expect(sample(green, DROP_AT_6, [7, 10], (e) => cellOf(e, BALL_TYPE))).toEqual([
       [4, 4],
       [4, 4]

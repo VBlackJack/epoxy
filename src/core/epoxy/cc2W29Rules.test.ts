@@ -205,9 +205,9 @@ describe('CC2 wave 29 (e): a failed green jump spends the next decision', () => 
 });
 
 describe('CC2 wave 29 (f, g): a bowling ball set down toward a green pad', () => {
-  it('goes through when its step ends, on a level without actor order (Lexy lane w29_grt_drop_g0_p2_d6)', async () => {
+  it('goes through when its step ends, on a level with two players (Lexy lane w29_grt_drop_g0_p2_d6)', async () => {
     const engine = await load('grt_drop_g0_p2_d6');
-    expect(world(engine).cc2ActorOrder).not.toBe(true);
+    expect(world(engine).cc2ActorOrder).toBe(true);
     const seen = sample(engine, DROP_AT_6, [7, 10, 11, 12], ballPlaced);
     expect(seen.map((ball) => ball?.slice(0, 2))).toEqual([[4, 4], [4, 4], [5, 7], [5, 7]]);
     expect(seen[2]?.[2]).toBe('W');
