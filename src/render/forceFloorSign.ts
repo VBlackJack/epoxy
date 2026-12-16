@@ -17,7 +17,10 @@
 import { ConfigRegistry } from '../config/ConfigRegistry';
 
 /** Share of the tile a no-sign takes when it sits on a force floor, so the chevron stays readable. */
-export const FORCE_FLOOR_SIGN_SCALE = 0.36;
+export const FORCE_FLOOR_SIGN_SCALE = 0.5;
+
+/** Backing disc of the smaller sign, so its ring and icon stay visible against any floor. */
+export const FORCE_FLOOR_SIGN_BACKDROP_COLOR = 'rgba(0, 0, 0, 0.55)';
 
 /** Gap, as a share of the tile, between that smaller sign and the tile edge. */
 export const FORCE_FLOOR_SIGN_MARGIN_TILE = 0.04;

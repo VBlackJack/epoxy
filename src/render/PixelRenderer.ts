@@ -16,7 +16,7 @@
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { usesCc2Engine } from '../core/epoxy/ccRules';
-import { forceFloorSignBox, isForceFloorTile } from './forceFloorSign';
+import { FORCE_FLOOR_SIGN_BACKDROP_COLOR, forceFloorSignBox, isForceFloorTile } from './forceFloorSign';
 import { BLOCK_TARGET_TILE_ID, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, PHASE_LINE_PATTERN, isNoSignItemId, STONE_ITEM_ID, TOGGLE_CHANNEL_COLORS } from '../core/coreConstants';
 import { PlayEngine } from '../core/PlayEngine';
 import { bootsRevealHiddenWalls, featuresFor } from '../core/RulesetFeatures';
@@ -2165,6 +2165,12 @@ export class PixelRenderer {
     // A no-sign on a force floor shrinks into a corner, so the chevron under it stays readable (every style).
     if (onForceFloor && isNoSignItemId(itemId)) {
       const box = forceFloorSignBox(x, y, size);
+      ctx.save();
+      ctx.fillStyle = FORCE_FLOOR_SIGN_BACKDROP_COLOR;
+      ctx.beginPath();
+      ctx.arc(box.x + box.size / 2, box.y + box.size / 2, box.size / 2, 0, FULL_TURN);
+      ctx.fill();
+      ctx.restore();
       this.drawItem(ctx, itemId, box.x, box.y, box.size);
       return;
     }
