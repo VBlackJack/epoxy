@@ -92,6 +92,10 @@
     "58": [
       "hold_door_red_closed",
       "pressure_plate_red"
+    ],
+    "59": [
+      "hold_door_blue_closed",
+      "pressure_plate_blue"
     ]
   },
   "firstTimedLevel": 45,
