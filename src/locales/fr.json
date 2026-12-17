@@ -1170,6 +1170,17 @@
             "action": "Annuler"
           }
         },
+        "tws_choice": {
+          "title": {
+            "label": "Plusieurs fichiers de solutions trouvés"
+          },
+          "message": {
+            "label": "Plusieurs fichiers de solutions pourraient aller avec ce pack. Choisissez celui à charger."
+          },
+          "skip": {
+            "action": "Ne rien charger"
+          }
+        },
         "error": {
           "lone_dac": {
             "label": "Ce fichier décrit un pack. Choisissez-le avec son fichier .dat, ou importez l'archive entière. Rien n'a été importé."
@@ -1178,7 +1189,7 @@
             "label": "Ce fichier contient l'auteur et les notes d'un pack. Choisissez-le avec son fichier .dat, ou importez l'archive entière. Rien n'a été importé."
           },
           "lone_tws": {
-            "label": "Ce fichier est une solution enregistrée, pas un pack. Importez d'abord le pack, puis chargez les solutions avec le bouton des solutions du pack. Rien n'a été importé."
+            "label": "Ce fichier est une solution enregistrée, pas un pack. Choisissez-le avec le fichier .dat de son pack pour le charger avec le pack, ou importez d'abord le pack, puis utilisez Charger un fichier dans Mes packs, section Solutions Tile World. Rien n'a été importé."
           },
           "dac_missing_dat": {
             "label": "Cette description demande le pack {name}, qui ne fait pas partie de la sélection. Ajoutez-le à la sélection. Rien n'a été importé."
@@ -1194,8 +1205,17 @@
           "ms_rules": {
             "label": "Ce jeu a été fait pour les règles MS. Il se joue avec les règles Lynx, et les solutions MS (.tws) sont refusées."
           },
-          "tws_ignored": {
-            "label": "Les solutions (.tws) ne sont pas importées avec un pack : chargez-les avec le bouton des solutions du pack."
+          "tws_loaded": {
+            "label": "Solutions chargées depuis {name} : {matched} des {total} niveaux de ce pack."
+          },
+          "tws_refused": {
+            "label": "Les solutions de {name} n'ont pas été chargées : {reason} Le pack a été importé. Pour réessayer, utilisez Charger un fichier dans Mes packs, section Solutions Tile World."
+          },
+          "tws_other_pack": {
+            "label": "Le fichier de solutions {name} appartient à un autre pack de cette sélection et n'a pas été chargé."
+          },
+          "tws_unmatched": {
+            "label": "Le fichier de solutions {name} ne correspond à aucun des packs et n'a pas été chargé. Importez un pack seul avec ses solutions, ou utilisez Charger un fichier dans Mes packs."
           },
           "unreadable": {
             "label": "Le fichier {name} n'a pas pu être lu et a été ignoré."

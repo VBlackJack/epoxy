@@ -31,6 +31,9 @@ import { isDatLevelFileName, TWS_EXTENSION } from './datSetFileNames';
  */
 
 const FILE_EXTENSION_PATTERN = /\.[^.]+$/;
+/** Joins a set name to the variant a solution file is for (cclp1-lynx.dac.tws). */
+const TWS_VARIANT_SEPARATOR = '-';
+const TWS_SET_SUFFIX_PATTERN = /\.(dat|ccl|dac)$/;
 const UTF8_LABEL = 'utf-8';
 const FALLBACK_TEXT_LABEL = 'windows-1252';
 const LINE_SEPARATOR = '\n';
@@ -45,7 +48,13 @@ export const DAT_SET_KEYS = {
   dacMissingDat: 'app.packs.dat_set.error.dac_missing_dat.label',
   tooManyPacks: 'app.packs.dat_set.error.too_many_packs.label',
   reportMsRules: 'app.packs.dat_set.report.ms_rules.label',
-  reportTwsIgnored: 'app.packs.dat_set.report.tws_ignored.label',
+  reportTwsLoaded: 'app.packs.dat_set.report.tws_loaded.label',
+  reportTwsRefused: 'app.packs.dat_set.report.tws_refused.label',
+  reportTwsUnmatched: 'app.packs.dat_set.report.tws_unmatched.label',
+  reportTwsOtherPack: 'app.packs.dat_set.report.tws_other_pack.label',
+  chooseTwsTitle: 'app.packs.dat_set.tws_choice.title.label',
+  chooseTwsMessage: 'app.packs.dat_set.tws_choice.message.label',
+  chooseTwsSkip: 'app.packs.dat_set.tws_choice.skip.action',
   reportUnreadable: 'app.packs.dat_set.report.unreadable.label',
   reportDacMissingDat: 'app.packs.dat_set.report.dac_missing_dat.label'
 } as const;
@@ -179,6 +188,25 @@ export function pickCcxFile(levelName: string, ccxs: readonly ImportFileLike[], 
   return ccxs.find((file) => stemOf(file.name) === stem) ?? (onlyPack && ccxs.length === 1 ? ccxs[0] : null);
 }
 
+/**
+ * The .tws files that may be the solutions of a level file: the ones with its stem (a trailing .dat, .ccl or .dac in the
+ * solution name is read through, as Tile World names its files `set.dac.tws`; a `-` and a suffix after the stem is a match
+ * too, as in `set-lynx.dac.tws`), else all of them when the level file is the only pack on offer. With several packs, a .tws no name ties to one is left out: it may belong to any of them.
+ */
+export function pickTwsFiles<T extends { readonly name: string }>(levelName: string, twss: readonly T[], onlyPack: boolean): T[] {
+  const stem = stemOf(levelName);
+  const named = twss.filter((file) => {
+    const twsStem = twsStemOf(file.name);
+    return twsStem === stem || twsStem.startsWith(`${stem}${TWS_VARIANT_SEPARATOR}`);
+  });
+  return named.length > 0 ? named : onlyPack ? [...twss] : [];
+}
+
+/** The stem of a .tws name, without the .dat, .ccl or .dac of the set it was recorded for. */
+function twsStemOf(name: string): string {
+  return stemOf(name).replace(TWS_SET_SUFFIX_PATTERN, '');
+}
+
 /** A line of the report shown after the import: an i18n key and its values. */
 export interface DatSetNote {
   key: string;
@@ -228,6 +256,8 @@ export interface DatSetImport {
   metadata: PackMetadata;
   /** Lines for the report; empty when there is nothing to tell. */
   notes: DatSetNote[];
+  /** The solution files that may belong to the pack: none, one, or several when the player has to pick. */
+  twsCandidates: ImportFileLike[];
 }
 
 /** The pack author and description a .ccx gives: its author, and its description followed by its copyright. */
@@ -270,6 +300,13 @@ export async function importDatSetChoice(
   for (const entry of prepared.plan.missing) {
     notes.push({ key: DAT_SET_KEYS.reportDacMissingDat, params: { name: entry.dacName, target: entry.target } });
   }
-  if (prepared.files.twss.length > 0) notes.push({ key: DAT_SET_KEYS.reportTwsIgnored });
-  return { packName, levels, metadata: metadataOf(ccx), notes };
+  const onlyPack = prepared.choices.length === 1;
+  const twsCandidates = pickTwsFiles(levelFile.name, prepared.files.twss, onlyPack);
+  // A solution file left out is reported, not guessed: it belongs to another pack of the selection, or to none.
+  for (const file of prepared.files.twss) {
+    if (twsCandidates.includes(file)) continue;
+    const tiedToAPack = prepared.files.levels.some((level) => pickTwsFiles(level.name, [file], false).length > 0);
+    notes.push({ key: tiedToAPack ? DAT_SET_KEYS.reportTwsOtherPack : DAT_SET_KEYS.reportTwsUnmatched, params: { name: file.name } });
+  }
+  return { packName, levels, metadata: metadataOf(ccx), notes, twsCandidates };
 }

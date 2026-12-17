@@ -118,7 +118,7 @@ describe('expandZipFile with a dat set', () => {
     expect(result).toMatchObject({ ok: false, error: 'too_many_packs', count: 4 });
   });
 
-  it('never inflates the solutions, and reports a .dac left out as ignored', async () => {
+  it('inflates only the solutions of the chosen pack, and reports a .dac left out as ignored', async () => {
     const result = await expand([
       entry('a.dat', datBytes('A')),
       entry('b.dat', datBytes('B')),
@@ -130,11 +130,32 @@ describe('expandZipFile with a dat set', () => {
     const chosen = await extractChosenZipEntry(result.pending, 0);
     if (!chosen.ok) throw new Error('expected ok');
     const outcomes = Object.fromEntries(chosen.report.entries.map((e) => [e.path, e.outcome]));
-    expect(outcomes['a.tws']).toBe('ignored');
+    expect(outcomes['a.tws']).toBe('routed');
     expect(outcomes['b.dac']).toBe('ignored');
     expect(outcomes['a.dac']).toBe('routed');
     const tws = chosen.files.find((f) => f.name === 'a.tws');
-    expect(tws?.size).toBe(0);
+    expect(tws?.size).toBe('solution bytes'.length);
+  });
+
+  it('inflates a solution file of a single-pack archive, and leaves the solutions of another pack unread', async () => {
+    const only = await expand([entry('Sol/a.dat', datBytes('A')), entry('Sol/anything.tws', 'sol')]);
+    if (!only.ok) throw new Error('expected ok');
+    expect(only.files.find((f) => f.name === 'anything.tws')?.size).toBe('sol'.length);
+
+    const several = await expand([entry('a.dat', datBytes('A')), entry('b.dat', datBytes('B')), entry('a.tws', 'aa'), entry('b.tws', 'bbb'), entry('z.tws', 'z')]);
+    if (several.ok || several.error !== 'needs_choice') throw new Error('expected needs_choice');
+    const chosen = await extractChosenZipEntry(several.pending, 1);
+    if (!chosen.ok) throw new Error('expected ok');
+    expect(chosen.files.filter((f) => f.name.endsWith('.tws')).map((f) => [f.name, f.size])).toEqual([['b.tws', 3]]);
+    const outcomes = Object.fromEntries(chosen.report.entries.map((e) => [e.path, e.outcome]));
+    expect(outcomes).toMatchObject({ 'a.tws': 'ignored', 'b.tws': 'routed', 'z.tws': 'ignored' });
+  });
+
+  it('refuses a solution file over the solution file limit, and still imports the pack', async () => {
+    const result = await expand([entry('a.dat', datBytes('A')), entry('a.tws', 'solution bytes')], 'Pack.zip', { twsMaxFileBytes: 4 });
+    if (!result.ok) throw new Error('expected ok');
+    expect(result.files.map((f) => f.name)).toEqual(['a.dat']);
+    expect(result.report.entries.find((e) => e.path === 'a.tws')).toMatchObject({ outcome: 'refused', reason: 'too_large' });
   });
 
   it('keeps an unreadable .dac and one naming an absent .dat after a choice, so the report can name them', async () => {
