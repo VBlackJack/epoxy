@@ -5,8 +5,11 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.83.0] - 2026-12-17
+
 ### Fixed
 
+- A failed import now opens a dialog you close yourself, whether it starts from the header, from "My packs", from a dropped file or from the folder button, instead of a toast that was gone in a few seconds and hidden behind the "My packs" window. While "My packs" is open, its messages (imported, duplicated, failed, session only) now show on a line inside the window, and a new import clears the previous message.
 - High scores: replays are now stored in a compact text form (about 2 characters per move instead of about 24), so the score table of the 745 CCLP levels and of years of endless mode stays far below the browser storage quota; older records are read as before and re-encoded on the next write (an older version of the app keeps the scores but no longer sees replays written by this one).
 - Runtime guard: a frame or a game tick that throws no longer freezes the game without a word (the render loop always asks for its next frame, a failing tick pauses the game and says so once per level), uncaught errors and unhandled promise rejections are logged and told once in a toast, and a pack whose first level fails to open after a good import is no longer reported as an unreadable file.
 - CC3D import: a level the converter marks lost, or whose conversion throws, now stays on the CC3D engine as decoded (one shared rule with the load-time migration, so its engine and replay signature never change between sessions) instead of being converted with unplayed mechanics or dropped; the import report names these levels. Packs already stored are not changed.
@@ -25,7 +28,6 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
-- A failed import now opens a dialog you close yourself, whether it starts from the header, from "My packs", from a dropped file or from the folder button, instead of a toast that was gone in a few seconds and hidden behind the "My packs" window. While "My packs" is open, its messages (imported, duplicated, failed, session only) now show on a line inside the window, and a new import clears the previous message.
 - Converted CC3D levels now match the reference on sliding-block pushes, plate and toggle timing, hold doors, blocked teleport exits and cloned blocks on ice. Replays of converted CC3D levels recorded before are signed with the previous version.
 
 ## [2.81.0] - 2026-12-17
