@@ -18,7 +18,7 @@ import { isFiniteNumber, isRecord } from '../config/ConfigValidation';
 import { GraphicsStyle, LevelHighScore, TimedMove } from '../core/types';
 import { parseRenderStyleId } from '../render/styles/renderStyles';
 import { sanitizeTimedMoves } from '../ui/replaySchedule';
-import { packReplay, unpackReplay } from './replayPacking';
+import { PACK_VERSION, packReplay, unpackReplay } from './replayPacking';
 import { UNKNOWN_REPLAY_SIGNATURE } from './replaySignature';
 
 /** High score as stored: legacy records may carry untimed replayMoves. */
@@ -58,8 +58,12 @@ export function sanitizeHighScores(value: unknown): Record<string, StoredHighSco
     const record = { ...rec } as unknown as StoredHighScore;
     // A non-empty plain array wins over the packed text: it can only come from a tab running an older version that wrote after.
     const plain = sanitizeTimedMoves(rec.replayTimedMoves);
-    record.replayTimedMoves = plain && plain.length > 0 ? plain : (unpackReplay(rec.replayPacked) ?? plain);
-    delete record.replayPacked;
+    const decoded = plain && plain.length > 0 ? undefined : unpackReplay(rec.replayPacked);
+    record.replayTimedMoves = plain && plain.length > 0 ? plain : (decoded ?? plain);
+    // The packed text goes once it is read, or when it is a version this build wrote and cannot read. A text of another version
+    // (a newer build wrote it) stays as it is, so this tab does not erase it; it is never read as a replay here.
+    const foreign = typeof rec.replayPacked === 'string' && !rec.replayPacked.startsWith(PACK_VERSION);
+    if (plain && plain.length > 0 ? !foreign : decoded !== undefined || !foreign) delete record.replayPacked;
     if (rec.replaySignature === undefined) {
       delete record.replaySignature;
     } else if (typeof rec.replaySignature === 'string' && rec.replaySignature.length > 0) {

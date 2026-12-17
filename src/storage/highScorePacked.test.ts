@@ -108,4 +108,16 @@ describe('HighScoreStore packed replays', () => {
     expect(store.records[LEVEL_ID].bestScore).toBe(77);
     expect(store.storedReplayFor(level())).toBeNull();
   });
+
+  it('keeps the packed text of a newer version through the write of another level', () => {
+    const FUTURE = '2abc';
+    localStorage.setItem(storageKey(), JSON.stringify({ future: { bestTimeRemaining: 10, minSteps: 3, bestScore: 77, replayPacked: FUTURE } }));
+    const store = new HighScoreStore();
+    store.load();
+    expect(store.records.future.replayTimedMoves).toBeUndefined();
+    expect(store.records.future.bestScore).toBe(77);
+    store.record(LEVEL_ID, 100, 50, 1000, MOVES, level());
+    expect(stored().future.replayPacked).toBe(FUTURE);
+    expect(stored().future.bestScore).toBe(77);
+  });
 });
