@@ -16,7 +16,7 @@
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import type { CompiledLevel, TimedMove } from '../core/types';
-import { emptyHighScores, sanitizeHighScores, StoredHighScore } from './persistedState';
+import { emptyHighScores, sanitizeHighScores, serializeHighScores, StoredHighScore } from './persistedState';
 import { checkReplay, isRepairableLevel, replayFingerprint } from './replayRepair';
 import { isReplayPlayable, replaySignature, shouldReplaceReplay } from './replaySignature';
 
@@ -148,7 +148,7 @@ export class HighScoreStore {
     applyChange(table, change);
     this.scores = Object.assign(emptyHighScores(), table);
     try {
-      localStorage.setItem(this.storageKey(), JSON.stringify(this.scores));
+      localStorage.setItem(this.storageKey(), serializeHighScores(this.scores));
       this.pending = [];
       this.unsaved = false;
     } catch {

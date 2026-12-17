@@ -18,11 +18,14 @@ import { isFiniteNumber, isRecord } from '../config/ConfigValidation';
 import { GraphicsStyle, LevelHighScore, TimedMove } from '../core/types';
 import { parseRenderStyleId } from '../render/styles/renderStyles';
 import { sanitizeTimedMoves } from '../ui/replaySchedule';
+import { PACK_VERSION, packReplay, unpackReplay } from './replayPacking';
 import { UNKNOWN_REPLAY_SIGNATURE } from './replaySignature';
 
 /** High score as stored: legacy records may carry untimed replayMoves. */
 export type StoredHighScore = LevelHighScore & {
   replayTimedMoves?: TimedMove[];
+  /** Compact text form of the replay, the only one written (see replayPacking); in memory it is decoded into replayTimedMoves and dropped. */
+  replayPacked?: string;
   /** Engine and rules version the replay was recorded on; absent on records made before the tag. */
   replaySignature?: string;
   /** Fingerprint of the replay and steps when the replay was last checked (see replayFingerprint): a replay is checked once. */
@@ -53,7 +56,14 @@ export function sanitizeHighScores(value: unknown): Record<string, StoredHighSco
       continue;
     }
     const record = { ...rec } as unknown as StoredHighScore;
-    record.replayTimedMoves = sanitizeTimedMoves(rec.replayTimedMoves);
+    // A non-empty plain array wins over the packed text: it can only come from a tab running an older version that wrote after.
+    const plain = sanitizeTimedMoves(rec.replayTimedMoves);
+    const decoded = plain && plain.length > 0 ? undefined : unpackReplay(rec.replayPacked);
+    record.replayTimedMoves = plain && plain.length > 0 ? plain : (decoded ?? plain);
+    // The packed text goes once it is read, or when it is a version this build wrote and cannot read. A text of another version
+    // (a newer build wrote it) stays as it is, so this tab does not erase it; it is never read as a replay here.
+    const foreign = typeof rec.replayPacked === 'string' && !rec.replayPacked.startsWith(PACK_VERSION);
+    if (plain && plain.length > 0 ? !foreign : decoded !== undefined || !foreign) delete record.replayPacked;
     if (rec.replaySignature === undefined) {
       delete record.replaySignature;
     } else if (typeof rec.replaySignature === 'string' && rec.replaySignature.length > 0) {
@@ -66,6 +76,25 @@ export function sanitizeHighScores(value: unknown): Record<string, StoredHighSco
     result[levelId] = record;
   }
   return result;
+}
+
+/**
+ * The table as it is written to storage: each replay in its packed form (replayPacked) in place of the plain array. A replay that
+ * cannot be packed without loss keeps its plain array. Nothing is changed in the table itself.
+ */
+export function serializeHighScores(table: Record<string, StoredHighScore>): string {
+  const out = emptyHighScores();
+  for (const [levelId, rec] of Object.entries(table)) {
+    const packed = packReplay(rec.replayTimedMoves);
+    if (packed === null) {
+      out[levelId] = rec;
+      continue;
+    }
+    const written: StoredHighScore = { ...rec, replayPacked: packed };
+    delete written.replayTimedMoves;
+    out[levelId] = written;
+  }
+  return JSON.stringify(out);
 }
 
 /**

@@ -15,6 +15,7 @@
  * limitations under the License.
  */
 
+import { sanitizeHighScores } from './persistedState';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
@@ -47,7 +48,14 @@ function levelFor(mode: RoomMode, id: string, exitX = 5): CompiledLevel {
 
 function table(): Record<string, StoredHighScore> {
   const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
-  return JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, StoredHighScore>;
+  const raw = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, StoredHighScore>;
+  // The raw records stay visible (a remnant such as a corrupt replayPacked is not hidden); only the replay is decoded for comparison.
+  const decoded = sanitizeHighScores(raw);
+  for (const id of Object.keys(raw)) {
+    const replay = decoded[id]?.replayTimedMoves;
+    if (replay !== undefined) raw[id] = { ...raw[id], replayTimedMoves: replay };
+  }
+  return raw;
 }
 
 function tab(): HighScoreStore {
