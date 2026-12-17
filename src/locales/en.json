@@ -529,6 +529,12 @@
           "engine_all": {
             "label": "All engines"
           },
+          "origin_filter": {
+            "label": "Origin"
+          },
+          "origin_all": {
+            "label": "All origins"
+          },
           "sort": {
             "label": "Sort"
           },
@@ -617,8 +623,22 @@
             "label": "Sokoban"
           }
         },
+        "origin": {
+          "cc1": {
+            "label": "CC1"
+          },
+          "cc2": {
+            "label": "CC2"
+          },
+          "cc3d": {
+            "label": "CC3D"
+          },
+          "title": {
+            "label": "Where the levels of this pack come from"
+          }
+        },
         "lynx_notice": {
-          "label": "This pack plays with the Lynx rules its levels were made for. Epoxy aids (hints, dropping items, solution replay) are not available on it yet."
+          "label": "This pack plays with the Lynx rules (as in Tile World). That includes a pack made for the MS rules, whose levels may then play differently. The Hint button shows the next objective and Solution loads a .tws solution file; dropping items, block hints and the stored solution replay are not part of these rules."
         },
         "levels": {
           "title": {
@@ -1294,6 +1314,38 @@
     }
   },
   "hud": {
+    "rules": {
+      "lynx": {
+        "label": "Rules: Lynx (Tile World)"
+      },
+      "classic": {
+        "label": "Rules: classic Chip's Challenge on the Epoxy engine"
+      },
+      "cc2_exact": {
+        "label": "Rules: CC2, converted exactly"
+      },
+      "cc2_approx": {
+        "label": "Rules: CC2, converted approximately"
+      },
+      "cc2_lost": {
+        "label": "Rules: CC2, some mechanics not played"
+      },
+      "cc3d_exact": {
+        "label": "Rules: CC3D, converted exactly"
+      },
+      "cc3d_approx": {
+        "label": "Rules: CC3D, converted approximately"
+      },
+      "cc3d_lost": {
+        "label": "Rules: CC3D, some mechanics not played"
+      },
+      "cc3d_engine": {
+        "label": "Rules: CC3D engine"
+      },
+      "epoxy": {
+        "label": "Rules: Epoxy"
+      }
+    },
     "level": {
       "author": {
         "label": "by {author}"
@@ -4264,6 +4316,22 @@
     }
   },
   "cc3d": {
+    "fidelity": {
+      "badge": {
+        "exact": {
+          "label": "CC3D exact"
+        },
+        "approx": {
+          "label": "CC3D approx."
+        },
+        "lost": {
+          "label": "CC3D partial"
+        }
+      },
+      "title": {
+        "label": "How faithfully Epoxy plays this level converted from CC3D"
+      }
+    },
     "import": {
       "report": {
         "title": {
@@ -7813,7 +7881,7 @@
           "label": "CC2 import report"
         },
         "summary": {
-          "label": "{count, plural, one {# level} other {# levels}} imported: {exact} exact, {approx} approximate, {lost} not playable as imported."
+          "label": "{count, plural, one {# level} other {# levels}} imported: {exact, plural, one {# exact} other {# exact}}, {approx, plural, one {# approximate} other {# approximate}}, {lost, plural, one {# not playable as imported} other {# not playable as imported}}."
         },
         "verified": {
           "label": "Verified: Epoxy plays this level exactly and the recorded solution reaches the exit."

@@ -22,6 +22,7 @@ import type { CompiledLevel, TimedMove } from '../core/types';
 import type { StoredHighScore } from '../storage/persistedState';
 import { chapterOfLevel, groupLevelsByChapter, renderChapterView } from './campaignChapters';
 import { cc2CoverageBadge } from './cc2Display';
+import { appendFidelityBadgeLater } from './cc3dFidelityBadge';
 import { isTimedLevel } from './levelFeedback';
 import { medalIconKey, MedalTier } from './medals';
 import { preferredScrollBehavior } from './motion';
@@ -56,12 +57,13 @@ export interface ScoresModalHost {
   getMedalTierFor(timeRemaining: number, timeLimit: number): MedalTier | null;
 }
 
-/** A cell of the Levels table with the title and, for a level imported from CC2, its coverage badge. */
+/** A cell of the Levels table with the title and, for a level imported from CC2 or converted from CC3D, its coverage or fidelity badge. */
 export function levelTitleCell(title: string, level: CompiledLevel): HTMLTableCellElement {
   const td = document.createElement('td');
   td.textContent = title;
   const badge = cc2CoverageBadge(level);
   if (badge) td.append(' ', badge);
+  appendFidelityBadgeLater(td, level);
   return td;
 }
 

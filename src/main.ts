@@ -151,6 +151,7 @@ import { nextButtonKeys } from './ui/nextButtonLabel';
 import { admitPressOrStopReplay, ReplayRun } from './ui/replayRun';
 import type { PackMetadata } from './packs/packMetadata';
 import { cc2PlayBannerText } from './ui/cc2Display';
+import { rulesLineText } from './ui/rulesLine';
 import { TwsFiles } from './storage/TwsFiles';
 import { createStorageFailureNotice } from './storage/storageNotice';
 import { isTwsLevel, isTwsLoadTarget, matchTwsRecord, TwsReplayPlayer, twsVerdict } from './core/cclp/twsReplay';
@@ -3815,6 +3816,10 @@ class EpoxyApplication {
     if (titleBox && titleBox.title !== fullTitle) {
       titleBox.title = fullTitle;
     }
+    const rulesText = rulesLineText(lvl);
+    const rulesEl = byId('hud-rules');
+    setText(rulesEl, rulesText);
+    if (rulesEl && rulesEl.title !== rulesText) rulesEl.title = rulesText;
     const targetsMode = showsTargetsCounter(lvl.winRule);
     const receiversMode = showsReceiversCounter(lvl.winRule);
     const progressMode = targetsMode || receiversMode;

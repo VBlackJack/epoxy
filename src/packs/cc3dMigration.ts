@@ -81,3 +81,35 @@ export function migrateCc3dPack(pack: LevelPack): Cc3dPackMigration {
   });
   return { pack: converted > 0 ? { ...pack, levels } : pack, converted, kept };
 }
+
+/** How faithfully Epoxy plays a level converted from CC3D: every mechanic exact, or at least one approximated. */
+export type Cc3dFidelity = 'exact' | 'approx' | 'lost';
+
+/** The verdicts already computed, by the CC3D payload the level was converted from (a level carries it for good). */
+const fidelityCache = new WeakMap<NonNullable<CompiledLevel['cc3dSource']>, Cc3dFidelity>();
+
+/**
+ * Remembers the verdict the import already computed for a payload, so showing it later costs no second conversion. The key
+ * is the decoded `cc3d` of the level, which becomes the `cc3dSource` of the converted one.
+ */
+export function rememberCc3dFidelity(source: NonNullable<CompiledLevel['cc3dSource']>, verdict: Cc3dFidelity): void {
+  fidelityCache.set(source, verdict);
+}
+
+/**
+ * The fidelity of a converted CC3D level, read again from the converter report of its `cc3dSource`: the same report the
+ * import counts, and nothing is stored for it. It reflects the converter as it is now, not the grid as it was converted:
+ * a later converter change can move a level from one verdict to another. 'lost' is a payload whose conversion now throws
+ * or reports a lost mechanic (that level would stay on the CC3D engine, see `convertOrKeepCc3dLevel`). Null for a level
+ * that is not a converted CC3D level.
+ */
+export function cc3dFidelityOf(level: Pick<CompiledLevel, 'id' | 'cc3dSource' | 'timeLimitSeconds'>): Cc3dFidelity | null {
+  const source = level.cc3dSource;
+  if (source === undefined) return null;
+  const cached = fidelityCache.get(source);
+  if (cached !== undefined) return cached;
+  const outcome = convertOrKeepCc3dLevel({ id: level.id, cc3d: source, timeLimitSeconds: level.timeLimitSeconds } as CompiledLevel);
+  const verdict: Cc3dFidelity = outcome.kind === 'converted' ? (outcome.result.report.approx.length > 0 ? 'approx' : 'exact') : 'lost';
+  fidelityCache.set(source, verdict);
+  return verdict;
+}
