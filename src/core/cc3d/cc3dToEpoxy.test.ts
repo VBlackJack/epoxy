@@ -316,7 +316,7 @@ const STRUCTURAL_CASES: StructuralCase[] = [
   },
   {
     key: 'appearing_wall_with_monster',
-    build: () => convertRows(['######', '#@VbX#', '######'], { V: terrain('appearing_wall'), b: { mob: { kind: 'bouncer', dir: 'E' } } }),
+    build: () => convertRows(['######', '#@VbX#', '######'], { V: terrain('appearing_wall'), b: { mob: { kind: 'golem_yellow', dir: 'E' } } }),
     check: (result) => {
       expect(result.report.approx.map((e) => e.key)).toContain('appearing_wall_with_monster');
     }

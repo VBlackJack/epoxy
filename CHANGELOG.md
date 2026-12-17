@@ -19,6 +19,7 @@ versions follow Semantic Versioning.
 
 ### Changed
 
+- CC3D appearing walls revealed by a walking monster now count as exact, except with a yellow golem, a walker, an omni, a limpa or a limpy (cc3dEvidenceAppearingWall.test.ts): 180 of 769 community maps are approximate instead of 201.
 - The import file size limit (`import.maxFileBytes`) is 16 MiB instead of 4 MiB, so a pack exported by Epoxy from a large Chip's Challenge 2 or Chuck's Challenge 3D set can be imported again. The archive limits are unchanged.
 
 ## [2.80.0] - 2026-12-16

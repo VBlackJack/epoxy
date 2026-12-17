@@ -141,13 +141,21 @@ describe('classifyLevel', () => {
     expect(result).toEqual({ verdict: 'exact', lost: [], approx: [] });
   });
 
-  it('calls a level with an appearing wall and a walking monster approx, whatever the monster', () => {
-    for (const kind of ['walker', 'golem_blue', 'golem_yellow', 'omni'] as const) {
+  it('calls a level with an appearing wall and a yellow golem, a walker, an omni, a limpa or a limpy approx (cc3dEvidenceAppearingWall.test.ts)', () => {
+    for (const kind of ['walker', 'golem_yellow', 'omni', 'limpa', 'limpy'] as const) {
       const glyphs = { V: terrain('appearing_wall'), M: { mob: { kind, dir: 'E' as const } } };
       const result = classifyLevel(levelOf(['######', '#@VXM#', '######'], glyphs));
       expect(result.lost, kind).toEqual([]);
       expect(result.approx, kind).toContain('appearing_wall_with_monster');
       expect(result.approx, kind).not.toContain('appearing_wall');
+    }
+  });
+
+  it('keeps an appearing wall free of the key beside the walking monsters that reveal it as CC3D does (cc3dEvidenceAppearingWall.test.ts)', () => {
+    for (const kind of ['bouncer', 'golem_blue', 'blinky', 'snappy', 'nibble', 'legs_green'] as const) {
+      const glyphs = { V: terrain('appearing_wall'), M: { mob: { kind, dir: 'E' as const } } };
+      const keys = elementKeys(levelOf(['######', '#@VXM#', '######'], glyphs));
+      expect(keys.has('appearing_wall_with_monster'), kind).toBe(false);
     }
   });
 

@@ -123,9 +123,9 @@ const DIRT_REASON =
 const SLIME_REASON =
   'Epoxy plays CC3D slime as slime_3d: it kills the player and is cleaned away with any block that enters it, and a player holding the fire and the water orb together survives it and cleans it, as in CC3D (cc3dEvidenceTerrain.test.ts). The Epoxy walker and the blue golem refuse slime, as the CC3D ones do (cc3dEvidenceMonsters.test.ts, cc3dEvidenceDevices.test.ts). The trail an omni leaves is slime_3d too.';
 const APPEARING_WALL_REASON =
-  'Epoxy plays CC3D appearing wall as appearing_wall_any: the player bumping it, the player sliding into it and a block pushed into it turn it into a wall, from any side, as in CC3D (cc3dEvidenceTerrain.test.ts). A block sliding into it over ice or a force floor turns it into a wall too (dirt and ice blocks: cc3dEvidenceTerrain.test.ts; colour blocks too). One case differs and is a key of its own: a walking monster on the map (appearing_wall_with_monster).';
+  'Epoxy plays CC3D appearing wall as appearing_wall_any: the player bumping it, the player sliding into it and a block pushed into it turn it into a wall, from any side, as in CC3D (cc3dEvidenceTerrain.test.ts). A block sliding into it over ice or a force floor turns it into a wall too (dirt and ice blocks: cc3dEvidenceTerrain.test.ts; colour blocks too). One case differs and is a key of its own: a yellow golem, a walker, an omni, a limpa or a limpy on the map (appearing_wall_with_monster).';
 const APPEARING_WALL_WITH_MONSTER_REASON =
-  'Epoxy plays CC3D appearing wall as appearing_wall_any (cc3dEvidenceTerrain.test.ts), but the map has a walking monster: the monster that reveals it turns round one step out of phase with the CC3D one afterwards, and a yellow golem, which Epoxy steers rather than lets walk, leaves the wall as it is where the CC3D golem makes it a wall (cc3dEvidenceYellowGolem.test.ts).';
+  'Epoxy plays CC3D appearing wall as appearing_wall_any (cc3dEvidenceTerrain.test.ts). The walking monsters that reveal it agree with CC3D state by state, from each of the four sides, with their walk going on after the reveal, at a T-junction just before the wall where their turn preference chooses, and carried into it by ice or a force floor or sent by a teleporter (bouncer only for these last three): bouncer, baby blinky, baby screamer, blue golem, blinky, screamer, snappy, nibble and both legs; the clone machine case agrees too for every kind but snappy, whose copy walks toward the player and away from the wall (unmeasured for snappy) (cc3dEvidenceAppearingWall.test.ts). Five kinds differ and raise this key. The yellow golem, which Epoxy steers rather than lets walk, leaves the wall as it is where the CC3D golem makes it a wall, on the map or as a clone machine template (cc3dEvidenceAppearingWall.test.ts, cc3dEvidenceYellowGolem.test.ts). Limpa and limpy reveal the wall in phase but, at a T-junction before it, take a different side the second time they come back to the junction, which they do not with a plain wall (cc3dEvidenceAppearingWall.test.ts). The walker and the omni reveal the wall in phase too, but draw their way at random once it is a wall, and the walk of the copy that leaves a clone machine diverges from the CC3D one when two or more floor cells lie between the machine and the wall (cc3dEvidenceAppearingWall.test.ts); they agree in a bare corridor at the one random draw the rig uses, which proves nothing for another draw. Carried by ice, a force floor or a teleporter is unmeasured for the kinds other than the bouncer.';
 const GATE_TOOLS_REASON =
   'The gate takes every tool of the player who enters it, nothing from an empty-handed one, refuses ordinary blocks and monsters and is slid over by the ice block (ice_block_3d), as in CC3D (cc3dEvidenceTerrain.test.ts).';
 const GATE_KEYS_REASON =
@@ -419,6 +419,8 @@ const SHOOTER_KIND = 'laser_shooter';
 const GRAVEL_KIND: Cc3dTerrainKind = 'gravel';
 const REFLECTOR_KIND = 'reflector';
 const APPEARING_WALL_KIND: Cc3dTerrainKind = 'appearing_wall';
+/** Monsters that do not play an appearing wall as CC3D does: the yellow golem, which Epoxy steers rather than lets walk, the two that draw their way at random and limpa and limpy at a junction (cc3dEvidenceAppearingWall.test.ts). A clone machine template is a mob of the map too. */
+const APPEARING_WALL_DIFFERS_KINDS: readonly Cc3dMobKind[] = ['golem_yellow', 'walker', 'omni', 'limpa', 'limpy'];
 /** The items that take a tool slot of the player (keys and chips do not). */
 const ORB_ITEM_KINDS: readonly Cc3dItemKind[] = ['orb_ice', 'orb_force', 'orb_fire', 'orb_water', 'orb_speed'];
 /** Tops that are a socket: a socket over another one is one socket, whichever colour. */
@@ -545,7 +547,7 @@ function relationKeys(level: Cc3dLevel): string[] {
   if (countOrbItems(level) > MAX_TOOLS) keys.push(KEY_ORBS_OVER_CAP);
   if (
     level.cells.some((cell) => cell.terrain.some((layer) => layer.kind === APPEARING_WALL_KIND)) &&
-    level.mobs.some((mob) => isSupportedMonster(mob.kind))
+    level.mobs.some((mob) => APPEARING_WALL_DIFFERS_KINDS.includes(mob.kind))
   ) {
     keys.push(KEY_APPEARING_WALL_WITH_MONSTER);
   }

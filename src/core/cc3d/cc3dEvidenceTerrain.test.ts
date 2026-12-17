@@ -479,12 +479,14 @@ describe('coverage verdicts that rest on this evidence', () => {
     for (const block of ['K', 'Z']) {
       expect(classifyLevel(cc3dModel(room(`@${block}Q.`)))).toEqual({ verdict: 'exact', lost: [], approx: [] });
     }
-    // The same wall with a walking monster is the key whose reason names the step-apart turn (pinned by the bouncer timeline above).
-    const withBouncer = classifyLevel(cc3dModel(bouncerInto('Q'), BOUNCER));
-    expect(withBouncer.verdict).toBe('approx');
-    expect(withBouncer.approx).toEqual(['appearing_wall_with_monster']);
+    // The same wall with a bouncer is exact too: the monster reveals it in phase (pinned by the bouncer timeline above). Only the yellow golem, the walker and the omni raise the key, measured in cc3dEvidenceAppearingWall.test.ts.
+    expect(classifyLevel(cc3dModel(bouncerInto('Q'), BOUNCER))).toEqual({ verdict: 'exact', lost: [], approx: [] });
+    const withGolem = classifyLevel(cc3dModel(bouncerInto('Q'), { b: withMob(device('floor'), { kind: 'golem_yellow', dir: 'E' }) }));
+    expect(withGolem.verdict).toBe('approx');
+    expect(withGolem.approx).toContain('appearing_wall_with_monster');
     expect(EPOXY_COVERAGE.appearing_wall_with_monster.level).toBe('approx');
     expect(EPOXY_COVERAGE.appearing_wall_with_monster.reason).toContain('cc3dEvidenceTerrain.test.ts');
+    expect(EPOXY_COVERAGE.appearing_wall_with_monster.reason).toContain('cc3dEvidenceAppearingWall.test.ts');
   });
 
   it('plays water as CC3D does now that a dirt block fills it with dirt_3d, its reason citing this file', () => {

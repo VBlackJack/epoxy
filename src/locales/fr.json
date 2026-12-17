@@ -4448,8 +4448,8 @@
         "label": "Le joueur qui se cogne à un mur apparaissant, un bloc poussé dedans, ou un bloc de terre ou de glace qui glisse contre lui, en fait un mur, comme dans CC3D."
       },
       "appearing_wall_with_monster": {
-        "name": "Mur apparaissant dans un niveau avec un monstre qui marche",
-        "label": "Un monstre qui révèle un mur apparaissant fait demi-tour avec un pas de décalage par rapport à celui de CC3D ensuite, et un golem jaune, qu'Epoxy dirige, laisse le mur tel quel là où celui de CC3D en fait un mur."
+        "name": "Mur apparaissant dans un niveau avec un golem jaune, un marcheur, un omni, un limpa ou un limpy",
+        "label": "Un golem jaune, qu'Epoxy dirige, laisse un mur apparaissant tel quel là où celui de CC3D en fait un mur. Un marcheur ou un omni tire sa direction au hasard une fois le mur révélé, et un limpa ou un limpy prend un autre côté que celui de CC3D à un carrefour avant le mur : leur marche ensuite ne peut pas être reproduite. Tous les autres monstres qui marchent révèlent le mur comme ceux de CC3D."
       },
       "orbs_over_cap": {
         "name": "Plus de quatre orbes",
