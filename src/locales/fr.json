@@ -2013,7 +2013,7 @@
         "label": "L'essentiel"
       },
       "more": {
-        "label": "Tous les raccourcis et les règles"
+        "label": "Tous les raccourcis, les règles et l'import"
       },
       "sec_shortcuts": {
         "label": "Raccourcis Clavier & Souris"
@@ -2149,6 +2149,24 @@
       },
       "rule_targets": {
         "label": "Cibles de bloc : sur un niveau qui affiche un compteur CIBLES, poussez des blocs jusqu'à ce que chaque case cible en porte un. Il n'y a pas de sortie à atteindre."
+      },
+      "sec_import": {
+        "label": "Importer un pack"
+      },
+      "import_formats": {
+        "label": "Utilisez \"Importer un pack...\" dans l'en-tête, déposez des fichiers sur le jeu, ou choisissez un dossier dans Mes packs. Formats acceptés : packs Chip's Challenge (.dat, .ccl, avec leurs .dac, .ccx et .tws), niveaux de Chip's Challenge 2 (.c2m, .c2g), niveaux de Chuck's Challenge 3D (.xml), collections Sokoban (.xsb, .sok), packs Epoxy (.json), étages Diggy's Adventure (floors_*.json, .har) et archives .zip de ces fichiers."
+      },
+      "import_where": {
+        "label": "En dehors des packs communautaires qu'il fournit, Epoxy n'inclut aucun pack : vous importez votre propre copie. Les fichiers restent dans votre navigateur et ne sont envoyés nulle part. Les fichiers qui ne sont pas des niveaux (un readme, une capture) sont écartés et comptés ; une sélection qui mélange des formats est refusée sans rien importer."
+      },
+      "import_cc1": {
+        "label": "Un pack Chip's Challenge communautaire se joue avec les règles Lynx (le jeu original garde les règles classiques). Les fichiers de solutions Tile World (.tws) choisis avec lui sont chargés comme ses solutions (le fichier Lynx est préféré, souvent nommé -lynx.tws) ; le bouton Solution les rejoue ensuite. Si une sélection ou une archive contient plusieurs packs, Epoxy demande lequel importer."
+      },
+      "import_rules": {
+        "label": "La ligne \"Règles\", sous le nom du niveau, indique avec quelles règles le niveau se joue. Les niveaux de Chuck's Challenge 3D sont convertis en niveaux Epoxy ; un niveau qui ne peut pas être converti fidèlement reste sur le moteur CC3D."
+      },
+      "import_badges": {
+        "label": "Badges dans Mes packs : l'origine d'un pack (CC1, CC2, CC3D) suit le badge de son moteur, et la liste des packs se filtre par origine. Un niveau converti depuis CC3D est marqué exact quand Epoxy le joue comme l'original, ou approx. quand un mécanisme diffère ; un niveau gardé sur le moteur CC3D porte à la place le badge du moteur CC3D."
       },
       "onboarding_btn": {
         "action": "Comment jouer"

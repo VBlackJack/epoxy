@@ -2013,7 +2013,7 @@
         "label": "The essentials"
       },
       "more": {
-        "label": "All shortcuts and rules"
+        "label": "All shortcuts, rules and import"
       },
       "sec_shortcuts": {
         "label": "Keyboard & Mouse Controls"
@@ -2152,6 +2152,24 @@
       },
       "rule_targets": {
         "label": "Block targets: on a level that shows a TARGETS counter, push blocks until every target tile holds one. There is no exit to reach."
+      },
+      "sec_import": {
+        "label": "Import a pack"
+      },
+      "import_formats": {
+        "label": "Use \"Import a pack...\" in the header, drop files on the game, or pick a folder in My packs. Accepted: Chip's Challenge packs (.dat, .ccl, with their .dac, .ccx and .tws), Chip's Challenge 2 levels (.c2m, .c2g), Chuck's Challenge 3D levels (.xml), Sokoban collections (.xsb, .sok), Epoxy packs (.json), Diggy's Adventure floors (floors_*.json, .har) and .zip archives of these."
+      },
+      "import_where": {
+        "label": "Apart from the community packs it ships, Epoxy includes no pack: you import your own copy. The files stay in your browser and are never sent anywhere. Files that are not levels (a readme, a screenshot) are left out and counted; a selection that mixes formats is refused with nothing imported."
+      },
+      "import_cc1": {
+        "label": "A community Chip's Challenge pack plays with the Lynx rules (the original game's own set keeps the classic rules). Tile World solution files (.tws) picked with it are loaded as its solutions (the Lynx file is preferred, often named -lynx.tws); the Solution button then replays them. If a selection or an archive holds several packs, Epoxy asks which one to import."
+      },
+      "import_rules": {
+        "label": "The \"Rules\" line under the level name says which rules the level plays with. Chuck's Challenge 3D levels are converted to Epoxy levels; a level that cannot be converted faithfully stays on the CC3D engine."
+      },
+      "import_badges": {
+        "label": "Badges in My packs: the origin of a pack (CC1, CC2, CC3D) sits beside its engine, and the pack list can be filtered by origin. A level converted from CC3D is marked exact when Epoxy plays it as the original does, or approx. when some mechanism differs; a level kept on the CC3D engine carries the CC3D engine badge instead."
       },
       "onboarding_btn": {
         "action": "How to play"
