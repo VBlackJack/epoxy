@@ -2212,7 +2212,9 @@ export class GameEngine {
         const edges = this.w.signals !== undefined ? settleWorldSignals(this.w, false, SIGNAL_PHASE_MOVE, undefined, undefined, undefined, mover) : [];
         // The relay pads follow the signals after the move: a jump made during the move read each pad as it stood before it.
         setPoweredCells(this.ctx);
-        setHoldDoors(this.ctx);
+        // A converted CC3D level settles its hold doors once, at the end of the tick (Cc3dSimulation updateDevices runs after the mobs):
+        // a monster of that tick still finds the door a plate the player just left was holding open.
+        if (!this.w.cc3dPace) setHoldDoors(this.ctx);
         // The move never clears firedLaunchers: a launcher fired here by a signal blocks the fire buttons of the
         // following tick, as one fired by a button does (see the clear in tick()).
         fireSignalSinks(this.ctx, edges, SIGNAL_PHASE_MOVE);
@@ -2268,7 +2270,7 @@ export class GameEngine {
       if ((this.w.rejectedPushMovedBlocks || (this.w.mirrorsMovedByMove && !this.w.ccRules && !this.w.cc3dPace)) && !usesCc2Engine(this.w.level)) {
         const edges = this.w.signals !== undefined ? settleWorldSignals(this.w, false, SIGNAL_PHASE_MOVE) : [];
         setPoweredCells(this.ctx);
-        setHoldDoors(this.ctx);
+        if (!this.w.cc3dPace) setHoldDoors(this.ctx);
         fireSignalSinks(this.ctx, edges, SIGNAL_PHASE_MOVE);
         resolveLasers(this.ctx);
         this.checkTargetsWin();
