@@ -61,6 +61,6 @@ describe('parseCcx', () => {
   });
 
   it('accepts a byte order mark', () => {
-    expect(parseCcx('﻿<levelset author="Ada"/>')?.author).toBe('Ada');
+    expect(parseCcx('\uFEFF<levelset author="Ada"/>')?.author).toBe('Ada');
   });
 });

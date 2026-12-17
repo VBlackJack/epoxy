@@ -26,7 +26,7 @@ describe('parseDac', () => {
   });
 
   it('accepts CRLF line breaks, a byte order mark, comments and blank lines before the file line', () => {
-    const result = parseDac('﻿# a comment\r\n\r\nfile=Set.dat\r\nruleset=lynx\r\nusepasswords=y\r\n', LIMITS);
+    const result = parseDac('\uFEFF# a comment\r\n\r\nfile=Set.dat\r\nruleset=lynx\r\nusepasswords=y\r\n', LIMITS);
     expect(result).toEqual({ ok: true, config: { file: 'Set.dat', ruleset: 'lynx', usePasswords: true } });
   });
 
