@@ -19,6 +19,7 @@
 // DOM tests opt in with the line above; the default environment stays node (see vitest.config.ts).
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { rememberCc3dFidelity } from '../packs/cc3dMigration';
 
 vi.mock('../audio/AudioManager', () => ({
   AudioManager: { playSfx: vi.fn(), playStep: vi.fn() }
@@ -28,7 +29,7 @@ import type { CompiledLevel } from '../core/types';
 import { decodeCc3dFiles } from '../formats/Cc3dXmlCodec';
 import { i18n } from '../i18n/I18nManager';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { cc3dFidelityBadge } from './cc3dFidelityBadge';
+import { appendFidelityBadgeLater, cc3dFidelityBadge } from './cc3dFidelityBadge';
 import { convertImportedLevels } from './cc3dImport';
 import { levelTitleCell } from './scoresModal';
 
@@ -61,9 +62,27 @@ describe('CC3D fidelity badge', () => {
     expect(cc3dFidelityBadge({ id: 'x', timeLimitSeconds: 1 })).toBeNull();
   });
 
-  it('shows in the title cell of the score table', () => {
+  it('adds the badge to the title cell of the score table after the row is built, not during it', async () => {
     const cell = levelTitleCell('Level', converted());
-    expect(cell.textContent).toBe('Level CC3D exact');
+    expect(cell.textContent).toBe('Level');
+    await vi.waitFor(() => expect(cell.textContent).toBe('Level CC3D exact'));
     expect(levelTitleCell('Level', { id: 'x' } as CompiledLevel).textContent).toBe('Level');
+  });
+
+  it('builds the badges of many levels in several slices', async () => {
+    const level = converted();
+    const hosts = Array.from({ length: 10 }, () => document.createElement('span'));
+    for (const host of hosts) appendFidelityBadgeLater(host, level);
+    expect(hosts.filter((h) => h.textContent !== '')).toHaveLength(0);
+    await vi.waitFor(() => expect(hosts.every((h) => h.textContent === ' CC3D exact')).toBe(true));
+  });
+
+  it('shows a badge for a payload that no longer converts cleanly', () => {
+    const level = converted();
+    const source = { ...level.cc3dSource } as NonNullable<CompiledLevel['cc3dSource']>;
+    rememberCc3dFidelity(source, 'lost');
+    const badge = cc3dFidelityBadge({ ...level, cc3dSource: source });
+    expect(badge?.textContent).toBe('CC3D partial');
+    expect(badge?.classList.contains('packs-badge-cc3d-lost')).toBe(true);
   });
 });

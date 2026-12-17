@@ -28,7 +28,7 @@ type RulesLevel = Pick<CompiledLevel, 'id' | 'ruleset' | 'rulesFlavor' | 'cc2' |
 /** Translation key of the rules line of a level. */
 export function rulesLineKey(level: RulesLevel): string {
   if (level.cc2 !== undefined) return `hud.rules.cc2_${level.cc2.coverage.verdict}.label`;
-  if (level.cc3dSource !== undefined) return `hud.rules.cc3d_${cc3dFidelityOf(level) ?? 'approx'}.label`;
+  if (level.cc3dSource !== undefined) return `hud.rules.cc3d_${cc3dFidelityOf(level) ?? 'lost'}.label`;
   if (level.ruleset === 'cc3d') return 'hud.rules.cc3d_engine.label';
   if (level.ruleset === 'lynx') return 'hud.rules.lynx.label';
   if (level.rulesFlavor === 'cc') return 'hud.rules.classic.label';

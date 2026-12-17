@@ -28,7 +28,7 @@ import type { CompiledLevel } from '../core/types';
 import { decodeCc3dFiles } from '../formats/Cc3dXmlCodec';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { convertImportedLevels } from '../ui/cc3dImport';
-import { cc3dFidelityOf } from './cc3dMigration';
+import { cc3dFidelityOf, rememberCc3dFidelity } from './cc3dMigration';
 
 const CELL = 64;
 const PLAYER_TYPE = 22;
@@ -94,8 +94,35 @@ describe('cc3dFidelityOf', () => {
     expect(Object.keys(converted)).not.toContain('cc3dFidelity');
   });
 
-  it('converts a payload once, however often it is asked', () => {
+  it('is lost when the source now converts with a lost mechanic or throws', () => {
     const [level] = convertImportedLevels(decoded(1)).levels;
+    const real = Converter.convertCc3dLevel;
+    vi.spyOn(Converter, 'convertCc3dLevel').mockImplementation((source) => {
+      const result = real(source);
+      return { ...result, report: { ...result.report, lost: [{ key: 'test.lost', reason: 'lost' }] } };
+    });
+    expect(cc3dFidelityOf({ ...level, cc3dSource: structuredClone(level.cc3dSource)! })).toBe('lost');
+    vi.spyOn(Converter, 'convertCc3dLevel').mockImplementation(() => {
+      throw new Error('boom');
+    });
+    expect(cc3dFidelityOf({ ...level, cc3dSource: structuredClone(level.cc3dSource)! })).toBe('lost');
+  });
+
+  it('costs no conversion after the import, which remembered its own verdict', () => {
+    const { levels } = convertImportedLevels(decoded(2));
+    const spy = vi.spyOn(Converter, 'convertCc3dLevel');
+    expect(levels.map(cc3dFidelityOf)).toEqual(['exact', 'exact']);
+    expect(spy).not.toHaveBeenCalled();
+    const payload = structuredClone(levels[0].cc3dSource)!;
+    rememberCc3dFidelity(payload, 'approx');
+    expect(cc3dFidelityOf({ ...levels[0], cc3dSource: payload })).toBe('approx');
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('converts a payload once, however often it is asked', () => {
+    const [imported] = convertImportedLevels(decoded(1)).levels;
+    // A payload read back from storage is a new object: the import's remembered verdict does not apply to it.
+    const level = { ...imported, cc3dSource: structuredClone(imported.cc3dSource)! };
     const spy = vi.spyOn(Converter, 'convertCc3dLevel');
     cc3dFidelityOf(level);
     cc3dFidelityOf(level);

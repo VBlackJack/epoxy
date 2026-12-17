@@ -31,6 +31,27 @@ export function cc3dFidelityLabelKey(verdict: Cc3dFidelity): string {
   return `cc3d.fidelity.badge.${verdict}.label`;
 }
 
+/** Badges built per idle slice: a pack of hundreds of levels never blocks the page for all of them at once. */
+const BADGES_PER_SLICE = 4;
+/** Delay of the slice where requestIdleCallback does not exist. */
+const FALLBACK_DELAY_MS = 0;
+
+const pending: Array<() => void> = [];
+let sliceScheduled = false;
+
+function runSlice(): void {
+  sliceScheduled = false;
+  for (let done = 0; done < BADGES_PER_SLICE; done++) pending.shift()?.();
+  if (pending.length > 0) scheduleSlice();
+}
+
+function scheduleSlice(): void {
+  if (sliceScheduled) return;
+  sliceScheduled = true;
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(() => runSlice());
+  else setTimeout(runSlice, FALLBACK_DELAY_MS);
+}
+
 /** The fidelity badge of a level converted from CC3D, or null for any other level. */
 export function cc3dFidelityBadge(level: Pick<CompiledLevel, 'id' | 'cc3dSource' | 'timeLimitSeconds'>): HTMLElement | null {
   const verdict = cc3dFidelityOf(level);
@@ -40,4 +61,17 @@ export function cc3dFidelityBadge(level: Pick<CompiledLevel, 'id' | 'cc3dSource'
   badge.textContent = t(cc3dFidelityLabelKey(verdict));
   badge.title = t('cc3d.fidelity.title.label');
   return badge;
+}
+
+/**
+ * Puts the fidelity badge of a converted CC3D level at the end of `host` without blocking: the row is shown first and the
+ * badge is added from an idle slice, a few levels at a time. A level that is not a converted CC3D level costs nothing.
+ */
+export function appendFidelityBadgeLater(host: HTMLElement, level: Pick<CompiledLevel, 'id' | 'cc3dSource' | 'timeLimitSeconds'>): void {
+  if (level.cc3dSource === undefined) return;
+  pending.push(() => {
+    const badge = cc3dFidelityBadge(level);
+    if (badge) host.append(' ', badge);
+  });
+  scheduleSlice();
 }

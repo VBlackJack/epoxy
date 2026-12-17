@@ -15,6 +15,8 @@
  */
 
 :root {
+  --badge-origin-border: #6c7ab8;
+  --badge-origin-text: #aab4e6;
   --bg-dark: #0e1015;
   --accent-orange: #ff6d00;
   --accent-yellow: #ffd600;
@@ -2609,6 +2611,12 @@ body.fullscreen-mode .view-section {
     padding-bottom: 0.12rem;
   }
 
+  .hud-rules {
+    flex: none;
+    font-size: 0.66rem;
+    line-height: 1.2;
+  }
+
   .led-digits {
     font-size: 1rem;
   }
@@ -3010,8 +3018,8 @@ body.fullscreen-mode .view-section {
 }
 
 .packs-badge-origin {
-  border-color: #6c7ab8;
-  color: #aab4e6;
+  border-color: var(--badge-origin-border);
+  color: var(--badge-origin-text);
 }
 
 .packs-badge-imported {
@@ -3031,7 +3039,8 @@ body.fullscreen-mode .view-section {
   color: var(--accent-yellow);
 }
 
-.packs-badge-cc2-lost {
+.packs-badge-cc2-lost,
+.packs-badge-cc3d-lost {
   border-color: #e53935;
   color: #ef9a9a;
 }

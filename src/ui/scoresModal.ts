@@ -22,7 +22,7 @@ import type { CompiledLevel, TimedMove } from '../core/types';
 import type { StoredHighScore } from '../storage/persistedState';
 import { chapterOfLevel, groupLevelsByChapter, renderChapterView } from './campaignChapters';
 import { cc2CoverageBadge } from './cc2Display';
-import { cc3dFidelityBadge } from './cc3dFidelityBadge';
+import { appendFidelityBadgeLater } from './cc3dFidelityBadge';
 import { isTimedLevel } from './levelFeedback';
 import { medalIconKey, MedalTier } from './medals';
 import { preferredScrollBehavior } from './motion';
@@ -63,8 +63,7 @@ export function levelTitleCell(title: string, level: CompiledLevel): HTMLTableCe
   td.textContent = title;
   const badge = cc2CoverageBadge(level);
   if (badge) td.append(' ', badge);
-  const fidelity = cc3dFidelityBadge(level);
-  if (fidelity) td.append(' ', fidelity);
+  appendFidelityBadgeLater(td, level);
   return td;
 }
 

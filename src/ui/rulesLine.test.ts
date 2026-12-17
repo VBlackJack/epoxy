@@ -19,6 +19,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { CompiledLevel } from '../core/types';
 import { i18n } from '../i18n/I18nManager';
 import { loadTestConfigs } from '../test/loadTestConfigs';
+import { rememberCc3dFidelity } from '../packs/cc3dMigration';
 import { rulesLineKey, rulesLineText } from './rulesLine';
 
 type Probe = Parameters<typeof rulesLineKey>[0];
@@ -46,10 +47,21 @@ describe('the HUD rules line', () => {
     for (const [level, key] of cases) expect(rulesLineKey(level)).toBe(key);
   });
 
+  it('names the fidelity of a level converted from CC3D, a lost one included', () => {
+    const source = (verdict: 'exact' | 'approx' | 'lost'): NonNullable<CompiledLevel['cc3dSource']> => {
+      const payload = {} as NonNullable<CompiledLevel['cc3dSource']>;
+      rememberCc3dFidelity(payload, verdict);
+      return payload;
+    };
+    for (const verdict of ['exact', 'approx', 'lost'] as const) {
+      expect(rulesLineKey({ ...BASE, cc3dSource: source(verdict) })).toBe(`hud.rules.cc3d_${verdict}.label`);
+    }
+  });
+
   it('has an English and a French sentence for every key', () => {
     for (const locale of ['en', 'fr'] as const) {
       i18n.setLocale(locale);
-      for (const kind of ['lynx', 'classic', 'cc2_exact', 'cc2_approx', 'cc2_lost', 'cc3d_exact', 'cc3d_approx', 'cc3d_engine', 'epoxy']) {
+      for (const kind of ['lynx', 'classic', 'cc2_exact', 'cc2_approx', 'cc2_lost', 'cc3d_exact', 'cc3d_approx', 'cc3d_lost', 'cc3d_engine', 'epoxy']) {
         const text = i18n.t(`hud.rules.${kind}.label`);
         expect(text).not.toBe(`hud.rules.${kind}.label`);
         expect(text.length).toBeGreaterThan(0);

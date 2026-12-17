@@ -33,7 +33,7 @@ import { confirmDialog } from './confirmDialog';
 import { describeConversion, showConvertReport } from './convertReportDialog';
 import { collectCc2Sources, hasCc2Levels } from './cc2Export';
 import { cc2CoverageBadge } from './cc2Display';
-import { cc3dFidelityBadge } from './cc3dFidelityBadge';
+import { appendFidelityBadgeLater } from './cc3dFidelityBadge';
 import { bindBackdropDismiss, closeDialog, openDialog } from './dialog';
 import { downloadBlob, MIME_JSON } from './download';
 import { askSaveInto } from './saveIntoDialog';
@@ -580,8 +580,7 @@ export class PackManager {
     const wrap = this.badgesElement(row.badges);
     const coverage = level ? cc2CoverageBadge(level) : null;
     if (coverage) wrap.appendChild(coverage);
-    const fidelity = level ? cc3dFidelityBadge(level) : null;
-    if (fidelity) wrap.appendChild(fidelity);
+    if (level) appendFidelityBadgeLater(wrap, level);
     return wrap;
   }
 

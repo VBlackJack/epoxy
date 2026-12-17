@@ -638,7 +638,7 @@
           }
         },
         "lynx_notice": {
-          "label": "This pack plays with the Lynx rules (as in Tile World). That includes a pack made for the MS rules, whose levels may then play differently. The Hint button shows the next objective and Solution loads a .tws solution file; dropping items and the other Epoxy aids are not part of these rules."
+          "label": "This pack plays with the Lynx rules (as in Tile World). That includes a pack made for the MS rules, whose levels may then play differently. The Hint button shows the next objective and Solution loads a .tws solution file; dropping items, block hints and the stored solution replay are not part of these rules."
         },
         "levels": {
           "title": {
@@ -1335,6 +1335,9 @@
       },
       "cc3d_approx": {
         "label": "Rules: CC3D, converted approximately"
+      },
+      "cc3d_lost": {
+        "label": "Rules: CC3D, some mechanics not played"
       },
       "cc3d_engine": {
         "label": "Rules: CC3D engine"
@@ -4320,6 +4323,9 @@
         },
         "approx": {
           "label": "CC3D approx."
+        },
+        "lost": {
+          "label": "CC3D partial"
         }
       },
       "title": {

@@ -638,7 +638,7 @@
           }
         },
         "lynx_notice": {
-          "label": "Ce pack se joue avec les règles Lynx (comme dans Tile World). C'est aussi le cas d'un pack conçu pour les règles MS, dont les niveaux peuvent alors se jouer autrement. Le bouton Indice montre le prochain objectif et Solution charge un fichier de solution .tws ; le dépôt d'objets et les autres aides d'Epoxy ne font pas partie de ces règles."
+          "label": "Ce pack se joue avec les règles Lynx (comme dans Tile World). C'est aussi le cas d'un pack conçu pour les règles MS, dont les niveaux peuvent alors se jouer autrement. Le bouton Indice montre le prochain objectif et Solution charge un fichier de solution .tws ; le dépôt d'objets, les indices de blocs et le replay de la solution enregistrée ne font pas partie de ces règles."
         },
         "levels": {
           "title": {
@@ -1335,6 +1335,9 @@
       },
       "cc3d_approx": {
         "label": "Règles : CC3D, converti approximativement"
+      },
+      "cc3d_lost": {
+        "label": "Règles : CC3D, certaines mécaniques non jouées"
       },
       "cc3d_engine": {
         "label": "Règles : moteur CC3D"
@@ -4320,6 +4323,9 @@
         },
         "approx": {
           "label": "CC3D approx."
+        },
+        "lost": {
+          "label": "CC3D partiel"
         }
       },
       "title": {
@@ -7884,10 +7890,10 @@
           "label": "À vérifier à la main : le niveau n'est pas vérifié."
         },
         "skipped": {
-          "label": "{skipped, plural, one {# fichier a été ignoré} other {# fichiers ont été ignorés}} car illisible(s)."
+          "label": "{skipped, plural, one {# fichier a été ignoré car illisible} other {# fichiers ont été ignorés car illisibles}}."
         },
         "order_appended": {
-          "label": "{count, plural, one {# niveau n'est pas} other {# niveaux ne sont pas}} dans le script de jeu et ajouté(s) à la fin."
+          "label": "{count, plural, one {# niveau n'est pas dans le script de jeu et est ajouté à la fin} other {# niveaux ne sont pas dans le script de jeu et sont ajoutés à la fin}}."
         },
         "too_large": {
           "label": "{count, plural, one {# fichier a été ignoré} other {# fichiers ont été ignorés}} car trop volumineux."

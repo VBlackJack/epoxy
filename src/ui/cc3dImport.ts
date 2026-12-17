@@ -19,7 +19,7 @@ import { decodeDiggyFiles, isDiggyFloorFileName } from '../formats/DiggyCodec';
 import { LevelValidator } from '../core/LevelValidator';
 import type { CompiledLevel } from '../core/types';
 import { t } from '../i18n/I18nManager';
-import { convertOrKeepCc3dLevel } from '../packs/cc3dMigration';
+import { convertOrKeepCc3dLevel, rememberCc3dFidelity } from '../packs/cc3dMigration';
 import { isCc2FileName } from './cc2Import';
 import { isDatCompanionFileName, isDatLevelFileName, isDatSetFileName } from './datSetFileNames';
 import { DAC_EXTENSION } from '../formats/DacConfig';
@@ -161,6 +161,7 @@ export function convertImportedLevels(decoded: readonly CompiledLevel[]): { leve
     levels.push({ ...level, cc3dSource: cc3d });
     if (report.approx.length > 0) approx++;
     else exact++;
+    rememberCc3dFidelity(cc3d, report.approx.length > 0 ? 'approx' : 'exact');
     if (LevelValidator.validate(level).issues.some((issue) => issue.severity === 'error')) invalidLevels.push(label);
   }
   return { levels, summary: { imported: levels.length, exact, approx, lostLevels, invalidLevels, failedLevels } };
