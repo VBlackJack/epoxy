@@ -5,7 +5,7 @@
         "label": "An unexpected error occurred. The page keeps running; reload it if the game misbehaves."
       },
       "tick_failed": {
-        "label": "The game was paused after an error. Resume to try again, or restart the level."
+        "label": "The game was paused after an error. Restart the level: resuming this run will not be scored."
       }
     },
     "update": {

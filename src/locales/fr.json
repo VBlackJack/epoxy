@@ -5,7 +5,7 @@
         "label": "Une erreur inattendue s'est produite. La page continue de tourner ; rechargez-la si le jeu se comporte mal."
       },
       "tick_failed": {
-        "label": "Le jeu a été mis en pause après une erreur. Reprenez pour réessayer, ou recommencez le niveau."
+        "label": "Le jeu a été mis en pause après une erreur. Recommencez le niveau : reprendre cette partie ne sera pas comptabilisé."
       }
     },
     "update": {

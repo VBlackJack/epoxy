@@ -15,7 +15,16 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { MAX_NOTIFIED_ERRORS, createErrorReporter, createFrameLoop, createTickGuard } from './runtimeGuard';
+import {
+  FRAME_RETRY_DELAY_MS,
+  MAX_CONSECUTIVE_FRAME_FAILURES,
+  MAX_NOTIFIED_ERRORS,
+  MAX_TRACKED_ERRORS,
+  createErrorReporter,
+  createFrameLoop,
+  createTickGuard,
+  importStartOutcome
+} from './runtimeGuard';
 
 describe('the frame loop', () => {
   it('asks for the next frame after a frame that threw', () => {
@@ -28,6 +37,7 @@ describe('the frame loop', () => {
         if (calls === 1) throw new Error('draw failed');
       },
       schedule: (frame) => queue.push(frame),
+      scheduleLater: (frame) => queue.push(frame),
       onError
     });
     start();
@@ -37,6 +47,34 @@ describe('the frame loop', () => {
     queue.shift()!();
     expect(calls).toBe(2);
     expect(queue).toHaveLength(1);
+  });
+});
+
+describe('the frame loop backoff', () => {
+  it('waits between attempts after repeated failures, pauses once, and recovers on a good frame', () => {
+    const immediate: Array<() => void> = [];
+    const later: Array<{ frame: () => void; delay: number }> = [];
+    const onFirstFailure = vi.fn();
+    let failing = true;
+    const start = createFrameLoop({
+      renderFrame: () => {
+        if (failing) throw new Error('draw failed');
+      },
+      schedule: (frame) => immediate.push(frame),
+      scheduleLater: (frame, delay) => later.push({ frame, delay }),
+      onError: vi.fn(),
+      onFirstFailure
+    });
+    start();
+    for (let i = 0; i < MAX_CONSECUTIVE_FRAME_FAILURES; i += 1) immediate.shift()!();
+    expect(onFirstFailure).toHaveBeenCalledTimes(1);
+    expect(later).toHaveLength(1);
+    expect(later[0].delay).toBe(FRAME_RETRY_DELAY_MS);
+    expect(immediate).toHaveLength(0);
+    failing = false;
+    later.shift()!.frame();
+    expect(immediate).toHaveLength(1);
+    expect(later).toHaveLength(0);
   });
 });
 
@@ -59,6 +97,26 @@ describe('the tick guard', () => {
     expect(pause).toHaveBeenCalledTimes(3);
     expect(onFirstFailure).toHaveBeenCalledTimes(1);
     level = { id: 2 };
+    tick();
+    expect(onFirstFailure).toHaveBeenCalledTimes(2);
+  });
+
+  it('announces again after reset and survives a currentKey that throws', () => {
+    const onFirstFailure = vi.fn();
+    const tick = createTickGuard({
+      tick: () => {
+        throw new Error('x');
+      },
+      currentKey: () => {
+        throw new Error('no level');
+      },
+      pause: vi.fn(),
+      onFirstFailure
+    });
+    tick();
+    tick();
+    expect(onFirstFailure).toHaveBeenCalledTimes(1);
+    tick.reset();
     tick();
     expect(onFirstFailure).toHaveBeenCalledTimes(2);
   });
@@ -112,5 +170,32 @@ describe('the error reporter', () => {
     expect(notify).not.toHaveBeenCalled();
     report('promise', 'plain string');
     expect(notify).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the error reporter overflow', () => {
+  it('says once that further errors are not logged, then stays silent', () => {
+    const log = vi.fn();
+    const logOverflow = vi.fn();
+    const report = createErrorReporter({ notify: vi.fn(), log, logOverflow });
+    for (let i = 0; i < MAX_TRACKED_ERRORS + 10; i += 1) report('window', new Error(`e${i}`));
+    expect(log).toHaveBeenCalledTimes(MAX_TRACKED_ERRORS);
+    expect(logOverflow).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the import start outcome', () => {
+  const level = { id: 'a' };
+  it('counts the start as done when the level on screen is the one asked for', () => {
+    expect(importStartOutcome(() => level, level)).toBe('started');
+  });
+  it('counts it as failed when another level is on screen, none is expected, or reading throws', () => {
+    expect(importStartOutcome(() => ({ id: 'b' }), level)).toBe('failed');
+    expect(importStartOutcome(() => level, undefined)).toBe('failed');
+    expect(
+      importStartOutcome(() => {
+        throw new Error('x');
+      }, level)
+    ).toBe('failed');
   });
 });
