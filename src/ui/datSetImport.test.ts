@@ -211,10 +211,12 @@ describe('handleImportedFiles with a dat set', () => {
 
   it('reports a set made for the MS rules, and a solution file that cannot be loaded', async () => {
     const host = hostOf();
+    host.finishPackImport.mockImplementation((name, levels) => Promise.resolve({ id: 'pack_set', name, builtIn: false, levels }));
     await handleImportedFiles(host, [file('Set.dat', datBytes()), file('set.dac', dac('Set.dat', 'ruleset = ms\n')), file('Set.tws', 'x')]);
     expect(host.finishPackImport).toHaveBeenCalledTimes(1);
     const message = String(vi.mocked(choiceDialog).mock.calls.at(-1)?.[0].message);
     expect(message).toContain('app.packs.dat_set.report.ms_rules.label');
+    expect(message).toContain('app.packs.dat_set.report.tws_refused.label');
     expect(message).not.toContain('app.packs.dat_set.report.tws_ignored.label');
   });
 

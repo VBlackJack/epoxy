@@ -151,6 +151,13 @@ describe('expandZipFile with a dat set', () => {
     expect(outcomes).toMatchObject({ 'a.tws': 'ignored', 'b.tws': 'routed', 'z.tws': 'ignored' });
   });
 
+  it('refuses a solution file over the solution file limit, and still imports the pack', async () => {
+    const result = await expand([entry('a.dat', datBytes('A')), entry('a.tws', 'solution bytes')], 'Pack.zip', { twsMaxFileBytes: 4 });
+    if (!result.ok) throw new Error('expected ok');
+    expect(result.files.map((f) => f.name)).toEqual(['a.dat']);
+    expect(result.report.entries.find((e) => e.path === 'a.tws')).toMatchObject({ outcome: 'refused', reason: 'too_large' });
+  });
+
   it('keeps an unreadable .dac and one naming an absent .dat after a choice, so the report can name them', async () => {
     const result = await expand([
       entry('a.dat', datBytes('A')),

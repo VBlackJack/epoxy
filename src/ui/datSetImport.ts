@@ -31,6 +31,8 @@ import { isDatLevelFileName, TWS_EXTENSION } from './datSetFileNames';
  */
 
 const FILE_EXTENSION_PATTERN = /\.[^.]+$/;
+/** Joins a set name to the variant a solution file is for (cclp1-lynx.dac.tws). */
+const TWS_VARIANT_SEPARATOR = '-';
 const TWS_SET_SUFFIX_PATTERN = /\.(dat|ccl|dac)$/;
 const UTF8_LABEL = 'utf-8';
 const FALLBACK_TEXT_LABEL = 'windows-1252';
@@ -49,6 +51,7 @@ export const DAT_SET_KEYS = {
   reportTwsLoaded: 'app.packs.dat_set.report.tws_loaded.label',
   reportTwsRefused: 'app.packs.dat_set.report.tws_refused.label',
   reportTwsUnmatched: 'app.packs.dat_set.report.tws_unmatched.label',
+  reportTwsOtherPack: 'app.packs.dat_set.report.tws_other_pack.label',
   chooseTwsTitle: 'app.packs.dat_set.tws_choice.title.label',
   chooseTwsMessage: 'app.packs.dat_set.tws_choice.message.label',
   chooseTwsSkip: 'app.packs.dat_set.tws_choice.skip.action',
@@ -187,12 +190,15 @@ export function pickCcxFile(levelName: string, ccxs: readonly ImportFileLike[], 
 
 /**
  * The .tws files that may be the solutions of a level file: the ones with its stem (a trailing .dat, .ccl or .dac in the
- * solution name is read through, as Tile World names its files `set.dac.tws`), else all of them when the level file is the
- * only pack on offer. With several packs, a .tws no name ties to one is left out: it may belong to any of them.
+ * solution name is read through, as Tile World names its files `set.dac.tws`; a `-` and a suffix after the stem is a match
+ * too, as in `set-lynx.dac.tws`), else all of them when the level file is the only pack on offer. With several packs, a .tws no name ties to one is left out: it may belong to any of them.
  */
 export function pickTwsFiles<T extends { readonly name: string }>(levelName: string, twss: readonly T[], onlyPack: boolean): T[] {
   const stem = stemOf(levelName);
-  const named = twss.filter((file) => twsStemOf(file.name) === stem);
+  const named = twss.filter((file) => {
+    const twsStem = twsStemOf(file.name);
+    return twsStem === stem || twsStem.startsWith(`${stem}${TWS_VARIANT_SEPARATOR}`);
+  });
   return named.length > 0 ? named : onlyPack ? [...twss] : [];
 }
 
@@ -296,10 +302,11 @@ export async function importDatSetChoice(
   }
   const onlyPack = prepared.choices.length === 1;
   const twsCandidates = pickTwsFiles(levelFile.name, prepared.files.twss, onlyPack);
-  // With several packs, a solution file no name ties to any of them is reported, not guessed.
+  // A solution file left out is reported, not guessed: it belongs to another pack of the selection, or to none.
   for (const file of prepared.files.twss) {
+    if (twsCandidates.includes(file)) continue;
     const tiedToAPack = prepared.files.levels.some((level) => pickTwsFiles(level.name, [file], false).length > 0);
-    if (!onlyPack && !tiedToAPack) notes.push({ key: DAT_SET_KEYS.reportTwsUnmatched, params: { name: file.name } });
+    notes.push({ key: tiedToAPack ? DAT_SET_KEYS.reportTwsOtherPack : DAT_SET_KEYS.reportTwsUnmatched, params: { name: file.name } });
   }
   return { packName, levels, metadata: metadataOf(ccx), notes, twsCandidates };
 }

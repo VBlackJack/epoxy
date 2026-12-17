@@ -55,8 +55,11 @@ import {
   prepareDatSet,
   type DatSetNote
 } from './datSetImport';
+import { parseTwsIndex } from '../formats/TwsCodec';
 import { loadTwsFileForPack, TWS_NOT_STORED_KEY } from './twsLoadFlow';
 import type { CompiledLevel, LevelBlueprint, LevelPack } from '../core/types';
+
+const TWS_LYNX_RULESET = 'lynx';
 
 /** Pack import from files: picks the importer for the selection, compiles the levels and hands the pack to the shell. */
 
@@ -346,7 +349,8 @@ async function handleDatSetFiles(host: PackImportHost, files: readonly ImportFil
  * pack stays imported whatever happens here: a file that is refused, unreadable or corrupt only leaves a line in the report.
  * With several candidate files the player picks one, or none.
  */
-async function loadPackSolutions(pack: LevelPack, candidates: readonly ImportFileLike[]): Promise<DatSetNote[]> {
+async function loadPackSolutions(pack: LevelPack, found: readonly ImportFileLike[]): Promise<DatSetNote[]> {
+  const candidates = found.length > 1 ? await preferLynxFiles(found) : found;
   let file: ImportFileLike | undefined = candidates[0];
   if (candidates.length > 1) {
     const answer = await choiceDialog({
@@ -371,6 +375,24 @@ async function loadPackSolutions(pack: LevelPack, candidates: readonly ImportFil
     console.error('Solutions load failed:', err);
     return [{ key: DAT_SET_KEYS.reportTwsRefused, params: { name: file.name, reason: t('app.errors.tws.unreadable.label') } }];
   }
+}
+
+/**
+ * The Lynx files among several candidates, as the game plays the Lynx rules and refuses MS solutions (a set often comes
+ * as `set.dac.tws` for MS and `set-lynx.dac.tws` for Lynx). All of them when none is Lynx or none can be read.
+ */
+async function preferLynxFiles(candidates: readonly ImportFileLike[]): Promise<readonly ImportFileLike[]> {
+  const limits = ConfigRegistry.getGame().twsReplay;
+  const lynx: ImportFileLike[] = [];
+  for (const file of candidates) {
+    if (file.size > limits.maxFileBytes) continue;
+    try {
+      if (parseTwsIndex(new Uint8Array(await file.arrayBuffer()), limits).ruleset === TWS_LYNX_RULESET) lynx.push(file);
+    } catch {
+      // A file that does not read is judged, and refused, when it is loaded.
+    }
+  }
+  return lynx.length > 0 ? lynx : candidates;
 }
 
 /** The names the player picks a solution file from: the file name, with its folder when two files share a name. */
@@ -404,7 +426,12 @@ function showDatSetReport(notes: readonly DatSetNote[]): Promise<unknown> {
 /** One archive: expands it, imports the one group of level files it holds, then reports what became of every entry. */
 async function handleZipFile(host: PackImportHost, file: ImportFileLike): Promise<void> {
   const config = ConfigRegistry.getGame().import;
-  const limits = { ...config.zip, maxFileBytes: config.maxFileBytes, datSet: datSetLimitsFrom(config) };
+  const limits = {
+    ...config.zip,
+    maxFileBytes: config.maxFileBytes,
+    twsMaxFileBytes: ConfigRegistry.getGame().twsReplay.maxFileBytes,
+    datSet: datSetLimitsFrom(config)
+  };
   try {
     let chosenName: string | undefined;
     let result: ZipExpansion = await expandZipFile(file, limits, browserStreams().createDecompressor);

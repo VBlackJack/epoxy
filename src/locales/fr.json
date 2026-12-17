@@ -1211,6 +1211,9 @@
           "tws_refused": {
             "label": "Les solutions de {name} n'ont pas été chargées : {reason} Le pack a été importé. Pour réessayer, utilisez Charger un fichier dans Mes packs, section Solutions Tile World."
           },
+          "tws_other_pack": {
+            "label": "Le fichier de solutions {name} appartient à un autre pack de cette sélection et n'a pas été chargé."
+          },
           "tws_unmatched": {
             "label": "Le fichier de solutions {name} ne correspond à aucun des packs et n'a pas été chargé. Importez un pack seul avec ses solutions, ou utilisez Charger un fichier dans Mes packs."
           },

@@ -1211,6 +1211,9 @@
           "tws_refused": {
             "label": "The solutions of {name} were not loaded: {reason} The pack was imported. To try again, use Load a file in My packs, in the Tile World solutions section."
           },
+          "tws_other_pack": {
+            "label": "The solutions file {name} belongs to another pack of this selection and was not loaded."
+          },
           "tws_unmatched": {
             "label": "The solutions file {name} matches none of the packs and was not loaded. Import a pack on its own with its solutions, or use Load a file in My packs."
           },

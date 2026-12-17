@@ -34,6 +34,7 @@ import { loadTestConfigs } from '../test/loadTestConfigs';
 import { twsFileBytes, twsSolutionRecord } from '../test/twsTestBytes';
 import { bytesOf } from '../test/zipFixtures';
 import { choiceDialog } from './choiceDialog';
+import { decodeImportedDat } from '../packs/datProfiles';
 import { pickTwsFiles } from './datSetImport';
 import { handleImportedFiles, type PackImportHost } from './packImport';
 
@@ -99,12 +100,18 @@ describe('pickTwsFiles', () => {
 
   it('takes the files with the stem of the level file, reading through the set suffix of a Tile World name', () => {
     expect(pickTwsFiles('CCLP1.dat', named('cclp1.tws', 'cclp2.tws'), false)).toEqual(named('cclp1.tws'));
-    expect(pickTwsFiles('CCLP1.dat', named('CCLP1.dac.tws', 'CCLP1-lynx.dac.tws'), false)).toEqual(named('CCLP1.dac.tws'));
+    expect(pickTwsFiles('CCLP1.dat', named('CCLP1.dac.tws', 'Other.tws'), false)).toEqual(named('CCLP1.dac.tws'));
   });
 
   it('takes every file when the level file is the only pack and no name matches, none when several packs are on offer', () => {
     expect(pickTwsFiles('a.dat', named('x.tws', 'y.tws'), true)).toEqual(named('x.tws', 'y.tws'));
     expect(pickTwsFiles('a.dat', named('x.tws'), false)).toEqual([]);
+  });
+
+  it('counts a variant after a dash as named, so a Lynx and an MS file of one set both go with it', () => {
+    expect(pickTwsFiles('CCLP1.dat', named('CCLP1.dac.tws', 'CCLP1-lynx.dac.tws', 'CCLP11.tws'), false)).toEqual(
+      named('CCLP1.dac.tws', 'CCLP1-lynx.dac.tws')
+    );
   });
 });
 
@@ -181,6 +188,29 @@ describe('a dat set that comes with solutions', () => {
     ]);
     expect(TwsFiles.peek(registered[0].id)).toMatchObject({ fileName: 'B.tws' });
     expect(reportMessage()).toContain(`${REPORT_KEY}.tws_unmatched.label|{"name":"Stray.tws"}`);
+    expect(reportMessage()).toContain(`${REPORT_KEY}.tws_other_pack.label|{"name":"A.tws"}`);
+  });
+
+  it('loads solutions made for the levels the import itself decoded, through the real .dat chain', async () => {
+    const bytes = datBytes();
+    const decoded = await decodeImportedDat(bytes.slice().buffer as ArrayBuffer, 'Set');
+    const records = decoded.map((level) => twsSolutionRecord({ number: level.number, password: level.password ?? '', moves: [] }));
+    const { host } = hostOf();
+    host.finishPackImport.mockImplementation((name, levels) => Promise.resolve({ id: 'pack_real_chain', name, builtIn: false, levels }));
+    await handleImportedFiles(host, [file('Set.dat', bytes), file('Set.tws', twsFileBytes(LYNX_RULESET, records))]);
+    expect(TwsFiles.peek('pack_real_chain')).toMatchObject({ kind: 'ready', fileName: 'Set.tws' });
+    expect(reportMessage()).toContain(`${REPORT_KEY}.tws_loaded.label|{"name":"Set.tws","matched":2,"total":2}`);
+  });
+
+  it('prefers the Lynx file when a set comes with an MS file and a Lynx file, without asking', async () => {
+    const { host, registered } = hostOf();
+    await handleImportedFiles(host, [
+      file('Set.dat', datBytes()),
+      file('Set.dac.tws', twsBytes([1, 2], MS_RULESET)),
+      file('Set-lynx.dac.tws', twsBytes([1, 2]))
+    ]);
+    expect(vi.mocked(choiceDialog).mock.calls.every((call) => call[0].options.length === 0)).toBe(true);
+    expect(TwsFiles.peek(registered[0].id)).toMatchObject({ kind: 'ready', fileName: 'Set-lynx.dac.tws' });
   });
 
   it('keeps a lone solution file refused, with the message that names the buttons', async () => {
@@ -195,6 +225,7 @@ describe('a dat set that comes with solutions', () => {
     host.finishPackImport.mockImplementation(() => Promise.resolve());
     await handleImportedFiles(host, [file('Set.dat', datBytes()), file('Set.tws', twsBytes([1]))]);
     expect(host.finishPackImport).toHaveBeenCalledTimes(1);
-    expect(TwsFiles.peek('pack_test_0')).toBeUndefined();
+    expect(vi.mocked(choiceDialog)).not.toHaveBeenCalled();
+    expect(fake.records.size).toBe(0);
   });
 });

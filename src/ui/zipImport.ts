@@ -105,6 +105,8 @@ export interface ZipImportLimits {
   maxCompressionRatio: number;
   /** Largest single entry, in bytes (import.maxFileBytes). */
   maxFileBytes: number;
+  /** Largest solution file (.tws) inflated, when smaller than the entry limit (twsReplay.maxFileBytes). */
+  twsMaxFileBytes?: number;
   /** Limits of the dat set read from the archive. */
   datSet: DatSetLimits;
 }
@@ -177,6 +179,8 @@ export interface ZipChoicePending {
   readonly ccxs: ReadonlyArray<{ file: ImportFileLike; candidate: Candidate }>;
   /** The .tws entries of the archive: only those that may go with the chosen pack are inflated. */
   readonly twss: readonly Candidate[];
+  /** The limits a solution file inflates under: the entry limit, or the solution file limit when smaller. */
+  readonly twsExtractLimits: ExtractLimits;
   readonly tally: () => ZipReport;
   /** Set once an extraction ran: a second one would charge the shared budget again. */
   state: { used: boolean };
@@ -429,6 +433,7 @@ async function expandDatSet(input: DatSetExpansion): Promise<ZipExpansion> {
     levelNames,
     ccxs,
     twss: twsCandidates,
+    twsExtractLimits: { ...extractLimits, maxEntryBytes: Math.min(extractLimits.maxEntryBytes, limits.twsMaxFileBytes ?? extractLimits.maxEntryBytes) },
     tally,
     state: { used: false }
   };
@@ -483,7 +488,7 @@ async function finishDatSet(pending: ZipChoicePending, index: number, keepAllDac
       ({ twsCandidate }) => twsCandidate
     ),
     pending.bytes,
-    pending.extractLimits,
+    pending.twsExtractLimits,
     pending.createInflater
   );
   return {
