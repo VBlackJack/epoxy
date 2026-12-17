@@ -32,6 +32,9 @@ import {
   LibraryRow,
   managerState,
   movedLevelIndex,
+  originBadgeLabelKey,
+  originBadgesOf,
+  originOf,
   packFileName,
   packProgress,
   PackProgress,
@@ -449,5 +452,56 @@ describe('library progress and view', () => {
       'none',
       'empty'
     ]);
+  });
+});
+
+describe('origin of a level and of a pack', () => {
+  const cc2: NonNullable<CompiledLevel['cc2']> = { v: 1, sha256: 'e'.repeat(64), file: 'a.c2m', order: 1, gridHash: 'h', coverage: { verdict: 'exact', lost: [], approx: [] } };
+  const source = {} as unknown as NonNullable<CompiledLevel['cc3dSource']>;
+
+  it('reads the origin from the source the level keeps', () => {
+    expect(originOf({ ruleset: 'lynx' })).toBe('cc1');
+    expect(originOf({ rulesFlavor: 'cc' })).toBe('cc1');
+    expect(originOf({ cc2 })).toBe('cc2');
+    expect(originOf({ cc2, rulesFlavor: 'cc' })).toBe('cc2');
+    expect(originOf({ cc3dSource: source })).toBe('cc3d');
+    expect(originOf({ ruleset: 'cc3d' })).toBe('cc3d');
+    expect(originOf({})).toBeNull();
+    expect(originOf({ ruleset: 'epoxy' })).toBeNull();
+  });
+
+  it('lists each origin once, in a fixed order, and none for a native pack', () => {
+    expect(originBadgesOf([{ cc3dSource: source }, { ruleset: 'lynx' }, { cc2 }, { ruleset: 'lynx' }])).toEqual(['cc1', 'cc2', 'cc3d']);
+    expect(originBadgesOf([{}, {}])).toEqual([]);
+    expect(originBadgesOf([])).toEqual([]);
+  });
+
+  it('leaves the engine badges as they were', () => {
+    expect(engineBadgesOf([{}, {}])).toEqual(['epoxy']);
+    expect(originBadgesOf([{ cc3dSource: source }, { cc2 }])).toEqual(['cc2', 'cc3d']);
+  });
+
+  it('gives each origin a translation key', () => {
+    expect(originBadgeLabelKey('cc3d')).toBe('app.packs.manager.origin.cc3d.label');
+  });
+
+  it('puts the origins on the library rows and filters by origin', () => {
+    const imported = (id: string, levels: CompiledLevel[]): LevelPack => ({ id, name: id, builtIn: false, levels });
+    const rows = buildLibraryRows(
+      [
+        imported('p1', [{ ...makeLevel('a'), ruleset: 'lynx' }]),
+        imported('p2', [{ ...makeLevel('b'), cc2 }]),
+        imported('p3', [{ ...makeLevel('c'), cc3dSource: source }]),
+        imported('p4', [makeLevel('d')])
+      ],
+      name
+    );
+    expect(rows.map((r) => r.origins)).toEqual([['cc1'], ['cc2'], ['cc3d'], []]);
+    const ids = (origin: 'all' | 'cc1' | 'cc2' | 'cc3d'): string[] =>
+      viewLibraryRows(rows, { ...DEFAULT_LIBRARY_VIEW, origin }).map((r) => r.id);
+    expect(ids('all')).toEqual(['p1', 'p2', 'p3', 'p4']);
+    expect(ids('cc2')).toEqual(['p2']);
+    expect(ids('cc3d')).toEqual(['p3']);
+    expect(ids('cc1')).toEqual(['p1']);
   });
 });

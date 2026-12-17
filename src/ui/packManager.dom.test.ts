@@ -724,3 +724,63 @@ describe('PackManager (DOM)', () => {
     });
   });
 });
+
+describe('origin of the packs (DOM)', () => {
+  /** A level that carries only the field its origin is read from. */
+  function originLevel(id: string, fields: Record<string, unknown>): CompiledLevel {
+    return { id, winRule: 'targets', ...fields } as unknown as CompiledLevel;
+  }
+
+  function useOriginPacks(): void {
+    packs = [
+      { id: 'p-cc1', name: 'CC1 pack', builtIn: false, userCreated: false, levels: [originLevel('a', { ruleset: 'lynx' })] },
+      { id: 'p-cc2', name: 'CC2 pack', builtIn: false, userCreated: false, levels: [originLevel('b', { cc2: { coverage: { verdict: 'exact', lost: [], approx: [] } } })] },
+      { id: 'p-cc3d', name: 'CC3D pack', builtIn: false, userCreated: false, levels: [originLevel('c', { cc3dSource: {} })] },
+      { id: 'p-own', name: 'Own pack', builtIn: false, userCreated: true, levels: [originLevel('d', {})] }
+    ] as unknown as LevelPack[];
+  }
+
+  function chooseOrigin(value: string): void {
+    const select = document.getElementById('packs-origin-filter') as HTMLSelectElement;
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function rowBadges(label: string): string[] {
+    const row = Array.from(document.querySelectorAll<HTMLElement>('#packs-library-list .packs-row')).find(
+      (el) => el.querySelector('.packs-row-name')?.textContent === label
+    );
+    return Array.from(row?.querySelectorAll('.packs-badge') ?? []).map((el) => el.textContent ?? '');
+  }
+
+  it('shows the origin next to the engine badge and leaves the engine badge as it was', () => {
+    useOriginPacks();
+    manager.open();
+    expect(rowBadges('CC1 pack')).toEqual(expect.arrayContaining(['Lynx', 'CC1']));
+    expect(rowBadges('CC2 pack')).toEqual(['Epoxy', 'Sokoban', 'CC2', 'imported']);
+    expect(rowBadges('CC3D pack')).toEqual(['Epoxy', 'Sokoban', 'CC3D', 'imported']);
+    expect(rowBadges('Own pack')).toEqual(['Epoxy', 'Sokoban']);
+  });
+
+  it('finds an imported CC2 or CC3D pack by its origin, which the engine filter could not', () => {
+    useOriginPacks();
+    manager.open();
+    chooseOrigin('cc2');
+    expect(rowNames()).toEqual(['CC2 pack']);
+    chooseOrigin('cc3d');
+    expect(rowNames()).toEqual(['CC3D pack']);
+    chooseOrigin('cc1');
+    expect(rowNames()).toEqual(['CC1 pack']);
+    chooseOrigin('all');
+    expect(rowNames()).toHaveLength(4);
+  });
+
+  it('words the Lynx notice for every Lynx pack, an MS pack included', () => {
+    useOriginPacks();
+    manager.open('p-cc1');
+    const notice = document.getElementById('packs-lynx-notice');
+    expect(notice?.classList.contains('hidden')).toBe(false);
+    expect(notice?.textContent).toContain('MS rules');
+    expect(notice?.textContent).not.toMatch(/not available/i);
+  });
+});

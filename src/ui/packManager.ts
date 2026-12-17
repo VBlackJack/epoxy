@@ -33,6 +33,7 @@ import { confirmDialog } from './confirmDialog';
 import { describeConversion, showConvertReport } from './convertReportDialog';
 import { collectCc2Sources, hasCc2Levels } from './cc2Export';
 import { cc2CoverageBadge } from './cc2Display';
+import { cc3dFidelityBadge } from './cc3dFidelityBadge';
 import { bindBackdropDismiss, closeDialog, openDialog } from './dialog';
 import { downloadBlob, MIME_JSON } from './download';
 import { askSaveInto } from './saveIntoDialog';
@@ -58,6 +59,9 @@ import {
   LibraryView,
   managerState,
   MEDAL_TIERS,
+  ORIGIN_BADGES,
+  OriginBadge,
+  originBadgeLabelKey,
   packFileName,
   packProgress,
   PackProgress,
@@ -341,6 +345,10 @@ export class PackManager {
       this.view.engine = (e.target as HTMLSelectElement).value as LibraryView['engine'];
       this.renderLibrary(this.libraryRows());
     });
+    byId<HTMLSelectElement>('packs-origin-filter')?.addEventListener('change', (e) => {
+      this.view.origin = (e.target as HTMLSelectElement).value as LibraryView['origin'];
+      this.renderLibrary(this.libraryRows());
+    });
     byId<HTMLSelectElement>('packs-sort')?.addEventListener('change', (e) => {
       this.view.sort = (e.target as HTMLSelectElement).value as LibrarySort;
       this.renderLibrary(this.libraryRows());
@@ -464,7 +472,7 @@ export class PackManager {
         author.textContent = t('app.packs.manager.library.author.label', { author: row.author });
         body.appendChild(author);
       }
-      body.append(meta, this.badgesElement(row.badges));
+      body.append(meta, this.badgesElement(row.badges, row.origins));
       if (row.progress) this.appendProgress(body, row.progress);
       if (row.imported) {
         const tag = document.createElement('span');
@@ -503,6 +511,11 @@ export class PackManager {
       byId<HTMLSelectElement>('packs-engine-filter'),
       [['all', t('app.packs.manager.library.engine_all.label')], ...ENGINE_BADGES.map((b): [string, string] => [b, t(badgeLabelKey(b))])],
       this.view.engine
+    );
+    fill(
+      byId<HTMLSelectElement>('packs-origin-filter'),
+      [['all', t('app.packs.manager.library.origin_all.label')], ...ORIGIN_BADGES.map((o): [string, string] => [o, t(originBadgeLabelKey(o))])],
+      this.view.origin
     );
     fill(
       byId<HTMLSelectElement>('packs-sort'),
@@ -567,16 +580,26 @@ export class PackManager {
     const wrap = this.badgesElement(row.badges);
     const coverage = level ? cc2CoverageBadge(level) : null;
     if (coverage) wrap.appendChild(coverage);
+    const fidelity = level ? cc3dFidelityBadge(level) : null;
+    if (fidelity) wrap.appendChild(fidelity);
     return wrap;
   }
 
-  private badgesElement(badges: readonly EngineBadge[]): HTMLElement {
+  /** The engine badges, then the origin badges when the pack or level has any (the engine badges are unchanged by them). */
+  private badgesElement(badges: readonly EngineBadge[], origins: readonly OriginBadge[] = []): HTMLElement {
     const wrap = document.createElement('span');
     wrap.className = 'packs-badges';
     for (const badge of badges) {
       const el = document.createElement('span');
       el.className = `packs-badge packs-badge-${badge}`;
       el.textContent = t(badgeLabelKey(badge));
+      wrap.appendChild(el);
+    }
+    for (const origin of origins) {
+      const el = document.createElement('span');
+      el.className = `packs-badge packs-badge-origin packs-badge-origin-${origin}`;
+      el.textContent = t(originBadgeLabelKey(origin));
+      el.title = t('app.packs.manager.origin.title.label');
       wrap.appendChild(el);
     }
     return wrap;
@@ -621,7 +644,7 @@ export class PackManager {
     const badges = byId('packs-detail-badges');
     if (badges) {
       badges.innerHTML = '';
-      badges.appendChild(this.badgesElement(selectedRow.badges));
+      badges.appendChild(this.badgesElement(selectedRow.badges, selectedRow.origins));
     }
     byId('packs-lynx-notice')?.classList.toggle(HIDDEN_CLASS, pack.userCreated === true || !pack.levels.some((level) => level.ruleset === 'lynx'));
     this.renderCc2SourceOption(pack);

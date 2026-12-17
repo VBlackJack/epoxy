@@ -741,6 +741,16 @@ body.fullscreen-mode .play-shell .viewport-wrapper {
   flex: 0 1 auto;
 }
 
+/* Which rules the level plays with: one line, cut with an ellipsis, the whole text in its tooltip. */
+.hud-rules {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
 .hud-level-author {
   flex: 1 1 0;
   padding-left: 0.4rem;
@@ -2999,17 +3009,24 @@ body.fullscreen-mode .view-section {
   color: var(--text-muted);
 }
 
+.packs-badge-origin {
+  border-color: #6c7ab8;
+  color: #aab4e6;
+}
+
 .packs-badge-imported {
   border-color: var(--accent-yellow);
   color: var(--accent-yellow);
 }
 
-.packs-badge-cc2-exact {
+.packs-badge-cc2-exact,
+.packs-badge-cc3d-exact {
   border-color: #43a047;
   color: #81c784;
 }
 
-.packs-badge-cc2-approx {
+.packs-badge-cc2-approx,
+.packs-badge-cc3d-approx {
   border-color: var(--accent-yellow);
   color: var(--accent-yellow);
 }
@@ -3704,6 +3721,7 @@ body.touch-overlay.orientation-landscape.dpad-left .play-shell .lcd-screen .hud-
 }
 
 body.touch-overlay .hud-panel .hud-level-title,
+body.touch-overlay .hud-panel .hud-rules,
 body.touch-overlay .hud-panel .hud-password-badge,
 body.touch-overlay .hud-panel .hud-mini-stats,
 body.touch-overlay .hud-panel .hud-Quick-actions,
@@ -4461,6 +4479,7 @@ body.touch-overlay.touch-drawers .touch-drawer-field {
 
 /* The left drawer shows the level block again: title, counters with long labels, score, inventory (display only) */
 body.touch-overlay.touch-drawers .hud-panel .hud-level-title,
+body.touch-overlay.touch-drawers .hud-panel .hud-rules,
 body.touch-overlay.touch-drawers .hud-panel .hud-mini-stats,
 body.touch-overlay.touch-drawers .hud-panel .inv-title {
   display: block;

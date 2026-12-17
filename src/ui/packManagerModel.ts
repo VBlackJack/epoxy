@@ -16,6 +16,7 @@
 
 import type { PackOperationResult } from '../config/ConfigRegistry';
 import { CompiledLevel, LevelPack } from '../core/types';
+import { isClassicCc1Level } from '../core/epoxy/ccRules';
 import { isEditableRuleset } from '../editor/metadataFields';
 import { isUserOwnedPack } from '../editor/saveTarget';
 import { isReplayPlayable } from '../storage/replaySignature';
@@ -47,6 +48,39 @@ export function engineBadgesOf(levels: ReadonlyArray<Pick<CompiledLevel, 'rulese
     if (level.winRule === 'targets') found.add('sokoban');
   }
   return ENGINE_BADGES.filter((badge) => found.has(badge));
+}
+
+/** Where a level comes from, as the player knows it; a level made in Epoxy has no origin. */
+export type OriginBadge = 'cc1' | 'cc2' | 'cc3d';
+
+/** Order the origin badges are listed in. */
+export const ORIGIN_BADGES: readonly OriginBadge[] = ['cc1', 'cc2', 'cc3d'];
+
+/** Translation key of the origin badge text. */
+export function originBadgeLabelKey(origin: OriginBadge): string {
+  return `app.packs.manager.origin.${origin}.label`;
+}
+
+/** Origin of one level, or null for a level made in Epoxy. A converted CC2 or CC3D level keeps its source, so it keeps its origin. */
+export function originOf(
+  level: Pick<CompiledLevel, 'ruleset' | 'rulesFlavor' | 'cc2' | 'cc3dSource'>
+): OriginBadge | null {
+  if (level.cc2 !== undefined) return 'cc2';
+  if (level.cc3dSource !== undefined || level.ruleset === 'cc3d') return 'cc3d';
+  if (level.ruleset === 'lynx' || isClassicCc1Level(level)) return 'cc1';
+  return null;
+}
+
+/** Origins of a set of levels, each at most once, in a fixed order. Additive to the engine badges, which it leaves as they are. */
+export function originBadgesOf(
+  levels: ReadonlyArray<Pick<CompiledLevel, 'ruleset' | 'rulesFlavor' | 'cc2' | 'cc3dSource'>>
+): OriginBadge[] {
+  const found = new Set<OriginBadge>();
+  for (const level of levels) {
+    const origin = originOf(level);
+    if (origin !== null) found.add(origin);
+  }
+  return ORIGIN_BADGES.filter((origin) => found.has(origin));
 }
 
 /** The medal tiers, best first. */
@@ -84,6 +118,8 @@ export interface LibraryRow {
   label: string;
   levelCount: number;
   badges: EngineBadge[];
+  /** Where the levels of the pack come from; absent is the same as none. */
+  origins?: OriginBadge[];
   /** True for a pack that was imported rather than created by the player. */
   imported: boolean;
   /** Credit line of the pack, when it has one. */
@@ -103,6 +139,7 @@ export function buildLibraryRows(
     label: displayName(pack),
     levelCount: pack.levels.length,
     badges: engineBadgesOf(pack.levels),
+    origins: originBadgesOf(pack.levels),
     imported: !isUserOwnedPack(pack),
     ...(pack.author ? { author: pack.author } : {}),
     ...(progressOf ? { progress: progressOf(pack) } : {})
@@ -120,13 +157,14 @@ export type LibrarySort = 'library' | 'name' | 'progress';
 export interface LibraryView {
   query: string;
   engine: EngineBadge | 'all';
+  origin: OriginBadge | 'all';
   sort: LibrarySort;
 }
 
 /** Locale the name sort uses when the caller gives none. */
 const DEFAULT_SORT_LOCALE = 'en';
 
-export const DEFAULT_LIBRARY_VIEW: LibraryView = { query: '', engine: 'all', sort: 'library' };
+export const DEFAULT_LIBRARY_VIEW: LibraryView = { query: '', engine: 'all', origin: 'all', sort: 'library' };
 
 function finishedRatio(row: LibraryRow): number {
   const progress = row.progress;
@@ -139,6 +177,7 @@ export function viewLibraryRows(rows: readonly LibraryRow[], view: LibraryView, 
   let result = rows.filter(
     (row) =>
       (view.engine === 'all' || row.badges.includes(view.engine)) &&
+      (view.origin === 'all' || (row.origins ?? []).includes(view.origin)) &&
       foldForSearch(`${row.label} ${row.author ?? ''}`).includes(needle)
   );
   if (view.sort === 'name') {
