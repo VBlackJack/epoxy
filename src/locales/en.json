@@ -1,5 +1,13 @@
 {
   "app": {
+    "runtime": {
+      "unexpected_error": {
+        "label": "An unexpected error occurred. The page keeps running; reload it if the game misbehaves."
+      },
+      "tick_failed": {
+        "label": "The game was paused after an error. Resume to try again, or restart the level."
+      }
+    },
     "update": {
       "banner": {
         "label": "A new version of Epoxy is ready."
@@ -1211,6 +1219,9 @@
       },
       "import_folder_too_many": {
         "label": "This folder holds more than {max} entries. Nothing was imported."
+      },
+      "imported_start_failed": {
+        "label": "{name} was imported, but its first level could not be opened. Pick the level from the list to try again."
       },
       "imported_ignored_files": {
         "label": "{count, plural, one {# file of the selection was left out.} other {# files of the selection were left out.}}"

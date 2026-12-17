@@ -209,6 +209,7 @@ import {
 } from './ui/uiConstants';
 import { choiceDialog, choiceDialogSerial, noteInOpenChoice } from './ui/choiceDialog';
 import { createImportGuard } from './ui/importGuard';
+import { createErrorReporter, createFrameLoop, createTickGuard } from './ui/runtimeGuard';
 import { collectDroppedFiles, DroppedFolderTooLargeError } from './ui/importSelection';
 import type { ImportFileLike } from './ui/cc3dImport';
 import { importFailureRequest, importFeedbackChannel } from './ui/importFeedback';
@@ -371,6 +372,21 @@ class EpoxyApplication {
   private stopStripObserver: (() => void) | null = null;
   /** True once the first level is loaded and frames may be drawn. */
   private renderLoopStarted = false;
+  /** Logs an unexpected error and tells the player once, in a toast that blocks nothing. */
+  private readonly reportUnexpectedError = createErrorReporter({
+    log: (source, error) => console.error(`[epoxy] unexpected error (${source})`, error),
+    notify: () => this.showTransientStatus(t('app.runtime.unexpected_error.label'))
+  });
+  /** One game tick that cannot stop the interval: a failure pauses the game and says so once per level. */
+  private readonly guardedGameTick = createTickGuard({
+    tick: () => this.runGameTick(),
+    currentKey: () => this.engine.getLevel(),
+    pause: () => this.engine.setPaused(true),
+    onFirstFailure: (error) => {
+      console.error('[epoxy] unexpected error (tick)', error);
+      this.showTransientStatus(t('app.runtime.tick_failed.label'));
+    }
+  });
   private readonly highScoreStore = new HighScoreStore();
   /** True while the status toast shows a replay step counter, which is not announced at every step. */
   private toastShowsStepCounter = false;
@@ -525,6 +541,7 @@ class EpoxyApplication {
       this.endlessFlow.refreshSeedPlaceholder();
     });
 
+    this.bindGlobalErrorGuards();
     this.startGameLoop();
     this.startRenderLoop();
     this.maybeShowOnboarding(hadSavedProgress);
@@ -795,9 +812,7 @@ class EpoxyApplication {
   }
 
   private startGameLoop(): void {
-    window.setInterval(() => {
-      this.runGameTick();
-    }, ConfigRegistry.getGame().timing.tickIntervalMs);
+    window.setInterval(this.guardedGameTick, ConfigRegistry.getGame().timing.tickIntervalMs);
   }
 
   private runGameTick(): void {
@@ -904,13 +919,19 @@ class EpoxyApplication {
 
   private startRenderLoop(): void {
     this.renderLoopStarted = true;
-    const renderLoop = (): void => {
-      if (this.activeMode === 'play') {
-        this.renderer.renderViewport(this.gameCtx, this.engine);
-      }
-      requestAnimationFrame(renderLoop);
-    };
-    requestAnimationFrame(renderLoop);
+    createFrameLoop({
+      renderFrame: () => {
+        if (this.activeMode === 'play') this.renderer.renderViewport(this.gameCtx, this.engine);
+      },
+      schedule: (frame) => requestAnimationFrame(frame),
+      onError: (error) => this.reportUnexpectedError('render', error)
+    })();
+  }
+
+  /** Errors nobody caught are logged and told once; the page keeps running. */
+  private bindGlobalErrorGuards(): void {
+    window.addEventListener('error', (event) => this.reportUnexpectedError('window', event.error ?? event.message));
+    window.addEventListener('unhandledrejection', (event) => this.reportUnexpectedError('promise', event.reason));
   }
 
   private bindViewportResizeObserver(): void {
@@ -1204,7 +1225,15 @@ class EpoxyApplication {
     this.refreshPackSelector();
     this.editorInstance?.refreshContext();
     this.switchMode('play');
-    this.startLevelByIndex(0, false);
+    try {
+      this.startLevelByIndex(0, false);
+    } catch (error) {
+      // The pack is registered: only its first level failed to open, which is not an unreadable file.
+      this.reportUnexpectedError('start', error);
+      this.notifyFromPackManager(t('app.packs.imported_start_failed.label', { name: pack.name }));
+      this.packManager.refresh(pack.id);
+      return;
+    }
     const importedKey = skippedCount > 0 ? skippedKey : 'app.packs.imported_toast.label';
     this.notifyFromPackManager(
       combineStatusMessages(

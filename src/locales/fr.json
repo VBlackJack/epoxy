@@ -1,5 +1,13 @@
 {
   "app": {
+    "runtime": {
+      "unexpected_error": {
+        "label": "Une erreur inattendue s'est produite. La page continue de tourner ; rechargez-la si le jeu se comporte mal."
+      },
+      "tick_failed": {
+        "label": "Le jeu a été mis en pause après une erreur. Reprenez pour réessayer, ou recommencez le niveau."
+      }
+    },
     "update": {
       "banner": {
         "label": "Une nouvelle version d'Epoxy est prête."
@@ -1211,6 +1219,9 @@
       },
       "import_folder_too_many": {
         "label": "Ce dossier contient plus de {max} éléments. Rien n'a été importé."
+      },
+      "imported_start_failed": {
+        "label": "{name} a été importé, mais son premier niveau n'a pas pu s'ouvrir. Choisissez le niveau dans la liste pour réessayer."
       },
       "imported_ignored_files": {
         "label": "{count, plural, one {# fichier de la sélection a été laissé de côté.} other {# fichiers de la sélection ont été laissés de côté.}}"
