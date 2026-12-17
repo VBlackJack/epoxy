@@ -2150,6 +2150,24 @@
       "rule_targets": {
         "label": "Cibles de bloc : sur un niveau qui affiche un compteur CIBLES, poussez des blocs jusqu'à ce que chaque case cible en porte un. Il n'y a pas de sortie à atteindre."
       },
+      "sec_import": {
+        "label": "Importer un pack"
+      },
+      "import_formats": {
+        "label": "Utilisez \"Importer un pack...\" dans l'en-tête, déposez des fichiers sur le jeu, ou choisissez un dossier dans Mes packs. Formats acceptés : packs Chip's Challenge (.dat, .ccl, avec leurs .dac, .ccx et .tws), niveaux de Chip's Challenge 2 (.c2m, .c2g), niveaux de Chuck's Challenge 3D (.xml), collections Sokoban (.xsb, .sok), packs Epoxy (.json), étages Diggy's Adventure (floors_*.json, .har) et archives .zip de ces fichiers."
+      },
+      "import_where": {
+        "label": "Epoxy n'inclut aucun de ces packs : vous importez votre propre copie. Les fichiers restent dans votre navigateur et ne sont envoyés nulle part. Les fichiers qui ne sont pas des niveaux (un readme, une capture) sont écartés et comptés ; un mélange de formats est refusé sans rien importer."
+      },
+      "import_cc1": {
+        "label": "Un pack Chip's Challenge se joue avec les règles Lynx. Les fichiers de solutions Tile World (.tws) choisis avec lui sont chargés comme ses solutions (le fichier Lynx est préféré, souvent nommé -lynx.tws) ; le bouton Solution les rejoue ensuite. Si une sélection ou une archive contient plusieurs packs, Epoxy demande lequel importer."
+      },
+      "import_rules": {
+        "label": "La ligne \"Règles\" du panneau de niveau dit avec quelles règles un niveau se joue. Les niveaux de Chuck's Challenge 3D sont convertis en niveaux Epoxy ; un niveau qui ne peut pas être converti fidèlement reste sur le moteur CC3D."
+      },
+      "import_badges": {
+        "label": "Badges : l'origine (CC1, CC2, CC3D) se place à côté du moteur, et la liste des packs se filtre par origine. Un niveau converti est marqué exact quand Epoxy le joue comme l'original, approximatif quand un mécanisme diffère, et partiel quand il reste sur le moteur CC3D."
+      },
       "onboarding_btn": {
         "action": "Comment jouer"
       },
