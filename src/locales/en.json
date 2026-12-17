@@ -1209,6 +1209,11 @@
       "import_error": {
         "label": "Could not read this file."
       },
+      "import_failed": {
+        "title": {
+          "label": "Import failed"
+        }
+      },
       "import_too_large": {
         "label": "File too large (limit: {max} MB)."
       },

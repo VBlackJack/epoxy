@@ -3235,6 +3235,17 @@ body.touch-overlay .play-shell .lcd-screen .cc2-banner {
   border: 0;
 }
 
+/* Visible message line of the manager window: the toast sits behind the window while it is open */
+/* The height of three lines is kept even when empty, so a message never moves the window or its buttons */
+.packs-status {
+  margin: 0;
+  color: var(--text-main);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  min-height: calc(3 * 1.4em);
+  overflow-wrap: anywhere;
+}
+
 .packs-empty {
   color: var(--text-muted);
   margin: 0;

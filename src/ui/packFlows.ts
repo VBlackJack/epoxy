@@ -61,7 +61,8 @@ export interface PackFlowsHost {
   restartFromFirstLevel: () => void;
   setCurrentLevelIndex: (index: number) => void;
   announceImportedPack: (pack: LevelPack, persisted: boolean, skipped: number, skippedKey: string) => void;
-  showStatus: (message: string) => void;
+  /** A failed import: the shell may answer with a dialog, which is awaited. */
+  showStatus: (message: string) => void | Promise<void>;
   importErrorMessage: () => string;
 }
 
@@ -104,7 +105,7 @@ export class PackFlows {
       return true;
     }
     if (result.error === 'format' || result.error === 'malformed') return false;
-    this.host.showStatus(this.host.importErrorMessage());
+    await this.host.showStatus(this.host.importErrorMessage());
     return true;
   }
 
@@ -118,6 +119,6 @@ export class PackFlows {
       this.host.announceImportedPack(result.pack, result.persisted, skipped + (result.dropped ?? 0), SKIPPED_TOAST_KEY);
       return;
     }
-    this.host.showStatus(this.host.importErrorMessage());
+    await this.host.showStatus(this.host.importErrorMessage());
   }
 }

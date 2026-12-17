@@ -1209,6 +1209,11 @@
       "import_error": {
         "label": "Impossible de lire ce fichier."
       },
+      "import_failed": {
+        "title": {
+          "label": "Échec de l'import"
+        }
+      },
       "import_too_large": {
         "label": "Fichier trop volumineux (limite : {max} Mo)."
       },
