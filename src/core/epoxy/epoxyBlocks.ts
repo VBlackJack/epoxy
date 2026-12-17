@@ -27,7 +27,7 @@ import { forceCycleArrival, rffActive, rffDefer, rffStepStart } from './epoxyFor
 import { markYellowButtonArrival } from './epoxySteering';
 import { railRedirect } from './epoxyRailsCc2';
 import { enterSwivel, leaveSwivel } from './epoxySwivels';
-import { getTurretDef, turnsOnPush } from './epoxyTurrets';
+import { getTurretDef, faceTurretStep, turnsOnPush } from './epoxyTurrets';
 import { shieldedFromContact, shieldedPlayerAt } from './epoxyWard';
 import { fixedForceFloor, frameModelOn, steppingFrame, tagPushedBlock } from './epoxyFrames';
 import { CC2_DEFAULT_FRAME, CC2_LATE_RELEASE_FRAME } from './epoxyDevices';
@@ -395,7 +395,7 @@ export function attemptPushBlock(
     if (i === 0) {
       // A push by the player, or by a steered puppet, turns the turret toward the push; the turret's own slide never turns it.
       const turret = getTurretDef(member.type);
-      if (turret && turnsOnPush(turret)) member.facing = dir;
+      if (turret && !w.cc3dPace && turnsOnPush(turret)) member.facing = dir;
     }
     // A frame block of the chain that its own track turns keeps its arrows turned with it (Lexy frame_block on_rotate).
     if (bent && i > 0 && memberDir !== judged && ConfigRegistry.getEntityDef(member.type)?.pushArrows !== undefined) {
@@ -459,7 +459,7 @@ function turnFacingWithTrack(facing: Direction, from: Direction, to: Direction):
  * (a teleporter acts at once there; see arrivesAtStepEnd).
  */
 function defersArrival(w: EpoxyWorld, block: RuntimeEntity, destX: number, destY: number): boolean {
-  if (!usesCc2Engine(w.level) && ConfigRegistry.getEntityDef(block.type)?.stopsAtWall !== true) return false;
+  if (!usesCc2Engine(w.level) && !playsAsCc3dBlock(w, block.type)) return false;
   return arrivesAtStepEnd(w, destX, destY);
 }
 
@@ -476,8 +476,17 @@ export function arrivesAtStepEnd(w: EpoxyWorld, x: number, y: number): boolean {
 }
 
 /** Whether a push is one the player's step carries: the block's cell is his to enter when the push is made. */
-export function isCc3dPush(block: RuntimeEntity): boolean {
-  return ConfigRegistry.getEntityDef(block.type)?.stopsAtWall === true;
+export function isCc3dPush(w: EpoxyWorld, block: RuntimeEntity): boolean {
+  return playsAsCc3dBlock(w, block.type);
+}
+
+/**
+ * Whether an entity type moves by the CC3D block rules: a block that stops at a wall (the CC3D blocks), or a turret of a converted
+ * CC3D level (a CC3D bot is a block that fires; the native turrets keep the bouncing block of the Epoxy rules).
+ */
+function playsAsCc3dBlock(w: EpoxyWorld, type: string): boolean {
+  const def = ConfigRegistry.getEntityDef(type);
+  return def?.stopsAtWall === true || (w.cc3dPace && def?.turretBeam !== undefined);
 }
 
 /**
@@ -492,6 +501,29 @@ function cc2AdmitsBlock(w: EpoxyWorld, destTile: TileDefinition, block: RuntimeE
   return destTile.isCloneMachine === true || destTile.isLevelExit === true || destTile.stealsBoots === true || destTile.stealsKeys === true || (destTile.requiresAllChips === true && w.chipsRemaining <= 0);
 }
 
+/** Whether a type is a turret of a converted CC3D level: a bot, which enters the cells by the rules of a CC3D block. */
+function isCc3dTurret(w: EpoxyWorld, type: string): boolean {
+  return w.cc3dPace && getTurretDef(type) !== undefined;
+}
+
+/**
+ * Whether a tile keeps a block out although it admits blocks (the CC3D dirt and slime bar mirrors and turrets). A bot of a
+ * converted CC3D level is the exception on a tile a block clears (the dirt): CC3D bars the reflector only (cc3dTerrainRules.hazardAdmits).
+ */
+function barsBlock(w: EpoxyWorld, destTile: TileDefinition, block: RuntimeEntity): boolean {
+  if (destTile.barsBlocks?.includes(block.type) !== true) return false;
+  return !(isCc3dTurret(w, block.type) && destTile.blockClearsTo !== undefined);
+}
+
+/** The hazards a CC3D bot refuses besides the ones its definition lists: it never enters fire (only the ice block does). */
+const CC3D_TURRET_REFUSED_HAZARD = 'fire';
+
+/** Whether a block refuses to enter a hazard cell. */
+function refusesHazard(w: EpoxyWorld, type: string, hazard: NonNullable<TileDefinition['hazard']>): boolean {
+  if (ConfigRegistry.getEntityDef(type)?.refusesHazards?.includes(hazard) === true) return true;
+  return isCc3dTurret(w, type) && hazard === CC3D_TURRET_REFUSED_HAZARD;
+}
+
 /** Whether the terrain of a cell (tile, thin walls, swivel edges) lets a block in, with its items and occupants left aside. */
 function terrainLetsBlockIn(w: EpoxyWorld, block: RuntimeEntity, destX: number, destY: number, dir: Direction): boolean {
   if (!isInBounds(w, destX, destY)) return false;
@@ -499,7 +531,7 @@ function terrainLetsBlockIn(w: EpoxyWorld, block: RuntimeEntity, destX: number, 
   const destTile = ConfigRegistry.getTile(w.terrain[destY][destX]);
   const slidesOver = ConfigRegistry.getEntityDef(block.type)?.slidesOverTiles?.includes(destTile.id) === true;
   if (!destTile.passableByBlock && !isOpenFishGate(w, destTile) && !slidesOver && !cc2AdmitsBlock(w, destTile, block)) return false;
-  if (destTile.barsBlocks?.includes(block.type) === true) return false;
+  if (barsBlock(w, destTile, block)) return false;
   return destTile.blocksBlocks !== true;
 }
 
@@ -520,7 +552,7 @@ export function isCanBlockEnter(
   const slidesOver = ConfigRegistry.getEntityDef(block.type)?.slidesOverTiles?.includes(destTile.id) === true;
   if (!destTile.passableByBlock && !isOpenFishGate(w, destTile) && !slidesOver && !cc2AdmitsBlock(w, destTile, block)) return false;
   // A tile may bar some blocks although it admits the others (the CC3D dirt and slime bar mirrors and turrets).
-  if (destTile.barsBlocks?.includes(block.type) === true) return false;
+  if (barsBlock(w, destTile, block)) return false;
   // CC2 engine: a hint bars the dirt block only (Lexy: hint blocks_collision holds block_cc1, which the other blocks lack).
   if (destTile.showsHint === true && block.type === CC2_DIRT_BLOCK_TYPE && usesCc2Engine(w.level)) return false;
   // Classic CC1 import (Lynx tileRules): the hint admits Chip only, so every block is barred from it.
@@ -546,7 +578,7 @@ export function isCanBlockEnter(
   // A block of the CC3D rules keeps out of any item except a bomb, which it sets off; a floating colour block bars every block.
   if (
     destItem !== null &&
-    ConfigRegistry.getEntityDef(block.type)?.refusesItems === true &&
+    (ConfigRegistry.getEntityDef(block.type)?.refusesItems === true || isCc3dTurret(w, block.type)) &&
     ConfigRegistry.getTile(destItem).hazard !== 'bomb' &&
     // A lit charge blocks nothing outside the CC2 engine and the CC3D pace.
     !(ConfigRegistry.getTile(destItem).litCharge === true && !usesCc2Engine(w.level) && !w.cc3dPace && !w.ccRules)
@@ -554,7 +586,7 @@ export function isCanBlockEnter(
     return false;
   }
   if (destTile.blocksBlocks === true) return false;
-  if (destTile.hazard && ConfigRegistry.getEntityDef(block.type)?.refusesHazards?.includes(destTile.hazard)) {
+  if (destTile.hazard && refusesHazard(w, block.type, destTile.hazard)) {
     return false;
   }
 
@@ -585,6 +617,7 @@ export function moveBlockTo(
   }
   placeEntity(w, block, destX, destY);
   block.dir = dir;
+  faceTurretStep(w, block, dir);
   // A new step forgets the frame the last one ended at (a clone path sets it again after this call).
   delete block.cc2Frame;
   // CC2 engine: a block that lands on a slide cell has a slide mode there (Lexy current_slide_mode, game.js:187); one that lands
@@ -623,8 +656,8 @@ export function moveBlockTo(
  * Blocks ride force floors at slideCooldownTicks (no +1), so they move faster than players and mirrors. Kept on purpose:
  * changing it would move the bundled replays.
  */
-function blockSlideCooldown(w: EpoxyWorld, def: ReturnType<typeof ConfigRegistry.getEntityDef>): number {
-  return w.ccRules || def?.stopsAtWall === true ? CC_BLOCK_SLIDE_COOLDOWN_TICKS : ConfigRegistry.getGame().timing.slideCooldownTicks;
+function blockSlideCooldown(w: EpoxyWorld, type: string): number {
+  return w.ccRules || playsAsCc3dBlock(w, type) ? CC_BLOCK_SLIDE_COOLDOWN_TICKS : ConfigRegistry.getGame().timing.slideCooldownTicks;
 }
 
 /**
@@ -809,7 +842,7 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
   if (updatedTile.slideType === 'ice' && blockDef?.slidesOnIce) {
     block.dir = updatedTile.deflectionMap?.[dir] || dir;
     block.isSliding = true;
-    block.cooldownTicks = blockSlideCooldown(w, blockDef);
+    block.cooldownTicks = blockSlideCooldown(w, block.type);
   } else if (updatedTile.slideType === 'force' && blockDef?.slidesOnForce) {
     // Wave 35 (RFB): on a one-player CC2 level a block's step onto a turning floor draws when it ends (Lexy on_stand at the arrival frame).
     const rffDeferred = updatedTile.forceCycle === true && rffActive(w);
@@ -822,7 +855,7 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
           ? dir
           : updatedTile.forceDirection);
     block.isSliding = true;
-    block.cooldownTicks = blockSlideCooldown(w, blockDef);
+    block.cooldownTicks = blockSlideCooldown(w, block.type);
   } else {
     block.isSliding = false;
   }
@@ -994,13 +1027,15 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   // A block on a fixed force floor decides by the way the floor has now, or the one it held for this frame; a queued push goes first.
   if (pending === undefined && cc2Floor && ConfigRegistry.getEntityDef(entity.type)?.slidesOnForce === true) entity.dir = forceWayAt(w, entity.x, entity.y) ?? entity.dir;
   const slideDir = entity.dir;
+  // A converted CC3D bot faces the way it tries to slide, even when the step is refused (Cc3dSimulation.tryStep).
+  faceTurretStep(w, entity, slideDir);
   const vec = DIRECTION_VECTORS[slideDir];
   const nx = entity.x + vec.dx;
   const ny = entity.y + vec.dy;
 
   // A sliding block of the CC3D kind is refused by the player in its way, as by any other obstacle, and stops in front of him
   // (the native blocks keep crushing him). Cc3dSimulation.forceStep: a refused slide on ice ends (no bounce); on a force floor the block keeps its drift and tries again each tick, in the direction it took on arrival (as the CC3D drift).
-  if (ConfigRegistry.getEntityDef(entity.type)?.stopsAtWall === true && playerAtCell(w, nx, ny) !== undefined) {
+  if (playsAsCc3dBlock(w, entity.type) && playerAtCell(w, nx, ny) !== undefined) {
     if (tile.slideType !== 'force') entity.isSliding = false;
     return tile.slideType === 'force' ? BLOCK_STEP_REFUSED_ON_FORCE : BLOCK_STEP_DONE;
   }
@@ -1062,7 +1097,7 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   }
   // Wave 35 (RFB): refused on a turning floor, the block bonks: it steps on the cell again, the floor turns it, and it tries the new way at
   // once (Lexy _possibly_bonk); still refused, it stays sliding and tries again in the next frame.
-  if (rffActive(w) && tile.forceCycle === true && ConfigRegistry.getEntityDef(entity.type)?.stopsAtWall !== true) {
+  if (rffActive(w) && tile.forceCycle === true && !playsAsCc3dBlock(w, entity.type)) {
     const redraw = forceCycleArrival(w, tile);
     entity.isSliding = true;
     entity.cc2RffStuck = true;
@@ -1083,7 +1118,7 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
     return BLOCK_STEP_DONE;
   }
   // A CC3D block stops at what refuses it; the others bounce back the way they came.
-  if (tile.slideType === 'ice' && ConfigRegistry.getEntityDef(entity.type)?.stopsAtWall !== true) {
+  if (tile.slideType === 'ice' && !playsAsCc3dBlock(w, entity.type)) {
     const bounceDir = OPPOSITE_DIRECTION[slideDir];
     const deflected = tile.cc3dCornerBounce === true ? bounceDir : tile.deflectionMap?.[bounceDir] || bounceDir;
     const bVec = DIRECTION_VECTORS[deflected];
@@ -1102,7 +1137,7 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
     } else {
       entity.isSliding = false;
     }
-  } else if (tile.slideType === 'force' && ConfigRegistry.getEntityDef(entity.type)?.stopsAtWall === true) {
+  } else if (tile.slideType === 'force' && playsAsCc3dBlock(w, entity.type)) {
     // Cc3dSimulation.forceStep: a refused step on a force floor keeps the drift, so the block tries again next tick.
   } else if (wasSliding && padHoldsExit(w, entity.x, entity.y)) {
     // The pad holds the refused exit; a refused push leaves the block held the way it was pushed.

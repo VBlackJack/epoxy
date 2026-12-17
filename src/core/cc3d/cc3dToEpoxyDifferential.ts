@@ -235,8 +235,8 @@ export class DifferentialPair {
   /** Thin walls the converter kept as cell edges (under a terrain that is not floor), by cell: their CC3D display id. */
   private readonly edgeIds: ReadonlyMap<string, string>;
 
-  constructor(source: CompiledLevel, converted: CompiledLevel, seed: number) {
-    this.rig = new Cc3dRig(source, seed);
+  constructor(source: CompiledLevel, converted: CompiledLevel, seed: number, started = true) {
+    this.rig = new Cc3dRig(source, seed, started);
     this.epoxy = new GameEngine();
     this.epoxy.loadLevel(converted, seed);
     this.hasSocket = converted.terrain.some((row) => row.includes('socket') || row.includes('fish_gate'));
