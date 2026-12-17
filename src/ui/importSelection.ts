@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { TWS_EXTENSION, isDatFolderFileName, isDatLevelFileName } from './datSetFileNames';
+import { TWS_EXTENSION, isDatLevelFileName, isDatSetFileName } from './datSetFileNames';
 import type { ImportFileLike } from './cc3dImport';
 import { zipGroupOfName } from './zipImport';
 
@@ -45,8 +45,9 @@ export function keepLevelFiles<T extends { readonly name: string }>(files: reado
 
 /**
  * The files a folder imports: one group, chosen like an archive's (CC2, then CC3D), then a dat set (.dat/.ccl with its
- * .dac and .ccx), else whatever else is recognized. Files of the other groups and the .tws solutions (loaded by hand
- * for now) are left out and counted, so a CC2 folder that also holds a .dat does not turn into a mixed selection.
+ * .dac, .ccx and .tws solutions), else whatever else is recognized. Files of the other groups are left out and counted,
+ * so a CC2 folder that also holds a .dat does not turn into a mixed selection. A .tws with no .dat is no pack: it is left
+ * out like any other lone companion.
  */
 export function keepFolderFiles<T extends { readonly name: string }>(files: readonly T[]): ImportSelection<T> {
   const recognized = files.filter((file) => isRecognizedImportName(file.name));
@@ -54,7 +55,7 @@ export function keepFolderFiles<T extends { readonly name: string }>(files: read
   let kept: T[];
   if (inGroup('cc2').length > 0) kept = inGroup('cc2');
   else if (inGroup('cc3d').length > 0) kept = inGroup('cc3d');
-  else if (recognized.some((file) => isDatLevelFileName(file.name))) kept = recognized.filter((file) => isDatFolderFileName(file.name));
+  else if (recognized.some((file) => isDatLevelFileName(file.name))) kept = recognized.filter((file) => isDatSetFileName(file.name));
   else kept = recognized.filter((file) => !file.name.toLowerCase().endsWith(TWS_EXTENSION));
   return { files: kept, ignored: files.length - kept.length };
 }

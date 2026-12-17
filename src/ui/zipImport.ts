@@ -33,6 +33,7 @@ import { isImportJunkPath } from './cc2Import';
 import { packNameFromFile, type ImportFileLike } from './cc3dImport';
 import { isDatCompanionFileName, isDatLevelFileName } from './datSetFileNames';
 import {
+  pickTwsFiles,
   planDatSet,
   readDacFiles,
   stemOf,
@@ -174,8 +175,8 @@ export interface ZipChoicePending {
   readonly levelNames: ReadonlySet<string>;
   /** Every .ccx inflated, with the archive entry it came from. */
   readonly ccxs: ReadonlyArray<{ file: ImportFileLike; candidate: Candidate }>;
-  /** Empty stand-ins for the .tws entries, which are never inflated. */
-  readonly twsFiles: readonly ImportFileLike[];
+  /** The .tws entries of the archive: only those that may go with the chosen pack are inflated. */
+  readonly twss: readonly Candidate[];
   readonly tally: () => ZipReport;
   /** Set once an extraction ran: a second one would charge the shared budget again. */
   state: { used: boolean };
@@ -401,8 +402,6 @@ async function expandDatSet(input: DatSetExpansion): Promise<ZipExpansion> {
   const twsCandidates = byGroup.companion.filter((candidate) => !isDacCandidate(candidate) && !ccxCandidates.includes(candidate));
   const dacs = await inflateCandidates(dacCandidates, bytes, extractLimits, createInflater);
   const ccxs = await inflateCandidates(ccxCandidates, bytes, extractLimits, createInflater);
-  // Solutions are never inflated: empty stand-ins let the import report tell the player where they are loaded.
-  const twsFiles = twsCandidates.map(({ path }) => entryFile(path, new Uint8Array(0)));
   const readDacs = await readDacFiles(
     dacs.map((inflated) => inflated.file),
     limits.datSet
@@ -429,7 +428,7 @@ async function expandDatSet(input: DatSetExpansion): Promise<ZipExpansion> {
     readDacs,
     levelNames,
     ccxs,
-    twsFiles,
+    twss: twsCandidates,
     tally,
     state: { used: false }
   };
@@ -478,10 +477,19 @@ async function finishDatSet(pending: ZipChoicePending, index: number, keepAllDac
     if (keepAllDacs || stemOf(file.name) === chosenStem) keptCcxs.push(file);
     else ccxCandidate.report.outcome = 'ignored';
   }
+  // Only the solutions that may go with this pack are inflated, by the rule the import applies to the files it receives.
+  const twsFiles = await inflateCandidates(
+    pickTwsFiles(levelFiles[0].file.name, pending.twss.map((twsCandidate) => ({ name: baseNameOf(twsCandidate.path), twsCandidate })), pending.entries.length === 1).map(
+      ({ twsCandidate }) => twsCandidate
+    ),
+    pending.bytes,
+    pending.extractLimits,
+    pending.createInflater
+  );
   return {
     ok: true,
     group: 'single',
-    files: [...levelFiles.map((inflated) => inflated.file), ...kept, ...keptCcxs, ...pending.twsFiles],
+    files: [...levelFiles.map((inflated) => inflated.file), ...kept, ...keptCcxs, ...twsFiles.map((inflated) => inflated.file)],
     packName: pending.packName,
     report: pending.tally()
   };

@@ -147,11 +147,11 @@ describe('a folder', () => {
     expect(host.finishPackImport.mock.calls[0][IGNORED_ARGUMENT_INDEX]).toBe(2);
   });
 
-  it('imports a dat set and leaves its solutions and readme out', async () => {
+  it('imports a dat set with its solutions and leaves its readme out', async () => {
     const host = hostOf();
     await handleImportedFiles(host, [dat('P/set.dat'), fileOf('P/set.tws', 'x'), fileOf('P/readme.txt', 'hi')], { folder: true });
     expect(host.finishPackImport).toHaveBeenCalledTimes(1);
-    expect(host.finishPackImport.mock.calls[0][IGNORED_ARGUMENT_INDEX]).toBe(2);
+    expect(host.finishPackImport.mock.calls[0][IGNORED_ARGUMENT_INDEX]).toBe(1);
   });
 
   it('answers a folder with no level file with the neutral message', async () => {

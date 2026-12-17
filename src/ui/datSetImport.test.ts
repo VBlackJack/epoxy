@@ -209,13 +209,13 @@ describe('handleImportedFiles with a dat set', () => {
     expect(String(vi.mocked(choiceDialog).mock.calls.at(-1)?.[0].message)).toContain('app.packs.dat_set.report.dac_missing_dat.label');
   });
 
-  it('reports a set made for the MS rules and the solutions it leaves out', async () => {
+  it('reports a set made for the MS rules, and a solution file that cannot be loaded', async () => {
     const host = hostOf();
     await handleImportedFiles(host, [file('Set.dat', datBytes()), file('set.dac', dac('Set.dat', 'ruleset = ms\n')), file('Set.tws', 'x')]);
     expect(host.finishPackImport).toHaveBeenCalledTimes(1);
     const message = String(vi.mocked(choiceDialog).mock.calls.at(-1)?.[0].message);
     expect(message).toContain('app.packs.dat_set.report.ms_rules.label');
-    expect(message).toContain('app.packs.dat_set.report.tws_ignored.label');
+    expect(message).not.toContain('app.packs.dat_set.report.tws_ignored.label');
   });
 
   it('treats a .dac whose file name holds a folder as unreadable, and goes on', async () => {

@@ -1238,9 +1238,10 @@ class EpoxyApplication {
     skippedKey: string,
     metadata?: PackMetadata,
     ignoredFiles = 0
-  ): Promise<void> {
+  ): Promise<LevelPack> {
     const { pack, persisted } = await ConfigRegistry.registerImportedPack(packName, levels, metadata ? { metadata } : {});
     this.announceImportedPack(pack, persisted, skippedCount, skippedKey, ignoredFiles);
+    return pack;
   }
 
   /** Opens the first level of a pack that was just registered and announces the result. */

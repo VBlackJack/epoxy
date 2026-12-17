@@ -52,10 +52,10 @@ describe('keepFolderFiles', () => {
     expect(names(keepFolderFiles(named('1.xml', 'pack.dat')).files)).toEqual(['1.xml']);
   });
 
-  it('takes a dat set with its .dac and .ccx, and leaves the solutions out', () => {
+  it('takes a dat set with its .dac, .ccx and .tws', () => {
     const result = keepFolderFiles(named('p.dat', 'p.dac', 'p.ccx', 'p.tws', 'extra.json'));
-    expect(names(result.files)).toEqual(['p.dat', 'p.dac', 'p.ccx']);
-    expect(result.ignored).toBe(2);
+    expect(names(result.files)).toEqual(['p.dat', 'p.dac', 'p.ccx', 'p.tws']);
+    expect(result.ignored).toBe(1);
   });
 
   it('keeps a lone other format as it is', () => {

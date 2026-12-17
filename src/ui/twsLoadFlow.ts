@@ -23,7 +23,8 @@ import { combineStatusMessages } from './levelFeedback';
 import { twsLoadOutcome, TwsLoadRefusal, twsSizeRefusal } from './twsSolution';
 
 const TWS_INPUT_ID = 'tws-file-input';
-const NOT_STORED_KEY = 'app.errors.tws.not_stored.label';
+/** Key of the message that says a loaded file plays until the page is left (it could not be stored). */
+export const TWS_NOT_STORED_KEY = 'app.errors.tws.not_stored.label';
 const UNREADABLE_KEY = 'app.errors.tws.unreadable.label';
 const LOADED_KEY = 'hud.messages.tws_loaded.label';
 
@@ -68,6 +69,9 @@ export function pickTwsFile(): Promise<File | null> {
   return picked;
 }
 
+/** What loading a file for a pack reads of it: a picked file, or one found in a selection or an archive. */
+export type TwsFileLike = Pick<File, 'name' | 'size' | 'arrayBuffer'>;
+
 /** What loading a file for a pack came to. */
 export type TwsLoadResult = { ok: true; matched: number; total: number; persisted: boolean } | TwsLoadRefusal;
 
@@ -76,7 +80,7 @@ export type TwsLoadResult = { ok: true; matched: number; total: number; persiste
  * that is refused, or that plays none of the pack's levels, stores nothing; a file that cannot be stored still plays until
  * the page is left. Limits are read here, at use.
  */
-export async function loadTwsFileForPack(packId: string, levels: readonly TwsLevel[], file: File): Promise<TwsLoadResult> {
+export async function loadTwsFileForPack(packId: string, levels: readonly TwsLevel[], file: TwsFileLike): Promise<TwsLoadResult> {
   const limits = ConfigRegistry.getGame().twsReplay;
   const tooLarge = twsSizeRefusal(file.size, limits);
   if (tooLarge) return tooLarge;
@@ -97,5 +101,5 @@ export async function loadTwsFileForPack(packId: string, levels: readonly TwsLev
 export function twsLoadMessage(result: TwsLoadResult): string {
   if (!result.ok) return t(result.errorKey, result.params);
   const loaded = t(LOADED_KEY, { matched: result.matched, total: result.total });
-  return result.persisted ? loaded : combineStatusMessages(loaded, t(NOT_STORED_KEY));
+  return result.persisted ? loaded : combineStatusMessages(loaded, t(TWS_NOT_STORED_KEY));
 }

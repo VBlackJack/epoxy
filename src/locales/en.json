@@ -1170,6 +1170,17 @@
             "action": "Cancel"
           }
         },
+        "tws_choice": {
+          "title": {
+            "label": "Several solution files found"
+          },
+          "message": {
+            "label": "Several solution files could go with this pack. Pick the one to load."
+          },
+          "skip": {
+            "action": "Load none"
+          }
+        },
         "error": {
           "lone_dac": {
             "label": "This file describes a pack. Choose it together with its .dat file, or import the whole archive. Nothing was imported."
@@ -1178,7 +1189,7 @@
             "label": "This file holds the author and notes of a pack. Choose it together with its .dat file, or import the whole archive. Nothing was imported."
           },
           "lone_tws": {
-            "label": "This file is a recorded solution, not a pack. Import the pack first, then load the solutions with the solutions button of the pack. Nothing was imported."
+            "label": "This file is a recorded solution, not a pack. Choose it together with the .dat file of its pack to load it with the pack, or import the pack first, then use Load a file in My packs, in the Tile World solutions section. Nothing was imported."
           },
           "dac_missing_dat": {
             "label": "This description asks for the pack {name}, which is not in the selection. Add it to the selection. Nothing was imported."
@@ -1194,8 +1205,14 @@
           "ms_rules": {
             "label": "This set was made for the MS rules. It plays with the Lynx rules, and MS solutions (.tws) are refused."
           },
-          "tws_ignored": {
-            "label": "Solutions (.tws) are not imported with a pack: load them with the solutions button of the pack."
+          "tws_loaded": {
+            "label": "Solutions loaded from {name}: {matched} of the {total} levels of this pack."
+          },
+          "tws_refused": {
+            "label": "The solutions of {name} were not loaded: {reason} The pack was imported. To try again, use Load a file in My packs, in the Tile World solutions section."
+          },
+          "tws_unmatched": {
+            "label": "The solutions file {name} matches none of the packs and was not loaded. Import a pack on its own with its solutions, or use Load a file in My packs."
           },
           "unreadable": {
             "label": "The file {name} could not be read and was ignored."

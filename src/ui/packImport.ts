@@ -48,13 +48,15 @@ import {
   type ZipReport
 } from './zipImport';
 import {
+  DAT_SET_KEYS,
   datSetChoiceLabels,
   datSetLimitsFrom,
   importDatSetChoice,
   prepareDatSet,
   type DatSetNote
 } from './datSetImport';
-import type { CompiledLevel, LevelBlueprint } from '../core/types';
+import { loadTwsFileForPack, TWS_NOT_STORED_KEY } from './twsLoadFlow';
+import type { CompiledLevel, LevelBlueprint, LevelPack } from '../core/types';
 
 /** Pack import from files: picks the importer for the selection, compiles the levels and hands the pack to the shell. */
 
@@ -71,7 +73,7 @@ export interface PackImportHost {
     metadata?: PackMetadata,
     /** Files of the selection left out because they are not level files (a readme, a screenshot). */
     ignoredFiles?: number
-  ): Promise<void>;
+  ): Promise<LevelPack | void>;
   /** True when the JSON text was a pack file and has been imported as such. */
   tryImportPackFile(text: string, ignoredFiles?: number): Promise<boolean>;
 }
@@ -325,8 +327,10 @@ async function handleDatSetFiles(host: PackImportHost, files: readonly ImportFil
     // A pack the player picked is named after its .dat; the only pack of an archive keeps the archive name.
     const packName = prepared.choices.length > 1 ? packNameFromFile(levelFile.name) : (packNameOverride ?? packNameFromFile(levelFile.name));
     const imported = await importDatSetChoice(prepared, choice, packName, limits);
-    await host.finishPackImport(imported.packName, imported.levels, 0, 'app.packs.imported_skipped_toast.label', imported.metadata);
-    if (imported.notes.length > 0) await showDatSetReport(imported.notes);
+    const pack = await host.finishPackImport(imported.packName, imported.levels, 0, 'app.packs.imported_skipped_toast.label', imported.metadata);
+    const notes = [...imported.notes];
+    if (pack && imported.twsCandidates.length > 0) notes.push(...(await loadPackSolutions(pack, imported.twsCandidates)));
+    if (notes.length > 0) await showDatSetReport(notes);
     return true;
   } catch (err) {
     if (!(err instanceof DatHeaderError || err instanceof InvalidLevelError || err instanceof ImportLimitError)) {
@@ -335,6 +339,45 @@ async function handleDatSetFiles(host: PackImportHost, files: readonly ImportFil
     await host.showStatus(importFailureMessage(err));
     return false;
   }
+}
+
+/**
+ * Loads the solutions that came with a pack, through the same flow as the "Load a file" button of the pack manager. The
+ * pack stays imported whatever happens here: a file that is refused, unreadable or corrupt only leaves a line in the report.
+ * With several candidate files the player picks one, or none.
+ */
+async function loadPackSolutions(pack: LevelPack, candidates: readonly ImportFileLike[]): Promise<DatSetNote[]> {
+  let file: ImportFileLike | undefined = candidates[0];
+  if (candidates.length > 1) {
+    const answer = await choiceDialog({
+      title: t(DAT_SET_KEYS.chooseTwsTitle),
+      message: t(DAT_SET_KEYS.chooseTwsMessage),
+      cancelLabel: t(DAT_SET_KEYS.chooseTwsSkip),
+      layout: 'grid',
+      options: twsChoiceLabels(candidates).map((label, index) => ({ id: String(index), label }))
+    });
+    file = answer === null ? undefined : candidates[Number(answer)];
+  }
+  if (file === undefined) return [];
+  try {
+    const result = await loadTwsFileForPack(pack.id, pack.levels, file);
+    if (!result.ok) {
+      return [{ key: DAT_SET_KEYS.reportTwsRefused, params: { name: file.name, reason: t(result.errorKey, result.params) } }];
+    }
+    const notes: DatSetNote[] = [{ key: DAT_SET_KEYS.reportTwsLoaded, params: { name: file.name, matched: result.matched, total: result.total } }];
+    if (!result.persisted) notes.push({ key: TWS_NOT_STORED_KEY });
+    return notes;
+  } catch (err) {
+    console.error('Solutions load failed:', err);
+    return [{ key: DAT_SET_KEYS.reportTwsRefused, params: { name: file.name, reason: t('app.errors.tws.unreadable.label') } }];
+  }
+}
+
+/** The names the player picks a solution file from: the file name, with its folder when two files share a name. */
+function twsChoiceLabels(files: readonly ImportFileLike[]): string[] {
+  const counts = new Map<string, number>();
+  for (const file of files) counts.set(file.name.toLowerCase(), (counts.get(file.name.toLowerCase()) ?? 0) + 1);
+  return files.map((file) => ((counts.get(file.name.toLowerCase()) ?? 0) > 1 && file.webkitRelativePath ? file.webkitRelativePath : file.name));
 }
 
 /** Asks the player which of several packs to import; the position of the answer, or null when the player cancels. */
