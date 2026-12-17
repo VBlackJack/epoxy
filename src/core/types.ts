@@ -139,6 +139,12 @@ export interface ImportConfig {
   maxFileBytes: number;
   /** Most levels a JSON level list may hold before it is compiled. */
   maxLevels: number;
+  /** Most packs the choice dialog lists when a selection or archive holds several .dat files. */
+  datSetChoiceMax: number;
+  /** Most lines a .dac description file may hold. */
+  dacMaxLines: number;
+  /** Longest line, in characters, a .dac description file may hold. */
+  dacMaxLineChars: number;
   /** Limits of a zip archive read for import. */
   zip: ImportZipConfig;
 }

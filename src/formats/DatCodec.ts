@@ -56,6 +56,33 @@ const MAP_DETAIL_DEFAULT = 1;
 /** Level count used when dat_format.json does not set maxLevelCount. */
 const DEFAULT_MAX_LEVEL_COUNT = 1000;
 
+/** Header of the pgchip patch packs, whose ice block (code 0x38) the Lynx engines do not play: refused with its own message. */
+const PGCHIP_MAGIC_HEADER = 0x0003aaac;
+const HEX_RADIX = 16;
+/** Hexadecimal digits of a uint32 header. */
+const MAGIC_HEX_DIGITS = 8;
+
+/** Why a pack header was refused: 'pgchip' for the known header the engines do not play, 'unknown' for any other. */
+export type DatHeaderErrorCode = 'pgchip' | 'unknown';
+
+/** Thrown when the first four bytes of a .DAT/.CCL pack are not a header the codec reads. */
+export class DatHeaderError extends Error {
+  constructor(
+    public readonly code: DatHeaderErrorCode,
+    /** The header as read, in hexadecimal, for the message shown to the player. */
+    public readonly magicText: string
+  ) {
+    super(`Invalid .DAT/.CCL magic header: ${magicText}`);
+    this.name = 'DatHeaderError';
+  }
+}
+
+/** The error for a header the codec does not read. */
+function datHeaderError(magic: number): DatHeaderError {
+  const magicText = `0x${magic.toString(HEX_RADIX).toUpperCase().padStart(MAGIC_HEX_DIGITS, '0')}`;
+  return new DatHeaderError(magic === PGCHIP_MAGIC_HEADER ? 'pgchip' : 'unknown', magicText);
+}
+
 /** Optional field header: one type byte, one length byte. */
 const FIELD_HEADER_BYTES = 2;
 /** The optional field length is a single byte. */
@@ -244,7 +271,7 @@ export class DatCodec {
 
     const magic = view.getUint32(0, true);
     if (!datCfg.magicHeaders.includes(magic)) {
-      throw new Error(`Invalid .DAT/.CCL magic header: 0x${magic.toString(16)}`);
+      throw datHeaderError(magic);
     }
 
     const maxLevelCount = datCfg.maxLevelCount ?? DEFAULT_MAX_LEVEL_COUNT;
@@ -341,7 +368,7 @@ export class DatCodec {
 
     const magic = view.getUint32(0, true);
     if (!datCfg.magicHeaders.includes(magic)) {
-      throw new Error(`Invalid .DAT/.CCL magic header: 0x${magic.toString(16)}`);
+      throw datHeaderError(magic);
     }
 
     const maxLevelCount = datCfg.maxLevelCount ?? DEFAULT_MAX_LEVEL_COUNT;

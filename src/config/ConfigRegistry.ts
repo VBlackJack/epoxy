@@ -72,6 +72,7 @@ import {
   findBlockPuzzleConfigErrors,
   findTwsReplayConfigErrors,
   findImportZipConfigErrors,
+  findImportDatSetConfigErrors,
   clampLevelText,
   ImportLimitError,
   findCampaignGuardConfigErrors,
@@ -413,6 +414,10 @@ class ConfigRegistryService {
     const importZipErrors = findImportZipConfigErrors(bundle.game.import.zip);
     if (importZipErrors.length > 0) {
       throw new ConfigLoadError(CONFIG_ENDPOINTS.GAME, importZipErrors.join('; '));
+    }
+    const importDatSetErrors = findImportDatSetConfigErrors(bundle.game.import);
+    if (importDatSetErrors.length > 0) {
+      throw new ConfigLoadError(CONFIG_ENDPOINTS.GAME, importDatSetErrors.join('; '));
     }
     const blockPuzzleErrors = findBlockPuzzleConfigErrors(bundle.game.blockPuzzle);
     if (blockPuzzleErrors.length > 0) {

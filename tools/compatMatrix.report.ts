@@ -68,15 +68,15 @@ const C2M_EXTENSION = '.c2m';
 const C2G_EXTENSION = '.c2g';
 const XML_EXTENSION = '.xml';
 const TWS_EXTENSION = '.tws';
-/** Extensions the pack import accepts (index.html pack-file-input); .tws comes in through the separate tws-file-input. */
-const ACCEPTED_EXTENSIONS = ['.dat', '.ccl', '.json', '.har', '.xsb', '.sok', '.xml', '.c2m', '.c2g'];
+/** Extensions the pack import accepts (index.html pack-file-input). A .tws picked there is ignored with a note; solutions load through the separate tws-file-input. */
+const ACCEPTED_EXTENSIONS = ['.dat', '.ccl', '.dac', '.ccx', '.tws', '.json', '.har', '.xsb', '.sok', '.xml', '.c2m', '.c2g', '.zip'];
 const TWS_INPUT_EXTENSIONS = ['.tws'];
 /** Level-file formats of the CC family that the import refuses today, with why; checked against ACCEPTED_EXTENSIONS. */
 const REFUSED_FORMATS: ReadonlyArray<readonly [string, string]> = [
-  ['.zip', 'zipped pack: the player must extract it first (no archive reader)'],
-  ['.dac', 'Tile World level set descriptor (names the .dat and its ruleset); not read, so its ruleset=ms line is ignored'],
-  ['.ccx', 'CCLP metadata (level names, authors, hints) beside the .dat; not read'],
-  ['.dat of CC2 levels', 'no CC2 reading of a .dat: a CC1-format .dat of CC2 levels plays as a CC1 set; any other magic header is refused (Invalid .DAT/.CCL magic header)'],
+  ['.dat of CC2 levels', 'no CC2 reading of a .dat: a CC1-format .dat of CC2 levels plays as a CC1 set'],
+  ['.dat with header 0x0003AAAC', 'pgchip ice block pack: refused with its own message (the Lynx engines do not play code 0x38); any other unknown header is refused with the unknown header message'],
+  ['.tws picked with a pack', 'ignored with a note in the import report: solutions load with the solutions button of the pack'],
+  ['.dac ruleset=ms', 'the .dac is read (file and ruleset); the engine is not changed, and the report says the set plays with Lynx rules'],
   ['.tws (MS ruleset)', 'parsed, but refused for replay on a level (matchTwsRecord: ms_ruleset)'],
   ['.tws (mouse moves)', 'parsed, record refused (MS mouse moves cannot be played)'],
   ['.xml (other than CC3D)', 'only the CC3D XML schema is decoded']
@@ -85,7 +85,7 @@ const DAT_MAGIC_LYNX = 0x0102aaac;
 const DAT_COUNT_OFFSET = 4;
 const MAX_REPLAY_TICKS = 400000;
 /** Files of a refused format the corpus scan looks for. */
-const REFUSED_SCAN_EXTENSIONS = ['.zip', '.dac', '.ccx'];
+const REFUSED_SCAN_EXTENSIONS: readonly string[] = [];
 const AID_KEYS = ['tapToPath', 'objectiveMarker', 'blockHint', 'solutionReplay', 'itemDrop'] as const satisfies ReadonlyArray<keyof RulesetFeatures>;
 
 type Format = 'dat' | 'c2m' | 'cc3d-xml';

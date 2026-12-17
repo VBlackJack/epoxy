@@ -94,7 +94,19 @@ describe('classifyImportSelection', () => {
 
   it('refuses several files of another format, importing none', () => {
     expect(classifyImportSelection(['a.json', 'b.ccl'])).toBe('several');
-    expect(classifyImportSelection(['a.dat', 'b.dat'])).toBe('several');
+    expect(classifyImportSelection(['a.dat', 'b.json'])).toBe('several');
+  });
+
+  it('sends .dat/.ccl files with their .dac, .ccx and .tws files to the dat set import', () => {
+    expect(classifyImportSelection(['a.dat', 'b.dat'])).toBe('datSet');
+    expect(classifyImportSelection(['a.DAT', 'a.dac', 'a.ccx', 'a.tws'])).toBe('datSet');
+    expect(classifyImportSelection(['a.dac', 'b.dac'])).toBe('datSet');
+    expect(classifyImportSelection(['a.dac'])).toBe('datSet');
+    expect(classifyImportSelection(['a.ccx'])).toBe('datSet');
+    expect(classifyImportSelection(['a.tws'])).toBe('datSet');
+    expect(classifyImportSelection(['a.ccx', 'b.ccx'])).toBe('datSet');
+    expect(classifyImportSelection(['a.ccx', 'b.tws'])).toBe('datSet');
+    expect(classifyImportSelection(['a.dat', 'a.c2m'])).toBe('mixed');
   });
 
   it('refuses a selection that mixes XML and another format', () => {

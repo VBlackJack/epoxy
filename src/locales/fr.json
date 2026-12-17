@@ -1034,7 +1034,7 @@
         "action": "Importer un pack..."
       },
       "import_formats": {
-        "label": "Packs Chip's Challenge (.dat, .ccl), collections Sokoban (.xsb, .sok), niveaux Epoxy (.json), étages Diggy's Adventure (floors_*.json, .har), niveaux Chuck's Challenge 3D (.xml). Niveaux de Chip's Challenge 2 (.c2m, .c2g). Une archive .zip de l'un de ces formats, importée seule."
+        "label": "Packs Chip's Challenge (.dat, .ccl), collections Sokoban (.xsb, .sok), niveaux Epoxy (.json), étages Diggy's Adventure (floors_*.json, .har), niveaux Chuck's Challenge 3D (.xml). Niveaux de Chip's Challenge 2 (.c2m, .c2g). Les fichiers .dac et .ccx d'un pack Chip's Challenge accompagnent son .dat. Une archive .zip de l'un de ces formats, importée seule."
       },
       "export_dat_btn": {
         "action": "Exporter Pack (.CCL)"
@@ -1139,6 +1139,61 @@
           },
           "refused_more": {
             "label": "{count, plural, one {# autre fichier a été refusé} other {# autres fichiers ont été refusés}}."
+          }
+        }
+      },
+      "dat_header": {
+        "pgchip": {
+          "label": "Ce pack utilise des blocs de glace spéciaux (en-tête {magic}) que les règles Lynx ne jouent pas. Il n'a pas été importé."
+        },
+        "unknown": {
+          "label": "En-tête .DAT inconnu ({magic}). Ce fichier n'est pas un pack Chip's Challenge pris en charge. Rien n'a été importé."
+        }
+      },
+      "dat_set": {
+        "choice": {
+          "title": {
+            "label": "Plusieurs packs trouvés"
+          },
+          "message": {
+            "label": "Plusieurs packs ont été trouvés. Choisissez celui à importer ; chaque import ajoute un seul pack."
+          },
+          "cancel": {
+            "action": "Annuler"
+          }
+        },
+        "error": {
+          "lone_dac": {
+            "label": "Ce fichier décrit un pack. Choisissez-le avec son fichier .dat, ou importez l'archive entière. Rien n'a été importé."
+          },
+          "lone_ccx": {
+            "label": "Ce fichier contient l'auteur et les notes d'un pack. Choisissez-le avec son fichier .dat, ou importez l'archive entière. Rien n'a été importé."
+          },
+          "lone_tws": {
+            "label": "Ce fichier est une solution enregistrée, pas un pack. Importez d'abord le pack, puis chargez les solutions avec le bouton des solutions du pack. Rien n'a été importé."
+          },
+          "dac_missing_dat": {
+            "label": "Cette description demande le pack {name}, qui ne fait pas partie de la sélection. Ajoutez-le à la sélection. Rien n'a été importé."
+          },
+          "too_many_packs": {
+            "label": "{count} packs ont été trouvés, plus que les {max} qui peuvent être proposés. Importez-les par petits groupes. Rien n'a été importé."
+          }
+        },
+        "report": {
+          "title": {
+            "label": "Rapport d'import"
+          },
+          "ms_rules": {
+            "label": "Ce jeu a été fait pour les règles MS. Il se joue avec les règles Lynx, et les solutions MS (.tws) sont refusées."
+          },
+          "tws_ignored": {
+            "label": "Les solutions (.tws) ne sont pas importées avec un pack : chargez-les avec le bouton des solutions du pack."
+          },
+          "unreadable": {
+            "label": "Le fichier {name} n'a pas pu être lu et a été ignoré."
+          },
+          "dac_missing_dat": {
+            "label": "Le fichier {name} décrit {target}, introuvable, et a été ignoré."
           }
         }
       },

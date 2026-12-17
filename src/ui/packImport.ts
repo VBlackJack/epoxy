@@ -18,6 +18,8 @@ import { t } from '../i18n/I18nManager';
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { ImportLimitError, InvalidLevelError } from '../config/ConfigValidation';
 import { decodeImportedDat } from '../packs/datProfiles';
+import { DatHeaderError } from '../formats/DatCodec';
+import type { PackMetadata } from '../packs/packMetadata';
 import { decodeXsbCollection, XSB_EXTENSIONS } from '../formats/XsbCodec';
 import { decodeDiggyJson, isDiggyJson } from '../formats/DiggyCodec';
 import {
@@ -35,7 +37,22 @@ import { Cc2SourceStorage } from '../storage/Cc2SourceStorage';
 import { choiceDialog } from './choiceDialog';
 import { combineStatusMessages } from './levelFeedback';
 import { browserStreams } from '../packs/shareLink';
-import { expandZipFile, isZipFileName, zipExpandErrorMessage, zipReportLines, type ZipReport } from './zipImport';
+import {
+  expandZipFile,
+  extractChosenZipEntry,
+  isZipFileName,
+  zipExpandErrorMessage,
+  zipReportLines,
+  type ZipExpansion,
+  type ZipReport
+} from './zipImport';
+import {
+  datSetChoiceLabels,
+  datSetLimitsFrom,
+  importDatSetChoice,
+  prepareDatSet,
+  type DatSetNote
+} from './datSetImport';
 import type { CompiledLevel, LevelBlueprint } from '../core/types';
 
 /** Pack import from files: picks the importer for the selection, compiles the levels and hands the pack to the shell. */
@@ -44,7 +61,13 @@ import type { CompiledLevel, LevelBlueprint } from '../core/types';
 export interface PackImportHost {
   showStatus(message: string): void;
   /** Registers an imported pack, opens its first level and announces the result. */
-  finishPackImport(packName: string, levels: CompiledLevel[], skippedCount: number, skippedKey: string): Promise<void>;
+  finishPackImport(
+    packName: string,
+    levels: CompiledLevel[],
+    skippedCount: number,
+    skippedKey: string,
+    metadata?: PackMetadata
+  ): Promise<void>;
   /** True when the JSON text was a pack file and has been imported as such. */
   tryImportPackFile(text: string): Promise<boolean>;
 }
@@ -73,6 +96,9 @@ export async function handleImportedFiles(host: PackImportHost, files: readonly 
       return;
     case 'diggy':
       await handleDiggyFiles(host, files);
+      return;
+    case 'datSet':
+      await handleDatSetFiles(host, files);
       return;
     case 'single':
       await handleImportedFile(host, files[0]);
@@ -232,29 +258,103 @@ async function handleImportedFile(host: PackImportHost, file: ImportFileLike, pa
     await host.finishPackImport(packName, levels, skippedCount, 'app.packs.imported_skipped_toast.label');
     return true;
   } catch (err) {
-    host.showStatus(
-      err instanceof InvalidLevelError
-        ? t('app.packs.invalid_level_error.label', { id: err.levelId })
-        : err instanceof ImportLimitError
-          ? t('app.packs.import_too_many_levels.label', { max: err.max })
-          : importErrorMessage()
-    );
+    host.showStatus(importFailureMessage(err));
     return false;
   }
+}
+
+/** The message for an import that threw: the header of a pack, a level, or a limit, else the generic one. */
+function importFailureMessage(err: unknown): string {
+  if (err instanceof DatHeaderError) {
+    return err.code === 'pgchip'
+      ? t('app.packs.dat_header.pgchip.label', { magic: err.magicText })
+      : t('app.packs.dat_header.unknown.label', { magic: err.magicText });
+  }
+  if (err instanceof InvalidLevelError) return t('app.packs.invalid_level_error.label', { id: err.levelId });
+  if (err instanceof ImportLimitError) return t('app.packs.import_too_many_levels.label', { max: err.max });
+  return importErrorMessage();
+}
+
+/** Files of a dat set (.dat/.ccl with their .dac, .ccx, .tws): imports one pack, asking which when several could be. `packNameOverride` is the archive name. */
+async function handleDatSetFiles(host: PackImportHost, files: readonly ImportFileLike[], packNameOverride?: string): Promise<boolean> {
+  const config = ConfigRegistry.getGame().import;
+  const limits = datSetLimitsFrom(config);
+  try {
+    const prepared = await prepareDatSet(files, limits);
+    if (!prepared.ok) {
+      host.showStatus(t(prepared.key, prepared.params));
+      return false;
+    }
+    let position = 0;
+    if (prepared.choices.length > 1) {
+      const picked = await askWhichPack(datSetChoiceLabels(prepared.files.levels, prepared.choices));
+      if (picked === null) return false;
+      position = picked;
+    }
+    const choice = prepared.choices[position];
+    const levelFile = prepared.files.levels[choice.levelIndex];
+    if (!isImportSizeAllowed(levelFile.size, limits.maxFileBytes)) {
+      host.showStatus(t('app.packs.import_too_large.label', { max: formatMegabytes(limits.maxFileBytes) }));
+      return false;
+    }
+    // A pack the player picked is named after its .dat; the only pack of an archive keeps the archive name.
+    const packName = prepared.choices.length > 1 ? packNameFromFile(levelFile.name) : (packNameOverride ?? packNameFromFile(levelFile.name));
+    const imported = await importDatSetChoice(prepared, choice, packName, limits);
+    await host.finishPackImport(imported.packName, imported.levels, 0, 'app.packs.imported_skipped_toast.label', imported.metadata);
+    if (imported.notes.length > 0) await showDatSetReport(imported.notes);
+    return true;
+  } catch (err) {
+    if (!(err instanceof DatHeaderError || err instanceof InvalidLevelError || err instanceof ImportLimitError)) {
+      console.error('Dat set import failed:', err);
+    }
+    host.showStatus(importFailureMessage(err));
+    return false;
+  }
+}
+
+/** Asks the player which of several packs to import; the position of the answer, or null when the player cancels. */
+async function askWhichPack(labels: readonly string[]): Promise<number | null> {
+  const answer = await choiceDialog({
+    title: t('app.packs.dat_set.choice.title.label'),
+    message: t('app.packs.dat_set.choice.message.label'),
+    cancelLabel: t('app.packs.dat_set.choice.cancel.action'),
+    layout: 'grid',
+    options: labels.map((label, index) => ({ id: String(index), label }))
+  });
+  return answer === null ? null : Number(answer);
+}
+
+function showDatSetReport(notes: readonly DatSetNote[]): Promise<unknown> {
+  return choiceDialog({
+    title: t('app.packs.dat_set.report.title.label'),
+    message: notes.map((note) => t(note.key, note.params)).join(' '),
+    cancelLabel: t('app.packs.manager.convert.saved.close.action'),
+    options: []
+  });
 }
 
 /** One archive: expands it, imports the one group of level files it holds, then reports what became of every entry. */
 async function handleZipFile(host: PackImportHost, file: File): Promise<void> {
   const config = ConfigRegistry.getGame().import;
-  const limits = { ...config.zip, maxFileBytes: config.maxFileBytes };
+  const limits = { ...config.zip, maxFileBytes: config.maxFileBytes, datSet: datSetLimitsFrom(config) };
   try {
-    const result = await expandZipFile(file, limits, browserStreams().createDecompressor);
+    let chosenName: string | undefined;
+    let result: ZipExpansion = await expandZipFile(file, limits, browserStreams().createDecompressor);
+    if (!result.ok && result.error === 'needs_choice') {
+      // Several packs in one archive: the player picks one, and only that one is inflated.
+      const picked = await askWhichPack(result.candidates.map((candidate) => candidate.label));
+      if (picked === null) return;
+      chosenName = result.candidates[picked]?.label;
+      result = await extractChosenZipEntry(result.pending, picked);
+    }
     if (!result.ok) {
+      if (result.error === 'needs_choice') return;
       host.showStatus(zipExpandErrorMessage(result, limits));
       if (result.report && result.report.counts.refused > 0) await showZipReport(result.report);
       return;
     }
     let imported: boolean;
+    let singleName: string;
     switch (result.group) {
       case 'cc2':
         imported = await handleCc2Files(host, result.files, result.packName);
@@ -266,7 +366,13 @@ async function handleZipFile(host: PackImportHost, file: File): Promise<void> {
         imported = await handleDiggyFiles(host, result.files, result.packName);
         break;
       case 'single':
-        imported = await handleImportedFile(host, result.files[0], result.packName);
+        // A level file with companions (.dac, .ccx, .tws) is a dat set; a lone file imports as itself.
+        // A pack the player picked is named after its .dat, the only pack of an archive after the archive.
+        singleName = chosenName === undefined ? result.packName : packNameFromFile(result.files[0].name);
+        imported =
+          result.files.length > 1
+            ? await handleDatSetFiles(host, result.files, singleName)
+            : await handleImportedFile(host, result.files[0], singleName);
         break;
     }
     // After a failed import the report only matters when it names refused entries.
