@@ -4451,10 +4451,6 @@
         "name": "Mur apparaissant dans un niveau avec un golem jaune, un marcheur, un omni, un limpa ou un limpy",
         "label": "Un golem jaune, qu'Epoxy dirige, laisse un mur apparaissant tel quel là où celui de CC3D en fait un mur. Un marcheur ou un omni tire sa direction au hasard une fois le mur révélé, et un limpa ou un limpy prend un autre côté que celui de CC3D à un carrefour avant le mur : leur marche ensuite ne peut pas être reproduite. Tous les autres monstres qui marchent révèlent le mur comme ceux de CC3D."
       },
-      "orbs_over_cap": {
-        "name": "Plus de quatre orbes",
-        "label": "Le niveau contient plus de quatre orbes : un joueur CC3D qui ramasse un cinquième outil dépose le plus ancien sur la case, là où Epoxy garde toutes les bottes."
-      },
       "monsters_meet": {
         "name": "Monstres qui se rencontrent",
         "label": "Le niveau a deux monstres qui marchent ou plus, et l'un d'eux est un marcheur ou un omni, qui tirent leur direction au hasard dans CC3D : deux d'entre eux qui se croisent de face ne peuvent pas être reproduits."

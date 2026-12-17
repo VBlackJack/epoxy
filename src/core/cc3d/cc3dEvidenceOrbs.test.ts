@@ -19,7 +19,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
 import { loadTestConfigs } from '../../test/loadTestConfigs';
-import { expectAgree, expectDisagree } from './cc3dEvidenceAsserts';
+import { expectAgree } from './cc3dEvidenceAsserts';
 import { classifyLevel, EPOXY_COVERAGE } from './epoxyCoverage';
 import { room } from './cc3dEvidenceRig';
 import { cc3dModel } from './cc3dTestMaps';
@@ -34,7 +34,7 @@ beforeEach(() => {
   loadTestConfigs();
 });
 
-/** The orbs a CC3D player may hold at once; a fifth tool drops the oldest on the cell. */
+/** The orbs a CC3D player may hold at once; a fifth tool drops the oldest on the cell, in both engines. */
 const TOOL_LIMIT = 4;
 /** Orb glyphs of the test maps, and the item each leaves on the ground when it is dropped. */
 const ORB_ITEM: Record<string, string> = { a: 'boots_ice', o: 'boots_force', f: 'boots_fire', w: 'boots_water' };
@@ -107,13 +107,49 @@ describe('the four orbs together', () => {
     });
   });
 
-  it('differ when a fifth tool is picked up: CC3D drops the oldest on the cell, Epoxy keeps every pair of boots', () => {
+  it('agree when a fifth tool is picked up: both drop the oldest on the cell', () => {
     const orders = ['afwo', 'fwoa', 'woaf', 'oafw'];
     for (const order of orders) {
-      expectDisagree({ rows: room(`@${order}${FIFTH_TOOL}.`), moves: 'EEEEE' }, 'items', (pair) => {
+      expectAgree({ rows: room(`@${order}${FIFTH_TOOL}.`), moves: 'EEEEE' }, (pair) => {
         expect(pair.rig.engine.getItems()[1][2 + TOOL_LIMIT]).toBe(ORB_ITEM[order[0]]);
+        expect(pair.rig.player.boots.has(ORB_ITEM[order[0]])).toBe(false);
       });
     }
+  });
+
+  it('agree on a sixth tool: the second oldest follows the first onto the next cell', () => {
+    expectAgree({ rows: room('@afwosa.'), moves: 'EEEEEE' }, (pair) => {
+      expect(pair.rig.engine.getItems()[1][2 + TOOL_LIMIT]).toBe('boots_ice');
+      expect(pair.rig.engine.getItems()[1][3 + TOOL_LIMIT]).toBe('boots_fire');
+    });
+  });
+
+  it('agree when the dropped tool is picked back: it pushes the next oldest out in its turn', () => {
+    // The fifth pickup drops the ice orb on its cell; stepping off and back onto that cell takes it again and drops the fire orb.
+    expectAgree({ rows: room('@afwos.'), moves: 'EEEEEEW' }, (pair) => {
+      expect(pair.rig.player.boots.has('boots_ice')).toBe(true);
+      expect(pair.rig.engine.getItems()[1][2 + TOOL_LIMIT]).toBe('boots_fire');
+    });
+  });
+
+  it('agree when a second orb of a kind already held is the fifth tool', () => {
+    expectAgree({ rows: room('@afwoa.'), moves: 'EEEEE' }, (pair) => {
+      expect(pair.rig.engine.getItems()[1][2 + TOOL_LIMIT]).toBe('boots_ice');
+      expect(pair.rig.player.boots.has('boots_ice')).toBe(true);
+    });
+  });
+
+  it('agree when a fish or a key lies beside the fifth tool: neither is a tool, so neither drops one', () => {
+    expectAgree({ rows: room('@afwoi.'), moves: 'EEEEE' }, (pair) => {
+      expect(pair.rig.player.boots.size).toBe(TOOL_LIMIT);
+      expect(pair.rig.engine.getItems()[1][2 + TOOL_LIMIT]).toBeNull();
+    });
+    expectAgree({ rows: room('@afwor.'), moves: 'EEEEE' }, (pair) => {
+      expect(pair.rig.player.boots.size).toBe(TOOL_LIMIT);
+    });
+    expectAgree({ rows: room('@afwoir.'), moves: 'EEEEEE' }, (pair) => {
+      expect(pair.rig.player.boots.size).toBe(TOOL_LIMIT);
+    });
   });
 
   it('clean slime when the fire and the water orb are held together, as the Epoxy slime_3d does', () => {
@@ -132,18 +168,15 @@ describe('coverage verdicts that rest on this evidence', () => {
     }
   });
 
-  it('puts the cap boundary where the engines part: four orb items agree above, a fifth is orbs_over_cap', () => {
-    // 'afwo' agrees move by move (see above), and the map is exact.
+  it('plays every orb count exactly: a fifth item is no longer a coverage key', () => {
     expect(classifyLevel(cc3dModel(room('@afwo.')))).toEqual({ verdict: 'exact', lost: [], approx: [] });
-    // Three orbs and the speed orb are four items: no fifth tool can be picked up, and only the speed orb itself is approximate.
+    // Three orbs and the speed orb are four items: only the speed orb itself is approximate.
     expect(classifyLevel(cc3dModel(room('@afws.'))).approx).toEqual(['orb_speed']);
-    // A fifth item is the disagreement pinned above, in every order.
+    // A fifth item is the cap the engines now agree on (pinned above, in every order).
     for (const order of ['afwo', 'fwoa', 'woaf', 'oafw']) {
-      const result = classifyLevel(cc3dModel(room(`@${order}${FIFTH_TOOL}.`)));
-      expect(result.approx, order).toContain('orbs_over_cap');
+      expect(classifyLevel(cc3dModel(room(`@${order}${FIFTH_TOOL}.`))).approx, order).toEqual(['orb_speed']);
     }
-    expect(classifyLevel(cc3dModel(room('@afwoa.'))).approx).toEqual(['orbs_over_cap']);
-    expect(EPOXY_COVERAGE.orbs_over_cap.level).toBe('approx');
-    expect(EPOXY_COVERAGE.orbs_over_cap.reason).toContain('cc3dEvidenceOrbs.test.ts');
+    expect(classifyLevel(cc3dModel(room('@afwoa.')))).toEqual({ verdict: 'exact', lost: [], approx: [] });
+    expect(EPOXY_COVERAGE.orbs_over_cap).toBeUndefined();
   });
 });

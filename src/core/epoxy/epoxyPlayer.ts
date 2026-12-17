@@ -1074,6 +1074,15 @@ export function isBeltTool(def: TileDefinition): boolean {
 }
 
 /**
+ * CC3D pace: an orb (a pair of boots) is a tool of a belt of four, as in CC3D. A second orb of the same kind is a tool of its own
+ * and counts toward the cap, and a fifth tool puts the oldest down on the cell, where it can be picked up again by stepping onto
+ * the cell afresh. Keys and fish never reach the belt.
+ */
+function takesCc3dOrb(w: EpoxyWorld, def: TileDefinition): boolean {
+  return w.cc3dPace === true && def.collectible === 'boot';
+}
+
+/**
  * Boots the player cannot hold twice (the boots are a set) or a second ward: the pickup is the plain one and never pushes
  * a tool off the belt. Exception, CC2 belt: a second pair of the same boots is a tool of its own, so it is never redundant there
  * (the ward that absorbs monster contact still is).
@@ -1341,8 +1350,8 @@ function applyArrivalItem(ctx: EpoxyContext, x: number, y: number, itemId: strin
     cc3dArrivalOf(w.player).chip = { x, y };
   } else if (itemDef.collectible === 'chip') {
     takeChip(ctx, x, y, itemDef);
-  } else if (usesToolBelt(w) && isBeltTool(itemDef) && !isRedundantBootPickup(w, itemId, itemDef)) {
-    // CC2 engine: the belt holds four tools; a fifth pushes the oldest out onto the cell.
+  } else if (takesCc3dOrb(w, itemDef) || (usesToolBelt(w) && isBeltTool(itemDef) && !isRedundantBootPickup(w, itemId, itemDef))) {
+    // CC2 engine: the belt holds four tools; a fifth pushes the oldest out onto the cell. The CC3D orbs do the same (Cc3dSimulation addTool).
     pickUpBeltTool(ctx, x, y, itemId, itemDef);
     // CC2 engine: a yellow pad pushed off the belt onto the cell he arrives on is a teleporter under him. Lexy step_on_cell reads
     // the layers top down, the item first (attempt_take sets the pad down), then the terrain, now the pad (game.js:2310-2333), so he

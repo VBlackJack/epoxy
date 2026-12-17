@@ -74,7 +74,6 @@ describe('epoxy coverage table', () => {
     check('bomb_buried');
     check('laser_shooter_covered');
     check('gravel_with_reflector');
-    check('orbs_over_cap');
     check('appearing_wall_with_monster');
     check('monsters_meet');
     check('time_limit');
@@ -94,7 +93,7 @@ describe('epoxy coverage table', () => {
     }
     for (const key of [
       'stacked_terrain', 'stacked_runtime', 'panels_on_nonfloor', 'socket_red_stacked', 'trap_unworked',
-      'clone_switch_empty', 'bomb_with_item', 'bomb_buried', 'laser_shooter_covered', 'gravel_with_reflector', 'orbs_over_cap',
+      'clone_switch_empty', 'bomb_with_item', 'bomb_buried', 'laser_shooter_covered', 'gravel_with_reflector',
       'appearing_wall_with_monster', 'monsters_meet', 'time_limit'
     ]) named.add(key);
     expect(Object.keys(EPOXY_COVERAGE).filter((key) => !named.has(key))).toEqual([]);
@@ -220,16 +219,15 @@ describe('classifyLevel', () => {
     expect(EPOXY_COVERAGE.orb_speed.level).toBe('approx');
   });
 
-  it('plays the four orbs exactly while the map holds four orb items or fewer, the speed orb counting as one', () => {
+  it('plays the orbs exactly whatever their count, the speed orb being the only approximate one', () => {
     const glyphs = { a: { item: { kind: 'orb_ice' as const } }, o: { item: { kind: 'orb_force' as const } }, f: { item: { kind: 'orb_fire' as const } }, w: { item: { kind: 'orb_water' as const } }, s: { item: { kind: 'orb_speed' as const } } };
     expect(classifyLevel(levelOf(['#######', '#@afwo#', '#######'], glyphs))).toEqual({ verdict: 'exact', lost: [], approx: [] });
     const five = classifyLevel(levelOf(['########', '#@afwos#', '########'], glyphs));
     expect(five.lost).toEqual([]);
-    expect(five.approx).toEqual(['orb_speed', 'orbs_over_cap']);
-    const fourWithSpeed = classifyLevel(levelOf(['######', '#@afs#', '######'], glyphs));
-    expect(fourWithSpeed.approx).toEqual(['orb_speed']);
+    expect(five.approx).toEqual(['orb_speed']);
     const overWithoutSpeed = classifyLevel(levelOf(['########', '#@afwoa#', '########'], glyphs));
-    expect(overWithoutSpeed.approx).toEqual(['orbs_over_cap']);
+    expect(overWithoutSpeed).toEqual({ verdict: 'exact', lost: [], approx: [] });
+    expect(EPOXY_COVERAGE.orbs_over_cap).toBeUndefined();
   });
 
   it('separates the colours of a colour block, a plate and a toggle door, all played by Epoxy now', () => {

@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Converted CC3D levels now drop the oldest orb on the cell when a fifth tool is picked up, as CC3D does, instead of keeping every pair of boots; the coverage key orbs_over_cap is gone. Replays of converted CC3D levels recorded before are signed with the previous version (pace version 8, another change takes 7).
+
 ### Fixed
 
 - Converted CC3D levels now match the reference on sliding-block pushes, plate and toggle timing, hold doors, blocked teleport exits and cloned blocks on ice. Replays of converted CC3D levels recorded before are signed with the previous version.

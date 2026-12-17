@@ -283,20 +283,6 @@ const STRUCTURAL_CASES: StructuralCase[] = [
     }
   },
   {
-    key: 'orbs_over_cap',
-    build: () =>
-      convertRows(['########', '#@afwos#', '########'], {
-        a: { item: { kind: 'orb_ice' } },
-        f: { item: { kind: 'orb_fire' } },
-        w: { item: { kind: 'orb_water' } },
-        o: { item: { kind: 'orb_force' } },
-        s: { item: { kind: 'orb_speed' } }
-      }),
-    check: (result) => {
-      expect(result.report.approx.map((e) => e.key)).toContain('orbs_over_cap');
-    }
-  },
-  {
     key: 'time_limit',
     build: () => {
       const source = cc3dLevel(CELL_ROWS, { timeLimitSeconds: 90 });

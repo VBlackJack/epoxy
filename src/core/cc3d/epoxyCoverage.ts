@@ -17,8 +17,7 @@
 import { cc3dLinks } from './cc3dLinks';
 import { isSupportedMonster } from './cc3dMonsterTraits';
 import { CC3D_COLORS, topTerrain } from './model';
-import { MAX_TOOLS } from './cc3dConstants';
-import type { Cc3dCell, Cc3dColor, Cc3dItemKind, Cc3dLevel, Cc3dMobKind, Cc3dTerrain, Cc3dTerrainKind } from './model';
+import type { Cc3dCell, Cc3dColor, Cc3dLevel, Cc3dMobKind, Cc3dTerrain, Cc3dTerrainKind } from './model';
 
 /**
  * Coverage of the CC3D elements by the native Epoxy engine: for one level, which elements Epoxy plays
@@ -50,8 +49,6 @@ export const KEY_SOCKET_RED_STACKED = 'socket_red_stacked';
 export const KEY_TRAP_UNWORKED = 'trap_unworked';
 /** A level with plain gravel and a reflector: CC3D gravel refuses reflectors, the Epoxy one admits mirrors. */
 export const KEY_GRAVEL_WITH_REFLECTOR = 'gravel_with_reflector';
-/** More orb items on the map than the four tools CC3D lets the player hold: the oldest drops where Epoxy keeps every pair of boots. */
-export const KEY_ORBS_OVER_CAP = 'orbs_over_cap';
 /** An appearing wall on a map with a walking monster: the monster that reveals it turns round a step apart from the CC3D one. */
 export const KEY_APPEARING_WALL_WITH_MONSTER = 'appearing_wall_with_monster';
 /** Two or more walking monsters on a map, one of a kind whose head-on meeting differs between the engines. */
@@ -86,15 +83,13 @@ const MONSTER_EVIDENCE =
 const MONSTER_PACE_GAP =
   ' What differs without changing the path: entering ice or a force floor is a fast step in CC3D and a normal one in Epoxy, and a monster that reaches the player stands next to him in CC3D and on his cell in Epoxy.';
 const ORB_CAP_NOTE =
-  'The player holds at most four tools in CC3D (the speed orb is one of them) and a fifth drops the oldest on the cell, where Epoxy keeps every pair of boots (cc3dEvidenceOrbs.test.ts); a map with four orb items or fewer never reaches the cap, and a map with more is the key orbs_over_cap.';
+  'The player holds at most four tools in CC3D (the speed orb is one of them) and a fifth drops the oldest on the cell; Epoxy does the same on a converted level, in every order and for a repeated kind (cc3dEvidenceOrbs.test.ts).';
 const ORB_ICE_REASON = `Ice and force floors, fire and water behave as in CC3D with the orb in hand or not (cc3dEvidenceOrbs.test.ts). ${ORB_CAP_NOTE}`;
 const ORB_FORCE_REASON = ORB_ICE_REASON;
 const SLIME_ORBS_NOTE =
   'A player holding the fire and the water orb together is not hurt by slime and cleans it, as in CC3D (slime_3d, cc3dEvidenceTerrain.test.ts, cc3dEvidenceOrbs.test.ts).';
 const ORB_FIRE_REASON = `The orb protects from fire and not from water, as in CC3D. ${ORB_CAP_NOTE} ${SLIME_ORBS_NOTE}`;
 const ORB_WATER_REASON = `The orb protects from water and not from fire, as in CC3D. ${ORB_CAP_NOTE} ${SLIME_ORBS_NOTE}`;
-const ORBS_OVER_CAP_REASON =
-  'The map holds more than four orb items (speed included): a CC3D player who picks up a fifth tool drops the oldest on the cell, where Epoxy keeps every pair of boots (cc3dEvidenceOrbs.test.ts).';
 const PLATE_REASON =
   'Measured in cc3dEvidenceDevices.test.ts: the plates and hold doors of each colour agree with CC3D for the player, the dirt, ice and colour blocks (a colour block only on its own colour), every plate of the colour needed at once, a door closing on its occupant, and a golem walking over a plate, with the same door changes in the same order. At rest the walker, limpa, limpy, bouncer, omni, snappy, nibble, the baby blinky, the baby screamer, both legs, both golems and the four bots press as in CC3D, and the blinky and the screamer press in neither.' +
   ' The timing is measured too: a monster crossing a plate, walking on into the door cell, or stopped on the plate by a wall changes the door in the same order in both engines (a monster presses a plate only at rest in both engines), and a dirt or ice block pushed across a plate, at the three paces sampled (4, 8 and 16 ticks between presses), leaves the same state after every press. The player crossing without stopping, sliding over a plate on ice or a force floor, an item on a plate, a block sliding across, the snappy and the four colours were measured to agree too, and the yellow golem is measured in cc3dEvidenceYellowGolem.test.ts. Two monsters meeting head-on agree too, in a bare corridor and in the corpus walks of maps with several walking monsters, except the walker and the omni, which draw their way at random and cannot be matched; the key monsters_meet stays for a map with several walking monsters, one of them a walker or an omni.';
@@ -307,7 +302,6 @@ const APPROX_ENTRIES: Record<string, string> = {
   [KEY_BOMB_BURIED]: BOMB_BURIED_REASON,
   [KEY_SOCKET_RED_STACKED]: SOCKET_RED_STACKED_REASON,
   orb_speed: 'Epoxy slow-time boots slow the monsters only, where the CC3D speed orb also slows the blocks monsters push.',
-  [KEY_ORBS_OVER_CAP]: ORBS_OVER_CAP_REASON,
   [KEY_APPEARING_WALL_WITH_MONSTER]: APPEARING_WALL_WITH_MONSTER_REASON,
   [KEY_MONSTERS_MEET]: MONSTERS_MEET_REASON,
   [KEY_TIME_LIMIT]: TIME_LIMIT_REASON,
@@ -421,8 +415,6 @@ const REFLECTOR_KIND = 'reflector';
 const APPEARING_WALL_KIND: Cc3dTerrainKind = 'appearing_wall';
 /** Monsters that do not play an appearing wall as CC3D does: the yellow golem, which Epoxy steers rather than lets walk, the two that draw their way at random and limpa and limpy at a junction (cc3dEvidenceAppearingWall.test.ts). A clone machine template is a mob of the map too. */
 const APPEARING_WALL_DIFFERS_KINDS: readonly Cc3dMobKind[] = ['golem_yellow', 'walker', 'omni', 'limpa', 'limpy'];
-/** The items that take a tool slot of the player (keys and chips do not). */
-const ORB_ITEM_KINDS: readonly Cc3dItemKind[] = ['orb_ice', 'orb_force', 'orb_fire', 'orb_water', 'orb_speed'];
 /** Tops that are a socket: a socket over another one is one socket, whichever colour. */
 const SOCKET_KINDS: readonly Cc3dTerrainKind[] = ['socket', 'socket_red'];
 
@@ -488,11 +480,6 @@ export function classifyStack(cell: Cc3dCell): StackKind {
   return 'runtime';
 }
 
-/** The orb items of a level, speed included: each one takes a tool slot in CC3D. */
-function countOrbItems(level: Cc3dLevel): number {
-  return level.cells.filter((cell) => cell.item !== null && ORB_ITEM_KINDS.includes(cell.item.kind)).length;
-}
-
 /**
  * The layers that do nothing under a CC3D laser shooter, since the shooter never moves, cannot be pushed and presses
  * nothing: the ground it cannot slide on, sink in or dig (gravel, dirt, ice, sand, water) and a laser controller nobody
@@ -544,7 +531,6 @@ function relationKeys(level: Cc3dLevel): string[] {
   if (level.mobs.some((mob) => mob.kind === REFLECTOR_KIND) && level.cells.some((cell) => cell.terrain.some((layer) => layer.kind === GRAVEL_KIND))) {
     keys.push(KEY_GRAVEL_WITH_REFLECTOR);
   }
-  if (countOrbItems(level) > MAX_TOOLS) keys.push(KEY_ORBS_OVER_CAP);
   if (
     level.cells.some((cell) => cell.terrain.some((layer) => layer.kind === APPEARING_WALL_KIND)) &&
     level.mobs.some((mob) => APPEARING_WALL_DIFFERS_KINDS.includes(mob.kind))
