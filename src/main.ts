@@ -209,6 +209,7 @@ import {
 } from './ui/uiConstants';
 import { choiceDialog, choiceDialogSerial, noteInOpenChoice } from './ui/choiceDialog';
 import { createImportGuard } from './ui/importGuard';
+import { createErrorReporter, createFrameLoop, createTickGuard, importStartOutcome } from './ui/runtimeGuard';
 import { collectDroppedFiles, DroppedFolderTooLargeError } from './ui/importSelection';
 import type { ImportFileLike } from './ui/cc3dImport';
 import { importFailureRequest, importFeedbackChannel } from './ui/importFeedback';
@@ -371,6 +372,24 @@ class EpoxyApplication {
   private stopStripObserver: (() => void) | null = null;
   /** True once the first level is loaded and frames may be drawn. */
   private renderLoopStarted = false;
+  /** Logs an unexpected error and tells the player once, in a toast that blocks nothing. */
+  private readonly reportUnexpectedError = createErrorReporter({
+    log: (source, error) => console.error(`[epoxy] unexpected error (${source})`, error),
+    logOverflow: () => console.error('[epoxy] further unexpected errors are not logged'),
+    notify: () => this.showTransientStatus(t('app.runtime.unexpected_error.label'))
+  });
+  /** True after a tick failed: the engine state may be half updated, so the run is never recorded as a win. */
+  private runTainted = false;
+  /** One game tick whose failure is caught: it pauses the game and says so once per level. */
+  private readonly guardedGameTick = createTickGuard({
+    tick: () => this.runGameTick(),
+    currentKey: () => this.engine.getLevel(),
+    pause: () => this.pauseAfterError(),
+    onFirstFailure: (error) => {
+      this.reportUnexpectedError('tick', error);
+      this.showTransientStatus(t('app.runtime.tick_failed.label'));
+    }
+  });
   private readonly highScoreStore = new HighScoreStore();
   /** True while the status toast shows a replay step counter, which is not announced at every step. */
   private toastShowsStepCounter = false;
@@ -525,6 +544,7 @@ class EpoxyApplication {
       this.endlessFlow.refreshSeedPlaceholder();
     });
 
+    this.bindGlobalErrorGuards();
     this.startGameLoop();
     this.startRenderLoop();
     this.maybeShowOnboarding(hadSavedProgress);
@@ -708,7 +728,7 @@ class EpoxyApplication {
       // A test play of an editor draft is not a record for the stored level that shares its id, and a run that started
       // from a Tile World solution is not one either.
       // A replay stays the run's owner after its last move: a win that comes in a later tick is the replay's, not the player's.
-      if (this.twsRun.mayRecordWin(this.replayRun.ownsRun(this.engine), this.isTestPlaying())) {
+      if (!this.runTainted && this.twsRun.mayRecordWin(this.replayRun.ownsRun(this.engine), this.isTestPlaying())) {
         this.recordHighScore(
           levelId,
           timeRemaining,
@@ -794,10 +814,22 @@ class EpoxyApplication {
     });
   }
 
+  /** Puts the game on hold after an error and marks the run as not recordable (the failed tick may have left it half updated). */
+  private pauseAfterError(): void {
+    this.runTainted = true;
+    try {
+      this.engine.setPaused(true);
+    } finally {
+      try {
+        this.updateHUD();
+      } catch {
+        // The HUD may be what failed.
+      }
+    }
+  }
+
   private startGameLoop(): void {
-    window.setInterval(() => {
-      this.runGameTick();
-    }, ConfigRegistry.getGame().timing.tickIntervalMs);
+    window.setInterval(this.guardedGameTick, ConfigRegistry.getGame().timing.tickIntervalMs);
   }
 
   private runGameTick(): void {
@@ -904,13 +936,25 @@ class EpoxyApplication {
 
   private startRenderLoop(): void {
     this.renderLoopStarted = true;
-    const renderLoop = (): void => {
-      if (this.activeMode === 'play') {
-        this.renderer.renderViewport(this.gameCtx, this.engine);
-      }
-      requestAnimationFrame(renderLoop);
-    };
-    requestAnimationFrame(renderLoop);
+    createFrameLoop({
+      renderFrame: () => {
+        if (this.activeMode === 'play') this.renderer.renderViewport(this.gameCtx, this.engine);
+      },
+      schedule: (frame) => requestAnimationFrame(frame),
+      scheduleLater: (frame, delayMs) => window.setTimeout(() => requestAnimationFrame(frame), delayMs),
+      onError: (error) => this.reportUnexpectedError('render', error),
+      onFirstFailure: () => this.pauseAfterError()
+    })();
+  }
+
+  /** Errors nobody caught are logged and told once; the page keeps running. */
+  private bindGlobalErrorGuards(): void {
+    window.addEventListener('error', (event) => {
+      // A cross-origin script error carries no error object: it is logged, and the player is not alarmed for nothing.
+      if (event.error == null) console.error('[epoxy] unexpected error (window)', event.message);
+      else this.reportUnexpectedError('window', event.error);
+    });
+    window.addEventListener('unhandledrejection', (event) => this.reportUnexpectedError('promise', event.reason));
   }
 
   private bindViewportResizeObserver(): void {
@@ -1204,7 +1248,23 @@ class EpoxyApplication {
     this.refreshPackSelector();
     this.editorInstance?.refreshContext();
     this.switchMode('play');
-    this.startLevelByIndex(0, false);
+    try {
+      this.startLevelByIndex(0, false);
+    } catch (error) {
+      // The pack is registered: a first level that failed to open is not an unreadable file.
+      this.reportUnexpectedError('start', error);
+      const started = importStartOutcome(() => this.engine.getLevel(), ConfigRegistry.getLevels()[this.currentLevelIndex]) === 'started';
+      try {
+        this.updateHUD();
+      } catch {
+        // The HUD may be what failed.
+      }
+      if (!started) {
+        this.notifyFromPackManager(t('app.packs.imported_start_failed.label', { name: pack.name }));
+        this.packManager.refresh(pack.id);
+        return;
+      }
+    }
     const importedKey = skippedCount > 0 ? skippedKey : 'app.packs.imported_toast.label';
     this.notifyFromPackManager(
       combineStatusMessages(
@@ -1812,6 +1872,8 @@ class EpoxyApplication {
       engine.loadLevel(level);
       this.twsRun.clear();
     }
+    this.runTainted = false;
+    this.guardedGameTick.reset();
     this.forgetWalkAids();
     // The private copy of the monster watch is built at the load, where a level takes its time anyway.
     if (this.cclpEngine() && featuresFor(level).tapToPath && this.twsRun.walkAidsAllowed()) this.walkForecast.follow(this.engine);
