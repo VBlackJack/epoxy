@@ -111,7 +111,7 @@ import { holdPlayerOnPad } from './epoxy/epoxyPlayer';
 import { refreshBeams, resolveLasers } from './epoxy/epoxyLasers';
 import { droppedActorId, launchRollingBall } from './epoxy/epoxyRollingBall';
 import { advanceShots, canThrowStone, shotsStateKey, throwStone } from './epoxy/epoxyShots';
-import { mergeBeamCells, turnTurrets, turretPhaseKey } from './epoxy/epoxyTurrets';
+import { mergeBeamCells, startCc3dTurrets, turnTurrets, turretPhaseKey } from './epoxy/epoxyTurrets';
 import {
   EpoxyContext,
   EpoxyVisualKind,
@@ -2219,7 +2219,10 @@ export class GameEngine {
       }
       this.stepsCount++;
       // The turrets' clock starts with the first step.
-      if (this.w.hasTurrets && this.w.playStartTick === NO_PLAY_START_TICK) this.w.playStartTick = tickAtMove;
+      if (this.w.hasTurrets && this.w.playStartTick === NO_PLAY_START_TICK) {
+        this.w.playStartTick = tickAtMove;
+        startCc3dTurrets(this.w);
+      }
       this.moveHistory.push(dir);
       this.timedMoveHistory.push({ tick: tickAtMove, dir });
       if (mover.exited !== true) {
