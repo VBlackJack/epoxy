@@ -100,6 +100,7 @@ import {
   flushParkedStepEnds,
   toolBeltOf,
   usesToolBelt,
+  keepsToolBeltCopies,
   resumeForceCarry,
   tickParkedPlayers
 } from './epoxy/epoxyPlayer';
@@ -729,7 +730,7 @@ export class GameEngine {
     if (this.defersInput()) return this.deferAction({ kind: 'drop', itemId });
     const dropped = this.dropItemNow(itemId);
     // CC2 engine: what was put down leaves the belt, the oldest tool of its kind first.
-    if (dropped && usesToolBelt(this.w) && itemId !== null) {
+    if (dropped && keepsToolBeltCopies(this.w) && itemId !== null) {
       const player = this.w.player;
       const at = player.belt?.indexOf(itemId) ?? -1;
       if (player.belt !== undefined && at >= 0) player.belt.splice(at, 1);
@@ -792,7 +793,7 @@ export class GameEngine {
     this.saveUndoSnapshot();
     if (COUNTED_COLLECTIBLES.has(def.collectible ?? '')) {
       this.spendHeldItem(itemId);
-    } else if (!(usesToolBelt(this.w) && takeExtraBootCopy(this.w.player, itemId))) {
+    } else if (!(keepsToolBeltCopies(this.w) && takeExtraBootCopy(this.w.player, itemId))) {
       // On a belt level an extra pair of the boots goes down first, the worn pair stays.
       this.w.player.boots.delete(itemId);
     }
@@ -2366,7 +2367,7 @@ export class GameEngine {
 
   /** CC2 engine: the tools of the controlled player in belt order, oldest first; undefined when the level keeps no belt. */
   public getToolBelt(): readonly string[] | undefined {
-    return usesToolBelt(this.w) ? toolBeltOf(this.w.player) : undefined;
+    return keepsToolBeltCopies(this.w) ? toolBeltOf(this.w.player) : undefined;
   }
 
   /**

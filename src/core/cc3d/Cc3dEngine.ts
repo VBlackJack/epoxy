@@ -358,6 +358,11 @@ export class Cc3dEngine implements PlayEngine {
     };
   }
 
+  /** The tools the player holds, oldest first (a kind repeats when he holds several of it). */
+  public getToolKinds(): readonly Cc3dItemKind[] {
+    return this.sim ? [...this.sim.world.player.tools] : [];
+  }
+
   public getLevel(): CompiledLevel {
     if (this.level === null) throw new Error('No CC3D level is loaded');
     return this.level;

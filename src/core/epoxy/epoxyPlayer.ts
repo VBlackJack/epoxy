@@ -1074,6 +1074,23 @@ export function isBeltTool(def: TileDefinition): boolean {
 }
 
 /**
+ * Whether the player keeps a belt of tools with extra copies of boots (counted in keys under the boot id): the CC2 belt, and the
+ * CC3D orbs, where a second orb of a kind is a tool of its own.
+ */
+export function keepsToolBeltCopies(w: EpoxyWorld): boolean {
+  return usesToolBelt(w) || w.cc3dPace === true;
+}
+
+/**
+ * CC3D pace: an orb (a pair of boots) is a tool of a belt of four, as in CC3D. A second orb of the same kind is a tool of its own
+ * and counts toward the cap, and a fifth tool puts the oldest down on the cell, where it can be picked up again by stepping onto
+ * the cell afresh. Keys and fish never reach the belt.
+ */
+function takesCc3dOrb(w: EpoxyWorld, def: TileDefinition): boolean {
+  return w.cc3dPace === true && def.collectible === 'boot' && def.absorbsMonsterContact !== true;
+}
+
+/**
  * Boots the player cannot hold twice (the boots are a set) or a second ward: the pickup is the plain one and never pushes
  * a tool off the belt. Exception, CC2 belt: a second pair of the same boots is a tool of its own, so it is never redundant there
  * (the ward that absorbs monster contact still is).
@@ -1255,7 +1272,7 @@ export function dropWouldUnguardPendingHazard(w: EpoxyWorld, itemId: string): bo
   const at = p.cc3dArrival?.hazard;
   if (at === undefined || at.x !== p.x || at.y !== p.y) return false;
   if (ConfigRegistry.getTile(w.terrain[p.y][p.x]).protectedByItem !== itemId) return false;
-  return !(usesToolBelt(w) && (p.keys[itemId] ?? 0) > 0);
+  return !(keepsToolBeltCopies(w) && (p.keys[itemId] ?? 0) > 0);
 }
 
 /** CC2 engine: marks the hazard of the cell (x, y) as pending on `p`: it is judged when his step ends (judgeHazardAtStepEnd). */
@@ -1341,8 +1358,8 @@ function applyArrivalItem(ctx: EpoxyContext, x: number, y: number, itemId: strin
     cc3dArrivalOf(w.player).chip = { x, y };
   } else if (itemDef.collectible === 'chip') {
     takeChip(ctx, x, y, itemDef);
-  } else if (usesToolBelt(w) && isBeltTool(itemDef) && !isRedundantBootPickup(w, itemId, itemDef)) {
-    // CC2 engine: the belt holds four tools; a fifth pushes the oldest out onto the cell.
+  } else if (takesCc3dOrb(w, itemDef) || (usesToolBelt(w) && isBeltTool(itemDef) && !isRedundantBootPickup(w, itemId, itemDef))) {
+    // CC2 engine: the belt holds four tools; a fifth pushes the oldest out onto the cell. The CC3D orbs do the same (Cc3dSimulation addTool).
     pickUpBeltTool(ctx, x, y, itemId, itemDef);
     // CC2 engine: a yellow pad pushed off the belt onto the cell he arrives on is a teleporter under him. Lexy step_on_cell reads
     // the layers top down, the item first (attempt_take sets the pad down), then the terrain, now the pad (game.js:2310-2333), so he
@@ -1456,7 +1473,7 @@ function resolvePlayerArrival(ctx: EpoxyContext, entryDir: Direction, allowTelep
     if (takesBoots) {
       w.player.boots.clear();
       // The extra pairs of boots go with the worn ones (Lexy take_all_tools_from_actor takes every tool).
-      if (usesToolBelt(w)) w.player.keys = Object.fromEntries(Object.entries(w.player.keys).filter(([id]) => ConfigRegistry.getTile(id).collectible !== 'boot'));
+      if (keepsToolBeltCopies(w)) w.player.keys = Object.fromEntries(Object.entries(w.player.keys).filter(([id]) => ConfigRegistry.getTile(id).collectible !== 'boot'));
       if (takesCountedTools) w.player.keys = Object.fromEntries(Object.entries(w.player.keys).filter(([id]) => !isCountedTool(id)));
       w.statusBannerKey = 'hud.messages.thief_stole';
       AudioManager.playSfx('thief');

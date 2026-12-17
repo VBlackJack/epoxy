@@ -16,6 +16,7 @@
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { GameEngine } from '../GameEngine';
+import { toolBeltOf } from '../epoxy/epoxyPlayer';
 import type { CompiledLevel, Direction } from '../types';
 import { displayTerrainId } from './display';
 import type { Cc3dCell } from './model';
@@ -40,11 +41,20 @@ const WALK_DIRECTIONS: readonly Direction[] = ['N', 'E', 'S', 'W'];
 const MULBERRY_INCREMENT = 0x6d2b79f5;
 const UINT32_RANGE = 4294967296;
 
+/** The Epoxy item the converter plays each CC3D tool as. */
+const EPOXY_TOOL_IDS: Readonly<Record<string, string>> = {
+  orb_ice: 'boots_ice',
+  orb_force: 'boots_force',
+  orb_fire: 'boots_fire',
+  orb_water: 'boots_water',
+  orb_speed: 'slow_time'
+};
+
 /** A field on which the two engines disagree. */
 export interface DiffMismatch {
   /** Moves played when the mismatch was found (0 = at load). */
   move: number;
-  field: 'player' | 'alive' | 'complete' | 'chips' | 'keys' | 'cells' | 'settle' | 'entities' | 'items';
+  field: 'player' | 'alive' | 'complete' | 'chips' | 'keys' | 'tools' | 'cells' | 'settle' | 'entities' | 'items';
   detail: string;
 }
 
@@ -374,8 +384,12 @@ export class DifferentialPair {
     // Without a socket the converted level needs no chips (chipsRequired 0), while CC3D still counts its fish.
     if (this.hasSocket && chipsA !== chipsB) return at('chips', `cc3d ${chipsA} epoxy ${chipsB}`);
     const keysA = JSON.stringify(Object.entries(nonZero(a.keys)).sort());
-    const keysB = JSON.stringify(Object.entries(nonZero(b.keys)).sort());
+    // Extra pairs of boots sit in the Epoxy keys under the boot id: they are tools, compared in order below.
+    const keysB = JSON.stringify(Object.entries(nonZero(b.keys)).filter(([id]) => ConfigRegistry.getTile(id).collectible !== 'boot').sort());
     if (keysA !== keysB) return at('keys', `cc3d ${keysA} epoxy ${keysB}`);
+    const toolsA = JSON.stringify(this.rig.engine.getToolKinds().map((kind) => EPOXY_TOOL_IDS[kind] ?? kind));
+    const toolsB = JSON.stringify(toolBeltOf(b));
+    if (toolsA !== toolsB) return at('tools', `cc3d ${toolsA} epoxy ${toolsB}`);
     const terrainA = this.rig.engine.getTerrain();
     const terrainB = this.epoxy.getTerrain();
     const floating = this.floatingBlocks();
