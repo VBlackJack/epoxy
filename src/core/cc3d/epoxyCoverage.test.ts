@@ -73,6 +73,7 @@ describe('epoxy coverage table', () => {
     check('bomb_with_item');
     check('bomb_buried');
     check('laser_shooter_covered');
+    check('bot_on_clone_machine');
     check('gravel_with_reflector');
     check('orbs_over_cap');
     check('appearing_wall_with_monster');
@@ -94,7 +95,7 @@ describe('epoxy coverage table', () => {
     }
     for (const key of [
       'stacked_terrain', 'stacked_runtime', 'panels_on_nonfloor', 'socket_red_stacked', 'trap_unworked',
-      'clone_switch_empty', 'bomb_with_item', 'bomb_buried', 'laser_shooter_covered', 'gravel_with_reflector', 'orbs_over_cap',
+      'clone_switch_empty', 'bomb_with_item', 'bomb_buried', 'laser_shooter_covered', 'gravel_with_reflector', 'orbs_over_cap', 'bot_on_clone_machine',
       'appearing_wall_with_monster', 'monsters_meet', 'time_limit'
     ]) named.add(key);
     expect(Object.keys(EPOXY_COVERAGE).filter((key) => !named.has(key))).toEqual([]);
@@ -201,10 +202,11 @@ describe('classifyLevel', () => {
     expect(classifyLevel(withDevice).approx).toContain('socket_red_stacked');
   });
 
-  it('plays every bot approximately, as an Epoxy turret', () => {
+  it('plays every bot as CC3D does, as an Epoxy turret of a converted level, and only a bot on a clone machine approximately (cc3dEvidenceBots.test.ts)', () => {
     for (const key of ['bot_static', 'bot_cw', 'bot_ccw', 'bot_multi']) {
-      expect(EPOXY_COVERAGE[key].level).toBe('approx');
+      expect(EPOXY_COVERAGE[key].level).toBe('exact');
     }
+    expect(EPOXY_COVERAGE.bot_on_clone_machine.level).toBe('approx');
   });
 
   it('plays the yellow golem, its control and the nibble as CC3D does, and names the golem timing and appearing wall differences', () => {

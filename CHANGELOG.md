@@ -5,6 +5,11 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- CC3D bots now count as exact, except one standing on a clone machine (cc3dEvidenceBots.test.ts): in a converted level a bot faces the way of every step it takes and turns after the first step as CC3D does, enters the ground a CC3D bot enters, refuses fire and items, stops at a wall on ice, and its beam stops where a dirt block could not go, so 147 of the 769 maps of the community packs are approximate instead of 180 (94 of the 485 single community maps instead of 117). Replays of every converted CC3D level recorded before this version are no longer offered (CC3D pace version 7).
+- CC3D appearing walls revealed by a walking monster now count as exact, except with a yellow golem, a walker, an omni, a limpa or a limpy (cc3dEvidenceAppearingWall.test.ts): 180 of the 769 maps of the community packs are approximate instead of 201.
+
 ### Fixed
 
 - Converted CC3D levels now match the reference on sliding-block pushes, plate and toggle timing, hold doors, blocked teleport exits and cloned blocks on ice. Replays of converted CC3D levels recorded before are signed with the previous version.
@@ -23,7 +28,6 @@ versions follow Semantic Versioning.
 
 ### Changed
 
-- CC3D appearing walls revealed by a walking monster now count as exact, except with a yellow golem, a walker, an omni, a limpa or a limpy (cc3dEvidenceAppearingWall.test.ts): 180 of 769 community maps are approximate instead of 201.
 - The import file size limit (`import.maxFileBytes`) is 16 MiB instead of 4 MiB, so a pack exported by Epoxy from a large Chip's Challenge 2 or Chuck's Challenge 3D set can be imported again. The archive limits are unchanged.
 
 ## [2.80.0] - 2026-12-16

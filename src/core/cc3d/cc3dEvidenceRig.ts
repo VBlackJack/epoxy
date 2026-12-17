@@ -233,3 +233,117 @@ export function playSettled(scenario: EvidenceScenario, presses: string, spacing
   }
   return { cc3d, epoxy, pair, same: JSON.stringify(cc3d) === JSON.stringify(epoxy) };
 }
+
+/** How a bot run is compared: tick by tick (with the one tick lag of a press), or once per press window. */
+export type BotCompare = 'ticks' | 'settled' | 'final';
+
+/** What one engine shows of the bots and their beams at one tick. */
+export interface BotFrame {
+  /** Each bot as `type@x,y:facing`, sorted. */
+  bots: string;
+  /** Each cell a bot beam covers as `x,y:axes`, sorted. */
+  beam: string;
+  /** Every other block and monster as `type@x,y`, sorted. */
+  others: string;
+  /** The player's cell and life. */
+  player: string;
+}
+
+/** The first tick at which the bots, the beams or the player differ, with what each engine showed; null when none. */
+export interface BotMismatch {
+  tick: number;
+  cc3d: BotFrame;
+  epoxy: BotFrame;
+}
+
+/** The two engines tick by tick on a map with bots. */
+export interface BotRun {
+  pair: DifferentialPair;
+  frames: Array<{ cc3d: BotFrame; epoxy: BotFrame }>;
+  mismatch: BotMismatch | null;
+}
+
+const BOT_TYPE_PREFIX = 'turret_';
+const SHOOTER_DISPLAY_ID = 'cc3d_laser_shooter';
+/** Ticks CC3D lags Epoxy by: a press is taken at once by Epoxy and at the next tick by CC3D. */
+const BOT_FRAME_LAG = 1;
+const BEAM_AXES = (cell: { horizontal: boolean; vertical: boolean }): string => `${cell.horizontal ? 'h' : ''}${cell.vertical ? 'v' : ''}`;
+
+/**
+ * Plays both engines tick by tick and compares, after every tick, the facing of every bot, the cells their beams cover
+ * and the player. `presses` is one letter per press, the first at tick 0 (before any tick), then one every `spacing`
+ * ticks; the first press begins play in both engines.
+ */
+export function playBots(scenario: EvidenceScenario, presses: string, ticks: number, mode: BotCompare = 'ticks', spacing = PRESS_SPACING_TICKS): BotRun {
+  const source = cc3dLevel(scenario.rows, { glyphs: scenario.glyphs });
+  // Not started: the CC3D bots turn at the player's first step, as in play, not at load.
+  const pair = new DifferentialPair(source, convertCc3dLevel(source).level, SEED, false);
+  const frames: BotRun['frames'] = [];
+  let mismatch: BotMismatch | null = null;
+  const simWorld = (): { mobs: Array<{ kind: string; x: number; y: number; dir: Direction }> } =>
+    (pair.rig.engine as unknown as { sim: { world: { mobs: Array<{ kind: string; x: number; y: number; dir: Direction }> } } }).sim.world;
+  const frame = (): { cc3d: BotFrame; epoxy: BotFrame } => {
+    const a = pair.rig.player;
+    const b = pair.epoxy.getPlayer();
+    const cc3dBots = simWorld()
+      .mobs.filter((mob) => mob.kind.startsWith('bot_'))
+      .map((mob) => `${mob.kind}@${mob.x},${mob.y}:${mob.dir}`)
+      .sort();
+    const epoxyBots = pair.epoxy
+      .getEntities()
+      .filter((e) => e.type.startsWith(BOT_TYPE_PREFIX))
+      .map((e) => `${e.type}@${e.x},${e.y}:${e.facing ?? e.dir}`)
+      .sort();
+    const cells = (list: ReadonlyArray<{ x: number; y: number; horizontal: boolean; vertical: boolean }>): string =>
+      list.map((c) => `${c.x},${c.y}:${BEAM_AXES(c)}`).sort().join(' ');
+    const cc3dOthers = pair.rig.entities
+      .map((e) => ({ type: pair.epoxyTypeOf(e), x: e.x, y: e.y }))
+      // Epoxy plays a shooter as a launcher tile, not as an entity.
+      .filter((e) => !e.type.startsWith(BOT_TYPE_PREFIX) && e.type !== SHOOTER_DISPLAY_ID)
+      .map((e) => `${e.type}@${e.x},${e.y}`)
+      .sort();
+    const epoxyOthers = pair.epoxy
+      .getEntities()
+      .filter((e) => !e.type.startsWith(BOT_TYPE_PREFIX))
+      .map((e) => `${e.type}@${e.x},${e.y}`)
+      .sort();
+    return {
+      cc3d: { bots: cc3dBots.join(' ').replace(/bot_/g, '').replace(/static/g, 'fixed'), beam: cells(pair.rig.engine.getBeamCells()), others: cc3dOthers.join(' '), player: `${a.x},${a.y}${a.alive ? '' : `x:${String(a.deathReasonKey)}`}` },
+      epoxy: { bots: epoxyBots.join(' ').replace(/turret_/g, ''), beam: cells(pair.epoxy.getBeamCells()), others: epoxyOthers.join(' '), player: `${b.x},${b.y}${b.alive ? '' : `x:${String(b.deathReasonKey)}`}` }
+    };
+  };
+  for (let tick = 0; tick <= ticks; tick++) {
+    if (tick > 0) {
+      pair.rig.tick(1);
+      pair.epoxy.tick();
+    }
+    const pressIndex = tick / spacing;
+    if (Number.isInteger(pressIndex) && pressIndex < presses.length) {
+      const dir = presses[pressIndex] as Direction;
+      pair.rig.press(dir);
+      pair.epoxy.attemptPlayerMove(dir);
+    }
+    const f = frame();
+    frames.push(f);
+  }
+  // 'ticks': Epoxy acts on a press at once and CC3D on the next tick, so CC3D shows at frame k + BOT_FRAME_LAG what Epoxy shows at frame k.
+  // 'settled': the frames at the end of each press window, so that the pace of a slide does not count.
+  const lag = mode === 'ticks' ? BOT_FRAME_LAG : 0;
+  for (let tick = 0; tick + lag < frames.length; tick++) {
+    if (mode === 'settled' && (tick === 0 || tick % spacing !== spacing - 1)) continue;
+    if (mode === 'final' && tick + lag !== frames.length - 1) continue;
+    let cc3d = frames[tick + lag].cc3d;
+    let epoxy = frames[tick].epoxy;
+    // The tick something dies in a beam: CC3D still shows the beam it traced before the kill, Epoxy traces it again at once. Only the drawing
+    // differs, and the next tick agrees, so the beam is not compared on that tick.
+    if ((frames[tick + lag].cc3d.others !== frames[tick + lag - 1].cc3d.others || frames[tick + lag].cc3d.player !== frames[tick + lag - 1].cc3d.player)) {
+      cc3d = { ...cc3d, beam: '' };
+      epoxy = { ...epoxy, beam: '' };
+    }
+    if (JSON.stringify(cc3d) !== JSON.stringify(epoxy)) {
+      mismatch = { tick, cc3d, epoxy };
+      break;
+    }
+  }
+  return { pair, frames, mismatch };
+}
