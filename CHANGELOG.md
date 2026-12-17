@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- Converted CC3D levels now match the reference on sliding-block pushes, plate and toggle timing, hold doors, blocked teleport exits and cloned blocks on ice. Replays of converted CC3D levels recorded before are signed with the previous version.
+
 ## [2.81.0] - 2026-12-17
 
 ### Added

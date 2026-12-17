@@ -436,7 +436,7 @@ export const CC3D_SLIDE_STEP_COOLDOWN_TICKS = 1;
 /** Ticks the player stays busy after the step that ends a slide, before his input is read again (converted CC3D level). */
 export const CC3D_SLIDE_END_WAIT_TICKS = 1;
 
-/** Slide delay of the first slide step of a block the player pushed onto ice or a force floor (converted CC3D level). */
+/** Slide delay of the first slide step of a block the player or a sliding block pushed onto ice or a force floor (converted CC3D level). */
 export const CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS = 2;
 
 /**

@@ -24,6 +24,7 @@ import { underlayAt, underlayMap } from '../Underlays';
 import { isConvertedCc3dLevel } from '../cc3d/cc3dConstants';
 import { firstValidLinksOf, usesCc2Engine, usesCcRules } from './ccRules';
 import { leaveSplash } from './epoxyBlocks';
+import { stepStillRuns } from './epoxyPlayer';
 import { CC2_FRAMES_PER_TICK } from './epoxyForceCycle';
 import type { CcGenerators } from './ccGenerators';
 import { DELAYED_GATE_KINDS, DELAYED_MEMORY_KINDS, type SignalEdge, type SignalNetwork } from './signalNetwork';
@@ -1840,7 +1841,10 @@ function restsOnButton(w: EpoxyWorld, e: RuntimeEntity): boolean {
  * pressing. Brown buttons keep their own rule (`isButtonPressed`), which the player and a block satisfy while moving too.
  */
 export function pressesPlate(w: EpoxyWorld, x: number, y: number, color: ChannelColor): boolean {
-  if (playerAtCell(w, x, y) !== undefined) return true;
+  const standing = playerAtCell(w, x, y);
+  // A converted CC3D level presses only for a player whose step has ended (Cc3dSimulation isPressed reads remaining === 0): it holds
+  // the cell from the start of its step but works nothing until it is over.
+  if (standing !== undefined && !(w.cc3dPace && stepStillRuns(standing))) return true;
   return w.entities.some((e) => e.x === x && e.y === y && !e.isSliding && e.arrivalTicks === undefined && isAtRest(w, e) && entityPressesPlate(e.type, e.kind, color));
 }
 
