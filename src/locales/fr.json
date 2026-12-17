@@ -4605,7 +4605,7 @@
       },
       "bot_static": {
         "name": "Robot fixe",
-        "label": "Epoxy joue un robot comme une tourelle qui tourne au premier pas puis toutes les trois secondes, se tourne dans le sens de chaque pas qu'il fait, et tire un faisceau de trois cases qui s'arrête là où un bloc de terre ne pourrait pas aller, comme dans CC3D. Un robot posé sur une machine à cloner diffère (voir son entrée)."
+        "label": "Epoxy joue un robot comme une tourelle qui se tourne dans le sens de chaque pas qu'il fait et tire un faisceau de trois cases qui s'arrête là où un bloc de terre ne pourrait pas aller, comme dans CC3D. Un robot posé sur une machine à cloner diffère (voir son entrée)."
       },
       "bot_cw": {
         "name": "Robot horaire",
@@ -4617,7 +4617,7 @@
       },
       "bot_multi": {
         "name": "Robot à virages multiples",
-        "label": "Epoxy joue un robot comme une tourelle qui tourne au premier pas puis toutes les trois secondes, se tourne dans le sens de chaque pas qu'il fait, et tire un faisceau de trois cases qui s'arrête là où un bloc de terre ne pourrait pas aller, comme dans CC3D. Un robot posé sur une machine à cloner diffère (voir son entrée)."
+        "label": "Epoxy joue un robot comme une tourelle qui se tourne dans le sens de chaque pas qu'il fait et tire un faisceau de trois cases de chaque côté, qui s'arrête là où un bloc de terre ne pourrait pas aller, comme dans CC3D. Un robot posé sur une machine à cloner diffère (voir son entrée)."
       },
       "bot_on_clone_machine": {
         "name": "Robot sur une machine à cloner",

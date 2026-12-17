@@ -90,7 +90,7 @@ describe('the rotation of a bot', () => {
     expect(run.frames.every((frame) => frame.cc3d.beam === '' && frame.epoxy.beam === '')).toBe(true);
   });
 
-  it('turns the standing player into the beam of a bot that comes round to him, and kills him alike', () => {
+  it('turns a bot round to the standing player, and kills the player alike', () => {
     const run = play(room('.....', '..B..', '@....'), { B: bot('bot_cw', 'N') }, 'N', LONG_TICKS);
     expect(run.mismatch).toBeNull();
     expect(run.pair.rig.player.alive).toBe(false);

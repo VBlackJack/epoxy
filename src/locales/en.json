@@ -4605,7 +4605,7 @@
       },
       "bot_static": {
         "name": "Static bot",
-        "label": "Epoxy plays a bot as a turret that turns at the first step and every three seconds, faces the way of every step it takes, and fires a three-cell beam that stops where a dirt block could not go, as in CC3D. A bot standing on a clone machine differs (see its own entry)."
+        "label": "Epoxy plays a bot as a turret that faces the way of every step it takes and fires a three-cell beam that stops where a dirt block could not go, as in CC3D. A bot standing on a clone machine differs (see its own entry)."
       },
       "bot_cw": {
         "name": "Clockwise bot",
@@ -4617,7 +4617,7 @@
       },
       "bot_multi": {
         "name": "Multi-turn bot",
-        "label": "Epoxy plays a bot as a turret that turns at the first step and every three seconds, faces the way of every step it takes, and fires a three-cell beam that stops where a dirt block could not go, as in CC3D. A bot standing on a clone machine differs (see its own entry)."
+        "label": "Epoxy plays a bot as a turret that faces the way of every step it takes and fires a three-cell beam on each side that stops where a dirt block could not go, as in CC3D. A bot standing on a clone machine differs (see its own entry)."
       },
       "bot_on_clone_machine": {
         "name": "Bot on a clone machine",
