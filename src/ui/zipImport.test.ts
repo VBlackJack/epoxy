@@ -43,7 +43,8 @@ const LIMITS: ZipImportLimits = {
   maxEntries: 100,
   maxTotalUncompressedBytes: 64 * KIB * KIB,
   maxCompressionRatio: 200,
-  maxFileBytes: 4 * KIB * KIB
+  maxFileBytes: 4 * KIB * KIB,
+  datSet: { maxFileBytes: 4 * KIB * KIB, choiceMax: 3, dac: { maxLines: 64, maxLineChars: 256 } }
 };
 const XSB_PUZZLE = 'Title: Tiny\n######\n#@$.-#\n######\n';
 const BOMB_BYTES = 5 * KIB * KIB;
@@ -83,7 +84,9 @@ describe('group choice', () => {
     expect(zipGroupOfName('pack.json')).toBe('single');
     expect(zipGroupOfName('puzzles.xsb')).toBe('single');
     expect(zipGroupOfName('readme.txt')).toBeNull();
-    expect(zipGroupOfName('replay.tws')).toBeNull();
+    expect(zipGroupOfName('replay.tws')).toBe('companion');
+    expect(zipGroupOfName('set.DAC')).toBe('companion');
+    expect(zipGroupOfName('set.ccx')).toBe('companion');
     expect(isZipFileName('PACK.ZIP')).toBe(true);
     expect(isZipFileName('pack.zip.txt')).toBe(false);
   });

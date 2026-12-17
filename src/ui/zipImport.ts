@@ -31,12 +31,25 @@ import { XSB_EXTENSIONS } from '../formats/XsbCodec';
 import { t } from '../i18n/I18nManager';
 import { isImportJunkPath } from './cc2Import';
 import { packNameFromFile, type ImportFileLike } from './cc3dImport';
+import { isDatCompanionFileName, isDatLevelFileName } from './datSetFileNames';
+import {
+  planDatSet,
+  readDacFiles,
+  stemOf,
+  type DatSetChoice,
+  type DatSetLimits,
+  type ReadDac
+} from './datSetImport';
+import { CCX_EXTENSION } from '../formats/CcxCodec';
+import { DAC_EXTENSION } from '../formats/DacConfig';
 import { formatMegabytes } from './importLimits';
 
 /**
  * Zip pack import. An archive is expanded into synthetic files that the existing importers read as if they had been
  * picked from disk. One archive imports one group of level files (CC2, CC3D, Diggy floors, or a single file of one of
- * the other formats); every other entry is reported, never imported.
+ * the other formats); every other entry is reported, never imported. A single group made of .dat/.ccl files is a dat set:
+ * the .dac, .ccx and .tws entries that go with it are read too, and when several .dat files could be imported the player
+ * is asked which one before any of them is inflated.
  */
 
 /** Extension of the archives the import opens. */
@@ -58,7 +71,10 @@ const SINGLE_FORMAT_EXTENSIONS: readonly string[] = ['.dat', '.ccl', '.json', '.
 const CC2_EXTENSIONS: readonly string[] = [CC2_LEVEL_EXTENSION, CC2_SCRIPT_EXTENSION];
 
 /** The group of level files an archive imports. */
-export type ZipGroup = 'cc2' | 'cc3d' | 'diggy' | 'single';
+export type ZipLevelGroup = 'cc2' | 'cc3d' | 'diggy' | 'single';
+
+/** The group an entry belongs to: a level group, or a companion (.dac, .ccx, .tws) that goes with a dat set. */
+export type ZipGroup = ZipLevelGroup | 'companion';
 
 /** What happened to one entry of the archive. */
 export type ZipOutcome = 'routed' | 'ignored' | 'junk' | 'refused';
@@ -88,6 +104,8 @@ export interface ZipImportLimits {
   maxCompressionRatio: number;
   /** Largest single entry, in bytes (import.maxFileBytes). */
   maxFileBytes: number;
+  /** Limits of the dat set read from the archive. */
+  datSet: DatSetLimits;
 }
 
 /** What the expansion needs of the archive file. */
@@ -98,11 +116,70 @@ export interface ZipSource {
 }
 
 /** Why an archive could not be expanded. */
-export type ZipExpandError = ZipFormatErrorCode | 'archive_too_large' | 'unsupported' | 'no_levels' | 'several_files' | 'mixed_formats';
+export type ZipExpandError =
+  | ZipFormatErrorCode
+  | 'archive_too_large'
+  | 'unsupported'
+  | 'no_levels'
+  | 'several_files'
+  | 'mixed_formats'
+  | 'too_many_packs';
 
-export type ZipExpansion =
-  | { ok: true; group: ZipGroup; files: ImportFileLike[]; packName: string; report: ZipReport }
-  | { ok: false; error: ZipExpandError; /** Level files found, for `several_files`. */ count?: number; report?: ZipReport };
+export interface ZipExpanded {
+  ok: true;
+  group: ZipLevelGroup;
+  /** The level files; for a dat set, the .dat first and then its companions. */
+  files: ImportFileLike[];
+  packName: string;
+  report: ZipReport;
+}
+
+export interface ZipFailure {
+  ok: false;
+  error: ZipExpandError;
+  /** Level files found, for `several_files`. */
+  count?: number;
+  report?: ZipReport;
+}
+
+/** One pack the player may pick from an archive that holds several .dat files. */
+export interface ZipChoiceCandidate {
+  label: string;
+}
+
+/** The archive is read and nothing is inflated but the small companions: the player picks a pack, then `extractChosenZipEntry` goes on. */
+export interface ZipNeedsChoice {
+  ok: false;
+  error: 'needs_choice';
+  candidates: ZipChoiceCandidate[];
+  pending: ZipChoicePending;
+  report: ZipReport;
+}
+
+export type ZipExpansion = ZipExpanded | ZipFailure | ZipNeedsChoice;
+
+type ExtractLimits = Parameters<typeof extractZipEntry>[2];
+
+/** What `extractChosenZipEntry` needs to finish an expansion that waits for a choice. */
+export interface ZipChoicePending {
+  readonly bytes: Uint8Array;
+  readonly extractLimits: ExtractLimits;
+  readonly createInflater: ZipInflaterFactory;
+  readonly packName: string;
+  readonly entries: ReadonlyArray<{ candidate: Candidate; choice: DatSetChoice }>;
+  /** Every .dac inflated, with the archive entry it came from. */
+  readonly dacs: ReadonlyArray<{ file: ImportFileLike; candidate: Candidate }>;
+  readonly readDacs: readonly ReadDac[];
+  /** Lower-case names of every .dat/.ccl of the archive. */
+  readonly levelNames: ReadonlySet<string>;
+  /** Every .ccx inflated, with the archive entry it came from. */
+  readonly ccxs: ReadonlyArray<{ file: ImportFileLike; candidate: Candidate }>;
+  /** Empty stand-ins for the .tws entries, which are never inflated. */
+  readonly twsFiles: readonly ImportFileLike[];
+  readonly tally: () => ZipReport;
+  /** Set once an extraction ran: a second one would charge the shared budget again. */
+  state: { used: boolean };
+}
 
 /** i18n keys of the refusal reasons, spelled out so the key scan sees them. */
 const REASON_KEYS: Record<ZipRefusalReason, string> = {
@@ -128,7 +205,8 @@ const ERROR_KEYS: Record<ZipExpandError, string> = {
   unsupported: 'app.packs.zip.error.unsupported.label',
   no_levels: 'app.packs.zip.error.no_levels.label',
   several_files: 'app.packs.zip.error.several_files.label',
-  mixed_formats: 'app.packs.zip.error.mixed_formats.label'
+  mixed_formats: 'app.packs.zip.error.mixed_formats.label',
+  too_many_packs: 'app.packs.dat_set.error.too_many_packs.label'
 };
 
 /** True for a file that is a zip archive, by its name. */
@@ -165,12 +243,13 @@ export function zipGroupOfName(name: string): ZipGroup | null {
   if (lower.endsWith(CC3D_XML_EXTENSION)) return 'cc3d';
   if (CC2_EXTENSIONS.some((ext) => lower.endsWith(ext))) return 'cc2';
   if (isDiggyFloorFileName(name)) return 'diggy';
+  if (isDatCompanionFileName(name)) return 'companion';
   if (SINGLE_FORMAT_EXTENSIONS.some((ext) => lower.endsWith(ext))) return 'single';
   return null;
 }
 
 /** The group of level files an archive imports, or the reason it imports none. */
-export function chooseZipGroup(counts: Readonly<Record<ZipGroup, number>>): ZipGroup | 'several_files' | 'mixed_formats' | 'no_levels' {
+export function chooseZipGroup(counts: Readonly<Record<ZipLevelGroup, number>>): ZipLevelGroup | 'several_files' | 'mixed_formats' | 'no_levels' {
   if (counts.cc2 > 0) return 'cc2';
   if (counts.cc3d > 0) return 'cc3d';
   if (counts.diggy > 0 && counts.single === 0) return 'diggy';
@@ -224,7 +303,7 @@ export async function expandZipFile(
   }
 
   const entries: ZipReportEntry[] = [];
-  const byGroup: Record<ZipGroup, Candidate[]> = { cc2: [], cc3d: [], diggy: [], single: [] };
+  const byGroup: Record<ZipGroup, Candidate[]> = { cc2: [], cc3d: [], diggy: [], single: [], companion: [] };
   const seen = new Set<string>();
   for (const entry of directory) {
     const path = normalizeZipPath(entry.path);
@@ -249,23 +328,44 @@ export async function expandZipFile(
   }
 
   const counts = { cc2: byGroup.cc2.length, cc3d: byGroup.cc3d.length, diggy: byGroup.diggy.length, single: byGroup.single.length };
-  const choice = chooseZipGroup(counts);
   const tally = (): ZipReport => {
     const outcomes = emptyCounts();
     for (const item of entries) outcomes[item.outcome]++;
     return { entries, counts: outcomes };
   };
+  const budget = { used: 0, max: limits.maxTotalUncompressedBytes };
+  const extractLimits: ExtractLimits = { maxEntryBytes: limits.maxFileBytes, maxCompressionRatio: limits.maxCompressionRatio, budget };
+  const packName = packNameFromFile(file.name);
+
+  // A group made only of .dat/.ccl files is a dat set: it may hold several packs, and its companions go with it.
+  const isDatSet =
+    counts.single > 0 && counts.cc2 === 0 && counts.cc3d === 0 && counts.diggy === 0 && byGroup.single.every((c) => isDatLevelFileName(baseNameOf(c.path)));
+  if (isDatSet) {
+    return expandDatSet({ bytes, byGroup, limits, extractLimits, createInflater, packName, tally });
+  }
+
+  const choice = chooseZipGroup(counts);
   if (choice === 'several_files' || choice === 'mixed_formats' || choice === 'no_levels') {
     return { ok: false, error: choice, count: counts.diggy + counts.single, report: tally() };
   }
+  const files = (await inflateCandidates(byGroup[choice], bytes, extractLimits, createInflater)).map((inflated) => inflated.file);
+  if (files.length === 0) return { ok: false, error: 'no_levels', report: tally() };
+  return { ok: true, group: choice, files, packName, report: tally() };
+}
 
-  const budget = { used: 0, max: limits.maxTotalUncompressedBytes };
-  const extractLimits = { maxEntryBytes: limits.maxFileBytes, maxCompressionRatio: limits.maxCompressionRatio, budget };
-  const files: ImportFileLike[] = [];
-  for (const { entry, path, report } of byGroup[choice]) {
+/** Inflates the candidates one after the other under one shared budget; a refused entry is reported and left out. */
+async function inflateCandidates(
+  candidates: readonly Candidate[],
+  bytes: Uint8Array,
+  extractLimits: ExtractLimits,
+  createInflater: ZipInflaterFactory
+): Promise<Array<{ file: ImportFileLike; candidate: Candidate }>> {
+  const files: Array<{ file: ImportFileLike; candidate: Candidate }> = [];
+  for (const candidate of candidates) {
+    const { entry, path, report } = candidate;
     try {
       const data = await extractZipEntry(bytes, entry, extractLimits, createInflater);
-      files.push(entryFile(path, data));
+      files.push({ file: entryFile(path, data), candidate });
       report.outcome = 'routed';
     } catch (err) {
       if (!(err instanceof ZipEntryError)) throw err;
@@ -273,17 +373,133 @@ export async function expandZipFile(
       report.reason = err.code;
     }
   }
-  if (files.length === 0) return { ok: false, error: 'no_levels', report: tally() };
-  return { ok: true, group: choice, files, packName: packNameFromFile(file.name), report: tally() };
+  return files;
+}
+
+interface DatSetExpansion {
+  bytes: Uint8Array;
+  byGroup: Record<ZipGroup, Candidate[]>;
+  limits: ZipImportLimits;
+  extractLimits: ExtractLimits;
+  createInflater: ZipInflaterFactory;
+  packName: string;
+  tally: () => ZipReport;
+}
+
+const isDacCandidate = (candidate: Candidate): boolean => baseNameOf(candidate.path).toLowerCase().endsWith(DAC_EXTENSION);
+
+/**
+ * The expansion of an archive whose level files are .dat/.ccl: the companions are inflated (they are small, under the
+ * same budget), the .dac files say which .dat each describes, and the level file imported is the only one, or the one the
+ * player picks. The .dat files that are not imported are never inflated.
+ */
+async function expandDatSet(input: DatSetExpansion): Promise<ZipExpansion> {
+  const { bytes, byGroup, limits, extractLimits, createInflater, packName, tally } = input;
+  const levels = byGroup.single;
+  const dacCandidates = byGroup.companion.filter(isDacCandidate);
+  const ccxCandidates = byGroup.companion.filter((candidate) => baseNameOf(candidate.path).toLowerCase().endsWith(CCX_EXTENSION));
+  const twsCandidates = byGroup.companion.filter((candidate) => !isDacCandidate(candidate) && !ccxCandidates.includes(candidate));
+  const dacs = await inflateCandidates(dacCandidates, bytes, extractLimits, createInflater);
+  const ccxs = await inflateCandidates(ccxCandidates, bytes, extractLimits, createInflater);
+  // Solutions are never inflated: empty stand-ins let the import report tell the player where they are loaded.
+  const twsFiles = twsCandidates.map(({ path }) => entryFile(path, new Uint8Array(0)));
+  const readDacs = await readDacFiles(
+    dacs.map((inflated) => inflated.file),
+    limits.datSet
+  );
+  const plan = planDatSet(
+    levels.map((candidate) => baseNameOf(candidate.path)),
+    readDacs
+  );
+
+  if (plan.choices.length > limits.datSet.choiceMax) {
+    // Nothing is imported: the companions inflated for the plan go back to ignored.
+    for (const { candidate } of [...dacs, ...ccxs]) candidate.report.outcome = 'ignored';
+    return { ok: false, error: 'too_many_packs', count: plan.choices.length, report: tally() };
+  }
+  const entries = plan.choices.map((choice) => ({ candidate: levels[choice.levelIndex], choice }));
+  const levelNames = new Set(levels.map((candidate) => baseNameOf(candidate.path).toLowerCase()));
+  const pending: ZipChoicePending = {
+    bytes,
+    extractLimits,
+    createInflater,
+    packName,
+    entries,
+    dacs,
+    readDacs,
+    levelNames,
+    ccxs,
+    twsFiles,
+    tally,
+    state: { used: false }
+  };
+  if (entries.length === 1) return finishDatSet(pending, 0, true);
+  const labelCounts = new Map<string, number>();
+  for (const { candidate } of entries) {
+    const lower = baseNameOf(candidate.path).toLowerCase();
+    labelCounts.set(lower, (labelCounts.get(lower) ?? 0) + 1);
+  }
+  const candidates = entries.map(({ candidate }) => {
+    const name = baseNameOf(candidate.path);
+    return { label: (labelCounts.get(name.toLowerCase()) ?? 0) > 1 ? candidate.path : name };
+  });
+  return { ok: false, error: 'needs_choice', candidates, pending, report: tally() };
+}
+
+/**
+ * Inflates the .dat the player picked from a `needs_choice` expansion and returns it with its companions. The other .dat
+ * files stay ignored and are never inflated.
+ */
+export async function extractChosenZipEntry(pending: ZipChoicePending, index: number): Promise<ZipExpansion> {
+  if (pending.state.used || !Number.isInteger(index) || index < 0 || index >= pending.entries.length) {
+    return { ok: false, error: 'no_levels', report: pending.tally() };
+  }
+  return finishDatSet(pending, index, false);
+}
+
+async function finishDatSet(pending: ZipChoicePending, index: number, keepAllDacs: boolean): Promise<ZipExpansion> {
+  pending.state.used = true;
+  const { candidate, choice } = pending.entries[index];
+  const levelFiles = await inflateCandidates([candidate], pending.bytes, pending.extractLimits, pending.createInflater);
+  if (levelFiles.length === 0) return { ok: false, error: 'no_levels', report: pending.tally() };
+  // A .dac that names another pack of the archive says nothing about this one: leave it out (and report it ignored).
+  // One that is unreadable, or names a .dat the archive does not hold, stays so the report can say so.
+  const kept: ImportFileLike[] = [];
+  pending.dacs.forEach(({ file, candidate: dacCandidate }, position) => {
+    const read = pending.readDacs[position];
+    const namesAbsent = read.result.ok && !pending.levelNames.has(read.result.config.file.toLowerCase());
+    if (keepAllDacs || !read.result.ok || choice.dac === read || namesAbsent) kept.push(file);
+    else dacCandidate.report.outcome = 'ignored';
+  });
+  // After a choice only the .ccx of the chosen pack goes on: a .ccx of another pack must not be taken for its own.
+  const chosenStem = stemOf(levelFiles[0].file.name);
+  const keptCcxs: ImportFileLike[] = [];
+  for (const { file, candidate: ccxCandidate } of pending.ccxs) {
+    if (keepAllDacs || stemOf(file.name) === chosenStem) keptCcxs.push(file);
+    else ccxCandidate.report.outcome = 'ignored';
+  }
+  return {
+    ok: true,
+    group: 'single',
+    files: [...levelFiles.map((inflated) => inflated.file), ...kept, ...keptCcxs, ...pending.twsFiles],
+    packName: pending.packName,
+    report: pending.tally()
+  };
 }
 
 /** The message that tells why an archive was not imported. */
 export function zipExpandErrorMessage(
-  result: Extract<ZipExpansion, { ok: false }>,
-  limits: Pick<ZipImportLimits, 'maxArchiveBytes' | 'maxEntries'>
+  result: ZipFailure,
+  limits: Pick<ZipImportLimits, 'maxArchiveBytes' | 'maxEntries' | 'datSet'>
 ): string {
+  const max =
+    result.error === 'too_many_entries'
+      ? limits.maxEntries
+      : result.error === 'too_many_packs'
+        ? limits.datSet.choiceMax
+        : formatMegabytes(limits.maxArchiveBytes);
   return t(ERROR_KEYS[result.error], {
-    max: result.error === 'too_many_entries' ? limits.maxEntries : formatMegabytes(limits.maxArchiveBytes),
+    max,
     count: result.count ?? 0
   });
 }

@@ -43,6 +43,14 @@ export function findImportZipConfigErrors(value: unknown): string[] {
     .map((key) => `import.zip.${key}: not a positive integer`);
 }
 
+/** Problems of the game.json import dat set limits (choice size, .dac line limits): each must be a positive integer. */
+export function findImportDatSetConfigErrors(value: unknown): string[] {
+  if (!isRecord(value)) return ['import: not an object'];
+  return ['datSetChoiceMax', 'dacMaxLines', 'dacMaxLineChars']
+    .filter((key) => !Number.isInteger(value[key]) || (value[key] as number) <= 0)
+    .map((key) => `import.${key}: not a positive integer`);
+}
+
 /** touch fields that are pixel or millisecond lengths: finite numbers, zero or more. */
 const TOUCH_LENGTH_KEYS = [
   'swipeDeadzonePx',

@@ -43,6 +43,7 @@ import { importCc3dSelection, importDiggySelection } from '../src/ui/cc3dImport'
 import { formatMegabytes } from '../src/ui/importLimits';
 import { importCc2Selection } from '../src/ui/cc2Import';
 import { expandZipFile, type ZipExpansion, type ZipOutcome } from '../src/ui/zipImport';
+import { datSetLimitsFrom } from '../src/ui/datSetImport';
 import { table } from './reportUtil';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -145,7 +146,7 @@ it('expands every local zip with the real limits and imports its chosen group', 
 
   loadTestConfigs();
   const config = ConfigRegistry.getGame().import;
-  const limits = { ...config.zip, maxFileBytes: config.maxFileBytes };
+  const limits = { ...config.zip, maxFileBytes: config.maxFileBytes, datSet: datSetLimitsFrom(config) };
   const rows: ArchiveRow[] = [];
   for (const path of zips) {
     const bytes = new Uint8Array(readFileSync(path));
@@ -187,7 +188,7 @@ it('expands every local zip with the real limits and imports its chosen group', 
       row.levelsImported = imported.levels;
       row.note = [row.note, imported.note].filter(Boolean).join('; ');
     } else {
-      row.note = [row.note, `not imported: ${result.error}${result.count ? ` (${result.count} level files)` : ''}`].filter(Boolean).join('; ');
+      row.note = [row.note, `not imported: ${result.error}${'count' in result && result.count ? ` (${result.count} level files)` : ''}`].filter(Boolean).join('; ');
     }
     rows.push(row);
   }

@@ -761,8 +761,11 @@
     "ratingMax": 5
   },
   "import": {
-    "maxFileBytes": 4194304,
+    "maxFileBytes": 16777216,
     "maxLevels": 1000,
+    "datSetChoiceMax": 12,
+    "dacMaxLines": 64,
+    "dacMaxLineChars": 256,
     "zip": {
       "maxArchiveBytes": 33554432,
       "maxEntries": 4096,

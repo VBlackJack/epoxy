@@ -22,6 +22,8 @@ import { LevelValidator } from '../core/LevelValidator';
 import type { CompiledLevel } from '../core/types';
 import { t } from '../i18n/I18nManager';
 import { isCc2FileName } from './cc2Import';
+import { isDatCompanionFileName, isDatLevelFileName, isDatSetFileName } from './datSetFileNames';
+import { DAC_EXTENSION } from '../formats/DacConfig';
 import { formatMegabytes, isImportSizeAllowed } from './importLimits';
 
 /** i18n key of the message for a file over the size limit. */
@@ -46,7 +48,7 @@ export interface ImportFileLike extends ImportableFile {
 }
 
 /** How a selection of files is to be imported. */
-export type ImportSelectionKind = 'cc3d' | 'cc2' | 'diggy' | 'single' | 'several' | 'mixed';
+export type ImportSelectionKind = 'cc3d' | 'cc2' | 'diggy' | 'datSet' | 'single' | 'several' | 'mixed';
 
 /** True for a level file of the cc3d ruleset. */
 export function isCc3dFileName(name: string): boolean {
@@ -55,16 +57,21 @@ export function isCc3dFileName(name: string): boolean {
 
 /**
  * XML files import together as one pack, so do CC2 level and script files (.c2m, .c2g), and multiple Diggy floor JSON files
- * (`floors_*.json` / `*.diggy.json`) import together as one pack; any other
- * format imports one file at a time, so several of them or a mixed selection
- * are refused (nothing is imported).
+ * (`floors_*.json` / `*.diggy.json`) import together as one pack. A selection made only of .dat/.ccl/.dac/.ccx/.tws
+ * files (at least one level file or .dac) is a dat set, which imports one pack with its companions; so does a lone
+ * .dac, .ccx or .tws (or any number of them with no level file), which gets its own message. Any other format imports one file at a time, so several of them or a
+ * mixed selection are refused (nothing is imported).
  */
 export function classifyImportSelection(names: readonly string[]): ImportSelectionKind {
   const xmlCount = names.filter(isCc3dFileName).length;
   if (xmlCount > 0) return xmlCount === names.length ? 'cc3d' : 'mixed';
   const cc2Count = names.filter(isCc2FileName).length;
   if (cc2Count > 0) return cc2Count === names.length ? 'cc2' : 'mixed';
+  if (names.length > 0 && names.every(isDatCompanionFileName)) return 'datSet';
   if (names.length <= 1) return 'single';
+  if (names.every(isDatSetFileName) && names.some((name) => isDatLevelFileName(name) || name.toLowerCase().endsWith(DAC_EXTENSION))) {
+    return 'datSet';
+  }
   const diggyCount = names.filter(isDiggyFloorFileName).length;
   if (diggyCount === names.length) return 'diggy';
   return diggyCount > 0 ? 'mixed' : 'several';
