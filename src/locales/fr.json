@@ -1213,7 +1213,7 @@
         "label": "Ce dossier contient plus de {max} éléments. Rien n'a été importé."
       },
       "imported_ignored_files": {
-        "label": "{count, plural, one {# fichier n'était pas un fichier de niveau et a été laissé de côté.} other {# fichiers n'étaient pas des fichiers de niveau et ont été laissés de côté.}}"
+        "label": "{count, plural, one {# fichier de la sélection a été laissé de côté.} other {# fichiers de la sélection ont été laissés de côté.}}"
       },
       "imported_files_skipped_toast": {
         "label": "Pack \"{name}\" ({count, plural, one {# niveau} other {# niveaux}}) importé ; {skipped, plural, one {# fichier a été ignoré} other {# fichiers ont été ignorés}} car illisibles."

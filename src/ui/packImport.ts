@@ -31,7 +31,7 @@ import {
   type ImportFileLike
 } from './cc3dImport';
 import { formatMegabytes, isImportSizeAllowed } from './importLimits';
-import { keepFolderFiles, keepLevelFiles } from './importSelection';
+import { isRecognizedImportName, keepFolderFiles, keepLevelFiles } from './importSelection';
 import { cc2PackNameFromFile, dropImportJunk, folderNameOf, importCc2Selection, CC2_ERROR_NO_LEVELS_KEY } from './cc2Import';
 import { cc2ImportNoticeLines } from './cc2Display';
 import { Cc2SourceStorage } from '../storage/Cc2SourceStorage';
@@ -73,7 +73,7 @@ export interface PackImportHost {
     ignoredFiles?: number
   ): Promise<void>;
   /** True when the JSON text was a pack file and has been imported as such. */
-  tryImportPackFile(text: string): Promise<boolean>;
+  tryImportPackFile(text: string, ignoredFiles?: number): Promise<boolean>;
 }
 
 /** How the selection came to be: a folder (picked or dropped) imports one group of its files, whatever else it holds. */
@@ -98,9 +98,11 @@ export async function handleImportedFiles(
     return;
   }
   // An archive is expanded before anything else is looked at: it imports on its own or not at all. A folder never holds one.
-  if (!options.folder && selected.some((f) => isZipFileName(f.name))) {
-    if (selected.length > 1) await host.showStatus(t('app.packs.zip.error.with_other_files.label'));
-    else await handleZipFile(host, selected[0]);
+  // Files that are not level files (a readme) do not count against it.
+  const zipSide = options.folder ? [] : selected.filter((f) => isZipFileName(f.name) || isRecognizedImportName(f.name));
+  if (zipSide.some((f) => isZipFileName(f.name))) {
+    if (zipSide.length > 1) await host.showStatus(t('app.packs.zip.error.with_other_files.label'));
+    else await handleZipFile(host, zipSide[0]);
     return;
   }
   const { files: kept, ignored } = options.folder ? keepFolderFiles(selected) : keepLevelFiles(selected);
@@ -113,7 +115,8 @@ export async function handleImportedFiles(
       ? {
           ...host,
           finishPackImport: (packName, levels, skippedCount, skippedKey, metadata) =>
-            host.finishPackImport(packName, levels, skippedCount, skippedKey, metadata, ignored)
+            host.finishPackImport(packName, levels, skippedCount, skippedKey, metadata, ignored),
+          tryImportPackFile: (text) => host.tryImportPackFile(text, ignored)
         }
       : host;
   await importKeptFiles(flowHost, kept);

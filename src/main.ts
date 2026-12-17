@@ -207,12 +207,12 @@ import {
   TOAST_DURATION_MS,
   TOUCH_DEFAULTS
 } from './ui/uiConstants';
-import { choiceDialog, noteInOpenChoice } from './ui/choiceDialog';
+import { choiceDialog, choiceDialogSerial, noteInOpenChoice } from './ui/choiceDialog';
 import { createImportGuard } from './ui/importGuard';
 import { collectDroppedFiles, DroppedFolderTooLargeError } from './ui/importSelection';
 import type { ImportFileLike } from './ui/cc3dImport';
 import { importFailureRequest, importFeedbackChannel } from './ui/importFeedback';
-import { handleImportedFiles as runPackImport, importErrorMessage as packImportErrorMessage } from './ui/packImport';
+import { handleImportedFiles as runPackImport, importErrorMessage as packImportErrorMessage, noRecognizedFilesMessage } from './ui/packImport';
 import { HighScoreStore } from './storage/highScoreStore';
 import { ScoresModal } from './ui/scoresModal';
 import { TwsSolutionFlow } from './ui/twsSolutionFlow';
@@ -1112,11 +1112,18 @@ class EpoxyApplication {
     this.setDrawerOpen(false);
   }
 
-  /** One import at a time; "My packs" is marked busy while it runs. */
+  /** Ids of the buttons that start an import; they are marked disabled while one runs. */
+  private static readonly IMPORT_BUTTON_IDS = ['btn-import-pack', 'packs-import-btn', 'btn-import-folder'] as const;
+  /** Number of questions opened when the running import started: a dialog opened after it belongs to that import. */
+  private importDialogSerial = 0;
+
+  /** One import at a time; the buttons that start one say so while it runs (the live region of "My packs" stays readable). */
   private readonly importGuard = createImportGuard((busy) => {
-    const region = byId('packs-modal');
-    if (busy) region?.setAttribute('aria-busy', 'true');
-    else region?.removeAttribute('aria-busy');
+    if (busy) this.importDialogSerial = choiceDialogSerial();
+    for (const id of EpoxyApplication.IMPORT_BUTTON_IDS) {
+      if (busy) byId(id)?.setAttribute('aria-disabled', 'true');
+      else byId(id)?.removeAttribute('aria-disabled');
+    }
   });
 
   /** Entry point of every import; the flow itself lives in the pack import module. `folder`: the files come from a folder. */
@@ -1129,7 +1136,7 @@ class EpoxyApplication {
     await this.importGuard.run(task, () => {
       const message = t('app.packs.import_in_progress.label');
       // An open dialog of the running import must stay: a second dialog would replace it. Its note line says the refusal.
-      if (!noteInOpenChoice(message)) this.notifyFromPackManager(message);
+      if (!noteInOpenChoice(message, this.importDialogSerial)) this.notifyFromPackManager(message);
     });
   }
 
@@ -1139,6 +1146,7 @@ class EpoxyApplication {
       try {
         const { files, folder } = await dropped;
         if (files.length > 0) await this.runImport(files, folder);
+        else if (folder) await this.showImportFailure(noRecognizedFilesMessage());
       } catch (err) {
         this.clearTransientStatus();
         await this.showImportFailure(
@@ -1666,7 +1674,8 @@ class EpoxyApplication {
       e.preventDefault();
       dropOverlay?.classList.add('hidden');
       const data = e.dataTransfer;
-      if (!data) return;
+      // A drag of text or a link holds no file: nothing to import, so no busy message either.
+      if (!data || (data.files.length === 0 && !Array.from(data.items ?? []).some((item) => item.kind === 'file'))) return;
       // The entries are read before anything is awaited: the browser empties the drop data once this handler returns.
       const dropped = collectDroppedFiles(data, ConfigRegistry.getGame().import.zip.maxEntries);
       void this.handleDroppedData(dropped);

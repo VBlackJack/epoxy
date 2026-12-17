@@ -120,6 +120,11 @@ describe('collectDroppedFiles', () => {
     expect(await result.files[0].text()).toBe('a');
   });
 
+  it('refuses a folder whose first batch is already over the bound', async () => {
+    const tree = directoryEntry('/Big', [fileEntry('/Big/1.c2m', ''), fileEntry('/Big/2.c2m', ''), fileEntry('/Big/3.c2m', '')], 10);
+    await expect(collectDroppedFiles({ files: [], items: [itemOf(tree)] }, 2)).rejects.toBeInstanceOf(DroppedFolderTooLargeError);
+  });
+
   it('refuses a folder with more entries than the bound', async () => {
     const tree = directoryEntry('/Big', [fileEntry('/Big/1.c2m', ''), fileEntry('/Big/2.c2m', ''), fileEntry('/Big/3.c2m', '')]);
     await expect(collectDroppedFiles({ files: [], items: [itemOf(tree)] }, 2)).rejects.toBeInstanceOf(DroppedFolderTooLargeError);

@@ -96,13 +96,14 @@ function fileOfEntry(entry: FileSystemFileEntry): Promise<File> {
 }
 
 /** Every entry of a directory: `readEntries` answers in batches and an empty batch ends the list. */
-async function entriesOfDirectory(directory: FileSystemDirectoryEntry): Promise<FileSystemEntry[]> {
+async function entriesOfDirectory(directory: FileSystemDirectoryEntry, checkCount: (batchTotal: number) => void): Promise<FileSystemEntry[]> {
   const reader = directory.createReader();
   const all: FileSystemEntry[] = [];
   for (;;) {
     const batch = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
     if (batch.length === 0) return all;
     all.push(...batch);
+    checkCount(all.length);
   }
 }
 
@@ -132,7 +133,10 @@ async function walkEntries(entries: readonly (FileSystemEntry | null)[], maxEntr
       files.push(entryFile(file, entry.fullPath.replace(LEADING_SEPARATOR_PATTERN, '')));
       return;
     }
-    for (const child of await entriesOfDirectory(entry as FileSystemDirectoryEntry)) await visit(child);
+    const children = await entriesOfDirectory(entry as FileSystemDirectoryEntry, (batchTotal) => {
+      if (seen + batchTotal > maxEntries) throw new DroppedFolderTooLargeError(maxEntries);
+    });
+    for (const child of children) await visit(child);
   };
   for (const entry of entries) {
     if (entry) await visit(entry);

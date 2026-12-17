@@ -102,6 +102,36 @@ describe('a selection that holds more than level files', () => {
   });
 });
 
+describe('files that are not level files beside a pack file or an archive', () => {
+  beforeEach(() => {
+    loadTestConfigs();
+    vi.mocked(choiceDialog).mockClear();
+  });
+
+  it('hands the count of left-out files to the pack file import', async () => {
+    const host = hostOf();
+    host.tryImportPackFile.mockResolvedValue(true);
+    await handleImportedFiles(host, [fileOf('pack.json', '{}'), fileOf('readme.txt', 'hi')]);
+    expect(host.tryImportPackFile).toHaveBeenCalledWith('{}', 1);
+  });
+
+  it('imports an archive that comes with a readme', async () => {
+    const host = hostOf();
+    await handleImportedFiles(host, [
+      fileOf('Tiny.zip', buildZip([{ name: 'puzzles.xsb', data: bytesOf(XSB_PUZZLE) }])),
+      fileOf('readme.txt', 'hi')
+    ]);
+    expect(host.showStatus).not.toHaveBeenCalled();
+    expect(host.finishPackImport).toHaveBeenCalledTimes(1);
+  });
+
+  it('still refuses an archive beside a level file', async () => {
+    const host = hostOf();
+    await handleImportedFiles(host, [fileOf('Tiny.zip', buildZip([])), dat('a.dat')]);
+    expect(host.showStatus).toHaveBeenCalledWith('app.packs.zip.error.with_other_files.label');
+  });
+});
+
 describe('a folder', () => {
   beforeEach(() => {
     loadTestConfigs();
