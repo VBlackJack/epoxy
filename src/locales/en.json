@@ -1218,9 +1218,6 @@
       "imported_files_skipped_toast": {
         "label": "Pack \"{name}\" ({count, plural, one {# level} other {# levels}}) imported; {skipped, plural, one {# file was} other {# files were}} skipped because they cannot be read."
       },
-      "imported_levels_failed_toast": {
-        "label": "Pack \"{name}\" ({count, plural, one {# level} other {# levels}}) imported; {skipped, plural, one {# level} other {# levels}} could not be converted and {skipped, plural, one {was} other {were}} skipped."
-      },
       "import_error": {
         "label": "Could not read this file."
       },
@@ -4242,16 +4239,16 @@
           "label": "CC3D import"
         },
         "summary": {
-          "label": "{count, plural, one {# level imported} other {# levels imported}} as Epoxy levels: {exact, plural, one {# exact} other {# exact}}, {approx, plural, one {# approximate} other {# approximate}}, {lost, plural, one {# not fully playable} other {# not fully playable}}."
+          "label": "{count, plural, one {# level imported} other {# levels imported}} {exact, plural, one {# converted exactly} other {# converted exactly}}, {approx, plural, one {# converted approximately} other {# converted approximately}}, {lost, plural, one {# kept on the CC3D engine} other {# kept on the CC3D engine}}."
         },
         "lost": {
-          "label": "Not fully playable (mechanics Epoxy cannot hold), levels: {levels}."
+          "label": "Kept on the CC3D engine, without the Epoxy aids (mechanics Epoxy cannot hold), levels: {levels}."
         },
         "invalid": {
           "label": "Levels with validator errors: {levels}."
         },
         "failed": {
-          "label": "Levels that failed to convert and were skipped: {levels}."
+          "label": "Kept on the CC3D engine, without the Epoxy aids (the conversion failed), levels: {levels}."
         },
         "close": {
           "label": "Close"

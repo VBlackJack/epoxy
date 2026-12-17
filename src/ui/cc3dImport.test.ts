@@ -31,7 +31,6 @@ import { LevelValidator } from '../core/LevelValidator';
 import { isConvertedCc3dLevel } from '../core/cc3d/cc3dConstants';
 import { ensureUniqueLevelIds } from '../config/ConfigValidation';
 import * as Converter from '../core/cc3d/cc3dToEpoxy';
-import * as Coverage from '../core/cc3d/epoxyCoverage';
 import { featuresFor } from '../core/RulesetFeatures';
 import { CC3D_ERROR_KEYS, Cc3dImportError, decodeCc3dFiles } from '../formats/Cc3dXmlCodec';
 import { loadTestConfigs } from '../test/loadTestConfigs';
@@ -191,13 +190,19 @@ describe('import as Epoxy levels', () => {
     expect(summary.exact + summary.approx + summary.lostLevels.length).toBe(1);
   });
 
-  it('keeps a level the converter marks lost in the pack and names it', () => {
+  it('keeps a level the converter marks lost on the CC3D engine as decoded and names it', () => {
     const decoded = decodeCc3dFiles([{ name: '1.xml', bytes: BYTES }], 'Pack').levels;
-    const real = Coverage.classifyLevel;
-    const spy = vi.spyOn(Coverage, 'classifyLevel').mockImplementation((level) => ({ ...real(level), verdict: 'lost' }));
+    const real = Converter.convertCc3dLevel;
+    const spy = vi.spyOn(Converter, 'convertCc3dLevel').mockImplementation((source) => {
+      const result = real(source);
+      return { ...result, report: { ...result.report, lost: [{ key: 'test.lost', reason: 'lost' }] } };
+    });
     const { levels, summary } = convertImportedLevels(decoded);
     spy.mockRestore();
     expect(levels).toHaveLength(1);
+    expect(levels[0]).toBe(decoded[0]);
+    expect(levels[0].ruleset).toBe('cc3d');
+    expect(levels[0].cc3d).toBeDefined();
     expect(summary.lostLevels).toEqual(['1']);
     expect(summary.exact + summary.approx).toBe(0);
   });
@@ -235,7 +240,7 @@ describe('import as Epoxy levels', () => {
     expect(isConvertedCc3dLevel({ id: 'plain_2' })).toBe(false);
   });
 
-  it('reports a level whose conversion throws and carries on with the others', () => {
+  it('keeps a level whose conversion throws on the CC3D engine and carries on with the others', () => {
     const decoded = decodeCc3dFiles(
       [
         { name: '1.xml', bytes: BYTES },
@@ -251,12 +256,14 @@ describe('import as Epoxy levels', () => {
     });
     const { levels, summary } = convertImportedLevels(decoded);
     spy.mockRestore();
-    expect(levels.map((l) => l.number)).toEqual([1, 3]);
+    expect(levels.map((l) => l.number)).toEqual([1, 2, 3]);
+    expect(levels.map((l) => l.ruleset)).toEqual(['epoxy', 'cc3d', 'epoxy']);
+    expect(levels[1].cc3d).toBeDefined();
     expect(summary.failedLevels).toEqual(['2']);
-    expect(summary.imported).toBe(2);
+    expect(summary.imported).toBe(3);
   });
 
-  it('keeps a level that failed to convert out of the skipped files count', async () => {
+  it('keeps a level that failed to convert in the pack and out of the skipped files count', async () => {
     const real = Converter.convertCc3dLevel;
     const spy = vi.spyOn(Converter, 'convertCc3dLevel').mockImplementation((source) => {
       if (source.number === 1) throw new Error('boom');
@@ -264,7 +271,8 @@ describe('import as Epoxy levels', () => {
     });
     const result = await importCc3dSelection([file('1.xml', VALID, 1), file('2.xml', VALID, 1)], MAX_BYTES, 'Pack');
     spy.mockRestore();
-    expect(result.levels).toHaveLength(1);
+    expect(result.levels).toHaveLength(2);
+    expect(result.levels[0].ruleset).toBe('cc3d');
     expect(result.skipped).toBe(0);
     expect(result.summary.failedLevels).toEqual(['1']);
   });

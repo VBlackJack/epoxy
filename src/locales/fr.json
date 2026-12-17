@@ -1218,9 +1218,6 @@
       "imported_files_skipped_toast": {
         "label": "Pack \"{name}\" ({count, plural, one {# niveau} other {# niveaux}}) importé ; {skipped, plural, one {# fichier a été ignoré} other {# fichiers ont été ignorés}} car illisibles."
       },
-      "imported_levels_failed_toast": {
-        "label": "Pack \"{name}\" ({count, plural, one {# niveau} other {# niveaux}}) importé ; {skipped, plural, one {# niveau n'a pas pu être converti et a été ignoré} other {# niveaux n'ont pas pu être convertis et ont été ignorés}}."
-      },
       "import_error": {
         "label": "Impossible de lire ce fichier."
       },
@@ -4242,16 +4239,16 @@
           "label": "Import CC3D"
         },
         "summary": {
-          "label": "{count, plural, one {# niveau importé} other {# niveaux importés}} comme niveaux Epoxy : {exact, plural, one {# exact} other {# exacts}}, {approx, plural, one {# approché} other {# approchés}}, {lost, plural, one {# pas entièrement jouable} other {# pas entièrement jouables}}."
+          "label": "{count, plural, one {# niveau importé} other {# niveaux importés}} {exact, plural, one {# converti exactement} other {# convertis exactement}}, {approx, plural, one {# converti approximativement} other {# convertis approximativement}}, {lost, plural, one {# gardé sur le moteur CC3D} other {# gardés sur le moteur CC3D}}."
         },
         "lost": {
-          "label": "Pas entièrement jouables (mécanismes qu'Epoxy ne peut pas tenir), niveaux : {levels}."
+          "label": "Gardés sur le moteur CC3D, sans les aides d'Epoxy (mécanismes qu'Epoxy ne peut pas tenir), niveaux : {levels}."
         },
         "invalid": {
           "label": "Niveaux avec des erreurs du validateur : {levels}."
         },
         "failed": {
-          "label": "Niveaux dont la conversion a échoué, ignorés : {levels}."
+          "label": "Gardés sur le moteur CC3D, sans les aides d'Epoxy (la conversion a échoué), niveaux : {levels}."
         },
         "close": {
           "label": "Fermer"

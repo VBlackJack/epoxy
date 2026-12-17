@@ -16,11 +16,10 @@
 
 import { CC3D_XML_EXTENSION, Cc3dImportError, decodeCc3dFiles } from '../formats/Cc3dXmlCodec';
 import { decodeDiggyFiles, isDiggyFloorFileName } from '../formats/DiggyCodec';
-import { convertCc3dLevel } from '../core/cc3d/cc3dToEpoxy';
-import { classifyLevel } from '../core/cc3d/epoxyCoverage';
 import { LevelValidator } from '../core/LevelValidator';
 import type { CompiledLevel } from '../core/types';
 import { t } from '../i18n/I18nManager';
+import { convertOrKeepCc3dLevel } from '../packs/cc3dMigration';
 import { isCc2FileName } from './cc2Import';
 import { isDatCompanionFileName, isDatLevelFileName, isDatSetFileName } from './datSetFileNames';
 import { DAC_EXTENSION } from '../formats/DacConfig';
@@ -79,15 +78,15 @@ export function classifyImportSelection(names: readonly string[]): ImportSelecti
 
 /** What the import made of the levels of a CC3D selection, by level label (the map id of the file, else the level number). Nothing is dropped without being named here. */
 export interface Cc3dImportSummary {
-  /** Levels imported as Epoxy levels. */
+  /** Levels imported: converted to Epoxy levels, or kept on the CC3D engine. */
   readonly imported: number;
   readonly exact: number;
   readonly approx: number;
-  /** Imported levels the converter marks lost: they hold mechanics Epoxy cannot play. */
+  /** Imported levels the converter marks lost: they hold mechanics Epoxy cannot play and stay on the CC3D engine. */
   readonly lostLevels: readonly string[];
-  /** Imported levels whose converted form holds a validator error. */
+  /** Converted levels whose Epoxy form holds a validator error. */
   readonly invalidLevels: readonly string[];
-  /** Levels whose conversion threw: reported and left out of the pack. */
+  /** Imported levels whose conversion threw: they stay on the CC3D engine. */
   readonly failedLevels: readonly string[];
 }
 
@@ -138,8 +137,8 @@ export async function importCc3dSelection(
 /**
  * Turns the decoded CC3D levels into native Epoxy levels, which the Epoxy engine plays with all its aids. The converted
  * level keeps the CC3D level it came from in `cc3dSource`, so it can be converted again when the converter improves.
- * A level the converter marks lost, or the validator flags, is still imported and named in the summary; a level whose
- * conversion throws is named as failed and left out, and the others go on.
+ * A level whose conversion throws, or which the converter marks lost, stays as decoded on the CC3D engine (the decision
+ * of `convertOrKeepCc3dLevel`, shared with the load-time migration) and is named in the summary; the others go on.
  */
 export function convertImportedLevels(decoded: readonly CompiledLevel[]): { levels: CompiledLevel[]; summary: Cc3dImportSummary } {
   const levels: CompiledLevel[] = [];
@@ -152,18 +151,17 @@ export function convertImportedLevels(decoded: readonly CompiledLevel[]): { leve
     const cc3d = source.cc3d;
     if (!cc3d) continue;
     const label = cc3d.mapId ?? String(source.number);
-    try {
-      const verdict = classifyLevel(cc3d, source.timeLimitSeconds).verdict;
-      const converted = convertCc3dLevel(source).level;
-      const hasErrors = LevelValidator.validate(converted).issues.some((issue) => issue.severity === 'error');
-      levels.push({ ...converted, cc3dSource: cc3d });
-      if (verdict === 'exact') exact++;
-      else if (verdict === 'approx') approx++;
-      else lostLevels.push(label);
-      if (hasErrors) invalidLevels.push(label);
-    } catch {
-      failedLevels.push(label);
+    const outcome = convertOrKeepCc3dLevel(source);
+    if (outcome.kind === 'kept') {
+      levels.push(source);
+      (outcome.reason === 'lost' ? lostLevels : failedLevels).push(label);
+      continue;
     }
+    const { level, report } = outcome.result;
+    levels.push({ ...level, cc3dSource: cc3d });
+    if (report.approx.length > 0) approx++;
+    else exact++;
+    if (LevelValidator.validate(level).issues.some((issue) => issue.severity === 'error')) invalidLevels.push(label);
   }
   return { levels, summary: { imported: levels.length, exact, approx, lostLevels, invalidLevels, failedLevels } };
 }
@@ -181,7 +179,7 @@ export function cc3dImportReportLines(summary: Cc3dImportSummary): string[] {
       count: summary.imported,
       exact: summary.exact,
       approx: summary.approx,
-      lost: summary.lostLevels.length
+      lost: summary.lostLevels.length + summary.failedLevels.length
     })
   ];
   if (summary.lostLevels.length > 0) lines.push(t('cc3d.import.report.lost.label', { levels: levelNumbersText(summary.lostLevels) }));
