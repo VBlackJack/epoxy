@@ -59,7 +59,8 @@ import type { CompiledLevel, LevelBlueprint } from '../core/types';
 
 /** What the import flow asks of the shell; every member is read when the flow acts. */
 export interface PackImportHost {
-  showStatus(message: string): void;
+  /** Tells the player an import failed; the shell may answer with a dialog, so every call is awaited. */
+  showStatus(message: string): void | Promise<void>;
   /** Registers an imported pack, opens its first level and announces the result. */
   finishPackImport(
     packName: string,
@@ -83,7 +84,7 @@ export async function handleImportedFiles(host: PackImportHost, files: readonly 
   files = selected;
   // An archive is expanded before anything else is looked at: it imports on its own or not at all.
   if (files.some((f) => isZipFileName(f.name))) {
-    if (files.length > 1) host.showStatus(t('app.packs.zip.error.with_other_files.label'));
+    if (files.length > 1) await host.showStatus(t('app.packs.zip.error.with_other_files.label'));
     else await handleZipFile(host, files[0]);
     return;
   }
@@ -104,10 +105,10 @@ export async function handleImportedFiles(host: PackImportHost, files: readonly 
       await handleImportedFile(host, files[0]);
       return;
     case 'several':
-      host.showStatus(t('app.packs.import_one_file_only.label'));
+      await host.showStatus(t('app.packs.import_one_file_only.label'));
       return;
     case 'mixed':
-      host.showStatus(importErrorMessage());
+      await host.showStatus(importErrorMessage());
       return;
   }
 }
@@ -134,7 +135,7 @@ async function handleCc3dFiles(host: PackImportHost, files: readonly ImportFileL
         await showReport();
         return false;
       }
-      host.showStatus(firstError ? t(firstError.key, { ...firstError.params }) : importErrorMessage());
+      await host.showStatus(firstError ? t(firstError.key, { ...firstError.params }) : importErrorMessage());
       return false;
     }
     // Unreadable files and levels that failed to convert are told apart; unreadable files come first when both occur.
@@ -149,7 +150,7 @@ async function handleCc3dFiles(host: PackImportHost, files: readonly ImportFileL
     return true;
   } catch (err) {
     console.error('CC3D import failed:', err);
-    host.showStatus(importErrorMessage());
+    await host.showStatus(importErrorMessage());
     return false;
   }
 }
@@ -160,7 +161,7 @@ async function handleCc2Files(host: PackImportHost, files: readonly ImportFileLi
     const maxBytes = ConfigRegistry.getGame().import.maxFileBytes;
     const result = await importCc2Selection(files, maxBytes, formatMegabytes, ConfigRegistry.getLevelSizeBounds());
     if (result.levels.length === 0) {
-      host.showStatus(
+      await host.showStatus(
         result.firstError ? t(result.firstError.key, result.firstError.params) : t(CC2_ERROR_NO_LEVELS_KEY)
       );
       return false;
@@ -184,7 +185,7 @@ async function handleCc2Files(host: PackImportHost, files: readonly ImportFileLi
     return true;
   } catch (err) {
     console.error('CC2 import failed:', err);
-    host.showStatus(importErrorMessage());
+    await host.showStatus(importErrorMessage());
     return false;
   }
 }
@@ -198,7 +199,7 @@ async function handleDiggyFiles(host: PackImportHost, files: readonly ImportFile
       packName
     );
     if (levels.length === 0) {
-      host.showStatus(
+      await host.showStatus(
         tooLargeMaxMb ? t('app.packs.import_too_large.label', { max: tooLargeMaxMb }) : importErrorMessage()
       );
       return false;
@@ -207,7 +208,7 @@ async function handleDiggyFiles(host: PackImportHost, files: readonly ImportFile
     return true;
   } catch (err) {
     console.error('Diggy import failed:', err);
-    host.showStatus(importErrorMessage());
+    await host.showStatus(importErrorMessage());
     return false;
   }
 }
@@ -218,7 +219,7 @@ async function handleImportedFile(host: PackImportHost, file: ImportFileLike, pa
 
   const maxBytes = ConfigRegistry.getGame().import.maxFileBytes;
   if (!isImportSizeAllowed(file.size, maxBytes)) {
-    host.showStatus(t('app.packs.import_too_large.label', { max: formatMegabytes(maxBytes) }));
+    await host.showStatus(t('app.packs.import_too_large.label', { max: formatMegabytes(maxBytes) }));
     return false;
   }
 
@@ -252,13 +253,13 @@ async function handleImportedFile(host: PackImportHost, file: ImportFileLike, pa
         throw new Error('Empty pack');
       }
     } else {
-      host.showStatus(importErrorMessage());
+      await host.showStatus(importErrorMessage());
       return false;
     }
     await host.finishPackImport(packName, levels, skippedCount, 'app.packs.imported_skipped_toast.label');
     return true;
   } catch (err) {
-    host.showStatus(importFailureMessage(err));
+    await host.showStatus(importFailureMessage(err));
     return false;
   }
 }
@@ -282,7 +283,7 @@ async function handleDatSetFiles(host: PackImportHost, files: readonly ImportFil
   try {
     const prepared = await prepareDatSet(files, limits);
     if (!prepared.ok) {
-      host.showStatus(t(prepared.key, prepared.params));
+      await host.showStatus(t(prepared.key, prepared.params));
       return false;
     }
     let position = 0;
@@ -294,7 +295,7 @@ async function handleDatSetFiles(host: PackImportHost, files: readonly ImportFil
     const choice = prepared.choices[position];
     const levelFile = prepared.files.levels[choice.levelIndex];
     if (!isImportSizeAllowed(levelFile.size, limits.maxFileBytes)) {
-      host.showStatus(t('app.packs.import_too_large.label', { max: formatMegabytes(limits.maxFileBytes) }));
+      await host.showStatus(t('app.packs.import_too_large.label', { max: formatMegabytes(limits.maxFileBytes) }));
       return false;
     }
     // A pack the player picked is named after its .dat; the only pack of an archive keeps the archive name.
@@ -307,7 +308,7 @@ async function handleDatSetFiles(host: PackImportHost, files: readonly ImportFil
     if (!(err instanceof DatHeaderError || err instanceof InvalidLevelError || err instanceof ImportLimitError)) {
       console.error('Dat set import failed:', err);
     }
-    host.showStatus(importFailureMessage(err));
+    await host.showStatus(importFailureMessage(err));
     return false;
   }
 }
@@ -349,8 +350,9 @@ async function handleZipFile(host: PackImportHost, file: File): Promise<void> {
     }
     if (!result.ok) {
       if (result.error === 'needs_choice') return;
-      host.showStatus(zipExpandErrorMessage(result, limits));
-      if (result.report && result.report.counts.refused > 0) await showZipReport(result.report);
+      // The error and the refused entries go in one dialog: a second one would replace the first.
+      const refusedLines = result.report && result.report.counts.refused > 0 ? zipReportLines(result.report) : [];
+      await host.showStatus(combineStatusMessages(zipExpandErrorMessage(result, limits), ...refusedLines));
       return;
     }
     let imported: boolean;
@@ -379,7 +381,7 @@ async function handleZipFile(host: PackImportHost, file: File): Promise<void> {
     if (imported || result.report.counts.refused > 0) await showZipReport(result.report);
   } catch (err) {
     console.error('Zip import failed:', err);
-    host.showStatus(importErrorMessage());
+    await host.showStatus(importErrorMessage());
   }
 }
 

@@ -255,7 +255,7 @@ describe('handleImportedFiles with an archive', () => {
 
   function hostOf() {
     return {
-      showStatus: vi.fn<(message: string) => void>(),
+      showStatus: vi.fn<(message: string) => void | Promise<void>>(),
       finishPackImport: vi.fn<PackImportHost['finishPackImport']>(() => Promise.resolve()),
       tryImportPackFile: vi.fn<PackImportHost['tryImportPackFile']>(() => Promise.resolve(false))
     } satisfies PackImportHost;
@@ -286,6 +286,22 @@ describe('handleImportedFiles with an archive', () => {
     await handleImportedFiles(host, [zipFile('Bad.zip', [{ name: 'puzzles.xsb', data: bytesOf('not a puzzle') }])]);
     expect(host.finishPackImport).not.toHaveBeenCalled();
     expect(vi.mocked(choiceDialog)).not.toHaveBeenCalled();
+  });
+
+  it('folds a refused archive and its refused entries into one status, awaited before anything else opens', async () => {
+    const host = hostOf();
+    let settled = false;
+    host.showStatus.mockImplementation(async () => {
+      await Promise.resolve();
+      expect(vi.mocked(choiceDialog)).not.toHaveBeenCalled();
+      settled = true;
+    });
+    await handleImportedFiles(host, [zipFile('mixed.zip', [text('readme.txt'), text('../evil.xsb')])]);
+    expect(host.showStatus).toHaveBeenCalledTimes(1);
+    expect(String(host.showStatus.mock.calls[0][0])).toContain('app.packs.zip.report.refused_item.label');
+    expect(settled).toBe(true);
+    expect(vi.mocked(choiceDialog)).not.toHaveBeenCalled();
+    expect(host.finishPackImport).not.toHaveBeenCalled();
   });
 
   it('refuses an archive picked together with other files', async () => {

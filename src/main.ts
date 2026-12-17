@@ -209,6 +209,8 @@ import {
   TOAST_DURATION_MS,
   TOUCH_DEFAULTS
 } from './ui/uiConstants';
+import { choiceDialog } from './ui/choiceDialog';
+import { importFailureRequest, importFeedbackChannel } from './ui/importFeedback';
 import { handleImportedFiles as runPackImport, importErrorMessage as packImportErrorMessage } from './ui/packImport';
 import { HighScoreStore } from './storage/highScoreStore';
 import { ScoresModal } from './ui/scoresModal';
@@ -955,7 +957,7 @@ class EpoxyApplication {
       importFile: () => this.openPackFilePicker(),
       deleteImportedPacks: () => this.deleteAllImportedPacks(),
       exportCcl: (pack) => this.exportPackAsCcl(pack.levels, pack.id),
-      notify: (message) => this.showTransientStatus(message),
+      notify: (message) => this.notifyFromPackManager(message),
       libraryChanged: (change) => this.packFlows.handleLibraryChange(change.deletedPackIds),
       packDisplayName: (pack) => this.getPackDisplayName(pack),
       levelTitle: (level) => this.resolveLevelTitle(level),
@@ -990,7 +992,7 @@ class EpoxyApplication {
       },
       announceImportedPack: (pack, persisted, skipped, skippedKey) =>
         this.announceImportedPack(pack, persisted, skipped, skippedKey),
-      showStatus: (message) => this.showTransientStatus(message),
+      showStatus: (message) => this.showImportFailure(message),
       importErrorMessage: () => this.importErrorMessage()
     });
   }
@@ -1111,15 +1113,30 @@ class EpoxyApplication {
 
   /** Entry point of every import; the flow itself lives in the pack import module. */
   private handleImportedFiles(files: readonly File[]): Promise<void> {
+    // The message of an earlier import must not outlive the start of this one.
+    this.clearTransientStatus();
+    this.updateHUD();
+    this.packManager.clearMessage();
     return runPackImport(
       {
-        showStatus: (message) => this.showTransientStatus(message),
+        showStatus: (message) => this.showImportFailure(message),
         finishPackImport: (packName, levels, skippedCount, skippedKey, metadata) =>
           this.finishPackImport(packName, levels, skippedCount, skippedKey, metadata),
         tryImportPackFile: (text) => this.packFlows.tryImportPackFile(text)
       },
       files
     );
+  }
+
+  /** A failed import is told in a dialog the player closes: a toast is gone in seconds and hides behind the pack manager. */
+  private showImportFailure(message: string): Promise<void> {
+    return choiceDialog(importFailureRequest(message)).then(() => undefined);
+  }
+
+  /** A message raised from the pack manager shows in its window while it is open, else as a toast. */
+  private notifyFromPackManager(message: string): void {
+    if (importFeedbackChannel(this.packManager.isOpen()) === 'window') this.packManager.showMessage(message);
+    else this.showTransientStatus(message);
   }
 
   /** Registers an imported pack, opens its first level and announces the result. */
@@ -1141,7 +1158,7 @@ class EpoxyApplication {
     this.switchMode('play');
     this.startLevelByIndex(0, false);
     const importedKey = skippedCount > 0 ? skippedKey : 'app.packs.imported_toast.label';
-    this.showTransientStatus(
+    this.notifyFromPackManager(
       combineStatusMessages(
         persisted
           ? t(importedKey, { name: pack.name, count: pack.levels.length, skipped: skippedCount })
@@ -2316,7 +2333,8 @@ class EpoxyApplication {
       if (files.length > 0) {
         void this.handleImportedFiles(files);
       } else if ((packFolderInput.files?.length ?? 0) > 0) {
-        this.showTransientStatus(t(CC2_ERROR_NO_LEVELS_KEY));
+        this.clearTransientStatus();
+        void this.showImportFailure(t(CC2_ERROR_NO_LEVELS_KEY));
       }
       packFolderInput.value = '';
     });

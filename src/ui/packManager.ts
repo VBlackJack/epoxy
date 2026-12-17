@@ -37,6 +37,7 @@ import { bindBackdropDismiss, closeDialog, openDialog } from './dialog';
 import { downloadBlob, MIME_JSON } from './download';
 import { askSaveInto } from './saveIntoDialog';
 import { TwsPackSection } from './twsPackSection';
+import { TOAST_DURATION_MS } from './uiConstants';
 import { ThumbnailBatch } from './levelThumbnailView';
 import { formatValidationIssue } from './validatorIssueText';
 import { isShareEncoderSupported } from '../packs/shareLink';
@@ -81,6 +82,7 @@ import {
 import { byId } from './domLookup';
 
 const MODAL_ID = 'packs-modal';
+const STATUS_LINE_ID = 'packs-status';
 /** Converts a finished/total ratio to the percentage the progress bar width uses. */
 const PERCENT = 100;
 const LIBRARY_SORTS: readonly LibrarySort[] = ['library', 'name', 'progress'];
@@ -183,6 +185,9 @@ export class PackManager {
   /** The Tile World solution files of the CCLP engine packs. */
   private readonly tws: TwsPackSection;
 
+  /** Timer that empties the status line of the window. */
+  private statusTimer: number | null = null;
+
   public constructor(private readonly host: PackManagerHost) {
     this.tws = new TwsPackSection({
       isOpen: () => this.isOpen(),
@@ -213,12 +218,33 @@ export class PackManager {
   }
 
   public close(): void {
+    this.clearMessage();
     this.endDrag();
     this.libraryThumbs?.dispose();
     this.levelThumbs?.dispose();
     this.libraryThumbs = null;
     this.levelThumbs = null;
     closeDialog(byId(MODAL_ID));
+  }
+
+  /**
+   * Shows a short message on the status line of the window, where the player is looking, and
+   * clears it after the toast duration. Assistive technology reads it through the live region.
+   */
+  public showMessage(message: string): void {
+    const line = byId(STATUS_LINE_ID);
+    this.clearMessage();
+    if (line) line.textContent = message;
+    this.announce(message);
+    this.statusTimer = window.setTimeout(() => this.clearMessage(), TOAST_DURATION_MS);
+  }
+
+  /** Empties the status line of the window. */
+  public clearMessage(): void {
+    if (this.statusTimer !== null) window.clearTimeout(this.statusTimer);
+    this.statusTimer = null;
+    const line = byId(STATUS_LINE_ID);
+    if (line) line.textContent = '';
   }
 
   /** Redraws after a change made elsewhere (an import); selects the given pack when set. */

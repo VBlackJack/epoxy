@@ -15,6 +15,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- A failed import now opens a dialog you close yourself, whether it starts from the header, from "My packs", from a dropped file or from the folder button, instead of a toast that was gone in a few seconds and hidden behind the "My packs" window. While "My packs" is open, its messages (imported, duplicated, failed, session only) now show on a line inside the window, and a new import clears the previous message.
 - Converted CC3D levels now match the reference on sliding-block pushes, plate and toggle timing, hold doors, blocked teleport exits and cloned blocks on ice. Replays of converted CC3D levels recorded before are signed with the previous version.
 
 ## [2.81.0] - 2026-12-17

@@ -695,4 +695,32 @@ describe('PackManager (DOM)', () => {
       vi.unstubAllGlobals();
     });
   });
+
+  describe('status line of the window', () => {
+    it('shows a message in the window, tells the live region, and clears it when the window closes', () => {
+      manager.open('u1');
+      manager.showMessage('Could not save.');
+      const line = document.getElementById('packs-status');
+      expect(line?.textContent).toBe('Could not save.');
+      expect(line?.getAttribute('aria-hidden')).toBe('true');
+      expect(document.getElementById('packs-live')?.textContent).toBe('Could not save.');
+      manager.close();
+      expect(line?.textContent).toBe('');
+    });
+
+    it('clears the message after the toast duration', async () => {
+      const { TOAST_DURATION_MS } = await import('./uiConstants');
+      vi.useFakeTimers();
+      try {
+        manager.open('u1');
+        manager.showMessage('Pack duplicated.');
+        vi.advanceTimersByTime(TOAST_DURATION_MS - 1);
+        expect(document.getElementById('packs-status')?.textContent).toBe('Pack duplicated.');
+        vi.advanceTimersByTime(1);
+        expect(document.getElementById('packs-status')?.textContent).toBe('');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });
