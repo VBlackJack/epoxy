@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.82.0] - 2026-12-17
+
 ### Changed
 
 - CC3D bots now count as exact, except one standing on a clone machine (cc3dEvidenceBots.test.ts): in a converted level a bot faces the way of every step it takes and turns after the first step as CC3D does, enters the ground a CC3D bot enters, refuses fire and items, stops at a wall on ice, and its beam stops where a dirt block could not go, so 147 of the 769 maps of the community packs are approximate instead of 180 (94 of the 485 single community maps instead of 117). Replays of every converted CC3D level recorded before this version are no longer offered (CC3D pace version 7).
