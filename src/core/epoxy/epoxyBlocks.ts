@@ -210,6 +210,16 @@ export function pushVerdict(w: EpoxyWorld, block: RuntimeEntity, coolingOnIceOnl
   return moving || tile.slideType === 'force' ? PUSH_VERDICT_QUEUE : PUSH_VERDICT_PUSH;
 }
 
+/**
+ * Whether a sliding block counts as moving for a chain push: it refuses to be carried along. A block of a converted CC3D level that is
+ * ready to start its next slide step (no cooldown left, no step to finish) is at rest for Cc3dSimulation planPush, which refuses only a
+ * block whose step is still running, so an ice block pushes it along.
+ */
+function movesInSlide(w: EpoxyWorld, block: RuntimeEntity): boolean {
+  if (!block.isSliding) return false;
+  return !(w.cc3dPace && block.cooldownTicks <= 0 && block.arrivalTicks === undefined);
+}
+
 /** CC2 engine: whether the block is in a slide mode, the case a push of it is queued (pushVerdict) and a chain does not carry it. */
 function inSlideMode(w: EpoxyWorld, block: RuntimeEntity): boolean {
   return pushVerdict(w, block) === PUSH_VERDICT_QUEUE;
@@ -225,6 +235,9 @@ export function canBeShoved(w: EpoxyWorld, block: RuntimeEntity, dir: Direction,
   // A CC3D block still finishing its step is refused (Cc3dSimulation planPush: a block in motion cannot be pushed), unless its
   // arrival ends before the push is judged (`arrivalEndsFirst`, the caller's compensation: see exitHeldByPushableBlock).
   if (block.arrivalTicks !== undefined && !arrivalEndsFirst) return false;
+  // A CC3D block sliding on ice or a force floor spends its cooldown inside the two-tick slide step, so it is still in
+  // motion (Cc3dSimulation planPush: remaining above zero) and cannot be pushed until the cooldown has run out.
+  if (w.cc3dPace && block.isSliding && block.cooldownTicks > 0) return false;
   // CC2 engine: a clone machine holds the actor on it, only its release lets it out (Lexy cloner traps; tiletypes.js:1700-1702).
   if (usesCc2Engine(w.level) && !w.cc3dPace && ConfigRegistry.getTile(w.terrain[block.y]?.[block.x]).isCloneMachine === true) return false;
   // CC2 engine: a block whose own arrival press is running cannot be pushed meanwhile (Lexy _being_pushed, game.js 2356-2358, checked at 1944).
@@ -270,7 +283,7 @@ function planPushLine(
       // CC2: a block never pushes a sliding block, and a trapped or off-arrow block does not yield. Nor does a member in a slide mode
       // (moving, landed by a move, or on a force floor: the blocks pushVerdict queues): Lexy queues the push of the pusher's own
       // move, it does not carry the member (can_actor_enter_cell, game.js:1980-1996). A frame block pushes a dirt block there all the same.
-      if (next.isSliding || (bends && leavesSlideModeBlock(w, current, next)) || !canBeShoved(w, next, dir, memberEndsFirst?.(next) ?? false)) return undefined;
+      if (movesInSlide(w, next) || (bends && leavesSlideModeBlock(w, current, next)) || !canBeShoved(w, next, dir, memberEndsFirst?.(next) ?? false)) return undefined;
       // CC2: the pusher must be let into the cell's terrain before the block standing there is pushed (Lexy can_actor_enter_cell
       // checks the cell's tiles before its pushables, game.js:1813-1935). The item layer is not read: Lexy mines items (game.js:1895-1905).
       if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, current, destX, destY, dir)) return undefined;
@@ -375,7 +388,7 @@ export function attemptPushBlock(
     // The arrows of a chained member are judged by the way its pusher goes (CC2 engine), not the way its own track gives.
     const judged = i === 0 ? shoveJudgedDir(w, requestedDir, dir) : bent ? (dirs[i - 1] ?? dir) : dir;
     if (getEntityAt(w, member.x, member.y) !== member || !canBeShoved(w, member, judged)) break;
-    if (i > 0 && member.isSliding) break;
+    if (i > 0 && movesInSlide(w, member)) break;
     const destX = member.x + vec.dx;
     const destY = member.y + vec.dy;
     if (!isCanBlockEnter(w, member, destX, destY, memberDir)) break;
@@ -392,6 +405,11 @@ export function attemptPushBlock(
     // A converted CC3D level: a block the player pushed onto ice or a force floor takes a pushed step (two ticks) before
     // its first slide step; the slide goes on at one tick per wait.
     if (w.cc3dPace && byPlayer && member.isSliding && member.arrivalTicks === undefined) {
+      member.cooldownTicks = Math.max(member.cooldownTicks, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS);
+    } else if (w.cc3dPace && slider !== undefined && member !== slider && member.isSliding && member.arrivalTicks === undefined && !w.entityPassSeen.has(member.uid)) {
+      // A block a sliding block pushed onto ice or a force floor starts a slide step of its own, counted from this tick on (Cc3dSimulation
+      // startStep advances it at once). Its own turn comes later in this pass and counts the same tick down again, so it starts one tick
+      // longer; a member the pass has already visited needs no help.
       member.cooldownTicks = Math.max(member.cooldownTicks, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS);
     }
     // The frame of a block the player or a sliding block pushed (Lexy out-of-turn step, game.js:2218-2242).
@@ -825,7 +843,7 @@ export function slidePushesAhead(ctx: EpoxyContext, slider: RuntimeEntity, nx: n
   if (!isInBounds(w, nx, ny)) return false;
   if (isEdgeBlocked(w, slider.x, slider.y, nx, ny, dir, false, 'block')) return false;
   const ahead = getEntityAt(w, nx, ny);
-  if (!ahead || ahead.kind !== 'block' || ahead.isSliding || !chainsInto(slider, ahead)) return false;
+  if (!ahead || ahead.kind !== 'block' || movesInSlide(w, ahead) || !chainsInto(slider, ahead)) return false;
   // CC2 engine: the slider must be let into the cell's terrain before the block standing there is pushed (a block resting on a closed
   // toggle wall stays: Lexy can_actor_enter_cell is refused by the terrain before it reaches the pushables, game.js:1813-1935).
   if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, slider, nx, ny, dir)) return false;

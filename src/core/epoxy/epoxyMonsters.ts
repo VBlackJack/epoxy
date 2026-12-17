@@ -1162,12 +1162,14 @@ function stepMonster(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   const queuedBefore = w.ccArrivals.length;
   const exitWanted = ready ? entity.teleportExit : undefined;
   const alive = stepMonsterCore(ctx, entity);
+  // A forced teleport exit that was blocked rests nothing (Cc3dSimulation forceStep does not call waitAfterNoMove).
+  const exitBlocked = exitWanted !== undefined && entity.x === fromX && entity.y === fromY;
   if (!ready || !alive || entity.cooldownTicks === 0 || w.removedUids.has(entity.uid)) return alive;
   const rests = CC3D_RESTING_TYPES.includes(entity.type);
   if (entity.x === fromX && entity.y === fromY) {
     // A blocked or held monster tries again at once; a snappy and a nibble rest a step's worth first.
     entity.cooldownTicks = 0;
-    if (rests) entity.restTicks = CC3D_REST_PHASE_TICKS * slowdown - 1;
+    if (rests && !exitBlocked) entity.restTicks = CC3D_REST_PHASE_TICKS * slowdown - 1;
     return alive;
   }
   // The forced exit step off a teleporter pad is the fast floor step.
@@ -1265,11 +1267,12 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   if (exitDir !== undefined && canStep(w, entity, exitDir)) {
     chosenDir = exitDir;
     if (entity.cc2PadFrame !== undefined && usesCc2Engine(w.level) && !w.cc3dPace && w.cc2ActorOrder === true) entity.cc2ExitFrame = entity.cc2PadFrame;
-  } else if (exitDir !== undefined && usesCc2Engine(w.level)) {
-    // CC2 engine: a blocked forced exit spends this decision (nothing is drawn); the monster decides normally on the next one.
-    // A pad that holds the exit forces it again.
+  } else if (exitDir !== undefined && (usesCc2Engine(w.level) || w.cc3dPace)) {
+    // CC2 engine and a converted CC3D level: a blocked forced exit spends this decision (nothing is drawn); the monster decides normally
+    // on the next one (Cc3dSimulation decideMob: a floor's forced step ends the turn, refused or not).
+    // A CC2 pad that holds the exit forces it again.
     chosenDir = null;
-    if (w.entities.includes(entity) && padHoldsExit(w, entity.x, entity.y)) entity.teleportExit = exitDir;
+    if (!w.cc3dPace && w.entities.includes(entity) && padHoldsExit(w, entity.x, entity.y)) entity.teleportExit = exitDir;
   } else if (w.ccPlans.has(entity.uid)) {
     // Decided in the decision pass: the step is tried once; a refused step only turns the monster.
     const plan = w.ccPlans.get(entity.uid) ?? null;
