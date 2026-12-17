@@ -4239,7 +4239,7 @@
           "label": "CC3D import"
         },
         "summary": {
-          "label": "{count, plural, one {# level imported} other {# levels imported}} {exact, plural, one {# converted exactly} other {# converted exactly}}, {approx, plural, one {# converted approximately} other {# converted approximately}}, {lost, plural, one {# kept on the CC3D engine} other {# kept on the CC3D engine}}."
+          "label": "{count, plural, one {# level imported} other {# levels imported}}: {exact, plural, one {# converted exactly} other {# converted exactly}}, {approx, plural, one {# converted approximately} other {# converted approximately}}, {lost, plural, one {# kept on the CC3D engine} other {# kept on the CC3D engine}}."
         },
         "lost": {
           "label": "Kept on the CC3D engine, without the Epoxy aids (mechanics Epoxy cannot hold), levels: {levels}."

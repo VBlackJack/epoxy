@@ -280,6 +280,7 @@ describe('import as Epoxy levels', () => {
   it('writes one report line of counts, then one line per kind of level that needs a word', () => {
     const lines = cc3dImportReportLines({ imported: 5, exact: 2, approx: 2, lostLevels: ['4'], invalidLevels: [], failedLevels: ['7'] });
     expect(lines).toHaveLength(3);
+    expect(lines[0]).toContain(': ');
     expect(lines.every((line) => !line.startsWith('cc3d.'))).toBe(true);
   });
 
