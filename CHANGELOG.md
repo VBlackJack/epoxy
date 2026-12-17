@@ -7,6 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- CC3D import: a level the converter marks lost, or whose conversion throws, now stays on the CC3D engine as decoded (one shared rule with the load-time migration, so its engine and replay signature never change between sessions) instead of being converted with unplayed mechanics or dropped; the import report names these levels. Packs already stored are not changed.
 - Import: a selection, a picked folder or a dropped folder now imports the pack it holds even with a readme or other non-level files beside it (they are left out and counted), a real mix of formats gets its own message, the folder button takes any format, a dropped folder is walked with its paths, a second import while one runs is refused with a message, the archive report only shows when an entry was left out, and a multi-file CC3D pack is named after its folder.
 
 ## [2.82.0] - 2026-12-17

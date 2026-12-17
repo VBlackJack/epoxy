@@ -15,7 +15,7 @@
  */
 
 import type { CompiledLevel, LevelPack } from '../core/types';
-import { convertCc3dLevel } from '../core/cc3d/cc3dToEpoxy';
+import { convertCc3dLevel, type ConversionResult } from '../core/cc3d/cc3dToEpoxy';
 
 /** What the load-time migration did to the stored CC3D levels. */
 export interface Cc3dMigrationReport {
@@ -36,10 +36,34 @@ export function isStoredCc3dLevel(level: CompiledLevel): boolean {
   return level.ruleset === 'cc3d' && level.cc3d !== undefined;
 }
 
+/** Why a CC3D level stays on the CC3D engine: its conversion threw, or the converter reports mechanics Epoxy cannot play. */
+export type Cc3dKeepReason = 'failed' | 'lost';
+
+/** The outcome of the one decision shared by the import and the load-time migration. */
+export type Cc3dLevelOutcome =
+  | { readonly kind: 'converted'; readonly result: ConversionResult }
+  | { readonly kind: 'kept'; readonly reason: Cc3dKeepReason };
+
+/**
+ * The single decision on a decoded CC3D level, taken from the converter report (`report.lost` counts every drop) and
+ * never from a coverage verdict: a level whose conversion throws, or whose report holds a lost mechanic, stays on the
+ * CC3D engine as decoded. The import and the migration both call it, so the engine and the replay signature of a level
+ * cannot differ between the session that imported it and a later load.
+ */
+export function convertOrKeepCc3dLevel(level: CompiledLevel): Cc3dLevelOutcome {
+  let result: ConversionResult;
+  try {
+    result = convertCc3dLevel(level);
+  } catch {
+    return { kind: 'kept', reason: 'failed' };
+  }
+  return result.report.lost.length > 0 ? { kind: 'kept', reason: 'lost' } : { kind: 'converted', result };
+}
+
 /**
  * Converts the CC3D levels of a stored pack to Epoxy levels. The converted level keeps the id of the level it replaces
  * (so scores and completion stay attached) and the CC3D payload in `cc3dSource` (so it counts as converted and can be
- * converted again). A level whose conversion throws, or which the converter reports as lost, stays as it is. A pack without a CC3D level is returned unchanged,
+ * converted again). A level kept by `convertOrKeepCc3dLevel` stays as it is. A pack without a CC3D level is returned unchanged,
  * which makes a second run a no-op.
  */
 export function migrateCc3dPack(pack: LevelPack): Cc3dPackMigration {
@@ -47,20 +71,13 @@ export function migrateCc3dPack(pack: LevelPack): Cc3dPackMigration {
   let kept = 0;
   const levels = pack.levels.map((level) => {
     if (!isStoredCc3dLevel(level)) return level;
-    let result: ReturnType<typeof convertCc3dLevel>;
-    try {
-      result = convertCc3dLevel(level);
-    } catch {
-      kept++;
-      return level;
-    }
-    // A level the converter reports as lost holds mechanics Epoxy cannot play: the CC3D engine keeps it.
-    if (result.report.lost.length > 0) {
+    const outcome = convertOrKeepCc3dLevel(level);
+    if (outcome.kind === 'kept') {
       kept++;
       return level;
     }
     converted++;
-    return { ...result.level, id: level.id, cc3dSource: level.cc3d, ...(level.seed !== undefined ? { seed: level.seed } : {}) };
+    return { ...outcome.result.level, id: level.id, cc3dSource: level.cc3d, ...(level.seed !== undefined ? { seed: level.seed } : {}) };
   });
   return { pack: converted > 0 ? { ...pack, levels } : pack, converted, kept };
 }

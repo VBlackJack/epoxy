@@ -165,22 +165,11 @@ async function handleCc3dFiles(host: PackImportHost, files: readonly ImportFileL
         options: []
       });
     if (levels.length === 0) {
-      // Every level failed to convert: nothing is imported, and the report names them.
-      if (summary.failedLevels.length > 0) {
-        await showReport();
-        return false;
-      }
       await host.showStatus(firstError ? t(firstError.key, { ...firstError.params }) : importErrorMessage());
       return false;
     }
-    // Unreadable files and levels that failed to convert are told apart; unreadable files come first when both occur.
-    const failed = summary.failedLevels.length;
-    await host.finishPackImport(
-      packName,
-      levels,
-      skipped > 0 ? skipped : failed,
-      skipped > 0 || failed === 0 ? 'app.packs.imported_files_skipped_toast.label' : 'app.packs.imported_levels_failed_toast.label'
-    );
+    // A level whose conversion threw stays in the pack on the CC3D engine, so only unreadable files are counted as skipped.
+    await host.finishPackImport(packName, levels, skipped, 'app.packs.imported_files_skipped_toast.label');
     await showReport();
     return true;
   } catch (err) {
