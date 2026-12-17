@@ -232,7 +232,7 @@ it('sweeps every local pack through the player import and the engines', async ()
     try {
       await handleImportedFiles(
         {
-          showStatus: (message) => status.push(message),
+          showStatus: (message) => { status.push(message); },
           finishPackImport: (_name, levels, skipped) => {
             captured.levels = levels;
             captured.skipped = skipped;
