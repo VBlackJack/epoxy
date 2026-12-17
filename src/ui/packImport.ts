@@ -31,6 +31,7 @@ import {
   type ImportFileLike
 } from './cc3dImport';
 import { formatMegabytes, isImportSizeAllowed } from './importLimits';
+import { isRecognizedImportName, keepFolderFiles, keepLevelFiles } from './importSelection';
 import { cc2PackNameFromFile, dropImportJunk, folderNameOf, importCc2Selection, CC2_ERROR_NO_LEVELS_KEY } from './cc2Import';
 import { cc2ImportNoticeLines } from './cc2Display';
 import { Cc2SourceStorage } from '../storage/Cc2SourceStorage';
@@ -67,27 +68,61 @@ export interface PackImportHost {
     levels: CompiledLevel[],
     skippedCount: number,
     skippedKey: string,
-    metadata?: PackMetadata
+    metadata?: PackMetadata,
+    /** Files of the selection left out because they are not level files (a readme, a screenshot). */
+    ignoredFiles?: number
   ): Promise<void>;
   /** True when the JSON text was a pack file and has been imported as such. */
-  tryImportPackFile(text: string): Promise<boolean>;
+  tryImportPackFile(text: string, ignoredFiles?: number): Promise<boolean>;
+}
+
+/** How the selection came to be: a folder (picked or dropped) imports one group of its files, whatever else it holds. */
+export interface ImportSelectionOptions {
+  readonly folder?: boolean;
 }
 
 /**
  * Entry point of every import: files of the cc3d format import together as
- * one pack, any other format imports its first file, a mix is refused.
+ * one pack, any other format imports its first file, a mix is refused. Files that
+ * are not level files are left out and counted; a selection with none refuses.
  */
-export async function handleImportedFiles(host: PackImportHost, files: readonly File[]): Promise<void> {
+export async function handleImportedFiles(
+  host: PackImportHost,
+  files: readonly ImportFileLike[],
+  options: ImportSelectionOptions = {}
+): Promise<void> {
   // The companion files a zip made on macOS leaves behind are never part of a selection.
   const selected = dropImportJunk(files);
-  if (selected.length === 0) return;
-  files = selected;
-  // An archive is expanded before anything else is looked at: it imports on its own or not at all.
-  if (files.some((f) => isZipFileName(f.name))) {
-    if (files.length > 1) await host.showStatus(t('app.packs.zip.error.with_other_files.label'));
-    else await handleZipFile(host, files[0]);
+  if (selected.length === 0) {
+    if (options.folder && files.length > 0) await host.showStatus(noRecognizedFilesMessage());
     return;
   }
+  // An archive is expanded before anything else is looked at: it imports on its own or not at all. A folder never holds one.
+  // Files that are not level files (a readme) do not count against it.
+  const zipSide = options.folder ? [] : selected.filter((f) => isZipFileName(f.name) || isRecognizedImportName(f.name));
+  if (zipSide.some((f) => isZipFileName(f.name))) {
+    if (zipSide.length > 1) await host.showStatus(t('app.packs.zip.error.with_other_files.label'));
+    else await handleZipFile(host, zipSide[0]);
+    return;
+  }
+  const { files: kept, ignored } = options.folder ? keepFolderFiles(selected) : keepLevelFiles(selected);
+  if (kept.length === 0) {
+    await host.showStatus(noRecognizedFilesMessage());
+    return;
+  }
+  const flowHost: PackImportHost =
+    ignored > 0
+      ? {
+          ...host,
+          finishPackImport: (packName, levels, skippedCount, skippedKey, metadata) =>
+            host.finishPackImport(packName, levels, skippedCount, skippedKey, metadata, ignored),
+          tryImportPackFile: (text) => host.tryImportPackFile(text, ignored)
+        }
+      : host;
+  await importKeptFiles(flowHost, kept);
+}
+
+async function importKeptFiles(host: PackImportHost, files: readonly ImportFileLike[]): Promise<void> {
   switch (classifyImportSelection(files.map((f) => f.name))) {
     case 'cc3d':
       await handleCc3dFiles(host, files);
@@ -108,14 +143,14 @@ export async function handleImportedFiles(host: PackImportHost, files: readonly 
       await host.showStatus(t('app.packs.import_one_file_only.label'));
       return;
     case 'mixed':
-      await host.showStatus(importErrorMessage());
+      await host.showStatus(t('app.packs.import_mixed_formats.label'));
       return;
   }
 }
 
 /** `packNameOverride` replaces the pack name for CC3D, Diggy and single files; for CC2 it is the fallback after the script title. Each handler returns true when a pack was imported. */
 async function handleCc3dFiles(host: PackImportHost, files: readonly ImportFileLike[], packNameOverride?: string): Promise<boolean> {
-  const packName = packNameOverride ?? (files.length === 1 ? packNameFromFile(files[0].name) : t('app.packs.cc3d_default_name.label'));
+  const packName = packNameOverride ?? (files.length === 1 ? packNameFromFile(files[0].name) : (folderNameOf(files) ?? t('app.packs.cc3d_default_name.label')));
   try {
     const { levels, summary, skipped, firstError } = await importCc3dSelection(
       files,
@@ -191,7 +226,7 @@ async function handleCc2Files(host: PackImportHost, files: readonly ImportFileLi
 }
 
 async function handleDiggyFiles(host: PackImportHost, files: readonly ImportFileLike[], packNameOverride?: string): Promise<boolean> {
-  const packName = packNameOverride ?? (files.length === 1 ? packNameFromFile(files[0].name) : t('app.packs.cc3d_default_name.label'));
+  const packName = packNameOverride ?? (files.length === 1 ? packNameFromFile(files[0].name) : (folderNameOf(files) ?? t('app.packs.cc3d_default_name.label')));
   try {
     const { levels, skipped, tooLargeMaxMb } = await importDiggySelection(
       files,
@@ -335,7 +370,7 @@ function showDatSetReport(notes: readonly DatSetNote[]): Promise<unknown> {
 }
 
 /** One archive: expands it, imports the one group of level files it holds, then reports what became of every entry. */
-async function handleZipFile(host: PackImportHost, file: File): Promise<void> {
+async function handleZipFile(host: PackImportHost, file: ImportFileLike): Promise<void> {
   const config = ConfigRegistry.getGame().import;
   const limits = { ...config.zip, maxFileBytes: config.maxFileBytes, datSet: datSetLimitsFrom(config) };
   try {
@@ -377,8 +412,9 @@ async function handleZipFile(host: PackImportHost, file: File): Promise<void> {
             : await handleImportedFile(host, result.files[0], singleName);
         break;
     }
-    // After a failed import the report only matters when it names refused entries.
-    if (imported || result.report.counts.refused > 0) await showZipReport(result.report);
+    // The report is told when it has something to say: an entry left out, set aside or refused. After a failed import only refused entries matter.
+    const { ignored, junk, refused } = result.report.counts;
+    if ((imported && ignored + junk + refused > 0) || refused > 0) await showZipReport(result.report);
   } catch (err) {
     console.error('Zip import failed:', err);
     await host.showStatus(importErrorMessage());
@@ -392,6 +428,11 @@ function showZipReport(report: ZipReport): Promise<unknown> {
     cancelLabel: t('app.packs.manager.convert.saved.close.action'),
     options: []
   });
+}
+
+/** A selection with no level file in it, followed by the accepted file types. */
+export function noRecognizedFilesMessage(): string {
+  return combineStatusMessages(t('app.packs.import_no_recognized_files.label'), t('app.packs.import_formats.label'));
 }
 
 /** Import failure in player terms, followed by the accepted file types. */

@@ -149,8 +149,6 @@ import { HintLinks } from './ui/hintLinks';
 import { presentStatus } from './ui/statusAnnounce';
 import { nextButtonKeys } from './ui/nextButtonLabel';
 import { admitPressOrStopReplay, ReplayRun } from './ui/replayRun';
-import { isCc2FileName, CC2_ERROR_NO_LEVELS_KEY } from './ui/cc2Import';
-import { isDatFolderFileName } from './ui/datSetFileNames';
 import type { PackMetadata } from './packs/packMetadata';
 import { cc2PlayBannerText } from './ui/cc2Display';
 import { TwsFiles } from './storage/TwsFiles';
@@ -209,9 +207,12 @@ import {
   TOAST_DURATION_MS,
   TOUCH_DEFAULTS
 } from './ui/uiConstants';
-import { choiceDialog } from './ui/choiceDialog';
+import { choiceDialog, choiceDialogSerial, noteInOpenChoice } from './ui/choiceDialog';
+import { createImportGuard } from './ui/importGuard';
+import { collectDroppedFiles, DroppedFolderTooLargeError } from './ui/importSelection';
+import type { ImportFileLike } from './ui/cc3dImport';
 import { importFailureRequest, importFeedbackChannel } from './ui/importFeedback';
-import { handleImportedFiles as runPackImport, importErrorMessage as packImportErrorMessage } from './ui/packImport';
+import { handleImportedFiles as runPackImport, importErrorMessage as packImportErrorMessage, noRecognizedFilesMessage } from './ui/packImport';
 import { HighScoreStore } from './storage/highScoreStore';
 import { ScoresModal } from './ui/scoresModal';
 import { TwsSolutionFlow } from './ui/twsSolutionFlow';
@@ -1111,8 +1112,53 @@ class EpoxyApplication {
     this.setDrawerOpen(false);
   }
 
-  /** Entry point of every import; the flow itself lives in the pack import module. */
-  private handleImportedFiles(files: readonly File[]): Promise<void> {
+  /** Ids of the buttons that start an import; they are marked disabled while one runs. */
+  private static readonly IMPORT_BUTTON_IDS = ['btn-import-pack', 'packs-import-btn', 'btn-import-folder'] as const;
+  /** Number of questions opened when the running import started: a dialog opened after it belongs to that import. */
+  private importDialogSerial = 0;
+
+  /** One import at a time; the buttons that start one say so while it runs (the live region of "My packs" stays readable). */
+  private readonly importGuard = createImportGuard((busy) => {
+    if (busy) this.importDialogSerial = choiceDialogSerial();
+    for (const id of EpoxyApplication.IMPORT_BUTTON_IDS) {
+      if (busy) byId(id)?.setAttribute('aria-disabled', 'true');
+      else byId(id)?.removeAttribute('aria-disabled');
+    }
+  });
+
+  /** Entry point of every import; the flow itself lives in the pack import module. `folder`: the files come from a folder. */
+  private handleImportedFiles(files: readonly ImportFileLike[], folder = false): Promise<void> {
+    return this.guardedImport(() => this.runImport(files, folder));
+  }
+
+  /** Runs an import unless one is in progress; a refused one is told where the player looks, never started in parallel. */
+  private async guardedImport(task: () => Promise<void>): Promise<void> {
+    await this.importGuard.run(task, () => {
+      const message = t('app.packs.import_in_progress.label');
+      // An open dialog of the running import must stay: a second dialog would replace it. Its note line says the refusal.
+      if (!noteInOpenChoice(message, this.importDialogSerial)) this.notifyFromPackManager(message);
+    });
+  }
+
+  /** A drop: a dropped folder is walked for its files, then imported like a folder pick. */
+  private handleDroppedData(dropped: Promise<{ files: ImportFileLike[]; folder: boolean }>): Promise<void> {
+    return this.guardedImport(async () => {
+      try {
+        const { files, folder } = await dropped;
+        if (files.length > 0) await this.runImport(files, folder);
+        else if (folder) await this.showImportFailure(noRecognizedFilesMessage());
+      } catch (err) {
+        this.clearTransientStatus();
+        await this.showImportFailure(
+          err instanceof DroppedFolderTooLargeError
+            ? t('app.packs.import_folder_too_many.label', { max: err.max })
+            : this.importErrorMessage()
+        );
+      }
+    });
+  }
+
+  private runImport(files: readonly ImportFileLike[], folder: boolean): Promise<void> {
     // The message of an earlier import must not outlive the start of this one.
     this.clearTransientStatus();
     this.updateHUD();
@@ -1120,11 +1166,12 @@ class EpoxyApplication {
     return runPackImport(
       {
         showStatus: (message) => this.showImportFailure(message),
-        finishPackImport: (packName, levels, skippedCount, skippedKey, metadata) =>
-          this.finishPackImport(packName, levels, skippedCount, skippedKey, metadata),
+        finishPackImport: (packName, levels, skippedCount, skippedKey, metadata, ignoredFiles) =>
+          this.finishPackImport(packName, levels, skippedCount, skippedKey, metadata, ignoredFiles),
         tryImportPackFile: (text) => this.packFlows.tryImportPackFile(text)
       },
-      files
+      files,
+      { folder }
     );
   }
 
@@ -1145,14 +1192,15 @@ class EpoxyApplication {
     levels: CompiledLevel[],
     skippedCount: number,
     skippedKey: string,
-    metadata?: PackMetadata
+    metadata?: PackMetadata,
+    ignoredFiles = 0
   ): Promise<void> {
     const { pack, persisted } = await ConfigRegistry.registerImportedPack(packName, levels, metadata ? { metadata } : {});
-    this.announceImportedPack(pack, persisted, skippedCount, skippedKey);
+    this.announceImportedPack(pack, persisted, skippedCount, skippedKey, ignoredFiles);
   }
 
   /** Opens the first level of a pack that was just registered and announces the result. */
-  private announceImportedPack(pack: LevelPack, persisted: boolean, skippedCount: number, skippedKey: string): void {
+  private announceImportedPack(pack: LevelPack, persisted: boolean, skippedCount: number, skippedKey: string, ignoredFiles = 0): void {
     this.refreshPackSelector();
     this.editorInstance?.refreshContext();
     this.switchMode('play');
@@ -1163,6 +1211,7 @@ class EpoxyApplication {
         persisted
           ? t(importedKey, { name: pack.name, count: pack.levels.length, skipped: skippedCount })
           : t('app.packs.imported_session_only_toast.label', { name: pack.name }),
+        ignoredFiles > 0 ? t('app.packs.imported_ignored_files.label', { count: ignoredFiles }) : null,
         this.objectiveMessage()
       )
     );
@@ -1624,10 +1673,12 @@ class EpoxyApplication {
     window.addEventListener('drop', (e) => {
       e.preventDefault();
       dropOverlay?.classList.add('hidden');
-      const files = Array.from(e.dataTransfer?.files ?? []);
-      if (files.length > 0) {
-        void this.handleImportedFiles(files);
-      }
+      const data = e.dataTransfer;
+      // A drag of text or a link holds no file: nothing to import, so no busy message either.
+      if (!data || (data.files.length === 0 && !Array.from(data.items ?? []).some((item) => item.kind === 'file'))) return;
+      // The entries are read before anything is awaited: the browser empties the drop data once this handler returns.
+      const dropped = collectDroppedFiles(data, ConfigRegistry.getGame().import.zip.maxEntries);
+      void this.handleDroppedData(dropped);
     });
   }
 
@@ -2309,7 +2360,7 @@ class EpoxyApplication {
       packFileInput.value = '';
     });
 
-    // A folder pick lists every file under it: the CC2 levels and game scripts are kept, or else the .dat/.ccl files of a dat set with their .dac and .ccx files.
+    // A folder pick lists every file under it: the import keeps the one group of level files it holds (CC2, CC3D, a dat set...).
     const packFolderInput = byId<HTMLInputElement>('pack-folder-input');
     // A browser that cannot pick a folder has no use for the button.
     byId('btn-import-folder')?.classList.toggle('hidden', !packFolderInput || !('webkitdirectory' in packFolderInput));
@@ -2328,14 +2379,7 @@ class EpoxyApplication {
     byId('btn-import-folder')?.addEventListener('click', () => packFolderInput?.click());
     packFolderInput?.addEventListener('change', () => {
       const picked = Array.from(packFolderInput.files ?? []);
-      const cc2Files = picked.filter((file) => isCc2FileName(file.name));
-      const files = cc2Files.length > 0 ? cc2Files : picked.filter((file) => isDatFolderFileName(file.name));
-      if (files.length > 0) {
-        void this.handleImportedFiles(files);
-      } else if ((packFolderInput.files?.length ?? 0) > 0) {
-        this.clearTransientStatus();
-        void this.showImportFailure(t(CC2_ERROR_NO_LEVELS_KEY));
-      }
+      if (picked.length > 0) void this.handleImportedFiles(picked, true);
       packFolderInput.value = '';
     });
 

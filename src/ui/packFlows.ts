@@ -60,7 +60,7 @@ export interface PackFlowsHost {
   /** Starts the fallback pack again at its saved level, or its first level when it has none. */
   restartFromFirstLevel: () => void;
   setCurrentLevelIndex: (index: number) => void;
-  announceImportedPack: (pack: LevelPack, persisted: boolean, skipped: number, skippedKey: string) => void;
+  announceImportedPack: (pack: LevelPack, persisted: boolean, skipped: number, skippedKey: string, ignoredFiles?: number) => void;
   /** A failed import: the shell may answer with a dialog, which is awaited. */
   showStatus: (message: string) => void | Promise<void>;
   importErrorMessage: () => string;
@@ -98,10 +98,12 @@ export class PackFlows {
   }
 
   /** Imports a file written by "Export JSON" of the pack manager; false when the text is not a pack file. */
-  public async tryImportPackFile(text: string): Promise<boolean> {
+  public async tryImportPackFile(text: string, ignoredFiles = 0): Promise<boolean> {
     const result = await ConfigRegistry.importPackJson(text);
     if (result.ok) {
-      this.host.announceImportedPack(result.pack, result.persisted, result.dropped ?? 0, SKIPPED_TOAST_KEY);
+      const dropped = result.dropped ?? 0;
+      if (ignoredFiles > 0) this.host.announceImportedPack(result.pack, result.persisted, dropped, SKIPPED_TOAST_KEY, ignoredFiles);
+      else this.host.announceImportedPack(result.pack, result.persisted, dropped, SKIPPED_TOAST_KEY);
       return true;
     }
     if (result.error === 'format' || result.error === 'malformed') return false;

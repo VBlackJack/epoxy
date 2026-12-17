@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { bindBackdropDismiss, closeDialog, openDialog } from './dialog';
+import { bindBackdropDismiss, closeDialog, isDialogOpen, openDialog } from './dialog';
 import { byId } from './domLookup';
 
 const MODAL_ID = 'choice-modal';
@@ -65,6 +65,7 @@ export function closesDialog(option: ChoiceOption): boolean {
 
 let pendingResolve: ((id: string | null) => void) | null = null;
 let listenersBound = false;
+let openedCount = 0;
 
 function settle(id: string | null): void {
   const resolve = pendingResolve;
@@ -137,6 +138,7 @@ export function choiceDialog(request: ChoiceRequest): Promise<string | null> {
     actions.appendChild(button);
   });
 
+  openedCount++;
   return new Promise<string | null>((resolve) => {
     pendingResolve = resolve;
     openDialog(modal, document.activeElement as HTMLElement | null, {
@@ -144,4 +146,25 @@ export function choiceDialog(request: ChoiceRequest): Promise<string | null> {
       onClose: () => settle(null)
     });
   });
+}
+
+/** Counts the questions opened so far, so a caller can tell whether the one on screen opened after a given moment. */
+export function choiceDialogSerial(): number {
+  return openedCount;
+}
+
+/**
+ * Says a line in the question that is open, without replacing it (a second `choiceDialog` would abandon it). The line is
+ * cleared and set on the next frame, so a repeated one is announced again. Only a question opened after `sinceSerial`
+ * takes it. False when there is none, so the caller can use another channel.
+ */
+export function noteInOpenChoice(text: string, sinceSerial = 0): boolean {
+  const modal = byId(MODAL_ID);
+  const noteEl = byId(NOTE_ID);
+  if (!modal || !noteEl || !isDialogOpen(modal) || openedCount <= sinceSerial) return false;
+  noteEl.textContent = '';
+  requestAnimationFrame(() => {
+    noteEl.textContent = text;
+  });
+  return true;
 }

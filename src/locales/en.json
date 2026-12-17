@@ -1200,6 +1200,21 @@
       "import_one_file_only": {
         "label": "Only one file of this format can be imported at a time. Nothing was imported."
       },
+      "import_no_recognized_files": {
+        "label": "No level file was recognized in this selection. Nothing was imported."
+      },
+      "import_mixed_formats": {
+        "label": "These files are in different formats. Import them separately. Nothing was imported."
+      },
+      "import_in_progress": {
+        "label": "An import is already in progress. Wait for it to finish, then try again."
+      },
+      "import_folder_too_many": {
+        "label": "This folder holds more than {max} entries. Nothing was imported."
+      },
+      "imported_ignored_files": {
+        "label": "{count, plural, one {# file of the selection was left out.} other {# files of the selection were left out.}}"
+      },
       "imported_files_skipped_toast": {
         "label": "Pack \"{name}\" ({count, plural, one {# level} other {# levels}}) imported; {skipped, plural, one {# file was} other {# files were}} skipped because they cannot be read."
       },
@@ -7759,10 +7774,10 @@
       },
       "folder": {
         "button": {
-          "label": "Import a CC2 folder"
+          "label": "Import a folder"
         },
         "hint": {
-          "label": "Pick the folder of the game: the levels are put in the order of its game script."
+          "label": "Pick a folder: the pack it holds is imported. Chip's Challenge 2 levels are put in the order of the game script."
         }
       },
       "report": {
