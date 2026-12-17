@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { bindBackdropDismiss, closeDialog, openDialog } from './dialog';
+import { bindBackdropDismiss, closeDialog, isDialogOpen, openDialog } from './dialog';
 import { byId } from './domLookup';
 
 const MODAL_ID = 'choice-modal';
@@ -144,4 +144,16 @@ export function choiceDialog(request: ChoiceRequest): Promise<string | null> {
       onClose: () => settle(null)
     });
   });
+}
+
+/**
+ * Says a line in the question that is open, without replacing it (a second `choiceDialog` would abandon it).
+ * False when none is open, so the caller can use another channel.
+ */
+export function noteInOpenChoice(text: string): boolean {
+  const modal = byId(MODAL_ID);
+  const noteEl = byId(NOTE_ID);
+  if (!modal || !noteEl || !isDialogOpen(modal)) return false;
+  noteEl.textContent = text;
+  return true;
 }

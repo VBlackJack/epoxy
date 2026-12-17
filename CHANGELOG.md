@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- Import: a selection, a picked folder or a dropped folder now imports the pack it holds even with a readme or other non-level files beside it (they are left out and counted), a real mix of formats gets its own message, the folder button takes any format, a dropped folder is walked with its paths, a second import while one runs is refused with a message, the archive report only shows when an entry was left out, and a multi-file CC3D pack is named after its folder.
+
 ## [2.82.0] - 2026-12-17
 
 ### Changed

@@ -1200,6 +1200,21 @@
       "import_one_file_only": {
         "label": "Un seul fichier de ce format peut être importé à la fois. Rien n'a été importé."
       },
+      "import_no_recognized_files": {
+        "label": "Aucun fichier de niveau reconnu dans cette sélection. Rien n'a été importé."
+      },
+      "import_mixed_formats": {
+        "label": "Ces fichiers sont de formats différents. Importez-les séparément. Rien n'a été importé."
+      },
+      "import_in_progress": {
+        "label": "Un import est déjà en cours. Attendez qu'il se termine, puis réessayez."
+      },
+      "import_folder_too_many": {
+        "label": "Ce dossier contient plus de {max} éléments. Rien n'a été importé."
+      },
+      "imported_ignored_files": {
+        "label": "{count, plural, one {# fichier n'était pas un fichier de niveau et a été laissé de côté.} other {# fichiers n'étaient pas des fichiers de niveau et ont été laissés de côté.}}"
+      },
       "imported_files_skipped_toast": {
         "label": "Pack \"{name}\" ({count, plural, one {# niveau} other {# niveaux}}) importé ; {skipped, plural, one {# fichier a été ignoré} other {# fichiers ont été ignorés}} car illisibles."
       },
@@ -7759,10 +7774,10 @@
       },
       "folder": {
         "button": {
-          "label": "Importer un dossier CC2"
+          "label": "Importer un dossier"
         },
         "hint": {
-          "label": "Choisissez le dossier du jeu : les niveaux sont rangés dans l'ordre de son script de jeu."
+          "label": "Choisissez un dossier : le pack qu'il contient est importé. Les niveaux de Chip's Challenge 2 sont rangés dans l'ordre du script de jeu."
         }
       },
       "report": {
