@@ -15,6 +15,7 @@
  * limitations under the License.
  */
 
+import { sanitizeHighScores } from './persistedState';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
@@ -47,7 +48,7 @@ function levelFor(mode: RoomMode, id: string, exitX = 5): CompiledLevel {
 
 function table(): Record<string, StoredHighScore> {
   const key = ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.highScoresKey);
-  return JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, StoredHighScore>;
+  return sanitizeHighScores(JSON.parse(localStorage.getItem(key) ?? '{}'));
 }
 
 function tab(): HighScoreStore {
