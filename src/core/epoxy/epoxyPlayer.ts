@@ -1074,12 +1074,20 @@ export function isBeltTool(def: TileDefinition): boolean {
 }
 
 /**
+ * Whether the player keeps a belt of tools with extra copies of boots (counted in keys under the boot id): the CC2 belt, and the
+ * CC3D orbs, where a second orb of a kind is a tool of its own.
+ */
+export function keepsToolBeltCopies(w: EpoxyWorld): boolean {
+  return usesToolBelt(w) || w.cc3dPace === true;
+}
+
+/**
  * CC3D pace: an orb (a pair of boots) is a tool of a belt of four, as in CC3D. A second orb of the same kind is a tool of its own
  * and counts toward the cap, and a fifth tool puts the oldest down on the cell, where it can be picked up again by stepping onto
  * the cell afresh. Keys and fish never reach the belt.
  */
 function takesCc3dOrb(w: EpoxyWorld, def: TileDefinition): boolean {
-  return w.cc3dPace === true && def.collectible === 'boot';
+  return w.cc3dPace === true && def.collectible === 'boot' && def.absorbsMonsterContact !== true;
 }
 
 /**
@@ -1264,7 +1272,7 @@ export function dropWouldUnguardPendingHazard(w: EpoxyWorld, itemId: string): bo
   const at = p.cc3dArrival?.hazard;
   if (at === undefined || at.x !== p.x || at.y !== p.y) return false;
   if (ConfigRegistry.getTile(w.terrain[p.y][p.x]).protectedByItem !== itemId) return false;
-  return !(usesToolBelt(w) && (p.keys[itemId] ?? 0) > 0);
+  return !(keepsToolBeltCopies(w) && (p.keys[itemId] ?? 0) > 0);
 }
 
 /** CC2 engine: marks the hazard of the cell (x, y) as pending on `p`: it is judged when his step ends (judgeHazardAtStepEnd). */
@@ -1465,7 +1473,7 @@ function resolvePlayerArrival(ctx: EpoxyContext, entryDir: Direction, allowTelep
     if (takesBoots) {
       w.player.boots.clear();
       // The extra pairs of boots go with the worn ones (Lexy take_all_tools_from_actor takes every tool).
-      if (usesToolBelt(w)) w.player.keys = Object.fromEntries(Object.entries(w.player.keys).filter(([id]) => ConfigRegistry.getTile(id).collectible !== 'boot'));
+      if (keepsToolBeltCopies(w)) w.player.keys = Object.fromEntries(Object.entries(w.player.keys).filter(([id]) => ConfigRegistry.getTile(id).collectible !== 'boot'));
       if (takesCountedTools) w.player.keys = Object.fromEntries(Object.entries(w.player.keys).filter(([id]) => !isCountedTool(id)));
       w.statusBannerKey = 'hud.messages.thief_stole';
       AudioManager.playSfx('thief');

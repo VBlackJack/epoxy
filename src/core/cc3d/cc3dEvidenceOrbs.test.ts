@@ -21,7 +21,8 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { expectAgree } from './cc3dEvidenceAsserts';
 import { classifyLevel, EPOXY_COVERAGE } from './epoxyCoverage';
-import { room } from './cc3dEvidenceRig';
+import { playScenario, room } from './cc3dEvidenceRig';
+import { toolBeltOf } from '../epoxy/epoxyPlayer';
 import { cc3dModel } from './cc3dTestMaps';
 
 /**
@@ -137,6 +138,33 @@ describe('the four orbs together', () => {
       expect(pair.rig.engine.getItems()[1][2 + TOOL_LIMIT]).toBe('boots_ice');
       expect(pair.rig.player.boots.has('boots_ice')).toBe(true);
     });
+  });
+
+  it('agree on the tools held, in order, when two orbs of a kind are picked up', () => {
+    expectAgree({ rows: room('@aa.'), moves: 'EEE' }, (pair) => {
+      expect(pair.rig.engine.getToolKinds()).toEqual(['orb_ice', 'orb_ice']);
+    });
+    expectAgree({ rows: room('@aafwos.'), moves: 'EEEEEEE' }, (pair) => {
+      expect(pair.rig.engine.getToolKinds()).toEqual(['orb_fire', 'orb_water', 'orb_force', 'orb_speed']);
+    });
+  });
+
+  it('agree when a thief takes every tool, a second pair of a kind included', () => {
+    expectAgree({ rows: room('@aaNfwos.'), moves: 'EEEEEEEE' }, (pair) => {
+      expect(pair.rig.engine.getToolKinds()).toEqual(['orb_fire', 'orb_water', 'orb_force', 'orb_speed']);
+    });
+  });
+
+  it('puts down the extra pair of a kind first and keeps the worn pair when the player drops it on a converted level', () => {
+    const outcome = playScenario({ rows: room('@aa.'), moves: 'EE' });
+    expect(outcome.mismatch).toBeNull();
+    const engine = outcome.pair.epoxy;
+    expect(toolBeltOf(engine.getPlayer())).toEqual(['boots_ice', 'boots_ice']);
+    outcome.pair.step('E');
+    expect(engine.dropItem('boots_ice')).toBe(true);
+    expect(engine.getPlayer().boots.has('boots_ice')).toBe(true);
+    expect(toolBeltOf(engine.getPlayer())).toEqual(['boots_ice']);
+    expect(engine.getToolBelt()).toEqual(['boots_ice']);
   });
 
   it('agree when a fish or a key lies beside the fifth tool: neither is a tool, so neither drops one', () => {
