@@ -1034,7 +1034,7 @@
         "action": "Import a pack..."
       },
       "import_formats": {
-        "label": "Chip's Challenge packs (.dat, .ccl), Sokoban collections (.xsb, .sok), Epoxy levels (.json), Diggy's Adventure floors (floors_*.json, .har), Chuck's Challenge 3D levels (.xml). Chip's Challenge 2 levels (.c2m, .c2g). A .zip archive of any of these, imported on its own."
+        "label": "Chip's Challenge packs (.dat, .ccl), Sokoban collections (.xsb, .sok), Epoxy levels (.json), Diggy's Adventure floors (floors_*.json, .har), Chuck's Challenge 3D levels (.xml). Chip's Challenge 2 levels (.c2m, .c2g). The .dac and .ccx files of a Chip's Challenge pack go with its .dat. A .zip archive of any of these, imported on its own."
       },
       "export_dat_btn": {
         "action": "Export Pack (.CCL)"
@@ -1139,6 +1139,61 @@
           },
           "refused_more": {
             "label": "{count, plural, one {# more file was} other {# more files were}} refused."
+          }
+        }
+      },
+      "dat_header": {
+        "pgchip": {
+          "label": "This pack uses special ice blocks (header {magic}) that the Lynx rules do not play. It was not imported."
+        },
+        "unknown": {
+          "label": "Unknown .DAT header ({magic}). This file is not a supported Chip's Challenge pack. Nothing was imported."
+        }
+      },
+      "dat_set": {
+        "choice": {
+          "title": {
+            "label": "Several packs found"
+          },
+          "message": {
+            "label": "Several packs were found. Pick the one to import; each import adds one pack."
+          },
+          "cancel": {
+            "action": "Cancel"
+          }
+        },
+        "error": {
+          "lone_dac": {
+            "label": "This file describes a pack. Choose it together with its .dat file, or import the whole archive. Nothing was imported."
+          },
+          "lone_ccx": {
+            "label": "This file holds the author and notes of a pack. Choose it together with its .dat file, or import the whole archive. Nothing was imported."
+          },
+          "lone_tws": {
+            "label": "This file is a recorded solution, not a pack. Import the pack first, then load the solutions with the solutions button of the pack. Nothing was imported."
+          },
+          "dac_missing_dat": {
+            "label": "This description asks for the pack {name}, which is not in the selection. Add it to the selection. Nothing was imported."
+          },
+          "too_many_packs": {
+            "label": "{count} packs were found, more than the {max} that can be offered. Import them in smaller groups. Nothing was imported."
+          }
+        },
+        "report": {
+          "title": {
+            "label": "Import report"
+          },
+          "ms_rules": {
+            "label": "This set was made for the MS rules. It plays with the Lynx rules, and MS solutions (.tws) are refused."
+          },
+          "tws_ignored": {
+            "label": "Solutions (.tws) are not imported with a pack: load them with the solutions button of the pack."
+          },
+          "unreadable": {
+            "label": "The file {name} could not be read and was ignored."
+          },
+          "dac_missing_dat": {
+            "label": "The file {name} describes {target}, which was not found, and was ignored."
           }
         }
       },

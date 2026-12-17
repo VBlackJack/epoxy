@@ -12,6 +12,12 @@ versions follow Semantic Versioning.
 - Pilot campaign level 58 "Dead Weight" introduces the red pressure plate and the red hold door: the door is open only while something presses the plate, and you cannot stand on the plate and walk through the door too. Two blocks: the one nearest the water is the only one that can be pushed up the lane onto the plate, and the other fills the water, so pushing the first into the water leaves the door shut for good. It is timed at 32 seconds.
 - Pilot campaign level 59 "Hands Full" adds the blue plate and the blue door, and the first hold door with two plates: the red door opens only while both red plates are pressed, and a plate drives only the doors of its own colour. A block starts on the red plate and rides a lane onto the blue plate, which opens the blue door for good; a second block must weigh the other red plate while you stand on the plate beside the door, and the plate beside the red door is for you, not for the block. It is timed at 38 seconds.
 - Pilot campaign level 60 "Snare" introduces the brown button and the trap: a trap holds whatever enters it until its brown button is held, and a block resting on the button keeps the trap open for good. A block starts held in the trap and plugs the way south; a second block must be pushed along a dead-end spur onto the button before the first can be pushed out of the trap into the water, and the trap can never close on the player. It is timed at 30 seconds.
+- Chip's Challenge 1 packs import as a set: a .dat or .ccl picked or archived with its .dac (the series description, which names the .dat), its .ccx (pack author, description and level authors) and its .tws solutions (ignored, with a note pointing at the solutions button of the pack). When several packs are on offer, in a selection or in a .zip archive, a dialog asks which one to import, and only that one is read from the archive. A set whose .dac says ruleset=ms is reported as playing with the Lynx rules.
+- A .dat whose header is 0x0003AAAC (ice block patch packs, which the Lynx rules do not play) and a .dat with any other unknown header now get their own messages instead of the generic import error.
+
+### Changed
+
+- The import file size limit (`import.maxFileBytes`) is 16 MiB instead of 4 MiB, so a pack exported by Epoxy from a large Chip's Challenge 2 or Chuck's Challenge 3D set can be imported again. The archive limits are unchanged.
 
 ## [2.80.0] - 2026-12-16
 

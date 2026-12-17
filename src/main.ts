@@ -150,6 +150,8 @@ import { presentStatus } from './ui/statusAnnounce';
 import { nextButtonKeys } from './ui/nextButtonLabel';
 import { admitPressOrStopReplay, ReplayRun } from './ui/replayRun';
 import { isCc2FileName, CC2_ERROR_NO_LEVELS_KEY } from './ui/cc2Import';
+import { isDatFolderFileName } from './ui/datSetFileNames';
+import type { PackMetadata } from './packs/packMetadata';
 import { cc2PlayBannerText } from './ui/cc2Display';
 import { TwsFiles } from './storage/TwsFiles';
 import { createStorageFailureNotice } from './storage/storageNotice';
@@ -1112,8 +1114,8 @@ class EpoxyApplication {
     return runPackImport(
       {
         showStatus: (message) => this.showTransientStatus(message),
-        finishPackImport: (packName, levels, skippedCount, skippedKey) =>
-          this.finishPackImport(packName, levels, skippedCount, skippedKey),
+        finishPackImport: (packName, levels, skippedCount, skippedKey, metadata) =>
+          this.finishPackImport(packName, levels, skippedCount, skippedKey, metadata),
         tryImportPackFile: (text) => this.packFlows.tryImportPackFile(text)
       },
       files
@@ -1125,9 +1127,10 @@ class EpoxyApplication {
     packName: string,
     levels: CompiledLevel[],
     skippedCount: number,
-    skippedKey: string
+    skippedKey: string,
+    metadata?: PackMetadata
   ): Promise<void> {
-    const { pack, persisted } = await ConfigRegistry.registerImportedPack(packName, levels);
+    const { pack, persisted } = await ConfigRegistry.registerImportedPack(packName, levels, metadata ? { metadata } : {});
     this.announceImportedPack(pack, persisted, skippedCount, skippedKey);
   }
 
@@ -2289,7 +2292,7 @@ class EpoxyApplication {
       packFileInput.value = '';
     });
 
-    // A folder pick lists every file under it: only the CC2 levels and game scripts are kept.
+    // A folder pick lists every file under it: the CC2 levels and game scripts are kept, or else the .dat/.ccl files of a dat set with their .dac and .ccx files.
     const packFolderInput = byId<HTMLInputElement>('pack-folder-input');
     // A browser that cannot pick a folder has no use for the button.
     byId('btn-import-folder')?.classList.toggle('hidden', !packFolderInput || !('webkitdirectory' in packFolderInput));
@@ -2307,7 +2310,9 @@ class EpoxyApplication {
     });
     byId('btn-import-folder')?.addEventListener('click', () => packFolderInput?.click());
     packFolderInput?.addEventListener('change', () => {
-      const files = Array.from(packFolderInput.files ?? []).filter((file) => isCc2FileName(file.name));
+      const picked = Array.from(packFolderInput.files ?? []);
+      const cc2Files = picked.filter((file) => isCc2FileName(file.name));
+      const files = cc2Files.length > 0 ? cc2Files : picked.filter((file) => isDatFolderFileName(file.name));
       if (files.length > 0) {
         void this.handleImportedFiles(files);
       } else if ((packFolderInput.files?.length ?? 0) > 0) {

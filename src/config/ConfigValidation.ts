@@ -71,6 +71,7 @@ export {
   findBlockPuzzleConfigErrors,
   findTwsReplayConfigErrors,
   findImportZipConfigErrors,
+  findImportDatSetConfigErrors,
   findTouchConfigErrors,
   findGamepadConfigErrors,
   findCampaignGuardConfigErrors,
