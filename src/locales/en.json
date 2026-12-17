@@ -4448,8 +4448,8 @@
         "label": "The player bumping an appearing wall, a block pushed into it, or a dirt or ice block sliding into it, makes a wall, as in CC3D."
       },
       "appearing_wall_with_monster": {
-        "name": "Appearing wall in a level with a walking monster",
-        "label": "A monster that reveals an appearing wall turns round one step out of phase with the CC3D one afterwards, and a yellow golem, which Epoxy steers, leaves the wall as it is where the CC3D golem makes it a wall."
+        "name": "Appearing wall in a level with a yellow golem, a walker, an omni, a limpa or a limpy",
+        "label": "A yellow golem, which Epoxy steers, leaves an appearing wall as it is where the CC3D golem makes it a wall. A walker or an omni draws its way at random once the wall is revealed, and a limpa or a limpy takes a different side than the CC3D one at a junction before the wall, so their walk afterwards cannot be matched. Every other walking monster reveals the wall as the CC3D one does."
       },
       "orbs_over_cap": {
         "name": "More than four orbs",
