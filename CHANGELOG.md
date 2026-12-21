@@ -5,6 +5,17 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Converted CC3D levels play a little differently, so replays recorded on them before this version are no longer offered (CC3D pace version 9).
+
+### Fixed
+
+- Converted CC3D levels: a security bot standing on a clone machine now faces the machine (also on levels already imported), and a rotating bot template turns back to the machine after each copy.
+- Converted CC3D levels: a block let out of a clone machine takes its step before acting on the cell it lands on, and a screamer held on a clone machine or in a trap melts the ice next to it.
+- Converted CC3D levels: a laser controller fires when the player's step ends, and laser shots pass exits and recessed walls, are not stopped by ice corners, and hit the player and items before what stands there.
+- CC3D coverage: a fixed, clockwise or counter-clockwise bot on a clone machine no longer counts as approximate (only a multi bot does), and the notes on lasers state what is measured and what still differs.
+
 ## [2.83.0] - 2026-12-17
 
 ### Fixed
