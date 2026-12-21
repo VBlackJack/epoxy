@@ -356,7 +356,7 @@ describe('a bot on a clone machine', () => {
     expect(last(run).epoxy.bots).toContain('fixed@4,1:E');
   });
 
-  it.each(['bot_static', 'bot_multi'] as const)('%s: the template that stays on the machine faces the way of the machine in both engines, and only the tick the copy appears differs', (kind) => {
+  it.each(['bot_static', 'bot_multi'] as const)('%s: the template that stays on the machine faces the way of the machine in both engines, and only the lag-aligned frame of the copy differs', (kind) => {
     const name = kind === 'bot_static' ? 'fixed' : 'multi';
     // The player waits out of every beam, in a niche: a multi bot fires on every side, and its beam would kill a player beside the switch.
     const run = play(room('..#M...', '..##...', '@.x....'), GLYPHS(kind, 'N'), 'EE', SHORT_TICKS);
@@ -364,7 +364,8 @@ describe('a bot on a clone machine', () => {
       expect(frame.cc3d.bots).toContain(`${name}@4,1:E`);
       expect(frame.epoxy.bots).toContain(`${name}@4,1:E`);
     }
-    // The copy appears at the same absolute tick in both, three ticks after the arrival of the player in CC3D and four in Epoxy: see cc3dEvidenceBotClone.test.ts.
+    // The copy appears at the same absolute tick in both (see cc3dEvidenceCloneTiming.test.ts); the one-tick gap here is the lag of playBots
+    // (BOT_FRAME_LAG: Epoxy moves the logical cell of the player at the press, CC3D at the next tick), not an engine difference.
     expect(run.mismatch).not.toBeNull();
     expect(run.mismatch?.cc3d.bots).toBe(`${name}@4,1:E ${name}@5,1:E`);
     expect(run.mismatch?.epoxy.bots).toBe(`${name}@4,1:E`);

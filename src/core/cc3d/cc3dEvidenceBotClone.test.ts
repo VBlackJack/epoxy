@@ -169,9 +169,10 @@ describe('the copies of a bot on a clone machine', () => {
     expect(new Set(lists.cc3d).size).toBe(2);
   });
 
-  it.each(FIXED_KINDS)('%s: the lag-aligned compare still sees the copy one tick apart (the frame of CC3D is ahead), pinned', (kind) => {
-    // Both engines show the copy at the same absolute tick, but the Epoxy player arrives on the switch one tick before the CC3D one, so
-    // the copy comes one tick later after the arrival in Epoxy. Nothing else differs.
+  it.each(FIXED_KINDS)('%s: the lag-aligned compare still sees the copy one tick apart (the playBots lag, not an engine difference), pinned', (kind) => {
+    // Both engines show the copy at the same absolute tick (cc3dEvidenceCloneTiming.test.ts compares them in absolute ticks), but the Epoxy
+    // player arrives on the switch one tick before the CC3D one (BOT_FRAME_LAG), so the lag-aligned frames show the copy one tick apart.
+    // Nothing else differs.
     const run = play(ROOM, glyphs(kind, 'N'), 'EE', SPACING + SHORT_TICKS);
     expect(run.mismatch).not.toBeNull();
     expect(run.mismatch?.tick).toBe(SPACING + COPY_MISMATCH_TICK);
@@ -200,28 +201,27 @@ describe('a push on the bot that stands on a clone machine', () => {
 });
 
 describe('a rotating bot on a clone machine, after a copy', () => {
-  // CC3D spawns the copy and puts a fresh template on the machine, back to the way of the machine; Epoxy lets the template keep the way it had
-  // turned to. This needs the clone code of epoxyDevices.ts: the difference is pinned, not fixed. Whatever the moment of the press in
-  // the period of rotation, the templates differ at the end while the copies agree. The player waits in a niche no beam reaches: the machine
-  // sits between two walls and its beams only meet the copy and the walls.
+  // CC3D spawns the copy and puts a fresh template on the machine, back to the way of the machine; the conversion does the same
+  // (spawnFromClonerOneWay). Whatever the moment of the press in the period of rotation, the templates and the copies agree at the end.
+  // The player waits in a niche no beam reaches: the machine sits between two walls and its beams only meet the copy and the walls.
   const ROOM = room('..#M...', '..##...', '@.x....');
   const PRESSES = 'EE';
   const spacings = Array.from({ length: SWEEP_STEPS }, (_, i) => SWEEP_FIRST_SPACING + i * SWEEP_STEP);
 
-  it.each(ROTATING_KINDS)('%s: the template differs and the copy agrees, whatever the moment of the press in one period', (kind) => {
+  it.each(ROTATING_KINDS)('%s: the template goes back to the machine way and the copy agrees, whatever the moment of the press in one period', (kind) => {
     const copyFacing = /^[a-z]+@4,1:([NESW]) [a-z]+@5,1:([NESW])$/;
     for (const spacing of spacings) {
       const run = play(ROOM, glyphs(kind, 'N'), PRESSES, spacing + SWEEP_TAIL_TICKS, 'settled', spacing);
-      expect(run.mismatch, `${kind} spacing ${spacing}`).not.toBeNull();
+      expect(run.mismatch, `${kind} spacing ${spacing}`).toBeNull();
       expect(last(run).cc3d.player).not.toContain('x:');
       expect(last(run).epoxy.player).not.toContain('x:');
       const cc3d = copyFacing.exec(last(run).cc3d.bots);
       const epoxy = copyFacing.exec(last(run).epoxy.bots);
       expect(cc3d, `${kind} spacing ${spacing}`).not.toBeNull();
       expect(epoxy, `${kind} spacing ${spacing}`).not.toBeNull();
-      // The copy (second group) agrees; the template (first group) does not.
+      // The copy (second group) and the template (first group) both agree.
       expect(epoxy?.[2], `${kind} spacing ${spacing}`).toBe(cc3d?.[2]);
-      expect(epoxy?.[1], `${kind} spacing ${spacing}`).not.toBe(cc3d?.[1]);
+      expect(epoxy?.[1], `${kind} spacing ${spacing}`).toBe(cc3d?.[1]);
     }
   });
 });
