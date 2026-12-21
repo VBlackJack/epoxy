@@ -1226,7 +1226,7 @@
             "label": "Ce jeu a été fait pour les règles MS. Il se joue avec les règles Lynx, et les solutions MS (.tws) sont refusées."
           },
           "tws_loaded": {
-            "label": "Solutions chargées depuis {name} : {matched} des {total} niveaux de ce pack."
+            "label": "Solutions chargées depuis {name} : {matched} sur {total, plural, one {# niveau} other {# niveaux}} de ce pack."
           },
           "tws_refused": {
             "label": "Les solutions de {name} n'ont pas été chargées : {reason} Le pack a été importé. Pour réessayer, utilisez Charger un fichier dans Mes packs, section Solutions Tile World."
@@ -1720,7 +1720,7 @@
         "label": "Aucune solution n'est enregistrée pour ce pack. Charger un fichier de solutions Tile World (.tws) depuis votre ordinateur ? Il reste dans ce navigateur."
       },
       "tws_loaded": {
-        "label": "Solutions chargées : {matched} des {total} niveaux de ce pack."
+        "label": "Solutions chargées : {matched} sur {total, plural, one {# niveau} other {# niveaux}} de ce pack."
       },
       "tws_loading": {
         "label": "Recherche d'un fichier de solutions enregistré. Réessayez dans un instant."
@@ -4366,6 +4366,9 @@
         },
         "failed": {
           "label": "Gardés sur le moteur CC3D, sans les aides d'Epoxy (la conversion a échoué), niveaux : {levels}."
+        },
+        "level": {
+          "label": "{number}. {title}"
         },
         "close": {
           "label": "Fermer"

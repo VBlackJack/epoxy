@@ -139,6 +139,15 @@ describe('solutionControlState parameters and the stored path', () => {
     }
   });
 
+  it('words the solutions loaded message in French with the right plural', () => {
+    const keys = ['app.packs.dat_set.report.tws_loaded.label', 'hud.messages.tws_loaded.label'];
+    const render = (key: string, total: number) => formatMessage(String(resolveMessage(frLocale as TranslationNode, key)), { name: 'Set.tws', matched: 1, total }, 'fr');
+    expect(render(keys[0], 1)).toBe('Solutions chargées depuis Set.tws : 1 sur 1 niveau de ce pack.');
+    expect(render(keys[0], 2)).toBe('Solutions chargées depuis Set.tws : 1 sur 2 niveaux de ce pack.');
+    expect(render(keys[1], 1)).toBe('Solutions chargées : 1 sur 1 niveau de ce pack.');
+    expect(render(keys[1], 2)).toBe('Solutions chargées : 1 sur 2 niveaux de ce pack.');
+  });
+
   it('keeps the stored solution rule for a level the CCLP engine does not play, whatever the file state', () => {
     const base = { tws: false, file: undefined, match: null } as const;
     expect(solutionControlState({ ...base, storedAvailable: false }).enabled).toBe(false);

@@ -464,6 +464,7 @@ describe('origin of a level and of a pack', () => {
     expect(originOf({ rulesFlavor: 'cc' })).toBe('cc1');
     expect(originOf({ cc2 })).toBe('cc2');
     expect(originOf({ cc2, rulesFlavor: 'cc' })).toBe('cc2');
+    expect(originOf({ cc2: { ...cc2, sourceGame: 'cc1' } })).toBe('cc1');
     expect(originOf({ cc3dSource: source })).toBe('cc3d');
     expect(originOf({ ruleset: 'cc3d' })).toBe('cc3d');
     expect(originOf({})).toBeNull();

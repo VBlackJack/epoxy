@@ -65,6 +65,7 @@ export function originBadgeLabelKey(origin: OriginBadge): string {
 export function originOf(
   level: Pick<CompiledLevel, 'ruleset' | 'rulesFlavor' | 'cc2' | 'cc3dSource'>
 ): OriginBadge | null {
+  if (level.cc2?.sourceGame === 'cc1') return 'cc1';
   if (level.cc2 !== undefined) return 'cc2';
   if (level.cc3dSource !== undefined || level.ruleset === 'cc3d') return 'cc3d';
   if (level.ruleset === 'lynx' || isClassicCc1Level(level)) return 'cc1';

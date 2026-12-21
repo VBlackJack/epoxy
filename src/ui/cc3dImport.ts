@@ -30,7 +30,11 @@ const TOO_LARGE_KEY = 'app.packs.import_too_large.label';
 const FILE_EXTENSION_PATTERN = /\.[^.]+$/;
 /** At most this many level numbers are named in one line of the import report; the rest is counted. */
 const REPORT_LEVELS_LISTED_MAX = 12;
-const REPORT_LEVEL_SEPARATOR = ', ';
+/** Separator of the levels named in a report line; a title may hold a comma, so it is not the separator. */
+const REPORT_LEVEL_SEPARATOR = '; ';
+/** A level title longer than this is cut in the report, and the ellipsis below is appended. */
+const REPORT_TITLE_MAX_CHARS = 40;
+const REPORT_TITLE_ELLIPSIS = '...';
 
 /** What the import needs of a browser File; a plain object serves in tests. */
 export interface ImportableFile {
@@ -76,6 +80,12 @@ export function classifyImportSelection(names: readonly string[]): ImportSelecti
   return diggyCount > 0 ? 'mixed' : 'several';
 }
 
+/** How the report names one level: its 1-based position in the pack and, when the file gives one, its title. */
+export interface Cc3dLevelLabel {
+  readonly number: number;
+  readonly title?: string;
+}
+
 /** What the import made of the levels of a CC3D selection, by level label (the map id of the file, else the level number). Nothing is dropped without being named here. */
 export interface Cc3dImportSummary {
   /** Levels imported: converted to Epoxy levels, or kept on the CC3D engine. */
@@ -88,6 +98,8 @@ export interface Cc3dImportSummary {
   readonly invalidLevels: readonly string[];
   /** Imported levels whose conversion threw: they stay on the CC3D engine. */
   readonly failedLevels: readonly string[];
+  /** Number and title of each level named above, keyed by its entry in those lists; an entry without one is written as it is. */
+  readonly levelLabels?: ReadonlyMap<string, Cc3dLevelLabel>;
 }
 
 export interface Cc3dSelectionResult {
@@ -145,12 +157,16 @@ export function convertImportedLevels(decoded: readonly CompiledLevel[]): { leve
   const lostLevels: string[] = [];
   const invalidLevels: string[] = [];
   const failedLevels: string[] = [];
+  const levelLabels = new Map<string, Cc3dLevelLabel>();
   let exact = 0;
   let approx = 0;
   for (const source of decoded) {
     const cc3d = source.cc3d;
     if (!cc3d) continue;
     const label = cc3d.mapId ?? String(source.number);
+    if (!levelLabels.has(label)) {
+      levelLabels.set(label, { number: source.number, ...(source.customTitle ? { title: source.customTitle } : {}) });
+    }
     const outcome = convertOrKeepCc3dLevel(source);
     if (outcome.kind === 'kept') {
       levels.push(source);
@@ -164,11 +180,28 @@ export function convertImportedLevels(decoded: readonly CompiledLevel[]): { leve
     rememberCc3dFidelity(cc3d, report.approx.length > 0 ? 'approx' : 'exact');
     if (LevelValidator.validate(level).issues.some((issue) => issue.severity === 'error')) invalidLevels.push(label);
   }
-  return { levels, summary: { imported: levels.length, exact, approx, lostLevels, invalidLevels, failedLevels } };
+  return { levels, summary: { imported: levels.length, exact, approx, lostLevels, invalidLevels, failedLevels, levelLabels } };
 }
 
-function levelNumbersText(numbers: readonly string[]): string {
-  const listed = numbers.slice(0, REPORT_LEVELS_LISTED_MAX).join(REPORT_LEVEL_SEPARATOR);
+/** The title cut to the report limit, with an ellipsis when it was cut. */
+function cappedTitle(title: string): string {
+  const codePoints = Array.from(title);
+  return codePoints.length > REPORT_TITLE_MAX_CHARS ? `${codePoints.slice(0, REPORT_TITLE_MAX_CHARS).join('').trimEnd()}${REPORT_TITLE_ELLIPSIS}` : title;
+}
+
+/** One level as the report names it: "number. title", the number alone without a title, the stored entry without a label. */
+function levelEntryText(entry: string, labels: ReadonlyMap<string, Cc3dLevelLabel> | undefined): string {
+  const label = labels?.get(entry);
+  if (label === undefined) return entry;
+  const title = label.title?.trim() ?? '';
+  return title === '' ? String(label.number) : t('cc3d.import.report.level.label', { number: label.number, title: cappedTitle(title) });
+}
+
+function levelNumbersText(numbers: readonly string[], labels?: ReadonlyMap<string, Cc3dLevelLabel>): string {
+  const listed = numbers
+    .slice(0, REPORT_LEVELS_LISTED_MAX)
+    .map((entry) => levelEntryText(entry, labels))
+    .join(REPORT_LEVEL_SEPARATOR);
   const more = numbers.length - REPORT_LEVELS_LISTED_MAX;
   return more > 0 ? t('cc3d.import.report.more.label', { levels: listed, count: more }) : listed;
 }
@@ -183,9 +216,9 @@ export function cc3dImportReportLines(summary: Cc3dImportSummary): string[] {
       lost: summary.lostLevels.length + summary.failedLevels.length
     })
   ];
-  if (summary.lostLevels.length > 0) lines.push(t('cc3d.import.report.lost.label', { levels: levelNumbersText(summary.lostLevels) }));
-  if (summary.invalidLevels.length > 0) lines.push(t('cc3d.import.report.invalid.label', { levels: levelNumbersText(summary.invalidLevels) }));
-  if (summary.failedLevels.length > 0) lines.push(t('cc3d.import.report.failed.label', { levels: levelNumbersText(summary.failedLevels) }));
+  if (summary.lostLevels.length > 0) lines.push(t('cc3d.import.report.lost.label', { levels: levelNumbersText(summary.lostLevels, summary.levelLabels) }));
+  if (summary.invalidLevels.length > 0) lines.push(t('cc3d.import.report.invalid.label', { levels: levelNumbersText(summary.invalidLevels, summary.levelLabels) }));
+  if (summary.failedLevels.length > 0) lines.push(t('cc3d.import.report.failed.label', { levels: levelNumbersText(summary.failedLevels, summary.levelLabels) }));
   return lines;
 }
 
