@@ -12,9 +12,9 @@ versions follow Semantic Versioning.
 ### Fixed
 
 - Converted CC3D levels: a security bot standing on a clone machine now faces the machine (also on levels already imported), and a rotating bot template turns back to the machine after each copy.
-- Converted CC3D levels: a block let out of a clone machine takes its step before acting on the cell it lands on, and a screamer held on a clone machine or in a trap melts the ice next to it.
+- Converted CC3D levels: a block let out of a clone machine takes its step before acting on the cell it lands on, and a screamer held on a clone machine or in a trap melts an ice block next to it.
 - Converted CC3D levels: a laser controller fires when the player's step ends, and laser shots pass exits and recessed walls, are not stopped by ice corners, and hit the player and items before what stands there.
-- CC3D coverage: a fixed, clockwise or counter-clockwise bot on a clone machine no longer counts as approximate (only a multi bot does), and the notes on lasers state what is measured and what still differs.
+- CC3D coverage: a fixed bot on a clone machine no longer counts as approximate (a clockwise, counter-clockwise or multi bot still does), and the notes on lasers state what is measured and what still differs.
 
 ## [2.83.0] - 2026-12-17
 

@@ -50,7 +50,7 @@ const PUSH_TIMING: ShotTiming = { skipPending: ['player', 'bodies'] };
  * item on arrival). The shots, which are what the case is about, are compared at every tick.
  */
 const STEP_ONLY_SHOTS: ShotTiming = { skipPending: ['player', 'terrain'], skipStep: ['items'] };
-/** A bot turns at the player's first step in CC3D (play begins with his press, as playBots does it), and its turn is the bots lot's: only the shot is read. */
+/** A bot turns at the player's first step in CC3D (play begins with his press, as playBots does it), and its turn is measured in cc3dEvidenceBots.test.ts: only the shot is read here. */
 const BOT_TIMING: ShotTiming = { started: false, botFacing: false };
 /** Ticks a monster target is followed for: the shot reaches distance 3 after about nine. */
 const MONSTER_TICKS = 16;
@@ -611,7 +611,7 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'worker pushed blue block': ['agree'],
   'worker pushed yellow block': ['agree'],
   'worker pushed green block': ['agree'],
-  'worker pushed reflector': ['tick 0: shots'], // EPOXY DEFECT, for a later lot: a pushed mirror works the trigger at the start of the push in Epoxy (the mirror push path), at its end in CC3D
+  'worker pushed reflector': ['tick 0: shots'], // a pushed mirror works the trigger at the start of the push in Epoxy (the mirror push path), at its end in CC3D
   'worker pushed static bot': ['agree'],
   'worker pushed clockwise bot': ['agree'],
   'worker pushed counter-clockwise bot': ['agree'],
@@ -637,8 +637,8 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'two controllers one shooter ice blocks': ['agree'],
   'inert two controllers two shooters dirt blocks': ['agree', false],
   'two controllers two shooters ice blocks': ['agree'],
-  'yellow control one': ['tick 0: bodies'], // the yellow control (steer_monsters) works at the start of the step in Epoxy, at its end in CC3D (triggerEntryDevice); not deferred in defersButton because cc3dEvidenceYellowGolem tests pin the start timing, see the lot report
-  'yellow control two': ['tick 0: bodies'], // the yellow control (steer_monsters) works at the start of the step in Epoxy, at its end in CC3D (triggerEntryDevice); not deferred in defersButton because cc3dEvidenceYellowGolem tests pin the start timing, see the lot report
+  'yellow control one': ['tick 0: bodies'], // the yellow control (steer_monsters) works at the start of the step in Epoxy, at its end in CC3D (triggerEntryDevice); it is not deferred in defersButton because the yellow golem tests (cc3dEvidenceYellowGolem.test.ts) pin the start timing
+  'yellow control two': ['tick 0: bodies'], // the yellow control (steer_monsters) works at the start of the step in Epoxy, at its end in CC3D (triggerEntryDevice); it is not deferred in defersButton because the yellow golem tests (cc3dEvidenceYellowGolem.test.ts) pin the start timing
   'hidden controller under a door': ['agree'],
   'hidden controller under a socket': ['agree'],
   'reflector LU at 2': ['agree'],

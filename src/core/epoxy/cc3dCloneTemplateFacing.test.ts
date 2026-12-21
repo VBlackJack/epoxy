@@ -27,7 +27,8 @@ import type { CompiledLevel, Direction } from '../types';
 
 /**
  * A bot on a clone machine of a converted CC3D level faces the way of the machine at load. The converter writes that way into
- * a new conversion; a conversion stored in a pack before it did is never converted again, so the load repairs it from the clone link.
+ * a new conversion; a conversion stored in a pack before it did is never converted again, so the load repairs it from the machine
+ * layer of the CC3D source the level keeps (a machine with no switch included), or from the clone link when it keeps none.
  */
 
 beforeEach(() => {
@@ -70,5 +71,39 @@ describe('the template of a clone machine at load', () => {
     expect(at(stored)?.dir).toBe(oldDir);
     expect(at(stored)?.dir).not.toBe(at(level)?.dir);
     expect(templateFacing(stored)).toBe(MACHINE_DIR);
+  });
+
+  describe('a stored conversion read from the CC3D source it keeps', () => {
+    const OLD_DIRS: Record<(typeof BOT_KINDS)[number], Direction> = { bot_static: FILE_DIR, bot_multi: FILE_DIR, bot_cw: 'E', bot_ccw: 'W' };
+
+    /** A level with a directed machine and no switch, as the old converter stored it: the file way, plus the quarter turn of a rotating bot. */
+    function storedWithoutSwitch(kind: (typeof BOT_KINDS)[number]): { fresh: CompiledLevel; stored: CompiledLevel } {
+      const source = cc3dLevel(room('@.M..', '.....'), { glyphs: { M: withMob(device('clone_machine', { dir: MACHINE_DIR }), { kind, dir: FILE_DIR }) } });
+      const fresh = { ...convertCc3dLevel(source).level, cc3dSource: source.cc3d };
+      const stored: CompiledLevel = {
+        ...fresh,
+        cloneLinks: [],
+        entities: fresh.entities.map((e) => (e.x === TEMPLATE_CELL.x && e.y === TEMPLATE_CELL.y ? { ...e, dir: OLD_DIRS[kind] } : e))
+      };
+      return { fresh, stored };
+    }
+
+    it.each(BOT_KINDS)('%s: a machine with no switch is repaired to the way of the machine, as a new conversion loads', (kind) => {
+      const { fresh, stored } = storedWithoutSwitch(kind);
+      expect(stored.cloneLinks).toHaveLength(0);
+      expect(templateFacing(fresh)).toBe(MACHINE_DIR);
+      expect(templateFacing(stored)).toBe(MACHINE_DIR);
+    });
+
+    it.each(BOT_KINDS)('%s: a conversion that keeps a clone link and the source loads the same as a new one', (kind) => {
+      const level = convert(kind);
+      const source = cc3dLevel(room('@xM..', '.....'), { glyphs: { x: device('clone_switch'), M: withMob(device('clone_machine', { dir: MACHINE_DIR }), { kind, dir: FILE_DIR }) } });
+      const stored: CompiledLevel = {
+        ...level,
+        cc3dSource: source.cc3d,
+        entities: level.entities.map((e) => (e.x === TEMPLATE_CELL.x && e.y === TEMPLATE_CELL.y ? { ...e, dir: OLD_DIRS[kind] } : e))
+      };
+      expect(templateFacing(stored)).toBe(templateFacing(level));
+    });
   });
 });

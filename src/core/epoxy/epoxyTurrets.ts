@@ -17,10 +17,13 @@
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { BeamCell, CloneLink, Direction, RuntimeEntity, TurretBeamDefinition } from '../types';
+import type { Cc3dLevel } from '../cc3d/model';
 import { isCanBlockEnter } from './epoxyBlocks';
 import { EpoxyWorld, NO_PLAY_START_TICK, getEntityAt, isEdgeBlocked, isInBounds, mapWidth, playerAtCell } from './epoxyWorld';
 
 /** Whether a push turns a turret toward the push when the definition does not say. */
+/** The terrain kind of a CC3D clone machine, whose direction a bot standing on it faces at load. */
+const CLONE_MACHINE_KIND = 'clone_machine';
 const DEFAULT_FACE_ON_PUSH = true;
 /** The entity type whose entry rule a converted CC3D beam follows: a CC3D bot beam stops where a dirt block could not go. */
 const CC3D_BEAM_PROBE_TYPE = 'dirt_block_3d';
@@ -102,17 +105,22 @@ export function holdCc3dTurretsAtLoad(w: EpoxyWorld): void {
 }
 
 /**
- * On a converted CC3D level (the caller checks) a bot standing on a clone machine shows the direction of the machine until the
- * play starts, as CC3D gives it (cc3dWorld load). The converter writes it into new conversions; this repairs the ones stored
- * in a pack before it did, which are never converted again. Runs after holdCc3dTurretsAtLoad, which it does not disturb:
- * the template direction of a link is the machine direction, the one the held bot has.
+ * On a converted CC3D level (the caller checks) a bot standing on a clone machine that has a direction shows the direction of
+ * the machine until the play starts, as CC3D gives it (cc3dWorld load). The converter writes it into new conversions; this
+ * repairs the ones stored in a pack before it did, which are never converted again. It reads the machine layer of the cell in
+ * the CC3D source when the level keeps it (so a machine without a switch is repaired too), and the clone links otherwise.
+ * Runs after holdCc3dTurretsAtLoad, which it does not disturb: a rotating bot ends with the facing a new conversion gives it.
  */
-export function faceCc3dCloneTemplatesAtLoad(w: EpoxyWorld, links: readonly CloneLink[]): void {
-  for (const link of links) {
-    for (const entity of w.entities) {
-      if (entity.x !== link.clonerX || entity.y !== link.clonerY || getTurretDef(entity.type) === undefined) continue;
-      entity.facing = link.templateDir;
+export function faceCc3dCloneTemplatesAtLoad(w: EpoxyWorld, links: readonly CloneLink[], source?: Cc3dLevel): void {
+  for (const entity of w.entities) {
+    if (getTurretDef(entity.type) === undefined) continue;
+    if (source !== undefined) {
+      const machineDir = source.cells[entity.y * source.width + entity.x]?.terrain.find((layer) => layer.kind === CLONE_MACHINE_KIND)?.dir;
+      if (machineDir !== undefined) entity.facing = machineDir;
+      continue;
     }
+    const link = links.find((candidate) => candidate.clonerX === entity.x && candidate.clonerY === entity.y);
+    if (link !== undefined) entity.facing = link.templateDir;
   }
 }
 

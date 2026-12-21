@@ -216,7 +216,12 @@ const describeDivergence = (d: Divergence | null): string => (d === null ? 'no d
 
 const machine = (mob: Mob, dir: Direction = MACHINE_DIR): GlyphMeaning => withMob(device('clone_machine', { dir }), mob);
 
-/** Every template kind a clone machine can hold, but the two that draw random numbers (walker, omni). */
+/**
+ * The template kinds a clone machine can hold that are measured here tick by tick, but the two that draw random numbers (walker,
+ * omni) and the rotating bots (bot_cw, bot_ccw). A rotating bot turns on a clock of its own, so a copy of it, and a block let out
+ * of the machine beside it, are not compared tick by tick; the sweeps of its turn against the copy are in the section on the rotating
+ * bot template below, and cc3dEvidenceBotClone.test.ts pins what a machine without a direction does to it.
+ */
 const TEMPLATES: ReadonlyArray<readonly [string, Mob]> = [
   ['block_dirt', { kind: 'block_dirt' }],
   ['block_ice', { kind: 'block_ice' }],
@@ -341,7 +346,7 @@ describe('the copy leaves the machine at the same absolute tick in both engines'
 
   // The adult blinky and the adult screamer work no switch in CC3D (worksDevices), so the walkers are the ones that do.
   describe.each(['bouncer', 'golem_blue', 'baby_blinky'] as const)('a %s that walks onto the switch', (walker) => {
-    // Without a bot_multi: its beam crosses the corridor, a difference of its own (pinned below).
+    // Without a bot_multi: its beam crosses the corridor and kills the walker (measured below, with play begun by a press).
     it.each(TEMPLATES.filter(([name]) => name !== 'bot_multi'))('%s: the copy appears at the same tick, and the bodies agree', (name, mob) => {
       const rows = room('@#########', '#B.x.M...#');
       const glyphs = { x: device('clone_switch'), M: machine(mob), B: withMob(device('floor'), { kind: walker, dir: 'E' }) };
@@ -349,6 +354,32 @@ describe('the copy leaves the machine at the same absolute tick in both engines'
       expect(copyTick(run, 'cc3d')).toBeGreaterThan(0);
       expect(copyTick(run, 'epoxy')).toBe(copyTick(run, 'cc3d'));
     });
+
+    // Play begins with a press that moves the player, in both engines: the Epoxy turrets arm at that first move, where the CC3D ones beam
+    // from the load of a level whose play is already running. The walker steps onto the switch two cells away.
+    // The baby blinky chases the player once he walks, which is the monster pace difference of its own, so it is left to the cases above.
+    if (walker !== 'baby_blinky') {
+      it.each(TEMPLATES)('%s, with play begun by a press: the bodies agree on every tick', (name, mob) => {
+        const rows = room('@.#######', '#B.x.M...');
+        const glyphs = { x: device('clone_switch'), M: machine(mob), B: withMob(device('floor'), { kind: walker, dir: 'E' }) };
+        const run = expectSameEveryTick({ rows, glyphs, presses: PRESS_E, ticks: LONG_RUN_TICKS, started: false }, `${walker} ${name}`, { facings: true });
+        expect(copyTick(run, 'epoxy')).toBe(copyTick(run, 'cc3d'));
+      });
+    }
+  });
+});
+
+describe('a monster in the beam of a bot_multi template', () => {
+  // A multi bot beams on all four sides. With play begun by a press that moves the player, in both engines, the walker that crosses
+  // the beam dies on the same tick in both, and no copy ever leaves the machine.
+  it.each(['bouncer', 'golem_blue', 'baby_blinky'] as const)('a %s that walks into the beam dies on the same tick in both engines', (walker) => {
+    const glyphs = { x: device('clone_switch'), M: machine({ kind: 'bot_multi', dir: 'N' }), B: withMob(device('floor'), { kind: walker, dir: 'E' }) };
+    const run = expectSameEveryTick({ rows: room('@.#######', '#B.x.M...'), glyphs, presses: PRESS_E, ticks: LONG_RUN_TICKS, started: false }, `${walker} in the beam`, { facings: true });
+    const walkers = (side: 'cc3d' | 'epoxy'): number => run.frames[lastTick(run)][side].bodies.filter((b) => b.type === walker).length;
+    expect(walkers('cc3d')).toBe(0);
+    expect(walkers('epoxy')).toBe(0);
+    expect(copyTick(run, 'cc3d')).toBe(-1);
+    expect(copyTick(run, 'epoxy')).toBe(-1);
   });
 });
 
@@ -363,7 +394,7 @@ describe('a block template released inside the entity pass lands its copy at the
   });
 });
 
-// ------------------------------------------------- 2. class B (cloned block arrival)
+// ------------------------------------------------- 2. cloned block arrival
 
 describe('a cloned block takes its step: the cell it lands on acts three ticks after the copy appears', () => {
   const TERRAINS: ReadonlyArray<readonly [string, GlyphMeaning]> = [
@@ -443,7 +474,7 @@ describe('a cloned block takes its step: the cell it lands on acts three ticks a
   });
 });
 
-// ------------------------------------------ 3. class A (held screamer melts ice)
+// ------------------------------------------ 3. held screamer melts ice
 
 describe('a screamer held on a clone machine or in a closed trap melts a resting ice block next to it, from tick 1', () => {
   const SIDES: Record<string, [number, number]> = { N: [3, 2], E: [4, 3], S: [3, 4], W: [2, 3] };
@@ -498,7 +529,9 @@ describe('a screamer held on a clone machine or in a closed trap melts a resting
   });
 
   it('an ice block pushed next to a screamer already in the closed trap melts on the tick it arrives, at every phase of the screamer step', () => {
-    // Measured: the conversion melts on the tick CC3D does at all nine phases (the trapped screamer decides on every tick it is held).
+    // Measured: at each of the nine phases of the third press the conversion melts the block on the tick CC3D does. A trapped screamer
+    // melts at its own step turns in Epoxy (meltIceWhileHeld runs after the cooldown reset of stepMonsterCore), not on every tick it is
+    // held; the nine phases show that this meets the CC3D tick wherever the block arrives in the step.
     const glyphs = { Z: { mob: ICE_BLOCK }, T: withMob(device('trap'), { kind: 'screamer', dir: 'N' }), q: device('trap_control') };
     const meltTick = (run: TickRun, side: 'cc3d' | 'epoxy'): number => run.frames.findIndex((f) => !f[side].bodies.some((b) => b.type === 'ice_block_3d'));
     const FIRST_THIRD_PRESS = 16;
@@ -518,7 +551,7 @@ describe('a screamer held on a clone machine or in a closed trap melts a resting
   });
 });
 
-// ---------------------------------------- 4. Fix 3 (rotating bot template)
+// ---------------------------------------- 4. rotating bot template
 
 describe('a rotating bot template goes back to the machine way after each copy', () => {
   const ROOM = room('..#M...', '..##...', '@.x....');
@@ -615,7 +648,7 @@ describe('a native level keeps its pace: nothing of the CC3D clone rules reaches
 // ------------------------------------------------------- 6. pinned differences
 
 describe('known differences, pinned (the engines differ here; none of them is fixed by the clone timing work)', () => {
-  describe('class H: a block that slides off ice or a force floor onto a cell acts one tick early in Epoxy (CC3D: a slide step is a fast step of two ticks)', () => {
+  describe('a block that slides off ice or a force floor onto a cell acts one tick early in Epoxy (CC3D: a slide step is a fast step of two ticks)', () => {
     const TICK = 5;
     const CASES: ReadonlyArray<readonly [string, string, Divergence['field']]> = [
       ['a clone switch', 'x', 'bodies'],
@@ -631,7 +664,7 @@ describe('known differences, pinned (the engines differ here; none of them is fi
     }
   });
 
-  describe('class E: a block onto a teleporter goes through at once in Epoxy, at the end of its step in CC3D; the settled state is the same', () => {
+  describe('a block onto a teleporter goes through at once in Epoxy, at the end of its step in CC3D; the settled state is the same', () => {
     it('a pushed block', () => {
       const run = expectPinned({ rows: room('@Kk.....', '.......k.'), glyphs: {}, presses: PRESS_E, ticks: 30 }, 0, 'bodies', 'pushed');
       expectSettledEqual(run, 'pushed');
@@ -669,11 +702,6 @@ describe('known differences, pinned (the engines differ here; none of them is fi
       'golem_yellow onto a plate'
     );
     expect(copyTick(run, 'epoxy')).toBe(COPY_TICK);
-  });
-
-  it('a monster in the beam of a bot_multi template: CC3D kills it on tick 1, Epoxy does not', () => {
-    const glyphs = { x: device('clone_switch'), M: machine({ kind: 'bot_multi', dir: 'N' }), B: withMob(device('floor'), { kind: 'bouncer', dir: 'E' }) };
-    expectPinned({ rows: room('@#########', '#B.x.M...#'), glyphs, presses: [], ticks: LONG_RUN_TICKS }, 1, 'bodies', 'a monster in the beam of a bot_multi');
   });
 
   describe('a held screamer and a thin wall', () => {

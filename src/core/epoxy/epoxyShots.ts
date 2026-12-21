@@ -112,7 +112,8 @@ type ShotEntry = { flies: true; dir: Direction } | { flies: false };
 const ENDED: ShotEntry = { flies: false };
 
 /** The tiles a CC3D shot passes although Epoxy's native shot stops at them (CC3D stops a shot only at the blockers listed in cc3dLasers). */
-const CC3D_SHOT_PASSES_TILES: readonly string[] = [EXIT_TILE_ID, 'recessed_wall'];
+const RECESSED_WALL_TILE_ID = 'recessed_wall';
+const CC3D_SHOT_PASSES_TILES: readonly string[] = [EXIT_TILE_ID, RECESSED_WALL_TILE_ID];
 
 /**
  * Whether a thin wall or a closed tile side stops the shot leaving (fromX, fromY) for the next cell. On a converted CC3D

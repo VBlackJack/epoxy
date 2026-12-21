@@ -175,7 +175,7 @@ export function startLevelWorld(ctx: EpoxyContext, level: CompiledLevel, seed?: 
       e.cooldownTicks = 0;
     }
     holdCc3dTurretsAtLoad(w);
-    faceCc3dCloneTemplatesAtLoad(w, level.cloneLinks);
+    faceCc3dCloneTemplatesAtLoad(w, level.cloneLinks, level.cc3dSource);
   }
 
   w.chipsRemaining = level.chipsRequired;

@@ -371,7 +371,7 @@ describe('a bot on a clone machine', () => {
     expect(run.mismatch?.epoxy.bots).toBe(`${name}@4,1:E`);
   });
 
-  it('is the key of its own in the coverage, which a multi bot template on a clone machine raises and no other bot does', () => {
+  it('is the key of its own in the coverage, which a rotating or multi bot template on a clone machine raises and a fixed one does not', () => {
     const onMachine = cc3dModel(room('@xM..', '.....'), GLYPHS('bot_multi', 'N'));
     expect(classifyLevel(onMachine).approx).toContain(KEY_BOT_ON_CLONE_MACHINE);
     const fixedOnMachine = cc3dModel(room('@xM..', '.....'), GLYPHS('bot_static', 'N'));

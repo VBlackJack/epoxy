@@ -225,3 +225,19 @@ describe('a rotating bot on a clone machine, after a copy', () => {
     }
   });
 });
+
+describe('a rotating bot template on a machine with no direction (pinned difference)', () => {
+  // CC3D lets the copy out in the direction the template faces just now (cc3dDevices activateMachine: the layer direction, else the
+  // template direction), which a rotating bot has turned at its first step; Epoxy lets it out in the direction of the file.
+  const ROOM = room('....', '..M.', '....', '@.x.');
+  const COPY_TICKS = 40;
+
+  it('a clockwise template facing north that has turned east at the first step: the copy leaves east in CC3D, north in Epoxy', () => {
+    const run = play(ROOM, glyphs('bot_cw', 'N', { machineWithoutDir: true }), 'EE', COPY_TICKS);
+    expect(run.mismatch).not.toBeNull();
+    const copies = (bots: string): string[] => bots.split(' ').filter((bot) => bot.startsWith('cw@') && !bot.startsWith('cw@3,2:'));
+    const final = last(run);
+    expect(copies(final.cc3d.bots).join(' ')).toContain('cw@4,2:E');
+    expect(copies(final.epoxy.bots).join(' ')).toContain('cw@3,1:N');
+  });
+});

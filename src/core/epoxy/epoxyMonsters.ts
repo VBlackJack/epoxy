@@ -897,10 +897,12 @@ function runEntityPass(ctx: EpoxyContext): void {
       // CC2 engine: the step that brought the occupant in still runs out without a move (Lexy attempt_step keeps refusing while
       // movement_cooldown > 0, game.js:2153-2156), so a later release finds it at rest and the cloner can fire.
       if (usesCc2Engine(w.level) && !w.cc3dPace) finishClonerOccupantStep(entity);
-      // CC3D turns every template to the direction of its machine at load, and a held screamer still melts the first resting ice block in
-      // its turn order on every tick.
-      const templateLink = w.level.cloneLinks.find((link) => link.clonerX === entity.x && link.clonerY === entity.y);
-      meltIceWhileHeld(w, entity, templateLink?.templateDir ?? entity.dir);
+      // CC3D turns every template to the direction of its machine at load, and a held screamer melts the first resting ice block in
+      // its turn order on every tick it is held.
+      if (w.cc3dPace) {
+        const templateLink = w.cloneLinks.find((link) => link.clonerX === entity.x && link.clonerY === entity.y);
+        meltIceWhileHeld(w, entity, templateLink?.templateDir ?? entity.dir);
+      }
       continue;
     }
 

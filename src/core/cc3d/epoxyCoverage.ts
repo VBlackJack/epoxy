@@ -138,9 +138,11 @@ const SOCKET_RED_STACKED_REASON = 'CC3D re-plans a red socket against the layer 
 const FISH_EXTRA_REASON = 'Epoxy plays the extra fish as a chip. The chips needed count the plain fish only, and every fish of either kind lowers the count, as CC3D does [unverified].';
 const GRAVEL_REASON = 'Epoxy gravel admits mirrors, where CC3D gravel refuses reflectors (cc3dEvidenceTerrain.test.ts).';
 const BOT_REASON =
-  'Epoxy plays a bot as a turret of a converted CC3D level, measured against the CC3D engine tick by tick in cc3dEvidenceBots.test.ts: it turns once at the first step and every three seconds after, in the same phase, and faces the way of every step it takes (pushed, slid, carried by a force floor, refused or not), the first push turning it after the push. Its beam is three cells long, stops, uncovered, at a thin wall, a closed gate or door, a wall, fire, any item, the exit, a block, a shooter or another bot, goes through water, dirt, gravel, sand, ice, force floors, slime, teleporters, plates and the other floors, and covers the first cell holding the player or a monster, which dies (a monster, tick by tick, at the pace of its own walk). It enters the ground a CC3D bot enters (dirt, gravel, sand, plates, teleporters, a bomb) and refuses the rest (water, fire, slime, items, the exit), slides on ice and stops at a wall without bouncing back. A bot standing on a clone machine agrees too, except the multi template (bot_on_clone_machine): see cc3dEvidenceBotClone.test.ts and cc3dEvidenceCloneTiming.test.ts.';
+  'Epoxy plays a bot as a turret of a converted CC3D level, measured against the CC3D engine tick by tick in cc3dEvidenceBots.test.ts: it turns once at the first step and every three seconds after, in the same phase, and faces the way of every step it takes (pushed, slid, carried by a force floor, refused or not), the first push turning it after the push. Its beam is three cells long, stops, uncovered, at a thin wall, a closed gate or door, a wall, fire, any item, the exit, a block, a shooter or another bot, goes through water, dirt, gravel, sand, ice, force floors, slime, teleporters, plates and the other floors, and covers the first cell holding the player or a monster, which dies (a monster, tick by tick, at the pace of its own walk). It enters the ground a CC3D bot enters (dirt, gravel, sand, plates, teleporters, a bomb) and refuses the rest (water, fire, slime, items, the exit), slides on ice and stops at a wall without bouncing back. A fixed bot (bot_static) standing on a clone machine agrees too (cc3dEvidenceBotClone.test.ts, cc3dEvidenceCloneTiming.test.ts); a clockwise, counter-clockwise or multi bot there stays approximate (bot_on_clone_machine).';
 const BOT_ON_CLONE_MACHINE_REASON =
-  'A fixed, clockwise or counter-clockwise bot template on a clone machine plays as in CC3D and raises no key: it faces the way of the machine at load and goes back to it after each copy, the copy leaves in the way of the machine and appears at the same absolute tick as in CC3D (cc3dEvidenceBotClone.test.ts, cc3dEvidenceCloneTiming.test.ts, cc3dEvidenceBots.test.ts), tick by tick. A multi bot template (bot_multi) on a clone machine stays approximate: a monster standing in the beam of that template is killed on tick 1 by CC3D and is not killed by Epoxy (pinned in cc3dEvidenceCloneTiming.test.ts).';
+  'A fixed bot template (bot_static) on a clone machine plays as in CC3D and raises no key: it faces the way of the machine at load, the copy leaves in the way of the machine and appears at the same absolute tick, and a block let out of the machine arrives at the same tick (cc3dEvidenceBotClone.test.ts, cc3dEvidenceCloneTiming.test.ts, cc3dEvidenceBots.test.ts), tick by tick.' +
+  ' A clockwise or counter-clockwise bot template stays approximate: its copies and the arrivals of what leaves the machine are not measured tick by tick (only the settled sweeps of cc3dEvidenceBots.test.ts), and on a machine that has no direction CC3D lets the copy out in the current facing of the template while Epoxy lets it out in the direction of the file (pinned in cc3dEvidenceBotClone.test.ts).' +
+  ' A multi bot template stays approximate too: its copies appear at the same tick as in CC3D and a monster walking into its beam dies on the same tick (cc3dEvidenceCloneTiming.test.ts), but the arrival of what leaves the machine beside it is not measured tick by tick.';
 const GOLEM_YELLOW_REASON =
   'Epoxy plays the yellow golem as a monster of its own, steered by the puppet control: it stands still and, each time the player ends a move on a control, takes one step the way he moved, front first along that direction, pushing one block, stopped by walls, dirt, gravel, the exit, the gates, items, monsters and a second block, not carried by ice or force floors (a random force floor does not turn it), walking over sand and turtles (sinking the one it leaves), lost in water, fire, slime and bombs, pressing plates and switches.' +
   ' Measured in cc3dEvidenceYellowGolem.test.ts against the CC3D engine, state by state after each press, in corridors with each of these, with a line of golems, a golem on another row, a clone machine copy, a teleport and a plate, and with a player pressing every 4 to 8 ticks.' +
@@ -427,7 +429,8 @@ const LIVE_WHILE_COVERED_KINDS: readonly Cc3dTerrainKind[] = [
 const BOMB_KIND: Cc3dTerrainKind = 'bomb';
 const SHOOTER_KIND = 'laser_shooter';
 /** The bot kinds: the template of a clone machine may be one. */
-const BOT_MULTI_KIND = 'bot_multi';
+/** The bots whose template on a clone machine is not measured exact: only the fixed bot is (bot_static). */
+const BOT_TEMPLATE_APPROX_KINDS: readonly Cc3dMobKind[] = ['bot_cw', 'bot_ccw', 'bot_multi'];
 const CLONE_MACHINE_KIND = 'clone_machine';
 const GRAVEL_KIND: Cc3dTerrainKind = 'gravel';
 const REFLECTOR_KIND = 'reflector';
@@ -546,7 +549,7 @@ function relationKeys(level: Cc3dLevel): string[] {
     shooterCells.add(index);
   }
   if (covered) keys.push(KEY_LASER_SHOOTER_COVERED);
-  if (level.mobs.some((mob) => mob.kind === BOT_MULTI_KIND && level.cells[mob.y * level.width + mob.x]?.terrain.some((layer) => layer.kind === CLONE_MACHINE_KIND))) {
+  if (level.mobs.some((mob) => BOT_TEMPLATE_APPROX_KINDS.includes(mob.kind) && level.cells[mob.y * level.width + mob.x]?.terrain.some((layer) => layer.kind === CLONE_MACHINE_KIND))) {
     keys.push(KEY_BOT_ON_CLONE_MACHINE);
   }
   // A reflector may be pushed toward any gravel of the level, so the pair is enough to put the difference in play.
