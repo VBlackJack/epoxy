@@ -42,6 +42,7 @@ import { ConfigRegistry } from '../src/config/ConfigRegistry';
 import { EngineSelector } from '../src/core/EngineSelector';
 import { featuresFor, type RulesetFeatures } from '../src/core/RulesetFeatures';
 import { isConvertedCc3dLevel } from '../src/core/cc3d/cc3dConstants';
+import { LevelValidator, UNGATED_CHIPS_ISSUE_KEY } from '../src/core/LevelValidator';
 import { createTwsPlayer, isTwsLoadTarget, matchTwsRecord, twsVerdict } from '../src/core/cclp/twsReplay';
 import { isClassicCc1Level, usesCc2Engine } from '../src/core/epoxy/ccRules';
 import type { CompiledLevel } from '../src/core/types';
@@ -112,6 +113,8 @@ interface Row {
   levelsDropped: number;
   dropReasons: string[];
   coverage?: { exact: number; approx: number; lost: number; invalid: number };
+  /** Converted CC3D levels with chips out of reach that are not invalid, their exit being reached. */
+  chipsShort?: number;
   replays: ReplayTally[];
   aids: Record<(typeof AID_KEYS)[number], number>;
   notes: string[];
@@ -379,6 +382,13 @@ function cc3dPackDirs(root: string, claimed: readonly string[]): string[] {
   return packs;
 }
 
+/** The chip miss is only a warning on a converted level, so the invalid count would hide a conversion that loses fish. */
+function chipsShortCount(levels: readonly CompiledLevel[]): number {
+  return levels.filter(
+    (level) => level.cc3dSource !== undefined && LevelValidator.validate(level).issues.some((i) => i.i18nKey === UNGATED_CHIPS_ISSUE_KEY)
+  ).length;
+}
+
 function cc3dRow(dir: string, source: Row['source']): Row {
   const paths = filesIn(dir, XML_EXTENSION, false);
   const decoded = decodeCc3dFiles(
@@ -406,6 +416,7 @@ function cc3dRow(dir: string, source: Row['source']): Row {
     levelsDropped: paths.length - levels.length,
     dropReasons,
     coverage: { exact: summary.exact, approx: summary.approx, lost: summary.lostLevels.length, invalid: summary.invalidLevels.length },
+    chipsShort: chipsShortCount(levels),
     replays: [{ kind: 'none', available: 0, won: 0, note: 'CC3D files carry no replay' }],
     aids: aidCounts(levels),
     notes: []
@@ -439,7 +450,7 @@ function markdown(rows: readonly Row[], skipped: readonly string[], refusedSeen:
   lines.push('## Packs', '');
   lines.push(
     ...table(
-      ['pack', 'src', 'format', 'header', 'read as', 'engine(s)', 'in file', 'imported', 'dropped', 'exact/approx/lost/invalid', 'replays (won/avail)', 'aids: tap / marker / block hint / solution / drop'],
+      ['pack', 'src', 'format', 'header', 'read as', 'engine(s)', 'in file', 'imported', 'dropped', 'exact/approx/lost/invalid', 'chips short (warning)', 'replays (won/avail)', 'aids: tap / marker / block hint / solution / drop'],
       rows.map((r) => [
         r.pack,
         r.source,
@@ -451,6 +462,7 @@ function markdown(rows: readonly Row[], skipped: readonly string[], refusedSeen:
         r.levelsImported,
         r.levelsDropped,
         r.coverage ? `${r.coverage.exact}/${r.coverage.approx}/${r.coverage.lost}/${r.coverage.invalid}` : '-',
+        r.chipsShort ?? '-',
         r.replays.length === 0 ? 'none local' : r.replays.map((t) => `${t.kind}: ${t.won}/${t.available}${t.note ? ` (${t.note})` : ''}`).join('<br>'),
         AID_KEYS.map((k) => r.aids[k]).join(' / ')
       ])
