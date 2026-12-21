@@ -897,6 +897,10 @@ function runEntityPass(ctx: EpoxyContext): void {
       // CC2 engine: the step that brought the occupant in still runs out without a move (Lexy attempt_step keeps refusing while
       // movement_cooldown > 0, game.js:2153-2156), so a later release finds it at rest and the cloner can fire.
       if (usesCc2Engine(w.level) && !w.cc3dPace) finishClonerOccupantStep(entity);
+      // CC3D turns every template to the direction of its machine at load, and a held screamer still melts the first resting ice block in
+      // its turn order on every tick.
+      const templateLink = w.level.cloneLinks.find((link) => link.clonerX === entity.x && link.clonerY === entity.y);
+      meltIceWhileHeld(w, entity, templateLink?.templateDir ?? entity.dir);
       continue;
     }
 
@@ -1243,6 +1247,7 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   // A monster the floor does not affect (a ghost) is not held by a trap and turns no swivel door either.
   const floorFree = def?.ignoresFloorEffects === true;
   if (!phases && !floorFree && heldByTrap(w, entity)) {
+    meltIceWhileHeld(w, entity, entity.dir);
     return true;
   }
   if (!phases && !floorFree && refrozenAtItsTurn(w, entity)) {
@@ -2291,6 +2296,25 @@ function meltIceBlockAhead(w: EpoxyWorld, monster: RuntimeEntity, dir: Direction
   if (cc2 && !w.cc3dPace) (w.cc2IceMelters ??= new Set<number>()).add(monster.uid);
   AudioManager.playSfx('splash');
   return true;
+}
+
+/**
+ * CC3D: a screamer (adult or baby) chooses its way before the step is refused, so one held on a clone machine or in a closed trap
+ * still melts the first resting ice block next to it in its turn order, taken from `from`, and spends its turn doing so (cc3dMonsters
+ * chooseMonsterDirection, meltIceAt). Nothing else is done for a held monster; any other level, and any monster that does not melt ice,
+ * is left alone.
+ */
+function meltIceWhileHeld(w: EpoxyWorld, entity: RuntimeEntity, from: Direction): void {
+  if (!w.cc3dPace || entity.kind !== 'monster') return;
+  const def = ConfigRegistry.getEntityDef(entity.type);
+  if (def?.meltsIceBlocks !== true) return;
+  for (const rel of def.turnOrder || ['FORWARD']) {
+    const dir = applyRelativeTurn(from, rel);
+    // CC3D melts a block that rests (remaining 0): one still taking its pushed step (arrivalTicks) is not melted yet.
+    const vec = DIRECTION_VECTORS[dir];
+    if (getEntityAt(w, entity.x + vec.dx, entity.y + vec.dy)?.arrivalTicks !== undefined) continue;
+    if (meltIceBlockAhead(w, entity, dir, false)) return;
+  }
 }
 
 /**
