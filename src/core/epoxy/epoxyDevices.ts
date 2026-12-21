@@ -41,6 +41,7 @@ import {
 import { isPhasingEntityType } from '../RulesetFeatures';
 import { ButtonAction, ChannelColor, Direction, PlayerState, RuntimeEntity, TileDefinition } from '../types';
 import { hasEntityFacing } from './epoxyArrowBlocks';
+import { getTurretDef } from './epoxyTurrets';
 import { initialEmulationState } from './epoxyEmulation';
 import { arrivesAtStepEnd, cc2FrameBlockBurns, isCanBlockEnter, isCc3dPush, leaveBlockSplash, moveBlockTo, slidePushesAhead } from './epoxyBlocks';
 import { advanceRailSwitch } from './epoxyRailsCc2';
@@ -871,6 +872,12 @@ function spawnFromClonerOneWay(
     spawned = template;
   } else {
     addClonedEntity(w, spawned);
+    // CC3D puts a fresh template on the machine after each copy (spawnCopy), facing the way of the machine: a rotating bot template that
+    // had turned goes back to it. The conversion turns one frame before CC3D does, so the plain direction agrees on the frames both show.
+    if (w.cc3dPace && template !== undefined && getTurretDef(template.type) !== undefined) {
+      template.facing = templateDir;
+      w.beamDirty = true;
+    }
   }
   // CC2 engine: a creature let out before the entity pass of the tick (a clone press the player's step end made) is counted
   // down by that pass at once. The original runs that creature's step out of turn, ahead of the others, which shortens its
