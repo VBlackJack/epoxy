@@ -645,25 +645,27 @@ describe('a native level keeps its pace: nothing of the CC3D clone rules reaches
   });
 });
 
-// ------------------------------------------------------- 6. pinned differences
+// ------------------------------------------------- 6. the slide-off of a block
+
+describe('a block that slides off ice or a force floor onto a cell acts on it at the end of its fast step in both engines', () => {
+  const CASES: ReadonlyArray<readonly [string, string]> = [
+    ['a clone switch', 'x'],
+    ['a plate', 'P'],
+    ['a toggle control', 'Y'],
+    ['water', 'W']
+  ];
+  for (const floor of ['II', '>>']) {
+    it.each(CASES)(`${floor === 'II' ? 'ice' : 'force floor'}: onto %s`, (_name, cell) => {
+      const glyphs = { x: device('clone_switch'), P: PLATE_GREEN, Y: TOGGLE_CONTROL_GREEN, h: HOLD_DOOR_GREEN, J: TOGGLE_DOOR_GREEN, M: machine(DIRT_BLOCK) };
+      const run = expectSameEveryTick({ rows: room(`@K${floor}${cell}...`, '...hJ.M.'), glyphs, presses: PRESS_E, ticks: LONG_RUN_TICKS }, `${floor} ${cell}`);
+      expect(changedSomething(run) || copyTick(run, 'cc3d') > 0, `${floor} ${cell}: the cell never acted`).toBe(true);
+    });
+  }
+});
+
+// ------------------------------------------------------- 7. pinned differences
 
 describe('known differences, pinned (the engines differ here; none of them is fixed by the clone timing work)', () => {
-  describe('a block that slides off ice or a force floor onto a cell acts one tick early in Epoxy (CC3D: a slide step is a fast step of two ticks)', () => {
-    const TICK = 5;
-    const CASES: ReadonlyArray<readonly [string, string, Divergence['field']]> = [
-      ['a clone switch', 'x', 'bodies'],
-      ['a plate', 'P', 'terrain'],
-      ['a toggle control', 'Y', 'terrain'],
-      ['water', 'W', 'bodies']
-    ];
-    for (const floor of ['II', '>>']) {
-      it.each(CASES)(`${floor === 'II' ? 'ice' : 'force floor'}: onto %s`, (_name, cell, field) => {
-        const glyphs = { x: device('clone_switch'), P: PLATE_GREEN, Y: TOGGLE_CONTROL_GREEN, h: HOLD_DOOR_GREEN, J: TOGGLE_DOOR_GREEN, M: machine(DIRT_BLOCK) };
-        expectPinned({ rows: room(`@K${floor}${cell}...`, '...hJ.M.'), glyphs, presses: PRESS_E, ticks: LONG_RUN_TICKS }, TICK, field, `${floor} ${cell}`);
-      });
-    }
-  });
-
   describe('a block onto a teleporter goes through at once in Epoxy, at the end of its step in CC3D; the settled state is the same', () => {
     it('a pushed block', () => {
       const run = expectPinned({ rows: room('@Kk.....', '.......k.'), glyphs: {}, presses: PRESS_E, ticks: 30 }, 0, 'bodies', 'pushed');

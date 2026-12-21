@@ -175,6 +175,8 @@ function revealBump(w: EpoxyWorld, refusal: PushRefusal): void {
 
 /** Ticks a CC3D block the player pushes takes to finish its step before its cell acts on it (Cc3d STEP_TICKS.normal). */
 const CC3D_PUSH_STEP_TICKS = 4;
+/** A CC3D block that leaves ice or a force floor takes a fast step before the cell it reaches acts on it (Cc3dSimulation STEP_TICKS.fast). */
+const CC3D_SLIDE_OFF_STEP_TICKS = 2;
 /** Ticks a pushed block of the CC2 engine takes to finish its step (the same four as the CC3D push). */
 const CC2_PUSH_STEP_TICKS = 4;
 /** CC2 engine: passes sooner a block arrival on the yellow button is due than the block's step end (as for a monster). */
@@ -607,7 +609,8 @@ export function moveBlockTo(
   destY: number,
   dir: Direction,
   allowTeleport = true,
-  deferArrival = false
+  deferArrival = false,
+  stepTicks?: number
 ): void {
   const w = ctx.world;
   // A clone spawns in place and leaves no cell behind.
@@ -643,7 +646,7 @@ export function moveBlockTo(
   // A block of the CC3D rules takes its step to finish: it holds its cell now and the cell acts on it when the step ends.
   if (deferArrival) {
     // A block the running pass has already visited has missed this tick's countdown: it counts the tick of its push now.
-    block.arrivalTicks = (usesCc2Engine(w.level) ? CC2_PUSH_STEP_TICKS : CC3D_PUSH_STEP_TICKS) - (w.entityPassSeen.has(block.uid) ? 1 : 0);
+    block.arrivalTicks = (stepTicks ?? (usesCc2Engine(w.level) ? CC2_PUSH_STEP_TICKS : CC3D_PUSH_STEP_TICKS)) - (w.entityPassSeen.has(block.uid) ? 1 : 0);
     return;
   }
   settleBlockArrival(ctx, block, dir, allowTeleport, false);
@@ -968,6 +971,15 @@ export function queueOnHeldBlock(block: RuntimeEntity, dir: Direction): void {
   block.cooldownTicks = 0;
 }
 
+/**
+ * Whether a slide step from a cell of tile `from` is the last one of a CC3D slide: the block leaves ice or a force floor for a plain
+ * cell, which acts on it only when this fast step ends. Until then it refuses a push, a chain and a melt
+ * (cc3dEvidenceSlideOff.test.ts).
+ */
+function slidesOffCc3d(w: EpoxyWorld, block: RuntimeEntity, destX: number, destY: number, from: TileDefinition): boolean {
+  return w.cc3dPace && from.slideType !== undefined && defersArrival(w, block, destX, destY);
+}
+
 /** Advances one block of the entity loop by a tick: a block moves only while it slides. */
 export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): BlockStepResult {
   const w = ctx.world;
@@ -1061,13 +1073,15 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
     w.beamDirty = true;
     AudioManager.playSfx('bomb');
     ctx.emitVisual('explosion', nx, ny);
-    moveBlockTo(ctx, entity, nx, ny, slideDir);
+    moveBlockTo(ctx, entity, nx, ny, slideDir, true, slidesOffCc3d(w, entity, nx, ny, tile), CC3D_SLIDE_OFF_STEP_TICKS);
     return BLOCK_STEP_DONE;
   }
 
   if (isCanBlockEnter(w, entity, nx, ny, slideDir)) {
     // CC2 engine: a block sliding off ice or a force floor onto a plain cell takes a full step; that cell acts at its end.
-    moveBlockTo(ctx, entity, nx, ny, slideDir, true, usesCc2Engine(w.level) && arrivesAtStepEnd(w, nx, ny));
+    const offCc3d = slidesOffCc3d(w, entity, nx, ny, tile);
+    const deferred = offCc3d || (usesCc2Engine(w.level) && arrivesAtStepEnd(w, nx, ny));
+    moveBlockTo(ctx, entity, nx, ny, slideDir, true, deferred, offCc3d ? CC3D_SLIDE_OFF_STEP_TICKS : undefined);
     return BLOCK_STEP_DONE;
   }
   // A slide that runs into an appearing wall any mover reveals shows it.
