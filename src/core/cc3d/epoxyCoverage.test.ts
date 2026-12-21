@@ -201,11 +201,20 @@ describe('classifyLevel', () => {
     expect(classifyLevel(withDevice).approx).toContain('socket_red_stacked');
   });
 
-  it('plays every bot as CC3D does, as an Epoxy turret of a converted level, and only a bot on a clone machine approximately (cc3dEvidenceBots.test.ts)', () => {
+  it('plays every bot as CC3D does, as an Epoxy turret of a converted level, and only a multi bot on a clone machine approximately (cc3dEvidenceBots.test.ts)', () => {
     for (const key of ['bot_static', 'bot_cw', 'bot_ccw', 'bot_multi']) {
       expect(EPOXY_COVERAGE[key].level).toBe('exact');
     }
     expect(EPOXY_COVERAGE.bot_on_clone_machine.level).toBe('approx');
+  });
+
+  it('raises bot_on_clone_machine for a multi bot template on a clone machine only, not for a fixed, clockwise or counter-clockwise one', () => {
+    for (const kind of ['bot_static', 'bot_cw', 'bot_ccw'] as const) {
+      const level = levelOf(['#####', '#@xM#', '#####'], { x: terrain('clone_switch'), M: { stack: [{ kind: 'floor' }, { kind: 'clone_machine', dir: 'E' }], mob: { kind, dir: 'N' } } });
+      expect(classifyLevel(level).approx, kind).not.toContain('bot_on_clone_machine');
+    }
+    const multi = levelOf(['#####', '#@xM#', '#####'], { x: terrain('clone_switch'), M: { stack: [{ kind: 'floor' }, { kind: 'clone_machine', dir: 'E' }], mob: { kind: 'bot_multi', dir: 'N' } } });
+    expect(classifyLevel(multi).approx).toContain('bot_on_clone_machine');
   });
 
   it('plays the yellow golem, its control and the nibble as CC3D does, and names the golem timing and appearing wall differences', () => {

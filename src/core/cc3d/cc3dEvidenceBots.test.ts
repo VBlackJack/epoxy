@@ -371,9 +371,11 @@ describe('a bot on a clone machine', () => {
     expect(run.mismatch?.epoxy.bots).toBe(`${name}@4,1:E`);
   });
 
-  it('is the key of its own in the coverage, which no other bot raises', () => {
-    const onMachine = cc3dModel(room('@xM..', '.....'), GLYPHS('bot_static', 'N'));
+  it('is the key of its own in the coverage, which a multi bot template on a clone machine raises and no other bot does', () => {
+    const onMachine = cc3dModel(room('@xM..', '.....'), GLYPHS('bot_multi', 'N'));
     expect(classifyLevel(onMachine).approx).toContain(KEY_BOT_ON_CLONE_MACHINE);
+    const fixedOnMachine = cc3dModel(room('@xM..', '.....'), GLYPHS('bot_static', 'N'));
+    expect(classifyLevel(fixedOnMachine).approx).not.toContain(KEY_BOT_ON_CLONE_MACHINE);
     expect(EPOXY_COVERAGE[KEY_BOT_ON_CLONE_MACHINE].level).toBe('approx');
     expect(EPOXY_COVERAGE[KEY_BOT_ON_CLONE_MACHINE].reason).toContain('cc3dEvidenceBots.test.ts');
     const plain = cc3dModel(room('@..B.'), { B: bot('bot_cw', 'N') });
