@@ -34,8 +34,8 @@ import {
   nextRandomForceDirection,
   removeMob,
   removeTop,
-  speedOrbFactor,
   replaceTop,
+  stepUnits,
   touch
 } from './cc3dWorld';
 import type { Cc3dItem } from './model';
@@ -92,13 +92,26 @@ export function onArrival(ctx: RuleContext, actor: Actor): void {
   }
   // Snappy and Nibble rest for a step's worth after a step they chose (not one forced or released from a clone machine); ice, force floors and teleports still act [U, 07 section 7.9 item 5].
   if (chosen && MONSTER_TRAITS[actor.kind]?.restsBetweenSteps) {
-    actor.restUntilTick = ctx.world.tick + 1 + STEP_TICKS.normal * speedOrbFactor(ctx.world);
+    actor.rest = stepUnits(STEP_TICKS.normal);
   }
   arriveMob(ctx, actor);
 }
 
+/**
+ * The player takes the speed orb as his step onto its cell starts, so the steps running then are slowed from that tick
+ * [P, play log session 6; cc3dSpeedOrb.test.ts]. Every other item is taken when the step ends; when the real game takes
+ * those is not observed.
+ */
+export function takeOnEntry(ctx: RuleContext, at: Cell): void {
+  if (cellOf(ctx.world, at).item?.kind !== 'orb_speed') return;
+  pickUp(ctx, at);
+  ctx.world.player.tookOnEntry = true;
+}
+
 function arrivePlayer(ctx: RuleContext, player: PlayerData): void {
   const { world } = ctx;
+  const tookOnEntry = player.tookOnEntry === true;
+  delete player.tookOnEntry;
   const at: Cell = { x: player.x, y: player.y };
   const terrain = actingTerrain(cellOf(world, at));
   switch (terrain.kind) {
@@ -135,7 +148,8 @@ function arrivePlayer(ctx: RuleContext, player: PlayerData): void {
       applyDrift(ctx, player);
   }
   if (player.alive) {
-    pickUp(ctx, at);
+    // What the cell holds after a pickup on entry is the tool a full belt dropped there: it stays.
+    if (!tookOnEntry) pickUp(ctx, at);
     // A teleport moved the player: the item of the cell he now stands on is his too [U].
     if (player.x !== at.x || player.y !== at.y) pickUp(ctx, { x: player.x, y: player.y });
   }
@@ -233,7 +247,7 @@ function addTool(player: PlayerData, cell: { item: Cc3dItem | null }, kind: Cc3d
   }
 }
 
-/** The player takes the item of the cell he arrived on. */
+/** The player takes the item of a cell he stands on. */
 function pickUp(ctx: RuleContext, at: Cell): void {
   const { world } = ctx;
   const cell = cellOf(world, at);

@@ -783,7 +783,7 @@ export const CCLP_STORED_MOVE_VERSION = 1;
 export const CCLP_IMPORT_RELEASE_MS = 1795733334000;
 
 /** Rules version of the CC3D engine, for replays recorded on CC3D levels. */
-export const CC3D_RULES_VERSION = 1;
+export const CC3D_RULES_VERSION = 2;
 
 /**
  * Pace version of a CC3D level converted to Epoxy, for replays recorded on those levels (they sign as

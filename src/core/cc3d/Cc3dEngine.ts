@@ -23,7 +23,7 @@ import { BeamCell, CloneLink, CompiledLevel, Direction, PlayerState, RuntimeEnti
 import { Cc3dSimulation, Cc3dSnapshot } from './Cc3dSimulation';
 import { BOT_ROTATION_SECONDS, PLAYER_START_FACING, SFX } from './cc3dConstants';
 import { isSupportedMonster } from './cc3dMonsterTraits';
-import { World, buildWorld, cellAt, isBlockKind, isInertMob } from './cc3dWorld';
+import { World, buildWorld, cellAt, isBlockKind, isInertMob, ticksLeft } from './cc3dWorld';
 import { displayItemId, displayMobId, displayShowsPanels, displayTerrainId } from './display';
 import type { Cc3dColor, Cc3dItemKind, Cc3dTerrainKind } from './model';
 
@@ -332,7 +332,7 @@ export class Cc3dEngine implements PlayEngine {
       x: m.x,
       y: m.y,
       dir: m.dir,
-      cooldownTicks: m.remaining,
+      cooldownTicks: ticksLeft(world, m),
       isSliding: m.carried
     }));
   }
@@ -350,8 +350,8 @@ export class Cc3dEngine implements PlayEngine {
       deathReasonKey: p.deathKey,
       isSliding: sliding,
       slideDir: sliding ? p.dir : null,
-      moveCooldown: p.remaining,
-      slideCooldown: sliding ? p.remaining : 0,
+      moveCooldown: ticksLeft(world, p),
+      slideCooldown: sliding ? ticksLeft(world, p) : 0,
       inWater: false,
       keys: keysByDisplayId(p.keys),
       boots: toolsByDisplayId(p.tools)
