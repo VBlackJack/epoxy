@@ -185,7 +185,8 @@ export function convertImportedLevels(decoded: readonly CompiledLevel[]): { leve
 
 /** The title cut to the report limit, with an ellipsis when it was cut. */
 function cappedTitle(title: string): string {
-  return title.length > REPORT_TITLE_MAX_CHARS ? `${title.slice(0, REPORT_TITLE_MAX_CHARS).trimEnd()}${REPORT_TITLE_ELLIPSIS}` : title;
+  const codePoints = Array.from(title);
+  return codePoints.length > REPORT_TITLE_MAX_CHARS ? `${codePoints.slice(0, REPORT_TITLE_MAX_CHARS).join('').trimEnd()}${REPORT_TITLE_ELLIPSIS}` : title;
 }
 
 /** One level as the report names it: "number. title", the number alone without a title, the stored entry without a label. */

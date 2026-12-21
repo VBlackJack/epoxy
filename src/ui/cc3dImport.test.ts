@@ -302,10 +302,19 @@ describe('import as Epoxy levels', () => {
     expect(lines[1]).not.toContain('T'.repeat(41));
   });
 
+  it('cuts a title by character, never in the middle of an emoji', () => {
+    // The emoji is the 40th character but spans UTF-16 units 39 and 40: a cut by code unit would keep half of it.
+    const title = 'T'.repeat(39) + '\u{1F600}' + 'X'.repeat(10);
+    const levelLabels = new Map([['9', { number: 9, title }]]);
+    const lines = cc3dImportReportLines({ imported: 1, exact: 0, approx: 0, lostLevels: ['9'], invalidLevels: [], failedLevels: [], levelLabels });
+    expect(lines[1]).toContain('9. ' + 'T'.repeat(39) + '\u{1F600}...');
+    expect(lines[1]).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/);
+  });
+
   it('records the number and title of each imported level for the report', () => {
     const decoded = decodeCc3dFiles([{ name: '1.xml', bytes: BYTES }], 'Pack').levels;
     const { summary } = convertImportedLevels(decoded);
-    expect([...(summary.levelLabels?.values() ?? [])]).toEqual([{ number: decoded[0].number, ...(decoded[0].customTitle ? { title: decoded[0].customTitle } : {}) }]);
+    expect([...(summary.levelLabels?.values() ?? [])]).toEqual([{ number: 1, title: 'Valid' }]);
   });
 
   it('caps the level numbers named in a report line and counts the rest', () => {
