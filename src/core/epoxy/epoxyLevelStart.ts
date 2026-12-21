@@ -30,7 +30,7 @@ import { setHoldDoors, setPoweredCells } from './epoxyDevices';
 import { resetFrameWorld } from './epoxyFrames';
 import { refreshBeams } from './epoxyLasers';
 import { createSignalRuntime, registryTileLookup, settleWorldSignals } from './epoxySignals';
-import { holdCc3dTurretsAtLoad } from './epoxyTurrets';
+import { faceCc3dCloneTemplatesAtLoad, holdCc3dTurretsAtLoad } from './epoxyTurrets';
 import {
   BASE_LEVEL_SCORE_MULTIPLIER,
   EpoxyContext,
@@ -175,6 +175,7 @@ export function startLevelWorld(ctx: EpoxyContext, level: CompiledLevel, seed?: 
       e.cooldownTicks = 0;
     }
     holdCc3dTurretsAtLoad(w);
+    faceCc3dCloneTemplatesAtLoad(w, level.cloneLinks);
   }
 
   w.chipsRemaining = level.chipsRequired;

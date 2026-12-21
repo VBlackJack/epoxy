@@ -16,7 +16,7 @@
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
-import { BeamCell, Direction, RuntimeEntity, TurretBeamDefinition } from '../types';
+import { BeamCell, CloneLink, Direction, RuntimeEntity, TurretBeamDefinition } from '../types';
 import { isCanBlockEnter } from './epoxyBlocks';
 import { EpoxyWorld, NO_PLAY_START_TICK, getEntityAt, isEdgeBlocked, isInBounds, mapWidth, playerAtCell } from './epoxyWorld';
 
@@ -98,6 +98,21 @@ export function holdCc3dTurretsAtLoad(w: EpoxyWorld): void {
   for (const entity of w.entities) {
     const def = getTurretDef(entity.type);
     if (def && def.turn !== 0) entity.facing = turnedBy(turretFacing(entity), -def.turn);
+  }
+}
+
+/**
+ * On a converted CC3D level (the caller checks) a bot standing on a clone machine shows the direction of the machine until the
+ * play starts, as CC3D gives it (cc3dWorld load). The converter writes it into new conversions; this repairs the ones stored
+ * in a pack before it did, which are never converted again. Runs after holdCc3dTurretsAtLoad, which it does not disturb:
+ * the template direction of a link is the machine direction, the one the held bot has.
+ */
+export function faceCc3dCloneTemplatesAtLoad(w: EpoxyWorld, links: readonly CloneLink[]): void {
+  for (const link of links) {
+    for (const entity of w.entities) {
+      if (entity.x !== link.clonerX || entity.y !== link.clonerY || getTurretDef(entity.type) === undefined) continue;
+      entity.facing = link.templateDir;
+    }
   }
 }
 

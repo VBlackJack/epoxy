@@ -356,11 +356,18 @@ describe('a bot on a clone machine', () => {
     expect(last(run).epoxy.bots).toContain('fixed@4,1:E');
   });
 
-  it('differs for the template that stays on the machine: CC3D gives it the way of the machine, Epoxy keeps the way of the file', () => {
-    const run = play(room('@xM..', '.....'), GLYPHS('bot_static', 'N'), 'E', SHORT_TICKS);
+  it.each(['bot_static', 'bot_multi'] as const)('%s: the template that stays on the machine faces the way of the machine in both engines, and only the tick the copy appears differs', (kind) => {
+    const name = kind === 'bot_static' ? 'fixed' : 'multi';
+    // The player waits out of every beam, in a niche: a multi bot fires on every side, and its beam would kill a player beside the switch.
+    const run = play(room('..#M...', '..##...', '@.x....'), GLYPHS(kind, 'N'), 'EE', SHORT_TICKS);
+    for (const frame of run.frames) {
+      expect(frame.cc3d.bots).toContain(`${name}@4,1:E`);
+      expect(frame.epoxy.bots).toContain(`${name}@4,1:E`);
+    }
+    // The copy appears at the same absolute tick in both, three ticks after the arrival of the player in CC3D and four in Epoxy: see cc3dEvidenceBotClone.test.ts.
     expect(run.mismatch).not.toBeNull();
-    expect(last(run).cc3d.bots).toContain('fixed@3,1:E');
-    expect(last(run).epoxy.bots).toContain('fixed@3,1:N');
+    expect(run.mismatch?.cc3d.bots).toBe(`${name}@4,1:E ${name}@5,1:E`);
+    expect(run.mismatch?.epoxy.bots).toBe(`${name}@4,1:E`);
   });
 
   it('is the key of its own in the coverage, which no other bot raises', () => {
