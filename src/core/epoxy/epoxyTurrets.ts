@@ -21,9 +21,9 @@ import type { Cc3dLevel } from '../cc3d/model';
 import { isCanBlockEnter } from './epoxyBlocks';
 import { EpoxyWorld, NO_PLAY_START_TICK, getEntityAt, isEdgeBlocked, isInBounds, mapWidth, playerAtCell } from './epoxyWorld';
 
-/** Whether a push turns a turret toward the push when the definition does not say. */
 /** The terrain kind of a CC3D clone machine, whose direction a bot standing on it faces at load. */
 const CLONE_MACHINE_KIND = 'clone_machine';
+/** Whether a push turns a turret toward the push when the definition does not say. */
 const DEFAULT_FACE_ON_PUSH = true;
 /** The entity type whose entry rule a converted CC3D beam follows: a CC3D bot beam stops where a dirt block could not go. */
 const CC3D_BEAM_PROBE_TYPE = 'dirt_block_3d';
