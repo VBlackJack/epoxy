@@ -41,12 +41,13 @@ const TERRAIN_CODES: Record<string, string> = {
   K: 'floor',
   H: 'thief_keys',
   I: 'ice',
-  g: 'gravel'
+  g: 'gravel',
+  W: 'water'
 };
 
 /**
  * Rows: # wall, . floor, P player, E exit, Y yellow button, y closed yellow wall, U blue button, u closed blue wall,
- * T turtle, F fire, D red door, G green door, K red key on floor, H key thief, I ice.
+ * T turtle, F fire, D red door, G green door, K red key on floor, H key thief, I ice, W water.
  */
 function grid(rows: string[], entities: EntityPlacement[] = [], converted = false): CompiledLevel {
   let start = { x: 0, y: 0 };
@@ -157,6 +158,14 @@ describe('LevelValidator reading of a converted CC3D level', () => {
     const block: EntityPlacement = { type: 'dirt_block', x: 1, y: 2, dir: 'N' };
     expect(unreachable(grid(rows, [block], true))).toBe(false);
     expect(unreachable(grid(rows, [], true))).toBe(true);
+    expect(unreachable(grid(rows, [block]))).toBe(true);
+  });
+
+  it('lets a slide that ends in water stop on the ice before it in a converted level only', () => {
+    // Only the dirt block can fill the water, and only a player who stopped on the ice reaches it.
+    const rows = ['PIIW.E'];
+    const block: EntityPlacement = { type: 'dirt_block', x: 2, y: 0, dir: 'N' };
+    expect(unreachable(grid(rows, [block], true))).toBe(false);
     expect(unreachable(grid(rows, [block]))).toBe(true);
   });
 

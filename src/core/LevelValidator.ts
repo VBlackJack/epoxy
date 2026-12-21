@@ -752,6 +752,18 @@ export class LevelValidator {
         };
 
         /**
+         * A level whose movers (blocks, monsters) can come to rest on the ice may stop a slide on any cell of its path,
+         * also a slide that would otherwise die. The walk does not follow them, so it reads every ice cell of the path as a
+         * possible stop (an over-approximation, read for CC3D levels only: they are built on that play).
+         */
+        const enqueueIceStops = (slide: { readonly path: readonly GridPoint[]; readonly boots: number }): void => {
+          if (!readsMoversOptimistically) return;
+          for (const cell of slide.path) {
+            if (ConfigRegistry.getTile(simTerrain[cell.y][cell.x]).slideType === 'ice') enqueue(cell.x, cell.y, slide.boots);
+          }
+        };
+
+        /**
          * Picks up what lies on a cell. Chips, keys and blocks are shared by
          * every state; a boot only extends the mask of the state standing there,
          * and stays on the grid for the states that arrive without it.
@@ -1110,6 +1122,8 @@ export class LevelValidator {
                       changed = true;
                     }
                   }
+                  // A mover resting on the ice stops the player before the hazard, so the cells up to it stay possible stops.
+                  enqueueIceStops(slide);
                   continue;
                 }
                 for (const passed of slide.path) {
@@ -1143,14 +1157,7 @@ export class LevelValidator {
                   // (ice carries on, water kills), so only plain ground is entered here; the next pass judges the rest.
                   if (hidden !== undefined && !isPlainGround(ConfigRegistry.getTile(hidden))) continue;
                 }
-                // A level whose movers (blocks, monsters) can come to rest on the ice may stop a slide on any cell of its path.
-                // The walk does not follow them, so it reads every ice cell of the path as a possible stop (an
-                // over-approximation, read for CC3D levels only: they are built on that play).
-                if (readsMoversOptimistically) {
-                  for (const cell of slide.path) {
-                    if (ConfigRegistry.getTile(simTerrain[cell.y][cell.x]).slideType === 'ice') enqueue(cell.x, cell.y, slide.boots);
-                  }
-                }
+                enqueueIceStops(slide);
                 enqueue(slide.end.x, slide.end.y, slide.boots);
                 continue;
               }
