@@ -1226,7 +1226,7 @@
             "label": "This set was made for the MS rules. It plays with the Lynx rules, and MS solutions (.tws) are refused."
           },
           "tws_loaded": {
-            "label": "Solutions loaded from {name}: {matched} of the {total} levels of this pack."
+            "label": "Solutions loaded from {name}: {matched} of the {total, plural, one {# level} other {# levels}} of this pack."
           },
           "tws_refused": {
             "label": "The solutions of {name} were not loaded: {reason} The pack was imported. To try again, use Load a file in My packs, in the Tile World solutions section."
@@ -1720,7 +1720,7 @@
         "label": "No solution is stored for this pack. Load a Tile World solution file (.tws) from your computer? It stays in this browser."
       },
       "tws_loaded": {
-        "label": "Solutions loaded: {matched} of the {total} levels of this pack."
+        "label": "Solutions loaded: {matched} of the {total, plural, one {# level} other {# levels}} of this pack."
       },
       "tws_loading": {
         "label": "Looking for a stored solution file. Try again in a moment."
@@ -4366,6 +4366,9 @@
         },
         "failed": {
           "label": "Kept on the CC3D engine, without the Epoxy aids (the conversion failed), levels: {levels}."
+        },
+        "level": {
+          "label": "{number}. {title}"
         },
         "close": {
           "label": "Close"

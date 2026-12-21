@@ -245,6 +245,29 @@ function laneFile(name: string, patch: Record<number, number> = {}): Cc2ImportFi
   return fileOf(name, bytes);
 }
 
+describe('the source game of an import', () => {
+  it('marks the levels of the CC1 Steam game script', async () => {
+    const result = await importCc2Selection(
+      [scriptFile('Game/main.c2g', 'game "Chips Challenge"\nmap "a.c2m"\n'), levelFile('Game/a.c2m', 'Alpha')],
+      MAX_BYTES,
+      FORMAT
+    );
+    expect(result.levels.map((l) => l.cc2?.sourceGame)).toEqual(['cc1']);
+  });
+
+  it('leaves the CC2 game and a folder without a script unmarked', async () => {
+    const cc2Game = await importCc2Selection(
+      [scriptFile('Game/main.c2g', 'game "Chips Challenge 2"\nmap "a.c2m"\n'), levelFile('Game/a.c2m', 'Alpha')],
+      MAX_BYTES,
+      FORMAT
+    );
+    expect(cc2Game.levels[0].cc2).toBeDefined();
+    expect(cc2Game.levels[0].cc2?.sourceGame).toBeUndefined();
+    const noScript = await importCc2Selection([levelFile('Game/a.c2m', 'Alpha')], MAX_BYTES, FORMAT);
+    expect(noScript.levels[0].cc2?.sourceGame).toBeUndefined();
+  });
+});
+
 describe('a map with an empty or out-of-bounds side', () => {
   it('reads the width and height of the lane at the patched bytes', async () => {
     const level = (await importCc2Selection([laneFile(LANE_WITH_SIZE)], MAX_BYTES, FORMAT)).levels[0];

@@ -68,6 +68,13 @@ describe('loadTwsFileForPack', () => {
     expect(flow.twsLoadMessage(result)).toBe('Solutions loaded: 2 of the 3 levels of this pack.');
   });
 
+  it('writes the level count in the singular for a pack of one level', async () => {
+    const single = levels.slice(0, 1);
+    const result = await flow.loadTwsFileForPack(PACK, single, fileOf(good([1])));
+    expect(result).toMatchObject({ ok: true, matched: 1, total: 1 });
+    expect(flow.twsLoadMessage(result)).toBe('Solutions loaded: 1 of the 1 level of this pack.');
+  });
+
   it('refuses a file over the size limit before reading a byte of it', async () => {
     const file = fileOf(good([1]));
     Object.defineProperty(file, 'size', { value: 5 * 1024 * 1024 });

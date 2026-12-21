@@ -702,6 +702,11 @@ export function withValidTeleportNets(cc2: Cc2LevelData): Cc2LevelData {
     const { selfWires: _droppedWires, ...rest } = out;
     out = rest;
   }
+  // The source game is only ever 'cc1': any other value is dropped alone.
+  if (out.sourceGame !== undefined && out.sourceGame !== 'cc1') {
+    const { sourceGame: _droppedGame, ...rest } = out;
+    out = rest;
+  }
   return out;
 }
 

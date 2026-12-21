@@ -15,7 +15,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { c2gPathKey, createC2gResolver, parseC2gBytes, parseC2gScript } from './C2gScript';
+import { c2gPathKey, createC2gResolver, isCc1GameName, parseC2gBytes, parseC2gScript } from './C2gScript';
 
 const SAMPLE = [
   'game "Synthetic Pack"',
@@ -116,5 +116,18 @@ describe('createC2gResolver with shared base names', () => {
     const elapsed = performance.now() - started;
     expect(resolved).toEqual(files);
     expect(elapsed).toBeLessThan(MAX_LARGE_MS);
+  });
+});
+
+describe('isCc1GameName', () => {
+  it('matches the CC1 Steam game name, trimmed and ignoring case', () => {
+    expect(isCc1GameName('Chips Challenge')).toBe(true);
+    expect(isCc1GameName(' chips challenge ')).toBe(true);
+  });
+
+  it('refuses the CC2 name, other names and no name', () => {
+    expect(isCc1GameName('Chips Challenge 2')).toBe(false);
+    expect(isCc1GameName('Mine')).toBe(false);
+    expect(isCc1GameName(null)).toBe(false);
   });
 });

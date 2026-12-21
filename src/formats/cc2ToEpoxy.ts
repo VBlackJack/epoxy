@@ -208,6 +208,8 @@ export interface Cc2ConvertOptions {
   blobBehavior?: number;
   /** The use_cc1_boots byte of the options section as a flag; absent when the file has none. */
   useCc1Boots?: boolean;
+  /** Set to 'cc1' when the game script names the CC1 Steam game; copied to the CC2 record. */
+  sourceGame?: 'cc1';
   /** When given, a map with a side outside these bounds is refused. A side under one cell is always refused. */
   bounds?: LevelSizeBounds;
 }
@@ -810,6 +812,7 @@ export function convertCc2Map(map: Cc2Map, options: Cc2ConvertOptions): Cc2Conve
     coverage,
     ...(options.blobBehavior !== undefined ? { blobBehavior: options.blobBehavior } : {}),
     ...(options.useCc1Boots !== undefined ? { useCc1Boots: options.useCc1Boots } : {}),
+    ...(options.sourceGame !== undefined ? { sourceGame: options.sourceGame } : {}),
     ...(ghostBarCells.length > 0 ? { ghostBarCells } : {}),
     ...(wires.teleportNets !== undefined ? { teleportNets: wires.teleportNets } : {}),
     ...(wires.selfLinks !== undefined ? { selfLinks: wires.selfLinks } : {}),

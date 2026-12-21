@@ -467,6 +467,16 @@ describe('withValidTeleportNets and the self link list', () => {
     expect('teleportNets' in cleaned).toBe(false);
     expect(cleaned.selfLinks).toEqual([7]);
   });
+
+  it('keeps the cc1 source game and drops any other value alone', () => {
+    const kept = { ...record, sourceGame: 'cc1' as const };
+    expect(withValidTeleportNets(kept)).toBe(kept);
+    for (const bad of ['cc2', 'CC1', 1, null, true]) {
+      const cleaned = withValidTeleportNets({ ...record, selfLinks: [7], sourceGame: bad as unknown as 'cc1' });
+      expect('sourceGame' in cleaned, String(bad)).toBe(false);
+      expect(cleaned.selfLinks).toEqual([7]);
+    }
+  });
 });
 
 describe('cell and entity checks of a strict level', () => {

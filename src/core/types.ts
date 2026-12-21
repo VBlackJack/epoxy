@@ -2317,6 +2317,12 @@ export interface Cc2LevelData {
   coverage: Cc2Coverage;
   /** The option byte that steers the blobs (0 to 255); absent means 1, the default of Lexy's Labyrinth. */
   blobBehavior?: number;
+  /**
+   * Set to 'cc1' when the game script of the import names the CC1 Steam game, so the level shows the CC1 origin badge;
+   * absent otherwise. A level imported before this field existed keeps no value until it is re-imported, and an Epoxy
+   * JSON export keeps only what was stored.
+   */
+  sourceGame?: 'cc1';
   /** OPTN byte 23 (use_cc1_boots): the level plays with the CC1 tool belt rules, so the four-tool belt is off. Absent means unset (P parses it). */
   useCc1Boots?: boolean;
   /**
