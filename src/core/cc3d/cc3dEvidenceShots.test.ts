@@ -631,8 +631,8 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'worker monster nibble': ['agree', false],
   'worker monster golem_blue': ['agree'],
   'inert worker monster golem_yellow': ['agree', false],
-  'worker sliding dirt block': ['tick 5: shots'], // a block sliding on ice works the controller one tick sooner in Epoxy
-  'worker sliding ice block': ['tick 5: shots'], // a block sliding on ice works the controller one tick sooner in Epoxy
+  'worker sliding dirt block': ['agree'],
+  'worker sliding ice block': ['agree'],
   'inert two controllers one shooter dirt blocks': ['agree', false],
   'two controllers one shooter ice blocks': ['agree'],
   'inert two controllers two shooters dirt blocks': ['agree', false],
