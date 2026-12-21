@@ -17,7 +17,7 @@
 import { CC2_LEVEL_EXTENSION, CC2_SCRIPT_EXTENSION } from '../config/constants';
 import type { LevelSizeBounds } from '../config/ConfigValidation';
 import type { Cc2CoverageVerdict, CompiledLevel } from '../core/types';
-import { C2gScript, createC2gResolver, parseC2gBytes } from '../formats/C2gScript';
+import { C2gScript, createC2gResolver, isCc1GameName, parseC2gBytes } from '../formats/C2gScript';
 import { decodeC2m } from '../formats/C2mCodec';
 import { convertCc2File } from '../formats/cc2ToEpoxy';
 import type { Cc2ConversionReport } from '../formats/cc2ToEpoxy';
@@ -160,7 +160,7 @@ export interface Cc2ConvertedFile {
 /** Decodes and converts the bytes of one .c2m file; throws when the file cannot be decoded. */
 export async function convertC2mBytes(
   bytes: Uint8Array,
-  options: { file: string; order: number; music?: string; bounds?: LevelSizeBounds }
+  options: { file: string; order: number; music?: string; bounds?: LevelSizeBounds; sourceGame?: 'cc1' }
 ): Promise<Cc2ConvertedFile> {
   const sha256 = await sha256OfBytes(bytes);
   const converted = convertCc2File(decodeC2m(bytes), {
@@ -168,7 +168,8 @@ export async function convertC2mBytes(
     order: options.order,
     sha256,
     ...(options.music !== undefined ? { music: options.music } : {}),
-    ...(options.bounds !== undefined ? { bounds: options.bounds } : {})
+    ...(options.bounds !== undefined ? { bounds: options.bounds } : {}),
+    ...(options.sourceGame !== undefined ? { sourceGame: options.sourceGame } : {})
   });
   return { level: converted.level, report: converted.report, source: { sha256, bytes } };
 }
@@ -276,7 +277,8 @@ export async function importCc2Selection(
         file: entry.scriptPath ?? baseNameOf(entry.path),
         order: levels.length + 1,
         ...(entry.music !== undefined ? { music: entry.music } : {}),
-        ...(bounds !== undefined ? { bounds } : {})
+        ...(bounds !== undefined ? { bounds } : {}),
+        ...(isCc1GameName(ordering.gameName) ? { sourceGame: 'cc1' as const } : {})
       });
       levels.push(converted.level);
       reports.push(converted.report);

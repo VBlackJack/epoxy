@@ -43,6 +43,14 @@ export interface C2gMapEntry {
   music?: string;
 }
 
+/** Name the game script of the CC1 Steam release gives itself (the CC2 release is named "Chips Challenge 2"). */
+export const CC1_STEAM_GAME_NAME = 'Chips Challenge';
+
+/** True when a game script name is the CC1 Steam game: an exact match once trimmed, ignoring case. */
+export function isCc1GameName(name: string | null): boolean {
+  return name !== null && name.trim().toLowerCase() === CC1_STEAM_GAME_NAME.toLowerCase();
+}
+
 export interface C2gScript {
   gameName: string | null;
   /** Levels in the order the script lists them. */
