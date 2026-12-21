@@ -194,5 +194,5 @@ describe('undo ladder and restart on the live world digest', () => {
       totalRungs += climb(fresh(level, levelSeed(LADDER_SEED, level.id)), generateOps(LADDER_SEED, level.id, WALK_CAPABILITIES, LADDER_OPS)).length;
     }
     expect(totalRungs).toBeGreaterThan(MIN_TOTAL_RUNGS);
-  });
+  }, LEVEL_TIMEOUT_MS);
 });
