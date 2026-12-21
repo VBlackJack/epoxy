@@ -169,7 +169,7 @@ export function compareReports(baseline: FuzzReport, current: FuzzReport): Repor
 export function comparisonMarkdown(comparison: ReportComparison): string {
   const lines = ['# Against the baseline', '', `Maps compared: ${comparison.compared}.`];
   for (const mode of comparison.modes) {
-    lines.push('', `## ${mode}`, '', `New mismatches on exact maps (${mode.newOnExact.length}):`, ...seedLines(mode.newOnExact));
+    lines.push('', `## ${mode.mode}`, '', `New mismatches on exact maps (${mode.newOnExact.length}):`, ...seedLines(mode.newOnExact));
     lines.push('', `Fixed (${mode.fixed.length}):`, ...seedLines(mode.fixed), '', `Still mismatching, differently (${mode.moved.length}):`, ...seedLines(mode.moved));
     lines.push('', `Earlier end appeared, went or moved (${mode.endTickChanged.length}):`, ...seedLines(mode.endTickChanged));
   }

@@ -20,7 +20,7 @@ import { convertCc3dLevel } from '../../core/cc3d/cc3dToEpoxy';
 import type { Direction } from '../../core/types';
 import { loadTestConfigs } from '../loadTestConfigs';
 import { generateFuzzMap, fuzzMoves } from './generator';
-import { compareReports, toJson, type FuzzReport } from './report';
+import { compareReports, comparisonMarkdown, toJson, type FuzzReport } from './report';
 import { END_TICK_KIND, FUZZ_MODES, fuzzSeed, runMode } from './runner';
 
 const SEED = 1;
@@ -113,5 +113,6 @@ describe('CC3D differential fuzz', () => {
     expect(plain.newOnExact).toEqual([1]);
     expect(plain.fixed).toEqual([2]);
     expect(compareReports(clean, other).verdictChanged).toEqual([{ seed: 2, from: 'exact', to: 'approx' }]);
+    expect(comparisonMarkdown(compareReports(clean, other))).toContain('## plain');
   });
 });
