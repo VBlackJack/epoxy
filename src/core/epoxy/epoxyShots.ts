@@ -18,7 +18,7 @@ import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS } from '../../config/constants';
 import { isEdgeBlockedBetween } from '../EdgeRules';
 import { AudioManager } from '../../audio/AudioManager';
-import { FLOOR_TILE_ID, STONE_DEATH_REASON_KEY, STONE_SHOT_PAYLOAD, reflectOnMirror, spentBombItem } from '../coreConstants';
+import { EXIT_TILE_ID, FLOOR_TILE_ID, STONE_DEATH_REASON_KEY, STONE_SHOT_PAYLOAD, reflectOnMirror, spentBombItem } from '../coreConstants';
 import { Direction, PlayerState, RuntimeEntity, Shot, ShotEffect } from '../types';
 import { isLitChargeItem } from './epoxyCharges';
 import {
@@ -112,7 +112,7 @@ type ShotEntry = { flies: true; dir: Direction } | { flies: false };
 const ENDED: ShotEntry = { flies: false };
 
 /** The tiles a CC3D shot passes although Epoxy's native shot stops at them (CC3D stops a shot only at the blockers listed in cc3dLasers). */
-const CC3D_SHOT_PASSES_TILES: readonly string[] = ['exit', 'recessed_wall'];
+const CC3D_SHOT_PASSES_TILES: readonly string[] = [EXIT_TILE_ID, 'recessed_wall'];
 
 /**
  * Whether a thin wall or a closed tile side stops the shot leaving (fromX, fromY) for the next cell. On a converted CC3D
@@ -156,7 +156,7 @@ function shotMeetsItem(ctx: EpoxyContext, x: number, y: number): boolean {
  * plates, buttons and teleporters do nothing to it, and it presses and takes none.
  *
  * On a converted CC3D level (cc3dPace) the order is CC3D's (cc3dLasers.resolveShotStep): the player is hit before the terrain
- * is read, the exit and the recessed wall do not stop the shot, a corner of ice closes no side to it, and an item stops it
+ * is read (a player a toggle door closed over still dies: see "order player on a closed toggle door" in cc3dEvidenceShots.test.ts), the exit and the recessed wall do not stop the shot, a corner of ice closes no side to it, and an item stops it
  * (a bomb goes off) before the entity standing on it is looked at.
  */
 function enterCell(ctx: EpoxyContext, fromX: number, fromY: number, dir: Direction, payload?: Shot['payload']): ShotEntry {
