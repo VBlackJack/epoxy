@@ -30,6 +30,8 @@ import { fuzzMoves, generateFuzzMap } from './generator';
  * - `plain`: each engine settles on its own after a press, then the player, the level state, the inventory and the terrain
  *   are compared (no entities, no item grid besides the bombs);
  * - `settle`: the same, with the blocks, monsters, shots and items;
+ *   In both, an engine that takes more ticks than the other to settle shifts its monsters and bots against the presses:
+ *   the first such move is recorded as `clockDrift`, and a mismatch after it may only follow from it.
  * - `lockstep`: both engines tick together and everything is compared after every tick. A press goes to both engines
  *   before the same tick. An engine is ready when the player lives, the level runs, his step is over and no forced step
  *   that overrides input (ice, pad exit; a force floor allows a side step) is pending. A move is pressed as soon as both
@@ -71,6 +73,8 @@ export interface ModeResult {
   stop?: 'ended' | 'looping' | 'monster_timing';
   /** Lockstep: Epoxy took a key or a tool before the step onto it had ended (see the modes above). */
   earlyPickup?: true;
+  /** Plain and settle: the first move after which the two engines had not run the same number of ticks. */
+  clockDrift?: number;
 }
 
 /** What a replay is told after each frame: a tick (lockstep) or a settled move. */
@@ -148,18 +152,26 @@ function runSettled(pair: DifferentialPair, moves: readonly Direction[], options
   const initial = pair.compare(options);
   if (initial) first = mismatchAt(0, initial.field, initial.detail);
   let after = run.framesAfterMismatch ?? 0;
+  let clockDrift: number | undefined;
+  const result = (mismatch: FuzzMismatch | null, stop?: ModeResult['stop']): ModeResult => ({
+    mismatch,
+    ...(stop ? { stop } : {}),
+    ...(clockDrift === undefined ? {} : { clockDrift })
+  });
   for (const dir of moves) {
     if (first && after-- <= 0) break;
-    if (pair.ended) return first ? { mismatch: first } : { mismatch: null, stop: 'ended' };
+    if (pair.ended) return first ? result(first) : result(null, 'ended');
     pair.step(dir);
+    // A level that has ended stops its own clock at the engine's own moment (see `end_tick`), so that is not a drift.
+    if (!first && clockDrift === undefined && !pair.ended && pair.rig.engine.getTick() !== pair.epoxy.getTick()) clockDrift = pair.moves;
     run.onFrame?.({ at: pair.moves, pair, pressed: dir });
     const found = pair.compare(options);
     if (first) continue;
     if (found) first = mismatchAt(pair.moves, found.field, found.detail);
-    else if (pair.looping) return { mismatch: null, stop: 'looping' };
-    else if (pair.monsterTiming) return { mismatch: null, stop: 'monster_timing' };
+    else if (pair.looping) return result(null, 'looping');
+    else if (pair.monsterTiming) return result(null, 'monster_timing');
   }
-  return { mismatch: first };
+  return result(first);
 }
 
 function runLockstep(pair: DifferentialPair, moves: readonly Direction[], options: CompareOptions, run: RunOptions): ModeResult {

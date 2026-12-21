@@ -79,7 +79,7 @@ export function toMarkdown(report: FuzzReport): string {
     'Mismatches leave out `end_tick` (Epoxy ends the level at the start of the last step, same end), counted apart.',
     '',
     ...table(
-      ['mode', 'maps', 'exact', 'approx', 'mismatches', 'on exact', 'on approx', 'end_tick only', 'early pickup seen', 'conversion failures', 'exceptions', 'monster timing stops', 'looping stops'],
+      ['mode', 'maps', 'exact', 'approx', 'mismatches', 'on exact', 'on approx', 'end_tick only', 'early pickup seen', 'mismatches after clock drift', 'conversion failures', 'exceptions', 'monster timing stops', 'looping stops'],
       modes.map((mode) => [
         mode,
         maps.length,
@@ -90,6 +90,7 @@ export function toMarkdown(report: FuzzReport): string {
         approx.filter((map) => disagrees(map, mode)).length,
         maps.filter((map) => endsEarly(map, mode)).length,
         maps.filter((map) => map.results[mode]?.earlyPickup === true).length,
+        maps.filter((map) => disagrees(map, mode) && map.results[mode]?.clockDrift !== undefined).length,
         failed.length,
         maps.filter((map) => threw(map, mode)).length,
         maps.filter((map) => map.results[mode]?.stop === 'monster_timing').length,

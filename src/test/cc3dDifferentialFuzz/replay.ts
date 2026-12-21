@@ -63,7 +63,7 @@ function describeFrame({ at, pair, pressed }: FuzzFrame): string[] {
   const facings = [faced(pair.rig.entities), faced(pair.epoxy.getEntities())];
   const shots = (pair.epoxy.getShots() ?? []).map((s) => `${s.x},${s.y}:${s.dir}`).join(' ');
   return [
-    `[${at}]${pressed ? ` press ${pressed}` : ''}`,
+    `[${at}]${pressed ? ` press ${pressed}` : ''} (ticks cc3d ${pair.rig.engine.getTick()} epoxy ${pair.epoxy.getTick()})`,
     `  cc3d  player ${playerOf(pair.rig.player)} | ${list(pair.rig.entities, (e) => pair.epoxyTypeOf(e))}`,
     `  epoxy player ${playerOf(pair.epoxy.getPlayer())} | ${list(pair.epoxy.getEntities(), (e) => e.type)}${shots ? ` shots ${shots}` : ''}`,
     `  inventory cc3d ${inventory(pair.rig.player.keys, pair.rig.engine.getToolKinds(), pair.rig.engine.getChipsRemaining())} | epoxy ${inventory(pair.epoxy.getPlayer().keys, pair.epoxy.getPlayer().boots, pair.epoxy.getChipsRemaining())}`,
@@ -99,6 +99,7 @@ export function replaySeed(seed: number, mode: FuzzMode, moveCount: number): str
   const unit = mode === 'lockstep' ? 'tick' : 'move';
   return [
     ...head,
+    ...(record.results[mode]?.clockDrift === undefined ? [] : [`clock drift from move ${record.results[mode]?.clockDrift}`]),
     mismatch ? `first mismatch: ${unit} ${mismatch.at}, ${mismatch.kind}: ${mismatch.detail}` : `no mismatch (stop: ${record.results[mode]?.stop ?? 'last move'})`,
     `presses up to it (direction@${unit} whose frame it leads to): ${presses.join(' ')}`,
     ...frames.flat()
