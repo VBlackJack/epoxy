@@ -15,13 +15,13 @@
  */
 
 import type { Direction } from '../types';
+import { STEP_TICKS } from './cc3dConstants';
 import { cc3dLevel } from './cc3dTestMaps';
 import type { GlyphMeaning } from './cc3dTestMaps';
 import { convertCc3dLevel } from './cc3dToEpoxy';
 import { DifferentialPair, ITEM_ID_MAP, displayTerrainWithoutBomb, epoxyEngineIdOf, epoxyIdOf } from './cc3dToEpoxyDifferential';
 import type { DiffMismatch } from './cc3dToEpoxyDifferential';
 import { normalizeCell } from './model';
-import { STEP_TICKS } from './cc3dConstants';
 import { cellAt } from './cc3dWorld';
 import type { World } from './cc3dWorld';
 import type { Cc3dColor, Cc3dTerrain } from './model';
@@ -267,6 +267,8 @@ export interface BotRun {
 }
 
 const BOT_TYPE_PREFIX = 'turret_';
+/** The CC3D mob kind prefix of a bot (bot_static, bot_cw...). */
+const CC3D_BOT_KIND_PREFIX = 'bot_';
 const SHOOTER_DISPLAY_ID = 'cc3d_laser_shooter';
 /** Ticks CC3D lags Epoxy by: a press is taken at once by Epoxy and at the next tick by CC3D. */
 const BOT_FRAME_LAG = 1;
@@ -373,28 +375,21 @@ export interface ShotMismatch {
   epoxy: ShotFrame;
 }
 
-/** How the Epoxy presses are held back (see playShots). */
+/** How a shot run is read (see playShots). */
 export interface ShotTiming {
-  /**
-   * Ticks each Epoxy press waits for, one number for all or one per press (the last repeats): PLAYER_STEP_TICKS when the
-   * player's own step works the controller, 0 when a block he pushes does, 1 for a step that works nothing (CC3D takes a
-   * press at the next tick).
-   */
-  pressDelay?: number | readonly number[];
   /** CC3D begins play at once (the default), as Epoxy does; false when play begins at the player's first step. */
   started?: boolean;
   /** A bot's facing is part of its body (the default); false when the case is about the shot, not the turn of the bot. */
   botFacing?: boolean;
   /** The fields compared; all of them by default (a monster that walks on its own is compared on the shots alone). */
   fields?: ReadonlyArray<keyof ShotFrame>;
-  /** Ticks after a press during which the skipped fields are not compared; the delay, or one tick, by default. */
+  /** Ticks after a press during which the skipped fields are not compared; one tick by default (CC3D takes a press at the next tick). */
   pendingTicks?: number;
   /** The fields not compared while a press is pending (a block he pushes is apart for as long): the player's by default. */
   skipPending?: ReadonlyArray<keyof ShotFrame>;
+  /** The fields not compared for the ticks of a normal step after each press (a step takes STEP_TICKS.normal ticks): none by default. */
+  skipStep?: ReadonlyArray<keyof ShotFrame>;
 }
-
-/** Ticks a CC3D player's step takes: what he steps onto works at its end, an Epoxy player's at its start. */
-export const PLAYER_STEP_TICKS = STEP_TICKS.normal;
 
 /** The two engines tick by tick on a map with shooters. */
 export interface ShotRun {
@@ -431,11 +426,9 @@ interface ShotWorldMob {
  * (`settled`), or the last tick (`final`). Unlike playBots there is no lag between the frames: what the world does by
  * itself (a monster, a shot) is at the same tick in both engines, and a press is aligned instead, by `timing`.
  *
- * A CC3D player works a device when his step ends, an Epoxy player when it starts, so what his step fires leaves
- * PLAYER_STEP_TICKS later in CC3D: `timing.pressDelay` holds each Epoxy press back by that many ticks, so the shot, and
- * what it meets, is at the same tick in both engines. A block he pushes arrives on the device at the same tick in both,
- * so that press is not held back. The player (and, for a pushed block, the bodies) are not compared while a press is
- * pending, since the two engines move them at different ticks inside the window (`skipPending`).
+ * Both engines work a device when the player's step ends, and both press at the same tick: Epoxy takes a press at once,
+ * CC3D at the next tick, so the player is not compared for that one tick (`skipPending`; a block he pushes is apart for
+ * as long as the push, see PUSH_TIMING in the tests). The Epoxy press ticks must be strictly increasing, or the run throws.
  */
 export function playShots(
   scenario: EvidenceScenario,
@@ -449,12 +442,12 @@ export function playShots(
   const pair = new DifferentialPair(source, convertCc3dLevel(source).level, SEED, timing.started ?? true);
   const frames: ShotRun['frames'] = [];
   const skipPending = timing.skipPending ?? ['player'];
+  const skipStep = timing.skipStep ?? [];
   const botFacing = timing.botFacing ?? true;
-  const delayOf = (index: number): number => {
-    const delay = timing.pressDelay ?? 0;
-    return typeof delay === 'number' ? delay : (delay[Math.min(index, delay.length - 1)] ?? 0);
-  };
-  // The press is pending for the delay, and for one tick when it is not held back (CC3D takes it at the next tick).
+  // Epoxy presses at the tick CC3D is pressed: the press ticks are strictly increasing only when the spacing is positive.
+  if (!Number.isInteger(spacing) || spacing < 1) throw new Error(`playShots: spacing must be a positive integer, got ${spacing}`);
+  const epoxyPressTicks = Array.from(presses, (_, index) => index * spacing);
+  if (epoxyPressTicks.some((tick, index) => (index > 0 && tick <= epoxyPressTicks[index - 1]) || tick > ticks)) throw new Error(`playShots: the Epoxy press ticks are not strictly increasing or run past the last tick (${ticks}): ${epoxyPressTicks.join(',')}`);
   const mobsOf = (): ShotWorldMob[] => (pair.rig.engine as unknown as { sim: { world: { mobs: ShotWorldMob[] } } }).sim.world.mobs;
   const frame = (): { cc3d: ShotFrame; epoxy: ShotFrame } => {
     const a = pair.rig.player;
@@ -467,7 +460,7 @@ export function playShots(
       .filter((e) => e.type !== SHOOTER_DISPLAY_ID && e.type !== SHOT_DISPLAY_ID)
       .map((e) => {
         const type = pair.epoxyTypeOf(e);
-        const bot = type.startsWith(BOT_TYPE_PREFIX) ? mobs.find((m) => m.kind.startsWith('bot_') && m.x === e.x && m.y === e.y) : undefined;
+        const bot = type.startsWith(BOT_TYPE_PREFIX) ? mobs.find((m) => m.kind.startsWith(CC3D_BOT_KIND_PREFIX) && m.x === e.x && m.y === e.y) : undefined;
         return `${type}@${e.x},${e.y}${bot && botFacing ? `:${bot.dir}` : ''}`;
       })
       .sort();
@@ -532,10 +525,9 @@ export function playShots(
     if (Number.isInteger(pressIndex) && pressIndex < presses.length) {
       pair.rig.press(presses[pressIndex] as Direction);
     }
-    // A held back press reaches Epoxy its delay after it reached CC3D.
-    for (let index = 0; index < presses.length; index++) {
-      if (tick === index * spacing + delayOf(index)) pair.epoxy.attemptPlayerMove(presses[index] as Direction);
-    }
+    // Epoxy takes the press at the tick it is made; CC3D takes it at the next one.
+    const epoxyPress = epoxyPressTicks.indexOf(tick);
+    if (epoxyPress >= 0) pair.epoxy.attemptPlayerMove(presses[epoxyPress] as Direction);
     frames.push(frame());
   }
   const fields: ReadonlyArray<keyof ShotFrame> = timing.fields ?? ['shots', 'bodies', 'terrain', 'items', 'player'];
@@ -544,8 +536,10 @@ export function playShots(
     if (mode === 'settled' && (tick === 0 || tick % spacing !== spacing - 1)) continue;
     if (mode === 'final' && tick !== frames.length - 1) continue;
     const { cc3d, epoxy } = frames[tick];
-    const pending = Array.from(presses).some((_, index) => tick >= index * spacing && tick < index * spacing + (timing.pendingTicks ?? Math.max(delayOf(index), BOT_FRAME_LAG)));
-    const differing = fields.filter((field) => cc3d[field] !== epoxy[field] && !(pending && skipPending.includes(field)));
+    // A press is pending for one tick by default: CC3D takes it at the next tick, Epoxy at once.
+    const pending = epoxyPressTicks.some((pressTick) => tick >= pressTick && tick < pressTick + (timing.pendingTicks ?? BOT_FRAME_LAG));
+    const stepping = epoxyPressTicks.some((pressTick) => tick >= pressTick && tick < pressTick + STEP_TICKS.normal);
+    const differing = fields.filter((field) => cc3d[field] !== epoxy[field] && !(pending && skipPending.includes(field)) && !(stepping && skipStep.includes(field)));
     if (differing.length > 0) {
       mismatch = { tick, fields: differing, cc3d, epoxy };
       break;

@@ -20,8 +20,8 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
 import type { Direction } from '../types';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
-import { PLAYER_STEP_TICKS, device, playShots, room, stack, withMob } from './cc3dEvidenceRig';
-import type { BotCompare, ShotRun, ShotTiming } from './cc3dEvidenceRig';
+import { device, playShots, room, stack, withMob } from './cc3dEvidenceRig';
+import type { BotCompare, ShotFrame, ShotRun, ShotTiming } from './cc3dEvidenceRig';
 import type { GlyphMeaning } from './cc3dTestMaps';
 import type { Cc3dColor, Cc3dMobKind, Cc3dTerrain } from './model';
 
@@ -43,16 +43,28 @@ const RUN_TICKS = 90;
 const SPACING = 16;
 /** The player pushes a block: while his press is pending the block is apart as well as he. */
 const PUSH_TIMING: ShotTiming = { skipPending: ['player', 'bodies'] };
-/** The player's step opens a door or takes an item at its start in Epoxy and its end in CC3D: only the shots are compared while it is pending. */
-const STEP_ONLY_SHOTS: ShotTiming = { pressDelay: PLAYER_STEP_TICKS, pendingTicks: 2 * PLAYER_STEP_TICKS, skipPending: ['player', 'bodies', 'terrain', 'items'] };
+/**
+ * The player's step opens a door or takes an item: the player and the terrain are not compared for the one tick CC3D takes the press
+ * later (it opens a door at the start of the step, openOnEntry in tryStep, not at its end), and the items are not compared for the
+ * whole step, because Epoxy takes a key at another point of the step than CC3D (a known Epoxy gap, epoxyPlayer.ts, the pickup of an
+ * item on arrival). The shots, which are what the case is about, are compared at every tick.
+ */
+const STEP_ONLY_SHOTS: ShotTiming = { skipPending: ['player', 'terrain'], skipStep: ['items'] };
 /** A bot turns at the player's first step in CC3D (play begins with his press, as playBots does it), and its turn is the bots lot's: only the shot is read. */
-const BOT_TIMING: ShotTiming = { pressDelay: PLAYER_STEP_TICKS, started: false, botFacing: false };
+const BOT_TIMING: ShotTiming = { started: false, botFacing: false };
 /** Ticks a monster target is followed for: the shot reaches distance 3 after about nine. */
 const MONSTER_TICKS = 16;
 /** Ticks a monster that walks onto a controller is followed for: it arrives after about nine and the shot crosses the room by twenty. */
 const WORKER_MONSTER_TICKS = 20;
 /** A monster moves on its own, and the ones that chase meet the player: only the shots are compared. */
-const MONSTER_TIMING: ShotTiming = { pressDelay: PLAYER_STEP_TICKS, fields: ['shots'] };
+const MONSTER_TIMING: ShotTiming = { fields: ['shots'] };
+/** Ticks a block that slides on ice is followed for: it crosses several cells of ice, one every few ticks. */
+const ICE_SLIDE_TICKS = 120;
+/** Ticks between two presses, and ticks a run lasts, in the obstacle cases: a press moves a cell and the player or block stops against the shooter. */
+const OBSTACLE_SPACING_TICKS = 8;
+const OBSTACLE_TICKS = 60;
+/** Ticks the yellow golem cases run for: the golem moves when the player's step ends, after about four ticks, and again after the second step. */
+const YELLOW_TICKS = 40;
 const OFFSETS = [1, 2, 3, 4, 5, 6, 7, 8];
 const DIRECTIONS: readonly Direction[] = ['N', 'E', 'S', 'W'];
 const COLORS: readonly Cc3dColor[] = ['red', 'blue', 'yellow', 'green'];
@@ -67,14 +79,25 @@ function outcomeOf(run: ShotRun): string {
   return run.mismatch ? `tick ${run.mismatch.tick}: ${run.mismatch.fields.join(',')}` : 'agree';
 }
 
+/** How many bodies a frame lists. */
+const bodyCount = (bodies: string): number => (bodies === '' ? 0 : bodies.split(' ').length);
+
 /**
- * True when the CC3D engine showed a shot in flight at some tick, or something other than the player changed (a shot
- * that dies in the first cell it enters is never seen in flight): a scenario in which nothing happens proves nothing.
+ * True when the case did something that its compared fields can see. A scenario in which nothing happens proves nothing.
+ * When the fields leave the bodies out (a monster that walks on its own is compared on the shots alone) a changed body is
+ * no evidence, so the CC3D engine must show a shot in flight at some tick. A shot that dies in the first cell it enters
+ * is never seen in flight: for a target at distance 1 (`victimGone`) the victim must be gone in both engines instead.
+ * Otherwise a shot in flight, or something other than the player that changed, counts.
  */
-const fired = (run: ShotRun): boolean => {
-  const first = run.frames[0].cc3d;
-  return run.frames.some((frame) => frame.cc3d.shots !== '' || frame.cc3d.bodies !== first.bodies || frame.cc3d.terrain !== first.terrain || frame.cc3d.items !== first.items);
-};
+function fired(run: ShotRun, fields: ReadonlyArray<keyof ShotFrame> | undefined, victimGone: boolean): boolean {
+  const first = run.frames[0];
+  if (victimGone) {
+    const lost = (engine: 'cc3d' | 'epoxy'): boolean => run.frames.some((frame) => bodyCount(frame[engine].bodies) < bodyCount(first[engine].bodies));
+    return lost('cc3d') && lost('epoxy');
+  }
+  if (fields !== undefined && !fields.includes('bodies')) return run.frames.some((frame) => frame.cc3d.shots !== '');
+  return run.frames.some((frame) => frame.cc3d.shots !== '' || frame.cc3d.bodies !== first.cc3d.bodies || frame.cc3d.terrain !== first.cc3d.terrain || frame.cc3d.items !== first.cc3d.items);
+}
 
 interface Scenario {
   rows: string[];
@@ -82,12 +105,11 @@ interface Scenario {
 }
 
 /** Plays a case; the outcome is asserted against what the evidence pinned (see EXPECTED), and so is the firing. */
-function check(name: string, scenario: Scenario, presses: string, options: { ticks?: number; mode?: BotCompare; spacing?: number; timing?: ShotTiming } = {}): ShotRun {
-  // The player's step works the controller on arrival in CC3D and at once in Epoxy: hold his presses back, unless the case says otherwise.
-  const timing = options.timing ?? { pressDelay: PLAYER_STEP_TICKS };
+function check(name: string, scenario: Scenario, presses: string, options: { ticks?: number; mode?: BotCompare; spacing?: number; timing?: ShotTiming; victimGone?: boolean } = {}): ShotRun {
+  const timing = options.timing ?? {};
   const run = playShots({ ...scenario, moves: '' }, presses, options.ticks ?? RUN_TICKS, options.mode ?? 'ticks', options.spacing ?? SPACING, timing);
   expect(outcomeOf(run), name).toBe(EXPECTED[name]?.[0]);
-  expect(fired(run), `${name} fires a shot`).toBe(EXPECTED[name]?.[1] ?? true);
+  expect(fired(run, timing.fields, options.victimGone ?? false), `${name} fires a shot`).toBe(EXPECTED[name]?.[1] ?? true);
   return run;
 }
 
@@ -201,7 +223,7 @@ describe('what a shot meets in a cell: the target, at distance 1 to 3', () => {
       const cells = `${'.'.repeat(distance - 1)}X`;
       const isMonster = MONSTERS.some((kind) => kind === name);
       // A monster walks away from where it stood: only the first ticks, up to the shot's arrival, are about the shot.
-      check(`target ${name} d${distance}`, lane(cells, { X: glyph }), 'E', { timing: isMonster ? MONSTER_TIMING : name.startsWith('bot_') ? BOT_TIMING : undefined, ticks: isMonster ? MONSTER_TICKS : undefined });
+      check(`target ${name} d${distance}`, lane(cells, { X: glyph }), 'E', { timing: isMonster ? MONSTER_TIMING : name.startsWith('bot_') ? BOT_TIMING : undefined, ticks: isMonster ? MONSTER_TICKS : undefined, victimGone: isMonster && distance === 1 });
     });
   });
 
@@ -242,7 +264,8 @@ describe('who works a controller', () => {
   const MONSTER_WORKERS: readonly Cc3dMobKind[] = ['walker', 'legs_green', 'legs_red', 'blinky', 'baby_blinky', 'limpa', 'limpy', 'bouncer', 'omni', 'screamer', 'baby_screamer', 'snappy', 'nibble', 'golem_blue', 'golem_yellow'];
   it.each(MONSTER_WORKERS)('a walking %s', (kind) => {
     const scenario: Scenario = { rows: room('.c..M...', '.S......', '@.......'), glyphs: { S: shooter(), c: controller(), M: mob(kind, 'W') } };
-    check(`worker monster ${kind}`, scenario, 'S', { ticks: WORKER_MONSTER_TICKS, timing: { fields: ['shots'] } });
+    // A yellow golem never walks on its own (only a yellow control moves it), so it never reaches the controller: an inert control, flagged false.
+    check(kind === 'golem_yellow' ? 'inert worker monster golem_yellow' : `worker monster ${kind}`, scenario, 'S', { ticks: WORKER_MONSTER_TICKS, timing: { fields: ['shots'] } });
   });
 
   it('a block sliding across the controller on ice', () => {
@@ -250,11 +273,15 @@ describe('who works a controller', () => {
       rows: room('@KIICII.', '.S......', '........'),
       glyphs: { S: shooter(), C: stack({ kind: 'ice' }, { kind: 'laser_controller' }), K: mob('block_dirt'), I: { stack: [{ kind: 'ice' }] } }
     };
-    check('worker sliding dirt block', scenario, 'E', { ticks: 120, timing: PUSH_TIMING });
-    check('worker sliding ice block', { ...scenario, glyphs: { ...scenario.glyphs, K: mob('block_ice') } }, 'E', { ticks: 120, timing: PUSH_TIMING });
+    check('worker sliding dirt block', scenario, 'E', { ticks: ICE_SLIDE_TICKS, timing: PUSH_TIMING });
+    check('worker sliding ice block', { ...scenario, glyphs: { ...scenario.glyphs, K: mob('block_ice') } }, 'E', { ticks: ICE_SLIDE_TICKS, timing: PUSH_TIMING });
   });
 
-  /** The player pushes a row of two blocks: the first lands on a controller and the second, which stood on one, moves on to another. */
+  /**
+   * The player pushes a row of two blocks: a row of two dirt blocks cannot be pushed in either engine, so the controllers are never worked and
+   * those two cases are inert controls (flagged false); a row of two ice blocks does move and works both.
+   *
+   * The player pushes a row of two blocks: the first lands on a controller and the second, which stood on one, moves on to another. */
   const chain = (block: GlyphMeaning, glyphs: Record<string, GlyphMeaning>): Scenario => ({
     rows: room('@KMc....', '..ST....', '........', '........'),
     glyphs: { c: controller(), K: block, M: { ...block, stack: [{ kind: 'floor' }, { kind: 'laser_controller' }] }, ...glyphs }
@@ -264,14 +291,27 @@ describe('who works a controller', () => {
     ['dirt blocks', mob('block_dirt')],
     ['ice blocks', mob('block_ice')]
   ])('two controllers worked in the same tick by a row of %s: one shooter', (name, block) => {
-    check(`two controllers one shooter ${name}`, chain(block, { S: shooter('S'), T: {} }), 'E', { timing: PUSH_TIMING });
+    check(`${name === 'dirt blocks' ? 'inert ' : ''}two controllers one shooter ${name}`, chain(block, { S: shooter('S'), T: {} }), 'E', { timing: PUSH_TIMING });
   });
 
   it.each([
     ['dirt blocks', mob('block_dirt')],
     ['ice blocks', mob('block_ice')]
   ])('two controllers worked in the same tick by a row of %s: two shooters', (name, block) => {
-    check(`two controllers two shooters ${name}`, chain(block, { S: shooter('S'), T: shooter('S') }), 'E', { timing: PUSH_TIMING });
+    check(`${name === 'dirt blocks' ? 'inert ' : ''}two controllers two shooters ${name}`, chain(block, { S: shooter('S'), T: shooter('S') }), 'E', { timing: PUSH_TIMING });
+  });
+});
+
+describe('the yellow golem control works when the step ends', () => {
+  /** A yellow golem walks one cell east each time the player steps onto a yellow control: at the end of the step in CC3D. */
+  const steered = (row: string): Scenario => ({ rows: room(row), glyphs: { '*': device('golem_control_yellow'), Y: mob('golem_yellow', 'E') } });
+
+  it('one control', () => {
+    check('yellow control one', steered('@*Y.....'), 'E', { ticks: YELLOW_TICKS, timing: { fields: ['bodies'] } });
+  });
+
+  it('two controls', () => {
+    check('yellow control two', steered('@**Y....'), 'EE', { ticks: YELLOW_TICKS, timing: { fields: ['bodies'] } });
   });
 });
 
@@ -316,47 +356,62 @@ describe('a reflector turns a shot', () => {
 describe('the order of a shot and what crosses its path', () => {
   it.each(OFFSETS)('a walker crosses the lane while the controller is worked %i ticks after play starts', (offset) => {
     const scenario: Scenario = { rows: room('@c...M..', '.S......', '........'), glyphs: { S: shooter(), c: controller(), M: mob('walker', 'S') } };
-    check(`order monster crossing +${offset}`, scenario, 'WE', { spacing: offset, timing: { pressDelay: [1, PLAYER_STEP_TICKS] } });
+    check(`order monster crossing +${offset}`, scenario, 'WE', { spacing: offset });
   });
 
   it.each(OFFSETS)('the player walks into the lane %i ticks after he works the controller', (offset) => {
     const scenario: Scenario = { rows: room('........', '.S....c@', '........'), glyphs: { S: shooter(), c: controller() } };
     // The first step works the controller (at its end in CC3D); the second works nothing, and is taken one tick after the press.
-    check(`order player into lane +${offset}`, scenario, 'WW', { spacing: offset, timing: { pressDelay: [PLAYER_STEP_TICKS, 1] } });
+    check(`order player into lane +${offset}`, scenario, 'WW', { spacing: offset });
   });
 
   it.each(OFFSETS)('the player stands on a recessed wall in the lane %i ticks after he works the controller', (offset) => {
-    // The recessed wall is walkable for the player and stops a shot: CC3D hits him before it reads the terrain.
+    // A recessed wall is walkable for the player and a shot passes it in both engines (CC3D_SHOT_PASSES_TILES): this is a case of the player
+    // in the lane, not of the order of the hit and the terrain read (see the closed toggle door below).
     const scenario: Scenario = { rows: room('........', '.S...Pc@', '........'), glyphs: { S: shooter(), c: controller(), P: layers({ kind: 'push_up_wall' }) } };
-    check(`order player on a recessed wall +${offset}`, scenario, 'WW', { spacing: offset, timing: { pressDelay: [PLAYER_STEP_TICKS, 1] } });
+    check(`order player on a recessed wall +${offset}`, scenario, 'WW', { spacing: offset });
+  });
+
+  it('the player stands on an open toggle door that a monster closes over him, then the shot comes', () => {
+    // A shot meets the player before it reads the terrain in CC3D, so the closed door does not stop it (resolveShotStep): Epoxy has to do the same
+    // (the player is struck before shotPassesTerrain on cc3dPace). A walker works the green toggle control in the row below at tick 8, and the
+    // shot enters the door cell at tick 12.
+    const scenario: Scenario = {
+      rows: room('@cD....S', '.....T.M', '........'),
+      glyphs: { c: controller(), D: device('toggle_door', { color: 'green', open: true }), T: device('toggle_control', { color: 'green' }), S: withMob({}, { kind: 'laser_shooter', dir: 'W' }), M: mob('walker', 'W') }
+    };
+    const run = check('order player on a closed toggle door', scenario, 'EE', { ticks: 40, spacing: 4 });
+    expect(run.frames.at(-1)?.cc3d.player, 'the player dies in both engines').toContain('death_laser');
+    expect(run.frames.at(-1)?.epoxy.player).toContain('death_laser');
   });
 
   it.each(OFFSETS)('a block is pushed into the lane %i ticks after the first one reaches the controller', (offset) => {
     const scenario: Scenario = { rows: room('@Kc.....', '.L......', 'S.......', '........'), glyphs: { S: shooter(), c: controller(), K: mob('block_dirt'), L: mob('block_dirt') } };
     // The first push lands the block on the controller (the same tick in both engines); the second moves a block that works nothing.
-    check(`order block into lane +${offset}`, scenario, 'ES', { spacing: offset, timing: { ...PUSH_TIMING, pressDelay: [0, 1] } });
+    check(`order block into lane +${offset}`, scenario, 'ES', { spacing: offset, timing: PUSH_TIMING });
   });
 });
 
 describe('a shooter that nothing works is an obstacle', () => {
   /** The shooter faces north and has no controller: it never fires, and stands in the third cell of row 2. */
-  const OBSTACLE_TIMING: ShotTiming = { pressDelay: 1 };
   const MOVER_TICKS = 40;
   const MONSTER_KINDS: readonly Cc3dMobKind[] = ['walker', 'legs_green', 'legs_red', 'blinky', 'baby_blinky', 'limpa', 'limpy', 'bouncer', 'omni', 'screamer', 'baby_screamer', 'snappy', 'nibble', 'golem_blue', 'golem_yellow'];
   const obstacle = (row2: string, glyphs: Record<string, GlyphMeaning>): Scenario => ({ rows: room('........', row2, '........'), glyphs: { S: shooter('N'), ...glyphs } });
 
   it('the player walks into it', () => {
-    check('obstacle player bump', obstacle('@...S...', {}), 'EEEEEE', { spacing: 8, ticks: 60, timing: OBSTACLE_TIMING });
+    check('obstacle player bump', obstacle('@...S...', {}), 'EEEEEE', { spacing: OBSTACLE_SPACING_TICKS, ticks: OBSTACLE_TICKS });
   });
 
   it('the player slides into it on ice', () => {
     // The pace of a slide is not the shooter's: the engines are compared at the end of each press window.
-    check('obstacle ice slide', obstacle('@IIIS...', { I: { stack: [{ kind: 'ice' }] } }), 'E', { ticks: 60, mode: 'settled', timing: OBSTACLE_TIMING });
+    check('obstacle ice slide', obstacle('@IIIS...', { I: { stack: [{ kind: 'ice' }] } }), 'E', { ticks: OBSTACLE_TICKS, mode: 'settled' });
   });
 
   it.each(MONSTER_KINDS)('a %s walks into it', (kind) => {
     // A corridor with the player behind the shooter: the monster can only walk into it and turn back.
     const scenario: Scenario = { rows: room('########', '...MS.@.', '########'), glyphs: { S: shooter('N'), M: mob(kind, 'E') } };
+    // Only the bodies: nothing fires (no controller), the terrain and items cannot change, and the player stands behind the shooter, which the
+    // monster cannot pass, so the monster's cell is the one thing the two engines can disagree on.
     check(`obstacle monster ${kind}`, scenario, 'N', { ticks: MOVER_TICKS, timing: { fields: ['bodies'] } });
   });
 
@@ -366,20 +421,20 @@ describe('a shooter that nothing works is an obstacle', () => {
     ['blue block', mob('block_color', 'N', { color: 'blue' })],
     ['reflector', mob('reflector', 'N', { mirror: 'LU' })]
   ])('a %s is pushed into it', (name, block) => {
-    check(`obstacle pushed ${name}`, obstacle('@KS.....', { K: block }), 'EE', { spacing: 8, ticks: 60, timing: OBSTACLE_TIMING });
+    check(`obstacle pushed ${name}`, obstacle('@KS.....', { K: block }), 'EE', { spacing: OBSTACLE_SPACING_TICKS, ticks: OBSTACLE_TICKS });
   });
 
   it.each([2, 3])('a chain of %i ice blocks is pushed into it', (count) => {
     const row = `@${'Z'.repeat(count)}S`;
-    check(`obstacle ice chain ${count}`, obstacle(row, { Z: mob('block_ice') }), 'EE', { spacing: 8, ticks: 60, timing: OBSTACLE_TIMING });
+    check(`obstacle ice chain ${count}`, obstacle(row, { Z: mob('block_ice') }), 'EE', { spacing: OBSTACLE_SPACING_TICKS, ticks: OBSTACLE_TICKS });
   });
 
   it('a block is pushed into it on ice', () => {
-    check('obstacle ice slide of a block', obstacle('@KIIS...', { K: mob('block_dirt'), I: { stack: [{ kind: 'ice' }] } }), 'E', { ticks: 60, mode: 'settled', timing: OBSTACLE_TIMING });
+    check('obstacle ice slide of a block', obstacle('@KIIS...', { K: mob('block_dirt'), I: { stack: [{ kind: 'ice' }] } }), 'E', { ticks: OBSTACLE_TICKS, mode: 'settled' });
   });
 
   it('a force floor carries the player into it', () => {
-    check('obstacle force floor player', obstacle('@>>>S...', { '>': { stack: [{ kind: 'force', dir: 'E' }] } }), 'E', { ticks: 60, mode: 'settled', timing: OBSTACLE_TIMING });
+    check('obstacle force floor player', obstacle('@>>>S...', { '>': { stack: [{ kind: 'force', dir: 'E' }] } }), 'E', { ticks: OBSTACLE_TICKS, mode: 'settled' });
   });
 
   it.each([
@@ -388,14 +443,16 @@ describe('a shooter that nothing works is an obstacle', () => {
   ])('a force floor carries a %s into it', (name, block) => {
     const forced: GlyphMeaning = { ...block, stack: [{ kind: 'force', dir: 'E' }] };
     const scenario: Scenario = { rows: room('........', '.F>>S...', '@.......'), glyphs: { S: shooter('N'), F: forced, '>': { stack: [{ kind: 'force', dir: 'E' }] } } };
-    check(`obstacle force floor ${name}`, scenario, 'W', { ticks: MOVER_TICKS, mode: 'settled', spacing: MOVER_TICKS / 2, timing: OBSTACLE_TIMING });
+    check(`obstacle force floor ${name}`, scenario, 'W', { ticks: MOVER_TICKS, mode: 'settled', spacing: MOVER_TICKS / 2 });
   });
 });
 
 /**
  * What the evidence pinned, by case: the outcome (agree, or the first tick that differs and the fields that do) and false
- * for a case in which nothing but the shooter's own cell shows a shot at work (the shot dies in the first cell it enters,
- * against a block that is unharmed). A line with a comment is a difference between the engines, with its cause.
+ * for an inert case, one that proves nothing about the shot: no shot is seen in flight in the CC3D engine (the shot dies in
+ * the first cell it enters, against a block that is unharmed; the controller is never worked, as when a row of two dirt blocks
+ * cannot be pushed, or a monster does not walk onto it), or, for a monster target at distance 1, the monster steps out of the
+ * lane before the shot arrives, so the victim is never hit. A line with a comment is a difference between the engines, with its cause.
  */
 const EXPECTED: Record<string, [string, boolean?]> = {
   'open lane': ['agree'],
@@ -467,20 +524,20 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'target bot_cw d1': ['agree'],
   'target bot_ccw d1': ['agree'],
   'target bot_multi d1': ['agree'],
-  'target walker d1': ['tick 5: shots'], // the monster re-enters the shot cell sooner in Epoxy and dies in it; CC3D crosses after the shot left
-  'target legs_green d1': ['agree'],
-  'target legs_red d1': ['agree'],
-  'target blinky d1': ['agree'],
-  'target baby_blinky d1': ['agree'],
-  'target limpa d1': ['agree'],
-  'target limpy d1': ['agree'],
-  'target bouncer d1': ['tick 5: shots'], // the monster re-enters the shot cell sooner in Epoxy and dies in it; CC3D crosses after the shot left
-  'target omni d1': ['agree'],
-  'target screamer d1': ['agree'],
-  'target baby_screamer d1': ['agree'],
-  'target snappy d1': ['agree'],
+  'target walker d1': ['tick 5: shots', false], // the monster re-enters the shot cell sooner in Epoxy and dies in it; CC3D crosses after the shot left
+  'target legs_green d1': ['agree', false],
+  'target legs_red d1': ['agree', false],
+  'target blinky d1': ['agree', false],
+  'target baby_blinky d1': ['agree', false],
+  'target limpa d1': ['agree', false],
+  'target limpy d1': ['agree', false],
+  'target bouncer d1': ['tick 5: shots', false], // the monster re-enters the shot cell sooner in Epoxy and dies in it; CC3D crosses after the shot left
+  'target omni d1': ['agree', false],
+  'target screamer d1': ['agree', false],
+  'target baby_screamer d1': ['agree', false],
+  'target snappy d1': ['agree', false],
   'target nibble d1': ['agree'],
-  'target golem_blue d1': ['agree'],
+  'target golem_blue d1': ['agree', false],
   'target golem_yellow d1': ['agree'],
   'target ice block d2': ['agree'],
   'target dirt block d2': ['agree'],
@@ -502,13 +559,13 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'target legs_red d2': ['agree'],
   'target blinky d2': ['agree'],
   'target baby_blinky d2': ['agree'],
-  'target limpa d2': ['agree'],
+  'target limpa d2': ['agree', false],
   'target limpy d2': ['agree'],
   'target bouncer d2': ['agree'],
   'target omni d2': ['agree'],
   'target screamer d2': ['agree'],
   'target baby_screamer d2': ['agree'],
-  'target snappy d2': ['agree'],
+  'target snappy d2': ['agree', false],
   'target nibble d2': ['agree'],
   'target golem_blue d2': ['agree'],
   'target golem_yellow d2': ['agree'],
@@ -554,7 +611,7 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'worker pushed blue block': ['agree'],
   'worker pushed yellow block': ['agree'],
   'worker pushed green block': ['agree'],
-  'worker pushed reflector': ['tick 0: shots'], // a pushed mirror works the trigger at the start of the push in Epoxy, at its end in CC3D
+  'worker pushed reflector': ['tick 0: shots'], // EPOXY DEFECT, for a later lot: a pushed mirror works the trigger at the start of the push in Epoxy (the mirror push path), at its end in CC3D
   'worker pushed static bot': ['agree'],
   'worker pushed clockwise bot': ['agree'],
   'worker pushed counter-clockwise bot': ['agree'],
@@ -562,24 +619,26 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'worker monster walker': ['agree'],
   'worker monster legs_green': ['agree'],
   'worker monster legs_red': ['agree'],
-  'worker monster blinky': ['agree'],
+  'worker monster blinky': ['agree', false],
   'worker monster baby_blinky': ['agree'],
-  'worker monster limpa': ['agree'],
+  'worker monster limpa': ['agree', false],
   'worker monster limpy': ['agree'],
   'worker monster bouncer': ['agree'],
-  'worker monster omni': ['agree'],
-  'worker monster screamer': ['agree'],
+  'worker monster omni': ['agree', false],
+  'worker monster screamer': ['agree', false],
   'worker monster baby_screamer': ['agree'],
   'worker monster snappy': ['agree'],
-  'worker monster nibble': ['agree'],
+  'worker monster nibble': ['agree', false],
   'worker monster golem_blue': ['agree'],
-  'worker monster golem_yellow': ['agree', false],
+  'inert worker monster golem_yellow': ['agree', false],
   'worker sliding dirt block': ['tick 5: shots'], // a block sliding on ice works the controller one tick sooner in Epoxy
   'worker sliding ice block': ['tick 5: shots'], // a block sliding on ice works the controller one tick sooner in Epoxy
-  'two controllers one shooter dirt blocks': ['agree', false],
+  'inert two controllers one shooter dirt blocks': ['agree', false],
   'two controllers one shooter ice blocks': ['agree'],
-  'two controllers two shooters dirt blocks': ['agree', false],
+  'inert two controllers two shooters dirt blocks': ['agree', false],
   'two controllers two shooters ice blocks': ['agree'],
+  'yellow control one': ['tick 0: bodies'], // the yellow control (steer_monsters) works at the start of the step in Epoxy, at its end in CC3D (triggerEntryDevice); not deferred in defersButton because cc3dEvidenceYellowGolem tests pin the start timing, see the lot report
+  'yellow control two': ['tick 0: bodies'], // the yellow control (steer_monsters) works at the start of the step in Epoxy, at its end in CC3D (triggerEntryDevice); not deferred in defersButton because cc3dEvidenceYellowGolem tests pin the start timing, see the lot report
   'hidden controller under a door': ['agree'],
   'hidden controller under a socket': ['agree'],
   'reflector LU at 2': ['agree'],
@@ -598,19 +657,19 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'order monster crossing +6': ['tick 18: shots,bodies'], // CC3D acts shot and monster in mob-list order, Epoxy moves every shot after the entities
   'order monster crossing +7': ['tick 18: shots,bodies'], // CC3D acts shot and monster in mob-list order, Epoxy moves every shot after the entities
   'order monster crossing +8': ['agree'],
-  'order player into lane +1': ['tick 2: shots'], // a press taken while a step is under way is queued differently
-  'order player into lane +2': ['tick 3: shots'], // a press taken while a step is under way is queued differently
-  'order player into lane +3': ['tick 5: player'], // a press taken while a step is under way is queued differently
-  'order player into lane +4': ['tick 5: player'], // a press taken while a step is under way is queued differently
-  'order player into lane +5': ['tick 6: player'], // a press taken while a step is under way is queued differently
-  'order player into lane +6': ['tick 7: player'], // a press taken while a step is under way is queued differently
+  'order player into lane +1': ['tick 5: player'], // CC3D keeps a press made while a step is under way, Epoxy drops it (GameEngine attemptPlayerMoveBody: moveCooldown > 0)
+  'order player into lane +2': ['tick 5: player'], // CC3D keeps a press made while a step is under way, Epoxy drops it (GameEngine attemptPlayerMoveBody: moveCooldown > 0)
+  'order player into lane +3': ['tick 5: player'], // CC3D keeps a press made while a step is under way, Epoxy drops it (GameEngine attemptPlayerMoveBody: moveCooldown > 0)
+  'order player into lane +4': ['agree'],
+  'order player into lane +5': ['agree'],
+  'order player into lane +6': ['agree'],
   'order player into lane +7': ['agree'],
   'order player into lane +8': ['agree'],
   'order block into lane +1': ['agree'],
   'order block into lane +2': ['agree'],
   'order block into lane +3': ['agree'],
   'order block into lane +4': ['agree'],
-  'order block into lane +5': ['tick 6: bodies,player'], // a press taken while a step is under way is queued differently
+  'order block into lane +5': ['agree'],
   'order block into lane +6': ['agree'],
   'order block into lane +7': ['agree'],
   'order block into lane +8': ['agree'],
@@ -641,12 +700,13 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'obstacle force floor player': ['agree', false],
   'obstacle force floor dirt block': ['agree'],
   'obstacle force floor ice block': ['agree'],
-  'order player on a recessed wall +1': ['tick 2: shots'], // the press taken during a step is queued differently (as in "order player into lane")
-  'order player on a recessed wall +2': ['tick 3: shots'], // the press taken during a step is queued differently (as in "order player into lane")
-  'order player on a recessed wall +3': ['tick 5: player'], // the press taken during a step is queued differently (as in "order player into lane")
-  'order player on a recessed wall +4': ['tick 5: player'], // the press taken during a step is queued differently (as in "order player into lane")
-  'order player on a recessed wall +5': ['tick 6: player'], // the press taken during a step is queued differently (as in "order player into lane")
-  'order player on a recessed wall +6': ['tick 7: player'], // the press taken during a step is queued differently (as in "order player into lane")
+  'order player on a closed toggle door': ['agree'],
+  'order player on a recessed wall +1': ['tick 5: player'], // CC3D keeps a press made while a step is under way, Epoxy drops it (GameEngine attemptPlayerMoveBody: moveCooldown > 0)
+  'order player on a recessed wall +2': ['tick 5: player'], // CC3D keeps a press made while a step is under way, Epoxy drops it (GameEngine attemptPlayerMoveBody: moveCooldown > 0)
+  'order player on a recessed wall +3': ['tick 5: player'], // CC3D keeps a press made while a step is under way, Epoxy drops it (GameEngine attemptPlayerMoveBody: moveCooldown > 0)
+  'order player on a recessed wall +4': ['agree'],
+  'order player on a recessed wall +5': ['agree'],
+  'order player on a recessed wall +6': ['agree'],
   'order player on a recessed wall +7': ['agree'],
   'order player on a recessed wall +8': ['agree']
 };
