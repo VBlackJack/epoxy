@@ -38,6 +38,8 @@ import { fuzzMoves, generateFuzzMap } from './generator';
  *   Epoxy ends a level when the player's last step starts (exit, water, fire, slime, bomb), CC3D when it ends. When the
  *   other engine reaches the same end within a step, that known difference is reported as its own kind, `end_tick`; any
  *   other early death stays an `alive` mismatch.
+ *   Epoxy takes a key or a tool when the step onto it starts, CC3D when it ends: while such a step is under way the keys,
+ *   the tools and that item are left out, the run is marked `earlyPickup`, and everything is compared again at rest.
  */
 
 export type FuzzMode = 'plain' | 'settle' | 'lockstep';
@@ -67,6 +69,8 @@ export interface ModeResult {
   mismatch: FuzzMismatch | null;
   /** Why the run stopped before its last move with no mismatch. */
   stop?: 'ended' | 'looping' | 'monster_timing';
+  /** Lockstep: Epoxy took a key or a tool before the step onto it had ended (see the modes above). */
+  earlyPickup?: true;
 }
 
 /** What a replay is told after each frame: a tick (lockstep) or a settled move. */
@@ -168,8 +172,21 @@ function runLockstep(pair: DifferentialPair, moves: readonly Direction[], option
     cc3d: !pair.rig.player.alive || pair.rig.engine.isLevelCompleted(),
     epoxy: !pair.epoxy.getPlayer().alive || pair.epoxy.isLevelCompleted()
   });
+  let earlyPickup = false;
+  /** The cell of a step under way onto an item Epoxy has taken and CC3D has not, or undefined. */
+  const pickupUnderway = (): { x: number; y: number } | undefined => {
+    const player = pair.rig.player;
+    if (!player.alive || player.moveCooldown === 0) return undefined;
+    const { x, y } = player;
+    return pair.rig.engine.getItems()[y][x] !== null && pair.epoxy.getItems()[y][x] === null ? { x, y } : undefined;
+  };
   const difference = (): FuzzMismatch | null => {
-    const found = pair.compare(options);
+    let found = pair.compare(options);
+    const pickup = found && ['keys', 'tools', 'items'].includes(found.field) ? pickupUnderway() : undefined;
+    if (pickup) {
+      found = pair.compare({ ...options, pickupUnderway: pickup });
+      earlyPickup = true;
+    }
     if (found) return mismatchAt(tick, found.field, found.detail);
     if (!pair.monsterTiming) return null;
     // Tick by tick, a death that one engine has and the other has not yet is a difference.
@@ -196,42 +213,46 @@ function runLockstep(pair: DifferentialPair, moves: readonly Direction[], option
       first = known ? mismatchAt(early.found.at, END_TICK_KIND, `epoxy ends earlier by ${late} tick(s): ${end}`) : early.found;
     } else if (late >= STEP_TICKS.normal) first = early.found;
   };
-  run.onFrame?.({ at: 0, pair, pressed: null });
-  check();
-  for (;;) {
-    if (first && after-- <= 0) break;
-    if (early && !first) {
+  const play = (): ModeResult => {
+    run.onFrame?.({ at: 0, pair, pressed: null });
+    check();
+    for (;;) {
+      if (first && after-- <= 0) break;
+      if (early && !first) {
+        pair.rig.tick(1);
+        pair.epoxy.tick();
+        tick += 1;
+        run.onFrame?.({ at: tick, pair, pressed: null });
+        check();
+        continue;
+      }
+      if (pair.ended) return first ? { mismatch: first } : { mismatch: null, stop: 'ended' };
+      const ready = cc3dReady(pair);
+      if (ready !== epoxyReady(pair) && !first) {
+        first = mismatchAt(tick, 'ready', readinessDetail(pair));
+        continue;
+      }
+      // After the last press the run goes on until the player rests again.
+      if (ready && pressed >= moves.length) break;
+      let dir: Direction | null = null;
+      if (ready) {
+        dir = moves[pressed++];
+        pair.rig.press(dir);
+        pair.epoxy.attemptPlayerMove(dir);
+        waited = 0;
+      } else if (++waited > MAX_SETTLE_TICKS) {
+        return first ? { mismatch: first } : { mismatch: null, stop: 'looping' };
+      }
       pair.rig.tick(1);
       pair.epoxy.tick();
       tick += 1;
-      run.onFrame?.({ at: tick, pair, pressed: null });
+      run.onFrame?.({ at: tick, pair, pressed: dir });
       check();
-      continue;
     }
-    if (pair.ended) return first ? { mismatch: first } : { mismatch: null, stop: 'ended' };
-    const ready = cc3dReady(pair);
-    if (ready !== epoxyReady(pair) && !first) {
-      first = mismatchAt(tick, 'ready', readinessDetail(pair));
-      continue;
-    }
-    // After the last press the run goes on until the player rests again.
-    if (ready && pressed >= moves.length) break;
-    let dir: Direction | null = null;
-    if (ready) {
-      dir = moves[pressed++];
-      pair.rig.press(dir);
-      pair.epoxy.attemptPlayerMove(dir);
-      waited = 0;
-    } else if (++waited > MAX_SETTLE_TICKS) {
-      return first ? { mismatch: first } : { mismatch: null, stop: 'looping' };
-    }
-    pair.rig.tick(1);
-    pair.epoxy.tick();
-    tick += 1;
-    run.onFrame?.({ at: tick, pair, pressed: dir });
-    check();
-  }
-  return { mismatch: first };
+    return { mismatch: first };
+  };
+  const result = play();
+  return earlyPickup ? { ...result, earlyPickup: true } : result;
 }
 
 /** Plays a level and a conversion of it (not necessarily its own: a test may hand in a different one) in one mode. */

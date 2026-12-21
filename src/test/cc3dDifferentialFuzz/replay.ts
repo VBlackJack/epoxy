@@ -58,6 +58,9 @@ function describeFrame({ at, pair, pressed }: FuzzFrame): string[] {
       if (id !== epoxyItems[y][x]) items.push(`${x},${y} ${String(id)}/${String(epoxyItems[y][x])}`);
     })
   );
+  const faced = (entities: ReadonlyArray<{ type: string; x: number; y: number; dir: string; facing?: string }>): string =>
+    entities.filter((e) => /turret|bot/.test(e.type)).map((e) => `${e.x},${e.y}:${e.facing ?? e.dir}`).sort().join(' ');
+  const facings = [faced(pair.rig.entities), faced(pair.epoxy.getEntities())];
   const shots = (pair.epoxy.getShots() ?? []).map((s) => `${s.x},${s.y}:${s.dir}`).join(' ');
   return [
     `[${at}]${pressed ? ` press ${pressed}` : ''}`,
@@ -65,6 +68,7 @@ function describeFrame({ at, pair, pressed }: FuzzFrame): string[] {
     `  epoxy player ${playerOf(pair.epoxy.getPlayer())} | ${list(pair.epoxy.getEntities(), (e) => e.type)}${shots ? ` shots ${shots}` : ''}`,
     `  inventory cc3d ${inventory(pair.rig.player.keys, pair.rig.engine.getToolKinds(), pair.rig.engine.getChipsRemaining())} | epoxy ${inventory(pair.epoxy.getPlayer().keys, pair.epoxy.getPlayer().boots, pair.epoxy.getChipsRemaining())}`,
     ...(items.length > 0 ? [`  items cc3d/epoxy where the raw ids differ: ${items.join('; ')}`] : []),
+    ...(facings[0] || facings[1] ? [`  bot facings cc3d ${facings[0]} | epoxy ${facings[1]}`] : []),
     ...(cells.length > 0 ? [`  terrain cc3d/epoxy where the ids differ: ${cells.join('; ')}`] : [])
   ];
 }

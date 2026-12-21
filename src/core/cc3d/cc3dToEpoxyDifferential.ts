@@ -155,6 +155,11 @@ export interface CompareOptions {
    * as its shot trigger, and shooters and shots are left out of the entities (with `entities`, the shots are compared apart).
    */
   lasers?: boolean;
+  /**
+   * A step onto this cell is under way and Epoxy has already taken what CC3D takes when it ends: the keys, the tools and
+   * the item of that cell are left out.
+   */
+  pickupUnderway?: { x: number; y: number };
 }
 
 /** The death message both engines give a player killed by a monster. */
@@ -425,10 +430,11 @@ export class DifferentialPair {
     const keysA = JSON.stringify(Object.entries(nonZero(a.keys)).sort());
     // Extra pairs of boots sit in the Epoxy keys under the boot id: they are tools, compared in order below.
     const keysB = JSON.stringify(Object.entries(nonZero(b.keys)).filter(([id]) => ConfigRegistry.getTile(id).collectible !== 'boot').sort());
-    if (keysA !== keysB) return at('keys', `cc3d ${keysA} epoxy ${keysB}`);
+    const pickup = options.pickupUnderway;
+    if (!pickup && keysA !== keysB) return at('keys', `cc3d ${keysA} epoxy ${keysB}`);
     const toolsA = JSON.stringify(this.rig.engine.getToolKinds().map((kind) => EPOXY_TOOL_IDS[kind] ?? kind));
     const toolsB = JSON.stringify(toolBeltOf(b));
-    if (toolsA !== toolsB) return at('tools', `cc3d ${toolsA} epoxy ${toolsB}`);
+    if (!pickup && toolsA !== toolsB) return at('tools', `cc3d ${toolsA} epoxy ${toolsB}`);
     const terrainA = this.rig.engine.getTerrain();
     const terrainB = this.epoxy.getTerrain();
     const floating = this.floatingBlocks();
@@ -471,6 +477,7 @@ export class DifferentialPair {
         for (let x = 0; x < itemsA[y].length; x++) {
           const raw = itemsA[y][x];
           const mapped = raw === null ? (terrainA[y][x] === BOMB_ID ? BOMB_ID : null) : (ITEM_ID_MAP[raw] ?? raw);
+          if (pickup && pickup.x === x && pickup.y === y) continue;
           if (mapped !== itemsB[y][x]) return at('items', `${x},${y} cc3d ${String(mapped)} epoxy ${String(itemsB[y][x])}`);
         }
       }

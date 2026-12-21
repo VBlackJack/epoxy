@@ -85,6 +85,12 @@ describe('CC3D differential fuzz', () => {
     expect(result.mismatch).toBeNull();
   });
 
+  it('lockstep: marks a key taken at the start of the step, and goes on comparing', () => {
+    const source = cc3dLevel(['######', '#@r.X#', '######']);
+    const result = runMode(source, convertCc3dLevel(source).level, SEED, 'lockstep', ['E', 'E', 'E']);
+    expect(result).toEqual({ mismatch: expect.objectContaining({ kind: END_TICK_KIND }), earlyPickup: true });
+  });
+
   it('lists a mismatch the baseline did not have on an exact map as new, and a gone one as fixed', () => {
     const clean: FuzzReport = {
       seedStart: SEED,
