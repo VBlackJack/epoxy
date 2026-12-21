@@ -16,6 +16,7 @@
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS } from '../../config/constants';
+import { isEdgeBlockedBetween } from '../EdgeRules';
 import { AudioManager } from '../../audio/AudioManager';
 import { FLOOR_TILE_ID, STONE_DEATH_REASON_KEY, STONE_SHOT_PAYLOAD, reflectOnMirror, spentBombItem } from '../coreConstants';
 import { Direction, PlayerState, RuntimeEntity, Shot, ShotEffect } from '../types';
@@ -110,6 +111,42 @@ type ShotEntry = { flies: true; dir: Direction } | { flies: false };
 
 const ENDED: ShotEntry = { flies: false };
 
+/** The tiles a CC3D shot passes although Epoxy's native shot stops at them (CC3D stops a shot only at the blockers listed in cc3dLasers). */
+const CC3D_SHOT_PASSES_TILES: readonly string[] = ['exit', 'recessed_wall'];
+
+/**
+ * Whether a thin wall or a closed tile side stops the shot leaving (fromX, fromY) for the next cell. On a converted CC3D
+ * level a corner of ice closes none of its sides to a shot (only a thin wall does, as in CC3D), so it is read as plain floor.
+ */
+function shotEdgeBlocked(w: EpoxyWorld, fromX: number, fromY: number, toX: number, toY: number, dir: Direction): boolean {
+  if (!w.cc3dPace) return isEdgeBlocked(w, fromX, fromY, toX, toY, dir, true);
+  const idOf = (x: number, y: number): string => (ConfigRegistry.getTile(w.terrain[y][x]).cc3dCornerBounce === true ? FLOOR_TILE_ID : w.terrain[y][x]);
+  return isEdgeBlockedBetween(idOf(fromX, fromY), idOf(toX, toY), w.edgeMask, w.terrain[0].length, fromX, fromY, toX, toY, dir, true);
+}
+
+/** Whether the shot goes on into the terrain of a cell: its tile is laser transparent, or a CC3D shot passes it. */
+function shotPassesTerrain(w: EpoxyWorld, x: number, y: number): boolean {
+  const id = w.terrain[y][x];
+  if (ConfigRegistry.getTile(id).laserTransparent === true) return true;
+  return w.cc3dPace && CC3D_SHOT_PASSES_TILES.includes(id);
+}
+
+/**
+ * The item of a cell a shot enters: a bomb goes off with it and any other item stops it (a lit blast charge lets a shot
+ * through, as it lets a creature or a block through). Returns true when the shot ended.
+ */
+function shotMeetsItem(ctx: EpoxyContext, x: number, y: number): boolean {
+  const w = ctx.world;
+  const itemId = w.items[y][x];
+  if (!itemId || isLitChargeItem(itemId)) return false;
+  if (ConfigRegistry.getTile(itemId).hazard === 'bomb') {
+    w.items[y][x] = spentBombItem(itemId);
+    AudioManager.playSfx(SHOT_BOMB_SFX);
+    ctx.emitVisual('explosion', x, y);
+  }
+  return true;
+}
+
 /**
  * Resolves a shot entering the cell next to (fromX, fromY) in `dir`. It ends at the map edge, a thin
  * wall and any cell that is not laser transparent. Otherwise: the player there dies; an entity acts on it
@@ -117,34 +154,33 @@ const ENDED: ShotEntry = { flies: false };
  * dies, an ice block melts, another block stops it); with no entity, a bomb item goes off with it and any
  * other item stops it. A shot meets the entity of a cell before its item. Water, fire, ice, force floors,
  * plates, buttons and teleporters do nothing to it, and it presses and takes none.
+ *
+ * On a converted CC3D level (cc3dPace) the order is CC3D's (cc3dLasers.resolveShotStep): the player is hit before the terrain
+ * is read, the exit and the recessed wall do not stop the shot, a corner of ice closes no side to it, and an item stops it
+ * (a bomb goes off) before the entity standing on it is looked at.
  */
 function enterCell(ctx: EpoxyContext, fromX: number, fromY: number, dir: Direction, payload?: Shot['payload']): ShotEntry {
   const w = ctx.world;
   const vec = DIRECTION_VECTORS[dir];
   const nx = fromX + vec.dx;
   const ny = fromY + vec.dy;
-  if (!isInBounds(w, nx, ny) || isEdgeBlocked(w, fromX, fromY, nx, ny, dir, true)) return ENDED;
-  if (ConfigRegistry.getTile(w.terrain[ny][nx]).laserTransparent !== true) return ENDED;
-
+  if (!isInBounds(w, nx, ny) || shotEdgeBlocked(w, fromX, fromY, nx, ny, dir)) return ENDED;
   const struck = playerAtCell(w, nx, ny);
+  if (struck !== undefined && w.cc3dPace) {
+    killPlayerByShot(ctx, payload, struck);
+    return ENDED;
+  }
+  if (!shotPassesTerrain(w, nx, ny)) return ENDED;
   if (struck !== undefined) {
     killPlayerByShot(ctx, payload, struck);
     return ENDED;
   }
 
+  if (w.cc3dPace && shotMeetsItem(ctx, nx, ny)) return ENDED;
   const entity = getEntityAt(w, nx, ny);
   if (entity) return enterEntityCell(ctx, entity, dir);
 
-  const itemId = w.items[ny][nx];
-  // A lit blast charge lets a shot through, as it lets a creature or a block through.
-  if (itemId && !isLitChargeItem(itemId)) {
-    if (ConfigRegistry.getTile(itemId).hazard === 'bomb') {
-      w.items[ny][nx] = spentBombItem(itemId);
-      AudioManager.playSfx(SHOT_BOMB_SFX);
-      ctx.emitVisual('explosion', nx, ny);
-    }
-    return ENDED;
-  }
+  if (shotMeetsItem(ctx, nx, ny)) return ENDED;
   return { flies: true, dir };
 }
 

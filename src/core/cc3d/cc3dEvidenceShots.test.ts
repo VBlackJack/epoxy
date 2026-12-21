@@ -325,6 +325,12 @@ describe('the order of a shot and what crosses its path', () => {
     check(`order player into lane +${offset}`, scenario, 'WW', { spacing: offset, timing: { pressDelay: [PLAYER_STEP_TICKS, 1] } });
   });
 
+  it.each(OFFSETS)('the player stands on a recessed wall in the lane %i ticks after he works the controller', (offset) => {
+    // The recessed wall is walkable for the player and stops a shot: CC3D hits him before it reads the terrain.
+    const scenario: Scenario = { rows: room('........', '.S...Pc@', '........'), glyphs: { S: shooter(), c: controller(), P: layers({ kind: 'push_up_wall' }) } };
+    check(`order player on a recessed wall +${offset}`, scenario, 'WW', { spacing: offset, timing: { pressDelay: [PLAYER_STEP_TICKS, 1] } });
+  });
+
   it.each(OFFSETS)('a block is pushed into the lane %i ticks after the first one reaches the controller', (offset) => {
     const scenario: Scenario = { rows: room('@Kc.....', '.L......', 'S.......', '........'), glyphs: { S: shooter(), c: controller(), K: mob('block_dirt'), L: mob('block_dirt') } };
     // The first push lands the block on the controller (the same tick in both engines); the second moves a block that works nothing.
@@ -403,11 +409,11 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'opacity water': ['agree'],
   'opacity fire': ['agree'],
   'opacity ice': ['agree'],
-  'opacity ice corner (south and east closed)': ['tick 8: shots'], // Epoxy: a shot cannot leave the corner across its closed sides, CC3D reads only thin walls
-  'opacity ice corner (west and north closed)': ['tick 6: shots'], // Epoxy: a shot cannot leave the corner across its closed sides, CC3D reads only thin walls
+  'opacity ice corner (south and east closed)': ['agree'],
+  'opacity ice corner (west and north closed)': ['agree'],
   'opacity force floor east': ['agree'],
   'opacity random force floor': ['agree'],
-  'opacity exit': ['tick 6: shots'], // Epoxy: exit and recessed_wall are not laserTransparent, CC3D passes them
+  'opacity exit': ['agree'],
   'opacity socket': ['agree'],
   'opacity red socket': ['agree'],
   'opacity slime': ['agree'],
@@ -417,7 +423,7 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'opacity sand': ['agree'],
   'opacity blue teleport': ['agree'],
   'opacity red teleport': ['agree'],
-  'opacity push up wall': ['tick 6: shots'], // Epoxy: exit and recessed_wall are not laserTransparent, CC3D passes them
+  'opacity push up wall': ['agree'],
   'opacity appearing wall': ['agree'],
   'opacity false wall': ['agree'],
   'opacity tools gate': ['agree'],
@@ -536,11 +542,11 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'target nibble d3': ['agree'],
   'target golem_blue d3': ['agree'],
   'target golem_yellow d3': ['agree'],
-  'item first ice block on a fish': ['tick 6: bodies,terrain'], // CC3D: an item stops the shot before its occupant; Epoxy hits the entity first
+  'item first ice block on a fish': ['agree'],
   'item first dirt block on a key': ['agree'],
   'item first walker on a fish': ['agree'],
-  'item first reflector LU on an orb': ['tick 6: shots'], // CC3D: an item stops the shot before its occupant; Epoxy hits the entity first
-  'item first reflector UR on an orb': ['tick 6: bodies'], // CC3D: an item stops the shot before its occupant; Epoxy hits the entity first
+  'item first reflector LU on an orb': ['agree'],
+  'item first reflector UR on an orb': ['agree'],
   'worker player': ['agree'],
   'worker pushed dirt block': ['agree'],
   'worker pushed ice block': ['agree'],
@@ -634,5 +640,13 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'obstacle ice slide of a block': ['agree'],
   'obstacle force floor player': ['agree', false],
   'obstacle force floor dirt block': ['agree'],
-  'obstacle force floor ice block': ['agree']
+  'obstacle force floor ice block': ['agree'],
+  'order player on a recessed wall +1': ['tick 2: shots'], // the press taken during a step is queued differently (as in "order player into lane")
+  'order player on a recessed wall +2': ['tick 3: shots'], // the press taken during a step is queued differently (as in "order player into lane")
+  'order player on a recessed wall +3': ['tick 5: player'], // the press taken during a step is queued differently (as in "order player into lane")
+  'order player on a recessed wall +4': ['tick 5: player'], // the press taken during a step is queued differently (as in "order player into lane")
+  'order player on a recessed wall +5': ['tick 6: player'], // the press taken during a step is queued differently (as in "order player into lane")
+  'order player on a recessed wall +6': ['tick 7: player'], // the press taken during a step is queued differently (as in "order player into lane")
+  'order player on a recessed wall +7': ['agree'],
+  'order player on a recessed wall +8': ['agree']
 };
