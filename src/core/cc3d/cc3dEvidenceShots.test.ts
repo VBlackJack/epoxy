@@ -332,6 +332,60 @@ describe('the order of a shot and what crosses its path', () => {
   });
 });
 
+describe('a shooter that nothing works is an obstacle', () => {
+  /** The shooter faces north and has no controller: it never fires, and stands in the third cell of row 2. */
+  const OBSTACLE_TIMING: ShotTiming = { pressDelay: 1 };
+  const MOVER_TICKS = 40;
+  const MONSTER_KINDS: readonly Cc3dMobKind[] = ['walker', 'legs_green', 'legs_red', 'blinky', 'baby_blinky', 'limpa', 'limpy', 'bouncer', 'omni', 'screamer', 'baby_screamer', 'snappy', 'nibble', 'golem_blue', 'golem_yellow'];
+  const obstacle = (row2: string, glyphs: Record<string, GlyphMeaning>): Scenario => ({ rows: room('........', row2, '........'), glyphs: { S: shooter('N'), ...glyphs } });
+
+  it('the player walks into it', () => {
+    check('obstacle player bump', obstacle('@...S...', {}), 'EEEEEE', { spacing: 8, ticks: 60, timing: OBSTACLE_TIMING });
+  });
+
+  it('the player slides into it on ice', () => {
+    // The pace of a slide is not the shooter's: the engines are compared at the end of each press window.
+    check('obstacle ice slide', obstacle('@IIIS...', { I: { stack: [{ kind: 'ice' }] } }), 'E', { ticks: 60, mode: 'settled', timing: OBSTACLE_TIMING });
+  });
+
+  it.each(MONSTER_KINDS)('a %s walks into it', (kind) => {
+    // A corridor with the player behind the shooter: the monster can only walk into it and turn back.
+    const scenario: Scenario = { rows: room('########', '...MS.@.', '########'), glyphs: { S: shooter('N'), M: mob(kind, 'E') } };
+    check(`obstacle monster ${kind}`, scenario, 'N', { ticks: MOVER_TICKS, timing: { fields: ['bodies'] } });
+  });
+
+  it.each([
+    ['dirt block', mob('block_dirt')],
+    ['ice block', mob('block_ice')],
+    ['blue block', mob('block_color', 'N', { color: 'blue' })],
+    ['reflector', mob('reflector', 'N', { mirror: 'LU' })]
+  ])('a %s is pushed into it', (name, block) => {
+    check(`obstacle pushed ${name}`, obstacle('@KS.....', { K: block }), 'EE', { spacing: 8, ticks: 60, timing: OBSTACLE_TIMING });
+  });
+
+  it.each([2, 3])('a chain of %i ice blocks is pushed into it', (count) => {
+    const row = `@${'Z'.repeat(count)}S`;
+    check(`obstacle ice chain ${count}`, obstacle(row, { Z: mob('block_ice') }), 'EE', { spacing: 8, ticks: 60, timing: OBSTACLE_TIMING });
+  });
+
+  it('a block is pushed into it on ice', () => {
+    check('obstacle ice slide of a block', obstacle('@KIIS...', { K: mob('block_dirt'), I: { stack: [{ kind: 'ice' }] } }), 'E', { ticks: 60, mode: 'settled', timing: OBSTACLE_TIMING });
+  });
+
+  it('a force floor carries the player into it', () => {
+    check('obstacle force floor player', obstacle('@>>>S...', { '>': { stack: [{ kind: 'force', dir: 'E' }] } }), 'E', { ticks: 60, mode: 'settled', timing: OBSTACLE_TIMING });
+  });
+
+  it.each([
+    ['dirt block', mob('block_dirt')],
+    ['ice block', mob('block_ice')]
+  ])('a force floor carries a %s into it', (name, block) => {
+    const forced: GlyphMeaning = { ...block, stack: [{ kind: 'force', dir: 'E' }] };
+    const scenario: Scenario = { rows: room('........', '.F>>S...', '@.......'), glyphs: { S: shooter('N'), F: forced, '>': { stack: [{ kind: 'force', dir: 'E' }] } } };
+    check(`obstacle force floor ${name}`, scenario, 'W', { ticks: MOVER_TICKS, mode: 'settled', spacing: MOVER_TICKS / 2, timing: OBSTACLE_TIMING });
+  });
+});
+
 /**
  * What the evidence pinned, by case: the outcome (agree, or the first tick that differs and the fields that do) and false
  * for a case in which nothing but the shooter's own cell shows a shot at work (the shot dies in the first cell it enters,
@@ -553,5 +607,32 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'order block into lane +5': ['tick 6: bodies,player'], // a press taken while a step is under way is queued differently
   'order block into lane +6': ['agree'],
   'order block into lane +7': ['agree'],
-  'order block into lane +8': ['agree']
+  'order block into lane +8': ['agree'],
+  'obstacle player bump': ['agree', false],
+  'obstacle ice slide': ['agree', false],
+  'obstacle monster walker': ['agree'],
+  'obstacle monster legs_green': ['agree'],
+  'obstacle monster legs_red': ['agree'],
+  'obstacle monster blinky': ['agree'],
+  'obstacle monster baby_blinky': ['agree'],
+  'obstacle monster limpa': ['agree'],
+  'obstacle monster limpy': ['agree'],
+  'obstacle monster bouncer': ['agree'],
+  'obstacle monster omni': ['agree'],
+  'obstacle monster screamer': ['agree'],
+  'obstacle monster baby_screamer': ['agree'],
+  'obstacle monster snappy': ['agree', false],
+  'obstacle monster nibble': ['agree'],
+  'obstacle monster golem_blue': ['agree', false],
+  'obstacle monster golem_yellow': ['agree', false],
+  'obstacle pushed dirt block': ['agree', false],
+  'obstacle pushed ice block': ['agree', false],
+  'obstacle pushed blue block': ['agree', false],
+  'obstacle pushed reflector': ['agree', false],
+  'obstacle ice chain 2': ['agree', false],
+  'obstacle ice chain 3': ['agree', false],
+  'obstacle ice slide of a block': ['agree'],
+  'obstacle force floor player': ['agree', false],
+  'obstacle force floor dirt block': ['agree'],
+  'obstacle force floor ice block': ['agree']
 };
