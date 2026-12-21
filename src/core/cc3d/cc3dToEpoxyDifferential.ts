@@ -132,7 +132,7 @@ export const ENTITY_ID_MAP: Readonly<Record<string, string>> = {
   dirt_block: 'dirt_block_3d'
 };
 /** CC3D display ids of items that name another Epoxy item id. */
-const ITEM_ID_MAP: Readonly<Record<string, string>> = { stopwatch_bonus: 'slow_time', cc3d_fish_extra: 'chip' };
+export const ITEM_ID_MAP: Readonly<Record<string, string>> = { stopwatch_bonus: 'slow_time', cc3d_fish_extra: 'chip' };
 const BOMB_ID = 'bomb';
 const BOMB_KIND = 'bomb';
 const FLOOR_ID = 'floor';

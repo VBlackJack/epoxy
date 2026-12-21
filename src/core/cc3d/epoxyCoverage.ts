@@ -138,9 +138,11 @@ const SOCKET_RED_STACKED_REASON = 'CC3D re-plans a red socket against the layer 
 const FISH_EXTRA_REASON = 'Epoxy plays the extra fish as a chip. The chips needed count the plain fish only, and every fish of either kind lowers the count, as CC3D does [unverified].';
 const GRAVEL_REASON = 'Epoxy gravel admits mirrors, where CC3D gravel refuses reflectors (cc3dEvidenceTerrain.test.ts).';
 const BOT_REASON =
-  'Epoxy plays a bot as a turret of a converted CC3D level, measured against the CC3D engine tick by tick in cc3dEvidenceBots.test.ts: it turns once at the first step and every three seconds after, in the same phase, and faces the way of every step it takes (pushed, slid, carried by a force floor, refused or not), the first push turning it after the push. Its beam is three cells long, stops, uncovered, at a thin wall, a closed gate or door, a wall, fire, any item, the exit, a block, a shooter or another bot, goes through water, dirt, gravel, sand, ice, force floors, slime, teleporters, plates and the other floors, and covers the first cell holding the player or a monster, which dies (a monster, tick by tick, at the pace of its own walk). It enters the ground a CC3D bot enters (dirt, gravel, sand, plates, teleporters, a bomb) and refuses the rest (water, fire, slime, items, the exit), slides on ice and stops at a wall without bouncing back. What differs is its own key: a bot standing on a clone machine (bot_on_clone_machine).';
+  'Epoxy plays a bot as a turret of a converted CC3D level, measured against the CC3D engine tick by tick in cc3dEvidenceBots.test.ts: it turns once at the first step and every three seconds after, in the same phase, and faces the way of every step it takes (pushed, slid, carried by a force floor, refused or not), the first push turning it after the push. Its beam is three cells long, stops, uncovered, at a thin wall, a closed gate or door, a wall, fire, any item, the exit, a block, a shooter or another bot, goes through water, dirt, gravel, sand, ice, force floors, slime, teleporters, plates and the other floors, and covers the first cell holding the player or a monster, which dies (a monster, tick by tick, at the pace of its own walk). It enters the ground a CC3D bot enters (dirt, gravel, sand, plates, teleporters, a bomb) and refuses the rest (water, fire, slime, items, the exit), slides on ice and stops at a wall without bouncing back. A fixed bot (bot_static) standing on a clone machine agrees too (cc3dEvidenceBotClone.test.ts, cc3dEvidenceCloneTiming.test.ts); a clockwise, counter-clockwise or multi bot there stays approximate (bot_on_clone_machine).';
 const BOT_ON_CLONE_MACHINE_REASON =
-  'Epoxy copies a bot from a clone machine as CC3D does (the copy leaves in the way of the machine, cc3dEvidenceBots.test.ts), but the template that stays on the machine keeps the way of the file in Epoxy, where the CC3D one takes the way of the machine and goes back to it after each copy, so its beam and its turns differ.';
+  'A fixed bot template (bot_static) on a clone machine plays as in CC3D and raises no key: it faces the way of the machine at load, the copy leaves in the way of the machine and appears at the same absolute tick, and a block let out of the machine arrives at the same tick (cc3dEvidenceBotClone.test.ts, cc3dEvidenceCloneTiming.test.ts, cc3dEvidenceBots.test.ts), tick by tick.' +
+  ' A clockwise or counter-clockwise bot template stays approximate: its copies and the arrivals of what leaves the machine are not measured tick by tick (only the sweeps of the rotating template after a copy, in cc3dEvidenceBotClone.test.ts and section 4 of cc3dEvidenceCloneTiming.test.ts), and on a machine that has no direction CC3D lets the copy out in the current facing of the template while Epoxy lets it out in the direction of the file (pinned in cc3dEvidenceBotClone.test.ts).' +
+  ' A multi bot template stays approximate too: its copies appear at the same tick as in CC3D and a monster walking into its beam dies on the same tick (cc3dEvidenceCloneTiming.test.ts), but the arrival of what leaves the machine beside it is not measured tick by tick.';
 const GOLEM_YELLOW_REASON =
   'Epoxy plays the yellow golem as a monster of its own, steered by the puppet control: it stands still and, each time the player ends a move on a control, takes one step the way he moved, front first along that direction, pushing one block, stopped by walls, dirt, gravel, the exit, the gates, items, monsters and a second block, not carried by ice or force floors (a random force floor does not turn it), walking over sand and turtles (sinking the one it leaves), lost in water, fire, slime and bombs, pressing plates and switches.' +
   ' Measured in cc3dEvidenceYellowGolem.test.ts against the CC3D engine, state by state after each press, in corridors with each of these, with a line of golems, a golem on another row, a clone machine copy, a teleport and a plate, and with a player pressing every 4 to 8 ticks.' +
@@ -148,10 +150,19 @@ const GOLEM_YELLOW_REASON =
   ` The blocks it pushes carry the gaps of the Epoxy blocks: ${BLOCK_GAPS} The CC3D engine reads some of these rules from play only [unverified].`;
 const GOLEM_CONTROL_YELLOW_REASON =
   'Epoxy plays the yellow golem control as the puppet control: only the player works it, and a golem or block entering it does nothing, as in CC3D (cc3dEvidenceYellowGolem.test.ts). The control is the puppet control, so it also steers the Epoxy puppets.';
+const LASER_AGREEING =
+  ' Measured against the CC3D engine tick by tick in cc3dEvidenceShots.test.ts, these agree: what stops a shot (the exit and a recessed wall let it pass, an ice corner does not stop it), the first thing a shot hits (the player, then an item, then the occupant), a controller worked by the player at the end of his step, a controller worked by a pushed block, a bot or a walking monster, a shooter that nothing works as an obstacle, and reflectors alone or in a chain.';
+const LASER_REMAINING =
+  ' What still differs: a press made while the player\'s step is under way is kept by CC3D and dropped by Epoxy; a monster crossing the lane at some phases (CC3D acts a shot and a monster in mob-list order, Epoxy moves every shot after the entities); a block sliding on ice works the controller one tick sooner in Epoxy; a pushed reflector works the controller at the start of the push in Epoxy, at its end in CC3D; some monster targets at distance 1 to 3 (walker, bouncer, omni) re-enter the shot cell sooner in Epoxy and die in it, where CC3D lets them cross after the shot left (monster pace).';
 const LASER_CONTROLLER_REASON =
-  'Epoxy plays the laser controller as its shot trigger, linked to the shooters it fires (the nearest shooter in CC3D); any mob works it in CC3D, and Epoxy lets whatever steps on it work it; in Epoxy a trigger hidden under a removable top acts only once revealed [unverified].';
+  'Epoxy plays the laser controller as its shot trigger, linked to the shooters it fires (the nearest shooter in CC3D); any mob works it in CC3D, and Epoxy lets whatever steps on it work it.' +
+  LASER_AGREEING +
+  LASER_REMAINING +
+  ' A trigger hidden under a removable top acts only once revealed, as in CC3D for a door or a socket opened by the player.';
 const LASER_SHOOTER_REASON =
-  'Epoxy plays the shooter as a shot launcher: a wall-like terrain tile that fires the way it faces, so the terrain under the shooter is flattened (the layers that do nothing under a shooter are no loss, see laser_shooter_covered); a shot crosses cells at the CC3D pace but its opacity follows Epoxy laser transparency, and the exit differs; the order of the first cell hit differs [unverified].';
+  'Epoxy plays the shooter as a shot launcher: a wall-like terrain tile that fires the way it faces, so the terrain under the shooter is flattened (the layers that do nothing under a shooter are no loss, see laser_shooter_covered); a shot crosses cells at the CC3D pace.' +
+  LASER_AGREEING +
+  LASER_REMAINING;
 const NIBBLE_REASON =
   'Epoxy plays the nibble as a monster of its own: it steps away from the player along the axis of the greater distance (horizontal on a tie), tries the other axis only when not lined up, and waits otherwise, with its rest folded into an eight-tick step.' +
   MONSTER_EVIDENCE +
@@ -316,7 +327,7 @@ const APPROX_ENTRIES: Record<string, string> = {
   [KEY_MONSTERS_MEET]: MONSTERS_MEET_REASON,
   [KEY_TIME_LIMIT]: TIME_LIMIT_REASON,
   reflector:
-    'Epoxy plays a reflector as a one-sided mirror that turns shots and beams from its two reflecting faces and destroys the shot from behind (the converter maps it by its reflecting faces, not by reading the letters: LU to one_sided_mirror_sw, DL to one_sided_mirror_nw, UR to one_sided_mirror_se, RD to one_sided_mirror_ne); the existing Epoxy mirrors are two-faced; bounce timing differs from CC3D.',
+    'Epoxy plays a reflector as a one-sided mirror that turns shots and beams from its two reflecting faces and destroys the shot from behind (the converter maps it by its reflecting faces, not by reading the letters: LU to one_sided_mirror_sw, DL to one_sided_mirror_nw, UR to one_sided_mirror_se, RD to one_sided_mirror_ne); the existing Epoxy mirrors are two-faced. Single reflectors and chains of two turn a shot as in CC3D (cc3dEvidenceShots.test.ts); a pushed reflector works a shot controller at the start of the push, where CC3D does at its end.',
   walker: WALKER_REASON,
   legs_green: LEGS_GREEN_REASON,
   legs_red: LEGS_RED_REASON,
@@ -417,8 +428,8 @@ const LIVE_WHILE_COVERED_KINDS: readonly Cc3dTerrainKind[] = [
 ];
 const BOMB_KIND: Cc3dTerrainKind = 'bomb';
 const SHOOTER_KIND = 'laser_shooter';
-/** The bot kinds: the template of a clone machine may be one. */
-const BOT_KINDS: readonly Cc3dMobKind[] = ['bot_static', 'bot_cw', 'bot_ccw', 'bot_multi'];
+/** The bots whose template on a clone machine is not measured exact: only the fixed bot is (bot_static). */
+const BOT_TEMPLATE_APPROX_KINDS: readonly Cc3dMobKind[] = ['bot_cw', 'bot_ccw', 'bot_multi'];
 const CLONE_MACHINE_KIND = 'clone_machine';
 const GRAVEL_KIND: Cc3dTerrainKind = 'gravel';
 const REFLECTOR_KIND = 'reflector';
@@ -537,7 +548,7 @@ function relationKeys(level: Cc3dLevel): string[] {
     shooterCells.add(index);
   }
   if (covered) keys.push(KEY_LASER_SHOOTER_COVERED);
-  if (level.mobs.some((mob) => BOT_KINDS.includes(mob.kind) && level.cells[mob.y * level.width + mob.x]?.terrain.some((layer) => layer.kind === CLONE_MACHINE_KIND))) {
+  if (level.mobs.some((mob) => BOT_TEMPLATE_APPROX_KINDS.includes(mob.kind) && level.cells[mob.y * level.width + mob.x]?.terrain.some((layer) => layer.kind === CLONE_MACHINE_KIND))) {
     keys.push(KEY_BOT_ON_CLONE_MACHINE);
   }
   // A reflector may be pushed toward any gravel of the level, so the pair is enough to put the difference in play.

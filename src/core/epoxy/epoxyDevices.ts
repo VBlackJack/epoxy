@@ -41,8 +41,9 @@ import {
 import { isPhasingEntityType } from '../RulesetFeatures';
 import { ButtonAction, ChannelColor, Direction, PlayerState, RuntimeEntity, TileDefinition } from '../types';
 import { hasEntityFacing } from './epoxyArrowBlocks';
+import { getTurretDef } from './epoxyTurrets';
 import { initialEmulationState } from './epoxyEmulation';
-import { cc2FrameBlockBurns, isCanBlockEnter, leaveBlockSplash, moveBlockTo, slidePushesAhead } from './epoxyBlocks';
+import { arrivesAtStepEnd, cc2FrameBlockBurns, isCanBlockEnter, isCc3dPush, leaveBlockSplash, moveBlockTo, slidePushesAhead } from './epoxyBlocks';
 import { advanceRailSwitch } from './epoxyRailsCc2';
 import { CC2_FRAMES_PER_TICK, rffDueFromTag } from './epoxyForceCycle';
 import { holdFrameArrival, tagSlideFrame } from './epoxyFrames';
@@ -871,6 +872,12 @@ function spawnFromClonerOneWay(
     spawned = template;
   } else {
     addClonedEntity(w, spawned);
+    // CC3D puts a fresh template on the machine after each copy (spawnCopy), facing the way of the machine: a rotating bot template that
+    // had turned goes back to it. The conversion turns one frame before CC3D does, so the plain direction agrees on the frames both show.
+    if (w.cc3dPace && template !== undefined && getTurretDef(template.type) !== undefined) {
+      template.facing = templateDir;
+      w.beamDirty = true;
+    }
   }
   // CC2 engine: a creature let out before the entity pass of the tick (a clone press the player's step end made) is counted
   // down by that pass at once. The original runs that creature's step out of turn, ahead of the others, which shortens its
@@ -894,8 +901,15 @@ function spawnFromClonerOneWay(
   }
   if (spawned.kind === 'block') {
     // CC2 engine: a cloned block takes a real step out of the cloner, unless it comes out onto a sliding tile.
-    const takesStep = usesCc2Engine(w.level) && ConfigRegistry.getTile(w.terrain[spawnY][spawnX]).slideType === undefined;
-    moveBlockTo(ctx, spawned, spawnX, spawnY, templateDir, true, takesStep);
+    const cc2Step = usesCc2Engine(w.level) && ConfigRegistry.getTile(w.terrain[spawnY][spawnX]).slideType === undefined;
+    // A converted CC3D level: the copy is a block let out by releaseMob, a pushed step of four ticks that counts the tick of its release
+    // (Cc3dSimulation startStep), so the cell it lands on acts three ticks after the copy appears. A slide cell, a force floor and a
+    // teleporter keep the arrival at once (arrivesAtStepEnd).
+    const cc3dStep = w.cc3dPace && isCc3dPush(w, spawned) && arrivesAtStepEnd(w, spawnX, spawnY);
+    // A release made inside the entity pass (a monster or a block that works the switch) has the copy missed by this tick's countdown,
+    // which the pass iterates over a copy of the list: moveBlockTo counts the tick of the release now for a uid the pass has seen.
+    if (cc3dStep && w.ccPassOpen) w.entityPassSeen.add(spawned.uid);
+    moveBlockTo(ctx, spawned, spawnX, spawnY, templateDir, true, cc2Step || cc3dStep);
     // A converted CC3D level: a block let out before the entity pass (the player's step end worked the clone switch) is counted down by
     // that pass in the tick of its release, where Cc3dSimulation startStep counts that tick once and the mob's own turn not again, so
     // the slide step it takes onto ice lasts a tick less than the two it should. One tick more makes up for it.

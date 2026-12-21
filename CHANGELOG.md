@@ -5,10 +5,18 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Converted CC3D levels play a little differently, so replays recorded on them before this version are no longer offered (CC3D pace version 9).
+
 ### Fixed
 
+- Converted CC3D levels: a security bot standing on a clone machine now faces the machine (also on levels already imported), and a rotating bot template turns back to the machine after each copy.
+- Converted CC3D levels: a block let out of a clone machine takes its step before acting on the cell it lands on, and a screamer held on a clone machine or in a trap melts an ice block next to it.
+- Converted CC3D levels: a laser controller fires when the player's step ends, and laser shots pass exits and recessed walls, are not stopped by ice corners, and hit the player and items before what stands there.
+- CC3D coverage: a fixed bot on a clone machine no longer counts as approximate (a clockwise, counter-clockwise or multi bot still does), and the notes on lasers state what is measured and what still differs.
 - Packs and rules: the CC1 origin badge now shows for the levels of the Steam Chip's Challenge 1 release imported in CC2 format (packs imported before this fix need a re-import to show it).
-- Import: the "solutions loaded" message now uses the right plural ("1 of 1 level" instead of "1 of 1 levels"), and the French wording reads "1 sur 1 niveau".
+- Import: the "solutions loaded" message now uses the right plural ("1 of the 1 level" instead of "1 of the 1 levels"), and the French wording reads "1 sur 1 niveau".
 - CC3D import: the report now names levels by number and title ("4. Fish, then bridge") instead of by their internal identifier, with a long title cut by character so an emoji is never split.
 
 ## [2.83.0] - 2026-12-17

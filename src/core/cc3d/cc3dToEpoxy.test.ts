@@ -347,7 +347,7 @@ const STRUCTURAL_CASES: StructuralCase[] = [
   {
     key: 'bot_on_clone_machine',
     build: () =>
-      convertRows(['#######', '#@bM..#', '#######'], { b: stackOf({ kind: 'clone_switch' }), M: { stack: [{ kind: 'floor' }, { kind: 'clone_machine', dir: 'E' }], mob: { kind: 'bot_static', dir: 'N' } } }),
+      convertRows(['#######', '#@bM..#', '#######'], { b: stackOf({ kind: 'clone_switch' }), M: { stack: [{ kind: 'floor' }, { kind: 'clone_machine', dir: 'E' }], mob: { kind: 'bot_multi', dir: 'N' } } }),
     check: (result) => {
       expect(result.report.approx.map((e) => e.key)).toContain('bot_on_clone_machine');
     }

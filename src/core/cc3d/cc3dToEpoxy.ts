@@ -278,6 +278,9 @@ const MOB_RULES: Record<ConvertibleMobKind, MobRule> = {
   bot_multi: { type: fixed('turret_multi') }
 };
 
+/** The security bots: the mobs that take the direction of the clone machine they stand on at load. */
+const BOT_KINDS: ReadonlySet<string> = new Set(['bot_static', 'bot_cw', 'bot_ccw', 'bot_multi']);
+
 /** Coverage keys the cell logic handles on top of the per-kind rules. */
 const STRUCTURAL_RULE_KEYS: readonly string[] = [
   KEY_TIME_LIMIT,
@@ -323,9 +326,14 @@ function entityTypeOf(mob: Cc3dMob): string {
   return rule.type(mob);
 }
 
-function placedDir(mob: Cc3dMob): Direction {
+/**
+ * The direction a mob is placed in: its file direction, or for a bot standing on a clone machine that has a direction the
+ * direction of the machine, which CC3D gives such a bot at load (cc3dWorld). A rotating kind is placed its quarter turns ahead.
+ */
+function placedDir(mob: Cc3dMob, machineDir?: Direction): Direction {
   const turns = MOB_RULES[mob.kind as ConvertibleMobKind]?.turns ?? 0;
-  return turns === 0 ? mob.dir : turnClockwise(mob.dir, turns);
+  const base = machineDir !== undefined && BOT_KINDS.has(mob.kind) ? machineDir : mob.dir;
+  return turns === 0 ? base : turnClockwise(base, turns);
 }
 
 function isSocketKind(kind: Cc3dTerrainKind): boolean {
@@ -605,7 +613,8 @@ export function convertCc3dLevel(source: CompiledLevel): ConversionResult {
   const entities: EntityPlacement[] = [];
   for (const mob of cc3d.mobs) {
     if (mob.kind === SHOOTER_KIND || mob.kind === 'shot') continue;
-    entities.push({ x: mob.x, y: mob.y, type: entityTypeOf(mob), dir: placedDir(mob) });
+    const machineDir = cc3d.cells[mob.y * width + mob.x].terrain.find((layer) => layer.kind === 'clone_machine')?.dir;
+    entities.push({ x: mob.x, y: mob.y, type: entityTypeOf(mob), dir: placedDir(mob, machineDir) });
   }
 
   const input: LinkInput = { level: cc3d, terrain, underlays, launchers, drop: recordDrop };
