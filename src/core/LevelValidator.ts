@@ -106,6 +106,9 @@ export type { BlockSearchMode, ValidateWorkMeter };
 export { DOOR_ORDER_MAX_WALKS, doorOrderAllowance } from './doorOrderSearch';
 export type { DoorOrderSearchMode } from './doorOrderSearch';
 
+/** Warning for chips out of reach on a level whose exit does not ask for them; tools count it apart. */
+export const UNGATED_CHIPS_ISSUE_KEY = 'validator.issues.unreachable_chips_ungated.label';
+
 /**
  * Upper bound on reachability passes. Each pass can unlock new cells (keys,
  * toggled walls, filled water); the loop stops earlier once a pass changes nothing.
@@ -1242,11 +1245,16 @@ export class LevelValidator {
     const missSeverity = provenSolvable ? 'warning' : 'error';
 
     if (chipsMissed) {
+      // A converted CC3D level asks for no chips at the exit, neither in CC3D nor in its play: with the exit reached,
+      // a chip miss does not stop the level from being finished.
+      const ungated = !provenSolvable && reachableExit && isConvertedCc3dLevel(level);
       issues.push({
-        severity: missSeverity,
+        severity: ungated ? 'warning' : missSeverity,
         i18nKey: provenSolvable
           ? 'validator.issues.unreachable_chips_proven.label'
-          : 'validator.issues.unreachable_chips.label',
+          : ungated
+            ? UNGATED_CHIPS_ISSUE_KEY
+            : 'validator.issues.unreachable_chips.label',
         params: { reachable: collectedChips, required: level.chipsRequired }
       });
     }
