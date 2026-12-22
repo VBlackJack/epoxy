@@ -117,6 +117,9 @@ export function triggerButton(ctx: EpoxyContext, bx: number, by: number, action:
     markTanksToTurn(w, atStepEnd);
   } else if (action === 'reverse_tanks') {
     for (const ent of w.entities) {
+      // A converted CC3D level: the control does not turn the way a turning force floor gave the golem standing on it, as CC3D
+      // turns the way a golem is carried on ice only (cc3dEvidenceBlockControl.test.ts).
+      if (w.cc3dPace && ConfigRegistry.getTile(w.terrain[ent.y]?.[ent.x]).forceCycle === true) continue;
       if (ConfigRegistry.getEntityDef(ent.type)?.reversedByButton) {
         ent.dir = OPPOSITE_DIRECTION[ent.dir];
       }

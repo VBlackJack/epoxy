@@ -66,6 +66,16 @@ describe('a blue golem control', () => {
     expect(run.cc3d[4].bodies).not.toBe(run.cc3d[3].bodies);
   });
 
+  it('leaves the way of a random force floor to the golem standing on it', () => {
+    const rows = room('gf#.....', '########', '.@.*....');
+    const glyphs = { ...GLYPHS, f: device('force_random') };
+    const run = playTicks({ rows, glyphs, moves: '' }, 'W0 E8 E16 E24', 40);
+    run.cc3d.forEach((frame, tick) => expect(run.epoxy[tick], `tick ${tick}`).toEqual(frame));
+    // The golem is held on the floor by the wall, and the player has worked the control.
+    expect(run.epoxy[39].bodies).toContain('golem_blue@2,1');
+    expect(run.epoxy[39].player).toBe('4,3');
+  });
+
   it('is taken back by an undo in the middle of the step', () => {
     const source = cc3dLevel(PUSH_ROOM, { glyphs: GLYPHS });
     const pair = new DifferentialPair(source, convertCc3dLevel(source).level, 1, false);
