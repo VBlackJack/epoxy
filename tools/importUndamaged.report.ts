@@ -64,6 +64,8 @@ it('imports the free packs as before', async () => {
   const baseline = existsSync(BASELINE) ? (JSON.parse(readFileSync(BASELINE, 'utf8')) as Baseline) : null;
   if (baseline) {
     expect(baseline.commit, 'the baseline comes from the commit under test: make it from an older one').not.toBe(source.commit);
+    // Another commit name can hold the same sources.
+    expect(git('diff', '--name-only', baseline.commit, '--', 'src'), 'src is as in the baseline: it would be compared with itself').not.toBe('');
     expect(baseline.srcClean, 'the baseline was made with uncommitted changes in src').toBe(true);
   }
   const found: Record<string, string[]> = {};
