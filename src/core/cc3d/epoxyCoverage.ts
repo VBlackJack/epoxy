@@ -85,7 +85,9 @@ const EXACT_REASON = 'Epoxy plays this element as CC3D does.';
 const MONSTER_EVIDENCE =
   ' Measured in cc3dEvidenceMonsters.test.ts against the CC3D engine, state by state, in a maze and at water, fire, slime, dirt, gravel, sand, the exit, the gates, items, turtles, bombs, ice blocks, toggle controls, ice and force floors.';
 const MONSTER_PACE_GAP =
-  ' What differs without changing the path: entering ice or a force floor is a fast step in CC3D and a normal one in Epoxy, and a monster that reaches the player stands next to him in CC3D and on his cell in Epoxy.';
+  ' What differs without changing the path: a monster that reaches the player stands next to him in CC3D and on his cell in Epoxy.';
+/** The legs, the limpa and the limpy: what the comparison above does not tell. */
+const NOT_OBSERVED_NOTE = ' Not observed at play: the comparison is with the CC3D engine of this repository, not with the real game.';
 const ORB_CAP_NOTE =
   'The player holds at most four tools in CC3D (the speed orb is one of them) and a fifth drops the oldest on the cell; Epoxy does the same on a converted level, in every order and for a repeated kind (cc3dEvidenceOrbs.test.ts).';
 const ORB_ICE_REASON = `Ice and force floors, fire and water behave as in CC3D with the orb in hand or not (cc3dEvidenceOrbs.test.ts). ${ORB_CAP_NOTE}`;
@@ -131,7 +133,7 @@ const GATE_KEYS_REASON =
   'The gate takes every key of the player who enters it, the green one included, refuses ordinary blocks and is slid over by the ice block (ice_block_3d), as in CC3D (cc3dEvidenceTerrain.test.ts).';
 const GOLEM_BLUE_REASON =
   'Epoxy plays the blue golem as a monster of its own: straight on, never turning by itself, stopping at walls and at everything that blocks a monster, turning round at its control, a four-tick step, carried by ice and force floors, refusing water, fire and slime, entering turtles and sinking the one it leaves, pressing plates and switches.' +
-  ' Measured in cc3dEvidenceDevices.test.ts against the CC3D engine, state by state, in corridors with each of these, with a second golem, a golem control, an open blue gate and a clone machine. What differs without changing the path: a golem reaching the player stands next to him in CC3D and on his cell in Epoxy, and entering ice or a force floor is a fast step in CC3D and a normal one in Epoxy, and the Epoxy golem makes its first step three ticks after the CC3D one.' +
+  ' Measured in cc3dEvidenceDevices.test.ts against the CC3D engine, state by state, in corridors with each of these, with a second golem, a golem control, an open blue gate and a clone machine. What differs without changing the path: a golem reaching the player stands next to him in CC3D and on his cell in Epoxy, and the Epoxy golem makes its first step three ticks after the CC3D one.' +
   ' A golem trying to enter an appearing wall makes it a wall, as in CC3D (appearing_wall_any).';
 const SAND_REASON =
   'Epoxy plays CC3D sand as its own sand floor: the player, every block and the yellow golem may enter it, other monsters may not (cc3dEvidenceYellowGolem.test.ts, cc3dEvidenceMonsters.test.ts).';
@@ -188,12 +190,14 @@ const LEGS_GREEN_REASON =
   'Epoxy plays the green legs as a monster of their own: the fireball turn order (straight, right, left, back), a four-tick step, no immunity, and they press plates and switches.' +
   MONSTER_EVIDENCE +
   MONSTER_PACE_GAP +
-  LEGS_PATTERN_GAP;
+  LEGS_PATTERN_GAP +
+  NOT_OBSERVED_NOTE;
 const LEGS_RED_REASON =
   'Epoxy plays the red legs as a monster of their own: the glider turn order (straight, left, right, back), a four-tick step, no immunity, and they press plates and switches.' +
   MONSTER_EVIDENCE +
   MONSTER_PACE_GAP +
-  LEGS_PATTERN_GAP;
+  LEGS_PATTERN_GAP +
+  NOT_OBSERVED_NOTE;
 const BOUNCER_REASON =
   'Epoxy plays the bouncer as a monster of its own: straight on, back when blocked, a four-tick step, refusing water, fire and slime, pressing plates and switches.' + MONSTER_EVIDENCE + MONSTER_PACE_GAP;
 const BLINKY_REASON =
@@ -205,9 +209,9 @@ const BABY_BLINKY_REASON =
   MONSTER_EVIDENCE +
   MONSTER_PACE_GAP;
 const LIMPY_REASON =
-  'Epoxy plays the limpy as a monster of its own: right, straight, left, back, a four-tick step, refusing water, fire and slime, pressing plates and switches.' + MONSTER_EVIDENCE + MONSTER_PACE_GAP;
+  'Epoxy plays the limpy as a monster of its own: right, straight, left, back, a four-tick step, refusing water, fire and slime, pressing plates and switches.' + MONSTER_EVIDENCE + MONSTER_PACE_GAP + NOT_OBSERVED_NOTE;
 const LIMPA_REASON =
-  'Epoxy plays the limpa as a monster of its own: left, straight, right, back, a four-tick step, refusing water, fire and slime, pressing plates and switches.' + MONSTER_EVIDENCE + MONSTER_PACE_GAP;
+  'Epoxy plays the limpa as a monster of its own: left, straight, right, back, a four-tick step, refusing water, fire and slime, pressing plates and switches.' + MONSTER_EVIDENCE + MONSTER_PACE_GAP + NOT_OBSERVED_NOTE;
 const SCREAMER_REASON =
   'Epoxy plays the screamer as a monster of its own: straight, right, left, back, a four-tick step, immune to fire, not carried by ice or force floors, melting the ice blocks it meets (the floor becomes water), pressing no plate and working no switch.' +
   MONSTER_EVIDENCE +

@@ -23,6 +23,8 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
+import en from '../../locales/en.json';
+import fr from '../../locales/fr.json';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { CC3D_XML_EXTENSION, decodeCc3dFiles } from '../../formats/Cc3dXmlCodec';
 import { cc3dModel, stacked, terrain } from './cc3dTestMaps';
@@ -335,6 +337,32 @@ describe('classifyLevel', () => {
   it('throws on a coloured plate without a colour', () => {
     const level = levelOf(['###', '#@#', '###'], { '@': terrain('plate') });
     expect(() => elementKeys(level)).toThrow(/no colour/);
+  });
+});
+
+describe('the monster texts', () => {
+  const LEGS = ['legs_green', 'legs_red'] as const;
+  const UNOBSERVED = [...LEGS, 'limpa', 'limpy'] as const;
+
+  it.each(LEGS)('%s raises its key with and without a coloured plate', (legs) => {
+    for (const under of [terrain('floor'), stacked({ kind: 'plate', color: 'red' })]) {
+      const result = classifyLevel(levelOf(['#####', '#@.M#', '##P##'], { M: { mob: { kind: legs, dir: 'W' } }, P: under }));
+      expect(result.approx).toContain(legs);
+    }
+  });
+
+  it('claims no difference of pace on ice or a force floor (epoxy/cc3dMonsterPace.test.ts)', () => {
+    for (const [key, entry] of Object.entries(EPOXY_COVERAGE)) expect(entry.reason, key).not.toMatch(/fast step in CC3D/);
+    expect(JSON.stringify(en.cc3d.coverage)).not.toMatch(/Entering ice or a force floor/);
+    expect(JSON.stringify(fr.cc3d.coverage)).not.toMatch(/Entrer sur la glace ou un tapis de force/);
+  });
+
+  it('says of the legs, the limpa and the limpy that they were not observed at play', () => {
+    for (const key of UNOBSERVED) {
+      expect(EPOXY_COVERAGE[key].reason, key).toContain('Not observed at play');
+      expect(en.cc3d.coverage[key].label, key).toContain('Not observed at play');
+      expect(fr.cc3d.coverage[key].label, key).toContain('pas été observé');
+    }
   });
 });
 

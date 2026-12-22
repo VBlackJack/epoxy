@@ -4694,31 +4694,31 @@
       },
       "legs_green": {
         "name": "Green legs",
-        "label": "Epoxy plays the green legs as a monster of their own, with the CC3D turn order (straight, right, left, back) and pace. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. The real game switches the legs' pattern with the plates; neither CC3D nor Epoxy reproduces it."
+        "label": "Epoxy plays the green legs as a monster of their own, with the CC3D turn order (straight, right, left, back) and pace. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. The real game switches the legs' pattern with the plates; neither CC3D nor Epoxy reproduces it. Not observed at play: the comparison is with our CC3D engine, not with the real game."
       },
       "legs_red": {
         "name": "Red legs",
-        "label": "Epoxy plays the red legs as a monster of their own, with the CC3D turn order (straight, left, right, back) and pace. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. The real game switches the legs' pattern with the plates; neither CC3D nor Epoxy reproduces it."
+        "label": "Epoxy plays the red legs as a monster of their own, with the CC3D turn order (straight, left, right, back) and pace. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. The real game switches the legs' pattern with the plates; neither CC3D nor Epoxy reproduces it. Not observed at play: the comparison is with our CC3D engine, not with the real game."
       },
       "blinky": {
         "name": "Blinky",
-        "label": "Epoxy plays the blinky as a monster of its own: same turn order and pace, immune to water, not carried by ice or force floors, crossing turtles without sinking them, pressing no plate. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the blinky as a monster of its own: same turn order and pace, immune to water, not carried by ice or force floors, crossing turtles without sinking them, pressing no plate. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "baby_blinky": {
         "name": "Baby blinky",
-        "label": "Epoxy plays the baby blinky as a monster of its own: same turn order and pace, immune to water only, crossing turtles without sinking them, pressing plates. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the baby blinky as a monster of its own: same turn order and pace, immune to water only, crossing turtles without sinking them, pressing plates. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "limpa": {
         "name": "Limpa",
-        "label": "Epoxy plays the limpa as a monster of its own: same turn order and pace as in CC3D, refusing water, fire and slime. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the limpa as a monster of its own: same turn order and pace as in CC3D, refusing water, fire and slime. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. Not observed at play: the comparison is with our CC3D engine, not with the real game."
       },
       "limpy": {
         "name": "Limpy",
-        "label": "Epoxy plays the limpy as a monster of its own: same turn order and pace as in CC3D, refusing water, fire and slime. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the limpy as a monster of its own: same turn order and pace as in CC3D, refusing water, fire and slime. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. Not observed at play: the comparison is with our CC3D engine, not with the real game."
       },
       "bouncer": {
         "name": "Bouncer",
-        "label": "Epoxy plays the bouncer as a monster of its own: same path and pace as in CC3D, refusing water, fire and slime. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the bouncer as a monster of its own: same path and pace as in CC3D, refusing water, fire and slime. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "omni": {
         "name": "Omni",
@@ -4726,15 +4726,15 @@
       },
       "screamer": {
         "name": "Screamer",
-        "label": "Epoxy plays the screamer as a monster of its own: immune to fire, not carried by ice or force floors, melting the ice blocks in its way, pressing no plate. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the screamer as a monster of its own: immune to fire, not carried by ice or force floors, melting the ice blocks in its way, pressing no plate. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "baby_screamer": {
         "name": "Baby screamer",
-        "label": "Epoxy plays the baby screamer as a monster of its own: immune to fire only, melting the ice blocks in its way, pressing plates. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the baby screamer as a monster of its own: immune to fire only, melting the ice blocks in its way, pressing plates. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "snappy": {
         "name": "Snappy",
-        "label": "Epoxy plays the snappy as a monster of its own: it chases along the axis of the greater distance, with its rest folded into an eight-tick step. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the snappy as a monster of its own: it chases along the axis of the greater distance, with its rest folded into an eight-tick step. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "bot_static": {
         "name": "Static bot",
@@ -4766,7 +4766,7 @@
       },
       "nibble": {
         "name": "Nibble",
-        "label": "Epoxy plays the nibble as a monster of its own: it runs away along the axis of the greater distance, with its rest folded into an eight-tick step. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the nibble as a monster of its own: it runs away along the axis of the greater distance, with its rest folded into an eight-tick step. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "golem_blue": {
         "name": "Blue golem",
