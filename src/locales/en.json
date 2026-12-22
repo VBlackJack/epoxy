@@ -4686,7 +4686,7 @@
       },
       "reflector": {
         "name": "Reflector",
-        "label": "Epoxy plays a reflector as a one-sided mirror: it turns shots and beams from its two reflecting faces and destroys a shot coming from behind. Mirrors are turned to match their reflecting faces. What still differs: a monster that kills the player ends in his cell in Epoxy only (drawing); a teleporter exit whose cell holds a shot is refused by CC3D and can be taken in Epoxy; a shot on the destination pad spares whoever lands there in CC3D and kills him in Epoxy; the floor left by an ice block melted over a cell with a thin wall; a monster a clone machine lets out onto a shot lives in CC3D and dies in Epoxy, and one let out after the shot was fired can meet it at another moment. The reflector was not observed at play, and no shot was ever seen in the real game."
+        "label": "Epoxy plays a reflector as a one-sided mirror: it turns shots from its two reflecting faces and destroys a shot coming from behind. Mirrors are turned to match their reflecting faces. What still differs: a monster that kills the player ends in his cell in Epoxy only (drawing); a teleporter exit whose cell holds a shot is refused by CC3D and can be taken in Epoxy; a shot on the destination pad spares whoever lands there in CC3D and kills him in Epoxy; the floor left by an ice block melted over a cell with a thin wall; a monster a clone machine lets out onto a shot lives in CC3D and dies in Epoxy, and one let out after the shot was fired can meet it at another moment. The reflector was not observed at play, and no shot was ever seen in the real game."
       },
       "walker": {
         "name": "Walker",

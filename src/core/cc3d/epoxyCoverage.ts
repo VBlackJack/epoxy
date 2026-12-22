@@ -346,7 +346,7 @@ const APPROX_ENTRIES: Record<string, string> = {
   [KEY_TIME_LIMIT]: TIME_LIMIT_REASON,
   [KEY_START_AT_LOAD]: START_AT_LOAD_REASON,
   reflector:
-    'Epoxy plays a reflector as a one-sided mirror that turns shots and beams from its two reflecting faces and destroys the shot from behind (the converter maps it by its reflecting faces, not by reading the letters: LU to one_sided_mirror_sw, DL to one_sided_mirror_nw, UR to one_sided_mirror_se, RD to one_sided_mirror_ne); the existing Epoxy mirrors are two-faced. Single reflectors and chains of two turn a shot as in CC3D (cc3dEvidenceShots.test.ts); a pushed or sliding reflector moves as the CC3D block it is (cc3dEvidenceReflector.test.ts). Not observed at play, and no shot was ever seen in the real game [unverified].',
+    'Epoxy plays a reflector as a one-sided mirror that turns shots from its two reflecting faces and destroys the shot from behind (the converter maps it by its reflecting faces, not by reading the letters: LU to one_sided_mirror_sw, DL to one_sided_mirror_nw, UR to one_sided_mirror_se, RD to one_sided_mirror_ne); the existing Epoxy mirrors are two-faced. Single reflectors and chains of two turn a shot as in CC3D (cc3dEvidenceShots.test.ts); a pushed or sliding reflector moves as the CC3D block it is (cc3dEvidenceReflector.test.ts). Not observed at play, and no shot was ever seen in the real game [unverified].',
   walker: WALKER_REASON,
   legs_green: LEGS_GREEN_REASON,
   legs_red: LEGS_RED_REASON,
