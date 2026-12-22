@@ -1036,8 +1036,8 @@ class EpoxyApplication {
       setCurrentLevelIndex: (index) => {
         this.currentLevelIndex = index;
       },
-      announceImportedPack: (pack, persisted, skipped, skippedKey) =>
-        this.announceImportedPack(pack, persisted, skipped, skippedKey),
+      announceImportedPack: (pack, persisted, skipped, skippedKey, ignoredFiles) =>
+        this.announceImportedPack(pack, persisted, skipped, skippedKey, ignoredFiles),
       showStatus: (message) => this.showImportFailure(message),
       importErrorMessage: () => this.importErrorMessage()
     });
@@ -1213,7 +1213,7 @@ class EpoxyApplication {
         showStatus: (message) => this.showImportFailure(message),
         finishPackImport: (packName, levels, skippedCount, skippedKey, metadata, ignoredFiles) =>
           this.finishPackImport(packName, levels, skippedCount, skippedKey, metadata, ignoredFiles),
-        tryImportPackFile: (text) => this.packFlows.tryImportPackFile(text)
+        tryImportPackFile: (text, ignoredFiles) => this.packFlows.tryImportPackFile(text, ignoredFiles)
       },
       files,
       { folder }
