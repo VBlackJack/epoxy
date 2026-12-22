@@ -20,7 +20,7 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import type { Direction, RuntimeEntity } from '../types';
-import { device, room, withMob } from './cc3dEvidenceRig';
+import { device } from './cc3dEvidenceRig';
 import { cc3dLevel } from './cc3dTestMaps';
 import type { GlyphMeaning } from './cc3dTestMaps';
 import { convertCc3dLevel } from './cc3dToEpoxy';
@@ -66,6 +66,123 @@ function play(rows: string[], glyphs: Record<string, GlyphMeaning>, presses: rea
   }
   return run;
 }
+
+const mob = (kind: Cc3dMobKind, dir: Direction = 'E', mirror?: string): GlyphMeaning => ({ mob: { kind, dir, mirror } });
+/** The orb cell of a map, or plain floor for the same map without it. */
+const ORB = 's';
+const NO_ORB = '.';
+
+/** `x,y:cooldown` of the first mob after each tick, as the converted level counts it (whole ticks left at full speed). */
+const trail = (run: Run, type?: string): string[] =>
+  run.entities.map((all) => {
+    const e = type === undefined ? all[0] : all.find((each) => each.type === type);
+    return e === undefined ? '-' : `${e.x},${e.y}:${e.cooldownTicks}`;
+  });
+/** The first tick the mob left the cell it stood on after tick `from`. */
+const leaves = (run: Run, from: number): number =>
+  run.entities.findIndex((all, tick) => tick > from && (all[0].x !== run.entities[from][0].x || all[0].y !== run.entities[from][0].y));
+
+/** A walker with a long corridor, and the player one cell from the orb in a row of his own. */
+const corridor = (orb: string, presses: readonly Press[], ticks: number): Run =>
+  play(['#M.......#', '##########', `#@${orb}#######`], { M: mob('bouncer') }, presses, ticks);
+
+describe('taking the orb at each phase of a monster step', () => {
+  // The walker's steps start at ticks 0, 4 and 8 at full speed.
+  it.each([0, 1, 2, 3, 4, 5, 6, 7])('agrees on every tick when pressed before tick %i', (p) => {
+    const run = corridor(ORB, [[p, 'E']], 40);
+    expect(run.mismatch).toBeNull();
+    expect(run.pair.epoxy.getToolBelt()).toContain('slow_time');
+    // The step under way when the orb is taken lasts one tick more for each of its ticks still to run.
+    const free = corridor(NO_ORB, [[p, 'E']], 40);
+    const step = p - (p % 4);
+    expect([leaves(free, step), leaves(run, step)]).toEqual([step + 4, step + 8 - (p % 4)]);
+  });
+});
+
+describe('each kind of monster with the orb', () => {
+  const ROWS = ['##########', '#..M.....#', '#........#', '#........#', '#.....#..#', '#........#', '##########', '#@s#######'];
+  const KINDS = ['walker', 'legs_green', 'legs_red', 'blinky', 'baby_blinky', 'limpa', 'limpy', 'bouncer', 'omni', 'screamer', 'baby_screamer', 'snappy', 'nibble', 'golem_blue', 'golem_yellow', 'bot_static', 'bot_cw', 'bot_ccw', 'bot_multi', 'reflector'] as const;
+
+  it.each(KINDS)('agrees on every tick for a %s', (kind) => {
+    for (const orb of [ORB, NO_ORB]) {
+      const rows = ROWS.map((row) => row.replace('s', orb));
+      const run = play(rows, { M: mob(kind, 'E', kind === 'reflector' ? 'LU' : undefined) }, [[2, 'E']], 120);
+      expect(run.mismatch).toBeNull();
+    }
+  });
+});
+
+describe('monsters on floors, devices and clone machines with the orb', () => {
+  const machine: GlyphMeaning = { stack: [{ kind: 'floor' }, { kind: 'clone_machine', dir: 'E' }], mob: { kind: 'bouncer', dir: 'E' } };
+  const b = device('clone_switch');
+  /** The player takes the orb in a row of his own, at the phase of the other row's monster the case names. */
+  const own = (row: string): string[] => [row, '##########', '#@s#######'];
+  const cases: [string, string[], Record<string, GlyphMeaning>, Press[]][] = [
+    ['a walker over ice', own('#MIIII...#'), { M: mob('bouncer') }, []],
+    ['a walker over force floors', own('#M>>>>...#'), { M: mob('bouncer') }, []],
+    ['a Snappy over force floors', own('#M>>>>...#'), { M: mob('snappy') }, []],
+    ['a Nibble carried into a wall on ice', own('#MIII#...#'), { M: mob('nibble') }, []],
+    ['a clone the player releases', ['#m.......#', '##########', '#@sb######'], { m: machine, b }, [[8, 'E']]],
+    ['a clone a monster releases', ['#m.......#', '#M...b...#', '##########', '#@s#######'], { m: machine, M: mob('bouncer'), b }, []],
+    ['a walker that presses a toggle button', own('#M..Y..J.#'), { M: mob('bouncer'), Y: device('toggle_control', { color: 'green' }), J: device('toggle_door', { color: 'green', open: false }) }, []]
+  ];
+
+  it.each(cases)('agrees on every tick for %s', (_name, rows, glyphs, more) => {
+    for (const at of [0, 1, 2, 3]) {
+      const run = play(rows, glyphs, [[at, 'E'], ...more], 100);
+      expect([at, run.mismatch]).toEqual([at, null]);
+      expect(run.pair.epoxy.getToolBelt()).toContain('slow_time');
+    }
+  });
+});
+
+describe('losing the orb in the middle of a step', () => {
+  // The converted engine takes the tools as the step onto the gate starts, the CC3D engine as it ends, three ticks later (a
+  // known difference), so the ticks after the loss are those of the converted level alone.
+  const gate = (): Run => play(['#M.......#', '##########', '#@sN######'], { M: mob('bouncer') }, [[0, 'E'], [11, 'E']], 24);
+
+  it('rounds an odd remainder up to a whole tick', () => {
+    const run = gate();
+    expect(run.mismatch).toMatch(/^tick 11 /);
+    // Five halves are left after tick 10; the loss tick takes two, the next one two, and a last tick takes the odd half.
+    expect(trail(run).slice(8, 15)).toEqual(['3,0:4', '3,0:3', '3,0:3', '3,0:2', '3,0:1', '3,0:0', '4,0:3']);
+    expect(run.entities[11][0].cc3dHalfStep).toBe(true);
+    expect(run.entities[13][0].cc3dHalfStep).toBeUndefined();
+  });
+
+  it('is slowed again by a second pickup after an odd remainder', () => {
+    const rows = ['#M...........#', '##############', '#@saofw.######'];
+    const presses: Press[] = [[0, 'E'], [4, 'E'], [8, 'E'], [12, 'E'], [21, 'E'], [27, 'W'], [31, 'E']];
+    const run = play(rows, { M: mob('bouncer') }, presses, 48);
+    const steps = trail(run);
+    // The fifth tool drops the orb at tick 21, when three halves of the step are left: one tick and a last odd half.
+    expect(steps.slice(20, 24)).toEqual(['4,0:2', '4,0:1', '4,0:0', '5,0:3']);
+    // The player steps back onto it at tick 31: the walker's step of that tick is slowed again.
+    expect(steps.slice(31, 40)).toEqual(['7,0:4', '7,0:3', '7,0:3', '7,0:2', '7,0:2', '7,0:1', '7,0:1', '7,0:0', '8,0:4']);
+    expect(run.pair.epoxy.getToolBelt()).toContain('slow_time');
+  });
+});
+
+describe('an undo in the middle of a slowed step', () => {
+  it('plays the same ticks again', () => {
+    const source = cc3dLevel(['#M.......#', '##########', '#@s#######'], { glyphs: { M: mob('bouncer') } });
+    const engine = new DifferentialPair(source, convertCc3dLevel(source).level, SEED).epoxy;
+    const ticks = (count: number): string[] =>
+      Array.from({ length: count }, () => {
+        engine.tick();
+        return JSON.stringify([engine.getPlayer(), engine.getEntities(), engine.getToolBelt()]);
+      });
+    ticks(2);
+    engine.attemptPlayerMove('E');
+    // The player's step ends and leaves the walker with half a tick taken from its countdown.
+    const straight = ticks(12);
+    expect(engine.undo()).toBe(true);
+    expect(engine.getToolBelt()).not.toContain('slow_time');
+    expect(engine.getEntities()[0].cc3dHalfStep).toBeUndefined();
+    engine.attemptPlayerMove('E');
+    expect(ticks(12)).toEqual(straight);
+  });
+});
 
 describe('a Snappy or Nibble refused on a force floor', () => {
   it.each(['snappy', 'nibble'] as const)('does not start its rest again: a %s decides as soon as it is off the floor', (kind: Cc3dMobKind) => {

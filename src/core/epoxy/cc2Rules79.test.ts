@@ -248,7 +248,7 @@ describe('CC2 rules 79: a yellow tank let out of a cloner takes a normal step', 
     worldOf(engine).cc3dPace = true;
     spawnFromCloner(ctxOf(engine), CLONER_X, CLONER_Y, TANK, 'E');
     const clone = engine.getEntities().find((e) => e.type === TANK && e.x === SPAWN_X) as RuntimeEntity;
-    // The cooldown of the CC3D release (cc3dReleaseCooldown), reached before the branch of rules 79.
+    // The cooldown of the CC3D release (cc3dReleaseStepTicks), reached before the branch of rules 79.
     expect(clone.cooldownTicks).toBe(CC3D_RELEASE_COOLDOWN);
   });
 });

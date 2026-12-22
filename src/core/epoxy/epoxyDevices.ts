@@ -49,7 +49,8 @@ import { CC2_FRAMES_PER_TICK, rffDueFromTag } from './epoxyForceCycle';
 import { holdFrameArrival, tagSlideFrame } from './epoxyFrames';
 import { deferHazardToStepEnd, judgesHazardsAtStepEnd, stepStillRuns } from './epoxyPlayer';
 import { usesCc2Engine } from './ccRules';
-import { canMonsterEnter, cc2EntryStepTicks, cc3dReleaseCooldown, resolveMonsterArrival } from './epoxyMonsters';
+import { canMonsterEnter, cc2EntryStepTicks, cc3dReleaseStepTicks, resolveMonsterArrival } from './epoxyMonsters';
+import { returnSpentTick, setCountdown } from './cc3dCountdown';
 import { fireLauncherAt, fireLaunchers } from './epoxyShots';
 import { steerMonsters } from './epoxySteering';
 import { mirrorDefOf, takeItemUnder } from './epoxyMirrors';
@@ -72,7 +73,8 @@ import {
   placeEntity,
   holdForceWay,
   type HeldFrame,
-  type HoldScope
+  type HoldScope,
+  slowsCountdowns
 } from './epoxyWorld';
 
 /** Hard cap on live entities off the CC2 engine, so a cloner wired to a held button cannot flood the grid. */
@@ -802,13 +804,14 @@ function spawnFromClonerOneWay(
     placeEntity(w, template, spawnX, spawnY);
     template.dir = templateDir;
     delete template.restTicks;
+    delete template.cc3dHalfRest;
     // The step starts now, so what it queues is timed from now; a template that has not had its turn yet in this pass
-    // then counts that turn down, which the extra tick makes up for.
-    template.cooldownTicks = cc3dReleaseCooldown(w, template);
+    // then counts that turn down, so its first tick is given back.
+    setCountdown(slowsCountdowns(w), template, 'cooldownTicks', cc3dReleaseStepTicks(w, template), true);
     addClonedEntity(w, fresh);
     w.entityPassSeen.add(fresh.uid);
     const alive = resolveMonsterArrival(ctx, template, true);
-    if (alive && !seen && w.entities.includes(template) && template.cooldownTicks > 0) template.cooldownTicks += 1;
+    if (alive && !seen && w.entities.includes(template) && template.cooldownTicks > 0) returnSpentTick(slowsCountdowns(w), template);
     return alive;
   }
   // CC2 engine: a classic monster let out takes its step time from the cell it enters (the out-of-turn step reads the destination, Lexy
@@ -860,6 +863,8 @@ function spawnFromClonerOneWay(
     if (spawned.facing !== undefined) template.facing = spawned.facing;
     else delete template.facing;
     delete template.restTicks;
+    delete template.cc3dHalfRest;
+    delete template.cc3dHalfStep;
     // A cloned rover starts afresh on the first behaviour of its list, whatever the template has reached.
     Object.assign(template, initialEmulationState(def));
     w.entities.push(fresh);

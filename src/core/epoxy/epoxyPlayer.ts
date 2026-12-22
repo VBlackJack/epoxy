@@ -24,7 +24,8 @@ import { bootsPullBlocks } from '../RulesetFeatures';
 import { Cc2PlayerView, Cc3dPlayerArrival, Direction, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
 import { STEP_TICKS } from '../cc3d/cc3dConstants';
 import { isPushAllowed } from './epoxyArrowBlocks';
-import { padHoldsExit } from './epoxyWorld';
+import { padHoldsExit, slowsCountdowns } from './epoxyWorld';
+import { returnSpentTick } from './cc3dCountdown';
 import { attemptPushBlock, isBlockHeldOnPad, isCc3dPush, pushVerdict, queueOnHeldBlock, PUSH_VERDICT_PUSH, PUSH_VERDICT_QUEUE, refusesPrePassEjection, splashBarsPlayer } from './epoxyBlocks';
 import { bribeThief, foilBumpedWall, toggleTimerOnStep } from './epoxyCc2Items';
 import { triggerButton } from './epoxyDevices';
@@ -169,7 +170,10 @@ export function ejectFromTrap(ctx: EpoxyContext, x: number, y: number, press?: {
   const coolsTwice = press?.coolsTwice === true;
   const extraTick = !w.inTick || press?.extraTick === true;
   if (extraTick && (e.x !== fromX || e.y !== fromY) && e.cooldownTicks > 0) {
-    if (!coolsTwice) e.cooldownTicks += TRAP_EJECT_EXTRA_COOLDOWN_TICKS;
+    // On the CC3D pace the extra tick is the first one of the step, which no turn has taken (cc3dCountdown). coolsTwice is
+    // never true there: it needs a list ordinal, which only CC2 engine levels give their actors (assignListOrdinals).
+    if (w.cc3dPace) returnSpentTick(slowsCountdowns(w), e);
+    else if (!coolsTwice) e.cooldownTicks += TRAP_EJECT_EXTRA_COOLDOWN_TICKS;
     // The step lasts a tick longer, so the removals it queued for its end (a bomb under the landing cell, and the press under a
     // monster that bomb takes) fall a tick later too.
     for (const a of w.ccArrivals) {

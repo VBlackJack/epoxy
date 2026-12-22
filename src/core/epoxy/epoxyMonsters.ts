@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { padHoldsExit, placeEntity } from './epoxyWorld';
+import { padHoldsExit, placeEntity, slowsCountdowns } from './epoxyWorld';
+import { clearCooldown, countDown, holdsStepThisTurn, setCountdown, setOneTurnWait, setRestAfterStep } from './cc3dCountdown';
 import { entityByUid, isListed } from './epoxyEntityIndex';
 import { usesCc2Engine } from './ccRules';
 import { foilBumpedWall } from './epoxyCc2Items';
@@ -513,7 +514,7 @@ function applyQueuedTeleport(ctx: EpoxyContext, monster: RuntimeEntity, arrival:
   if (!ctx.teleportEntity(monster, arrival.x, arrival.y, monster.dir, true)) return true;
   // The monster stands on the destination pad now and leaves by the forced fast step on the next tick: the cooldown
   // of 1 is spent by this very pass, so the next pass takes the step (see stepMonsterCore).
-  monster.cooldownTicks = 1;
+  setOneTurnWait(slowsCountdowns(w), monster);
   const queued = w.ccArrivals.length;
   if (!resolveMonsterArrival(ctx, monster, false)) return false;
   // What the pad does to the monster acts at the end of the arrival tick, with the exit step still to come.
@@ -881,6 +882,11 @@ function runEntityPass(ctx: EpoxyContext): void {
     if (!playerActed) w.cc2TurnSeen?.add(entity.uid);
     if (w.cc3dPace) {
       w.entityPassSeen.add(entity.uid);
+      // A turn that only takes half a tick off the step moves what waits for the end of that step one pass on. It is judged
+      // once, before the arrivals of this turn.
+      if (holdsStepThisTurn(slowsCountdowns(w), entity)) {
+        for (const arrival of w.ccArrivals) if (arrival.uid === entity.uid) arrival.due += 1;
+      }
       // CC3D fires a monster's button press inside that monster's own turn, so the monsters ahead of it in the list
       // acted on the old state of what the button works.
       if (!applyQueuedArrivals(ctx, entity.uid, clock)) return;
@@ -1083,7 +1089,7 @@ function stepClassicMonster(ctx: EpoxyContext, entity: RuntimeEntity, clock: num
   if (entity.cc2Frame !== undefined && usesCc2Engine(ctx.world.level) && !ctx.world.cc3dPace && (entity.x !== x || entity.y !== y)) delete entity.cc2Frame;
   // Like the original, a creature that could not move (a blocked decision, a held trap, a blocked forced move on a
   // slide tile) tries again on the next tick.
-  if (ready && entity.x === x && entity.y === y && entity.cooldownTicks > 0) entity.cooldownTicks = 0;
+  if (ready && entity.x === x && entity.y === y && entity.cooldownTicks > 0) clearCooldown(entity);
   else if (ready && alive && usesCc2Engine(ctx.world.level) && entity.cooldownTicks > 0 && !ctx.world.removedUids.has(entity.uid)) {
     // CC2 takes the step time from the destination: a step onto ice or a force floor lasts a share of the plain step.
     // Off a slide, a monster holding the speed boots steps twice as fast (Lexy attempt_step, the hasty trait, game.js:2188-2192).
@@ -1156,9 +1162,11 @@ function stepMonster(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   if (!w.cc3dPace) return stepMonsterCore(ctx, entity);
   const def = ConfigRegistry.getEntityDef(entity.type);
   const floorFree = def?.ignoresSlidingFloors === true || def?.ignoresFloorEffects === true;
-  const slowdown = monsterSlowdown(w);
   const resting = (entity.restTicks ?? 0) > 0;
-  if (resting && --(entity.restTicks as number) === 0) delete entity.restTicks;
+  if (resting) {
+    countDown(slowsCountdowns(w), entity, 'restTicks');
+    if (entity.restTicks === 0) delete entity.restTicks;
+  }
   const ready = entity.cooldownTicks === 0;
   const fromX = entity.x;
   const fromY = entity.y;
@@ -1174,23 +1182,23 @@ function stepMonster(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   const rests = CC3D_RESTING_TYPES.includes(entity.type);
   if (entity.x === fromX && entity.y === fromY) {
     // A blocked or held monster tries again at once; a snappy and a nibble rest a step's worth first.
+    clearCooldown(entity);
     // A refused forced step (a teleport exit, the floor carrying it) starts no rest (cc3dEvidenceSpeedOrb.test.ts).
-    entity.cooldownTicks = 0;
-    if (rests && !exitBlocked && !leftSlide) entity.restTicks = CC3D_REST_PHASE_TICKS * slowdown - 1;
+    if (rests && !exitBlocked && !leftSlide) setCountdown(slowsCountdowns(w), entity, 'restTicks', CC3D_REST_PHASE_TICKS, true);
     return alive;
   }
   // The forced exit step off a teleporter pad is the fast floor step.
   if (exitWanted !== undefined && entity.dir === exitWanted) {
-    entity.cooldownTicks = CC3D_MONSTER_FLOOR_STEP_TICKS * slowdown - 1;
+    setCountdown(slowsCountdowns(w), entity, 'cooldownTicks', CC3D_MONSTER_FLOOR_STEP_TICKS, true);
     retimeQueuedPresses(w, entity, queuedBefore);
     return alive;
   }
   const enteredSlide = !floorFree && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined;
   // A step the floor carried, or one that enters ice or a force floor, lasts the fast floor step.
-  if (leftSlide || enteredSlide) entity.cooldownTicks = CC3D_MONSTER_FLOOR_STEP_TICKS * slowdown - 1;
-  else if (rests) entity.cooldownTicks = CC3D_MONSTER_STEP_TICKS * slowdown - 1;
+  if (leftSlide || enteredSlide) setCountdown(slowsCountdowns(w), entity, 'cooldownTicks', CC3D_MONSTER_FLOOR_STEP_TICKS, true);
+  else if (rests) setCountdown(slowsCountdowns(w), entity, 'cooldownTicks', CC3D_MONSTER_STEP_TICKS, true);
   // A step they chose starts the rest, counted from the end of that step; a step the floor carried does not.
-  if (rests && !leftSlide) entity.restTicks = entity.cooldownTicks + CC3D_REST_PHASE_TICKS * slowdown;
+  if (rests && !leftSlide) setRestAfterStep(entity, CC3D_REST_PHASE_TICKS);
   retimeQueuedPresses(w, entity, queuedBefore);
   return alive;
 }
@@ -1215,7 +1223,8 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   const yellowTank = isCc2YellowTank(w, entity);
   if (yellowTank) {
     if (entity.cooldownTicks > 0) {
-      entity.cooldownTicks--;
+      if (w.cc3dPace) countDown(slowsCountdowns(w), entity, 'cooldownTicks');
+      else entity.cooldownTicks--;
       // CC2 engine: a yellow tank's step end is recorded as any monster's, so a hazard removal and a button it stepped on find it.
       if (entity.cooldownTicks === 0 && usesCc2Engine(w.level) && !w.cc3dPace) {
         entity.stepEndedPass = currentEntityPass(w);
@@ -1230,7 +1239,8 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   // A sleeping lurker never moves by itself; only the player's arrival next to it changes it.
   if (ConfigRegistry.getEntityDef(entity.type)?.movementPattern === STATIONARY_PATTERN) return true;
   if (entity.cooldownTicks > 0) {
-    entity.cooldownTicks--;
+    if (w.cc3dPace) countDown(slowsCountdowns(w), entity, 'cooldownTicks');
+    else entity.cooldownTicks--;
     // CC2 engine: the pass in which the countdown ends is the pass its step ends in (see RuntimeEntity.stepEndedPass).
     if (entity.cooldownTicks === 0 && usesCc2Engine(w.level) && !w.cc3dPace) {
       entity.stepEndedPass = currentEntityPass(w);
@@ -1240,10 +1250,13 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   }
 
   const def = ConfigRegistry.getEntityDef(entity.type);
-  // A step lasts interval + 1 ticks (the countdown, then the move); slow-time boots stretch the whole step.
+  // A step lasts interval + 1 ticks (the countdown, then the move); slow-time boots stretch the whole step. On the CC3D
+  // pace the speed orb stretches it as it counts down instead (cc3dCountdown).
   const interval = def?.moveIntervalTicks || DEFAULT_MONSTER_MOVE_INTERVAL_TICKS;
   const stepTicks = yellowTank || (w.ccRules && followsCcCadence(entity.type, usesCc2Engine(w.level))) ? ccStepTicks(entity.type) : interval + 1;
-  entity.cooldownTicks = stepTicks * monsterSlowdown(w) - 1;
+  // A CC3D pace step starts in the monster's own turn, which is its first tick.
+  if (w.cc3dPace) setCountdown(slowsCountdowns(w), entity, 'cooldownTicks', stepTicks, true);
+  else entity.cooldownTicks = stepTicks * monsterSlowdown(w) - 1;
 
   // A phasing monster (a wisp) is not held by a closed trap and touches no tile: terrain has no effect on it.
   const phases = def?.movementPattern === PHASE_LINE_PATTERN;
@@ -1334,7 +1347,7 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
     // Lexy re-decides every tic a blocked rover waits, so a blocked rover counts one decision per tick.
     // A monster that draws its way at random (the CC3D omni) draws again next tick when the draw is blocked.
     if (def?.emulates !== undefined || def?.movementPattern === RANDOM_DRAW_PATTERN || def?.movementPattern === FORWARD_ELSE_DRAW_PATTERN) {
-      entity.cooldownTicks = 0;
+      clearCooldown(entity);
     }
     return true;
   }
@@ -1803,16 +1816,15 @@ function markStepEndFrames(
 }
 
 /**
- * The cooldown of a monster that a clone machine lets out onto the cell it stands on now, as CC3D's pushed step lasts: the
- * fast floor step onto ice or a force floor, the step of its kind otherwise (four ticks, eight for the omni), scaled by slow time.
+ * The ticks of the step of a monster that a clone machine lets out onto the cell it stands on now, as CC3D's pushed step
+ * lasts: the fast floor step onto ice or a force floor, the step of its kind otherwise (four ticks, eight for the omni).
  */
-export function cc3dReleaseCooldown(w: EpoxyWorld, entity: RuntimeEntity): number {
+export function cc3dReleaseStepTicks(w: EpoxyWorld, entity: RuntimeEntity): number {
   const def = ConfigRegistry.getEntityDef(entity.type);
   const floorFree = def?.ignoresSlidingFloors === true || def?.ignoresFloorEffects === true;
-  const slowdown = monsterSlowdown(w);
-  if (!floorFree && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined) return CC3D_MONSTER_FLOOR_STEP_TICKS * slowdown - 1;
-  if (CC3D_RESTING_TYPES.includes(entity.type)) return CC3D_MONSTER_STEP_TICKS * slowdown - 1;
-  return ((def?.moveIntervalTicks || DEFAULT_MONSTER_MOVE_INTERVAL_TICKS) + 1) * slowdown - 1;
+  if (!floorFree && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined) return CC3D_MONSTER_FLOOR_STEP_TICKS;
+  if (CC3D_RESTING_TYPES.includes(entity.type)) return CC3D_MONSTER_STEP_TICKS;
+  return (def?.moveIntervalTicks || DEFAULT_MONSTER_MOVE_INTERVAL_TICKS) + 1;
 }
 
 /** The collectible kind that an entity takes but never holds as a tool: keys are not tools (a mirror player keeps every key it takes, its own colour too). */

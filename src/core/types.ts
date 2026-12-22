@@ -2608,6 +2608,10 @@ export interface RuntimeEntity {
   arrivalTicks?: number;
   /** Snappy and nibble of a converted CC3D level: the ticks left of the rest after a step they chose (or a blocked try), in which they decide nothing; runs beside the step and outlasts a slide. */
   restTicks?: number;
+  /** Converted CC3D level, speed orb held: half a tick is already taken from the step or arrival countdown (cc3dCountdown). */
+  cc3dHalfStep?: boolean;
+  /** The same for the rest countdown. */
+  cc3dHalfRest?: boolean;
   /** Turrets only: the way the turret fires; `dir` stays the way it was pushed or slides. */
   facing?: Direction;
   /** Rovers only: index, in the `emulates` list of the definition, of the monster whose behaviour it follows now. */

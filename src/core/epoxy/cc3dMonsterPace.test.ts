@@ -205,7 +205,9 @@ describe('a blocked monster', () => {
     const { engine, w } = start(cells, [{ type: 'snappy', x: 3, y: ROW_Y, dir: 'W' }], 'converted', 1);
     w.player.boots.add(SLOW_TIME);
     engine.tick();
-    expect(monsterOf(w).restTicks).toBe(REST_PHASE_TICKS * SLOW_FACTOR - 1);
+    // Seven half ticks of the rest are left, one taken a tick: four ticks of countdown, the first half of them spent.
+    expect(monsterOf(w).restTicks).toBe(REST_PHASE_TICKS);
+    expect(monsterOf(w).cc3dHalfRest).toBe(true);
   });
 });
 

@@ -809,6 +809,11 @@ export function monsterSlowdown(w: EpoxyWorld): number {
   return factor;
 }
 
+/** Whether the countdowns of a converted CC3D level (cc3dCountdown) run at half speed now. */
+export function slowsCountdowns(w: EpoxyWorld): boolean {
+  return w.cc3dPace && monsterSlowdown(w) > NORMAL_MONSTER_SLOWDOWN;
+}
+
 /** Player step factor when no held boots haste the player. */
 const NORMAL_PLAYER_HASTE = 1;
 
