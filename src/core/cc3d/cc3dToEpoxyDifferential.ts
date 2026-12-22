@@ -42,7 +42,7 @@ const MULBERRY_INCREMENT = 0x6d2b79f5;
 const UINT32_RANGE = 4294967296;
 
 /** The Epoxy item the converter plays each CC3D tool as. */
-const EPOXY_TOOL_IDS: Readonly<Record<string, string>> = {
+export const EPOXY_TOOL_IDS: Readonly<Record<string, string>> = {
   orb_ice: 'boots_ice',
   orb_force: 'boots_force',
   orb_fire: 'boots_fire',

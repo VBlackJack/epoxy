@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 
+import { ConfigRegistry } from '../../config/ConfigRegistry';
+import { toolBeltOf } from '../epoxy/epoxyPlayer';
 import type { Direction } from '../types';
 import { STEP_TICKS } from './cc3dConstants';
 import { cc3dLevel } from './cc3dTestMaps';
 import type { GlyphMeaning } from './cc3dTestMaps';
 import { convertCc3dLevel } from './cc3dToEpoxy';
-import { DifferentialPair, ITEM_ID_MAP, displayTerrainWithoutBomb, epoxyEngineIdOf, epoxyIdOf } from './cc3dToEpoxyDifferential';
+import { DifferentialPair, EPOXY_TOOL_IDS, ITEM_ID_MAP, displayTerrainWithoutBomb, epoxyEngineIdOf, epoxyIdOf } from './cc3dToEpoxyDifferential';
 import type { DiffMismatch } from './cc3dToEpoxyDifferential';
 import { normalizeCell } from './model';
 import { cellAt } from './cc3dWorld';
@@ -551,4 +553,102 @@ export function playShots(
 /** Appends `key:id` to a list kept in reading order of its keys (rows then columns, as the callers walk them). */
 function addCell(list: string[], key: string, id: string): void {
   list.push(`${key}:${id}`);
+}
+
+/** What one engine shows at one tick of a tick run. */
+export interface TickFrame {
+  /** The player's cell, `x` once dead, `W` once the level is won. */
+  player: string;
+  /** Blocks and monsters as `type@x,y`, bots with their facing, sorted. */
+  bodies: string;
+  /** Every cell that is not plain floor as `x,y:id`. */
+  terrain: string;
+  /** Every item as `x,y:id`. */
+  items: string;
+  /** Keys held and the tool belt, oldest first. */
+  inventory: string;
+  /** Every cell a bot beam covers as `x,y`, sorted. */
+  beam: string;
+}
+
+export interface TickRun {
+  pair: DifferentialPair;
+  cc3d: TickFrame[];
+  epoxy: TickFrame[];
+}
+
+/** A press of a tick run: the direction letter and the tick it is made before, as `E0`. */
+const PRESS_PATTERN = /^([NESW])(\d+)$/;
+
+/**
+ * Plays both engines tick by tick from a level that still waits for its first step. `presses` is a list such as
+ * `E0 S4`: each direction is pressed on both engines before that tick. Frame k of either engine is the state after
+ * tick k, so equal lists mean the two agree at every absolute tick.
+ */
+export function playTicks(scenario: EvidenceScenario, presses: string, ticks: number): TickRun {
+  const source = cc3dLevel(scenario.rows, { glyphs: scenario.glyphs });
+  const pair = new DifferentialPair(source, convertCc3dLevel(source).level, SEED, false);
+  const planned = presses.split(' ').filter(Boolean).map((token) => {
+    const match = PRESS_PATTERN.exec(token);
+    if (!match) throw new Error(`Unknown press "${token}"`);
+    return { dir: match[1] as Direction, tick: Number(match[2]) };
+  });
+  const cc3d: TickFrame[] = [];
+  const epoxy: TickFrame[] = [];
+  const cellList = (grid: ReadonlyArray<ReadonlyArray<string | null>>, id: (value: string | null, x: number, y: number) => string | null): string =>
+    grid.flatMap((row, y) => row.flatMap((value, x) => {
+      const found = id(value, x, y);
+      return found === null || found === FLOOR_TERRAIN_ID ? [] : [`${x},${y}:${found}`];
+    })).join(' ');
+  const beamOf = (cells: ReadonlyArray<{ x: number; y: number }>): string => [...new Set(cells.map((c) => `${c.x},${c.y}`))].sort().join(' ');
+  const playerOf = (p: { x: number; y: number; alive: boolean }, won: boolean): string => `${p.x},${p.y}${p.alive ? '' : 'x'}${won ? 'W' : ''}`;
+  for (let tick = 0; tick < ticks; tick++) {
+    for (const press of planned.filter((q) => q.tick === tick)) {
+      pair.rig.press(press.dir);
+      pair.epoxy.attemptPlayerMove(press.dir);
+    }
+    pair.epoxy.holdPlayerDirection?.(null);
+    pair.rig.tick(1);
+    pair.epoxy.tick();
+    const world = (pair.rig.engine as unknown as { sim: { world: World } }).sim.world;
+    const kinds = new Map(world.mobs.map((m) => [`${m.x},${m.y}`, m.kind as string]));
+    const floating = new Map(world.mobs.filter((m) => m.floating && m.color !== undefined).map((m) => [`${m.x},${m.y}`, m.color as string]));
+    const a = pair.rig.player;
+    const b = pair.epoxy.getPlayer();
+    const terrainA = pair.rig.engine.getTerrain();
+    cc3d.push({
+      player: playerOf(a, pair.rig.engine.isLevelCompleted()),
+      bodies: pair.rig.entities
+        .filter((e) => !floating.has(`${e.x},${e.y}`))
+        .map((e) => {
+          const type = pair.epoxyTypeOf(e);
+          const kind = kinds.get(`${e.x},${e.y}`);
+          return `${type}@${e.x},${e.y}${kind?.startsWith(CC3D_BOT_KIND_PREFIX) ? `:${e.dir}` : ''}`;
+        })
+        .sort()
+        .join(' '),
+      terrain: cellList(terrainA, (value, x, y) => {
+        const floatingColor = floating.get(`${x},${y}`);
+        if (floatingColor !== undefined) return `${FLOATING_BLOCK_PREFIX}${floatingColor}`;
+        const cell = cellAt(world, x, y);
+        return epoxyIdOf(value === BOMB_ITEM_ID && cell ? displayTerrainWithoutBomb(cell) : (value as string));
+      }),
+      items: cellList(pair.rig.engine.getItems(), (value, x, y) => (value === null ? (terrainA[y][x] === BOMB_ITEM_ID ? BOMB_ITEM_ID : null) : (ITEM_ID_MAP[value] ?? value))),
+      inventory: `${Object.entries(a.keys).filter(([, n]) => n > 0).sort().join()} ${pair.rig.engine.getToolKinds().map((kind) => EPOXY_TOOL_IDS[kind] ?? kind).join()}`,
+      beam: beamOf(pair.rig.engine.getBeamCells())
+    });
+    epoxy.push({
+      player: playerOf(b, pair.epoxy.isLevelCompleted()),
+      bodies: pair.epoxy
+        .getEntities()
+        .map((e) => `${e.type}@${e.x},${e.y}${e.type.startsWith(BOT_TYPE_PREFIX) ? `:${e.facing ?? e.dir}` : ''}`)
+        .sort()
+        .join(' '),
+      terrain: cellList(pair.epoxy.getTerrain(), (value) => epoxyEngineIdOf(value as string)),
+      items: cellList(pair.epoxy.getItems(), (value) => value),
+      inventory: `${Object.entries(b.keys).filter(([id, n]) => n > 0 && ConfigRegistry.getTile(id).collectible !== 'boot').sort().join()} ${toolBeltOf(b).join()}`,
+      beam: beamOf(pair.epoxy.getBeamCells())
+    });
+  }
+  return { pair, cc3d, epoxy };
 }

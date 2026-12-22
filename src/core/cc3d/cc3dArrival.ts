@@ -98,12 +98,14 @@ export function onArrival(ctx: RuleContext, actor: Actor): void {
 }
 
 /**
- * The player takes the speed orb as his step onto its cell starts, so the steps running then are slowed from that tick
- * [P, play log session 6; cc3dSpeedOrb.test.ts]. Every other item is taken when the step ends; when the real game takes
- * those is not observed.
+ * The player takes a key, a tool or an orb as his step onto its cell starts [U: observed for the speed orb only, play log
+ * session 6; the item protects before the hazard of the cell is judged, or community maps that offer an orb on its own
+ * hazard could not be played; cc3dEvidenceStepStartItems.test.ts]. A fish is taken when the step ends, where both of our
+ * engines take it; when the real game does is not observed.
  */
 export function takeOnEntry(ctx: RuleContext, at: Cell): void {
-  if (cellOf(ctx.world, at).item?.kind !== 'orb_speed') return;
+  const kind = cellOf(ctx.world, at).item?.kind;
+  if (kind === undefined || kind === 'fish' || kind === 'fish_extra') return;
   pickUp(ctx, at);
   ctx.world.player.tookOnEntry = true;
 }
