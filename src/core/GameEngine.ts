@@ -1527,8 +1527,11 @@ export class GameEngine {
     // A new tick lets every launcher fire again; a move made before it counts with it. Cleared only now, so a launcher
     // fired by a signal in this pass counts with the buttons of the pass.
     this.w.firedLaunchers.clear();
-    turnTurrets(this.w, this.ticksElapsed);
+    // A converted CC3D level judges the beams before its bots turn: CC3D turns them at the start of its next tick
+    // (cc3dEvidenceBots.test.ts). A turn once the game is over would draw a beam that killed nobody.
+    if (!this.w.cc3dPace) turnTurrets(this.w, this.ticksElapsed);
     resolveLasers(this.ctx);
+    if (this.w.cc3dPace && this.w.player.alive && !this.w.levelCompleted) turnTurrets(this.w, this.ticksElapsed);
     // A converted CC3D level recomputes its traps once, at the end of the tick (after the signals and lasers settled).
     refreshTrapLatch(this.w);
     this.checkTargetsWin();
@@ -2216,6 +2219,8 @@ export class GameEngine {
         this.refusedPress = dir;
         return false;
       }
+      // A free player plays this press, refused or not: an older kept one is not played after it (cc3dEvidenceKeptPress.test.ts).
+      this.forgetPresses();
     } else if (isLockedByIce || this.w.player.moveCooldown > 0 || (this.w.player.teleportExit !== undefined && !softOverride)) {
       return false;
     }
@@ -2228,14 +2233,10 @@ export class GameEngine {
         currentTile.forceDirection && currentTile.forceDirection !== 'RANDOM'
           ? currentTile.forceDirection
           : this.w.player.slideDir;
-      // A converted CC3D level: the player resting on a force floor whose forced step was refused keeps its drift, and his
-      // input along that axis is refused both ways (Cc3dSimulation.inputAllowed).
-      const keptDrift = this.w.cc3dPace && !this.w.player.isSliding;
       // CC2 engine: a player with the choice may walk against the floor (Lexy: any direction overrides a force floor).
-      // A converted CC3D level: he steps off a force floor sideways only, never along it either way.
+      // A converted CC3D level: he steps off a force floor sideways only, never along it either way (Cc3dSimulation.inputAllowed).
       const refusesOpposite = !usesCc2Engine(this.w.level) || this.w.cc3dPace;
-      const refusesAlong = keptDrift || this.w.cc3dPace;
-      if (activeForceDir && ((refusesOpposite && dir === OPPOSITE_DIRECTION[activeForceDir]) || (refusesAlong && dir === activeForceDir))) {
+      if (activeForceDir && ((refusesOpposite && dir === OPPOSITE_DIRECTION[activeForceDir]) || (this.w.cc3dPace && dir === activeForceDir))) {
         AudioManager.playSfx('blocked');
         return false;
       }
@@ -2296,7 +2297,6 @@ export class GameEngine {
     // A converted CC3D level: a step into a monster kills the player where he stands; it counts as a step (Cc3dSimulation.decidePlayer) but leaves nothing behind.
     const diedInPlace = moved && this.w.cc3dPace && !mover.alive && mover.x === fromX && mover.y === fromY;
     if (moved) {
-      this.forgetPresses();
       if (!diedInPlace) lightDepartedDynamite(this.w, this.ticksElapsed);
       // CC2 engine, actor order: a move played at the player's place in the pass (his stored input or a forced step) settles no
       // wire: Lexy runs no wire phase between the actions, so what he pressed reaches the wires at the settle of the tick, and the
@@ -2364,7 +2364,7 @@ export class GameEngine {
         setPoweredCells(this.ctx);
         if (!this.w.cc3dPace) setHoldDoors(this.ctx);
         fireSignalSinks(this.ctx, edges, SIGNAL_PHASE_MOVE);
-        resolveLasers(this.ctx);
+        if (!this.w.cc3dPace) resolveLasers(this.ctx);
         this.checkTargetsWin();
       }
       if (this.w.gridMutatedByMove || this.w.rejectedPushMovedBlocks || this.w.mirrorsMovedByMove || endedExit || this.w.player.dir !== dirBefore || (!heldAgain && mover.forcePermission !== permissionBefore)) {

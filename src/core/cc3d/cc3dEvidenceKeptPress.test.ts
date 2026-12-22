@@ -99,6 +99,11 @@ describe('a press made during a step is kept until the player is free', () => {
     expect(same(['K#', '@.'], { K: corner }, { 0: 'N', 3: 'S' }, 10)[3]).toBe('1,2');
   });
 
+  it('gives way to a newer press of a free player that is refused', () => {
+    // E at tick 1, W kept during that step, N into the wall once free: the W is not played after it.
+    expect(same(['@.....', '......'], {}, { 1: 'E', 4: 'W', 5: 'N' }, 14)[13]).toBe('2,1');
+  });
+
   it('is free at once after ice refuses both ways', () => {
     same(['@%#'], { '%': ICE }, { 0: 'E', 3: 'E', 6: 'W' }, 14);
   });
@@ -122,6 +127,13 @@ describe('a press that is not kept', () => {
 describe('a force floor at rest', () => {
   it.each([1, 2, 3])('carries the player pressed along it, and a press at tick %i follows alike', (at) => {
     same(['@....', '.....'], { '@': FORCE_EAST }, { 0: 'E', [at]: 'S' }, 10);
+  });
+
+  it('refuses a press against it and along it while the player is carried', () => {
+    const glyphs = { v: terrain('force', { dir: 'S' }) };
+    const rows = ['@.....', 'v.....', '......', '......'];
+    same(rows, glyphs, { 3: 'N' }, 14, [[0, 3, 'S']]);
+    same(rows, glyphs, { 3: 'S' }, 14, [[0, 3, 'S']]);
   });
 
   it('refuses a press against it while it carries the player', () => {
@@ -148,6 +160,25 @@ describe('what stays outside the kept press', () => {
     engine.attemptPlayerMove('E');
     for (let tick = 0; tick < 12; tick++) engine.tick();
     expect(engine.getPlayer().x).toBe(2);
+  });
+
+  it('waits while the game is paused', () => {
+    const source = cc3dLevel(room('@.....', '......'), {});
+    const engine = new GameEngine();
+    engine.loadLevel(convertCc3dLevel(source).level, 1);
+    const tick = (): void => {
+      engine.holdPlayerDirection?.(null);
+      engine.tick();
+    };
+    engine.attemptPlayerMove('E');
+    tick();
+    engine.attemptPlayerMove('E');
+    for (let i = 0; i < 3; i++) tick();
+    engine.setPaused(true);
+    for (let i = 0; i < 4; i++) tick();
+    engine.setPaused(false);
+    for (let i = 0; i < 4; i++) tick();
+    expect(engine.getPlayer().x).toBe(3);
   });
 
   it('undo forgets the kept press', () => {

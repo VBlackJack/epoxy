@@ -21,6 +21,7 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 import type { Direction } from '../types';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { device, playBots, room, withMob } from './cc3dEvidenceRig';
+import { expectSameDeath } from './cc3dEvidenceAsserts';
 import type { BotCompare, BotRun } from './cc3dEvidenceRig';
 import type { GlyphMeaning } from './cc3dTestMaps';
 
@@ -128,11 +129,14 @@ describe('the beam of a bot on a clone machine', () => {
   // no beam of the file way (north 3,1; south 3,3 to 3,5; west 2,2 and 1,2) covers.
   const ROOM = room('.....', '..M..', '.....', '....@');
   const KILL_PRESSES = 'NN';
+  /** The frames of the two presses, and the frame the second one's tick kills in. */
+  const KILL_PRESS_FRAMES = [0, 16];
+  const KILL_FRAME = 17;
   const SPARED_PRESSES = 'WW';
 
   it.each(FILE_DIRECTIONS)('kills the player who crosses the beam of the machine way, whatever the file way %s', (dir) => {
     const run = play(ROOM, glyphs('bot_static', dir, { linked: false }), KILL_PRESSES, SHORT_TICKS);
-    expect(run.mismatch).toBeNull();
+    expectSameDeath(run, KILL_FRAME, KILL_PRESS_FRAMES);
     expect(last(run).cc3d.player).toContain('x:');
     expect(last(run).epoxy.player).toBe(last(run).cc3d.player);
   });

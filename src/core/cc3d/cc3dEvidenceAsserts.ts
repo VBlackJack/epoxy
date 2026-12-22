@@ -16,7 +16,7 @@
 
 import { expect } from 'vitest';
 import { playScenario } from './cc3dEvidenceRig';
-import type { EvidenceScenario } from './cc3dEvidenceRig';
+import type { BotRun, EvidenceScenario } from './cc3dEvidenceRig';
 import type { DiffMismatch, DifferentialPair } from './cc3dToEpoxyDifferential';
 
 /**
@@ -29,6 +29,19 @@ export function expectAgree(scenario: EvidenceScenario, check?: (pair: Different
   const outcome = playScenario(scenario);
   expect(outcome.mismatch, JSON.stringify(outcome.mismatch)).toBeNull();
   check?.(outcome.pair);
+}
+
+/**
+ * Asserts both engines kill the player at the same frame of a bot run, on the same cell and for the same reason, and that every
+ * frame but those of a press agrees. Frames are compared at the same index: playBots reads CC3D one frame later, which suits a
+ * player's cell that Epoxy moves at the press and would hide a death that comes at the end of a tick.
+ */
+export function expectSameDeath(run: BotRun, deathFrame: number, pressFrames: readonly number[]): void {
+  for (const engine of ['cc3d', 'epoxy'] as const) expect(run.frames.findIndex((frame) => frame[engine].player.includes('x:')), engine).toBe(deathFrame);
+  expect(run.frames[deathFrame].epoxy.player).toBe(run.frames[deathFrame].cc3d.player);
+  run.frames.forEach((frame, index) => {
+    if (!pressFrames.includes(index)) expect(frame.epoxy, `frame ${index}`).toEqual(frame.cc3d);
+  });
 }
 
 /**

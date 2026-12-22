@@ -22,6 +22,7 @@ import type { Direction } from '../types';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { device, playBots, room, withMob } from './cc3dEvidenceRig';
 import type { BotCompare, BotRun } from './cc3dEvidenceRig';
+import { expectSameDeath } from './cc3dEvidenceAsserts';
 import type { GlyphMeaning } from './cc3dTestMaps';
 import { cc3dModel } from './cc3dTestMaps';
 import { classifyLevel, EPOXY_COVERAGE, KEY_BOT_ON_CLONE_MACHINE } from './epoxyCoverage';
@@ -92,7 +93,8 @@ describe('the rotation of a bot', () => {
 
   it('turns a bot round to the standing player, and kills the player alike', () => {
     const run = play(room('.....', '..B..', '@....'), { B: bot('bot_cw', 'N') }, 'N', LONG_TICKS);
-    expect(run.mismatch).toBeNull();
+    // Epoxy draws the turn of a bot one frame early, at frames 60 and 120; frame 0 is the press.
+    expectSameDeath(run, 121, [0, 60, 120]);
     expect(run.pair.rig.player.alive).toBe(false);
     expect(run.pair.epoxy.getPlayer().alive).toBe(false);
     expect(run.pair.epoxy.getPlayer().deathReasonKey).toBe(run.pair.rig.player.deathReasonKey);
@@ -298,10 +300,22 @@ describe('what a beam kills', () => {
 
   it('kills the player who walks into it, and says so the same way', () => {
     const run = column('NEEEE');
-    expect(run.mismatch).toBeNull();
+    expectSameDeath(run, 33, [0, SPACING, 2 * SPACING]);
     expect(run.pair.rig.player.alive).toBe(false);
     expect(run.pair.epoxy.getPlayer().alive).toBe(false);
     expect(run.pair.epoxy.getPlayer().deathReasonKey).toBe(run.pair.rig.player.deathReasonKey);
+  });
+
+  // The second press steps into the beam of the file way on the frame the bot turns away from it: CC3D has not turned yet when
+  // it judges, and the turn does not come once he is dead, so the beam stays drawn on him.
+  it.each([
+    ['E', 59, 60, [0, 59]],
+    ['N', 119, 120, [0, 60, 119]]
+  ] as const)('kills the player who steps into the beam of a rotating bot on the tick it turns, file way %s', (dir, spacing, deathFrame, unequalFrames) => {
+    const rows = room('.....', '..B..', '.....', '@....');
+    const run = playBots({ rows, glyphs: { B: bot('bot_cw', dir) }, moves: '' }, 'EE', SHORT_TICKS, 'ticks', spacing);
+    expectSameDeath(run, deathFrame, unequalFrames);
+    expect(last(run).epoxy.beam.split(' ')).toContain('3,4:v');
   });
 
   it('spares the player beyond its length', () => {
