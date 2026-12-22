@@ -754,16 +754,14 @@ export class LevelValidator {
           }
         };
 
-        /**
-         * A level whose movers (blocks, monsters) can come to rest on the ice may stop a slide on any cell of its path,
-         * also a slide that would otherwise die. The walk does not follow them, so it reads every ice cell of the path as a
-         * possible stop (an over-approximation, read for CC3D levels only: they are built on that play).
-         */
-        const enqueueIceStops = (slide: { readonly path: readonly GridPoint[]; readonly boots: number }): void => {
-          if (!readsMoversOptimistically) return;
-          for (const cell of slide.path) {
-            if (ConfigRegistry.getTile(simTerrain[cell.y][cell.x]).slideType === 'ice') enqueue(cell.x, cell.y, slide.boots);
-          }
+        /** Adds the block that lies on a cell to the stock, once. */
+        const collectBlockAt = (cx: number, cy: number): void => {
+          const bKey = `${cx},${cy}`;
+          const blockHere = uncollectedBlocks.get(bKey);
+          if (blockHere === undefined) return;
+          uncollectedBlocks.delete(bKey);
+          stockBlocks(blockHere, 1);
+          changed = true;
         };
 
         /**
@@ -772,13 +770,7 @@ export class LevelValidator {
          * and stays on the grid for the states that arrive without it.
          */
         const collectAt = (cx: number, cy: number, boots: number): number => {
-          const bKey = `${cx},${cy}`;
-          const blockHere = uncollectedBlocks.get(bKey);
-          if (blockHere !== undefined) {
-            uncollectedBlocks.delete(bKey);
-            stockBlocks(blockHere, 1);
-            changed = true;
-          }
+          collectBlockAt(cx, cy);
           const item = simItems[cy][cx];
           if (!item) return boots;
           const itemDef = ConfigRegistry.getTile(item);
@@ -1114,6 +1106,11 @@ export class LevelValidator {
               for (const slide of slides) {
                 if (meter) meter.cells += slide.path.length;
                 if (slide.fatal) {
+                  // A slide that dies still pushes the block on its path into the hazard, so that block is one the player can
+                  // use (read for CC3D levels only: they are built on that play).
+                  if (readsMoversOptimistically) {
+                    for (const cell of slide.path) collectBlockAt(cell.x, cell.y);
+                  }
                   // A slide that ends in a hazard a block can deal with is replayed on the next pass.
                   const lethal = slide.lethal;
                   if (lethal) {
@@ -1125,8 +1122,6 @@ export class LevelValidator {
                       changed = true;
                     }
                   }
-                  // A mover resting on the ice stops the player before the hazard, so the cells up to it stay possible stops.
-                  enqueueIceStops(slide);
                   continue;
                 }
                 for (const passed of slide.path) {
@@ -1160,7 +1155,14 @@ export class LevelValidator {
                   // (ice carries on, water kills), so only plain ground is entered here; the next pass judges the rest.
                   if (hidden !== undefined && !isPlainGround(ConfigRegistry.getTile(hidden))) continue;
                 }
-                enqueueIceStops(slide);
+                // A level whose movers (blocks, monsters) can come to rest on the ice may stop a slide on any cell of its path.
+                // The walk does not follow them, so it reads every ice cell of the path as a possible stop (an
+                // over-approximation, read for CC3D levels only: they are built on that play).
+                if (readsMoversOptimistically) {
+                  for (const cell of slide.path) {
+                    if (ConfigRegistry.getTile(simTerrain[cell.y][cell.x]).slideType === 'ice') enqueue(cell.x, cell.y, slide.boots);
+                  }
+                }
                 enqueue(slide.end.x, slide.end.y, slide.boots);
                 continue;
               }

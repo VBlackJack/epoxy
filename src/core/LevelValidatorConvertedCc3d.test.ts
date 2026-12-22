@@ -28,6 +28,7 @@ const UNGATED_CHIPS = 'validator.issues.unreachable_chips_ungated.label';
 const MISSING_CHIPS = 'validator.issues.missing_chips.label';
 const KEY_ITEM = 'key_red';
 const CHIP_ITEM = 'chip';
+const BOMB_ITEM = 'bomb';
 
 const TERRAIN_CODES: Record<string, string> = {
   '#': 'wall',
@@ -47,12 +48,13 @@ const TERRAIN_CODES: Record<string, string> = {
   I: 'ice',
   g: 'gravel',
   W: 'water',
-  C: 'floor'
+  C: 'floor',
+  B: 'ice'
 };
 
 /**
  * Rows: # wall, . floor, P player, E exit, Y yellow button, y closed yellow wall, U blue button, u closed blue wall,
- * T turtle, F fire, D red door, G green door, K red key on floor, H key thief, I ice, W water, C chip on floor.
+ * T turtle, F fire, D red door, G green door, K red key on floor, H key thief, I ice, W water, C chip on floor, B bomb on ice.
  */
 function grid(rows: string[], entities: EntityPlacement[] = [], converted = false): CompiledLevel {
   let start = { x: 0, y: 0 };
@@ -62,7 +64,8 @@ function grid(rows: string[], entities: EntityPlacement[] = [], converted = fals
       return TERRAIN_CODES[ch];
     })
   );
-  const items = rows.map((row) => [...row].map((ch) => (ch === 'K' ? KEY_ITEM : ch === 'C' ? CHIP_ITEM : null)));
+  const itemCodes: Record<string, string> = { K: KEY_ITEM, C: CHIP_ITEM, B: BOMB_ITEM };
+  const items = rows.map((row) => [...row].map((ch) => itemCodes[ch] ?? null));
   return {
     id: converted ? `grid${CONVERTED_ID_SUFFIX}` : 'grid',
     number: 1,
@@ -166,12 +169,20 @@ describe('LevelValidator reading of a converted CC3D level', () => {
     expect(unreachable(grid(rows, [block]))).toBe(true);
   });
 
-  it('lets a slide that ends in water stop on the ice before it in a converted level only', () => {
-    // Only the dirt block can fill the water, and only a player who stopped on the ice reaches it.
+  it('counts the block that a deadly slide pushes into the hazard in a converted level only', () => {
+    // One press E pushes the block into the water and the player dies on no later try: nobody stops on the ice.
+    // The native assertion pins a known limit of the validator, which does not count that block.
     const rows = ['PIIW.E'];
     const block: EntityPlacement = { type: 'dirt_block', x: 2, y: 0, dir: 'N' };
     expect(unreachable(grid(rows, [block], true))).toBe(false);
     expect(unreachable(grid(rows, [block]))).toBe(true);
+  });
+
+  it('does not walk past a bomb that lies on the ice of a deadly slide', () => {
+    // The sealed blinky only makes the walk read the movers: nothing can set the bomb off.
+    const rows = ['#######', '#PIBE##', '#######', '#.#####', '#######'];
+    const blinky: EntityPlacement = { type: 'blinky', x: 1, y: 3, dir: 'N' };
+    expect(unreachable(grid(rows, [blinky], true))).toBe(true);
   });
 
   // One chip beside the player, one walled in: the walk reaches a single chip of the two asked for.
