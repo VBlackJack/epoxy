@@ -1392,6 +1392,8 @@ export class GameEngine {
     this.ticksElapsed++;
     this.w.cc2TickSerial = this.ticksElapsed;
     countPausedTick(this.w);
+    // A converted CC3D level: the bots turn as the tick starts, before anything moves (Cc3dSimulation.tickOnce).
+    if (this.w.cc3dPace) turnTurrets(this.w, this.ticksElapsed - 1);
     // CC2 engine: the last player's step onto the exit has ended (applyCc3dStepEnd). Lexy wins in the action phase of that tic and its
     // cleanup still counts the tic (game.js 1040-1043, 1503-1514), while its time-out comes after (1508-1511): the win goes before the
     // time-out check, and a failure after a win is refused (3009-3011). Hence the level is won here, right after the clock advance.
@@ -1527,11 +1529,9 @@ export class GameEngine {
     // A new tick lets every launcher fire again; a move made before it counts with it. Cleared only now, so a launcher
     // fired by a signal in this pass counts with the buttons of the pass.
     this.w.firedLaunchers.clear();
-    // A converted CC3D level judges the beams before its bots turn: CC3D turns them at the start of its next tick
-    // (cc3dEvidenceBots.test.ts). A turn once the game is over would draw a beam that killed nobody.
+    // A converted CC3D level turned its bots as the tick started.
     if (!this.w.cc3dPace) turnTurrets(this.w, this.ticksElapsed);
     resolveLasers(this.ctx);
-    if (this.w.cc3dPace && this.w.player.alive && !this.w.levelCompleted) turnTurrets(this.w, this.ticksElapsed);
     // A converted CC3D level recomputes its traps once, at the end of the tick (after the signals and lasers settled).
     refreshTrapLatch(this.w);
     this.checkTargetsWin();

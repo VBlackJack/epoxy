@@ -145,23 +145,20 @@ describe('a converted CC3D level before the first step', () => {
       z: ON_FLOOR({ kind: 'bot_cw', dir: 'E' })
     };
     const run = startRun(rows, glyphs);
-    // A remaining difference: after the start turn, the converted level turns a bot at the end of the tick before the one CC3D turns it
-    // on, at the start of the tick. So the facing differs after ticks 59 and 119, with a carried start as with a chosen step.
-    const beforeTurn = [59, 119];
-    const frames = playTo(run, 120, [], beforeTurn);
+    const frames = playTo(run, 120, []);
     const bot = (tick: number): string => /1,5:([NESW])/.exec(frames[tick])?.[1] ?? '';
     expect(frames[0].startsWith('P2,3 ')).toBe(true);
     expect(frames[0]).toContain(' 2,1 ');
     expect([0, 58, 60, 118, 120].map(bot)).toEqual(['S', 'S', 'W', 'W', 'N']);
-    expect(beforeTurn.map(bot)).toEqual(['W', 'N']);
+    expect([59, 119].map(bot)).toEqual(['S', 'W']);
     expect(cc3dView(run.pair)).toContain('1,5:N');
   });
 
-  it('turns a bot a tick before CC3D does after a chosen first step too', () => {
+  it('turns a bot on the tick CC3D does after a chosen first step too', () => {
     const rows = ['#######', '#@..###', '#######', '#z#####', '#######'];
     const run = startRun(rows, { z: ON_FLOOR({ kind: 'bot_cw', dir: 'E' }) });
-    const frames = playTo(run, 70, [[0, 'E']], [59]);
-    expect([frames[58], frames[59], frames[60]].map((f) => /1,3:([NESW])/.exec(f)?.[1])).toEqual(['S', 'W', 'W']);
+    const frames = playTo(run, 70, [[0, 'E']]);
+    expect([frames[58], frames[59], frames[60]].map((f) => /1,3:([NESW])/.exec(f)?.[1])).toEqual(['S', 'S', 'W']);
   });
 
   it('keeps play started across an undo in mid-game', () => {

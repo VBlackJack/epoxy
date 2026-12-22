@@ -239,7 +239,7 @@ export function playSettled(scenario: EvidenceScenario, presses: string, spacing
   return { cc3d, epoxy, pair, same: JSON.stringify(cc3d) === JSON.stringify(epoxy) };
 }
 
-/** How a bot run is compared: tick by tick (with the one tick lag of a press), or once per press window. */
+/** How a bot run is compared: tick by tick, once per press window, or at the end only. */
 export type BotCompare = 'ticks' | 'settled' | 'final';
 
 /** What one engine shows of the bots and their beams at one tick. */
@@ -272,14 +272,15 @@ const BOT_TYPE_PREFIX = 'turret_';
 /** The CC3D mob kind prefix of a bot (bot_static, bot_cw...). */
 const CC3D_BOT_KIND_PREFIX = 'bot_';
 const SHOOTER_DISPLAY_ID = 'cc3d_laser_shooter';
-/** Ticks CC3D lags Epoxy by: a press is taken at once by Epoxy and at the next tick by CC3D. */
-const BOT_FRAME_LAG = 1;
+/** Ticks CC3D takes a press after Epoxy does: at the next tick, where Epoxy takes it at once. */
+const PRESS_LAG = 1;
 const BEAM_AXES = (cell: { horizontal: boolean; vertical: boolean }): string => `${cell.horizontal ? 'h' : ''}${cell.vertical ? 'v' : ''}`;
 
 /**
  * Plays both engines tick by tick and compares, after every tick, the facing of every bot, the cells their beams cover
  * and the player. `presses` is one letter per press, the first at tick 0 (before any tick), then one every `spacing`
- * ticks; the first press begins play in both engines.
+ * ticks; the first press begins play in both engines. A frame is read before the press of its tick: Epoxy takes a press
+ * at once and CC3D at the next tick, and the two are compared at the same absolute tick.
  */
 export function playBots(scenario: EvidenceScenario, presses: string, ticks: number, mode: BotCompare = 'ticks', spacing = PRESS_SPACING_TICKS): BotRun {
   const source = cc3dLevel(scenario.rows, { glyphs: scenario.glyphs });
@@ -324,26 +325,23 @@ export function playBots(scenario: EvidenceScenario, presses: string, ticks: num
       pair.rig.tick(1);
       pair.epoxy.tick();
     }
+    frames.push(frame());
     const pressIndex = tick / spacing;
     if (Number.isInteger(pressIndex) && pressIndex < presses.length) {
       const dir = presses[pressIndex] as Direction;
       pair.rig.press(dir);
       pair.epoxy.attemptPlayerMove(dir);
     }
-    const f = frame();
-    frames.push(f);
   }
-  // 'ticks': Epoxy acts on a press at once and CC3D on the next tick, so CC3D shows at frame k + BOT_FRAME_LAG what Epoxy shows at frame k.
   // 'settled': the frames at the end of each press window, so that the pace of a slide does not count.
-  const lag = mode === 'ticks' ? BOT_FRAME_LAG : 0;
-  for (let tick = 0; tick + lag < frames.length; tick++) {
+  for (let tick = 0; tick < frames.length; tick++) {
     if (mode === 'settled' && (tick === 0 || tick % spacing !== spacing - 1)) continue;
-    if (mode === 'final' && tick + lag !== frames.length - 1) continue;
-    let cc3d = frames[tick + lag].cc3d;
-    let epoxy = frames[tick].epoxy;
+    if (mode === 'final' && tick !== frames.length - 1) continue;
+    let { cc3d, epoxy } = frames[tick];
     // The tick something dies in a beam: CC3D still shows the beam it traced before the kill, Epoxy traces it again at once. Only the drawing
     // differs, and the next tick agrees, so the beam is not compared on that tick.
-    if ((frames[tick + lag].cc3d.others !== frames[tick + lag - 1].cc3d.others || frames[tick + lag].cc3d.player !== frames[tick + lag - 1].cc3d.player)) {
+    const before = frames[Math.max(0, tick - 1)].cc3d;
+    if (cc3d.others !== before.others || cc3d.player !== before.player) {
       cc3d = { ...cc3d, beam: '' };
       epoxy = { ...epoxy, beam: '' };
     }
@@ -425,7 +423,7 @@ interface ShotWorldMob {
  * Plays both engines tick by tick on a level with shooters and compares, after every tick, the shots in flight (a
  * multiset: no ids), the bodies, the terrain, the items and the player. `presses` is one letter per press, the first at
  * tick 0, then one every `spacing` ticks. The modes are those of playBots: every tick, the end of each press window
- * (`settled`), or the last tick (`final`). Unlike playBots there is no lag between the frames: what the world does by
+ * (`settled`), or the last tick (`final`). There is no lag between the frames: what the world does by
  * itself (a monster, a shot) is at the same tick in both engines, and a press is aligned instead, by `timing`.
  *
  * Both engines work a device when the player's step ends, and both press at the same tick: Epoxy takes a press at once,
@@ -539,7 +537,7 @@ export function playShots(
     if (mode === 'final' && tick !== frames.length - 1) continue;
     const { cc3d, epoxy } = frames[tick];
     // A press is pending for one tick by default: CC3D takes it at the next tick, Epoxy at once.
-    const pending = epoxyPressTicks.some((pressTick) => tick >= pressTick && tick < pressTick + (timing.pendingTicks ?? BOT_FRAME_LAG));
+    const pending = epoxyPressTicks.some((pressTick) => tick >= pressTick && tick < pressTick + (timing.pendingTicks ?? PRESS_LAG));
     const stepping = epoxyPressTicks.some((pressTick) => tick >= pressTick && tick < pressTick + STEP_TICKS.normal);
     const differing = fields.filter((field) => cc3d[field] !== epoxy[field] && !(pending && skipPending.includes(field)) && !(stepping && skipStep.includes(field)));
     if (differing.length > 0) {

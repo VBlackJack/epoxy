@@ -31,9 +31,8 @@ import { DifferentialPair, epoxyEngineIdOf, epoxyIdOf } from './cc3dToEpoxyDiffe
 
 /**
  * Clone machines and the cells their copies land on, compared tick by tick in ABSOLUTE ticks: frame k of the CC3D engine against
- * frame k of the converted level. The settle-based evidence (cc3dEvidenceDevices) cannot see timing, and the lag-aligned bot rig
- * (cc3dEvidenceRig playBots, BOT_FRAME_LAG) shows every step-end event one tick apart because Epoxy moves the player's logical cell
- * at the press and CC3D at the next tick. Here the player, and the block he pushes, are left out for the tick of each press (and the
+ * frame k of the converted level. The settle-based evidence (cc3dEvidenceDevices) cannot see timing, and the player's cell differs for a
+ * tick after a press, because Epoxy moves it at the press and CC3D at the next tick. Here the player, and the block he pushes, are left out for the tick of each press (and the
  * next one); every other body and the terrain are compared on each tick.
  */
 
@@ -572,7 +571,7 @@ describe('a rotating bot template goes back to the machine way after each copy',
     }
   });
 
-  it.each(['bot_cw', 'bot_ccw'] as const)('%s: from the copy frame to the end, the template faces what CC3D shows a tick later, and the copy appears on the same tick', (kind) => {
+  it.each(['bot_cw', 'bot_ccw'] as const)('%s: from the copy frame to the end, the template faces what CC3D shows, and the copy appears on the same tick', (kind) => {
     for (const spacing of spacings) {
       const run = play(kind, spacing);
       const frames = run.frames;
@@ -580,10 +579,10 @@ describe('a rotating bot template goes back to the machine way after each copy',
       expect(copyFrame('cc3d'), `${kind} spacing ${spacing}`).toBeGreaterThan(0);
       // Same absolute tick (the copy cell, same-tick frames) ...
       expect(copyFrame('epoxy'), `${kind} spacing ${spacing}: copy tick`).toBe(copyFrame('cc3d'));
-      // ... and the template, lag-aligned (BOT_FRAME_LAG: CC3D frame k + 1 against Epoxy frame k).
+      // ... and the template, on the same tick.
       const mismatches: string[] = [];
-      for (let k = copyFrame('epoxy'); k + 1 < frames.length; k++) {
-        const cc3d = facingAt(frames[k + 1].cc3d.bots, TEMPLATE_CELL);
+      for (let k = copyFrame('epoxy'); k < frames.length; k++) {
+        const cc3d = facingAt(frames[k].cc3d.bots, TEMPLATE_CELL);
         const epoxy = facingAt(frames[k].epoxy.bots, TEMPLATE_CELL);
         if (cc3d !== epoxy) mismatches.push(`${k}:${String(epoxy)}/${String(cc3d)}`);
       }

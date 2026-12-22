@@ -58,6 +58,14 @@ function isArmed(w: EpoxyWorld, def: TurretBeamDefinition): boolean {
   return !(def.firesAfterFirstStep ?? DEFAULT_FIRES_AFTER_FIRST_STEP) || hasPlayStarted(w);
 }
 
+/** Whether an armed turning turret of this definition turns at this tick of the level. */
+function turnsAt(w: EpoxyWorld, def: TurretBeamDefinition, ticksElapsed: number): boolean {
+  if (def.turn === 0 || !isArmed(w, def)) return false;
+  const origin = (def.firesAfterFirstStep ?? DEFAULT_FIRES_AFTER_FIRST_STEP) ? w.playStartTick : 0;
+  const elapsed = ticksElapsed - origin;
+  return elapsed > 0 && elapsed % def.turnPeriodTicks === 0;
+}
+
 /**
  * Turns every turning turret a quarter turn when a whole number of periods has passed since its clock
  * started: the player's first step for a turret that waits for it, the load of the level otherwise.
@@ -67,10 +75,7 @@ export function turnTurrets(w: EpoxyWorld, ticksElapsed: number): void {
   if (!w.hasTurrets) return;
   for (const entity of w.entities) {
     const def = getTurretDef(entity.type);
-    if (!def || def.turn === 0 || !isArmed(w, def)) continue;
-    const origin = (def.firesAfterFirstStep ?? DEFAULT_FIRES_AFTER_FIRST_STEP) ? w.playStartTick : 0;
-    const elapsed = ticksElapsed - origin;
-    if (elapsed <= 0 || elapsed % def.turnPeriodTicks !== 0) continue;
+    if (!def || !turnsAt(w, def, ticksElapsed)) continue;
     entity.facing = turnedBy(turretFacing(entity), def.turn);
     w.beamDirty = true;
   }
@@ -87,8 +92,11 @@ function turnedBy(dir: Direction, quarterTurns: number): Direction {
  * mob the direction of the step), refused or not. Does nothing for a native turret, which is turned by the player's push only.
  */
 export function faceTurretStep(w: EpoxyWorld, entity: RuntimeEntity, dir: Direction): void {
-  if (!w.cc3dPace || getTurretDef(entity.type) === undefined) return;
-  entity.facing = dir;
+  const def = getTurretDef(entity.type);
+  if (!w.cc3dPace || def === undefined) return;
+  // A push made between two ticks comes before the turn of the coming tick. CC3D turns first, then the push wins, so
+  // the turn still to come is taken off here (cc3dEvidenceBotTurns.test.ts).
+  entity.facing = !w.inTick && turnsAt(w, def, w.cc2TickSerial ?? 0) ? turnedBy(dir, -def.turn) : dir;
   w.beamDirty = true;
 }
 

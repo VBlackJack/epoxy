@@ -265,7 +265,7 @@ export interface EpoxyWorld {
    * exit step. Transient: set and deleted inside one call (settleFrameArrival), never saved in a snapshot nor read by the hidden key.
    */
   cc2SettleFrame?: 0 | 1;
-  /** CC2 engine: the tick counter, kept by GameEngine (set at every tick and restored by undo); read by the pad jump marks (Cc2PadJump). */
+  /** The tick counter, kept by GameEngine (set at every tick and restored by undo); read by the CC2 pad jump marks (Cc2PadJump) and by the push of a converted CC3D bot. */
   cc2TickSerial?: number;
   /**
    * CC2 engine, wave 30: true while a monster is ejected out of turn from a trap, so its button press is queued to its step end like a

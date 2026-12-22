@@ -22,7 +22,7 @@ import type { Direction } from '../types';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { device, playBots, room, withMob } from './cc3dEvidenceRig';
 import type { BotCompare, BotRun } from './cc3dEvidenceRig';
-import { beamAtStart, botsAtTurn, expectSameDeath, playerAtPress } from './cc3dEvidenceAsserts';
+import { expectSameDeath } from './cc3dEvidenceAsserts';
 import type { GlyphMeaning } from './cc3dTestMaps';
 import { cc3dModel } from './cc3dTestMaps';
 import { classifyLevel, EPOXY_COVERAGE, KEY_BOT_ON_CLONE_MACHINE } from './epoxyCoverage';
@@ -93,7 +93,7 @@ describe('the rotation of a bot', () => {
 
   it('turns a bot round to the standing player, and kills the player alike', () => {
     const run = play(room('.....', '..B..', '@....'), { B: bot('bot_cw', 'N') }, 'N', LONG_TICKS);
-    expectSameDeath(run, 121, [playerAtPress([0]), botsAtTurn([0, 60, 120])]);
+    expectSameDeath(run, 121);
     expect(run.pair.rig.player.alive).toBe(false);
     expect(run.pair.epoxy.getPlayer().alive).toBe(false);
     expect(run.pair.epoxy.getPlayer().deathReasonKey).toBe(run.pair.rig.player.deathReasonKey);
@@ -299,7 +299,7 @@ describe('what a beam kills', () => {
 
   it('kills the player who walks into it, and says so the same way', () => {
     const run = column('NEEEE');
-    expectSameDeath(run, 33, [playerAtPress([0, SPACING, 2 * SPACING]), beamAtStart]);
+    expectSameDeath(run, 33);
     expect(run.pair.rig.player.alive).toBe(false);
     expect(run.pair.epoxy.getPlayer().alive).toBe(false);
     expect(run.pair.epoxy.getPlayer().deathReasonKey).toBe(run.pair.rig.player.deathReasonKey);
@@ -308,12 +308,12 @@ describe('what a beam kills', () => {
   // The second press steps into the beam of the file way on the frame the bot turns away from it: CC3D has not turned yet when
   // it judges, and the turn does not come once he is dead, so the beam stays drawn on him.
   it.each([
-    ['E', 59, 60, [0, 59], [0]],
-    ['N', 119, 120, [0, 119], [0, 60]]
-  ] as const)('kills the player who steps into the beam of a rotating bot on the tick it turns, file way %s', (dir, spacing, deathFrame, pressFrames, turnFrames) => {
+    ['E', 59, 60],
+    ['N', 119, 120]
+  ] as const)('kills the player who steps into the beam of a rotating bot on the tick it turns, file way %s', (dir, spacing, deathFrame) => {
     const rows = room('.....', '..B..', '.....', '@....');
     const run = playBots({ rows, glyphs: { B: bot('bot_cw', dir) }, moves: '' }, 'EE', SHORT_TICKS, 'ticks', spacing);
-    expectSameDeath(run, deathFrame, [playerAtPress(pressFrames), botsAtTurn(turnFrames)]);
+    expectSameDeath(run, deathFrame);
     expect(last(run).epoxy.beam.split(' ')).toContain('3,4:v');
   });
 
@@ -369,7 +369,7 @@ describe('a bot on a clone machine', () => {
     expect(last(run).epoxy.bots).toContain('fixed@4,1:E');
   });
 
-  it.each(['bot_static', 'bot_multi'] as const)('%s: the template that stays on the machine faces the way of the machine in both engines, and only the lag-aligned frame of the copy differs', (kind) => {
+  it.each(['bot_static', 'bot_multi'] as const)('%s: the template that stays on the machine faces the way of the machine in both engines, and the copy appears on the same tick', (kind) => {
     const name = kind === 'bot_static' ? 'fixed' : 'multi';
     // The player waits out of every beam, in a niche: a multi bot fires on every side, and its beam would kill a player beside the switch.
     const run = play(room('..#M...', '..##...', '@.x....'), GLYPHS(kind, 'N'), 'EE', SHORT_TICKS);
@@ -377,11 +377,8 @@ describe('a bot on a clone machine', () => {
       expect(frame.cc3d.bots).toContain(`${name}@4,1:E`);
       expect(frame.epoxy.bots).toContain(`${name}@4,1:E`);
     }
-    // The copy appears at the same absolute tick in both (see cc3dEvidenceCloneTiming.test.ts); the one-tick gap here is the lag of playBots
-    // (BOT_FRAME_LAG: Epoxy moves the logical cell of the player at the press, CC3D at the next tick), not an engine difference.
-    expect(run.mismatch).not.toBeNull();
-    expect(run.mismatch?.cc3d.bots).toBe(`${name}@4,1:E ${name}@5,1:E`);
-    expect(run.mismatch?.epoxy.bots).toBe(`${name}@4,1:E`);
+    expect(run.mismatch).toBeNull();
+    expect(last(run).epoxy.bots).toBe(`${name}@4,1:E ${name}@5,1:E`);
   });
 
   it('is the key of its own in the coverage, which a rotating or multi bot template on a clone machine raises and a fixed one does not', () => {
