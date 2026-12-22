@@ -502,12 +502,8 @@ function applyQueuedArrivals(
 /**
  * CC3D: a monster whose step ended on a teleporter is moved onto the destination pad when that step ends, then makes
  * a fast exit step of its own (the speed orb factor applies to it). Returns false when the exit cell killed the player.
- * Cooldown arithmetic. A floor step that starts in the pass it moves sets `ticks * slowdown - 1` (stepMonster): the
- * move pass is tick one, the countdown covers the other ticks-1. The exit step is different in two ways: it starts on
- * the tick after the teleport pass (the teleport is the last tick of the entry step), which adds one tick, and the
- * pass that applies the teleport also runs stepMonsterCore, which spends one tick of the countdown at once, which
- * adds another. So `ticks * slowdown - 1 + 1 + 1`, that is `ticks * slowdown + 1`; the monster decides again
- * three ticks after the teleport (the fast step's two ticks, counted from the tick after the teleport).
+ * Timing. A floor step counts the pass it starts in as its first tick (stepMonster). The exit step is taken on the pass
+ * after the teleport: the one-turn wait set here is taken by this very pass, and the step follows on the next one.
  */
 function applyQueuedTeleport(ctx: EpoxyContext, monster: RuntimeEntity, arrival: CcArrival, pass: number): boolean {
   const w = ctx.world;

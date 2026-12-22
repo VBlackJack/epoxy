@@ -22,8 +22,9 @@ import type { RuntimeEntity, Shot } from '../types';
  * ticks left at full speed are the countdown and the half ticks left are twice the countdown less the flag. While the
  * player holds the orb a tick takes one half; losing the orb in mid-step rounds an odd half up to a whole tick, as the
  * CC3D engine does (cc3dEvidenceSpeedOrb.test.ts). Without the orb no flag is written and every countdown is as it
- * was. On the CC3D pace nothing else writes these countdowns. Callers pass `slowed` as the world stands at the call
- * (slowsCountdowns in epoxyWorld): there is no latch. The module imports no engine code, which keeps it out of the engine's import cycle.
+ * was. On the CC3D pace a countdown under way is changed here only; a cloned copy and the level start set a fresh one,
+ * with no half taken. Callers pass `slowed` as the world stands at the call (slowsCountdowns in epoxyWorld): there is no
+ * latch. The module imports no engine code, which keeps it out of the engine's import cycle.
  */
 
 const HALVES_PER_TICK = 2;

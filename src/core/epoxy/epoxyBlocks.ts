@@ -411,7 +411,7 @@ export function attemptPushBlock(
       raiseCooldown(member, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS);
     } else if (w.cc3dPace && slider !== undefined && member !== slider && member.isSliding && member.arrivalTicks === undefined && !w.entityPassSeen.has(member.uid)) {
       // A block a sliding block pushed onto ice or a force floor starts a slide step of its own, counted from this tick on (Cc3dSimulation
-      // startStep advances it at once). Its own turn comes later in this pass and counts the same tick down again, so it starts one tick
+      // beginStep advances it at once). Its own turn comes later in this pass and counts the same tick down again, so it starts one tick
       // longer; a member the pass has already visited needs no help.
       raiseCooldown(member, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS);
     }
@@ -456,7 +456,7 @@ function turnFacingWithTrack(facing: Direction, from: Direction, to: Direction):
 }
 
 /**
- * Whether the step of a block the player pushes ends later than the push: a CC3D block (Cc3dSimulation.startStep gives it
+ * Whether the step of a block the player pushes ends later than the push: a CC3D block (Cc3dSimulation.beginStep gives it
  * the player's four ticks) or a block of a CC2-engine level onto a cell that is not ice or a force floor (a teleporter
  * included: the block goes through when its step ends), which are the cells it enters at the fast pace. The CC3D pace is the exception
  * (a teleporter acts at once there; see arrivesAtStepEnd).

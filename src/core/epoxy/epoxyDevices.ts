@@ -916,7 +916,7 @@ function spawnFromClonerOneWay(
     // CC2 engine: a cloned block takes a real step out of the cloner, unless it comes out onto a sliding tile.
     const cc2Step = usesCc2Engine(w.level) && ConfigRegistry.getTile(w.terrain[spawnY][spawnX]).slideType === undefined;
     // A converted CC3D level: the copy is a block let out by releaseMob, a pushed step of four ticks that counts the tick of its release
-    // (Cc3dSimulation startStep), so the cell it lands on acts three ticks after the copy appears. A slide cell, a force floor and a
+    // (Cc3dSimulation beginStep), so the cell it lands on acts three ticks after the copy appears. A slide cell, a force floor and a
     // teleporter keep the arrival at once (arrivesAtStepEnd).
     const cc3dStep = w.cc3dPace && isCc3dPush(w, spawned) && arrivesAtStepEnd(w, spawnX, spawnY);
     // A release made inside the entity pass (a monster or a block that works the switch) has the copy missed by this tick's countdown,
@@ -924,7 +924,7 @@ function spawnFromClonerOneWay(
     if (cc3dStep && w.ccPassOpen) w.entityPassSeen.add(spawned.uid);
     moveBlockTo(ctx, spawned, spawnX, spawnY, templateDir, true, cc2Step || cc3dStep);
     // A converted CC3D level: a block let out before the entity pass (the player's step end worked the clone switch) is counted down by
-    // that pass in the tick of its release, where Cc3dSimulation startStep counts that tick once and the mob's own turn not again, so
+    // that pass in the tick of its release, where Cc3dSimulation beginStep counts that tick once and the mob's own turn not again, so
     // the slide step it takes onto ice lasts a tick less than the two it should. One tick more makes up for it.
     if (w.cc3dPace && !w.ccPassOpen && spawned.isSliding && spawned.arrivalTicks === undefined && w.entities.includes(spawned)) returnSpentTick(slowsCountdowns(w), spawned);
     // The same for a block: its first wait is counted down by the pass that follows.

@@ -82,7 +82,7 @@ function turnedBy(dir: Direction, quarterTurns: number): Direction {
 }
 
 /**
- * A converted CC3D bot faces the way of every step it takes, pushed, slid or carried (Cc3dSimulation.startStep gives the
+ * A converted CC3D bot faces the way of every step it takes, pushed, slid or carried (Cc3dSimulation.beginStep gives the
  * mob the direction of the step), refused or not. Does nothing for a native turret, which is turned by the player's push only.
  */
 export function faceTurretStep(w: EpoxyWorld, entity: RuntimeEntity, dir: Direction): void {
