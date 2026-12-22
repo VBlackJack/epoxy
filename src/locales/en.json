@@ -2213,6 +2213,9 @@
       "unreachable_chips": {
         "label": "Error: Only {reachable}/{required, plural, one {# chip is} other {# chips are}} reachable from start."
       },
+      "unreachable_chips_ungated": {
+        "label": "Warning: Only {reachable}/{required, plural, one {# chip is} other {# chips are}} reachable from start. A converted CC3D level asks for no chips at the Exit Portal, which is reachable."
+      },
       "unreachable_exit": {
         "label": "Error: The Exit Portal is blocked or unreachable."
       },
