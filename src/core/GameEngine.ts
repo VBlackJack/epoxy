@@ -2122,12 +2122,6 @@ export class GameEngine {
     return moved;
   }
 
-  /**
-   * One step of the player. CC2 engine, actor order (cc2ActorOrder): the input is stored and played by the player's turn in the
-   * entity pass, so the return is not the step's outcome: false for what the input alone decides (paused, dead or done, a step
-   * still being waited out, locked on ice, leaving a teleporter), true when stored; getLastPlayerTurn tells what the turn did after
-   * the tick. A second input before the tick replaces the first (the last wins). Any other level steps at once and returns the outcome.
-   */
   /** Starts play at the tick `origin`: the turrets' clock runs from it, and the rotating bots of a CC3D level turn once. */
   private startPlayClock(origin: number): void {
     this.w.playStartTick = origin;
@@ -2139,6 +2133,12 @@ export class GameEngine {
     if (awaitsCc3dPlayStart(this.w)) this.startPlayClock(this.ticksElapsed);
   }
 
+  /**
+   * One step of the player. CC2 engine, actor order (cc2ActorOrder): the input is stored and played by the player's turn in the
+   * entity pass, so the return is not the step's outcome: false for what the input alone decides (paused, dead or done, a step
+   * still being waited out, locked on ice, leaving a teleporter), true when stored; getLastPlayerTurn tells what the turn did after
+   * the tick. A second input before the tick replaces the first (the last wins). Any other level steps at once and returns the outcome.
+   */
   public attemptPlayerMove(dir: Direction): boolean {
     return this.tellWinAfter(() => this.attemptPlayerMoveBody(dir));
   }

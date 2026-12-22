@@ -541,12 +541,6 @@ export function isShooterCovered(cell: Cc3dCell | undefined): boolean {
 }
 
 /**
- * The keys that come from how elements relate to one another rather than from one element: a trap nobody works (played
- * as the sealed trap),
- * a clone switch with nothing to clone, a bomb sharing its cell with an item, a covered shooter, gravel in a level
- * with a reflector.
- */
-/**
  * Whether the simulation starts this level as it loads: the rule reads the world with its devices settled, as there.
  * No draw is made, so the seed does not matter.
  */
@@ -556,6 +550,12 @@ function startsAtLoad(level: Cc3dLevel): boolean {
   return mustStartAtLoad(world);
 }
 
+/**
+ * The keys that come from how elements relate to one another rather than from one element: a trap nobody works (played
+ * as the sealed trap),
+ * a clone switch with nothing to clone, a bomb sharing its cell with an item, a covered shooter, gravel in a level
+ * with a reflector.
+ */
 function relationKeys(level: Cc3dLevel): string[] {
   const keys: string[] = [];
   const links = cc3dLinks(level);
