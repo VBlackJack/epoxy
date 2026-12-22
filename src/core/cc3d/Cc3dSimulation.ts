@@ -422,10 +422,9 @@ export class Cc3dSimulation implements RuleContext {
     actor.dir = dir;
     const to = neighbour(actor, dir);
     onStartEntering(this, actor, to);
+    const fast = intent === 'forced' || entersFast(this.world, actor, to);
     moveActor(this.world, actor, to.x, to.y);
     if (actor.kind === 'player') takeOnEntry(this, to);
-    // Judged after what the player takes: an ice or force orb on its own floor makes this a normal step.
-    const fast = intent === 'forced' || entersFast(this.world, actor, to);
     actor.exitDir = null;
     actor.carried = intent === 'forced';
     actor.chose = intent === 'chosen';

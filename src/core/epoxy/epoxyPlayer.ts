@@ -1362,9 +1362,9 @@ function applyArrivalItem(ctx: EpoxyContext, x: number, y: number, itemId: strin
     return false;
   }
   if (itemDef.collectible === 'chip' && defersStepEffects(w) && !atStepEnd) {
-    // CC3D and CC2 pick the chip up when the step ends. The keys and tools below are taken at the start of the step, as our
-    // CC3D engine takes them (Cc3dSimulation, takeOnEntry); CC2 takes them at the end, which only a monster or a button
-    // acting inside the step could tell.
+    // CC3D and CC2 pick the chip up when the step ends. The keys and tools below are still taken at the start of the step: a
+    // known gap, as only a monster or a button acting inside the step could tell. The speed orb is not part of it: CC3D
+    // takes that one as the step starts too.
     cc3dArrivalOf(w.player).chip = { x, y };
   } else if (itemDef.collectible === 'chip') {
     takeChip(ctx, x, y, itemDef);

@@ -50,7 +50,7 @@ describe('replaySignature', () => {
     expect(replaySignature(CC_FLAVOR)).toBe(`epoxy-cc:${CC_RULES_VERSION}`);
     expect(replaySignature(CC2_IMPORT)).toBe(`epoxy-cc2:${CC2_RULES_VERSION}`);
     expect(replaySignature(LYNX)).toBe('lynx:1');
-    expect(replaySignature(CC3D)).toBe('cc3d:4');
+    expect(replaySignature(CC3D)).toBe('cc3d:3');
   });
 
   it('signs a CC3D level converted to Epoxy with the pace version, found by its id or its CC3D source', () => {
