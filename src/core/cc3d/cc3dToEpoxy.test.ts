@@ -308,6 +308,13 @@ const STRUCTURAL_CASES: StructuralCase[] = [
     }
   },
   {
+    key: 'start_at_load',
+    build: () => convertRows(['#######', '#@!...#', '#######'], { '!': { mob: { kind: 'screamer', dir: 'E' } } }),
+    check: (result) => {
+      expect(result.report.approx.map((e) => e.key)).toContain('start_at_load');
+    }
+  },
+  {
     key: 'clone_switch_empty',
     build: () => convertRows(['######', '#@xc.#', '######'], { x: stackOf({ kind: 'clone_switch' }), c: stackOf({ kind: 'clone_machine', dir: 'E' }) }),
     check: (result) => {

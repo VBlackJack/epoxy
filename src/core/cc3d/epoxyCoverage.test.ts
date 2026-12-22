@@ -80,6 +80,7 @@ describe('epoxy coverage table', () => {
     check('appearing_wall_with_monster');
     check('monsters_meet');
     check('time_limit');
+    check('start_at_load');
     expect(missing).toEqual([]);
   });
 
@@ -97,7 +98,7 @@ describe('epoxy coverage table', () => {
     for (const key of [
       'stacked_terrain', 'stacked_runtime', 'panels_on_nonfloor', 'socket_red_stacked', 'trap_unworked',
       'clone_switch_empty', 'bomb_with_item', 'bomb_buried', 'laser_shooter_covered', 'gravel_with_reflector', 'bot_on_clone_machine',
-      'appearing_wall_with_monster', 'monsters_meet', 'time_limit'
+      'appearing_wall_with_monster', 'monsters_meet', 'time_limit', 'start_at_load'
     ]) named.add(key);
     expect(Object.keys(EPOXY_COVERAGE).filter((key) => !named.has(key))).toEqual([]);
   });
@@ -134,7 +135,7 @@ describe('classifyLevel', () => {
   });
 
   it('calls a level with a water cell exact now that the dirt block makes dirt_3d', () => {
-    const result = classifyLevel(levelOf(['#####', '#@WX#', '#####']));
+    const result = classifyLevel(levelOf(['######', '#.@WX#', '######']));
     expect(result).toEqual({ verdict: 'exact', lost: [], approx: [] });
   });
 
@@ -320,7 +321,7 @@ describe('classifyLevel', () => {
   });
 
   it('detects panels on water, which cell edges now carry exactly', () => {
-    const onWater = levelOf(['####', '#@W#', '####'], { W: { stack: [{ kind: 'water' }], panels: ['N'] } });
+    const onWater = levelOf(['#####', '#.@W#', '#####'], { W: { stack: [{ kind: 'water' }], panels: ['N'] } });
     expect(elementKeys(onWater).has('panels_on_nonfloor')).toBe(true);
     expect(classifyLevel(onWater).lost).toEqual([]);
     expect(classifyLevel(onWater).approx).toEqual([]);

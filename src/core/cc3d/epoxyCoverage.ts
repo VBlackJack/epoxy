@@ -17,7 +17,9 @@
 import { cc3dLinks } from './cc3dLinks';
 import { MAX_TOOLS } from './cc3dConstants';
 import { isSupportedMonster } from './cc3dMonsterTraits';
-import { isBlockKind } from './cc3dWorld';
+import { updateDevices } from './cc3dDevices';
+import { mustStartAtLoad } from './cc3dStart';
+import { buildWorld, isBlockKind } from './cc3dWorld';
 import { CC3D_COLORS, topTerrain } from './model';
 import type { Cc3dCell, Cc3dColor, Cc3dLevel, Cc3dMobKind, Cc3dTerrain, Cc3dTerrainKind } from './model';
 
@@ -67,12 +69,15 @@ export const KEY_BOT_ON_CLONE_MACHINE = 'bot_on_clone_machine';
 export const KEY_LASER_SHOOTER_COVERED = 'laser_shooter_covered';
 /** A level with a time limit: both engines count it in seconds of ticks from tick 0, but Epoxy ends the run one tick earlier. */
 export const KEY_TIME_LIMIT = 'time_limit';
+/** A level with no first step that leaves the player alive: play starts as it loads (cc3dStart.mustStartAtLoad). */
+export const KEY_START_AT_LOAD = 'start_at_load';
 
 const KEY_SEPARATOR = '_';
 const STACK_SEPARATOR = '+';
 const MIN_STACKED_ENTRIES = 2;
 const MIN_MEETING_MONSTERS = 2;
 const PLAIN_FLOOR = 'floor';
+const COVERAGE_SEED = 0;
 /** Terrain kinds whose colour is part of the key. */
 const COLOR_KEY_KINDS: readonly string[] = ['plate', 'hold_door', 'toggle_door', 'toggle_control'];
 const COLOR_MOB_KIND = 'block_color';
@@ -96,6 +101,8 @@ const SLIME_ORBS_NOTE =
   'A player holding the fire and the water orb together is not hurt by slime and cleans it, as in CC3D (slime_3d, cc3dEvidenceTerrain.test.ts, cc3dEvidenceOrbs.test.ts).';
 const ORB_FIRE_REASON = `The orb protects from fire and not from water, as in CC3D. ${ORB_CAP_NOTE} ${SLIME_ORBS_NOTE}`;
 const ORB_WATER_REASON = `The orb protects from water and not from fire, as in CC3D. ${ORB_CAP_NOTE} ${SLIME_ORBS_NOTE}`;
+const START_AT_LOAD_REASON =
+  'Every first step is refused or deadly, so play starts as the level loads, in both engines (cc3dPlayStart.test.ts). Not observed in the game: this is so that a level where waiting helps can be played.';
 const PLATE_REASON =
   'Measured in cc3dEvidenceDevices.test.ts: the plates and hold doors of each colour agree with CC3D for the player, the dirt, ice and colour blocks (a colour block only on its own colour), every plate of the colour needed at once, a door closing on its occupant, and a golem walking over a plate, with the same door changes in the same order. At rest the walker, limpa, limpy, bouncer, omni, snappy, nibble, the baby blinky, the baby screamer, both legs, both golems and the four bots press as in CC3D, and the blinky and the screamer press in neither.' +
   ' The timing is measured too: a monster crossing a plate, walking on into the door cell, or stopped on the plate by a wall changes the door in the same order in both engines (a monster presses a plate only at rest in both engines), and a dirt or ice block pushed across a plate, at the three paces sampled (4, 8 and 16 ticks between presses), leaves the same state after every press. The player crossing without stopping, sliding over a plate on ice or a force floor, an item on a plate, a block sliding across, the snappy and the four colours were measured to agree too, and the yellow golem is measured in cc3dEvidenceYellowGolem.test.ts. Two monsters meeting head-on agree too, in a bare corridor and in the corpus walks of maps with several walking monsters, except the walker and the omni, which draw their way at random and cannot be matched; the key monsters_meet stays for a map with several walking monsters, one of them a walker or an omni.';
@@ -338,6 +345,7 @@ const APPROX_ENTRIES: Record<string, string> = {
   [KEY_APPEARING_WALL_WITH_MONSTER]: APPEARING_WALL_WITH_MONSTER_REASON,
   [KEY_MONSTERS_MEET]: MONSTERS_MEET_REASON,
   [KEY_TIME_LIMIT]: TIME_LIMIT_REASON,
+  [KEY_START_AT_LOAD]: START_AT_LOAD_REASON,
   reflector:
     'Epoxy plays a reflector as a one-sided mirror that turns shots and beams from its two reflecting faces and destroys the shot from behind (the converter maps it by its reflecting faces, not by reading the letters: LU to one_sided_mirror_sw, DL to one_sided_mirror_nw, UR to one_sided_mirror_se, RD to one_sided_mirror_ne); the existing Epoxy mirrors are two-faced. Single reflectors and chains of two turn a shot as in CC3D (cc3dEvidenceShots.test.ts); a pushed reflector works a shot controller at the start of the push, where CC3D does at its end.',
   walker: WALKER_REASON,
@@ -538,6 +546,16 @@ export function isShooterCovered(cell: Cc3dCell | undefined): boolean {
  * a clone switch with nothing to clone, a bomb sharing its cell with an item, a covered shooter, gravel in a level
  * with a reflector.
  */
+/**
+ * Whether the simulation starts this level as it loads: the rule reads the world with its devices settled, as there.
+ * No draw is made, so the seed does not matter.
+ */
+function startsAtLoad(level: Cc3dLevel): boolean {
+  const world = buildWorld(level, COVERAGE_SEED);
+  updateDevices(world);
+  return mustStartAtLoad(world);
+}
+
 function relationKeys(level: Cc3dLevel): string[] {
   const keys: string[] = [];
   const links = cc3dLinks(level);
@@ -581,6 +599,7 @@ function relationKeys(level: Cc3dLevel): string[] {
     keys.push(KEY_APPEARING_WALL_WITH_MONSTER);
   }
   if (meetingMonstersDiffer(level, links.cloneMachines)) keys.push(KEY_MONSTERS_MEET);
+  if (startsAtLoad(level)) keys.push(KEY_START_AT_LOAD);
   return keys;
 }
 

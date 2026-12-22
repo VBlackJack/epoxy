@@ -22,6 +22,7 @@ import { onStartEntering, updateDevices } from './cc3dDevices';
 import { killMob, resolveShotStep, rotateBots, startBots, updateBeams } from './cc3dLasers';
 import { chooseMonsterDirection } from './cc3dMonsters';
 import { MONSTER_TRAITS, isSupportedMonster } from './cc3dMonsterTraits';
+import { mustStartAtLoad } from './cc3dStart';
 import { BOT_ROTATION_SECONDS, CARDINAL_DIRECTIONS, DEATH_KEY, DeathCause, FALLBACK_TICKS_PER_SECOND, SFX, STEP_TICKS, VISUAL_COLOR } from './cc3dConstants';
 import { StepPlan, planStep } from './cc3dMovement';
 import { ForcedMove, entersFast, forcedMoveOf, inputAllowed, onLeave } from './cc3dTerrainRules';
@@ -107,6 +108,8 @@ export class Cc3dSimulation implements RuleContext {
   ) {
     this.world = world;
     updateDevices(world);
+    // A level with no first step that leaves the player alive starts at once (cc3dStart).
+    if (mustStartAtLoad(world)) this.beginPlay();
     updateBeams(this, false);
   }
 

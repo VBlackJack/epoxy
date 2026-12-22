@@ -4592,6 +4592,10 @@
         "name": "Monstres qui se rencontrent",
         "label": "Le niveau a deux monstres qui marchent ou plus, et l'un d'eux est un marcheur ou un omni, qui tirent leur direction au hasard dans CC3D : deux d'entre eux qui se croisent de face ne peuvent pas être reproduits."
       },
+      "start_at_load": {
+        "name": "Aucun premier pas sans danger",
+        "label": "Tous les premiers pas sont refusés ou mortels : le jeu démarre donc au chargement du niveau et non au premier pas. Cela n'a pas été observé dans le jeu : c'est pour qu'un niveau où attendre aide puisse être joué."
+      },
       "time_limit": {
         "name": "Temps limité",
         "label": "Le niveau est chronométré. La limite est reprise en secondes, mais Epoxy met fin à la partie un tick (50 ms) avant CC3D."

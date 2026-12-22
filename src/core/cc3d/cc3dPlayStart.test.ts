@@ -14,18 +14,22 @@
  * limitations under the License.
  */
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
+import { CC3D_XML_EXTENSION, decodeCc3dFiles } from '../../formats/Cc3dXmlCodec';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { GameEngine } from '../GameEngine';
 import type { CompiledLevel, Direction } from '../types';
-import { device, withMob } from './cc3dEvidenceRig';
+import { device, room, stack, withMob } from './cc3dEvidenceRig';
 import { cc3dLevel, terrain } from './cc3dTestMaps';
 import type { GlyphMeaning } from './cc3dTestMaps';
 import { convertCc3dLevel } from './cc3dToEpoxy';
 import { DifferentialPair } from './cc3dToEpoxyDifferential';
+import { KEY_START_AT_LOAD, classifyLevel } from './epoxyCoverage';
 
 /**
  * Nothing acts before the player's first step, on the CC3D engine and on a converted level. Every run here starts for real (the rigs do
@@ -321,5 +325,183 @@ describe('the speed orb beside a walking monster', () => {
     const run = startRun(rows, CORRIDOR_GLYPHS);
     const frames = playTo(run, 80, [[21, 'E'], [25, 'E']]);
     expect(columnsAfter(frames, [20, 21, 80])).toEqual([1, 2, 9]);
+  });
+});
+
+/** Where each engine says play started: -1 while it waits. */
+function startTicks(pair: DifferentialPair): [number, number] {
+  const sim = (pair.rig.engine as unknown as { sim: { world: { playStart: number } } }).sim;
+  return [sim.world.playStart, (pair.epoxy as unknown as { w: { playStartTick: number } }).w.playStartTick];
+}
+
+const AT_LOAD = [0, 0];
+const WAITING = [-1, -1];
+
+describe('a level with no first step that leaves the player alive', () => {
+  /** A screamer east of the player and walls on his three other sides. */
+  const ROWS = ['#######', '#@!...#', '#######'];
+  const GLYPHS: Record<string, GlyphMeaning> = { '!': ON_FLOOR({ kind: 'screamer', dir: 'E' }) };
+
+  it('starts as it loads, in both engines', () => {
+    const run = startRun(ROWS, GLYPHS);
+    expect(startTicks(run.pair)).toEqual(AT_LOAD);
+    const frames = playTo(run, 8);
+    expect(columnsAfter(frames, [0, 4, 8])).toEqual([3, 4, 5]);
+  });
+
+  it('lets the player follow the monster once it has left', () => {
+    const run = startRun(ROWS, GLYPHS);
+    const frames = playTo(run, 8, [[1, 'E']]);
+    expect(frames[8].startsWith('P2,1 ')).toBe(true);
+  });
+
+  it('kills the player who steps into the monster at once', () => {
+    const run = startRun(ROWS, GLYPHS);
+    const frames = playTo(run, 0, [[0, 'E']]);
+    expect(frames[0].startsWith('P1,1x ')).toBe(true);
+  });
+
+  it('stays started after the first step is undone', () => {
+    const run = startRun(ROWS, GLYPHS);
+    playTo(run, 1, [[1, 'E']]);
+    expect(run.pair.epoxy.undo()).toBe(true);
+    expect(run.pair.rig.engine.undo()).toBe(true);
+    run.ticks = run.pair.epoxy.getTick();
+    const frames = playTo(run, 8);
+    expect(columnsAfter(frames, [4, 8])).toEqual([4, 5]);
+  });
+
+  it('starts the bots with their first turn', () => {
+    const rows = ['######', '#@!..#', '######', '#z####', '######'];
+    const run = startRun(rows, { ...GLYPHS, z: ON_FLOOR({ kind: 'bot_cw', dir: 'E' }) });
+    expect(startTicks(run.pair)).toEqual(AT_LOAD);
+    expect(epoxyView(run.pair.epoxy)).toContain('1,3:S');
+    expect(epoxyView(run.pair.epoxy)).toBe(cc3dView(run.pair));
+  });
+
+  it('is told by its coverage key, and only then', () => {
+    const coverage = (rows: string[], glyphs: Record<string, GlyphMeaning>): string[] => classifyLevel(cc3dLevel(rows, { glyphs }).cc3d!).approx;
+    expect(coverage(ROWS, GLYPHS)).toContain(KEY_START_AT_LOAD);
+    expect(coverage(CORRIDOR_ROWS, CORRIDOR_GLYPHS)).not.toContain(KEY_START_AT_LOAD);
+  });
+
+  const WATER = { kind: 'water' } as const;
+  const FIRE = { kind: 'fire' } as const;
+  /** What stands east of the player, walls on his other sides, and whether the level starts as it loads. */
+  const CASES: ReadonlyArray<readonly [string, GlyphMeaning, boolean]> = [
+    ['water', stack(WATER), true],
+    ['water that holds a water orb', { ...stack(WATER), item: { kind: 'orb_water' } }, false],
+    ['water that holds a fire orb', { ...stack(WATER), item: { kind: 'orb_fire' } }, true],
+    // A block authored on water does not float: it is pushed off and the player drowns.
+    ['water under a colour block', withMob(stack(WATER), { kind: 'block_color', color: 'blue' }), true],
+    ['fire', stack(FIRE), true],
+    ['fire that holds a fire orb', { ...stack(FIRE), item: { kind: 'orb_fire' } }, false],
+    ['slime', stack({ kind: 'slime' }), true],
+    ['a bomb', stack({ kind: 'floor' }, { kind: 'bomb' }), true],
+    ['a wall', terrain('wall'), false],
+    ['floor', terrain('floor'), false],
+    ['dirt', terrain('dirt'), false],
+    ['an appearing wall', stack({ kind: 'floor' }, { kind: 'appearing_wall' }), false],
+    ['a monster', ON_FLOOR({ kind: 'screamer', dir: 'N' }), true],
+    ['a block that can be pushed', ON_FLOOR({ kind: 'block_dirt' }), false]
+  ];
+
+  it.each(CASES)('%s east', (_name, east, startsAtLoad) => {
+    const run = startRun(room('@e..'), { e: east });
+    expect(startTicks(run.pair)).toEqual(startsAtLoad ? AT_LOAD : WAITING);
+  });
+
+  /** Water west of the player, a hold door east of him, and the plate of the door in a room of its own. */
+  const DOOR_ROWS = ['######', '#W@h.#', '######', '#q####', '######'];
+  const doorLevel = (open: boolean, plate: GlyphMeaning): Record<string, GlyphMeaning> => ({
+    h: stack({ kind: 'floor' }, { kind: 'hold_door', color: 'green', open }),
+    q: plate
+  });
+  const GREEN_PLATE = terrain('plate', { color: 'green' });
+
+  it.each([
+    ['a closed door held open by a block on its plate', false, withMob(GREEN_PLATE, { kind: 'block_dirt' }), WAITING, false],
+    ['an open door whose plate is free', true, GREEN_PLATE, AT_LOAD, true]
+  ] as const)('reads the doors as they settle at load: %s', (_name, open, plate, ticks, keyed) => {
+    const glyphs = doorLevel(open, plate);
+    expect(startTicks(startRun(DOOR_ROWS, glyphs).pair)).toEqual(ticks);
+    expect(classifyLevel(cc3dLevel(DOOR_ROWS, { glyphs }).cc3d!).approx.includes(KEY_START_AT_LOAD)).toBe(keyed);
+  });
+
+  it('starts a player loaded on a random floor with only deadly steps: that floor has no way yet', () => {
+    const run = startRun(['#####', '#W@W#', '#####'], { '@': terrain('force_random') });
+    expect(startTicks(run.pair)).toEqual(AT_LOAD);
+  });
+
+  it('does not start a level whose floor carries the player, which the floor starts', () => {
+    const run = startRun(room('@W'), { '@': terrain('force', { dir: 'N' }) });
+    expect(startTicks(run.pair)).toEqual(WAITING);
+  });
+});
+
+/** The CC3D level files of the community corpus, kept outside the repository. */
+const CORPUS_DIR = process.env.CC3D_CORPUS_DIR;
+const CORPUS_TIMEOUT_MS = 600_000;
+const CORPUS_MAPS = 485;
+const TICKS_PER_LETTER = 4;
+/** The maps the rule starts at load, by file name. */
+const STARTED_AT_LOAD = ['15743', '16794', '17565'];
+const SOLVED_MAP = '17565';
+const SOLUTION = '.EEEEEEEEEENWWWWWWWWWWNNNNNNNNNWSSSSSWWSSSSSWWWWWWWSEEEEEESSESEEESSSSSSENNNENEEEEE';
+const SOLUTION_WIN_TICK = 324;
+const WALLED_MAP = '16794';
+const WALLED_MAP_PRESS_TICK = 63;
+const WALLED_MAP_CELL = { x: 7, y: 22 };
+
+describe.skipIf(!CORPUS_DIR)('the corpus before the first step', () => {
+  const load = (name: string): CompiledLevel => {
+    const bytes = new Uint8Array(readFileSync(join(CORPUS_DIR as string, name)));
+    const { levels, failures } = decodeCc3dFiles([{ name, bytes }], 'corpus');
+    expect(failures).toEqual([]);
+    return levels[0];
+  };
+  const files = (): string[] => readdirSync(CORPUS_DIR as string).filter((name) => name.toLowerCase().endsWith(CC3D_XML_EXTENSION));
+  const fileOf = (map: string): CompiledLevel => load(files().find((name) => name.includes(map)) as string);
+
+  it('starts the same three maps as they load in both engines', () => {
+    const cc3d: string[] = [];
+    const epoxy: string[] = [];
+    const names = files();
+    expect(names).toHaveLength(CORPUS_MAPS);
+    for (const name of names) {
+      const source = load(name);
+      const pair = new DifferentialPair(source, convertCc3dLevel(source).level, SEED, false);
+      const [a, b] = startTicks(pair);
+      const id = STARTED_AT_LOAD.find((map) => name.includes(map)) ?? name;
+      if (a >= 0) cc3d.push(id);
+      if (b >= 0) epoxy.push(id);
+    }
+    expect(cc3d.sort()).toEqual(STARTED_AT_LOAD);
+    expect(epoxy.sort()).toEqual(STARTED_AT_LOAD);
+  }, CORPUS_TIMEOUT_MS);
+
+  it('lets the player of the walled map live by waiting', () => {
+    const source = fileOf(WALLED_MAP);
+    const pair = new DifferentialPair(source, convertCc3dLevel(source).level, SEED, false);
+    for (let tick = 0; tick <= WALLED_MAP_PRESS_TICK; tick++) {
+      if (tick === WALLED_MAP_PRESS_TICK) {
+        pair.rig.press('N');
+        pair.epoxy.attemptPlayerMove('N');
+      }
+      pair.rig.tick(1);
+      pair.epoxy.tick();
+    }
+    for (const player of [pair.rig.player, pair.epoxy.getPlayer()]) expect([player.x, player.y, player.alive]).toEqual([WALLED_MAP_CELL.x, WALLED_MAP_CELL.y, true]);
+  });
+
+  it('can be won where every first step was deadly', () => {
+    const engine = new GameEngine();
+    engine.loadLevel(convertCc3dLevel(fileOf(SOLVED_MAP)).level, SEED);
+    for (let tick = 0; tick < SOLUTION.length * TICKS_PER_LETTER && !engine.isLevelCompleted(); tick++) {
+      const letter = tick % TICKS_PER_LETTER === 0 ? SOLUTION[tick / TICKS_PER_LETTER] : '.';
+      if (letter !== '.') engine.attemptPlayerMove(letter as Direction);
+      engine.tick();
+    }
+    expect([engine.isLevelCompleted(), engine.getTick()]).toEqual([true, SOLUTION_WIN_TICK]);
   });
 });

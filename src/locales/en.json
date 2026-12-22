@@ -4592,6 +4592,10 @@
         "name": "Walking monsters that meet",
         "label": "The level has two or more walking monsters, and one of them is a walker or an omni, which draw their way at random in CC3D: two of them meeting head-on cannot be matched."
       },
+      "start_at_load": {
+        "name": "No safe first step",
+        "label": "Every first step is refused or deadly, so play starts as the level loads instead of at the first step. This was not observed in the game: this is so that a level where waiting helps can be played."
+      },
       "time_limit": {
         "name": "Time limit",
         "label": "The level is timed. The limit carries over in seconds, but Epoxy ends the run one tick (50 ms) before CC3D does."

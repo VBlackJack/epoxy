@@ -113,6 +113,7 @@ import { refreshBeams, resolveLasers } from './epoxy/epoxyLasers';
 import { droppedActorId, launchRollingBall } from './epoxy/epoxyRollingBall';
 import { advanceShots, canThrowStone, shotsStateKey, throwStone } from './epoxy/epoxyShots';
 import { mergeBeamCells, startCc3dTurrets, turnTurrets, turretPhaseKey } from './epoxy/epoxyTurrets';
+import { mustStartCc3dAtLoad } from './epoxy/epoxyCc3dStart';
 import {
   EpoxyContext,
   EpoxyVisualKind,
@@ -355,6 +356,12 @@ export class GameEngine {
     this.playingStored = false;
     this.deferredUndo = undefined;
     this.lastPlayerTurn = undefined;
+    // A converted CC3D level with no first step that leaves the player alive starts at once (epoxyCc3dStart).
+    if (mustStartCc3dAtLoad(this.w)) {
+      this.startPlayClock(this.ticksElapsed);
+      refreshBeams(this.w);
+      this.w.beamDirty = true;
+    }
   }
 
   /**
