@@ -543,10 +543,10 @@ function refusesHazard(w: EpoxyWorld, type: string, hazard: NonNullable<TileDefi
 
 /**
  * On a converted CC3D level a bomb on top of its cell acts for the whole cell (cc3dTerrainRules.terrainAdmits), so the floor
- * under it refuses no block: the block steps in and sets it off. A bomb kept under a door, a gate or a false wall does not act:
+ * under it refuses no block and no monster: what steps in sets it off. A bomb kept under a door, a gate or a false wall does not act:
  * the cover, which is then the terrain, decides (cc3dEvidenceBombAndWall.test.ts).
  */
-function holdsCc3dBomb(w: EpoxyWorld, x: number, y: number): boolean {
+export function holdsCc3dBomb(w: EpoxyWorld, x: number, y: number): boolean {
   const item = w.items[y][x];
   if (!w.cc3dPace || item === null || ConfigRegistry.getTile(item).hazard !== 'bomb') return false;
   const cover = ConfigRegistry.getTile(w.terrain[y][x]);

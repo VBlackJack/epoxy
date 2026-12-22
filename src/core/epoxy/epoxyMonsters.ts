@@ -69,7 +69,7 @@ import { ButtonAction, CcArrival, Direction, EntityDefinition, PlayerState, Rela
 import { isCc2YellowTank, markYellowButtonArrival } from './epoxySteering';
 import { CC2_BLOB_BEHAVIOR_DEFAULT, CcGenerators, drawBlobDirection, drawCc2BlobDirection, drawWalkerByte, drawWalkerTurn } from './ccGenerators';
 import { actorAtRest } from './epoxySignals';
-import { attemptPushBlock, canPushBlock, eraseSplash, leaveBlockSplash, leaveSplash, pruneSplashes, stepSlidingBlock } from './epoxyBlocks';
+import { holdsCc3dBomb, attemptPushBlock, canPushBlock, eraseSplash, leaveBlockSplash, leaveSplash, pruneSplashes, stepSlidingBlock } from './epoxyBlocks';
 import { isLitChargeItem } from './epoxyCharges';
 import { advanceEmulation, emulatedDef } from './epoxyEmulation';
 import { CC2_FRAMES_PER_TICK, PRE_PASS_END_FRAME_SHIFT, drawRffEntity, forceCycleArrival, isRffYellowTank, rffActive, rffDefer, rffHolds, rffStepStart } from './epoxyForceCycle';
@@ -1195,7 +1195,7 @@ function stepMonster(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
     retimeQueuedPresses(w, entity, queuedBefore);
     return alive;
   }
-  const enteredSlide = !floorFree && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined;
+  const enteredSlide = !floorFree && !holdsCc3dBomb(w, entity.x, entity.y) && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined;
   // A step the floor carried, or one that enters ice or a force floor, lasts the fast floor step.
   if (leftSlide || enteredSlide) setCountdown(slowsCountdowns(w), entity, 'cooldownTicks', CC3D_MONSTER_FLOOR_STEP_TICKS, true);
   else if (rests) setCountdown(slowsCountdowns(w), entity, 'cooldownTicks', CC3D_MONSTER_STEP_TICKS, true);
@@ -1839,7 +1839,7 @@ function markStepEndFrames(
 export function cc3dReleaseStepTicks(w: EpoxyWorld, entity: RuntimeEntity): number {
   const def = ConfigRegistry.getEntityDef(entity.type);
   const floorFree = def?.ignoresSlidingFloors === true || def?.ignoresFloorEffects === true;
-  if (!floorFree && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined) return CC3D_MONSTER_FLOOR_STEP_TICKS;
+  if (!floorFree && !holdsCc3dBomb(w, entity.x, entity.y) && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined) return CC3D_MONSTER_FLOOR_STEP_TICKS;
   if (CC3D_RESTING_TYPES.includes(entity.type)) return CC3D_MONSTER_STEP_TICKS;
   return (def?.moveIntervalTicks || DEFAULT_MONSTER_MOVE_INTERVAL_TICKS) + 1;
 }
@@ -2574,7 +2574,8 @@ export function canMonsterEnter(
   // CC2 engine: a monster holding the steel foil that probes a wall turns it to steel, as the player does (Lexy wall.on_bumped fires in
   // the decision, move and teleport checks, game.js:1765, 2166, 2439; tiletypes.js:393-400). The terrain is read after the bump.
   if (usesCc2Engine(w.level) && !w.cc3dPace && monster.heldTools !== undefined) foilBumpedWall(w, nx, ny, monster.heldTools);
-  const destTileId = w.terrain[ny][nx];
+  // A converted CC3D level: a bomb lying on top of the cell is all a monster reads there (holdsCc3dBomb).
+  const destTileId = holdsCc3dBomb(w, nx, ny) ? FLOOR_TILE_ID : w.terrain[ny][nx];
   const destTile = ConfigRegistry.getTile(destTileId);
   // CC2 engine: a hint bars every monster but the ghost, the rover, the rolling ball and the mirrors (Lexy hint blocks_collision
   // holds block_cc1 and monster_typical, which those lack).
