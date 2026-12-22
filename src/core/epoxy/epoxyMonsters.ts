@@ -106,6 +106,7 @@ import {
   CC2_PARK_FRAME,
   isClassicCc1,
   isCc2FloorLike,
+  isDrawnForceFloor,
   fixedForceWay,
   forceWayAt
 } from './epoxyWorld';
@@ -1156,7 +1157,7 @@ export function stepClassicMonsterOutOfTurn(ctx: EpoxyContext, entity: RuntimeEn
  */
 function stepMonster(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   const w = ctx.world;
-  const fromLoadIce = isOnLoadIce(w, entity);
+  const fromLoadFloor = isOnLoadFloor(w, entity);
   if (!w.cc3dPace) return stepMonsterCore(ctx, entity);
   const def = ConfigRegistry.getEntityDef(entity.type);
   const floorFree = def?.ignoresSlidingFloors === true || def?.ignoresFloorEffects === true;
@@ -1168,7 +1169,7 @@ function stepMonster(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   const ready = entity.cooldownTicks === 0;
   const fromX = entity.x;
   const fromY = entity.y;
-  const leftSlide = !floorFree && !fromLoadIce && ConfigRegistry.getTile(w.terrain[fromY]?.[fromX]).slideType !== undefined;
+  const leftSlide = !floorFree && !fromLoadFloor && ConfigRegistry.getTile(w.terrain[fromY]?.[fromX]).slideType !== undefined;
   // A resting monster decides nothing, but the floor still carries it.
   if (ready && resting && !leftSlide) return true;
   const queuedBefore = w.ccArrivals.length;
@@ -1204,11 +1205,14 @@ function stepMonster(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
 }
 
 /**
- * A converted CC3D level: whether the monster still stands on the ice it was loaded on. As on the CC3D engine, that ice has no
- * hold on it: it decides and steps as on plain floor until it has left the cell (cc3dPlayStart.test.ts). Never observed in the game.
+ * A converted CC3D level: whether the monster still stands on the ice or the drawn force floor it was loaded on. As on the CC3D
+ * engine, that floor has no hold on it: it decides and steps as on plain floor until it has left the cell (cc3dPlayStart.test.ts).
+ * Never observed in the game.
  */
-function isOnLoadIce(w: EpoxyWorld, entity: RuntimeEntity): boolean {
-  return w.cc3dPace && entity.atLoadCell === true && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType === 'ice';
+function isOnLoadFloor(w: EpoxyWorld, entity: RuntimeEntity): boolean {
+  if (!w.cc3dPace || entity.atLoadCell !== true) return false;
+  const tile = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
+  return tile.slideType === 'ice' || isDrawnForceFloor(tile);
 }
 
 /** The presses the monster queued in this step (from index `first` on) are applied when its step ends: the pass its cooldown runs out in. */
@@ -1284,7 +1288,7 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity, onReveal?: ()
   // A rover decides each step with the behaviour of the monster it is imitating just now. Each decision is counted,
   // except while it slides (Lexy decides nothing then).
   const slideTileAt = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
-  const sliding = slideTileAt.slideType !== undefined && !slideImmune(w, entity, slideTileAt) && !isOnLoadIce(w, entity);
+  const sliding = slideTileAt.slideType !== undefined && !slideImmune(w, entity, slideTileAt) && !isOnLoadFloor(w, entity);
   // On a CC2-engine level the decision pass has already counted a rover's decision (it holds a plan): not counted twice.
   const behaviour = sliding || w.ccPlans.has(entity.uid) ? emulatedDef(entity, def) : advanceEmulation(entity, def);
   let chosenDir: Direction | null;
@@ -2145,7 +2149,7 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
   // CC2 engine: Lexy ice has no on_ready, so a monster still on its ice load cell decides as on plain ground (make_actor_decision).
   // The wall followers and the ball keep their own load-cell decision (see LOAD_CELL_ICE_PATTERNS at the decision pass).
   const cc2LoadIce = usesCc2Engine(w.level) && !w.cc3dPace && currentTile.slideType === 'ice' && monster.atLoadCell === true && !LOAD_CELL_ICE_PATTERNS.has(def.movementPattern ?? '');
-  const loadIce = cc2LoadIce || isOnLoadIce(w, monster);
+  const loadIce = cc2LoadIce || isOnLoadFloor(w, monster);
   const slidesFree = ownDef?.ignoresSlidingFloors === true || slideImmune(w, monster, currentTile) || loadIce;
   // CC2 engine: an actor that slides (ice, force floor, a ghost on ice) decides its way with no collision check (Lexy game.js 1713-1722),
   // so these probes kill nobody (killCell false); the step probe of its move still does.

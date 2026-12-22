@@ -1763,6 +1763,11 @@ export function isTrapOpenedByWireOnly(w: EpoxyWorld, tx: number, ty: number): b
   return !(links !== undefined && links.some((link) => isButtonPressed(w, link.buttonX, link.buttonY)));
 }
 
+/** A force floor whose way is drawn: random or turning. On a converted CC3D level it has none before something enters it. */
+export function isDrawnForceFloor(tile: TileDefinition): boolean {
+  return tile.slideType === 'force' && (tile.forceDirection === 'RANDOM' || tile.forceCycle === true);
+}
+
 export function isCellClosedTrap(w: EpoxyWorld, tx: number, ty: number): boolean {
   if (w.trapLatch !== null) {
     const latched = w.trapLatch.get(ty * mapWidth(w) + tx);

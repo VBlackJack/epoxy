@@ -299,6 +299,22 @@ describe('a monster loaded on ice', () => {
   });
 });
 
+describe('a monster loaded on a random force floor', () => {
+  const OPEN_ROOM = ['#########', '#.......#', '#.......#', '#...m...#', '#.......#', '#.......#', '#########', '#@.######', '#########'];
+
+  /** The cell of the bouncer after ticks 0, 3, 4, 7 and 8: the floor has no way yet, so it walks at its own pace. */
+  it.each([
+    ['N', ['4,2', '4,2', '4,1', '4,1', '4,2']],
+    ['E', ['5,3', '5,3', '6,3', '6,3', '7,3']],
+    ['S', ['4,4', '4,4', '4,5', '4,5', '4,4']],
+    ['W', ['3,3', '3,3', '2,3', '2,3', '1,3']]
+  ] as const)('decides and steps as on CC3D, facing %s', (dir, cells) => {
+    const run = startRun(OPEN_ROOM, { m: withMob(terrain('force_random'), { kind: 'bouncer', dir }) });
+    const frames = playTo(run, 24, [[0, 'E']]);
+    expect([0, 3, 4, 7, 8].map((tick) => frames[tick].split(' ')[1])).toEqual(cells);
+  });
+});
+
 describe('the legs on a coloured plate', () => {
   type Way = 'F' | 'R' | 'L' | 'B';
   type Plate = 'red' | 'green' | 'blue' | 'yellow' | null;

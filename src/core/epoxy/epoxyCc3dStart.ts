@@ -19,7 +19,7 @@ import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import type { Direction, TileDefinition } from '../types';
 import { canPushBlock } from './epoxyBlocks';
 import { isCarriedByForceFloor } from './epoxyPlayer';
-import { EpoxyWorld, canPlayerEnter, getEntityAt, isCellClosedTrap, isEdgeBlocked, isInBounds } from './epoxyWorld';
+import { EpoxyWorld, canPlayerEnter, getEntityAt, isCellClosedTrap, isDrawnForceFloor, isEdgeBlocked, isInBounds } from './epoxyWorld';
 
 type FirstStep = 'refused' | 'deadly' | 'safe';
 
@@ -62,7 +62,7 @@ export function mustStartCc3dAtLoad(w: EpoxyWorld): boolean {
   const { x, y } = w.player;
   const here = ConfigRegistry.getTile(w.terrain[y][x]);
   // A random floor draws its way as it is entered: the one the player is loaded on has none yet and does not carry him.
-  const undrawn = (here.forceDirection === 'RANDOM' || here.forceCycle === true) && w.player.slideDir === null;
+  const undrawn = isDrawnForceFloor(here) && w.player.slideDir === null;
   if ((isCarriedByForceFloor(w, here) && !undrawn) || isCellClosedTrap(w, x, y)) return false;
   const steps = ORDERED_DIRECTIONS.map((dir) => firstStep(w, dir));
   return !steps.includes('safe') && steps.includes('deadly');
