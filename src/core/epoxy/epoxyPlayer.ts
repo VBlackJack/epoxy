@@ -2100,6 +2100,8 @@ export function processPlayerSlideStep(ctx: EpoxyContext): void {
       if (!bouncedMoved && !keepsIceSlide) {
         w.player.isSliding = false;
         w.player.slideDir = null;
+        // CC3D: refused both ways, he is at rest and free at once.
+        if (w.cc3dPace) w.player.moveCooldown = 0;
       }
     } else if (refusedOnTurningForceFloor(w, currentTile, mover)) {
       // CC2 engine: a refused forced step on a turning (random) force floor steps on the cell again, which turns the floor, and

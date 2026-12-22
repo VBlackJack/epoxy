@@ -161,7 +161,7 @@ const GOLEM_CONTROL_YELLOW_REASON =
 const LASER_AGREEING =
   ' Measured against the CC3D engine tick by tick in cc3dEvidenceShots.test.ts, these agree: what stops a shot (the exit and a recessed wall let it pass, an ice corner does not stop it), the first thing a shot hits (the player, then an item, then the occupant), a controller worked by the player at the end of his step, a controller worked by a pushed block, a bot or a walking monster, a shooter that nothing works as an obstacle, and reflectors alone or in a chain.';
 const LASER_REMAINING =
-  ' What still differs: a press made while the player\'s step is under way is kept by CC3D and dropped by Epoxy; a monster that kills the player ends in his cell in Epoxy only (drawing). No shot was ever seen in the real game [unverified].';
+  ' What still differs: a monster that kills the player ends in his cell in Epoxy only (drawing). No shot was ever seen in the real game [unverified].';
 /**
  * The speed orb is exact except on a map that holds something of orbSpeedMayDiffer (coverageEntryOf): this text is for
  * those maps, and is the one shown to the player (locales).

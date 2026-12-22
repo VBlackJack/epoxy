@@ -257,6 +257,12 @@ export class GameEngine {
   private moveDepth = 0;
   /** The win of a move in progress, waiting until that move has its step count and its history entry. */
   private winToTell: (() => void) | undefined;
+  // A converted CC3D level, as on its own engine: the direction the page holds, the press kept until the player is free, and a
+  // press refused because he was busy, which becomes the kept one only if a page reports its held direction before the next
+  // tick (a replay, a tapped walk and a prover press without doing so). None of the three is part of the undo state.
+  private heldDirection: Direction | null = null;
+  private keptPress: Direction | null = null;
+  private refusedPress: Direction | null = null;
   private timedMoveHistory: TimedMove[] = [];
   /** CC2 engine, actor order: the running tick's own state; undefined between ticks and on any other level. */
   private actorTick: ActorTick | undefined;
@@ -334,6 +340,8 @@ export class GameEngine {
     const isRestart = this.w.level !== undefined && this.w.level.id === level.id;
     // The score is committed once the world has started: a level that fails to start leaves the score where it was.
     startLevelWorld(this.ctx, level, seed);
+    this.forgetPresses();
+    this.heldDirection = null;
     if (isRestart) {
       this.totalScore = this.scoreAtLevelStart;
     } else {
@@ -1173,6 +1181,7 @@ export class GameEngine {
     }
     const snap = this.undoStack.pop();
     if (!snap) return false;
+    this.forgetPresses();
     this.restoreState(snap);
     AudioManager.playStep(null);
     return true;
@@ -1323,7 +1332,52 @@ export class GameEngine {
     return this.w.player.alive && !this.w.levelCompleted;
   }
 
+  /**
+   * The page's report of the direction held down, once before each tick (see PlayEngine). Only a converted CC3D level reads it: it
+   * then takes the held direction and keeps a press made during a step, as the CC3D engine does (cc3dEvidenceKeptPress.test.ts).
+   */
+  public get holdPlayerDirection(): ((dir: Direction | null) => void) | undefined {
+    return this.w.cc3dPace ? this.holdDirection : undefined;
+  }
+
+  private readonly holdDirection = (dir: Direction | null): void => {
+    this.heldDirection = dir;
+    this.keptPress = this.refusedPress ?? this.keptPress;
+    this.refusedPress = null;
+  };
+
+  private forgetPresses(): void {
+    this.keptPress = null;
+    this.refusedPress = null;
+  }
+
+  /** A press is dropped, not kept, while ice slides the player or a teleporter pad holds his exit (Cc3dSimulation.inputAllowed). */
+  private dropsCc3dPress(): boolean {
+    const p = this.w.player;
+    return p.teleportExit !== undefined || (p.isSliding && ConfigRegistry.getTile(this.w.terrain[p.y][p.x]).slideType === 'ice');
+  }
+
+  /** Whether the player of a converted CC3D level is in a step: a force floor's step is timed by the slide, any other by the move. */
+  private isCc3dPlayerBusy(): boolean {
+    const p = this.w.player;
+    return p.isSliding ? p.slideCooldown > 0 : p.moveCooldown > 0 || p.cc3dArrival !== undefined;
+  }
+
+  /** Before a tick of a converted CC3D level: the free player takes the kept press, or else the held direction. */
+  private playPageInput(): void {
+    this.refusedPress = null;
+    if (!this.w.player.alive || this.w.levelCompleted || this.dropsCc3dPress()) {
+      this.keptPress = null;
+      return;
+    }
+    const dir = this.keptPress ?? this.heldDirection;
+    if (dir === null || this.isCc3dPlayerBusy()) return;
+    this.keptPress = null;
+    this.attemptPlayerMove(dir);
+  }
+
   public tick(): void {
+    if (this.w.cc3dPace && !this.paused) this.playPageInput();
     if (this.paused || !this.w.player.alive || this.w.levelCompleted) {
       return;
     }
@@ -2153,7 +2207,16 @@ export class GameEngine {
     const softOverride = softPadOverrideDue(this.w);
     // A converted CC3D level: the player decides only once his step is over, so one still waiting to act (a chip, a clone
     // switch, a jump) bars the input. It always acts at the true end of the step (see applyCc3dStepEnd), so this never sticks.
-    if (isLockedByIce || this.w.player.moveCooldown > 0 || (this.w.player.teleportExit !== undefined && !softOverride) || (this.w.cc3dPace && this.w.player.cc3dArrival !== undefined)) {
+    if (this.w.cc3dPace) {
+      if (this.dropsCc3dPress()) {
+        this.forgetPresses();
+        return false;
+      }
+      if (this.isCc3dPlayerBusy()) {
+        this.refusedPress = dir;
+        return false;
+      }
+    } else if (isLockedByIce || this.w.player.moveCooldown > 0 || (this.w.player.teleportExit !== undefined && !softOverride)) {
       return false;
     }
 
@@ -2169,8 +2232,10 @@ export class GameEngine {
       // input along that axis is refused both ways (Cc3dSimulation.inputAllowed).
       const keptDrift = this.w.cc3dPace && !this.w.player.isSliding;
       // CC2 engine: a player with the choice may walk against the floor (Lexy: any direction overrides a force floor).
-      const refusesOpposite = !usesCc2Engine(this.w.level);
-      if (activeForceDir && ((refusesOpposite && dir === OPPOSITE_DIRECTION[activeForceDir]) || (keptDrift && dir === activeForceDir))) {
+      // A converted CC3D level: he steps off a force floor sideways only, never along it either way.
+      const refusesOpposite = !usesCc2Engine(this.w.level) || this.w.cc3dPace;
+      const refusesAlong = keptDrift || this.w.cc3dPace;
+      if (activeForceDir && ((refusesOpposite && dir === OPPOSITE_DIRECTION[activeForceDir]) || (refusesAlong && dir === activeForceDir))) {
         AudioManager.playSfx('blocked');
         return false;
       }
@@ -2231,6 +2296,7 @@ export class GameEngine {
     // A converted CC3D level: a step into a monster kills the player where he stands; it counts as a step (Cc3dSimulation.decidePlayer) but leaves nothing behind.
     const diedInPlace = moved && this.w.cc3dPace && !mover.alive && mover.x === fromX && mover.y === fromY;
     if (moved) {
+      this.forgetPresses();
       if (!diedInPlace) lightDepartedDynamite(this.w, this.ticksElapsed);
       // CC2 engine, actor order: a move played at the player's place in the pass (his stored input or a forced step) settles no
       // wire: Lexy runs no wire phase between the actions, so what he pressed reaches the wires at the settle of the tick, and the
