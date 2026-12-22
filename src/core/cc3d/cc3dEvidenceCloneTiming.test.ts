@@ -299,14 +299,6 @@ function expectPinned(setup: Setup, tick: number, field: Divergence['field'], la
   return run;
 }
 
-/** The settled state (bodies, terrain, bombs) of the last frame is the same in both engines. */
-function expectSettledEqual(run: TickRun, label: string): void {
-  const { cc3d, epoxy } = run.frames[lastTick(run)];
-  expect(epoxy.bodies.map(bodyText).sort(), label).toEqual(cc3d.bodies.map(bodyText).sort());
-  expect(epoxy.terrain.join(','), label).toBe(cc3d.terrain.join(','));
-  expect(epoxy.bombs, label).toEqual(cc3d.bombs);
-}
-
 // ------------------------------------------------- 1. copy timing (guard)
 
 describe('the copy leaves the machine at the same absolute tick in both engines', () => {
@@ -682,21 +674,19 @@ describe('a reflector let out of a machine plays as the CC3D block it is', () =>
   });
 });
 
+describe('a block onto a teleporter goes through at the end of its step in both engines', () => {
+  it('a pushed block', () => {
+    expectSameEveryTick({ rows: room('@Kk.....', '.......k.'), glyphs: {}, presses: PRESS_E, ticks: 30 }, 'pushed');
+  });
+
+  it('a cloned block', () => {
+    expectSameEveryTick({ rows: room('@xMk....', '.......k.'), glyphs: { x: device('clone_switch'), M: machine(DIRT_BLOCK) }, presses: PRESS_E, ticks: 30 }, 'cloned');
+  });
+});
+
 // ------------------------------------------------------- 7. pinned differences
 
 describe('known differences, pinned (the engines differ here; none of them is fixed by the clone timing work)', () => {
-  describe('a block onto a teleporter goes through at once in Epoxy, at the end of its step in CC3D; the settled state is the same', () => {
-    it('a pushed block', () => {
-      const run = expectPinned({ rows: room('@Kk.....', '.......k.'), glyphs: {}, presses: PRESS_E, ticks: 30 }, 0, 'bodies', 'pushed');
-      expectSettledEqual(run, 'pushed');
-    });
-
-    it('a cloned block', () => {
-      const run = expectPinned({ rows: room('@xMk....', '.......k.'), glyphs: { x: device('clone_switch'), M: machine(DIRT_BLOCK) }, presses: PRESS_E, ticks: 30 }, COPY_TICK, 'bodies', 'cloned');
-      expectSettledEqual(run, 'cloned');
-    });
-  });
-
   it('a yellow golem copy that walks onto a plate: the door opens at tick 7 in CC3D, later in Epoxy', () => {
     const run = expectPinned(
       { rows: room('@x#####', '###..H.', '###MY..', '###....'), glyphs: { x: device('clone_switch'), M: machine({ kind: 'golem_yellow', dir: 'N' }), Y: PLATE_GREEN, H: HOLD_DOOR_GREEN }, presses: PRESS_E, ticks: SHORT_RUN_TICKS },

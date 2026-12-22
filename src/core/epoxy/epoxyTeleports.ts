@@ -15,6 +15,7 @@
  */
 
 import { arrivesAtStepEnd } from './epoxyBlocks';
+import { clearCooldown } from './cc3dCountdown';
 import { holdFrameArrival, PLAIN_STEP_FRAMES } from './epoxyFrames';
 import { playerRailActor } from './epoxyRailsCc2';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
@@ -535,6 +536,11 @@ export function teleportEntity(
         placeEntity(w, entity, candidate.x, candidate.y);
         entity.dir = exitDir;
         entity.teleportExit = exitDir;
+        // A block rests on the pad until that step: the slide or push that brought it is over.
+        if (entity.kind === 'block') {
+          entity.isSliding = false;
+          clearCooldown(entity);
+        }
         if (entity.kind === 'monster') markPadJump(w, entity, { x: fromX, y: fromY }, monsterLandingFrame(entity));
         return true;
       }

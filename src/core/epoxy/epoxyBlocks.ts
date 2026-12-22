@@ -458,8 +458,7 @@ function turnFacingWithTrack(facing: Direction, from: Direction, to: Direction):
 /**
  * Whether the step of a block the player pushes ends later than the push: a CC3D block (Cc3dSimulation.beginStep gives it
  * the player's four ticks) or a block of a CC2-engine level onto a cell that is not ice or a force floor (a teleporter
- * included: the block goes through when its step ends), which are the cells it enters at the fast pace. The CC3D pace is the exception
- * (a teleporter acts at once there; see arrivesAtStepEnd).
+ * included: the block goes through when its step ends), which are the cells it enters at the fast pace.
  */
 function defersArrival(w: EpoxyWorld, block: RuntimeEntity, destX: number, destY: number): boolean {
   if (!usesCc2Engine(w.level) && !playsAsCc3dBlock(w, block.type)) return false;
@@ -469,15 +468,15 @@ function defersArrival(w: EpoxyWorld, block: RuntimeEntity, destX: number, destY
 /**
  * Whether a block that reaches this cell takes a whole step to do so: not onto ice or a force floor, which act at once. On the CC3D
  * pace a bomb lying on the cell covers that floor, so it acts when the step ends (cc3dEvidenceBombAndWall.test.ts). On the CC2
- * engine a teleporter is a step-end cell too (Lexy on_arrive, game.js 2177-2194: only ice and force floors shorten a step): the block
- * teleports when the step ends, the unpowered red pad (teleportsToSelf) included. Every other engine, and the CC3D pace, keep the old
- * timing: a teleporter acts at once.
+ * engine (Lexy on_arrive, game.js 2177-2194: only ice and force floors shorten a step) and on the CC3D pace
+ * (cc3dEvidenceCloneTiming.test.ts) a teleporter is a step-end cell too: the block teleports when the step ends, the unpowered red
+ * pad (teleportsToSelf) included. Every other engine keeps the old timing: a teleporter acts at once.
  */
 export function arrivesAtStepEnd(w: EpoxyWorld, x: number, y: number): boolean {
   const item = w.items[y][x];
   if (w.cc3dPace && item !== null && ConfigRegistry.getTile(item).hazard === 'bomb') return true;
   const tile = ConfigRegistry.getTile(w.terrain[y][x]);
-  if (usesCc2Engine(w.level) && !w.cc3dPace) return tile.slideType === undefined;
+  if (usesCc2Engine(w.level) || w.cc3dPace) return tile.slideType === undefined;
   return tile.slideType === undefined && tile.isTeleporter !== true && tile.teleportsToSelf !== true;
 }
 
@@ -635,6 +634,8 @@ export function moveBlockTo(
   }
   placeEntity(w, block, destX, destY);
   block.dir = dir;
+  // A block that steps before it left its teleport pad by itself (a push) owes that exit no longer.
+  delete block.teleportExit;
   faceTurretStep(w, block, dir);
   // A new step forgets the frame the last one ended at (a clone path sets it again after this call).
   delete block.cc2Frame;
@@ -862,7 +863,8 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
     // destination pad by the push (Lexy pending_push, game.js:1703-1710).
     const queued = usesCc2Engine(w.level) && !w.cc3dPace ? block.cc2PendingPush : undefined;
     if (queued !== undefined) delete block.cc2PendingPush;
-    if (ctx.teleportEntity(block, destX, destY, dir, false, queued)) return;
+    // CC3D: the block lands on the destination pad and steps out on its next turn (see stepSlidingBlock).
+    if (ctx.teleportEntity(block, destX, destY, dir, w.cc3dPace, queued)) return;
     if (queued === undefined && padHoldsExit(w, destX, destY) && w.entities.includes(block)) {
       holdBlockOnPad(w, block, dir);
       return;
@@ -1052,6 +1054,13 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   const takesQueue = entity.cooldownTicks <= 0 || (!entity.isSliding && !fixedForceFloor(w, entity));
   const pending = usesCc2Engine(w.level) && !w.cc3dPace && takesQueue ? entity.cc2PendingPush : undefined;
   const wasSliding = entity.isSliding;
+  // CC3D: a block a teleporter put on its destination pad takes its exit as a forced step on its next turn; refused, it rests there.
+  const padExit = entity.teleportExit;
+  if (padExit !== undefined) {
+    delete entity.teleportExit;
+    entity.dir = padExit;
+    entity.isSliding = true;
+  }
   if (pending !== undefined) {
     delete entity.cc2PendingPush;
     entity.dir = pending;
@@ -1103,13 +1112,14 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
     w.beamDirty = true;
     AudioManager.playSfx('bomb');
     ctx.emitVisual('explosion', nx, ny);
-    moveBlockTo(ctx, entity, nx, ny, slideDir, true, slidesOffCc3d(w, entity, nx, ny, tile), CC3D_SLIDE_OFF_STEP_TICKS);
+    const lateCrush = padExit !== undefined ? defersArrival(w, entity, nx, ny) : slidesOffCc3d(w, entity, nx, ny, tile);
+    moveBlockTo(ctx, entity, nx, ny, slideDir, true, lateCrush, CC3D_SLIDE_OFF_STEP_TICKS);
     return BLOCK_STEP_DONE;
   }
 
   if (isCanBlockEnter(w, entity, nx, ny, slideDir)) {
     // CC2 engine: a block sliding off ice or a force floor onto a plain cell takes a full step; that cell acts at its end.
-    const offCc3d = slidesOffCc3d(w, entity, nx, ny, tile);
+    const offCc3d = padExit !== undefined ? defersArrival(w, entity, nx, ny) : slidesOffCc3d(w, entity, nx, ny, tile);
     const deferred = offCc3d || (usesCc2Engine(w.level) && arrivesAtStepEnd(w, nx, ny));
     moveBlockTo(ctx, entity, nx, ny, slideDir, true, deferred, offCc3d ? CC3D_SLIDE_OFF_STEP_TICKS : undefined);
     return BLOCK_STEP_DONE;
