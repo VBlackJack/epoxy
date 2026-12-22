@@ -91,7 +91,7 @@ function takeYellowPad(w: EpoxyWorld, x: number, y: number, item: TileDefinition
  * that follows the landing is a regular move, which spends the key and opens the door. Undefined for any other cell.
  */
 function doorOpenedByHeldKey(w: EpoxyWorld, exitTile: TileDefinition): TileDefinition | undefined {
-  if (!usesCc2Engine(w.level) || exitTile.requiredKey === undefined) return undefined;
+  if (!(usesCc2Engine(w.level) || w.cc3dPace) || exitTile.requiredKey === undefined) return undefined;
   if ((w.player.keys[exitTile.requiredKey] || 0) <= 0) return undefined;
   return ConfigRegistry.getTile(exitTile.transformsToOnUnlock || FLOOR_TILE_ID);
 }
@@ -102,7 +102,7 @@ function doorOpenedByHeldKey(w: EpoxyWorld, exitTile: TileDefinition): TileDefin
  * Undefined for any other cell, and while a chip is missing. Mirrors doorOpenedByHeldKey.
  */
 function socketOpenedByChips(w: EpoxyWorld, exitTile: TileDefinition): TileDefinition | undefined {
-  if (!usesCc2Engine(w.level) || exitTile.requiresAllChips !== true || w.chipsRemaining > 0) return undefined;
+  if (!(usesCc2Engine(w.level) || w.cc3dPace) || exitTile.requiresAllChips !== true || w.chipsRemaining > 0) return undefined;
   return ConfigRegistry.getTile(exitTile.transformsToOnUnlock ?? FLOOR_TILE_ID);
 }
 
