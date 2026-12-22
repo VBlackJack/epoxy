@@ -742,6 +742,8 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   let revealedUnder = false;
   // True when this step opened a socket or a door (CC2 engine: the cell stays closed to monsters until the step ends).
   let opensTarget = false;
+  // True when he walks onto a socket this step leaves shut under him (a converted CC3D level, see the entry pass below).
+  let walksOntoShutSocket = false;
 
   if (targetTile.requiresAllChips) {
     if (w.chipsRemaining <= 0) {
@@ -784,9 +786,14 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
     const shown = ConfigRegistry.getTile(w.terrain[targetY][targetX]);
     if (shown.requiresAllChips) {
       if (w.chipsRemaining <= 0) {
-        w.terrain[targetY][targetX] = shown.transformsToOnUnlock || FLOOR_TILE_ID;
-        AudioManager.playSfx('socket');
-        ctx.emitVisual('unlock', targetX, targetY, 'yellow');
+        // A converted CC3D level: the step opens the top it was planned on only, so he walks onto the socket under it and
+        // leaves it there, to be opened by his next step onto it (cc3dArrival openOnEntry; cc3dEvidenceUnderDoor.test.ts).
+        walksOntoShutSocket = w.cc3dPace;
+        if (!walksOntoShutSocket) {
+          w.terrain[targetY][targetX] = shown.transformsToOnUnlock || FLOOR_TILE_ID;
+          AudioManager.playSfx('socket');
+          ctx.emitVisual('unlock', targetX, targetY, 'yellow');
+        }
       } else {
         w.statusBannerKey = 'hud.messages.socket_locked';
         AudioManager.playSfx('blocked');
@@ -797,7 +804,7 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
 
   const updatedTargetTile = ConfigRegistry.getTile(w.terrain[targetY][targetX]);
   const itemOnTarget = w.items[targetY][targetX];
-  if (!canPlayerEnter(w, updatedTargetTile, itemOnTarget)) {
+  if (!walksOntoShutSocket && !canPlayerEnter(w, updatedTargetTile, itemOnTarget)) {
     // Bumping a plain wall with the steel foil turns it into a steel wall; the step is refused all the same.
     foilBumpedWall(w, targetX, targetY);
     // A barrier against an item the player carries (terrain, or a no-sign on the item layer): solid until the item is dropped elsewhere.
