@@ -466,8 +466,8 @@ export interface WalkResult {
 }
 
 /** Plays a seeded random walk on both engines, stopping at the first mismatch or when the level ends. */
-export function differentialWalk(source: CompiledLevel, converted: CompiledLevel, seed: number, moves = WALK_MOVES): WalkResult {
-  const pair = new DifferentialPair(source, converted, seed);
+export function differentialWalk(source: CompiledLevel, converted: CompiledLevel, seed: number, moves = WALK_MOVES, started = true): WalkResult {
+  const pair = new DifferentialPair(source, converted, seed, started);
   const next = seededUnit(seed);
   const snapshot = (): string => pair.epoxy.getTerrain().map((row) => row.join(',')).join(';');
   const startTerrain = snapshot();

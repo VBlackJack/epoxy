@@ -297,6 +297,12 @@ describe('a monster loaded on ice', () => {
     const run = startRun(OPEN_ICE, { m: withMob(terrain('ice'), { kind: 'bouncer', dir }) });
     playTo(run, 24, [[0, 'E']]);
   });
+
+  it.each(['limpa', 'snappy', 'baby_blinky'] as const)('a %s does too, whatever it faces', (kind) => {
+    for (const dir of ['N', 'E', 'S', 'W'] as const) {
+      playTo(startRun(OPEN_ICE, { m: withMob(terrain('ice'), { kind, dir }) }), 24, [[0, 'E']]);
+    }
+  });
 });
 
 describe('a monster loaded on a random force floor', () => {
@@ -368,6 +374,14 @@ describe('the legs on a coloured plate', () => {
   it.each(['legs_green', 'legs_red'] as const)('%s on a blue plate draws until it finds the only way open', (kind) => {
     const cell = AHEAD.B.join(',');
     expect(firstSteps(room(kind, 'blue', ['F', 'R', 'L']), PATIENCE)).toEqual([cell, cell]);
+  });
+
+  it.each(['legs_green', 'legs_red'] as const)('%s on blue plates with two ways open draws one way at each decision, as on CC3D', (kind) => {
+    const rows = ['###########', '#BBBBmBBBB#', '###########', '#@.########', '###########'];
+    const blue = terrain('plate', { color: 'blue' });
+    const run = startRun(rows, { B: blue, m: withMob(blue, { kind, dir: 'E' }) });
+    const frames = playTo(run, 200, [[0, 'E']]);
+    expect(columnsAfter(frames, [0, 4, 8, 12, 16, 20])).toEqual([5, 4, 3, 4, 4, 5]);
   });
 
   it.each(['legs_green', 'legs_red'] as const)('%s walks over plates as on CC3D, tick by tick', (kind) => {
