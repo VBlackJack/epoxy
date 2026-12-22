@@ -21,7 +21,8 @@ import { CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK
 import { turnClockwise } from '../lynx/directions';
 import { Direction, EntityDefinition, RuntimeEntity, TileDefinition } from '../types';
 import { isPushAllowed } from './epoxyArrowBlocks';
-import { padHoldsExit, placeEntity } from './epoxyWorld';
+import { padHoldsExit, placeEntity, slowsCountdowns } from './epoxyWorld';
+import { clearCooldown, countDown, raiseCooldown, setCountdown } from './cc3dCountdown';
 import { CC1_CHIP_ONLY_ITEMS, usesCc2Engine } from './ccRules';
 import { forceCycleArrival, rffActive, rffDefer, rffStepStart } from './epoxyForceCycle';
 import { markYellowButtonArrival } from './epoxySteering';
@@ -407,12 +408,12 @@ export function attemptPushBlock(
     // A converted CC3D level: a block the player pushed onto ice or a force floor takes a pushed step (two ticks) before
     // its first slide step; the slide goes on at one tick per wait.
     if (w.cc3dPace && byPlayer && member.isSliding && member.arrivalTicks === undefined) {
-      member.cooldownTicks = Math.max(member.cooldownTicks, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS);
+      raiseCooldown(member, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS);
     } else if (w.cc3dPace && slider !== undefined && member !== slider && member.isSliding && member.arrivalTicks === undefined && !w.entityPassSeen.has(member.uid)) {
       // A block a sliding block pushed onto ice or a force floor starts a slide step of its own, counted from this tick on (Cc3dSimulation
       // startStep advances it at once). Its own turn comes later in this pass and counts the same tick down again, so it starts one tick
       // longer; a member the pass has already visited needs no help.
-      member.cooldownTicks = Math.max(member.cooldownTicks, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS);
+      raiseCooldown(member, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS);
     }
     // The frame of a block the player or a sliding block pushed (Lexy out-of-turn step, game.js:2218-2242).
     // A push of a monster's own decision (the frame-2 decision phase of a yellow tank or a rover, Lexy game.js 1753-1767) times the block
@@ -646,7 +647,10 @@ export function moveBlockTo(
   // A block of the CC3D rules takes its step to finish: it holds its cell now and the cell acts on it when the step ends.
   if (deferArrival) {
     // A block the running pass has already visited has missed this tick's countdown: it counts the tick of its push now.
-    block.arrivalTicks = (stepTicks ?? (usesCc2Engine(w.level) ? CC2_PUSH_STEP_TICKS : CC3D_PUSH_STEP_TICKS)) - (w.entityPassSeen.has(block.uid) ? 1 : 0);
+    const ticks = stepTicks ?? (usesCc2Engine(w.level) ? CC2_PUSH_STEP_TICKS : CC3D_PUSH_STEP_TICKS);
+    const seen = w.entityPassSeen.has(block.uid);
+    if (w.cc3dPace) setCountdown(slowsCountdowns(w), block, 'arrivalTicks', ticks, seen);
+    else block.arrivalTicks = ticks - (seen ? 1 : 0);
     return;
   }
   settleBlockArrival(ctx, block, dir, allowTeleport, false);
@@ -661,6 +665,16 @@ export function moveBlockTo(
  */
 function blockSlideCooldown(w: EpoxyWorld, type: string): number {
   return w.ccRules || playsAsCc3dBlock(w, type) ? CC_BLOCK_SLIDE_COOLDOWN_TICKS : ConfigRegistry.getGame().timing.slideCooldownTicks;
+}
+
+/**
+ * The wait of a block that has reached a slide cell, before its next slide step. On the CC3D pace it is what is left of a
+ * step one tick longer whose first tick is the one the block moved in (cc3dCountdown).
+ */
+function startSlideWait(w: EpoxyWorld, block: RuntimeEntity): void {
+  const wait = blockSlideCooldown(w, block.type);
+  if (w.cc3dPace) setCountdown(slowsCountdowns(w), block, 'cooldownTicks', wait + 1, true);
+  else block.cooldownTicks = wait;
 }
 
 /**
@@ -845,7 +859,7 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
   if (updatedTile.slideType === 'ice' && blockDef?.slidesOnIce) {
     block.dir = updatedTile.deflectionMap?.[dir] || dir;
     block.isSliding = true;
-    block.cooldownTicks = blockSlideCooldown(w, block.type);
+    startSlideWait(w, block);
   } else if (updatedTile.slideType === 'force' && blockDef?.slidesOnForce) {
     // Wave 35 (RFB): on a one-player CC2 level a block's step onto a turning floor draws when it ends (Lexy on_stand at the arrival frame).
     const rffDeferred = updatedTile.forceCycle === true && rffActive(w);
@@ -858,7 +872,7 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
           ? dir
           : updatedTile.forceDirection);
     block.isSliding = true;
-    block.cooldownTicks = blockSlideCooldown(w, block.type);
+    startSlideWait(w, block);
   } else {
     block.isSliding = false;
   }
@@ -942,14 +956,14 @@ function takeForceFloorDrift(w: EpoxyWorld, entity: RuntimeEntity): void {
   if (dir === undefined) return;
   entity.isSliding = true;
   entity.dir = dir;
-  entity.cooldownTicks = 0;
+  clearCooldown(entity);
 }
 
 /** CC2 engine: the block stays on the pad with its forced exit, tried from the frame after the refusal (frame 2 is the main pass). */
 function holdBlockOnPad(w: EpoxyWorld, block: RuntimeEntity, dir: Direction): void {
   block.dir = dir;
   block.isSliding = true;
-  block.cooldownTicks = 0;
+  clearCooldown(block);
   delete block.cc2SlideFrame;
   delete block.cc2SlideDue;
   if (w.cc2SettleFrame === 1) return;
@@ -968,7 +982,7 @@ export function queueOnHeldBlock(block: RuntimeEntity, dir: Direction): void {
   if (block.arrivalTicks !== undefined) return;
   delete block.cc2SlideFrame;
   delete block.cc2SlideDue;
-  block.cooldownTicks = 0;
+  clearCooldown(block);
 }
 
 /**
@@ -997,7 +1011,8 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   }
   // A pushed CC3D block finishing its step: the cell acts on it when the step ends.
   if (entity.arrivalTicks !== undefined) {
-    entity.arrivalTicks--;
+    if (w.cc3dPace) countDown(slowsCountdowns(w), entity, 'arrivalTicks');
+    else entity.arrivalTicks--;
     if (usesCc2Engine(w.level)) w.turnSpent.set(entity.uid, w.ccMonsterClock);
     if (entity.arrivalTicks <= 0) {
       delete entity.arrivalTicks;
@@ -1027,11 +1042,12 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
     delete entity.cc2PendingPush;
     entity.dir = pending;
     entity.isSliding = true;
-    entity.cooldownTicks = 0;
+    clearCooldown(entity);
   } else if (!entity.isSliding && usesCc2Engine(w.level)) takeForceFloorDrift(w, entity);
   if (!entity.isSliding) return BLOCK_STEP_DONE;
   if (entity.cooldownTicks > 0) {
-    entity.cooldownTicks--;
+    if (w.cc3dPace) countDown(slowsCountdowns(w), entity, 'cooldownTicks');
+    else entity.cooldownTicks--;
     return BLOCK_STEP_DONE;
   }
   const tile = ConfigRegistry.getTile(w.terrain[entity.y][entity.x]);

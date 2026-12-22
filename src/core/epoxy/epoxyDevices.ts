@@ -918,7 +918,7 @@ function spawnFromClonerOneWay(
     // A converted CC3D level: a block let out before the entity pass (the player's step end worked the clone switch) is counted down by
     // that pass in the tick of its release, where Cc3dSimulation startStep counts that tick once and the mob's own turn not again, so
     // the slide step it takes onto ice lasts a tick less than the two it should. One tick more makes up for it.
-    if (w.cc3dPace && !w.ccPassOpen && spawned.isSliding && spawned.arrivalTicks === undefined && w.entities.includes(spawned)) spawned.cooldownTicks += 1;
+    if (w.cc3dPace && !w.ccPassOpen && spawned.isSliding && spawned.arrivalTicks === undefined && w.entities.includes(spawned)) returnSpentTick(slowsCountdowns(w), spawned);
     // The same for a block: its first wait is counted down by the pass that follows.
     if (beforePass && w.entities.includes(spawned)) spawned.cooldownTicks += CC2_CLONE_BEFORE_PASS_TICKS;
     // The wire phase that released the clone is frame p of the tic; the out-of-turn step spends a frame at once, so a frame-2

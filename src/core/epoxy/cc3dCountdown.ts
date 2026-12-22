@@ -70,6 +70,11 @@ export function returnSpentTick(slowed: boolean, entity: RuntimeEntity): void {
   write(entity, 'cooldownTicks', halvesOf(entity.cooldownTicks, entity.cc3dHalfStep) + rate);
 }
 
+/** Makes a step's countdown at least `ticks` whole ticks, none of them taken: the first turn that counts it takes the first. */
+export function raiseCooldown(entity: RuntimeEntity, ticks: number): void {
+  if (halvesOf(entity.cooldownTicks, entity.cc3dHalfStep) < ticks * HALVES_PER_TICK) write(entity, 'cooldownTicks', ticks * HALVES_PER_TICK);
+}
+
 /** Sets the rest that starts at the end of the step under way: it runs beside the step and `ticks` ticks past it. */
 export function setRestAfterStep(entity: RuntimeEntity, ticks: number): void {
   write(entity, 'restTicks', halvesOf(entity.cooldownTicks, entity.cc3dHalfStep) + ticks * HALVES_PER_TICK);

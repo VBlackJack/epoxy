@@ -136,6 +136,68 @@ describe('monsters on floors, devices and clone machines with the orb', () => {
   });
 });
 
+describe('blocks with the orb', () => {
+  const machine = (kind: 'block_dirt' | 'block_ice'): GlyphMeaning => ({ stack: [{ kind: 'floor' }, { kind: 'clone_machine', dir: 'E' }], mob: { kind } });
+  const b = device('clone_switch');
+  const m = machine('block_dirt');
+  const cases: [string, string[], Record<string, GlyphMeaning>, Press[]][] = [
+    ['pushes onto plain floor', ['#@sK.....#'], {}, [[0, 'E'], [4, 'E'], [8, 'E'], [12, 'E'], [20, 'E']]],
+    ['a push into water', ['#@sKW....#'], {}, [[0, 'E'], [4, 'E']]],
+    ['a push onto ice', ['#@sKIIII..#'], {}, [[0, 'E'], [4, 'E']]],
+    ['a push onto force floors', ['#@sK>>>>..#'], {}, [[0, 'E'], [4, 'E']]],
+    ['a slide into a wall on force floors', ['#@sK>>#'], {}, [[0, 'E'], [4, 'E']]],
+    ['two ice blocks', ['#@sZZ....#'], {}, [[0, 'E'], [4, 'E']]],
+    ['a sliding ice block that pushes another along ice', ['#@sZIIIZIII..#'], {}, [[0, 'E'], [4, 'E']]],
+    ['a clone the player releases onto plain floor', ['#m.......#', '##########', '#@sb######'], { m, b }, [[0, 'E'], [8, 'E']]],
+    ['a clone the player releases onto ice', ['#mIIII...#', '##########', '#@sb######'], { m, b }, [[0, 'E'], [8, 'E']]],
+    ['a clone a monster releases', ['#m.......#', '#M...b...#', '##########', '#@s#######'], { m, M: mob('bouncer'), b }, [[0, 'E']]],
+    ['a clone the player releases into water', ['#mW......#', '##########', '#@sb######'], { m, b }, [[0, 'E'], [8, 'E']]],
+    ['a clone a monster releases onto ice', ['#mIIII...#', '#M...b...#', '##########', '#@s#######'], { m, M: mob('bouncer'), b }, [[0, 'E']]]
+  ];
+
+  it.each(cases)('agrees on every tick for %s', (_name, rows, glyphs, presses) => {
+    const run = play(rows, glyphs, presses, 80);
+    expect(run.mismatch).toBeNull();
+    expect(run.pair.epoxy.getToolBelt()).toContain('slow_time');
+  });
+
+  // The player pushes the block east onto ice, then steps south onto the orb at the tick the case names.
+  it.each([4, 5, 6, 7, 8, 9])('agrees on every tick when a sliding block is under way at tick %i', (at) => {
+    const run = play(['#@KIIIIIIIIIIII..#', '##s###############'], {}, [[0, 'E'], [at, 'S']], 60);
+    expect(run.mismatch).toBeNull();
+    expect(run.pair.epoxy.getToolBelt()).toContain('slow_time');
+  });
+
+  // The walker works the clone switch at tick 12; the player takes the orb before, during and after the copy's step.
+  it.each([12, 13, 14, 15])('agrees on every tick when the orb is taken at tick %i of a cloned block step', (at) => {
+    const run = play(['#m.......#', '#M...b...#', '##########', '#@s#######'], { m, M: mob('bouncer'), b }, [[at, 'E']], 80);
+    expect(run.mismatch).toBeNull();
+    expect(run.pair.epoxy.getToolBelt()).toContain('slow_time');
+  });
+
+  it('gives a pushed block eight ticks for its step', () => {
+    const run = play(['#@sK.....#'], {}, [[0, 'E'], [4, 'E']], 16);
+    // Eight half ticks of the step, one of them taken in each of the ticks 4 to 11: the step ends in tick 11.
+    expect(run.entities.slice(4, 13).map((all) => all[0].arrivalTicks)).toEqual([4, 3, 3, 2, 2, 1, 1, undefined, undefined]);
+  });
+});
+
+describe('a monster that teleports or meets a bomb with the orb', () => {
+  const own = (row: string): string[] => [row, '##########', '#@s#######'];
+
+  it.each([0, 1, 2, 3])('agrees on every tick through a teleporter pair, orb taken at tick %i', (at) => {
+    const run = play(['#M.O...O...#', '############', '#@s#########'], { M: mob('bouncer'), O: device('teleport_blue') }, [[at, 'E']], 100);
+    expect(run.mismatch).toBeNull();
+    expect(run.pair.epoxy.getToolBelt()).toContain('slow_time');
+  });
+
+  it.each([0, 1, 2, 3])('agrees on every tick when a walker steps onto a bomb, orb taken at tick %i', (at) => {
+    const run = play(own('#M...B...#'), { M: mob('bouncer'), B: device('bomb') }, [[at, 'E']], 60);
+    expect(run.mismatch).toBeNull();
+    expect(run.entities[59]).toEqual([]);
+  });
+});
+
 describe('losing the orb in the middle of a step', () => {
   // The converted engine takes the tools as the step onto the gate starts, the CC3D engine as it ends, three ticks later (a
   // known difference), so the ticks after the loss are those of the converted level alone.
