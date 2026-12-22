@@ -4554,7 +4554,7 @@
       },
       "socket": {
         "name": "Prise bleue",
-        "label": "Epoxy joue la prise bleue comme sa porte des poissons : fermée tant qu'il reste une puce, puis ouverte au joueur, à un bloc ou à un monstre, et le premier qui entre la change en sol, comme dans CC3D. Un monstre qui y entre la transforme en sol trois tics plus tôt dans Epoxy, au début de son pas."
+        "label": "Epoxy joue la prise bleue comme sa porte des poissons : fermée tant qu'il reste une puce, puis ouverte au joueur, à un bloc ou à un monstre, et le premier qui entre la change en sol, comme dans CC3D. Un monstre qui y entre la change en sol au début de son pas dans Epoxy, à la fin dans CC3D."
       },
       "slime": {
         "name": "Gelée",
@@ -4570,15 +4570,15 @@
       },
       "teleport_blue": {
         "name": "Téléporteur bleu",
-        "label": "Epoxy joue le téléporteur bleu comme son téléporteur avant : la cible est le téléporteur bleu précédent dans l'ordre de lecture, et la sortie du joueur, d'un bloc ou d'un monstre se fait uniquement vers l'avant, comme dans CC3D. Avec deux cases de cette couleur côte à côte, un bloc qui sort de l'une sur l'autre la traverse à son tour dans CC3D et s'y arrête dans Epoxy."
+        "label": "Epoxy joue le téléporteur bleu comme son téléporteur avant : la cible est le téléporteur bleu précédent dans l'ordre de lecture, et la sortie du joueur, d'un bloc ou d'un monstre se fait uniquement vers l'avant, comme dans CC3D. Quand deux téléporteurs de cette couleur sont côte à côte, un bloc ou un monstre qui sort de l'un sur l'autre est téléporté de nouveau dans CC3D et s'arrête dessus dans Epoxy."
       },
       "teleport_red": {
         "name": "Téléporteur rouge",
-        "label": "Epoxy joue le téléporteur rouge comme son téléporteur tournant : la cible est le téléporteur rouge précédent dans l'ordre de lecture, et la sortie du joueur, d'un bloc ou d'un monstre se fait vers l'avant, puis la droite, puis la gauche, puis l'arrière, comme dans CC3D. Avec deux cases de cette couleur côte à côte, un bloc qui sort de l'une sur l'autre la traverse à son tour dans CC3D et s'y arrête dans Epoxy."
+        "label": "Epoxy joue le téléporteur rouge comme son téléporteur tournant : la cible est le téléporteur rouge précédent dans l'ordre de lecture, et la sortie du joueur, d'un bloc ou d'un monstre se fait vers l'avant, puis la droite, puis la gauche, puis l'arrière, comme dans CC3D. Quand deux téléporteurs de cette couleur sont côte à côte, un bloc ou un monstre qui sort de l'un sur l'autre est téléporté de nouveau dans CC3D et s'arrête dessus dans Epoxy."
       },
       "appearing_wall": {
         "name": "Mur apparaissant",
-        "label": "Le joueur qui se cogne à un mur apparaissant, un bloc poussé dedans, ou un bloc de terre ou de glace qui glisse contre lui, en fait un mur, comme dans CC3D. Un monstre que le sol entraîne contre lui fait demi-tour un tic plus tard dans Epoxy."
+        "label": "Le joueur qui se cogne à un mur apparaissant, un bloc poussé dedans, ou un bloc de terre ou de glace qui glisse contre lui, en fait un mur, comme dans CC3D. Un monstre qui glisse sur la glace contre lui fait demi-tour un tic plus tard dans Epoxy."
       },
       "appearing_wall_with_monster": {
         "name": "Mur apparaissant dans un niveau avec un golem jaune, un marcheur, un omni, un limpa ou un limpy",
@@ -4690,7 +4690,7 @@
       },
       "walker": {
         "name": "Marcheur",
-        "label": "Epoxy joue le marcheur comme un monstre à part entière : tout droit, un tirage au hasard quand il est bloqué, un pas de quatre tics, il refuse l'eau, le feu et la vase. Epoxy suit la même règle et, à graine égale, fait les mêmes déplacements que notre moteur CC3D, sauf dans un niveau où un marcheur ou un omni est retenu sur une machine à cloner, ou un marcheur dans un piège fermé : CC3D continue de tirer pour lui. L'ordre des tirages du jeu d'origine n'est pas connu, le trajet peut donc y être différent."
+        "label": "Epoxy joue le marcheur comme un monstre à part entière : tout droit, un tirage au hasard quand il est bloqué, un pas de quatre tics, il refuse l'eau, le feu et la vase. Epoxy suit la même règle et, à graine égale, fait les mêmes déplacements que notre moteur CC3D, sauf dans un niveau où un marcheur ou un omni est retenu sur une machine à cloner ou dans un piège fermé : CC3D continue de tirer pour lui. L'ordre des tirages du jeu d'origine n'est pas connu, le trajet peut donc y être différent."
       },
       "legs_green": {
         "name": "Jambes vertes",
@@ -4722,7 +4722,7 @@
       },
       "omni": {
         "name": "Omni",
-        "label": "Epoxy joue l'omni comme un monstre à part entière : un tirage au hasard par pas, une attente quand il est bloqué, un pas de huit tics, insensible à la vase, il en laisse derrière lui une fois qu'il en a traversé. Epoxy suit la même règle et, à graine égale, fait les mêmes déplacements que notre moteur CC3D, sauf dans un niveau où un marcheur ou un omni est retenu sur une machine à cloner, ou un marcheur dans un piège fermé : CC3D continue de tirer pour lui. L'ordre des tirages du jeu d'origine n'est pas connu, le trajet peut donc y être différent."
+        "label": "Epoxy joue l'omni comme un monstre à part entière : un tirage au hasard par pas, une attente quand il est bloqué, un pas de huit tics, insensible à la vase, il en laisse derrière lui une fois qu'il en a traversé. Epoxy suit la même règle et, à graine égale, fait les mêmes déplacements que notre moteur CC3D, sauf dans un niveau où un marcheur ou un omni est retenu sur une machine à cloner ou dans un piège fermé : CC3D continue de tirer pour lui. L'ordre des tirages du jeu d'origine n'est pas connu, le trajet peut donc y être différent."
       },
       "screamer": {
         "name": "Hurleur",
