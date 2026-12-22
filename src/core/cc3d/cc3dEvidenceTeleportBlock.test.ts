@@ -48,7 +48,7 @@ describe('a pushed block goes through a teleporter at the end of its step', () =
     ['a red pair', ['@Kt.....', '.....t..']]
   ])('%s: on the pad with the fourth tick, out on the next', (_name, rows) => {
     const run = same(rows);
-    expect(at(run, 0).bodies).toContain('@3,1');
+    expect(at(run, 3).bodies).toContain('@3,1');
     expect(at(run, 4).bodies).toContain('@6,2');
   });
 
