@@ -178,10 +178,16 @@ function activateMachine(ctx: RuleContext, machineIndex: number): void {
 
 /**
  * Every blue golem turns round and moves again when a switch-pressing mob STARTS its step onto a blue control;
- * a golem doing so reverses too [S; U for the golem itself, 10.1 item 2].
+ * a golem doing so reverses too [S; U for the golem itself, 10.1 item 2]. A golem sliding on ice turns its slide
+ * round with it, or the control would have no effect on it [U].
  */
 function reverseGolems(world: World): void {
-  for (const mob of world.mobs) if (mob.kind === 'golem_blue') mob.dir = opposite(mob.dir);
+  for (const mob of world.mobs) {
+    if (mob.kind !== 'golem_blue') continue;
+    mob.dir = opposite(mob.dir);
+    const under = actingTerrain(world.cells[mob.y * world.width + mob.x]).kind;
+    if (mob.drift && (under === 'ice' || under === 'ice_corner')) mob.drift = mob.dir;
+  }
 }
 
 /**

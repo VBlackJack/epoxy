@@ -24,8 +24,8 @@ import { cc3dLevel } from './cc3dTestMaps';
 import type { GlyphMeaning } from './cc3dTestMaps';
 
 /**
- * A blue golem control worked by a block: it acts as the step of the block onto it starts, as for every actor of the CC3D
- * engine. Each case compares both engines at every tick.
+ * A blue golem control: it acts as a step onto it starts, the step of a block too, and it turns a sliding golem round as
+ * well. Each case compares both engines at every tick.
  */
 
 beforeEach(() => {
@@ -48,7 +48,7 @@ function play(rows: string[], presses: string, ticks: number): TickRun {
   return run;
 }
 
-describe('a blue control under a block', () => {
+describe('a blue golem control', () => {
   it('turns the golems as the pushed block starts onto it', () => {
     play(PUSH_ROOM, 'E0', 24);
   });
@@ -59,6 +59,11 @@ describe('a blue control under a block', () => {
 
   it('turns them once for each step onto it', () => {
     play(PUSH_ROOM, 'E0 E4 E8', 30);
+  });
+
+  it('turns a golem that is sliding on ice', () => {
+    const run = play(['#########', '#@.*....#', '#########', '#gIIIIII#', '#########'], 'E0 E4', 20);
+    expect(run.cc3d[4].bodies).not.toBe(run.cc3d[3].bodies);
   });
 
   it('is taken back by an undo in the middle of the step', () => {
