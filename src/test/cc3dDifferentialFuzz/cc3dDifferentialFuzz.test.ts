@@ -192,6 +192,18 @@ describe('CC3D differential fuzz', () => {
     expect(runMode(orbs, other, SEED, 'plain', ['E']).mismatch?.kind).toBe('tools');
   });
 
+  it('lockstep: compares the end of the last step, after the last press', () => {
+    const source = cc3dLevel(['######', '#@r.X#', '######']);
+    const move = GameEngine.prototype.attemptPlayerMove;
+    // A second key taken with the first one: hidden while the step is under way, as an early pickup is.
+    vi.spyOn(GameEngine.prototype, 'attemptPlayerMove').mockImplementation(function (this: GameEngine, dir: Direction) {
+      const accepted = move.call(this, dir);
+      this.getPlayer().keys.key_blue = 1;
+      return accepted;
+    });
+    expect(runMode(source, convert(source), SEED, 'lockstep', ['E']).mismatch?.kind).toBe('keys');
+  });
+
   it('lockstep: reports one engine ready before the other', () => {
     const source = cc3dLevel(ROOM);
     doubleEpoxyPace();
