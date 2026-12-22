@@ -99,7 +99,8 @@ export async function handleImportedFiles(
   // The companion files a zip made on macOS leaves behind are never part of a selection.
   const selected = dropImportJunk(files);
   if (selected.length === 0) {
-    if (options.folder && files.length > 0) await host.showStatus(noRecognizedFilesMessage());
+    // A pick of nothing but those files is answered too: the player chose something and would otherwise see nothing.
+    if (files.length > 0) await host.showStatus(noRecognizedFilesMessage());
     return;
   }
   // An archive is expanded before anything else is looked at: it imports on its own or not at all. A folder never holds one.
