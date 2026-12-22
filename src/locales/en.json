@@ -4391,6 +4391,23 @@
           "label": "{kept, plural, one {# level could not be converted and stays on the CC3D engine.} other {# levels could not be converted and stay on the CC3D engine.}}"
         }
       },
+      "error_detail": {
+        "cut_file": {
+          "label": "the file is cut short"
+        },
+        "tag": {
+          "label": "a tag is badly written"
+        },
+        "attribute": {
+          "label": "an attribute is badly written"
+        },
+        "character": {
+          "label": "a special character is badly written"
+        },
+        "structure": {
+          "label": "the structure of the file is not valid"
+        }
+      },
       "error": {
         "malformed_xml": {
           "label": "The file is not valid XML: {detail} (at {position})."
@@ -4429,7 +4446,7 @@
           "label": "Two floor objects share the cell ({x}, {y}): types {first} and {second}."
         },
         "unexpected": {
-          "label": "The file could not be read: {detail}"
+          "label": "The file could not be read: {detail}."
         }
       }
     },

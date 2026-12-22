@@ -4391,6 +4391,23 @@
           "label": "{kept, plural, one {# niveau n'a pas pu être converti et reste sur le moteur CC3D.} other {# niveaux n'ont pas pu être convertis et restent sur le moteur CC3D.}}"
         }
       },
+      "error_detail": {
+        "cut_file": {
+          "label": "le fichier est tronqué"
+        },
+        "tag": {
+          "label": "une balise est mal écrite"
+        },
+        "attribute": {
+          "label": "un attribut est mal écrit"
+        },
+        "character": {
+          "label": "un caractère spécial est mal écrit"
+        },
+        "structure": {
+          "label": "la structure du fichier n'est pas valide"
+        }
+      },
       "error": {
         "malformed_xml": {
           "label": "Le fichier n'est pas un XML valide : {detail} (à {position})."
@@ -4429,7 +4446,7 @@
           "label": "Deux éléments de sol partagent la case ({x}, {y}) : types {first} et {second}."
         },
         "unexpected": {
-          "label": "Le fichier n'a pas pu être lu : {detail}"
+          "label": "Le fichier n'a pas pu être lu : {detail}."
         }
       }
     },
