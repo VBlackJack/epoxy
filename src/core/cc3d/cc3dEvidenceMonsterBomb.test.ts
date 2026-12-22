@@ -45,5 +45,7 @@ describe('a monster onto a bomb', () => {
     const glyphs: Record<string, GlyphMeaning> = { X: stacked(under, { kind: 'bomb' }), b: { mob: { kind: 'bouncer', dir: 'E' } } };
     const run = playTicks({ rows: room('@.####', '######', 'b..X..'), glyphs, moves: '' }, 'E0', 30);
     run.cc3d.forEach((frame, tick) => expect([run.epoxy[tick].bodies, run.epoxy[tick].items], `tick ${tick}`).toEqual([frame.bodies, frame.items]));
+    // The bomb has taken the monster.
+    expect(run.epoxy[29].bodies).toBe('');
   });
 });

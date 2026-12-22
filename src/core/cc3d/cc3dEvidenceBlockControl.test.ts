@@ -76,6 +76,7 @@ describe('a blue golem control', () => {
     expect(run.epoxy[39].player).toBe('4,3');
   });
 
+  // A guard: it also passed before the control acted on a block's step.
   it('is taken back by an undo in the middle of the step', () => {
     const source = cc3dLevel(PUSH_ROOM, { glyphs: GLYPHS });
     const pair = new DifferentialPair(source, convertCc3dLevel(source).level, 1, false);

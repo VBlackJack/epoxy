@@ -72,6 +72,7 @@ describe('the step of a yellow golem', () => {
     expect(run.cc3d[11].bodies).toBe('');
   });
 
+  // A guard: it also passed before the step was timed as on CC3D.
   it('is taken back by an undo in the middle of it', () => {
     const source = cc3dLevel(room('@*...', '#####', '#g...'), { glyphs: GLYPHS });
     const pair = new DifferentialPair(source, convertCc3dLevel(source).level, 1, false);

@@ -29,6 +29,7 @@ beforeEach(() => {
 });
 
 describe('a monster that draws its way, in an open room', () => {
+  // Guards, both cases: the two engines already drew alike.
   it.each(['walker', 'omni'] as const)('a %s walks the same way in both engines', (kind) => {
     const glyphs: Record<string, GlyphMeaning> = { m: { mob: { kind, dir: 'E' } } };
     const rows = room('@.#....', '###....', '...m...', '.......', '.......');

@@ -55,9 +55,16 @@ describe('a monster shut in on a corner of ice', () => {
     expect(stepOnce()).toEqual(first);
   });
 
-  it.each(['bouncer', 'golem_blue', 'nibble', 'limpa'] as const)('%s is played as CC3D plays it', (kind) => {
+  it.each([
+    ['bouncer', 'bouncer@4,3'],
+    ['golem_blue', 'golem_blue@4,3'],
+    ['nibble', 'nibble@1,3'],
+    ['limpa', 'limpa@2,3']
+  ] as const)('%s is played as CC3D plays it', (kind, last) => {
     const glyphs: Record<string, GlyphMeaning> = { c: CORNER, b: { mob: { kind, dir: 'E' } } };
     const run = playTicks({ rows: room('@.###', '#####', 'bIIc#'), glyphs, moves: '' }, 'E0', 40);
     run.cc3d.forEach((frame, tick) => expect(run.epoxy[tick], `tick ${tick}`).toEqual(frame));
+    // Where it stands in the end: shut on the corner, at home, or walking again.
+    expect(run.epoxy[39].bodies).toBe(last);
   });
 });

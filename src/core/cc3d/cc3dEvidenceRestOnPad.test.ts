@@ -29,9 +29,15 @@ beforeEach(() => {
 });
 
 describe('a resting monster on a teleport pad', () => {
-  it.each(['snappy', 'nibble'] as const)('%s leaves the pad as CC3D has it leave', (kind) => {
-    const glyphs: Record<string, GlyphMeaning> = { b: { mob: { kind, dir: 'E' } } };
-    const run = playTicks({ rows: room('@.####', '######', 'bt..t.'), glyphs, moves: '' }, 'E0', 60);
+  // The snappy walks toward the player and the nibble away from him: each is sent through the pads again and again.
+  it.each([
+    ['snappy', room('@.####', '######', 'bt..t.'), 'E', 'E0', 'snappy@2,3'],
+    ['nibble', room('.....@', '######', 't.b.t.'), 'W', 'W0', 'nibble@5,3']
+  ] as const)('%s leaves the pad as CC3D has it leave', (kind, rows, dir, press, last) => {
+    const glyphs: Record<string, GlyphMeaning> = { b: { mob: { kind, dir } } };
+    const run = playTicks({ rows, glyphs, moves: '' }, press, 60);
     expect(run.epoxy.map((frame) => frame.bodies)).toEqual(run.cc3d.map((frame) => frame.bodies));
+    // It has left the pad it came out of and gone round again.
+    expect(run.epoxy[59].bodies).toBe(last);
   });
 });

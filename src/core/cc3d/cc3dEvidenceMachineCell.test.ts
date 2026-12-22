@@ -43,6 +43,7 @@ describe('the model on a clone machine', () => {
     ['an ice block pushed into an ice model', '@.ZM..'],
     ['an ice block sliding into a dirt model', '@ZIIN.'],
     ['an ice block pushed into a dirt model', '@.ZN..'],
+    // A guard: a dirt block could not push an ice model off before either.
     ['a dirt block pushed into an ice model', '@.KM..']
   ])('%s leaves it on its machine', (_name, row) => {
     const run = playTicks({ rows: room(row), glyphs: GLYPHS, moves: '' }, 'E0 E4 E8', 30);
