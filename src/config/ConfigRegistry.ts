@@ -80,6 +80,7 @@ import {
   findGamepadConfigErrors,
   isDirection,
   isFiniteNumber,
+  isRecord,
   isInBounds,
   isRuleset,
   isBlockBudget,
@@ -267,6 +268,22 @@ function parseLegacyCustomLevels(raw: string, bounds: LevelSizeBounds): { levels
   if (!Array.isArray(parsed)) return { levels: [], dropped: true };
   const kept = sanitizeStoredLevels(parsed, bounds);
   return { levels: ensureUniqueLevelIds(kept, BUILTIN_PACK_IDS.CUSTOM), dropped: kept.length !== parsed.length };
+}
+
+/** The lists of a blueprint whose entries the compiler reads as records. */
+const BLUEPRINT_RECORD_LISTS = ['entities', 'items', 'terrainOverrides', 'trapLinks', 'cloneLinks'] as const;
+
+/**
+ * Refuses a level of an imported list that is no record, or that holds a null where a record belongs, so the player is
+ * told which level it is: by its id, else its number, else its place in the list.
+ */
+function assertBlueprintRecords(bp: LevelBlueprint, index: number): void {
+  const position = `#${index + 1}`;
+  if (!isRecord(bp)) throw new InvalidLevelError(position, 'not a level record');
+  const named = typeof bp.id === 'string' ? bp.id : isFiniteNumber(bp.number) ? String(bp.number) : position;
+  if (named === position || BLUEPRINT_RECORD_LISTS.some((key) => (bp[key] as unknown[] | undefined)?.includes?.(null))) {
+    throw new InvalidLevelError(named, 'not a level record');
+  }
 }
 
 class ConfigRegistryService {
@@ -1938,7 +1955,10 @@ class ConfigRegistryService {
   public compileImportedBlueprints(list: readonly LevelBlueprint[]): CompiledLevel[] {
     const max = this.gameConfig.import.maxLevels;
     if (list.length > max) throw new ImportLimitError(max);
-    return list.map((bp) => this.compileImportedBlueprint(bp));
+    return list.map((bp, index) => {
+      assertBlueprintRecords(bp, index);
+      return this.compileImportedBlueprint(bp);
+    });
   }
 
   /** Compiles one imported blueprint, its text fields cut to the level text limits. */
