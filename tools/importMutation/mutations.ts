@@ -1,0 +1,275 @@
+/*
+ * Copyright 2026 Julien Bombled
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/** The damage done to an input: cuts, flipped bytes, size and count fields, encodings, names and structure. */
+
+import { buildZip, type FixtureEntry } from '../../src/test/zipFixtures';
+import { FORMATS, SEED, type Format } from './config';
+import { seeded, textBytes, type Base, type InputFile } from './inputs';
+
+export interface Case {
+  readonly name: string;
+  readonly mutation: string;
+  readonly files: InputFile[];
+  /** Levels the undamaged input gives; null to take the count of the base. */
+  readonly expected?: number;
+  readonly answer?: 'cancel';
+  readonly folder?: boolean;
+  readonly rejectRead?: boolean;
+  readonly saveFails?: boolean;
+  /** The format has nothing that could show this loss. */
+  readonly undetectable?: boolean;
+}
+
+const TEXT_FORMATS: readonly Format[] = ['dac', 'ccx', 'c2g', 'xml', 'json', 'har', 'xsb', 'sok'];
+/** Formats with no count and no end mark: a cut at a level boundary reads as a shorter file. */
+const OPEN_ENDED: readonly Format[] = ['xsb', 'sok', 'c2g'];
+const CUT_PERCENTS = [0, 1, 25, 50, 90];
+const FLIP_COUNTS = [1, 8, 64];
+const TRAILING_BYTES = 64;
+const LONG_NAME = 300;
+const UINT16_MAX = 0xffff;
+const UINT32_MAX = 0xffffffff;
+
+const extensionOf = (name: string): string => name.slice(name.lastIndexOf('.'));
+const decode = (bytes: Uint8Array): string => new TextDecoder('utf-8').decode(bytes);
+
+function patched(bytes: Uint8Array, at: number, value: number, width: 1 | 2 | 4): Uint8Array {
+  const out = bytes.slice();
+  if (at < 0 || at + width > out.length) return out;
+  const view = new DataView(out.buffer);
+  if (width === 1) view.setUint8(at, value);
+  else if (width === 2) view.setUint16(at, value, true);
+  else view.setUint32(at, value >>> 0, true);
+  return out;
+}
+
+const concat = (...parts: Uint8Array[]): Uint8Array => {
+  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.length;
+  }
+  return out;
+};
+
+function utf16(text: string, bom: boolean): Uint8Array {
+  const out = new Uint8Array(text.length * 2 + (bom ? 2 : 0));
+  const view = new DataView(out.buffer);
+  if (bom) view.setUint16(0, 0xfeff, true);
+  for (let i = 0; i < text.length; i++) view.setUint16((bom ? 2 : 0) + i * 2, text.charCodeAt(i), true);
+  return out;
+}
+
+const latin1 = (text: string): Uint8Array => Uint8Array.from(text, (c) => c.charCodeAt(0) & 0xff);
+
+/** Positions and widths of the count, size and length fields of a binary format. */
+function fields(format: Format, bytes: Uint8Array): Array<[string, number, 1 | 2 | 4]> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const out: Array<[string, number, 1 | 2 | 4]> = [];
+  if (format === 'dat' || format === 'ccl') {
+    // Pack header, then the first record: its length, number, two layer lengths and the optional field length.
+    out.push(['level count', 4, 2], ['record length', 6, 2], ['level number', 8, 2]);
+    const layer1 = 16;
+    out.push(['layer length', layer1, 2]);
+    const layer2 = layer1 + 2 + view.getUint16(layer1, true);
+    if (layer2 + 2 <= bytes.length) {
+      out.push(['layer 2 length', layer2, 2]);
+      const optional = layer2 + 2 + view.getUint16(layer2, true);
+      if (optional + 4 <= bytes.length) out.push(['optional length', optional, 2], ['field length', optional + 3, 1]);
+    }
+  } else if (format === 'c2m') {
+    for (let at = 0; at + 8 <= bytes.length; at += 8 + view.getUint32(at + 4, true)) {
+      const tag = String.fromCharCode(...bytes.subarray(at, at + 4));
+      out.push([`section ${tag.trim()} length`, at + 4, 4]);
+      if (tag === 'PACK' && at + 10 <= bytes.length) out.push(['unpacked size', at + 8, 2]);
+      if ((tag === 'PACK' || tag === 'MAP ') && at + 14 <= bytes.length) out.push(['map width', at + (tag === 'PACK' ? 11 : 8), 1]);
+      if (tag === 'END ') break;
+    }
+  } else if (format === 'tws') {
+    out.push(['extra header length', 7, 1], ['record length', 8 + bytes[7], 4]);
+  } else if (format === 'zip') {
+    const end = bytes.length - 22;
+    const directory = view.getUint32(end + 16, true);
+    out.push(['entries on disk', end + 8, 2], ['entry total', end + 10, 2], ['directory size', end + 12, 4], ['directory offset', end + 16, 4]);
+    out.push(['compressed size', directory + 20, 4], ['uncompressed size', directory + 24, 4], ['name length', directory + 28, 2], ['local offset', directory + 42, 4]);
+  }
+  return out;
+}
+
+/** Damage that depends on what the format holds. */
+function structural(format: Format, file: InputFile): Array<[string, Uint8Array]> {
+  const out: Array<[string, Uint8Array]> = [];
+  const { bytes } = file;
+  for (const [name, at, width] of fields(format, bytes)) {
+    const max = width === 1 ? 0xff : width === 2 ? UINT16_MAX : UINT32_MAX;
+    for (const value of [0, 1, max]) out.push([`field ${name} ${value === max ? 'max' : value}`, patched(bytes, at, value, width)]);
+  }
+  if (format === 'dat' || format === 'ccl') {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const second = 6 + 2 + view.getUint16(6, true);
+    if (second + 4 <= bytes.length) out.push(['duplicate level numbers', patched(bytes, second + 2, view.getUint16(8, true), 2)]);
+    const marker = bytes.indexOf(0xff, 18);
+    if (marker > 0) out.push(['RLE count 255', patched(bytes, marker + 1, 0xff, 1)]);
+    out.push(['RLE count 0', patched(bytes, marker + 1, 0, 1)]);
+    out.push(['wrong magic', patched(bytes, 0, 0x12345678, 4)]);
+  }
+  if (format === 'zip') {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const end = bytes.length - 22;
+    const directory = view.getUint32(end + 16, true);
+    out.push(['wrong CRC', patched(bytes, directory + 16, 1, 4)]);
+    out.push(['encrypted entry', patched(bytes, directory + 8, 1, 2)]);
+    out.push(['both entry counts 1', patched(patched(bytes, end + 8, 1, 2), end + 10, 1, 2)]);
+    out.push(['zip64 marker', patched(bytes, directory + 24, UINT32_MAX, 4)]);
+    out.push(['central directory cut', concat(bytes.subarray(0, directory + 20), bytes.subarray(end))]);
+  }
+  if (TEXT_FORMATS.includes(format)) {
+    const text = decode(bytes);
+    out.push(['BOM', concat(Uint8Array.of(0xef, 0xbb, 0xbf), bytes)]);
+    out.push(['UTF-16 with BOM', utf16(text, true)]);
+    out.push(['UTF-16 without BOM', utf16(text, false)]);
+    out.push(['Latin-1', latin1(`${text.slice(0, text.length >> 1)}\u00e9${text.slice(text.length >> 1)}`)]);
+    out.push(['CRLF', textBytes(text.replace(/\r?\n/g, '\r\n'))]);
+    out.push(['lone CR', textBytes(text.replace(/\r?\n/g, '\r'))]);
+  }
+  const textCase = (name: string, value: string): number => out.push([name, textBytes(value)]);
+  if (format === 'json' || format === 'har') {
+    textCase('JSON null', 'null');
+    textCase('JSON empty object', '{}');
+    textCase('JSON empty array', '[]');
+    textCase('JSON number', '12');
+    textCase('JSON deep nesting', `${'['.repeat(100000)}${']'.repeat(100000)}`);
+    textCase('JSON null levels', '[null,null]');
+    textCase('JSON levels not a list', '{"levels":{"a":1}}');
+    textCase('JSON null floor', '{"floors":[null]}');
+    textCase('JSON huge floor', '{"floor":{"floor_id":1,"rows":1000000000,"columns":1000000000,"blocked":"0_0"}}');
+    textCase('JSON wrong version', decode(bytes).replace(/"version":\s*\d+/, '"version": 999'));
+    textCase('JSON wrong types', decode(bytes).replace(/"terrain":\s*\[/, '"terrain": 5, "x": ['));
+    textCase('JSON null entity', decode(bytes).replace(/"entities":\s*\[/, '"entities": [null,'));
+    textCase('JSON number null', decode(bytes).replace(/"number":\s*\d+/, '"number": null'));
+  }
+  if (format === 'xml' || format === 'ccx') {
+    const text = decode(bytes);
+    textCase('XML DOCTYPE', text.replace(/^(<\?xml[^>]*\?>)?/, '$1<!DOCTYPE x [<!ENTITY a "aaaaaaaaaa">]>'));
+    textCase('XML depth 100000', `${'<a>'.repeat(100000)}${'</a>'.repeat(100000)}`);
+    textCase('XML huge map', text.replace(/width="\d+"/i, 'width="1000000000"'));
+    textCase('XML huge number', text.replace(/number="\d+"/, 'number="99999999999999999999"'));
+    textCase('XML missing end', text.replace(/<\/[^>]+>\s*$/, ''));
+  }
+  if (format === 'xsb' || format === 'sok') {
+    const text = decode(bytes);
+    textCase('RLE huge count', `${text}\n999999999#\n`);
+    textCase('RLE nested groups', `${text}\n999(999(999(999(#))))\n`);
+    textCase('huge line', `${text}\n${'#'.repeat(1000000)}\n`);
+    textCase('many boards', '#####\n#@$.#\n#####\n\n'.repeat(5000));
+  }
+  if (format === 'dac') {
+    textCase('line too long', `file=${'a'.repeat(100000)}\n`);
+    textCase('too many lines', `${'x=1\n'.repeat(100000)}`);
+    textCase('no file line', 'ruleset=lynx\n');
+    textCase('names another dat', 'file=other.dat\n');
+  }
+  if (format === 'c2g') {
+    const text = decode(bytes);
+    textCase('maps missing', text.replace(/\.c2m/gi, '.none'));
+    textCase('every map line doubled', `${text}\n${text}`);
+    textCase('unclosed quote', `${text}\nmap "`);
+  }
+  return out;
+}
+
+/** An archive holding the file, and the odd archives. */
+function zipCases(base: Base, file: InputFile): Array<Omit<Case, 'name'>> {
+  const entry = (name: string, data: Uint8Array): FixtureEntry => ({ name, data });
+  const wrap = (mutation: string, entries: FixtureEntry[], expected?: number): Omit<Case, 'name'> => ({
+    mutation,
+    files: [{ name: 'wrap.zip', bytes: buildZip(entries) }],
+    ...(expected !== undefined ? { expected } : {})
+  });
+  const inner = entry(file.name, file.bytes);
+  return [
+    wrap('zip in zip', [entry('inner.zip', buildZip([inner]))], 1),
+    wrap('zip of unusable entries', [entry('readme.txt', textBytes('hello')), entry('a/b.png', textBytes('png'))], 1),
+    wrap('zip duplicate names', [inner, inner], 1),
+    wrap('zip path traversal', [entry(`../${file.name}`, file.bytes)], base.files.length),
+    wrap('zip empty', [], 1)
+  ];
+}
+
+/** Every case of one format over its bases. The first case of a base is the undamaged one. */
+export function casesFor(format: Format, bases: readonly Base[]): Array<Case & { base: string }> {
+  const out: Array<Case & { base: string }> = [];
+  const random = seeded(SEED);
+  for (const base of bases) {
+    const target = base.files[base.target];
+    const add = (entry: Omit<Case, 'name'>): void => {
+      out.push({ ...entry, base: base.id, name: `${format}/${base.id}/${entry.mutation}` });
+    };
+    const replaced = (bytes: Uint8Array, name = target.name): InputFile[] =>
+      base.files.map((file, i) => (i === base.target ? { ...file, bytes, name } : file));
+    add({ mutation: 'none', files: base.files });
+
+    const { bytes } = target;
+    const open = OPEN_ENDED.includes(format);
+    for (const percent of CUT_PERCENTS) {
+      add({ mutation: `cut ${percent}%`, files: replaced(bytes.slice(0, Math.floor((bytes.length * percent) / 100))), undetectable: open && percent > 0 });
+    }
+    add({ mutation: 'cut last byte', files: replaced(bytes.slice(0, -1)), undetectable: open });
+    for (const count of FLIP_COUNTS) {
+      const flipped = bytes.slice();
+      for (let i = 0; i < count && flipped.length > 0; i++) flipped[Math.floor(random() * flipped.length)] ^= 1 + Math.floor(random() * 255);
+      add({ mutation: `flip ${count}`, files: replaced(flipped), undetectable: open });
+    }
+    add({ mutation: 'trailing bytes', files: replaced(concat(bytes, Uint8Array.from({ length: TRAILING_BYTES }, () => Math.floor(random() * 256)))) });
+    for (const other of FORMATS) {
+      if (`.${other}` === extensionOf(target.name)) continue;
+      add({ mutation: `wrong extension`, files: replaced(bytes, target.name.replace(/\.[^.]+$/, `.${other}`)) });
+    }
+    for (const [mutation, damaged] of structural(format, target)) {
+      add({ mutation, files: replaced(damaged), undetectable: open && mutation.startsWith('UTF-16') === false });
+    }
+    const extension = extensionOf(target.name);
+    const names: Array<[string, string]> = [
+      ['name without base', extension],
+      ['name 300 characters', `${'n'.repeat(LONG_NAME)}${extension}`],
+      ['name with control characters', `a\u0001\u0007\nb${extension}`],
+      ['name right to left', `\u202eabc\u200f${extension}`],
+      ['name only spaces', `   ${extension}`]
+    ];
+    for (const [mutation, name] of names) add({ mutation, files: replaced(bytes, name) });
+    // Beside other files a companion is junk by design; alone it is all the player picked.
+    if (base.files.length === 1) add({ mutation: 'name of a macOS companion', files: replaced(bytes, `._level${extension}`) });
+    add({ mutation: 'read rejects', files: base.files, rejectRead: true });
+    add({ mutation: 'cancel choice', files: base.files, answer: 'cancel' });
+    add({ mutation: 'save fails', files: base.files, saveFails: true });
+    add({ mutation: 'folder mode', files: base.files.map((file) => ({ ...file, path: `pack/${file.path ?? file.name}` })), folder: true });
+    add({
+      mutation: 'folder mode with a damaged one',
+      files: replaced(bytes.slice(0, bytes.length >> 1)).map((file) => ({ ...file, path: `pack/${file.path ?? file.name}` })),
+      folder: true,
+      undetectable: open
+    });
+    if (base.id === 'several') {
+      const damaged = { name: `zz_${target.name}`, bytes: bytes.slice(0, bytes.length >> 1) };
+      add({ mutation: 'good beside damaged', files: [...base.files, damaged], expected: base.files.length + 1 });
+      add({ mutation: 'good beside empty', files: [...base.files, { name: `zz_${target.name}`, bytes: new Uint8Array(0) }], expected: base.files.length + 1 });
+    }
+    if (format !== 'zip') for (const entry of zipCases(base, target)) add(entry);
+  }
+  return out;
+}

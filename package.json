@@ -40,7 +40,8 @@
     "report:fuzz": "vitest run --config vitest.report.config.ts tools/engineFuzz.report.ts",
     "report:compat": "vitest run --config vitest.report.config.ts tools/compatMatrix.report.ts",
     "report:sweep": "vitest run --config vitest.report.config.ts tools/packSweep.report.ts",
-    "report:zip": "vitest run --config vitest.report.config.ts tools/zipImport.report.ts"
+    "report:zip": "vitest run --config vitest.report.config.ts tools/zipImport.report.ts",
+    "report:import-mutations": "vitest run --config vitest.report.config.ts tools/importMutation.report.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
