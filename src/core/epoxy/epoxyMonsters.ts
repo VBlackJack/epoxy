@@ -1665,6 +1665,8 @@ export function resolveMonsterArrival(
   if (rffDeferred) rffDefer(entity, rffStepStart(w, w.cc2PrePassMonsterFrame));
   const cycleDir = !rffSubject || rffDeferred ? undefined : forceCycleArrival(w, destTile);
   if (cycleDir) entity.dir = cycleDir;
+  // A converted CC3D level: every monster that arrives takes a turn of the shared counter, one the floor does not carry too.
+  if (w.cc3dPace && !rffSubject) forceCycleArrival(w, destTile);
 
   // CC2 engine: a monster arriving on the yellow button sets the pending decision of the yellow tanks, at its step end.
   if (destTile.buttonAction === STEER_MONSTERS_ACTION && entity.kind === 'monster' && usesCc2Engine(w.level)) {
