@@ -302,6 +302,21 @@ describe('an undo in the middle of a slowed step', () => {
   });
 });
 
+describe('two yellow controls in a row with the orb (a difference that stays)', () => {
+  const glyphs = { Y: device('golem_control_yellow'), G: mob('golem_yellow') };
+  /** The player walks over the two controls, a press every four ticks; where the golem stands once all is still. */
+  const golemEnds = (orb: string): { cc3d: number; epoxy: number } => {
+    const run = play([`#@${orb}YY.....#`, '##########', '#G.......#'], glyphs, [[0, 'E'], [4, 'E'], [8, 'E']], 40);
+    return { cc3d: run.pair.rig.entities[0].x, epoxy: run.pair.epoxy.getEntities()[0].x };
+  };
+
+  it('loses the second order in the CC3D engine, where the golem still walks, and takes it in the converted one', () => {
+    expect(golemEnds(NO_ORB)).toEqual({ cc3d: 3, epoxy: 3 });
+    // The converted golem steps in the tick of the press, so it is never still walking at the next control.
+    expect(golemEnds(ORB)).toEqual({ cc3d: 2, epoxy: 3 });
+  });
+});
+
 describe('a Snappy or Nibble refused on a force floor', () => {
   it.each(['snappy', 'nibble'] as const)('does not start its rest again: a %s decides as soon as it is off the floor', (kind: Cc3dMobKind) => {
     const glyphs = {
