@@ -17,7 +17,7 @@
 import { convertCc3dLevel } from '../core/cc3d/cc3dToEpoxy';
 import { classifyLevel } from '../core/cc3d/epoxyCoverage';
 import type { CoverageLevel } from '../core/cc3d/epoxyCoverage';
-import { LevelValidator } from '../core/LevelValidator';
+import { LevelValidator, UNGATED_CHIPS_ISSUE_KEY } from '../core/LevelValidator';
 import type { CompiledLevel } from '../core/types';
 import { decodeCc3dFiles } from '../formats/Cc3dXmlCodec';
 import type { Cc3dFile } from '../formats/Cc3dXmlCodec';
@@ -130,9 +130,10 @@ export function buildCc3dPackOutput(
     coverage.lost.forEach((key) => lostKeys.add(key));
     const result = convertCc3dLevel(level);
     converted.push(result.level);
-    const errors = LevelValidator.validate(result.level)
-      .issues.filter((issue) => issue.severity === 'error')
-      .map((issue) => issue.i18nKey);
+    const issues = LevelValidator.validate(result.level).issues;
+    const errors = issues.filter((issue) => issue.severity === 'error').map((issue) => issue.i18nKey);
+    // Fish out of reach do not make a converted level invalid, yet they show a conversion that may have lost them.
+    const chipsShort = issues.some((issue) => issue.i18nKey === UNGATED_CHIPS_ISSUE_KEY);
     if (errors.length > 0) validatorErrorLevels++;
     levelLines.push(
       `### ${level.number}. ${level.customTitle || level.cc3d.mapId || level.id} (${level.cc3d.mapId ?? level.id})`,
@@ -140,6 +141,7 @@ export function buildCc3dPackOutput(
       `- Lost: ${listOrNone(coverage.lost)}`,
       `- Approximate: ${listOrNone(coverage.approx)}`,
       `- Validator errors (converted): ${listOrNone(errors)}`,
+      ...(chipsShort ? [`- Validator warnings (converted): ${UNGATED_CHIPS_ISSUE_KEY}`] : []),
       ''
     );
   }

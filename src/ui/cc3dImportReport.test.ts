@@ -31,6 +31,10 @@ interface PackShape {
 const CELL = 64;
 const PLAYER_TYPE = 22;
 const FISH_TYPE = 42;
+const EXIT_TYPE = 20;
+const WALL_TYPE = 2;
+const SOCKET_TYPE = 44;
+const UNGATED_CHIPS = 'validator.issues.unreachable_chips_ungated.label';
 
 function levelXml(name: string, tiles: Array<{ type: number; x: number; y: number }>): string {
   const body = tiles
@@ -106,6 +110,21 @@ describe('cc3d import tool helpers', () => {
     expect(epoxyPack.levels[0].ruleset).toBe('epoxy');
     expect(epoxyPack.levels[0].password).toBe('WXYZ');
     expect(epoxyPack.levels[0].customTitle).toBe('Synthetic');
+  });
+
+  it('names a level whose fish are out of reach, its exit reached, among the validator warnings', () => {
+    // The socket stands aside from the exit: it only makes the converted level ask for the fish.
+    const shortOfFish = levelXml('Walled fish', [
+      { type: PLAYER_TYPE, x: 0, y: 0 },
+      { type: EXIT_TYPE, x: 1, y: 0 },
+      { type: SOCKET_TYPE, x: 0, y: 4 },
+      { type: WALL_TYPE, x: 3, y: 4 },
+      { type: WALL_TYPE, x: 4, y: 3 },
+      { type: FISH_TYPE, x: 4, y: 4 }
+    ]);
+    const output = buildCc3dPackOutput('P', [{ name: '001-5.xml', bytes: shortOfFish }]);
+    expect(output.validatorErrorLevels).toBe(0);
+    expect(output.reportMarkdown).toContain(`- Validator warnings (converted): ${UNGATED_CHIPS}`);
   });
 
   it('keeps a level untouched when no metadata matches, and never overrides an existing title', () => {
