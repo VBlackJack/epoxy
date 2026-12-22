@@ -21,6 +21,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cc3dLevel, type GlyphMeaning } from '../../core/cc3d/cc3dTestMaps';
 import { convertCc3dLevel } from '../../core/cc3d/cc3dToEpoxy';
 import { DifferentialPair } from '../../core/cc3d/cc3dToEpoxyDifferential';
+import { Cc3dEngine } from '../../core/cc3d/Cc3dEngine';
 import { GameEngine } from '../../core/GameEngine';
 import { SeededRandom } from '../../core/Random';
 import type { CompiledLevel, Direction } from '../../core/types';
@@ -388,6 +389,19 @@ describe('CC3D differential fuzz', () => {
     expect(blockingOf(compareReports(plainReport([gated]), plainReport([wrong])))).toEqual(['late-start 1']);
   });
 
+  it('starts a late start some ticks after the level is loaded', () => {
+    const source = cc3dLevel(ROOM);
+    const move = GameEngine.prototype.attemptPlayerMove;
+    const pressedAt: number[] = [];
+    vi.spyOn(GameEngine.prototype, 'attemptPlayerMove').mockImplementation(function (this: GameEngine, dir: Direction) {
+      pressedAt.push(this.getTick());
+      return move.call(this, dir);
+    });
+    expect(lateStartOf(source, convert(source), SEED, ['E', 'E'])).toBeUndefined();
+    // The last press is the one of the late start; the ones before look for refused presses.
+    expect(pressedAt.at(-1)).toBeGreaterThan(0);
+  });
+
   it('blocks a late start or an early start that is new or sooner on an exact map', () => {
     const late = (at: number): Partial<MapRecord> => ({ lateStart: { at, kind: 'entities', detail: '' } });
     const before = plainReport([record(1), record(2, {}, late(5)), record(3, {}, late(5)), record(4, {}, late(5)), record(5), record(6, {}, { earlyStart: 'x' }), record(7)]);
@@ -569,6 +583,23 @@ describe('CC3D differential fuzz', () => {
       player.x = 5;
     });
     expect(runMode(carried, convert(carried), SEED, 'lockstep', ['E']).mismatch?.kind).toBe('alive');
+  });
+
+  it('lockstep: keeps a death of another cause than those of the step start apart from end_tick', () => {
+    const source = cc3dLevel(['#####', '#@WX#', '#####']);
+    const renamed = <T extends ReturnType<GameEngine['getPlayer']>>(player: T): T => {
+      if (!player.alive) player.deathReasonKey = 'hud.messages.death_monster';
+      return player;
+    };
+    const epoxy = GameEngine.prototype.getPlayer;
+    const cc3d = Cc3dEngine.prototype.getPlayer;
+    vi.spyOn(GameEngine.prototype, 'getPlayer').mockImplementation(function (this: GameEngine) {
+      return renamed(epoxy.call(this));
+    });
+    vi.spyOn(Cc3dEngine.prototype, 'getPlayer').mockImplementation(function (this: Cc3dEngine) {
+      return renamed(cc3d.call(this));
+    });
+    expect(runMode(source, convert(source), SEED, 'lockstep', ['E']).mismatch?.kind).toBe('alive');
   });
 
   it('refuses to compare runs that did not play the same maps the same way', () => {
