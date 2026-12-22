@@ -19,7 +19,7 @@ import { DAC_EXTENSION, parseDac, type DacLimits, type DacParseResult } from '..
 import { withContentSeed } from '../core/levelSeed';
 import type { CompiledLevel, ImportConfig } from '../core/types';
 import type { PackMetadata } from '../packs/packMetadata';
-import { decodeImportedDat } from '../packs/datProfiles';
+import { readImportedDat } from '../packs/datProfiles';
 import type { ImportFileLike } from './cc3dImport';
 import { isImportSizeAllowed } from './importLimits';
 import { isDatLevelFileName, TWS_EXTENSION } from './datSetFileNames';
@@ -279,11 +279,11 @@ export async function importDatSetChoice(
   limits: Pick<DatSetLimits, 'maxFileBytes'>
 ): Promise<DatSetImport> {
   const levelFile = prepared.files.levels[choice.levelIndex];
-  const decoded = await decodeImportedDat(await levelFile.arrayBuffer(), packName);
+  const { levels: decoded, warning } = await readImportedDat(await levelFile.arrayBuffer(), packName);
   if (decoded.length === 0) throw new Error('Empty pack');
   const seeded = decoded.map(withContentSeed);
 
-  const notes: DatSetNote[] = [];
+  const notes: DatSetNote[] = warning ? [warning] : [];
   const ccxFile = pickCcxFile(levelFile.name, prepared.files.ccxs, prepared.choices.length === 1);
   let ccx: CcxData | null = null;
   if (ccxFile) {

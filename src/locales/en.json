@@ -565,7 +565,7 @@
         },
         "empty_library": {
           "message": {
-            "label": "You have no pack yet. A pack is a collection of levels that you build and play."
+            "label": "You have no pack yet. A pack is a collection of levels that you build and play, or import from a file."
           },
           "create": {
             "action": "Create my first pack"
@@ -1116,6 +1116,21 @@
           "several_files": {
             "label": "This archive holds {count} level files that import one at a time. Extract it and import them separately. Nothing was imported."
           },
+          "accepted": {
+            "label": "You can import:\n{formats}"
+          },
+          "held": {
+            "label": "It holds, by type: {list}."
+          },
+          "held_more": {
+            "label": "{list} and {count, plural, one {# other type} other {# other types}}"
+          },
+          "nested": {
+            "label": "{count, plural, one {The archive inside it is not opened} other {The archives inside it are not opened}}: {list}. Extract first, then import."
+          },
+          "nested_more": {
+            "label": "{list} and {count, plural, one {# other} other {# others}}"
+          },
           "mixed_formats": {
             "label": "This archive mixes Diggy floors with other level files, which import separately. Extract it and import them separately. Nothing was imported."
           }
@@ -1242,6 +1257,12 @@
           },
           "dac_missing_dat": {
             "label": "The file {name} describes {target}, which was not found, and was ignored."
+          },
+          "records_missing": {
+            "label": "The file announces {announced, plural, one {# level} other {# levels}}; only {read, plural, one {# could be read} other {# could be read}}."
+          },
+          "extra_data": {
+            "label": "The file holds data after its {announced, plural, one {# announced level} other {# announced levels}}. That data was not read."
           }
         }
       },
@@ -4388,6 +4409,23 @@
           "label": "{kept, plural, one {# level could not be converted and stays on the CC3D engine.} other {# levels could not be converted and stay on the CC3D engine.}}"
         }
       },
+      "error_detail": {
+        "cut_file": {
+          "label": "the file is cut short"
+        },
+        "tag": {
+          "label": "a tag is badly written"
+        },
+        "attribute": {
+          "label": "an attribute is badly written"
+        },
+        "character": {
+          "label": "a special character is badly written"
+        },
+        "structure": {
+          "label": "the structure of the file is not valid"
+        }
+      },
       "error": {
         "malformed_xml": {
           "label": "The file is not valid XML: {detail} (at {position})."
@@ -4426,7 +4464,7 @@
           "label": "Two floor objects share the cell ({x}, {y}): types {first} and {second}."
         },
         "unexpected": {
-          "label": "The file could not be read: {detail}"
+          "label": "The file could not be read: {detail}."
         }
       }
     },
@@ -7905,7 +7943,7 @@
           "label": "CC2 import report"
         },
         "summary": {
-          "label": "{count, plural, one {# level} other {# levels}} imported: {exact, plural, one {# exact} other {# exact}}, {approx, plural, one {# approximate} other {# approximate}}, {lost, plural, one {# not playable as imported} other {# not playable as imported}}."
+          "label": "{count, plural, one {# level} other {# levels}} imported: {exact, plural, one {# exact} other {# exact}}, {approx, plural, one {# approximate} other {# approximate}}, {lost, plural, one {# incomplete} other {# incomplete}}."
         },
         "verified": {
           "label": "Verified: Epoxy plays this level exactly and the recorded solution reaches the exit."
@@ -7921,9 +7959,6 @@
         },
         "too_large": {
           "label": "{count, plural, one {# file was} other {# files were}} over the size limit and skipped."
-        },
-        "warnings": {
-          "label": "{count, plural, one {# converter warning was} other {# converter warnings were}} raised while converting."
         },
         "mechanics": {
           "label": "Mechanics Epoxy does not play: {mechanics}."
@@ -7950,7 +7985,7 @@
           "label": "Approximate"
         },
         "lost": {
-          "label": "Not playable"
+          "label": "Incomplete"
         }
       },
       "title": {

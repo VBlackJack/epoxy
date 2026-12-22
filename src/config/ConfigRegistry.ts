@@ -28,7 +28,8 @@ import {
   SAVE_SLOT_PACK_SEPARATOR,
   UNORDERED_PACK_RANK,
   CCLP_IMPORT_RELEASE_MS,
-  CCLP_STORED_MOVE_VERSION
+  CCLP_STORED_MOVE_VERSION,
+  CUSTOM_PACK_FALLBACK_NAME
 } from './constants';
 import { FLAG_ON as PLAYTEST_FLAG_ON } from '../playtest/PlaytestStore';
 import {
@@ -1539,10 +1540,12 @@ class ConfigRegistryService {
    * is false and the caller tells the user it lasts for this session only.
    */
   public async registerImportedPack(
-    name: string,
+    rawName: string,
     levels: CompiledLevel[],
     options: { scopeIds?: boolean; metadata?: PackMetadata; sourceHash?: string } = {}
   ): Promise<{ pack: LevelPack; persisted: boolean }> {
+    // Every format is held to the limit of a pack name; only new packs are touched, stored ones keep their name and id.
+    const name = userPacks.normalizePackName(rawName) || CUSTOM_PACK_FALLBACK_NAME;
     const baseId = `pack_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
     const takenPacks = this.takenPackIds();
     let stamp = Date.now();

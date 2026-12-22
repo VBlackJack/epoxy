@@ -54,7 +54,6 @@
               <button id="btn-header-packs" class="nav-btn" type="button" data-i18n="app.packs.manager.open_btn.action"></button>
               <button id="btn-procedural-pack" class="nav-btn" type="button" data-i18n="app.header.procedural_btn.action"></button>
               <button id="btn-import-pack" class="nav-btn" type="button" data-i18n="app.packs.import_btn.action" data-i18n-title="app.packs.import_formats.label"></button>
-              <button id="btn-delete-imported-packs" class="nav-btn hidden" type="button" data-i18n="app.packs.delete_all_btn.action" data-i18n-title="app.packs.delete_all_btn.title"></button>
               <input id="pack-file-input" type="file" multiple accept=".dat,.ccl,.dac,.ccx,.tws,.json,.har,.xsb,.sok,.xml,.c2m,.c2g,.zip" class="hidden" />
               <input id="pack-folder-input" type="file" webkitdirectory multiple class="hidden" />
               <input id="tws-file-input" type="file" accept=".tws,application/octet-stream" class="hidden" />
@@ -958,7 +957,10 @@
             <section id="packs-detail" class="packs-detail" aria-labelledby="packs-detail-title">
               <div id="packs-empty-library" class="packs-empty hidden">
                 <p data-i18n="app.packs.manager.empty_library.message.label"></p>
-                <button id="packs-first-pack-btn" class="hud-btn primary" type="button" data-i18n="app.packs.manager.empty_library.create.action"></button>
+                <div class="packs-empty-actions">
+                  <button id="packs-first-pack-btn" class="hud-btn primary" type="button" data-i18n="app.packs.manager.empty_library.create.action"></button>
+                  <button id="packs-first-import-btn" class="hud-btn" type="button" data-i18n="app.packs.manager.import.action" data-i18n-title="app.packs.import_formats.label"></button>
+                </div>
               </div>
               <div id="packs-selected" class="packs-selected hidden">
                 <div class="packs-detail-header">

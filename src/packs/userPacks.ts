@@ -28,9 +28,12 @@ import { CUSTOM_LEVEL_ID_PREFIX } from '../ui/uiConstants';
 /** Source of the current time; injected so ids are reproducible in tests. */
 export type Clock = () => number;
 
-/** Trimmed pack name cut to the longest length kept; empty when nothing usable is left. */
+/** A high surrogate left at the end by the cut: half of a character. */
+const DANGLING_HIGH_SURROGATE = /[\uD800-\uDBFF]$/;
+
+/** Trimmed pack name cut to the longest length kept, never inside a surrogate pair; empty when nothing usable is left. */
 export function normalizePackName(name: string): string {
-  return name.trim().slice(0, PACK_NAME_MAX_LENGTH).trim();
+  return name.trim().slice(0, PACK_NAME_MAX_LENGTH).replace(DANGLING_HIGH_SURROGATE, '').trim();
 }
 
 /** The levels with `number` set to their 1-based position. Unchanged levels are reused. */

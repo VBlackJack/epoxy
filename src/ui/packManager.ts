@@ -254,8 +254,12 @@ export class PackManager {
   /** Redraws after a change made elsewhere (an import); selects the given pack when set. */
   public refresh(selectPackId: string | null = null): void {
     if (!this.isOpen()) return;
+    const emptyImport = byId('packs-first-import-btn');
+    const fromEmptyImport = emptyImport !== null && document.activeElement === emptyImport;
     this.selectedId = resolveSelection(this.libraryRows(), selectPackId ?? this.selectedId);
     this.render();
+    // The button that started the import leaves with the empty library: focus goes on to playing the new pack.
+    if (fromEmptyImport && this.selectedId !== null) byId('packs-play-btn')?.focus();
   }
 
   // -- Data ---------------------------------------------------------------------
@@ -365,6 +369,7 @@ export class PackManager {
     });
 
     byId('packs-import-btn')?.addEventListener('click', () => this.host.importFile());
+    byId('packs-first-import-btn')?.addEventListener('click', () => this.host.importFile());
     byId('packs-delete-imported-btn')?.addEventListener('click', () => {
       void this.host.deleteImportedPacks().then(() => this.refresh());
     });
