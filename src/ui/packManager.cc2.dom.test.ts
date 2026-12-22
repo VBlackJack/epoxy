@@ -105,7 +105,7 @@ describe('pack manager and CC2 levels (DOM)', () => {
     const badges = Array.from(
       document.querySelectorAll('#packs-levels-list .packs-badge-cc2-approx, #packs-levels-list .packs-badge-cc2-lost')
     );
-    expect(badges.map((el) => el.textContent)).toEqual(['Approximate', 'Not playable']);
+    expect(badges.map((el) => el.textContent)).toEqual(['Approximate', 'Incomplete']);
     expect(badges[0].getAttribute('title')).toBe('How well Epoxy plays this CC2 level');
   });
 
