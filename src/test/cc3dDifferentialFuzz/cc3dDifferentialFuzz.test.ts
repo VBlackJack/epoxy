@@ -28,7 +28,7 @@ import type { CompiledLevel, Direction } from '../../core/types';
 import { loadTestConfigs } from '../loadTestConfigs';
 import { FUZZ_FAMILIES, generateFuzzMap, fuzzMoves, type FuzzFamily } from './generator';
 import { REPORT_FORMAT, blockingOf, compareReports, comparisonMarkdown, toJson, type FuzzReport } from './report';
-import { BASE_MODES, END_TICK_KIND, FUZZ_MODES, earlyStartOf, fuzzSeed, lateStartOf, refusedLead, runMode, verdictOf, type MapRecord, type ModeResult } from './runner';
+import { END_TICK_KIND, FUZZ_MODES, earlyStartOf, fuzzSeed, lateStartOf, refusedLead, runMode, verdictOf, type MapRecord, type ModeResult } from './runner';
 import { familiesBaselinePath, gateFromEnv, isMarkerOfRun, numberFromEnv, readBaseline, refuseReplayWithBaseline } from './runSettings';
 
 const SEED = 1;
@@ -535,6 +535,15 @@ describe('CC3D differential fuzz', () => {
     expect(comparisonMarkdown(comparison, gate)).toContain('Blocking: 2. Maps that left exact: 2.');
   });
 
+  it('blocks another difference at the same place, and an exception on a map that turns exact', () => {
+    const boom = { at: 0, kind: 'exception', detail: 'boom' };
+    const before = plainReport([record(1, { mismatch: PLAYER_AT_5 }), record(2, { mismatch: boom }, { verdict: 'approx' }), record(3, { mismatch: boom })]);
+    const after = plainReport([record(1, { mismatch: { ...PLAYER_AT_5, detail: 'elsewhere' } }), record(2, { mismatch: boom }), record(3, { mismatch: boom })]);
+    const [plain] = compareReports(before, after).modes;
+    expect(plain.newOnExact).toEqual([1]);
+    expect(plain.newExceptions).toEqual([2]);
+  });
+
   it('refuses settings that would leave the gate open', () => {
     vi.stubEnv('CC3D_FUZZ_WATCH', 'no-such-family');
     expect(() => gateFromEnv(FUZZ_FAMILIES)).toThrow('CC3D_FUZZ_WATCH');
@@ -621,7 +630,7 @@ describe('CC3D differential fuzz', () => {
   });
 
   it('calls a conversion exact only with nothing approximated and nothing lost', () => {
-    const entry = { key: 'thing', count: 1 };
+    const entry = { key: 'thing', count: 1, reason: 'why' };
     expect(verdictOf({ approx: [], lost: [] })).toEqual({ keys: [], verdict: 'exact' });
     expect(verdictOf({ approx: [entry], lost: [] })).toEqual({ keys: ['thing'], verdict: 'approx' });
     expect(verdictOf({ approx: [], lost: [entry] })).toEqual({ keys: ['lost:thing'], verdict: 'approx' });
