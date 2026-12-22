@@ -113,7 +113,7 @@ const TIME_LIMIT_REASON =
 const BLOCK_GAPS =
   'The dirt block is dirt_block_3d, which refuses fire and items and makes dirt_3d in water, as the CC3D one does.';
 const PUSH_TIMING_NOTE =
-  ' A block the player pushes takes four ticks to reach its cell, the cell it leaves acts at once and the one it reaches when the step ends, the player follows it in, and a block still in motion is not pushed again, as in CC3D (cc3dEvidencePushTiming.test.ts). One difference of pace remains: a player sliding on ice steps every three ticks in Epoxy and every two in CC3D, so a slide that runs into a block arrives at a different moment (map 18572, three walks).';
+  ' A block the player pushes takes four ticks to reach its cell, the cell it leaves acts at once and the one it reaches when the step ends, the player follows it in, and a block still in motion is not pushed again, as in CC3D (cc3dEvidencePushTiming.test.ts).';
 const COLOR_BLOCK_REASON =
   'Epoxy plays the CC3D colour block as color_block_3d_<colour> (pack format 17), the colour block that stops against a wall on ice instead of bouncing back. Plates (its own colour only), fire and items (both refused), dirt (entered and cleared, dirt_3d), slime, bombs, gravel, sand, ice, force floors, water (it floats, and no second block is pushed onto it), the open blue gate (it clears it) and the exit behave as in CC3D (cc3dEvidenceBlocks.test.ts, cc3dEvidenceTerrain.test.ts).' + PUSH_TIMING_NOTE;
 const BLOCK_DIRT_REASON =
@@ -161,7 +161,10 @@ const GOLEM_CONTROL_YELLOW_REASON =
 const LASER_AGREEING =
   ' Measured against the CC3D engine tick by tick in cc3dEvidenceShots.test.ts, these agree: what stops a shot (the exit and a recessed wall let it pass, an ice corner does not stop it), the first thing a shot hits (the player, then an item, then the occupant), a controller worked by the player at the end of his step, a controller worked by a pushed block, a bot or a walking monster, a shooter that nothing works as an obstacle, and reflectors alone or in a chain.';
 const LASER_REMAINING =
-  ' What still differs: a monster that kills the player ends in his cell in Epoxy only (drawing). No shot was ever seen in the real game [unverified].';
+  ' What still differs: a monster that kills the player ends in his cell in Epoxy only (drawing); a teleporter exit whose cell holds a shot is refused by CC3D and can be taken in Epoxy;' +
+  ' a shot on the destination pad spares whoever lands there in CC3D and kills him in Epoxy; the floor left by an ice block melted over a cell with a thin wall;' +
+  ' a monster a clone machine lets out onto a shot lives in CC3D and dies in Epoxy, and one let out after the shot was fired can meet it at another moment.' +
+  ' No shot was ever seen in the real game [unverified].';
 /**
  * The speed orb is exact except on a map that holds something of orbSpeedMayDiffer (coverageEntryOf): this text is for
  * those maps, and is the one shown to the player (locales).
