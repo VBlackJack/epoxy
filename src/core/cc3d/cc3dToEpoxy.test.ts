@@ -652,6 +652,7 @@ describe('arbitration rules', () => {
     });
     const engine = new GameEngine();
     engine.loadLevel(result.level, 1);
+    engine.beginPlayForTests();
     for (let i = 0; i < SETTLE_TICKS; i++) engine.tick();
     expect(engine.getEntities().map((e) => [e.type, e.x, e.y])).toEqual([
       ['dirt_block_3d', 2, 1],

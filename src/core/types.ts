@@ -3024,7 +3024,7 @@ export interface UndoSnapshot {
   nextEntityUid: number;
   moveHistoryLength: number;
   timedMoveHistoryLength: number;
-  /** Tick of the player's first step; written only on a level with turrets, absent otherwise. */
+  /** Tick play started at; written only on a level with turrets and on a converted CC3D level, absent otherwise. */
   playStartTick?: number;
   /** The shots in flight; written only on a level with shot launchers, absent otherwise. */
   shots?: Shot[];

@@ -72,6 +72,7 @@ function build(
   for (const [x, id] of terrainAt) terrain[ROW][x] = id;
   const engine = new GameEngine();
   engine.loadLevel({ ...level, terrain, id: converted ? `lane${CONVERTED_ID_SUFFIX}` : 'lane' });
+  engine.beginPlayForTests();
   return { engine, w: (engine as unknown as { w: WorldView }).w };
 }
 

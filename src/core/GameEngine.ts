@@ -118,6 +118,7 @@ import {
   EpoxyVisualKind,
   EpoxyWorld,
   NO_PLAY_START_TICK,
+  awaitsCc3dPlayStart,
   playerCharacterOf,
   rotatePlayers,
   revealedTerrain,
@@ -1019,8 +1020,8 @@ export class GameEngine {
       nextEntityUid: this.w.nextEntityUid,
       moveHistoryLength: this.moveHistory.length,
       timedMoveHistoryLength: this.timedMoveHistory.length,
-      // Only a level with turrets reads the play start; the other snapshots stay as they were.
-      ...(this.w.hasTurrets ? { playStartTick: this.w.playStartTick } : {}),
+      // Only a level with turrets and a converted CC3D level read the play start; the other snapshots stay as they were.
+      ...(this.w.hasTurrets || this.w.cc3dPace ? { playStartTick: this.w.playStartTick } : {}),
       // Only a moment inside a tick that already fired a launcher has fired launchers to put back.
       ...(this.w.firedLaunchers.size > 0 ? { firedLaunchers: [...this.w.firedLaunchers] } : {}),
       // Only a level with shot launchers or hurl stones has shots to put back.
@@ -1356,6 +1357,8 @@ export class GameEngine {
     if (actorOrder) {
       this.openActorTick();
     } else {
+      // A converted CC3D level that has not started: where the player stands, to see whether the floor carries him this tick.
+      const carriedFrom = awaitsCc3dPlayStart(this.w) ? { x: this.w.player.x, y: this.w.player.y } : undefined;
       // No actor order (CC1, Lynx, native, CC3D pace): the player's own cooldown and slide run before the pass. Every CC2-engine level off
       // the CC3D pace has the actor order, with one player or several (Lexy keeps every player in the actor list, game.js 531-541).
       if (this.w.player.moveCooldown > 0) {
@@ -1389,6 +1392,10 @@ export class GameEngine {
         this.w.firedLaunchers.clear();
         this.w.inTick = false;
         return;
+      }
+      // A forced step starts play as a chosen one does, at the number of the tick it is made in, before anything else acts.
+      if (carriedFrom !== undefined && awaitsCc3dPlayStart(this.w) && (this.w.player.x !== carriedFrom.x || this.w.player.y !== carriedFrom.y)) {
+        this.startPlayClock(this.ticksElapsed - 1);
       }
     }
     // The players not controlled finish their forced moves (slides, force floors); they take no voluntary move.
@@ -1427,7 +1434,8 @@ export class GameEngine {
         this.markTrappedPlayers(this.w.parked);
       }
     }
-    updateEntities(this.ctx);
+    // A converted CC3D level: nothing but the player, the doors, the traps and the clock acts before play starts.
+    if (!awaitsCc3dPlayStart(this.w)) updateEntities(this.ctx);
     // A pass that never reached the player's place (nothing listed after him, or no pass at all) plays his turn now.
     if (actorOrder) this.closeActorTick();
     advanceShots(this.ctx);
@@ -2113,6 +2121,17 @@ export class GameEngine {
    * still being waited out, locked on ice, leaving a teleporter), true when stored; getLastPlayerTurn tells what the turn did after
    * the tick. A second input before the tick replaces the first (the last wins). Any other level steps at once and returns the outcome.
    */
+  /** Starts play at the tick `origin`: the turrets' clock runs from it, and the rotating bots of a CC3D level turn once. */
+  private startPlayClock(origin: number): void {
+    this.w.playStartTick = origin;
+    startCc3dTurrets(this.w);
+  }
+
+  /** Test hook: begins play on a converted CC3D level as if the player had taken his first step. */
+  public beginPlayForTests(): void {
+    if (awaitsCc3dPlayStart(this.w)) this.startPlayClock(this.ticksElapsed);
+  }
+
   public attemptPlayerMove(dir: Direction): boolean {
     return this.tellWinAfter(() => this.attemptPlayerMoveBody(dir));
   }
@@ -2221,11 +2240,8 @@ export class GameEngine {
         fireSignalSinks(this.ctx, edges, SIGNAL_PHASE_MOVE);
       }
       this.stepsCount++;
-      // The turrets' clock starts with the first step.
-      if (this.w.hasTurrets && this.w.playStartTick === NO_PLAY_START_TICK) {
-        this.w.playStartTick = tickAtMove;
-        startCc3dTurrets(this.w);
-      }
+      // Play starts with the first step: the turrets' clock, and on a converted CC3D level everything that moves.
+      if ((this.w.hasTurrets || this.w.cc3dPace) && this.w.playStartTick === NO_PLAY_START_TICK) this.startPlayClock(tickAtMove);
       this.moveHistory.push(dir);
       this.timedMoveHistory.push({ tick: tickAtMove, dir });
       if (mover.exited !== true) {

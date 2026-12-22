@@ -57,6 +57,14 @@ import {
 export const DEFAULT_TELEPORT_GROUP = '';
 /** The world's play start tick while the player has not taken a first step. */
 export const NO_PLAY_START_TICK = -1;
+
+/**
+ * Whether a converted CC3D level still waits for play to start. Until then no monster, block or shot takes a turn
+ * (cc3dPlayStart.test.ts). Always false on every other level.
+ */
+export function awaitsCc3dPlayStart(w: EpoxyWorld): boolean {
+  return w.cc3dPace && w.playStartTick === NO_PLAY_START_TICK;
+}
 /** Level score factor before any multiplier item is picked up. */
 export const BASE_LEVEL_SCORE_MULTIPLIER = 1;
 
@@ -447,7 +455,7 @@ export interface EpoxyWorld {
   cc2BallLaunchUid?: number;
   /** The launchers (by cell key) that already fired in this tick; a launcher fires at most once per tick. Transient. */
   firedLaunchers: Set<string>;
-  /** Tick of the player's first step (NO_PLAY_START_TICK until then); only turret levels read it. */
+  /** Tick play started at (NO_PLAY_START_TICK until then); only turret levels and converted CC3D levels read it. */
   playStartTick: number;
   /** The level's signal network; undefined on a level without one, which every signal step then skips. */
   signals: SignalRuntime | undefined;

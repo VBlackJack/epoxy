@@ -124,7 +124,7 @@ export function faceCc3dCloneTemplatesAtLoad(w: EpoxyWorld, links: readonly Clon
   }
 }
 
-/** The player's first step of a converted CC3D level: every rotating bot turns once (Cc3dSimulation.startBots). */
+/** The start of play of a converted CC3D level: every rotating bot turns once (Cc3dSimulation.startBots). */
 export function startCc3dTurrets(w: EpoxyWorld): void {
   if (!w.cc3dPace) return;
   for (const entity of w.entities) {

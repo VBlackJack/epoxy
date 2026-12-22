@@ -52,6 +52,7 @@ interface WorldView {
 function load(level: CompiledLevel, flavor: Flavor): { engine: GameEngine; w: WorldView } {
   const engine = new GameEngine();
   engine.loadLevel(flavor === 'converted' ? { ...level, id: `lane${CONVERTED_ID_SUFFIX}` } : level);
+  engine.beginPlayForTests();
   return { engine, w: (engine as unknown as { w: WorldView }).w };
 }
 

@@ -249,6 +249,7 @@ export class DifferentialPair {
     this.rig = new Cc3dRig(source, seed, started);
     this.epoxy = new GameEngine();
     this.epoxy.loadLevel(converted, seed);
+    if (started) this.epoxy.beginPlayForTests();
     this.hasSocket = converted.terrain.some((row) => row.includes('socket') || row.includes('fish_gate'));
     this.edgeIds = new Map(
       (converted.cellEdges ?? []).map((e) => [`${e.x},${e.y}`, displayTerrainId({ terrain: [{ kind: FLOOR_ID }], panels: [...e.sides], item: null })] as const)
