@@ -914,11 +914,11 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
       // A red button the block pressed may have cloned a monster into the cell it left (a clone machine next to that cell, releasing toward it): refuse then too.
       if (
         !judgedBefore &&
-        (!canPlayerEnter(
+        ((!walksOntoShutSocket && !canPlayerEnter(
           w,
           cc3dStep ? updatedTargetTile : ConfigRegistry.getTile(w.terrain[targetY][targetX]),
           cc3dStep ? itemOnTarget : w.items[targetY][targetX]
-        ) ||
+        )) ||
           getEntityAt(w, targetX, targetY) !== undefined)
       ) {
         w.rejectedPushMovedBlocks = true;

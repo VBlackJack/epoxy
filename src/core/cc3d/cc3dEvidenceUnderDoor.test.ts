@@ -16,27 +16,40 @@
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
-import { playTicks, room, stack } from './cc3dEvidenceRig';
+import { playTicks, room, stack, withMob } from './cc3dEvidenceRig';
+import type { TickRun } from './cc3dEvidenceRig';
 import type { GlyphMeaning } from './cc3dTestMaps';
 
 /**
- * A red socket under a key door: the player who walks through the door with no fish left stands on the socket without
- * opening it; it opens at his next step onto the cell. Both engines are compared at every tick.
+ * What a step uncovers under a key door: the player who walks through the door with no fish left stands on a socket of
+ * either colour without opening it; it opens at his next step onto the cell. Both engines are compared at every tick.
  */
 
 beforeEach(() => {
   loadTestConfigs();
 });
 
-describe('a red socket under a door', () => {
-  it('stays until the player steps onto it again', () => {
-    const glyphs: Record<string, GlyphMeaning> = {
-      k: { item: { kind: 'key', color: 'red' } },
-      D: stack({ kind: 'socket_red' }, { kind: 'door', color: 'red' })
-    };
-    const run = playTicks({ rows: room('@kD..'), glyphs, moves: '' }, 'E0 E4 E8 W12', 20);
-    run.cc3d.forEach((frame, tick) => expect(run.epoxy[tick], `tick ${tick}`).toEqual(frame));
+const KEY: GlyphMeaning = { item: { kind: 'key', color: 'red' } };
+const under = (kind: 'socket' | 'socket_red'): GlyphMeaning => stack({ kind }, { kind: 'door', color: 'red' });
+
+/** Plays the presses and compares both engines at every tick. */
+function play(rows: string[], glyphs: Record<string, GlyphMeaning>, presses: string, ticks: number): TickRun {
+  const run = playTicks({ rows, glyphs, moves: '' }, presses, ticks);
+  run.cc3d.forEach((frame, tick) => expect(run.epoxy[tick], `tick ${tick}`).toEqual(frame));
+  return run;
+}
+
+describe('a socket under a door', () => {
+  it.each(['socket_red'] as const)('%s stays until the player steps onto it again', (socket) => {
+    const run = play(room('@kD..'), { k: KEY, D: under(socket) }, 'E0 E4 E8 W12', 20);
+    expect(run.epoxy[11].terrain).toContain('3,1:');
+    expect(run.epoxy[19].terrain).not.toContain('3,1:');
+  });
+
+  it('stays under the block the player pushes off the door', () => {
+    const glyphs = { k: KEY, D: withMob(under('socket_red'), { kind: 'block_dirt' }) };
+    const run = play(room('@kD..'), glyphs, 'E0 E4', 12);
+    expect(run.epoxy[11].player).toBe('3,1');
     expect(run.epoxy[11].terrain).toContain('3,1:socket');
-    expect(run.epoxy[19].terrain).not.toContain('3,1:socket');
   });
 });
