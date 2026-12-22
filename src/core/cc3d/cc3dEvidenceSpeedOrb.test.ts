@@ -427,7 +427,7 @@ describe('an undo in the middle of a slowed step', () => {
   });
 });
 
-describe('two yellow controls in a row with the orb (a difference that stays)', () => {
+describe('two yellow controls in a row with the orb', () => {
   const glyphs = { Y: device('golem_control_yellow'), G: mob('golem_yellow') };
   /** The player walks over the two controls, a press every four ticks; where the golem stands once all is still. */
   const golemEnds = (orb: string): { cc3d: number; epoxy: number } => {
@@ -435,10 +435,9 @@ describe('two yellow controls in a row with the orb (a difference that stays)', 
     return { cc3d: run.pair.rig.entities[0].x, epoxy: run.pair.epoxy.getEntities()[0].x };
   };
 
-  it('loses the second order in the CC3D engine, where the golem still walks, and takes it in the converted one', () => {
+  it('loses the second order in both engines when the golem still walks at the next control', () => {
     expect(golemEnds(NO_ORB)).toEqual({ cc3d: 3, epoxy: 3 });
-    // The converted golem steps in the tick of the press, so it is never still walking at the next control.
-    expect(golemEnds(ORB)).toEqual({ cc3d: 2, epoxy: 3 });
+    expect(golemEnds(ORB)).toEqual({ cc3d: 2, epoxy: 2 });
   });
 });
 
