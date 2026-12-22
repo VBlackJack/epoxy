@@ -16,7 +16,7 @@
 
 import { t } from '../i18n/I18nManager';
 import { ConfigRegistry } from '../config/ConfigRegistry';
-import { ImportLimitError, InvalidLevelError } from '../config/ConfigValidation';
+import { ImportLimitError, InvalidLevelError, isRecord } from '../config/ConfigValidation';
 import { readImportedDat, type DatReadWarning } from '../packs/datProfiles';
 import { DatHeaderError } from '../formats/DatCodec';
 import type { PackMetadata } from '../packs/packMetadata';
@@ -32,6 +32,7 @@ import {
   type ImportFileLike
 } from './cc3dImport';
 import { formatMegabytes, isImportSizeAllowed } from './importLimits';
+import { invalidLevelMessage } from './invalidLevelMessage';
 import { isRecognizedImportName, keepFolderFiles, keepLevelFiles } from './importSelection';
 import { cc2PackNameFromFile, dropImportJunk, folderNameOf, importCc2Selection, CC2_ERROR_NO_LEVELS_KEY } from './cc2Import';
 import { cc2ImportNoticeLines } from './cc2Display';
@@ -119,7 +120,8 @@ export async function handleImportedFiles(
   // The companion files a zip made on macOS leaves behind are never part of a selection.
   const selected = dropImportJunk(files);
   if (selected.length === 0) {
-    if (options.folder && files.length > 0) await host.showStatus(noRecognizedFilesMessage());
+    // A pick of nothing but those files is answered too: the player chose something and would otherwise see nothing.
+    if (files.length > 0) await host.showStatus(noRecognizedFilesMessage());
     return;
   }
   // An archive is expanded before anything else is looked at: it imports on its own or not at all. A folder never holds one.
@@ -324,7 +326,7 @@ function importFailureMessage(err: unknown): string {
       ? t('app.packs.dat_header.pgchip.label', { magic: err.magicText })
       : t('app.packs.dat_header.unknown.label', { magic: err.magicText });
   }
-  if (err instanceof InvalidLevelError) return t('app.packs.invalid_level_error.label', { id: err.levelId });
+  if (err instanceof InvalidLevelError) return invalidLevelMessage(err, 'app.packs.invalid_level_error.label');
   if (err instanceof ImportLimitError) return t('app.packs.import_too_many_levels.label', { max: err.max });
   return importErrorMessage();
 }
@@ -526,11 +528,19 @@ export function importErrorMessage(): string {
   return combineStatusMessages(t('app.packs.import_error.label'), t('app.packs.import_formats.label'));
 }
 
+/** The fields of which a level written alone holds at least one. */
+const LEVEL_DOCUMENT_FIELDS = ['id', 'number', 'playerStart', 'rows', 'terrain'] as const;
+
+function isLevelDocument(value: unknown): boolean {
+  return isRecord(value) && LEVEL_DOCUMENT_FIELDS.some((field) => field in value);
+}
+
 /** Compiles every level of a JSON import; throws before anything is registered. */
 function compileJsonLevels(parsed: unknown): CompiledLevel[] {
   const container = parsed as { levels?: unknown };
-  const rawList = (
-    Array.isArray(parsed) ? parsed : Array.isArray(container?.levels) ? container.levels : [parsed]
-  ) as LevelBlueprint[];
+  const list = Array.isArray(parsed) ? parsed : Array.isArray(container?.levels) ? container.levels : null;
+  // A lone document is a level only when it has something of one; an empty pack is never registered.
+  if (list === null ? !isLevelDocument(parsed) : list.length === 0) throw new Error('Empty pack');
+  const rawList = (list ?? [parsed]) as LevelBlueprint[];
   return ConfigRegistry.compileImportedBlueprints(rawList);
 }

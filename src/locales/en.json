@@ -1310,6 +1310,9 @@
       "invalid_level_error": {
         "label": "Import cancelled: level \"{id}\" has no valid player start on the grid."
       },
+      "unreadable_level_error": {
+        "label": "Import cancelled: level \"{id}\" cannot be read."
+      },
       "delete_confirm": {
         "label": "Delete pack \"{name}\" and all its levels? This cannot be undone."
       },

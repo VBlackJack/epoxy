@@ -41,7 +41,9 @@
     "report:compat": "vitest run --config vitest.report.config.ts tools/compatMatrix.report.ts",
     "report:cc3d-fuzz": "vitest run --config vitest.report.config.ts tools/cc3dFuzz --maxWorkers=2",
     "report:sweep": "vitest run --config vitest.report.config.ts tools/packSweep.report.ts",
-    "report:zip": "vitest run --config vitest.report.config.ts tools/zipImport.report.ts"
+    "report:zip": "vitest run --config vitest.report.config.ts tools/zipImport.report.ts",
+    "report:import-mutations": "vitest run --config vitest.report.config.ts tools/importMutation.report.ts",
+    "report:import-undamaged": "vitest run --config vitest.report.config.ts tools/importUndamaged.report.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

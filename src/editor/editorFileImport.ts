@@ -35,6 +35,7 @@ import { packNameFromFile } from '../ui/cc3dImport';
 import { convertC2mBytes } from '../ui/cc2Import';
 import { choiceDialog } from '../ui/choiceDialog';
 import { formatMegabytes, isImportSizeAllowed } from '../ui/importLimits';
+import { invalidLevelMessage } from '../ui/invalidLevelMessage';
 import { EDITOR_GENERATOR_MAX_LEVEL, EDITOR_GENERATOR_MIN_LEVEL } from '../ui/uiConstants';
 import { isEditableRuleset } from './metadataFields';
 import type { LoadOptions } from './LevelEditor';
@@ -120,7 +121,7 @@ export class EditorFileImport {
     } catch (err) {
       const message =
         err instanceof InvalidLevelError
-          ? t('editor.palette.status.invalid_level.label', { id: err.levelId })
+          ? invalidLevelMessage(err, 'editor.palette.status.invalid_level.label')
           : t('editor.palette.status.import_error');
       this.host.setStatusText(message);
       if (err instanceof InvalidLevelError) this.host.notify(message);
