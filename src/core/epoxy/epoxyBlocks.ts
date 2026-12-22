@@ -677,6 +677,8 @@ export function moveBlockTo(
     const seen = w.entityPassSeen.has(block.uid);
     if (w.cc3dPace) setCountdown(slowsCountdowns(w), block, 'arrivalTicks', ticks, seen);
     else block.arrivalTicks = ticks - (seen ? 1 : 0);
+    // A converted CC3D level: the blue control works as the step onto it starts (Cc3dSimulation onStartEntering).
+    if (w.cc3dPace && ConfigRegistry.getTile(w.terrain[destY][destX]).buttonAction === BLUE_REVERSE_ACTION) ctx.triggerButton(destX, destY, BLUE_REVERSE_ACTION);
     return;
   }
   settleBlockArrival(ctx, block, dir, allowTeleport, false);
@@ -845,7 +847,9 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
   }
 
   // A button worked by the player alone (a steering pad) does nothing when a block slides onto it.
-  if (tile.buttonAction && tile.buttonWorkedBy !== 'player') {
+  // A converted CC3D block whose step ends on a blue control has worked it as the step started (moveBlockTo).
+  const workedAtStart = w.cc3dPace && stepEnded && tile.buttonAction === BLUE_REVERSE_ACTION;
+  if (tile.buttonAction && tile.buttonWorkedBy !== 'player' && !workedAtStart) {
     // CC2 engine: the block is guarded from a push while its press runs; re-entrant, a nested arrival restores the outer uid.
     const outerPressing = w.cc2PressingBlockUid;
     if (usesCc2Engine(w.level) && !w.cc3dPace) w.cc2PressingBlockUid = block.uid;
