@@ -77,6 +77,14 @@ describe('a blue golem control', () => {
   });
 
   // A guard: it also passed before the control acted on a block's step.
+  it('turns a golem that started the level on a random force floor', () => {
+    const rows = room('...f...', '#######', '@*.....');
+    const glyphs = { ...GLYPHS, f: withMob(device('force_random'), { kind: 'golem_blue', dir: 'E' }) };
+    const run = playTicks({ rows, glyphs, moves: '' }, 'E0', 12);
+    run.cc3d.forEach((frame, tick) => expect(run.epoxy[tick], `tick ${tick}`).toEqual(frame));
+    expect(run.epoxy[0].bodies).toBe('golem_blue@3,1');
+  });
+
   it('is taken back by an undo in the middle of the step', () => {
     const source = cc3dLevel(PUSH_ROOM, { glyphs: GLYPHS });
     const pair = new DifferentialPair(source, convertCc3dLevel(source).level, 1, false);
