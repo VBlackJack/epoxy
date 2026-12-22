@@ -247,6 +247,49 @@ describe('a level that is not a converted CC3D one', () => {
   });
 });
 
+describe('the bots that wake on the first press', () => {
+  const BOT: GlyphMeaning = ON_FLOOR({ kind: 'bot_static', dir: 'N' });
+  const GLYPHS: Record<string, GlyphMeaning> = { m: ON_FLOOR(BOUNCER), z: BOT };
+  /** A bouncer in the line of a bot, the player in a pocket below. */
+  const POCKET = ['#######', '#..m..#', '#.....#', '#..z..#', '#######', '#@..###', '#######'];
+  /** The player stands in that line himself, between the two. */
+  const IN_THE_BEAM = ['#######', '#..m..#', '#..@..#', '#..z..#', '#######'];
+  const BEHIND_HIM = ['#######', '#..m..#', '#.....#', '#..@..#', '#..z..#', '#######'];
+  const bodies = (run: Run): string => world(epoxyView(run.pair.epoxy));
+
+  it.each([0, 3, 9])('let a monster walk out of their line when the press comes before tick %i', (at) => {
+    const run = startRun(POCKET, GLYPHS);
+    const frames = playTo(run, at + 2, [[at, 'E']]);
+    expect(frames[at]).toContain(' 4,1 ');
+  });
+
+  it.each([0, 3, 9])('let it walk out when the player leaves the line with that press, before tick %i', (at) => {
+    const run = startRun(IN_THE_BEAM, GLYPHS);
+    const frames = playTo(run, at + 2, [[at, 'W']]);
+    expect(frames[at].startsWith('P2,2 ')).toBe(true);
+    expect(frames[at]).toContain(' 4,1 ');
+  });
+
+  it('kill at the end of that tick the player who stays in their line, once the monsters have stepped', () => {
+    const run = startRun(BEHIND_HIM, GLYPHS);
+    const frames = playTo(run, 2, [[0, 'N']]);
+    expect(frames[0].startsWith('P3,2x ')).toBe(true);
+    expect(bodies(run)).toContain(' 4,1 ');
+  });
+
+  it('wait for the press again after it is undone', () => {
+    const run = startRun(POCKET, GLYPHS);
+    playTo(run, 4, [[3, 'E']]);
+    expect(run.pair.epoxy.undo()).toBe(true);
+    expect(run.pair.rig.engine.undo()).toBe(true);
+    run.ticks = run.pair.epoxy.getTick();
+    const at = run.ticks + 3;
+    const frames = playTo(run, at + 2, [[at, 'E']]);
+    expect(frames[at - 1]).toContain(' 3,1 ');
+    expect(frames[at]).toContain(' 4,1 ');
+  });
+});
+
 describe('a monster loaded on ice', () => {
   const OPEN_ICE = ['#########', '#.......#', '#.......#', '#...m...#', '#.......#', '#.......#', '#########', '#@.######', '#########'];
 
