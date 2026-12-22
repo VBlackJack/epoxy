@@ -21,12 +21,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LevelPackStorage as LevelPackStorageType } from '../storage/LevelPackStorage';
 import { FakeIndexedDb } from '../test/FakeIndexedDb';
 import { mountModals, resetWindowListeners, stubLayout, trackWindowListeners } from '../test/domFixture';
-import type { PackManagerHost } from './packManager';
+import type { PackManager as PackManagerType, PackManagerHost } from './packManager';
 
 const fake = new FakeIndexedDb();
 const MODULE_RESET_HOOK_TIMEOUT_MS = 30_000;
 let storage: typeof LevelPackStorageType;
 let importFile: PackManagerHost['importFile'];
+let manager: PackManagerType;
 
 function element(id: string): HTMLElement {
   return document.getElementById(id) as HTMLElement;
@@ -67,7 +68,8 @@ beforeEach(async () => {
     medalTier: () => null
   };
   importFile = host.importFile;
-  new PackManager(host).open();
+  manager = new PackManager(host);
+  manager.open();
 }, MODULE_RESET_HOOK_TIMEOUT_MS);
 
 afterEach(async () => {
@@ -86,6 +88,15 @@ describe('empty "My packs"', () => {
     expect(element('packs-empty-library').classList.contains('hidden')).toBe(false);
     button?.click();
     expect(importFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves focus to the play button once the import from the empty library filled it', async () => {
+    const { ConfigRegistry } = await import('../config/ConfigRegistry');
+    element('packs-first-import-btn').focus();
+    const { makeLevel } = await import('../test/packFixtures');
+    const { pack } = await ConfigRegistry.registerImportedPack('Imported', [makeLevel('a')]);
+    manager.refresh(pack.id);
+    expect(document.activeElement).toBe(element('packs-play-btn'));
   });
 
   it('names that action as the import button of the window does', () => {
