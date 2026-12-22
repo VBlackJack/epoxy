@@ -307,11 +307,11 @@ describe('the yellow golem control works when the step ends', () => {
   const steered = (row: string): Scenario => ({ rows: room(row), glyphs: { '*': device('golem_control_yellow'), Y: mob('golem_yellow', 'E') } });
 
   it('one control', () => {
-    check('yellow control one', steered('@*Y.....'), 'E', { ticks: YELLOW_TICKS, timing: { fields: ['bodies'] } });
+    check('yellow control one', steered('@*Y.....'), 'E', { ticks: YELLOW_TICKS });
   });
 
   it('two controls', () => {
-    check('yellow control two', steered('@**Y....'), 'EE', { ticks: YELLOW_TICKS, timing: { fields: ['bodies'] } });
+    check('yellow control two', steered('@**Y....'), 'EE', { ticks: YELLOW_TICKS });
   });
 });
 
@@ -637,8 +637,8 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'two controllers one shooter ice blocks': ['agree'],
   'inert two controllers two shooters dirt blocks': ['agree', false],
   'two controllers two shooters ice blocks': ['agree'],
-  'yellow control one': ['tick 0: bodies'], // the yellow control (steer_monsters) works at the start of the step in Epoxy, at its end in CC3D (triggerEntryDevice); it is not deferred in defersButton because the yellow golem tests (cc3dEvidenceYellowGolem.test.ts) pin the start timing
-  'yellow control two': ['tick 0: bodies'], // the yellow control (steer_monsters) works at the start of the step in Epoxy, at its end in CC3D (triggerEntryDevice); it is not deferred in defersButton because the yellow golem tests (cc3dEvidenceYellowGolem.test.ts) pin the start timing
+  'yellow control one': ['agree'],
+  'yellow control two': ['agree'],
   'hidden controller under a door': ['agree'],
   'hidden controller under a socket': ['agree'],
   'reflector LU at 2': ['agree'],

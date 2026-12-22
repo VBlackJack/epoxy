@@ -1246,7 +1246,7 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity, onReveal?: ()
       return true;
     }
     if (!w.ccPlans.has(entity.uid) && (entity.teleportExit === undefined || w.cc3dPace)) return true;
-  } else if (ConfigRegistry.getEntityDef(entity.type)?.steeredBy !== undefined) return true;
+  } else if (ConfigRegistry.getEntityDef(entity.type)?.steeredBy !== undefined && !(w.cc3dPace && (entity.cooldownTicks > 0 || entity.teleportExit !== undefined))) return true;
   // A mirror player moves with the player; on its own it is only carried by the floor (ice, a force floor).
   if (ConfigRegistry.getEntityDef(entity.type)?.mirrorsCharacter !== undefined) return stepMirrorFloor(ctx, entity);
   // A sleeping lurker never moves by itself; only the player's arrival next to it changes it.

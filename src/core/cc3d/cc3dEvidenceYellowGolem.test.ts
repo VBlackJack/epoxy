@@ -133,11 +133,11 @@ describe('yellow golem', () => {
     expect(run.epoxy.at(-1)).toContain('appearing_wall_any');
   });
 
-  it('differs in the timing of a step only: CC3D walks a cell in 4 ticks, from a tick after the player settles, Epoxy steps at once', () => {
+  it('takes the same time in both engines: a step of 4 ticks, from the tick the player settles', () => {
     const t = playTimeline({ rows: lane('*', '.....'), moves: '', glyphs: GLYPHS }, 'E');
-    expect(t.sameSequence).toBe(false);
+    expect(t.sameSequence).toBe(true);
     expect(t.sameFinal).toBe(true);
-    expect(t.cc3d.bodies).toHaveLength(t.epoxy.bodies.length + 1);
+    expect(t.cc3d.bodies).toEqual(t.epoxy.bodies);
   });
 });
 

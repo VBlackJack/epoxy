@@ -684,19 +684,19 @@ describe('a block onto a teleporter goes through at the end of its step in both 
   });
 });
 
-// ------------------------------------------------------- 7. pinned differences
-
-describe('known differences, pinned (the engines differ here; none of them is fixed by the clone timing work)', () => {
-  it('a yellow golem copy that walks onto a plate: the door opens at tick 7 in CC3D, later in Epoxy', () => {
-    const run = expectPinned(
+describe('a yellow golem copy takes its step as the control asks', () => {
+  it('a yellow golem copy that walks onto a plate: the door opens on the same tick in both engines', () => {
+    const run = expectSameEveryTick(
       { rows: room('@x#####', '###..H.', '###MY..', '###....'), glyphs: { x: device('clone_switch'), M: machine({ kind: 'golem_yellow', dir: 'N' }), Y: PLATE_GREEN, H: HOLD_DOOR_GREEN }, presses: PRESS_E, ticks: SHORT_RUN_TICKS },
-      COPY_TICK + 3,
-      'terrain',
       'golem_yellow onto a plate'
     );
     expect(copyTick(run, 'epoxy')).toBe(COPY_TICK);
   });
+});
 
+// ------------------------------------------------------- 7. pinned differences
+
+describe('known differences, pinned (the engines differ here; none of them is fixed by the clone timing work)', () => {
   describe('a held screamer and a thin wall', () => {
     it('a thin wall between a template screamer and the ice: CC3D melts through it, Epoxy does not (it checks the cell edge)', () => {
       const cells = room('@....', '.....', '..MZ.', '.....', '....x');
