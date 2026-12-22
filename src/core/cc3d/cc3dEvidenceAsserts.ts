@@ -16,7 +16,7 @@
 
 import { expect } from 'vitest';
 import { playScenario } from './cc3dEvidenceRig';
-import type { BotRun, EvidenceScenario } from './cc3dEvidenceRig';
+import type { BotFrame, BotRun, EvidenceScenario } from './cc3dEvidenceRig';
 import type { DiffMismatch, DifferentialPair } from './cc3dToEpoxyDifferential';
 
 /**
@@ -31,16 +31,36 @@ export function expectAgree(scenario: EvidenceScenario, check?: (pair: Different
   check?.(outcome.pair);
 }
 
+/** A field of a bot run frame the two engines are allowed to show differently, at the frames named, and why. */
+export interface FrameException {
+  frames: readonly number[];
+  fields: ReadonlyArray<keyof BotFrame>;
+  reason: string;
+}
+
+/** The player's cell at a press: the only thing a press lets differ. */
+export const playerAtPress = (frames: readonly number[]): FrameException => ({ frames, fields: ['player'], reason: 'Epoxy moves the player at the press, CC3D at the next tick' });
+
+/** The beams at the first press, which starts play. */
+export const beamAtStart: FrameException = { frames: [0], fields: ['beam'], reason: 'the first press starts play: Epoxy shows the beams at once, CC3D from the next tick' };
+
+/** The bots and their beams on a turn: nothing else moves with a turn. */
+export const botsAtTurn = (frames: readonly number[]): FrameException => ({ frames, fields: ['bots', 'beam'], reason: 'Epoxy shows the turn of a bot one tick before CC3D' });
+
 /**
  * Asserts both engines kill the player at the same frame of a bot run, on the same cell and for the same reason, and that every
- * frame but those of a press agrees. Frames are compared at the same index: playBots reads CC3D one frame later, which suits a
- * player's cell that Epoxy moves at the press and would hide a death that comes at the end of a tick.
+ * field of every frame agrees but those the exceptions name. Frames are compared at the same index: playBots reads CC3D one
+ * frame later, which suits a player's cell that Epoxy moves at the press and would hide a death that comes at the end of a tick.
  */
-export function expectSameDeath(run: BotRun, deathFrame: number, pressFrames: readonly number[]): void {
+export function expectSameDeath(run: BotRun, deathFrame: number, exceptions: readonly FrameException[]): void {
   for (const engine of ['cc3d', 'epoxy'] as const) expect(run.frames.findIndex((frame) => frame[engine].player.includes('x:')), engine).toBe(deathFrame);
   expect(run.frames[deathFrame].epoxy.player).toBe(run.frames[deathFrame].cc3d.player);
   run.frames.forEach((frame, index) => {
-    if (!pressFrames.includes(index)) expect(frame.epoxy, `frame ${index}`).toEqual(frame.cc3d);
+    const allowed = exceptions.filter((exception) => exception.frames.includes(index));
+    for (const field of Object.keys(frame.cc3d) as Array<keyof BotFrame>) {
+      if (allowed.some((exception) => exception.fields.includes(field))) continue;
+      expect(frame.epoxy[field], `frame ${index}, ${field}`).toBe(frame.cc3d[field]);
+    }
   });
 }
 

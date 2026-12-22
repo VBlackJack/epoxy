@@ -2364,7 +2364,7 @@ export class GameEngine {
         setPoweredCells(this.ctx);
         if (!this.w.cc3dPace) setHoldDoors(this.ctx);
         fireSignalSinks(this.ctx, edges, SIGNAL_PHASE_MOVE);
-        if (!this.w.cc3dPace) resolveLasers(this.ctx);
+        resolveLasers(this.ctx);
         this.checkTargetsWin();
       }
       if (this.w.gridMutatedByMove || this.w.rejectedPushMovedBlocks || this.w.mirrorsMovedByMove || endedExit || this.w.player.dir !== dirBefore || (!heldAgain && mover.forcePermission !== permissionBefore)) {

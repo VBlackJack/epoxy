@@ -22,6 +22,9 @@ export const FLOOR_TILE_ID = 'floor';
 /** Terrain id of gravel, which the converted CC3D pace refuses to reflectors. */
 export const GRAVEL_TILE_ID = 'gravel';
 
+/** Terrain id of the blue wall that turns out to be floor, which the converted false wall is. */
+export const BLUE_WALL_FAKE_TILE_ID = 'blue_wall_fake';
+
 /** Terrain id of the push-up wall before it rises. */
 export const RECESSED_WALL_TILE_ID = 'recessed_wall';
 
