@@ -132,8 +132,9 @@ export function startLevelWorld(ctx: EpoxyContext, level: CompiledLevel, seed?: 
       ...initialEmulationState(def),
       // A monster with a trail that starts on slime has stood on it already.
       ...(def?.trailTile !== undefined && def.immuneToSlime === true && ConfigRegistry.getTile(w.terrain[e.y]?.[e.x]).hazard === 'slime' ? { slimed: true } : {}),
-      // CC2 engine: a monster loaded on ice has no pending slide there until it has left its load cell (see planClassicDecisions).
-      ...(usesCc2Engine(level) && (def?.kind ?? 'monster') === 'monster' && ConfigRegistry.getTile(w.terrain[e.y]?.[e.x]).slideType === 'ice' ? { atLoadCell: true as const } : {})
+      // CC2 engine and a converted CC3D level: a monster loaded on ice has no pending slide there until it has left its load cell
+      // (see planClassicDecisions and isOnLoadIce).
+      ...((usesCc2Engine(level) || cc3dLevel) && (def?.kind ?? 'monster') === 'monster' && ConfigRegistry.getTile(w.terrain[e.y]?.[e.x]).slideType === 'ice' ? { atLoadCell: true as const } : {})
     };
   });
 

@@ -242,3 +242,12 @@ describe('a level that is not a converted CC3D one', () => {
     expect('playStartTick' in plain.captureState()).toBe(false);
   });
 });
+
+describe('a monster loaded on ice', () => {
+  const OPEN_ICE = ['#########', '#.......#', '#.......#', '#...m...#', '#.......#', '#.......#', '#########', '#@.######', '#########'];
+
+  it.each(['N', 'E', 'S', 'W'] as const)('decides and steps as on CC3D, facing %s', (dir) => {
+    const run = startRun(OPEN_ICE, { m: withMob(terrain('ice'), { kind: 'bouncer', dir }) });
+    playTo(run, 24, [[0, 'E']]);
+  });
+});
