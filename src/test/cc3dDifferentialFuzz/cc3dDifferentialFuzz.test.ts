@@ -24,8 +24,8 @@ import { SeededRandom } from '../../core/Random';
 import type { CompiledLevel, Direction } from '../../core/types';
 import { loadTestConfigs } from '../loadTestConfigs';
 import { FUZZ_FAMILIES, generateFuzzMap, fuzzMoves } from './generator';
-import { blockingOf, compareReports, comparisonMarkdown, toJson, type FuzzReport } from './report';
-import { BASE_MODES, END_TICK_KIND, FUZZ_MODES, earlyStartOf, fuzzSeed, refusedLead, runMode, type MapRecord, type ModeResult } from './runner';
+import { REPORT_FORMAT, blockingOf, compareReports, comparisonMarkdown, toJson, type FuzzReport } from './report';
+import { BASE_MODES, END_TICK_KIND, FUZZ_MODES, earlyStartOf, fuzzSeed, lateStartOf, refusedLead, runMode, type MapRecord, type ModeResult } from './runner';
 import { numberFromEnv, readBaseline } from './runSettings';
 
 const SEED = 1;
@@ -65,7 +65,7 @@ function report(): FuzzReport {
     ...DETERMINISM_SEEDS.map((seed) => fuzzSeed(seed, FUZZ_MODES, SHORT_WALK)),
     ...FUZZ_FAMILIES.map((family) => fuzzSeed(SEED, FUZZ_MODES, SHORT_WALK, family))
   ];
-  return { seedStart: SEED, seedCount: maps.length, moves: SHORT_WALK, modes: [...FUZZ_MODES], maps };
+  return { format: REPORT_FORMAT, seedStart: SEED, seedCount: maps.length, moves: SHORT_WALK, modes: [...FUZZ_MODES], maps };
 }
 
 /**
@@ -90,7 +90,7 @@ function record(seed: number, plain: Partial<ModeResult> = {}, map: Partial<MapR
 }
 
 function plainReport(maps: MapRecord[]): FuzzReport {
-  return { seedStart: SEED, seedCount: maps.length, moves: SHORT_WALK, modes: ['plain'], maps };
+  return { format: REPORT_FORMAT, seedStart: SEED, seedCount: maps.length, moves: SHORT_WALK, modes: ['plain'], maps };
 }
 
 const PLAYER_AT_5 = { at: 5, kind: 'player', detail: '' };
@@ -323,6 +323,65 @@ describe('CC3D differential fuzz', () => {
       this.getTerrain()[WRONG_WALL.y][WRONG_WALL.x] = 'wall';
     });
     expect(earlyStartOf(source, convert(source), SEED)).toContain(`${WRONG_WALL.x},${WRONG_WALL.y}`);
+  });
+
+  /**
+   * Makes the Epoxy clock stand still until the player's first step, as a conversion that gates the start would; with
+   * `anyPress` a refused press starts it too, which is wrong.
+   */
+  function gateEpoxyStart(anyPress = false): void {
+    const { tick, attemptPlayerMove } = GameEngine.prototype;
+    const started = new WeakSet<GameEngine>();
+    vi.spyOn(GameEngine.prototype, 'attemptPlayerMove').mockImplementation(function (this: GameEngine, dir: Direction) {
+      const accepted = attemptPlayerMove.call(this, dir);
+      if (anyPress || this.getPlayer().moveCooldown > 0) started.add(this);
+      return accepted;
+    });
+    vi.spyOn(GameEngine.prototype, 'tick').mockImplementation(function (this: GameEngine) {
+      if (started.has(this)) tick.call(this);
+    });
+  }
+
+  it('records a late start that moves too soon, and blocks a gate that a refused press opens', () => {
+    const source = cc3dLevel(['#########', '#@.....X#', '#.......#', '#...M...#', '#.......#', '#########'], {
+      glyphs: { M: { mob: { kind: 'walker', dir: 'E' } } }
+    });
+    const moves: Direction[] = ['N', 'W', 'N', 'W', 'E', 'E'];
+    const play = (): MapRecord => {
+      const lateStart = lateStartOf(source, convert(source), SEED, moves);
+      return record(1, {}, lateStart ? { lateStart } : {});
+    };
+    const today = play();
+    gateEpoxyStart();
+    const gated = play();
+    vi.restoreAllMocks();
+    gateEpoxyStart(true);
+    const wrong = play();
+    expect(gated.lateStart).toBeUndefined();
+    const gains = compareReports(plainReport([today]), plainReport([gated]));
+    expect(blockingOf(gains)).toEqual([]);
+    expect(gains.goneLateStart).toEqual(today.lateStart ? [1] : []);
+    expect(wrong.lateStart).toBeDefined();
+    expect(blockingOf(compareReports(plainReport([gated]), plainReport([wrong])))).toEqual(['late-start 1']);
+  });
+
+  it('blocks a late start or an early start that is new or sooner on an exact map', () => {
+    const late = (at: number): Partial<MapRecord> => ({ lateStart: { at, kind: 'entities', detail: '' } });
+    const before = plainReport([record(1), record(2, {}, late(5)), record(3, {}, late(5)), record(4, {}, late(5)), record(5), record(6, {}, { earlyStart: 'x' }), record(7)]);
+    const after = plainReport([
+      record(1, {}, late(9)),
+      record(2, {}, late(4)),
+      record(3, {}, late(6)),
+      record(4),
+      record(5, {}, { ...late(1), verdict: 'approx' }),
+      record(6),
+      record(7, {}, { earlyStart: 'x' })
+    ]);
+    const comparison = compareReports(before, after);
+    expect(comparison.newLateStart).toEqual([1, 2]);
+    expect(comparison.goneLateStart).toEqual([3, 4]);
+    expect(comparison.goneEarlyStart).toEqual([6]);
+    expect(blockingOf(comparison)).toEqual(['early-start 7', 'late-start 1', 'late-start 2']);
   });
 
   it.each(BASE_MODES)('%s: records a bot that faces another way, without ending the run', (mode) => {

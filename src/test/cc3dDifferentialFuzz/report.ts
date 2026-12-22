@@ -14,11 +14,15 @@
  * limitations under the License.
  */
 
-import { END_TICK_KIND, type FuzzMode, type MapRecord } from './runner';
+import { END_TICK_KIND, type FuzzMismatch, type FuzzMode, type MapRecord } from './runner';
 
 /** The JSON and Markdown forms of a differential fuzz run, and the comparison of two runs. No time, no duration: two runs of the same code are identical. */
 
+/** Raised when what the tool records or how it plays changes: reports of two formats are not compared. */
+export const REPORT_FORMAT = 3;
+
 export interface FuzzReport {
+  format: number;
   seedStart: number;
   seedCount: number;
   moves: number;
@@ -136,6 +140,13 @@ export function toMarkdown(report: FuzzReport): string {
     '',
     ...seedLines(early.map(idOf))
   );
+  const late = maps.filter((map) => map.lateStart !== undefined);
+  lines.push(
+    '',
+    `## Something differs on a late start (${late.filter((map) => map.verdict === 'exact').length} exact, ${late.filter((map) => map.verdict === 'approx').length} approx)`,
+    '',
+    ...seedLines(late.map(idOf))
+  );
   if (failed.length > 0) lines.push('', '## Conversion failures', '', ...failed.map((map) => `- ${idOf(map)}: ${map.failure ?? ''}`));
   const features = [...new Set(maps.flatMap((map) => map.features))].sort();
   lines.push(
@@ -198,20 +209,34 @@ export interface ReportComparison {
   verdictChanged: Array<{ seed: MapId; from: string; to: string }>;
   /** Maps that do not convert now and did before: these block a change. */
   newFailures: MapId[];
-  /** Exact maps where something differs before the first step now and did not before. */
+  /** Exact maps where something differs before the first step now and did not before: these block a change. */
   newEarlyStart: MapId[];
+  /**
+   * Exact maps where something differs on a late start now, that did not before, or later, or in another way at the
+   * same tick: these block a change.
+   */
+  newLateStart: MapId[];
+  /** Maps where the difference before the first step is gone. */
+  goneEarlyStart: MapId[];
+  /** Maps where the difference on a late start is gone or comes later. */
+  goneLateStart: MapId[];
   modes: ModeComparison[];
 }
 
 /** Throws unless the two reports played the same maps the same way. */
 function requireSameRun(baseline: FuzzReport, current: FuzzReport): void {
-  for (const key of ['seedStart', 'seedCount', 'moves', 'modes'] as const) {
+  for (const key of ['format', 'seedStart', 'seedCount', 'moves', 'modes'] as const) {
     const [then, now] = [JSON.stringify(baseline[key]), JSON.stringify(current[key])];
     if (then !== now) throw new Error(`The baseline is another run: ${key} ${then} there, ${now} here`);
   }
   const hashes = new Map(baseline.maps.map((map) => [idOf(map), map.hash]));
   const other = current.maps.filter((map) => hashes.get(idOf(map)) !== map.hash).map(idOf);
   if (other.length > 0) throw new Error(`The baseline played other maps for ${other.length} seeds, the first is ${other[0]}`);
+}
+
+/** True when `now` is a difference and `then` was none, came later, or was of another kind at the same place. */
+function sooner(then: FuzzMismatch | undefined, now: FuzzMismatch): boolean {
+  return then === undefined || then.at > now.at || (then.at === now.at && then.kind !== now.kind);
 }
 
 const PARTIAL_STOPS: ReadonlySet<string> = new Set(['looping', 'monster_timing']);
@@ -228,7 +253,10 @@ export function compareReports(baseline: FuzzReport, current: FuzzReport): Repor
     compared: pairs.length,
     verdictChanged: pairs.filter(({ then, now }) => then.verdict !== now.verdict).map(({ then, now }) => ({ seed: idOf(now), from: then.verdict, to: now.verdict })),
     newFailures: seeds((then, now) => now.verdict === 'failed' && then.verdict !== 'failed'),
-    newEarlyStart: seeds((then, now) => now.verdict === 'exact' && now.earlyStart !== undefined && then.earlyStart === undefined),
+    newEarlyStart: seeds((then, now) => now.verdict === 'exact' && now.earlyStart !== undefined && (then.verdict !== 'exact' || then.earlyStart === undefined)),
+    newLateStart: seeds((then, now) => now.verdict === 'exact' && now.lateStart !== undefined && (then.verdict !== 'exact' || sooner(then.lateStart, now.lateStart))),
+    goneEarlyStart: seeds((then, now) => then.earlyStart !== undefined && now.earlyStart === undefined),
+    goneLateStart: seeds((then, now) => then.lateStart !== undefined && (now.lateStart === undefined || now.lateStart.at > then.lateStart.at)),
     modes: current.modes.map((mode) => {
       const had = (map: MapRecord): boolean => disagrees(map, mode) || threw(map, mode);
       const endOf = (map: MapRecord): string => (endsEarly(map, mode) ? JSON.stringify(map.results[mode]?.mismatch) : '');
@@ -271,6 +299,8 @@ export function compareReports(baseline: FuzzReport, current: FuzzReport): Repor
 export function blockingOf(comparison: ReportComparison): string[] {
   return [
     ...comparison.newFailures.map((seed) => `convert ${seed}`),
+    ...comparison.newEarlyStart.map((seed) => `early-start ${seed}`),
+    ...comparison.newLateStart.map((seed) => `late-start ${seed}`),
     ...comparison.modes.filter((mode) => !NON_BLOCKING_MODES.has(mode.mode)).flatMap((mode) => [...new Set([...mode.newOnExact, ...mode.newExceptions, ...mode.newPartialStop])].map((seed) => `${mode.mode} ${seed}`))
   ];
 }
@@ -296,7 +326,10 @@ export function comparisonMarkdown(comparison: ReportComparison): string {
     section('Facing differs now on exact maps', mode.newFacing);
   }
   lines.push('', `## New conversion failures, blocking (${comparison.newFailures.length})`, '', ...seedLines(comparison.newFailures));
-  lines.push('', `## Something differs before the first step now (${comparison.newEarlyStart.length})`, '', ...seedLines(comparison.newEarlyStart));
+  lines.push('', `## Something differs before the first step now, blocking (${comparison.newEarlyStart.length})`, '', ...seedLines(comparison.newEarlyStart));
+  lines.push('', `## A late start differs now or sooner, blocking (${comparison.newLateStart.length})`, '', ...seedLines(comparison.newLateStart));
+  lines.push('', `## Nothing differs before the first step any more (${comparison.goneEarlyStart.length})`, '', ...seedLines(comparison.goneEarlyStart));
+  lines.push('', `## A late start no longer differs, or later (${comparison.goneLateStart.length})`, '', ...seedLines(comparison.goneLateStart));
   lines.push('', `## Verdict changed (${comparison.verdictChanged.length})`, '');
   lines.push(...(comparison.verdictChanged.length === 0 ? ['none'] : comparison.verdictChanged.map((change) => `- ${change.seed}: ${change.from} -> ${change.to}`)));
   return `${lines.join(NEWLINE)}${NEWLINE}`;

@@ -399,6 +399,35 @@ export class DifferentialPair {
     return null;
   }
 
+  /** The blocks and monsters, and with lasers the shots, on which the engines differ, or null. */
+  private entityDifference(lasers: ReturnType<DifferentialPair['cc3dLasers']> | undefined): DiffMismatch | null {
+    const at = (detail: string): DiffMismatch => ({ move: this.moves, field: 'entities', detail });
+    const floating = this.floatingBlocks();
+    const resting = this.rig.entities.filter(
+      (e) => !(e.type in ENTITY_ID_MAP && floating.has(`${e.x},${e.y}`)) && !(lasers && (e.type === SHOOTER_DISPLAY_ID || e.type === SHOT_DISPLAY_ID))
+    );
+    const kinds = this.mobKinds();
+    const linesA = resting.map((e) => `${this.epoxyTypeOf(e, kinds)}@${e.x},${e.y}`).sort();
+    const linesB = entityLines(this.epoxy.getEntities(), (type) => type);
+    if (linesA.join(';') !== linesB.join(';')) return at(`cc3d ${linesA.join(' ')} epoxy ${linesB.join(' ')}`);
+    if (lasers) {
+      const shotsB = (this.epoxy.getShots() ?? []).map((s) => `${s.x},${s.y}:${s.dir}`).sort();
+      if (lasers.shots.join(';') !== shotsB.join(';')) return at(`shots cc3d ${lasers.shots.join(' ')} epoxy ${shotsB.join(' ')}`);
+    }
+    return null;
+  }
+
+  /**
+   * What differs among the players, the blocks, the monsters and the shots, or null. For the ticks around the first
+   * step, where the terrain and the inventory may differ for a while only because Epoxy takes what it steps onto at once.
+   */
+  public actorDifference(): DiffMismatch | null {
+    const a = this.rig.player;
+    const b = this.epoxy.getPlayer();
+    if (a.x !== b.x || a.y !== b.y) return { move: this.moves, field: 'player', detail: `cc3d ${a.x},${a.y} epoxy ${b.x},${b.y}` };
+    return this.entityDifference(this.cc3dLasers());
+  }
+
   /**
    * The first field on which the engines differ, or null. `entities` also compares the blocks and monsters (type
    * and cell), `items` the item grids (a CC3D bomb layer counts as the item `bomb`, as the converter plays it).
@@ -504,17 +533,8 @@ export class DifferentialPair {
       }
     }
     if (options.entities) {
-      const resting = this.rig.entities.filter(
-        (e) => !(e.type in ENTITY_ID_MAP && floating.has(`${e.x},${e.y}`)) && !(lasers && (e.type === SHOOTER_DISPLAY_ID || e.type === SHOT_DISPLAY_ID))
-      );
-      const kinds = this.mobKinds();
-      const linesA = resting.map((e) => `${this.epoxyTypeOf(e, kinds)}@${e.x},${e.y}`).sort();
-      const linesB = entityLines(this.epoxy.getEntities(), (type) => type);
-      if (linesA.join(';') !== linesB.join(';')) return at('entities', `cc3d ${linesA.join(' ')} epoxy ${linesB.join(' ')}`);
-      if (lasers) {
-        const shotsB = (this.epoxy.getShots() ?? []).map((s) => `${s.x},${s.y}:${s.dir}`).sort();
-        if (lasers.shots.join(';') !== shotsB.join(';')) return at('entities', `shots cc3d ${lasers.shots.join(' ')} epoxy ${shotsB.join(' ')}`);
-      }
+      const found = this.entityDifference(lasers);
+      if (found) return found;
     }
     if (timing) this.monsterTiming = true;
     return null;

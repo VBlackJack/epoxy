@@ -61,6 +61,10 @@ export const DEFAULT_FUZZ_MOVES = 300;
 const DETAIL_LIMIT = 300;
 /** Ticks without input played to see whether something acts before the player's first step: four normal steps. */
 const IDLE_TICKS = 4 * STEP_TICKS.normal;
+/** `lateStartOf`: the longest wait before the first press, and the ticks played from the first accepted one. */
+const LATE_START_WAIT_TICKS = 3 * STEP_TICKS.normal;
+const LATE_START_PLAY_TICKS = 4 * STEP_TICKS.normal;
+const LATE_START_SALT = 'cc3d-fuzz-wait';
 const EPOXY_SEPARATOR = ' epoxy ';
 export const END_TICK_KIND = 'end_tick';
 /** The ends Epoxy settles at the start of the last step: reaching the exit, and the deaths of the cell entered. */
@@ -347,6 +351,59 @@ export function earlyStartOf(source: CompiledLevel, converted: CompiledLevel, se
   }
 }
 
+/** How the players have ended the level: the same way, still playing, not yet the same, or differently. */
+function startEnd(pair: DifferentialPair): 'playing' | 'ended' | 'pending' | 'differ' {
+  const a = pair.rig.player;
+  const b = pair.epoxy.getPlayer();
+  const cc3d = { done: pair.rig.engine.isLevelCompleted(), dead: !a.alive };
+  const epoxy = { done: pair.epoxy.isLevelCompleted(), dead: !b.alive };
+  const [endedA, endedB] = [cc3d.done || cc3d.dead, epoxy.done || epoxy.dead];
+  if (!endedA && !endedB) return 'playing';
+  if (endedA && endedB) {
+    const same = a.x === b.x && a.y === b.y && cc3d.done === epoxy.done && (!cc3d.dead || a.deathReasonKey === b.deathReasonKey);
+    return same ? 'ended' : 'differ';
+  }
+  // Epoxy ends a level when the last step starts, CC3D when it ends (see `end_tick`).
+  const early = endedB && STEP_START_ENDS.has(epoxy.done ? 'exit' : String(b.deathReasonKey)) && a.moveCooldown > 0;
+  return early ? 'pending' : 'differ';
+}
+
+/**
+ * Play started later than at load, as in the game: a wait chosen by the seed, the leading presses both engines refuse,
+ * one a tick, then the first accepted press and the ticks after it. Both engines are ticked together and the players,
+ * the blocks, the monsters, the shots and the facings are compared after every tick. The first difference, or undefined.
+ */
+export function lateStartOf(source: CompiledLevel, converted: CompiledLevel, seed: number, moves: readonly Direction[]): FuzzMismatch | undefined {
+  let tick = 0;
+  try {
+    const lead = refusedLead(source, converted, seed, moves);
+    const pair = new DifferentialPair(source, converted, seed, false);
+    const wait = new SeededRandom(SeededRandom.seedFromString(`${LATE_START_SALT}:${seed}`)).nextInt(1, LATE_START_WAIT_TICKS);
+    const total = wait + lead + LATE_START_PLAY_TICKS;
+    for (; tick <= total; tick++) {
+      const end = startEnd(pair);
+      if (end === 'ended') return undefined;
+      if (end === 'differ') return mismatchAt(tick, 'alive', `cc3d ${pair.rig.player.alive} epoxy ${pair.epoxy.getPlayer().alive}`);
+      if (end === 'playing') {
+        const found = pair.actorDifference();
+        if (found) return mismatchAt(tick, found.field, found.detail);
+        const facing = pair.facingDifference();
+        if (facing !== null) return mismatchAt(tick, 'facing', facing);
+      }
+      const move = tick >= wait && tick <= wait + lead ? moves[tick - wait] : undefined;
+      if (move !== undefined) {
+        pair.rig.press(move);
+        pair.epoxy.attemptPlayerMove(move);
+      }
+      pair.rig.tick(1);
+      pair.epoxy.tick();
+    }
+    return undefined;
+  } catch (error) {
+    return mismatchAt(tick, 'exception', error instanceof Error ? error.message : String(error));
+  }
+}
+
 /** Plays a level and a conversion of it (not necessarily its own: a test may hand in a different one) in one mode. */
 export function runMode(source: CompiledLevel, converted: CompiledLevel, seed: number, mode: FuzzMode, moves: readonly Direction[], run: RunOptions = {}): ModeResult {
   let reached = 0;
@@ -374,7 +431,7 @@ export interface MapRecord {
   seed: number;
   /** The family of a map that is not of the base set. */
   family?: FuzzFamily;
-  /** Hash of the rows and the legend of the map: two reports are compared only for the same maps. */
+  /** Hash of the rows, the legend and the moves of the map: two reports are compared only for the same ones. */
   hash: string;
   /** `failed`: the map is not a valid CC3D level or does not convert (see `failure`). */
   verdict: 'exact' | 'approx' | 'failed';
@@ -384,6 +441,8 @@ export interface MapRecord {
   failure?: string;
   /** What differs before the player's first step (see `earlyStartOf`). */
   earlyStart?: string;
+  /** What differs when play starts later than at load (see `lateStartOf`). */
+  lateStart?: FuzzMismatch;
   results: Partial<Record<FuzzMode, ModeResult>>;
 }
 
@@ -396,8 +455,7 @@ export function fuzzSeed(seed: number, modes: readonly FuzzMode[], moveCount: nu
   const map = generateFuzzMap(seed, family);
   const model = map.level.cc3d;
   const errors = model ? validateCc3dLevel(model).filter((issue) => issue.severity === 'error') : [];
-  const hash = SeededRandom.seedFromString(JSON.stringify([map.rows, map.glyphs])).toString(16);
-  const record: MapRecord = { seed, ...(family === undefined ? {} : { family }), hash, verdict: 'failed', keys: [], features: map.features, results: {} };
+  const record: MapRecord = { seed, ...(family === undefined ? {} : { family }), hash: '', verdict: 'failed', keys: [], features: map.features, results: {} };
   if (!model || errors.length > 0) {
     record.failure = `invalid: ${errors.map((issue) => issue.i18nKey).join(' ')}`;
     return record;
@@ -415,6 +473,9 @@ export function fuzzSeed(seed: number, modes: readonly FuzzMode[], moveCount: nu
   const early = earlyStartOf(map.level, converted, seed);
   if (early !== undefined) record.earlyStart = early;
   const moves = fuzzMoves(seed, moveCount, family);
+  record.hash = SeededRandom.seedFromString(JSON.stringify([map.rows, map.glyphs, moves])).toString(16);
+  const late = lateStartOf(map.level, converted, seed, moves);
+  if (late !== undefined) record.lateStart = late;
   for (const mode of modes) record.results[mode] = runMode(map.level, converted, seed, mode, moves);
   return record;
 }
