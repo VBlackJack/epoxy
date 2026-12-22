@@ -163,7 +163,7 @@ const LASER_REMAINING =
  * those maps, and is the one shown to the player (locales).
  */
 const ORB_SPEED_REASON =
-  'Epoxy slow-time boots run monsters, blocks, cloned mobs and shots at half speed, as the CC3D speed orb does. Observed in the real game: monsters and the blocks the player pushes, sliding ones included, run at half speed from the start of the step onto the orb. Following the game summary only: blocks pushed by others, lasers, clone machines, bots, reflectors and losing the orb. What may differ here: a laser shooter, a reflector, a block or bot on a clone machine, a yellow golem with its control, a teleporter beside pushable blocks, an ice block that can push another, or a way to lose the orb (a tool gate, or a fifth tool), which Epoxy takes away when the step that loses it starts and CC3D when it ends.';
+  'Epoxy slow-time boots run monsters, blocks, cloned mobs and shots at half speed, as the CC3D speed orb does. Observed in the real game: monsters and the blocks the player pushes, sliding ones included, run at half speed from the start of the step onto the orb. Following the game summary only: blocks pushed by others, lasers, clone machines, bots, reflectors and losing the orb. What may differ here: a walking monster, which moves before your first step, a laser shooter, a reflector, a block or bot on a clone machine, a yellow golem with its control, a teleporter beside pushable blocks, an ice block that can push another, or a way to lose the orb (a tool gate, or a fifth tool), which Epoxy takes away when the step that loses it starts and CC3D when it ends.';
 const LASER_CONTROLLER_REASON =
   'Epoxy plays the laser controller as its shot trigger, linked to the shooters it fires (the nearest shooter in CC3D); any mob works it in CC3D, and Epoxy lets whatever steps on it work it.' +
   LASER_AGREEING +
@@ -585,14 +585,17 @@ function relationKeys(level: Cc3dLevel): string[] {
 }
 
 /**
- * True when a map with the speed orb also holds what the two engines may play differently while it is held: a laser
- * shooter or a reflector, a block or bot on a clone machine, a yellow golem with its control (cc3dEvidenceSpeedOrb.test.ts),
- * a teleporter beside pushable blocks, an ice block that can push another, or a way to lose the orb (a tool gate, or
- * more tools than the belt holds).
+ * True when a map with the speed orb also holds what the two engines may play differently while it is held: a walking
+ * monster, a laser shooter or a reflector, a block or bot on a clone machine, a yellow golem with its control
+ * (cc3dEvidenceSpeedOrb.test.ts), a teleporter beside pushable blocks, an ice block that can push another, or a way
+ * to lose the orb (a tool gate, or more tools than the belt holds).
  */
 function orbSpeedMayDiffer(level: Cc3dLevel): boolean {
   const holds = (kind: Cc3dTerrain['kind']): boolean => level.cells.some((cell) => cell.terrain.some((layer) => layer.kind === kind));
   if (level.mobs.some((mob) => mob.kind === SHOOTER_KIND || mob.kind === REFLECTOR_KIND)) return true;
+  // A converted monster moves before the player's first step, which the CC3D engine waits for, so the orb meets it at
+  // another point of its walk. This line goes once the converted level waits too.
+  if (level.mobs.some((mob) => isSupportedMonster(mob.kind))) return true;
   const onCloneMachine = level.mobs.some(
     (mob) =>
       (isBlockKind(mob.kind) || BOT_KINDS.includes(mob.kind)) &&

@@ -286,8 +286,8 @@ describe('the coverage verdict of the speed orb', () => {
   const verdict = (rows: string[], glyphs: Record<string, GlyphMeaning> = {}): string[] => classifyLevel(cc3dLevel(rows, { glyphs }).cc3d as never).approx;
   const onMachine = (kind: Cc3dMobKind): GlyphMeaning => ({ stack: [{ kind: 'floor' }, { kind: 'clone_machine', dir: 'E' }], mob: { kind, dir: 'E' } });
 
-  it('is exact beside monsters, one pushed block and four orbs', () => {
-    expect(verdict(['#@sM..K.afw#'], { M: mob('bouncer') })).toEqual([]);
+  it('is exact beside one pushed block and four orbs', () => {
+    expect(verdict(['#@s...K.afw#'])).toEqual([]);
   });
 
   it.each([
@@ -299,7 +299,8 @@ describe('the coverage verdict of the speed orb', () => {
     ['a teleporter beside a block', '#@sOKO#', { O: device('teleport_blue') }],
     ['an ice block with another block', '#@sZ.K#', {}],
     ['a tool gate', '#@s..N#', {}],
-    ['five tools', '#@safow#', {}]
+    ['five tools', '#@safow#', {}],
+    ['a walking monster', '#@s.M.#', { M: mob('bouncer') }]
   ] as [string, string, Record<string, GlyphMeaning>][])('is approximate with %s', (_name, row, glyphs) => {
     expect(verdict([row], glyphs)).toContain('orb_speed');
   });
@@ -355,10 +356,11 @@ describe('a Snappy or Nibble whose step loses the orb on an odd half tick', () =
   /** The CC3D engine hands out a copy of its player; the held tools are changed on its own world. */
   const toolsOf = (pair: DifferentialPair): string[] => (pair.rig.engine as unknown as { sim: { world: { player: { tools: string[] } } } }).sim.world.player.tools;
   /** Whether both engines put the monster in the same cell after every tick while the orb is held on, off and on again. */
-  const agrees = (kind: Cc3dMobKind, on: number, off: number, again: number): boolean => {
+  const agrees = (kind: Cc3dMobKind, on: number, off: number, again: number, forceAt?: number): boolean => {
     // A Snappy heads for the player and a Nibble away from him: each gets him on the side that sends it east.
     const start = kind === 'snappy' ? 1 : 4;
-    const monsterRow = `#${'.'.repeat(start - 1)}S${'.'.repeat(CELLS + 1 - start)}#`;
+    const cells = `#${'.'.repeat(start - 1)}S${'.'.repeat(CELLS + 1 - start)}#`;
+    const monsterRow = forceAt === undefined ? cells : `${cells.slice(0, forceAt)}>${cells.slice(forceAt + 1)}`;
     const playerRow = kind === 'snappy' ? `${'#'.repeat(CELLS - 1)}@..##` : `#@..${'#'.repeat(CELLS - 1)}`;
     const source = cc3dLevel([monsterRow, '#'.repeat(CELLS + 3), playerRow], { glyphs: { S: mob(kind) } });
     const pair = new DifferentialPair(source, convertCc3dLevel(source).level, SEED);
@@ -391,6 +393,15 @@ describe('a Snappy or Nibble whose step loses the orb on an odd half tick', () =
       for (let held = 1; held <= 8; held++) {
         for (let free = 1; free <= 9; free++) if (!agrees(kind, on, on + held, on + held + free)) differing.push(`${on}/${on + held}/${on + held + free}`);
       }
+    }
+    expect(differing).toEqual([]);
+  });
+
+  // The step the force floor makes starts no rest: the rest running beside it is owed nothing when that step wastes a half.
+  it.each(Array.from({ length: 12 }, (_, i) => i + 8))('leaves a running rest as it is when a step the floor made loses the orb taken at tick %i', (on) => {
+    const differing: string[] = [];
+    for (let held = 1; held <= 12; held++) {
+      for (let free = 1; free <= 12; free++) if (!agrees('nibble', on, on + held, on + held + free, 7)) differing.push(`${on}/${on + held}/${on + held + free}`);
     }
     expect(differing).toEqual([]);
   });
