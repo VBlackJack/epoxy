@@ -4534,7 +4534,7 @@
       },
       "bomb_buried": {
         "name": "Bomb buried under a clearable layer",
-        "label": "A bomb layer lies under a door, a socket or a false wall: inert in CC3D until that layer is cleared, then live. Epoxy holds the bomb as an item of the cell from the start, and a closed cover keeps blocks and robot beams out, as in CC3D (when the cell also holds an item, only the item stays, see the bomb and item entry). A bomb under a layer that is never cleared (a wall, a plate, a device) is inert in CC3D and is dropped without a loss."
+        "label": "A bomb layer lies under a door, a socket or a false wall: inert in CC3D until that layer is cleared, then live. Epoxy holds the bomb as an item of the cell from the start, and a closed cover keeps blocks and robot beams out, as in CC3D (when the cell also holds an item, only the item stays, see the bomb and item entry). A bomb under a layer that is never cleared (a wall, a plate, a device) is inert in CC3D and is dropped without a loss. With no chip left, a block pushed onto a blue socket kept over a bomb stands there in CC3D and is destroyed in Epoxy."
       },
       "socket_red_stacked": {
         "name": "Red socket over another layer",
@@ -4554,7 +4554,7 @@
       },
       "socket": {
         "name": "Blue socket",
-        "label": "Epoxy plays the blue socket as its fish gate: shut while a chip is left, then open to the player, a block or a monster, and the first to enter turns it into floor, as in CC3D."
+        "label": "Epoxy plays the blue socket as its fish gate: shut while a chip is left, then open to the player, a block or a monster, and the first to enter turns it into floor, as in CC3D. A monster that enters it turns it into floor three ticks earlier in Epoxy, as its step starts."
       },
       "slime": {
         "name": "Slime",
@@ -4570,15 +4570,15 @@
       },
       "teleport_blue": {
         "name": "Blue teleport",
-        "label": "Epoxy plays the blue teleporter as its forward teleporter: the target is the previous blue teleporter in reading order, and the exit of the player, a block or a monster is forward only, as in CC3D."
+        "label": "Epoxy plays the blue teleporter as its forward teleporter: the target is the previous blue teleporter in reading order, and the exit of the player, a block or a monster is forward only, as in CC3D. With two pads of this colour side by side, a block that leaves one onto the other goes through again in CC3D and stops there in Epoxy."
       },
       "teleport_red": {
         "name": "Red teleport",
-        "label": "Epoxy plays the red teleporter as its turning teleporter: the target is the previous red teleporter in reading order, and the exit of the player, a block or a monster is forward, then right, then left, then back, as in CC3D."
+        "label": "Epoxy plays the red teleporter as its turning teleporter: the target is the previous red teleporter in reading order, and the exit of the player, a block or a monster is forward, then right, then left, then back, as in CC3D. With two pads of this colour side by side, a block that leaves one onto the other goes through again in CC3D and stops there in Epoxy."
       },
       "appearing_wall": {
         "name": "Appearing wall",
-        "label": "The player bumping an appearing wall, a block pushed into it, or a dirt or ice block sliding into it, makes a wall, as in CC3D."
+        "label": "The player bumping an appearing wall, a block pushed into it, or a dirt or ice block sliding into it, makes a wall, as in CC3D. A monster that the floor carries into it turns back one tick later in Epoxy."
       },
       "appearing_wall_with_monster": {
         "name": "Appearing wall in a level with a yellow golem, a walker, an omni, a limpa or a limpy",
@@ -4618,7 +4618,7 @@
       },
       "bomb": {
         "name": "Bomb",
-        "label": "Epoxy plays the bomb as CC3D does: it kills the player who steps on it and is spent with any block or monster that enters it."
+        "label": "Epoxy plays the bomb as CC3D does: it kills the player who steps on it and is spent with any block or monster that enters it. A block that explodes on a bomb over dirt leaves the dirt in CC3D and bare floor in Epoxy."
       },
       "gate_tools": {
         "name": "Tool gate",
@@ -4690,7 +4690,7 @@
       },
       "walker": {
         "name": "Walker",
-        "label": "Epoxy plays the walker as a monster of its own: straight on, one random draw when blocked, a four-tick step, refusing water, fire and slime. Epoxy uses the same rule and, from the same seed, makes the same moves as our CC3D engine. The order of the draws in the original game is not known, so the walk may differ from it."
+        "label": "Epoxy plays the walker as a monster of its own: straight on, one random draw when blocked, a four-tick step, refusing water, fire and slime. Epoxy uses the same rule and, from the same seed, makes the same moves as our CC3D engine, except in a level where a walker or an omni is held on a clone machine, or a walker in a closed trap: CC3D keeps drawing for it. The order of the draws in the original game is not known, so the walk may differ from it."
       },
       "legs_green": {
         "name": "Green legs",
@@ -4722,7 +4722,7 @@
       },
       "omni": {
         "name": "Omni",
-        "label": "Epoxy plays the omni as a monster of its own: one random draw per step, a wait when blocked, an eight-tick step, immune to slime, leaving slime behind once it has stood on slime. Epoxy uses the same rule and, from the same seed, makes the same moves as our CC3D engine. The order of the draws in the original game is not known, so the walk may differ from it."
+        "label": "Epoxy plays the omni as a monster of its own: one random draw per step, a wait when blocked, an eight-tick step, immune to slime, leaving slime behind once it has stood on slime. Epoxy uses the same rule and, from the same seed, makes the same moves as our CC3D engine, except in a level where a walker or an omni is held on a clone machine, or a walker in a closed trap: CC3D keeps drawing for it. The order of the draws in the original game is not known, so the walk may differ from it."
       },
       "screamer": {
         "name": "Screamer",

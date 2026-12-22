@@ -4534,7 +4534,7 @@
       },
       "bomb_buried": {
         "name": "Bombe enfouie sous une couche retirable",
-        "label": "Une couche bombe se trouve sous une porte, une prise ou un faux mur : inerte dans CC3D tant que cette couche n'est pas retirée, puis active. Epoxy tient la bombe comme un objet de la case dès le départ, et une couche fermée arrête les blocs et les faisceaux des robots, comme dans CC3D (si la case porte aussi un objet, seul l'objet reste, voir l'entrée bombe et objet). Une bombe sous une couche jamais retirée (un mur, une plaque, un appareil) est inerte dans CC3D et abandonnée sans perte."
+        "label": "Une couche bombe se trouve sous une porte, une prise ou un faux mur : inerte dans CC3D tant que cette couche n'est pas retirée, puis active. Epoxy tient la bombe comme un objet de la case dès le départ, et une couche fermée arrête les blocs et les faisceaux des robots, comme dans CC3D (si la case porte aussi un objet, seul l'objet reste, voir l'entrée bombe et objet). Une bombe sous une couche jamais retirée (un mur, une plaque, un appareil) est inerte dans CC3D et abandonnée sans perte. Quand il ne reste aucune puce, un bloc poussé sur une prise bleue posée sur une bombe y reste dans CC3D et est détruit dans Epoxy."
       },
       "socket_red_stacked": {
         "name": "Prise rouge sur une autre couche",
@@ -4554,7 +4554,7 @@
       },
       "socket": {
         "name": "Prise bleue",
-        "label": "Epoxy joue la prise bleue comme sa porte des poissons : fermée tant qu'il reste une puce, puis ouverte au joueur, à un bloc ou à un monstre, et le premier qui entre la change en sol, comme dans CC3D."
+        "label": "Epoxy joue la prise bleue comme sa porte des poissons : fermée tant qu'il reste une puce, puis ouverte au joueur, à un bloc ou à un monstre, et le premier qui entre la change en sol, comme dans CC3D. Un monstre qui y entre la transforme en sol trois tics plus tôt dans Epoxy, au début de son pas."
       },
       "slime": {
         "name": "Gelée",
@@ -4570,15 +4570,15 @@
       },
       "teleport_blue": {
         "name": "Téléporteur bleu",
-        "label": "Epoxy joue le téléporteur bleu comme son téléporteur avant : la cible est le téléporteur bleu précédent dans l'ordre de lecture, et la sortie du joueur, d'un bloc ou d'un monstre se fait uniquement vers l'avant, comme dans CC3D."
+        "label": "Epoxy joue le téléporteur bleu comme son téléporteur avant : la cible est le téléporteur bleu précédent dans l'ordre de lecture, et la sortie du joueur, d'un bloc ou d'un monstre se fait uniquement vers l'avant, comme dans CC3D. Avec deux cases de cette couleur côte à côte, un bloc qui sort de l'une sur l'autre la traverse à son tour dans CC3D et s'y arrête dans Epoxy."
       },
       "teleport_red": {
         "name": "Téléporteur rouge",
-        "label": "Epoxy joue le téléporteur rouge comme son téléporteur tournant : la cible est le téléporteur rouge précédent dans l'ordre de lecture, et la sortie du joueur, d'un bloc ou d'un monstre se fait vers l'avant, puis la droite, puis la gauche, puis l'arrière, comme dans CC3D."
+        "label": "Epoxy joue le téléporteur rouge comme son téléporteur tournant : la cible est le téléporteur rouge précédent dans l'ordre de lecture, et la sortie du joueur, d'un bloc ou d'un monstre se fait vers l'avant, puis la droite, puis la gauche, puis l'arrière, comme dans CC3D. Avec deux cases de cette couleur côte à côte, un bloc qui sort de l'une sur l'autre la traverse à son tour dans CC3D et s'y arrête dans Epoxy."
       },
       "appearing_wall": {
         "name": "Mur apparaissant",
-        "label": "Le joueur qui se cogne à un mur apparaissant, un bloc poussé dedans, ou un bloc de terre ou de glace qui glisse contre lui, en fait un mur, comme dans CC3D."
+        "label": "Le joueur qui se cogne à un mur apparaissant, un bloc poussé dedans, ou un bloc de terre ou de glace qui glisse contre lui, en fait un mur, comme dans CC3D. Un monstre que le sol entraîne contre lui fait demi-tour un tic plus tard dans Epoxy."
       },
       "appearing_wall_with_monster": {
         "name": "Mur apparaissant dans un niveau avec un golem jaune, un marcheur, un omni, un limpa ou un limpy",
@@ -4618,7 +4618,7 @@
       },
       "bomb": {
         "name": "Bombe",
-        "label": "Epoxy joue la bombe comme CC3D : elle tue le joueur qui marche dessus et disparaît avec tout bloc ou monstre qui y entre."
+        "label": "Epoxy joue la bombe comme CC3D : elle tue le joueur qui marche dessus et disparaît avec tout bloc ou monstre qui y entre. Un bloc qui explose sur une bombe posée sur de la terre laisse la terre dans CC3D et un sol nu dans Epoxy."
       },
       "gate_tools": {
         "name": "Portail à outils",
@@ -4690,7 +4690,7 @@
       },
       "walker": {
         "name": "Marcheur",
-        "label": "Epoxy joue le marcheur comme un monstre à part entière : tout droit, un tirage au hasard quand il est bloqué, un pas de quatre tics, il refuse l'eau, le feu et la vase. Epoxy suit la même règle et, à graine égale, fait les mêmes déplacements que notre moteur CC3D. L'ordre des tirages du jeu d'origine n'est pas connu, le trajet peut donc en différer."
+        "label": "Epoxy joue le marcheur comme un monstre à part entière : tout droit, un tirage au hasard quand il est bloqué, un pas de quatre tics, il refuse l'eau, le feu et la vase. Epoxy suit la même règle et, à graine égale, fait les mêmes déplacements que notre moteur CC3D, sauf dans un niveau où un marcheur ou un omni est retenu sur une machine à cloner, ou un marcheur dans un piège fermé : CC3D continue de tirer pour lui. L'ordre des tirages du jeu d'origine n'est pas connu, le trajet peut donc y être différent."
       },
       "legs_green": {
         "name": "Jambes vertes",
@@ -4722,7 +4722,7 @@
       },
       "omni": {
         "name": "Omni",
-        "label": "Epoxy joue l'omni comme un monstre à part entière : un tirage au hasard par pas, une attente quand il est bloqué, un pas de huit tics, insensible à la vase, il en laisse derrière lui une fois qu'il en a traversé. Epoxy suit la même règle et, à graine égale, fait les mêmes déplacements que notre moteur CC3D. L'ordre des tirages du jeu d'origine n'est pas connu, le trajet peut donc en différer."
+        "label": "Epoxy joue l'omni comme un monstre à part entière : un tirage au hasard par pas, une attente quand il est bloqué, un pas de huit tics, insensible à la vase, il en laisse derrière lui une fois qu'il en a traversé. Epoxy suit la même règle et, à graine égale, fait les mêmes déplacements que notre moteur CC3D, sauf dans un niveau où un marcheur ou un omni est retenu sur une machine à cloner, ou un marcheur dans un piège fermé : CC3D continue de tirer pour lui. L'ordre des tirages du jeu d'origine n'est pas connu, le trajet peut donc y être différent."
       },
       "screamer": {
         "name": "Hurleur",
@@ -4770,7 +4770,7 @@
       },
       "golem_blue": {
         "name": "Golem bleu",
-        "label": "Epoxy joue le golem bleu comme CC3D : tout droit, arrêté par ce qui bloque un monstre, demi-tour à sa commande, quatre tics par case. Un golem qui atteint le joueur s'arrête sur sa case dans Epoxy et à côté de lui dans CC3D."
+        "label": "Epoxy joue le golem bleu comme CC3D : tout droit, arrêté par ce qui bloque un monstre, demi-tour à sa commande, quatre tics par case. Un golem qui atteint le joueur s'arrête sur la case du joueur dans Epoxy, et sur la case voisine dans CC3D."
       },
       "laser_controller": {
         "name": "Contrôleur laser",
