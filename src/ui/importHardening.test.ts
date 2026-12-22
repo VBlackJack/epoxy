@@ -65,9 +65,13 @@ describe('a JSON file with a null where a record belongs', () => {
   });
 
   it('still imports a level whose lists hold records', async () => {
-    await handleImportedFiles(host, [fileOf('good.json', JSON.stringify([LEVEL]))]);
+    const level = { ...LEVEL, entities: [{ type: 'block', x: 2, y: 1 }], items: [{ id: 'key_red', x: 3, y: 1 }] };
+    await handleImportedFiles(host, [fileOf('good.json', JSON.stringify([level]))]);
     expect(host.showStatus).not.toHaveBeenCalled();
     expect(host.finishPackImport).toHaveBeenCalledTimes(1);
+    const [imported] = host.finishPackImport.mock.calls[0][1];
+    expect(imported.entities.map((entity) => [entity.type, entity.x, entity.y])).toEqual([['block', 2, 1]]);
+    expect(imported.items[1][3]).toBe('key_red');
   });
 
   it('imports a lone level document', async () => {
@@ -110,6 +114,7 @@ describe('what is said of a level that is refused', () => {
     };
     await new EditorFileImport(editor).importFile(fileOf('room.json', JSON.stringify(level)) as File);
     expect(editor.setStatusText).toHaveBeenCalledWith(t(key, { id: 'room' }));
+    expect(editor.notify).toHaveBeenCalledWith(t(key, { id: 'room' }));
   });
 });
 
@@ -117,6 +122,7 @@ describe('a list of a level that is no list', () => {
   it.each([
     ['terrain is a number', { terrain: 5 }],
     ['rows is a text', { rows: '#####' }],
+    ['rows is a number', { rows: 5 }],
     ['entities is an object', { entities: {} }],
     ['items is a number', { items: 3 }],
     ['a terrain row is null', { terrain: [null] }],
@@ -126,6 +132,21 @@ describe('a list of a level that is no list', () => {
     await handleImportedFiles(host, [fileOf('lists.json', JSON.stringify([{ ...LEVEL, id: 'room', ...fields }]))]);
     expect(host.showStatus).toHaveBeenCalledWith(t('app.packs.unreadable_level_error.label', { id: 'room' }));
     expect(host.finishPackImport).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a number', 5],
+    ['a text', 'text'],
+    ['a list with a null', [null]]
+  ])('imports whole a level with a terrain and rows that are %s, which are not read', async (_what, rows) => {
+    const terrain = [
+      ['wall', 'wall', 'wall'],
+      ['wall', 'floor', 'wall'],
+      ['wall', 'wall', 'wall']
+    ];
+    await handleImportedFiles(host, [fileOf('terrain.json', JSON.stringify([{ ...LEVEL, terrain, rows }]))]);
+    expect(host.showStatus).not.toHaveBeenCalled();
+    expect(host.finishPackImport.mock.calls[0][1].map((level) => level.terrain)).toEqual([terrain]);
   });
 
   it.each([
@@ -226,6 +247,18 @@ describe('an archive whose end record lists fewer entries than its directory hol
     await handleImportedFiles(host, [zipOf(signed)]);
     expect(host.finishPackImport).toHaveBeenCalledTimes(1);
   });
+
+  it('still imports an archive whose declared directory size counts its digital signature', async () => {
+    const bytes = buildZip([{ name: 'one.xsb', data: bytesOf('#####\n#@$.#\n#####\n') }]);
+    const end = bytes.length - 22;
+    const signature = [0x50, 0x4b, 0x05, 0x05, 2, 0, 0xaa, 0xbb];
+    const signed = Uint8Array.from([...bytes.subarray(0, end), ...signature, ...bytes.subarray(end)]);
+    const view = new DataView(signed.buffer);
+    const sizeAt = end + signature.length + 12;
+    view.setUint32(sizeAt, view.getUint32(sizeAt, true) + signature.length, true);
+    await handleImportedFiles(host, [zipOf(signed)]);
+    expect(host.finishPackImport).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('a zip holding one damaged file that passes its checksum', () => {
@@ -254,12 +287,19 @@ describe('a game script beside maps', () => {
     expect(host.finishPackImport.mock.calls[0][0]).toBe('Café');
   });
 
+  // The script lists b before a, so the order of the levels shows that it was read. A script that places no map gives
+  // neither an order nor its name to the pack; that it was read shows in nothing being reported.
   it.each([
-    ['a game name', 'game "Named"\nmap "a.c2m"\n\u0000'],
-    ['a map', 'map "a.c2m"\n\u0000']
-  ])('still reads a script with NUL bytes that gives %s', async (_what, text) => {
-    await handleImportedFiles(host, [scriptFile(ascii(text)), mapFile()]);
-    expect(host.finishPackImport.mock.calls[0][2]).toBe(0);
+    ['a game name and maps', 'game "Named"\nmap "b.c2m"\nmap "a.c2m"\n\u0000', 'Named', ['Bravo', 'Alpha']],
+    ['maps only', 'map "b.c2m"\nmap "a.c2m"\n\u0000', null, ['Bravo', 'Alpha']],
+    ['a game name and no map', 'game "Named"\n\u0000', null, ['Alpha', 'Bravo']]
+  ])('still reads a script with NUL bytes that gives %s', async (_what, text, packName, titles) => {
+    const second = bytesFile('game/b.c2m', c2mFileBytes(makeMap(4, 3, [player(1, 1)]), 'Bravo'));
+    await handleImportedFiles(host, [scriptFile(ascii(text)), mapFile(), second]);
+    const [name, levels, skipped] = host.finishPackImport.mock.calls[0];
+    expect(name).toBe(packName ?? t('app.packs.cc2_default_name.label'));
+    expect(levels.map((level) => level.customTitle)).toEqual(titles);
+    expect(skipped).toBe(0);
   });
 });
 
