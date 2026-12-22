@@ -524,14 +524,14 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'target bot_cw d1': ['agree'],
   'target bot_ccw d1': ['agree'],
   'target bot_multi d1': ['agree'],
-  'target walker d1': ['tick 5: shots', false], // the monster re-enters the shot cell sooner in Epoxy and dies in it; CC3D crosses after the shot left
+  'target walker d1': ['agree'],
   'target legs_green d1': ['agree', false],
   'target legs_red d1': ['agree', false],
   'target blinky d1': ['agree', false],
   'target baby_blinky d1': ['agree', false],
   'target limpa d1': ['agree', false],
   'target limpy d1': ['agree', false],
-  'target bouncer d1': ['tick 5: shots', false], // the monster re-enters the shot cell sooner in Epoxy and dies in it; CC3D crosses after the shot left
+  'target bouncer d1': ['agree'],
   'target omni d1': ['agree', false],
   'target screamer d1': ['agree', false],
   'target baby_screamer d1': ['agree', false],
@@ -592,7 +592,7 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'target limpa d3': ['agree'],
   'target limpy d3': ['agree'],
   'target bouncer d3': ['agree'],
-  'target omni d3': ['tick 9: shots'], // the monster re-enters the shot cell sooner in Epoxy and dies in it; CC3D crosses after the shot left
+  'target omni d3': ['agree'],
   'target screamer d3': ['agree'],
   'target baby_screamer d3': ['agree'],
   'target snappy d3': ['agree'],
@@ -654,8 +654,8 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'order monster crossing +3': ['agree'],
   'order monster crossing +4': ['agree'],
   'order monster crossing +5': ['agree'],
-  'order monster crossing +6': ['tick 18: shots,bodies'], // CC3D acts shot and monster in mob-list order, Epoxy moves every shot after the entities
-  'order monster crossing +7': ['tick 18: shots,bodies'], // CC3D acts shot and monster in mob-list order, Epoxy moves every shot after the entities
+  'order monster crossing +6': ['tick 31: bodies'], // the killer ends in the player's cell in Epoxy only: a drawing difference after the death
+  'order monster crossing +7': ['tick 31: bodies'], // the killer ends in the player's cell in Epoxy only: a drawing difference after the death
   'order monster crossing +8': ['agree'],
   'order player into lane +1': ['tick 5: player'], // CC3D keeps a press made while a step is under way, Epoxy drops it (GameEngine attemptPlayerMoveBody: moveCooldown > 0)
   'order player into lane +2': ['tick 5: player'], // CC3D keeps a press made while a step is under way, Epoxy drops it (GameEngine attemptPlayerMoveBody: moveCooldown > 0)

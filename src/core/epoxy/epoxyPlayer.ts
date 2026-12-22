@@ -825,6 +825,15 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
     return false;
   }
 
+  // CC3D: a player who steps into a flying shot dies where he stands, before anything is pushed or sunk behind him.
+  if (w.cc3dPace && w.shots.length > 0) {
+    const hit = spendShotAt(w, targetX, targetY);
+    if (hit) {
+      killPlayerByShot(ctx, hit.payload);
+      return true;
+    }
+  }
+
   let entityAtTarget = getEntityAt(w, targetX, targetY);
   let wardSpent = false;
   // Whether this step pushed a block, which a later refusal keeps (with its undo step).

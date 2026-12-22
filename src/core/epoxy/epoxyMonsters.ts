@@ -88,6 +88,7 @@ import {
   consumeFishGate,
   currentEntityPass,
   getEntityAt,
+  shotAt,
   isCellClosedTrap,
   isEdgeBlocked,
   isInBounds,
@@ -1297,7 +1298,8 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity, onReveal?: ()
   delete entity.teleportExit;
   // Wave 37 (PFPMT, actor order): the exit step out of a teleport pad carries the pre-pass frame of the step that put the monster there.
   delete entity.cc2ExitFrame;
-  if (exitDir !== undefined && canStep(w, entity, exitDir)) {
+  // A forced exit is no choice: on a converted CC3D level it takes a monster into a shot, and the arrival kills it.
+  if (exitDir !== undefined && canStep(w, entity, exitDir, !w.cc3dPace)) {
     chosenDir = exitDir;
     if (entity.cc2PadFrame !== undefined && usesCc2Engine(w.level) && !w.cc3dPace && w.cc2ActorOrder === true) entity.cc2ExitFrame = entity.cc2PadFrame;
   } else if (exitDir !== undefined && (usesCc2Engine(w.level) || w.cc3dPace)) {
@@ -2410,6 +2412,11 @@ function canopyStopsStep(w: EpoxyWorld, def: EntityDefinition | undefined, fromX
 
 /** A step the monster takes on its own: a block in the way counts as free when the monster pushes and the push would succeed. */
 function canStep(w: EpoxyWorld, monster: RuntimeEntity, wanted: Direction, killCell = true): boolean {
+  // CC3D: a monster never chooses a cell that holds a shot; a forced step into one (killCell false for its probes) still kills.
+  if (killCell && w.cc3dPace && w.shots.length > 0) {
+    const vec = DIRECTION_VECTORS[wanted];
+    if (shotAt(w, monster.x + vec.dx, monster.y + vec.dy)) return false;
+  }
   // CC2 engine: a monster that considers stepping onto a block splash erases it (Lexy: any non-player actor). On CC2 pace it must be
   // able to leave its own cell first (Lexy check_movement runs can_actor_leave_cell before can_actor_enter_cell: thin walls, closed
   // traps, track redirect) and no canopy may stop the entry (the canopy layer comes before the actor layer holding the splash).

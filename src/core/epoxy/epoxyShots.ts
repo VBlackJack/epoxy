@@ -189,6 +189,25 @@ function enterCell(ctx: EpoxyContext, fromX: number, fromY: number, dir: Directi
   return { flies: true, dir };
 }
 
+/**
+ * The tiles a converted level plays the floor-like CC3D terrains as (CC3D_FLOOR_LIKE_KINDS): the CC3D engine writes the water of a
+ * melted ice block over any of them.
+ */
+const CC3D_MELTABLE_TILES: ReadonlySet<string> = new Set([
+  FLOOR_TILE_ID, 'water', 'fire', 'ice', 'ice_corner_3d_nw', 'ice_corner_3d_ne', 'ice_corner_3d_sw', 'ice_corner_3d_se',
+  'force_n', 'force_e', 'force_s', 'force_w', 'force_cycle', EXIT_TILE_ID, 'slime_3d', 'turtle', 'dirt_3d', 'gravel', 'sand',
+  'teleport_forward', 'teleport_turning'
+]);
+
+/** Whether a shot that melts the block on this cell leaves what it melts into as the floor. */
+function shotMeltChangesFloor(w: EpoxyWorld, x: number, y: number): boolean {
+  if (!w.cc3dPace) return w.terrain[y][x] === FLOOR_TILE_ID;
+  const item = w.items[y][x];
+  // A bomb lies above the floor there, so CC3D leaves the cell as it is.
+  if (item !== null && ConfigRegistry.getTile(item).hazard === 'bomb') return false;
+  return CC3D_MELTABLE_TILES.has(w.terrain[y][x]);
+}
+
 /** The effect of a shot entering the cell of an entity. */
 function enterEntityCell(ctx: EpoxyContext, entity: RuntimeEntity, dir: Direction): ShotEntry {
   const w = ctx.world;
@@ -204,8 +223,9 @@ function enterEntityCell(ctx: EpoxyContext, entity: RuntimeEntity, dir: Directio
   }
   if (effect === 'melt') {
     const melted = ConfigRegistry.getEntityDef(entity.type)?.meltsInFireTo;
-    // Only a block standing on plain floor leaves what it melts into; elsewhere the terrain stays.
-    if (melted !== undefined && w.terrain[entity.y][entity.x] === FLOOR_TILE_ID) w.terrain[entity.y][entity.x] = melted;
+    // Only a block standing on plain floor leaves what it melts into (on a converted CC3D level, on any floor); elsewhere the
+    // terrain stays.
+    if (melted !== undefined && shotMeltChangesFloor(w, entity.x, entity.y)) w.terrain[entity.y][entity.x] = melted;
   }
   destroyEntityByShot(ctx, entity);
   return ENDED;
