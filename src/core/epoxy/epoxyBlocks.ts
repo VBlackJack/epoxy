@@ -553,6 +553,14 @@ export function holdsCc3dBomb(w: EpoxyWorld, x: number, y: number): boolean {
   return cover.requiredKey === undefined && cover.requiresAllChips !== true && cover.id !== BLUE_WALL_FAKE_TILE_ID;
 }
 
+/**
+ * Whether the tile of a cell keeps every block out. The bridge a colour block left does on a native level; on a converted
+ * CC3D level it is plain floor, where a further block rests and is pushed on (cc3dEvidenceBridge.test.ts).
+ */
+function tileBarsEveryBlock(w: EpoxyWorld, tile: TileDefinition): boolean {
+  return tile.blocksBlocks === true && !(w.cc3dPace && tile.floatingBlockColor !== undefined);
+}
+
 /** Whether the terrain of a cell (tile, thin walls, swivel edges) lets a block in, with its items and occupants left aside. */
 function terrainLetsBlockIn(w: EpoxyWorld, block: RuntimeEntity, destX: number, destY: number, dir: Direction): boolean {
   if (!isInBounds(w, destX, destY)) return false;
@@ -561,7 +569,7 @@ function terrainLetsBlockIn(w: EpoxyWorld, block: RuntimeEntity, destX: number, 
   const slidesOver = ConfigRegistry.getEntityDef(block.type)?.slidesOverTiles?.includes(destTile.id) === true;
   if (!destTile.passableByBlock && !isOpenFishGate(w, destTile) && !slidesOver && !cc2AdmitsBlock(w, destTile, block)) return false;
   if (barsBlock(w, destTile, block)) return false;
-  return destTile.blocksBlocks !== true;
+  return !tileBarsEveryBlock(w, destTile);
 }
 
 export function isCanBlockEnter(
@@ -607,7 +615,7 @@ export function isCanBlockEnter(
   ) {
     return false;
   }
-  // A block of the CC3D rules keeps out of any item except a bomb, which it sets off; a floating colour block bars every block.
+  // A block of the CC3D rules keeps out of any item except a bomb, which it sets off.
   if (
     destItem !== null &&
     (ConfigRegistry.getEntityDef(block.type)?.refusesItems === true || isCc3dTurret(w, block.type) || isCc3dReflector(w, block.type)) &&
@@ -617,7 +625,7 @@ export function isCanBlockEnter(
   ) {
     return false;
   }
-  if (!onBomb && destTile.blocksBlocks === true) return false;
+  if (!onBomb && tileBarsEveryBlock(w, destTile)) return false;
   if (!onBomb && destTile.hazard && refusesHazard(w, block.type, destTile.hazard)) {
     return false;
   }

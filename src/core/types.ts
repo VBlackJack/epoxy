@@ -1410,7 +1410,7 @@ export interface TileDefinition {
   togglesTimer?: boolean;
   /**
    * An item that a block cannot be pushed onto, as monsters cannot enter a cell holding an item (the toggle clock); or
-   * a floating colour block tile, which no second block is pushed onto.
+   * a floating colour block tile, which no second block is pushed onto on a native level (a converted CC3D level admits it).
    */
   blocksBlocks?: boolean;
   /** An item a dirt block cannot be pushed onto on a CC2-engine level (the chips, the yellow and green keys, the score bonuses and the stopwatches); other blocks still enter. */
