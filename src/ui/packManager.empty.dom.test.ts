@@ -87,4 +87,8 @@ describe('empty "My packs"', () => {
     button?.click();
     expect(importFile).toHaveBeenCalledTimes(1);
   });
+
+  it('names that action as the import button of the window does', () => {
+    expect(element('packs-first-import-btn').dataset.i18n).toBe(element('packs-import-btn').dataset.i18n);
+  });
 });
