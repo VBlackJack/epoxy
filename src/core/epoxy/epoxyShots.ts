@@ -199,8 +199,8 @@ const CC3D_MELTABLE_TILES: ReadonlySet<string> = new Set([
   'teleport_forward', 'teleport_turning'
 ]);
 
-/** Whether a shot that melts the block on this cell leaves what it melts into as the floor. */
-function shotMeltChangesFloor(w: EpoxyWorld, x: number, y: number): boolean {
+/** Whether melting the block on this cell (by a shot, or by a monster of a converted CC3D level) leaves what it melts into as the floor. */
+export function meltChangesFloor(w: EpoxyWorld, x: number, y: number): boolean {
   return w.cc3dPace ? CC3D_MELTABLE_TILES.has(w.terrain[y][x]) : w.terrain[y][x] === FLOOR_TILE_ID;
 }
 
@@ -221,7 +221,7 @@ function enterEntityCell(ctx: EpoxyContext, entity: RuntimeEntity, dir: Directio
     const melted = ConfigRegistry.getEntityDef(entity.type)?.meltsInFireTo;
     // Only a block standing on plain floor leaves what it melts into (on a converted CC3D level, on any floor); elsewhere the
     // terrain stays.
-    if (melted !== undefined && shotMeltChangesFloor(w, entity.x, entity.y)) w.terrain[entity.y][entity.x] = melted;
+    if (melted !== undefined && meltChangesFloor(w, entity.x, entity.y)) w.terrain[entity.y][entity.x] = melted;
   }
   destroyEntityByShot(ctx, entity);
   return ENDED;

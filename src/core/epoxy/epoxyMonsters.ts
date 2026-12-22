@@ -79,7 +79,7 @@ import { railRedirect } from './epoxyRailsCc2';
 import { pulledIntoPlayer } from './epoxyWorld';
 import { absorbMonsterContact, shieldedFromContact, shieldedPlayerAt, wardBootsHeld } from './epoxyWard';
 import { bumpRollingBall, checkBallWay, droppedActorId, isRollingBallDef, launchRollingBall } from './epoxyRollingBall';
-import { consumeShotAt, killMonsterByShot } from './epoxyShots';
+import { consumeShotAt, killMonsterByShot, meltChangesFloor } from './epoxyShots';
 import { enterSwivel, leaveSwivel } from './epoxySwivels';
 import {
   EpoxyContext,
@@ -2346,11 +2346,13 @@ function meltIceBlockAhead(w: EpoxyWorld, monster: RuntimeEntity, dir: Direction
   if (!isInBounds(w, nx, ny) || isEdgeBlocked(w, monster.x, monster.y, nx, ny, dir)) return false;
   const block = getEntityAt(w, nx, ny);
   if (block === undefined || block.kind !== 'block' || (block.isSliding && !cc2)) return false;
+  // CC3D melts a block that rests (remaining 0): one still taking its pushed step (arrivalTicks) is not melted yet.
+  if (w.cc3dPace && block.arrivalTicks !== undefined) return false;
   const melted = ConfigRegistry.getEntityDef(block.type)?.meltsInFireTo;
   if (melted === undefined) return false;
   const terrainId = w.terrain[ny][nx];
   if (cc2 && !isCc2FloorLike(w, terrainId) && ConfigRegistry.getTile(terrainId).forbiddenItem === undefined) return false;
-  if (cc2 || terrainId === FLOOR_TILE_ID) w.terrain[ny][nx] = melted;
+  if (cc2 || meltChangesFloor(w, nx, ny)) w.terrain[ny][nx] = melted;
   removeEntity(w, block.uid);
   if (cc2) leaveSplash(w, nx, ny);
   if (cc2 && !w.cc3dPace) (w.cc2IceMelters ??= new Set<number>()).add(monster.uid);
@@ -2370,9 +2372,6 @@ function meltIceWhileHeld(w: EpoxyWorld, entity: RuntimeEntity, from: Direction)
   if (def?.meltsIceBlocks !== true) return;
   for (const rel of def.turnOrder || ['FORWARD']) {
     const dir = applyRelativeTurn(from, rel);
-    // CC3D melts a block that rests (remaining 0): one still taking its pushed step (arrivalTicks) is not melted yet.
-    const vec = DIRECTION_VECTORS[dir];
-    if (getEntityAt(w, entity.x + vec.dx, entity.y + vec.dy)?.arrivalTicks !== undefined) continue;
     if (meltIceBlockAhead(w, entity, dir, false)) return;
   }
 }
