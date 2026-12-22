@@ -32,6 +32,12 @@ const MIN_FEATURES = 2;
 const MAX_FEATURES = 6;
 /** Share of the interior turned into loose walls. */
 const MAX_WALL_SHARE = 0.12;
+const CHANCE_MOB_ON_TRAP = 0.3;
+const CHANCE_DOOR_OPEN = 0.5;
+const CHANCE_RANDOM_FORCE = 0.25;
+const CHANCE_PANELS = 0.5;
+const CHANCE_FISH_EXTRA = 0.2;
+const CHANCE_PLAIN_SOCKET = 0.7;
 const DIRECTIONS: readonly Direction[] = ['N', 'E', 'S', 'W'];
 const STEP: Readonly<Record<Direction, readonly [number, number]>> = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
 const COLORS: readonly Cc3dColor[] = ['red', 'blue', 'yellow', 'green'];
@@ -164,7 +170,7 @@ const FEATURES: readonly Feature[] = [
     add: (b) => {
       const color = b.pick(COLORS);
       times(b, 1, 2, () => b.place(on('toggle_control', { color })));
-      times(b, 1, 3, () => b.place(on('toggle_door', { color, open: b.chance(0.5) })));
+      times(b, 1, 3, () => b.place(on('toggle_door', { color, open: b.chance(CHANCE_DOOR_OPEN) })));
     }
   },
   {
@@ -181,7 +187,7 @@ const FEATURES: readonly Feature[] = [
     weight: 4,
     add: (b) => {
       b.place(on('trap_control'));
-      times(b, 1, 2, () => b.place(b.chance(0.3) ? { ...on('trap'), ...mob(b, b.pick([...MONSTERS, ...BLOCKS])) } : on('trap')));
+      times(b, 1, 2, () => b.place(b.chance(CHANCE_MOB_ON_TRAP) ? { ...on('trap'), ...mob(b, b.pick([...MONSTERS, ...BLOCKS])) } : on('trap')));
     }
   },
   {
@@ -222,7 +228,7 @@ const FEATURES: readonly Feature[] = [
     weight: 4,
     add: (b) => {
       b.line(b.random.nextInt(2, 5), (dir) => base('force', { dir }));
-      if (b.chance(0.25)) b.place(base('force_random'));
+      if (b.chance(CHANCE_RANDOM_FORCE)) b.place(base('force_random'));
     }
   },
   { name: 'blocks', weight: 6, add: (b) => times(b, 1, 3, () => b.place(mob(b, b.pick(BLOCKS)))) },
@@ -259,7 +265,7 @@ const FEATURES: readonly Feature[] = [
     weight: 4,
     add: (b) => {
       times(b, 1, 3, () => b.place(on(b.pick(WALLISH))));
-      if (b.chance(0.5)) times(b, 1, 3, () => b.place({ panels: [b.pick(DIRECTIONS)] }));
+      if (b.chance(CHANCE_PANELS)) times(b, 1, 3, () => b.place({ panels: [b.pick(DIRECTIONS)] }));
     }
   },
   {
@@ -276,8 +282,8 @@ const FEATURES: readonly Feature[] = [
     name: 'fish',
     weight: 3,
     add: (b) => {
-      times(b, 1, 3, () => b.place({ item: { kind: b.chance(0.2) ? 'fish_extra' : 'fish' } }));
-      b.place(on(b.chance(0.7) ? 'socket' : 'socket_red'));
+      times(b, 1, 3, () => b.place({ item: { kind: b.chance(CHANCE_FISH_EXTRA) ? 'fish_extra' : 'fish' } }));
+      b.place(on(b.chance(CHANCE_PLAIN_SOCKET) ? 'socket' : 'socket_red'));
     }
   },
   {
