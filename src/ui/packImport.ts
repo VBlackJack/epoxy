@@ -17,9 +17,10 @@
 import { t } from '../i18n/I18nManager';
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { ImportLimitError, InvalidLevelError, isRecord } from '../config/ConfigValidation';
-import { decodeImportedDat } from '../packs/datProfiles';
+import { readImportedDat, type DatReadWarning } from '../packs/datProfiles';
 import { DatHeaderError } from '../formats/DatCodec';
 import type { PackMetadata } from '../packs/packMetadata';
+import { normalizePackName } from '../packs/userPacks';
 import { decodeXsbCollection, XSB_EXTENSIONS } from '../formats/XsbCodec';
 import { decodeDiggyJson, isDiggyJson } from '../formats/DiggyCodec';
 import {
@@ -44,7 +45,9 @@ import {
   extractChosenZipEntry,
   isZipFileName,
   zipExpandErrorMessage,
+  zipRefusedLines,
   zipReportLines,
+  ZIP_MESSAGE_LINE_BREAK,
   type ZipExpansion,
   type ZipReport
 } from './zipImport';
@@ -87,16 +90,33 @@ export interface ImportSelectionOptions {
   readonly folder?: boolean;
 }
 
+/** The name of an imported pack: trimmed and cut to the pack name limit, a translated one when nothing is left (a file named ".dat"). */
+export function importedPackName(rawName: string): string {
+  return normalizePackName(rawName) || t('app.packs.cc3d_default_name.label');
+}
+
+/** The host with every pack name it receives made fit to show and to build an id from. */
+function withImportedNames(host: PackImportHost): PackImportHost {
+  return {
+    ...host,
+    finishPackImport: (...args) => {
+      const [packName, ...rest] = args;
+      return host.finishPackImport(importedPackName(packName), ...rest);
+    }
+  };
+}
+
 /**
  * Entry point of every import: files of the cc3d format import together as
  * one pack, any other format imports its first file, a mix is refused. Files that
  * are not level files are left out and counted; a selection with none refuses.
  */
 export async function handleImportedFiles(
-  host: PackImportHost,
+  shell: PackImportHost,
   files: readonly ImportFileLike[],
   options: ImportSelectionOptions = {}
 ): Promise<void> {
+  const host = withImportedNames(shell);
   // The companion files a zip made on macOS leaves behind are never part of a selection.
   const selected = dropImportJunk(files);
   if (selected.length === 0) {
@@ -197,10 +217,11 @@ async function handleCc2Files(host: PackImportHost, files: readonly ImportFileLi
       );
       return false;
     }
+    // An empty script title or archive name is no name: the next one is tried.
     const packName =
-      result.packName ??
-      packNameOverride ??
-      (files.length === 1 ? cc2PackNameFromFile(files[0].name) : folderNameOf(files)) ??
+      normalizePackName(result.packName ?? '') ||
+      normalizePackName(packNameOverride ?? '') ||
+      normalizePackName((files.length === 1 ? cc2PackNameFromFile(files[0].name) : folderNameOf(files)) ?? '') ||
       t('app.packs.cc2_default_name.label');
     // The raw files go to the local sidecar first, so a level never points at a source that was not kept.
     const sourcesKept = await Cc2SourceStorage.putAll(result.sources);
@@ -257,8 +278,9 @@ async function handleImportedFile(host: PackImportHost, file: ImportFileLike, pa
   try {
     let levels: CompiledLevel[];
     let skippedCount = 0;
+    let datWarning: DatReadWarning | null = null;
     if (lower.endsWith('.dat') || lower.endsWith('.ccl')) {
-      levels = await decodeImportedDat(await file.arrayBuffer(), packName);
+      ({ levels, warning: datWarning } = await readImportedDat(await file.arrayBuffer(), packName));
       if (levels.length === 0) {
         throw new Error('Empty pack');
       }
@@ -288,6 +310,8 @@ async function handleImportedFile(host: PackImportHost, file: ImportFileLike, pa
       return false;
     }
     await host.finishPackImport(packName, levels, skippedCount, 'app.packs.imported_skipped_toast.label');
+    // A dialog, not the toast: the toast of a pack that could not be saved carries no detail.
+    if (datWarning) await showDatSetReport([datWarning]);
     return true;
   } catch (err) {
     await host.showStatus(importFailureMessage(err));
@@ -447,8 +471,11 @@ async function handleZipFile(host: PackImportHost, file: ImportFileLike): Promis
     if (!result.ok) {
       if (result.error === 'needs_choice') return;
       // The error and the refused entries go in one dialog: a second one would replace the first.
-      const refusedLines = result.report && result.report.counts.refused > 0 ? zipReportLines(result.report) : [];
-      await host.showStatus(combineStatusMessages(zipExpandErrorMessage(result, limits), ...refusedLines));
+      // An archive with no level already says what it held: only the refused entries are added to it.
+      const { report, noCandidate } = result;
+      const refusedLines = report && report.counts.refused > 0 ? (noCandidate ? zipRefusedLines(report) : zipReportLines(report)) : [];
+      const message = zipExpandErrorMessage(result, limits);
+      await host.showStatus(noCandidate ? [message, ...refusedLines].join(ZIP_MESSAGE_LINE_BREAK) : combineStatusMessages(message, ...refusedLines));
       return;
     }
     let imported: boolean;

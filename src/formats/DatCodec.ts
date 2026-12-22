@@ -172,6 +172,10 @@ export interface DatDiagnostic {
 export interface DatDecodeResult {
   levels: CompiledLevel[];
   diagnostics: DatDiagnostic[];
+  /** Number of levels the header announces, before the limit of the format is applied. */
+  announcedLevelCount: number;
+  /** True when every announced level record was walked and enough bytes remain after the last one to hold another. */
+  hasTrailingBytes: boolean;
 }
 
 /** A level left out of the pack, with the reason. */
@@ -275,11 +279,13 @@ export class DatCodec {
     }
 
     const maxLevelCount = datCfg.maxLevelCount ?? DEFAULT_MAX_LEVEL_COUNT;
-    const levelCount = Math.min(view.getUint16(PACK_LEVEL_COUNT_OFFSET, true), maxLevelCount);
+    const announcedLevelCount = view.getUint16(PACK_LEVEL_COUNT_OFFSET, true);
+    const levelCount = Math.min(announcedLevelCount, maxLevelCount);
     const levels: CompiledLevel[] = [];
     const diagnostics: DatDiagnostic[] = [];
     const usedIds = new Set<string>();
     let offset = PACK_HEADER_BYTES;
+    let recordsWalked = 0;
 
     for (let idx = 0; idx < levelCount; idx++) {
       if (offset + UINT16_BYTES > buffer.byteLength) break;
@@ -287,6 +293,7 @@ export class DatCodec {
       offset += UINT16_BYTES;
       const levelEndOffset = offset + levelByteLength;
       if (levelEndOffset > buffer.byteLength) break;
+      recordsWalked++;
 
       if (levelByteLength >= MIN_LEVEL_RECORD_BYTES) {
         const level = this.decodeLevel(buffer, offset, levelEndOffset, idx, packPrefix, datCfg, ruleset, diagnostics);
@@ -306,7 +313,9 @@ export class DatCodec {
       offset = levelEndOffset;
     }
 
-    return { levels, diagnostics };
+    // A tail too short for a length word and the smallest record (padding, an end-of-file mark) can hold no level.
+    const hasTrailingBytes = recordsWalked === announcedLevelCount && buffer.byteLength - offset >= UINT16_BYTES + MIN_LEVEL_RECORD_BYTES;
+    return { levels, diagnostics, announcedLevelCount, hasTrailingBytes };
   }
 
   /**

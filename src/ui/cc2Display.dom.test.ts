@@ -36,7 +36,7 @@ beforeEach(() => {
 
 describe('CC2 coverage badge and banner', () => {
   it('makes a badge for each verdict and none for another level', () => {
-    const labels = { exact: 'Exact', approx: 'Approximate', lost: 'Not playable' } as const;
+    const labels = { exact: 'Exact', approx: 'Approximate', lost: 'Incomplete' } as const;
     for (const verdict of ['exact', 'approx', 'lost'] as const) {
       const badge = cc2CoverageBadge(level(verdict));
       expect(badge?.textContent).toBe(labels[verdict]);
@@ -61,10 +61,12 @@ describe('CC2 coverage badge and banner', () => {
 
   it('writes the import summary in both languages', () => {
     const summary = { levelCount: 3, exact: 1, approx: 1, lost: 1, skipped: 1, tooLarge: 2, appended: 2, warningCount: 4, lostKeys: ['rover'] };
-    expect(cc2SummaryLines(summary)).toHaveLength(6);
-    expect(cc2SummaryLines(summary)[0]).toBe('3 levels imported: 1 exact, 1 approximate, 1 not playable as imported.');
+    expect(cc2SummaryLines(summary)).toHaveLength(5);
+    expect(cc2SummaryLines(summary).join(' ')).not.toContain('converter warning');
+    expect(cc2SummaryLines(summary)[0]).toBe('3 levels imported: 1 exact, 1 approximate, 1 incomplete.');
     i18n.setLocale('fr');
-    expect(cc2SummaryLines(summary)[0]).toContain('3 niveaux importés');
+    expect(cc2SummaryLines(summary)[0]).toBe('3 niveaux importés : 1 exact, 1 approché, 1 incomplet.');
+    expect(['exact', 'approx', 'lost'].map((verdict) => cc2CoverageBadge(level(verdict as 'exact'))?.textContent)).toEqual(['Exact', 'Approché', 'Incomplet']);
     i18n.setLocale('en');
   });
 

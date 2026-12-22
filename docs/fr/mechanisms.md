@@ -16,7 +16,7 @@ Cette page recense les mécanismes ajoutés après les archétypes de sanctuaire
 
 ## 1. Venus de Chip's Challenge 2
 
-L'import CC2 (fichiers `.c2m`, scripts de jeu `.c2g` ou dossier entier) convertit ces mécanismes et donne à chaque niveau un badge de couverture : exact, approximatif ou non jouable.
+L'import CC2 (fichiers `.c2m`, scripts de jeu `.c2g` ou dossier entier) convertit ces mécanismes et donne à chaque niveau un badge de couverture : exact, approché ou incomplet.
 
 ### 1.1 Cases de voies et panneau de chemin de fer
 

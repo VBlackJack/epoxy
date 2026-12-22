@@ -1036,8 +1036,7 @@ class EpoxyApplication {
       setCurrentLevelIndex: (index) => {
         this.currentLevelIndex = index;
       },
-      announceImportedPack: (pack, persisted, skipped, skippedKey) =>
-        this.announceImportedPack(pack, persisted, skipped, skippedKey),
+      announceImportedPack: (...args) => this.announceImportedPack(...args),
       showStatus: (message) => this.showImportFailure(message),
       importErrorMessage: () => this.importErrorMessage()
     });
@@ -1102,7 +1101,6 @@ class EpoxyApplication {
       }
     }
     this.updateProceduralSeedBox();
-    this.updateDeleteImportedPacksButton();
     this.updateManagerButton();
     syncTutorialEntries(document, this.isTutorialOffered());
   }
@@ -1213,7 +1211,7 @@ class EpoxyApplication {
         showStatus: (message) => this.showImportFailure(message),
         finishPackImport: (packName, levels, skippedCount, skippedKey, metadata, ignoredFiles) =>
           this.finishPackImport(packName, levels, skippedCount, skippedKey, metadata, ignoredFiles),
-        tryImportPackFile: (text) => this.packFlows.tryImportPackFile(text)
+        tryImportPackFile: (...args) => this.packFlows.tryImportPackFile(...args)
       },
       files,
       { folder }
@@ -1356,14 +1354,6 @@ class EpoxyApplication {
     return pack !== undefined && isRemovablePack(pack);
   }
 
-  /** Shows the "delete imported packs" button only while a removable pack exists. */
-  private updateDeleteImportedPacksButton(): void {
-    byId('btn-delete-imported-packs')?.classList.toggle(
-      'hidden',
-      removablePackIds(ConfigRegistry.getAllPacks()).length === 0
-    );
-  }
-
   private async deleteAllImportedPacks(): Promise<void> {
     const ids = removablePackIds(ConfigRegistry.getAllPacks());
     if (ids.length === 0) return;
@@ -1386,7 +1376,8 @@ class EpoxyApplication {
     if (activeRemoved) this.startLevelByIndex(0);
     this.populateScoresTable();
     const toastKey = deletionToastKey(results, 'app.packs.delete_all_done.label');
-    this.showTransientStatus(t(toastKey, { count: ids.length }));
+    // Asked from "My packs": on a failure the window, not a toast behind it, has to say so.
+    this.notifyFromPackManager(t(toastKey, { count: ids.length }));
   }
 
   private async deleteActivePack(): Promise<void> {
@@ -2453,10 +2444,6 @@ class EpoxyApplication {
 
     byId('btn-delete-pack')?.addEventListener('click', () => {
       void this.deleteActivePack();
-    });
-
-    byId('btn-delete-imported-packs')?.addEventListener('click', () => {
-      void this.deleteAllImportedPacks();
     });
 
     for (const id of ['btn-open-pack-manager', 'btn-header-packs', 'btn-drawer-packs']) {

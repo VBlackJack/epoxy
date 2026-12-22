@@ -16,7 +16,7 @@ This page lists the mechanisms added after the Sanctuary archetypes of the [Puzz
 
 ## 1. From Chip's Challenge 2
 
-The CC2 import (`.c2m` files, `.c2g` game scripts or a whole folder) maps these mechanisms, and gives each level a coverage badge: exact, approximate or not playable.
+The CC2 import (`.c2m` files, `.c2g` game scripts or a whole folder) maps these mechanisms, and gives each level a coverage badge: exact, approximate or incomplete.
 
 ### 1.1 Track cells and the railroad sign
 

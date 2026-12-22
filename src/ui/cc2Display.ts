@@ -77,7 +77,6 @@ export function cc2SummaryLines(summary: Cc2ImportSummary): string[] {
   if (summary.appended > 0) lines.push(t('cc2.import.report.order_appended.label', { count: summary.appended }));
   if (summary.skipped > 0) lines.push(t('cc2.import.report.skipped.label', { skipped: summary.skipped }));
   if (summary.tooLarge > 0) lines.push(t('cc2.import.report.too_large.label', { count: summary.tooLarge }));
-  if (summary.warningCount > 0) lines.push(t('cc2.import.report.warnings.label', { count: summary.warningCount }));
   return lines;
 }
 
