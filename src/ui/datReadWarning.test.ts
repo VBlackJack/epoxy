@@ -34,6 +34,13 @@ const LEVEL_ROWS = ['#####', '#@..#', '#####'];
 /** Bytes cut from the end of a two level pack: the second record no longer fits. */
 const CUT_BYTES = 4;
 const HEADER_COUNT_OFFSET = 4;
+const PACK_HEADER_BYTES = 6;
+/** Bytes of the length word before each record. */
+const LENGTH_BYTES = 2;
+/** A record of two bytes: too short to be a level. */
+const SHORT_RECORD = [2, 0, 0, 0];
+/** A length word and the smallest record of a level. */
+const SMALLEST_TAIL = 16;
 const MISSING_KEY = 'app.packs.dat_set.report.records_missing.label';
 const EXTRA_KEY = 'app.packs.dat_set.report.extra_data.label';
 
@@ -63,6 +70,16 @@ function hostOf() {
   } satisfies PackImportHost;
 }
 
+function editorHost() {
+  return {
+    setStatusText: vi.fn(),
+    notify: vi.fn(),
+    importAsPack: vi.fn(() => Promise.resolve()),
+    confirmDiscardIfDirty: vi.fn(() => Promise.resolve(false)),
+    loadCompiledLevel: vi.fn(() => true)
+  } satisfies EditorFileImportHost;
+}
+
 beforeEach(() => {
   loadTestConfigs();
   vi.mocked(choiceDialog).mockClear();
@@ -88,15 +105,50 @@ describe('a .dat that is not read whole', () => {
   });
 
   it('is told when the editor opens the file', async () => {
-    const host = {
-      setStatusText: vi.fn(),
-      notify: vi.fn(),
-      importAsPack: vi.fn(() => Promise.resolve()),
-      confirmDiscardIfDirty: vi.fn(() => Promise.resolve(false)),
-      loadCompiledLevel: vi.fn(() => true)
-    } satisfies EditorFileImportHost;
-    await new EditorFileImport(host).importFile(file('Set.dat', cutPack()));
+    await new EditorFileImport(editorHost()).importFile(file('Set.dat', cutPack()));
     expect(messages()).toEqual([`${MISSING_KEY}|{"announced":2,"read":1}`]);
+  });
+
+  /** Over the level limit of the format, so that a count capped at it would not be the announced one. */
+  const OVER_THE_LIMIT = 1500;
+
+  it('gives the count the header announces, even over the level limit', async () => {
+    const bytes = twoLevels().slice();
+    new DataView(bytes.buffer).setUint16(HEADER_COUNT_OFFSET, OVER_THE_LIMIT, true);
+    await handleImportedFiles(hostOf(), [file('Set.dat', bytes)]);
+    expect(messages()).toEqual([`${MISSING_KEY}|{"announced":${OVER_THE_LIMIT},"read":2}`]);
+  });
+
+  it('counts a record too short to be a level, between two that are read', async () => {
+    const whole = twoLevels();
+    const secondStart = PACK_HEADER_BYTES + LENGTH_BYTES + new DataView(whole.buffer, whole.byteOffset).getUint16(PACK_HEADER_BYTES, true);
+    const bytes = Uint8Array.from([...whole.slice(0, secondStart), ...SHORT_RECORD, ...whole.slice(secondStart)]);
+    new DataView(bytes.buffer).setUint16(HEADER_COUNT_OFFSET, 3, true);
+    const host = hostOf();
+    await handleImportedFiles(host, [file('Set.dat', bytes)]);
+    expect(host.finishPackImport.mock.calls[0][1]).toHaveLength(2);
+    expect(messages()).toEqual([`${MISSING_KEY}|{"announced":3,"read":2}`]);
+  });
+
+  it.each([
+    ['a zero byte', [0x00]],
+    ['an end of file mark', [0x1a]],
+    ['one byte less than the smallest record', Array<number>(SMALLEST_TAIL - 1).fill(0)]
+  ])('says nothing about a tail that can hold no level: %s', async (_name, tail) => {
+    await handleImportedFiles(hostOf(), [file('Set.dat', Uint8Array.from([...twoLevels(), ...tail]))]);
+    expect(messages()).toEqual([]);
+  });
+
+  it('tells of a tail just long enough to hold a level', async () => {
+    const tail = Array<number>(SMALLEST_TAIL).fill(0);
+    await handleImportedFiles(hostOf(), [file('Set.dat', Uint8Array.from([...twoLevels(), ...tail]))]);
+    expect(messages()).toEqual([`${EXTRA_KEY}|{"announced":2}`]);
+  });
+
+  it('is told by the editor before it asks what to do with several levels', async () => {
+    const three = DatCodec.encodeLevels([1, 2, 3].map((number) => ({ ...buildTestLevel(LEVEL_ROWS), number })));
+    await new EditorFileImport(editorHost()).importFile(file('Set.dat', three.slice(0, -CUT_BYTES)));
+    expect(messages()).toEqual([`${MISSING_KEY}|{"announced":3,"read":2}`, 'editor.pack.import_multi.message.label|{"count":2}']);
   });
 
   it('says nothing about a whole file', async () => {

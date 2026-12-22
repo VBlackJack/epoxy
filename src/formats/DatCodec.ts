@@ -174,7 +174,7 @@ export interface DatDecodeResult {
   diagnostics: DatDiagnostic[];
   /** Number of levels the header announces, before the limit of the format is applied. */
   announcedLevelCount: number;
-  /** True when every announced level record was walked and bytes remain after the last one. */
+  /** True when every announced level record was walked and enough bytes remain after the last one to hold another. */
   hasTrailingBytes: boolean;
 }
 
@@ -313,7 +313,8 @@ export class DatCodec {
       offset = levelEndOffset;
     }
 
-    const hasTrailingBytes = recordsWalked === announcedLevelCount && offset < buffer.byteLength;
+    // A tail too short for a length word and the smallest record (padding, an end-of-file mark) can hold no level.
+    const hasTrailingBytes = recordsWalked === announcedLevelCount && buffer.byteLength - offset >= UINT16_BYTES + MIN_LEVEL_RECORD_BYTES;
     return { levels, diagnostics, announcedLevelCount, hasTrailingBytes };
   }
 

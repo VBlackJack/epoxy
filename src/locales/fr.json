@@ -1262,7 +1262,7 @@
             "label": "Le fichier annonce {announced, plural, one {# niveau} other {# niveaux}} ; {read, plural, one {seul # a pu être lu} other {seuls # ont pu être lus}}."
           },
           "extra_data": {
-            "label": "Le fichier contient des données après {announced, plural, one {son # niveau annoncé} other {ses # niveaux annoncés}}. Ces données n'ont pas été lues."
+            "label": "Le fichier contient des données après {announced, plural, one {le seul niveau annoncé} other {ses # niveaux annoncés}}. Ces données n'ont pas été lues."
           }
         }
       },
