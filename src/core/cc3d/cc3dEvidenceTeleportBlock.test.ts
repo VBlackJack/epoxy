@@ -31,9 +31,9 @@ const RUN_TICKS = 20;
 const reflector: GlyphMeaning = withMob({}, { kind: 'reflector', dir: 'N', mirror: 'LU' });
 const shooter: GlyphMeaning = withMob({}, { kind: 'laser_shooter', dir: 'E' });
 
-function same(rows: string[], glyphs: Record<string, GlyphMeaning> = {}, timing: ShotTiming = {}): ShotRun {
+function same(rows: string[], glyphs: Record<string, GlyphMeaning> = {}, timing: ShotTiming = {}, press = 'E'): ShotRun {
   // CC3D takes a press at the next tick, Epoxy at once: what the press moves is not compared on that one tick.
-  const run = playShots({ rows: room(...rows), glyphs, moves: '' }, 'E', RUN_TICKS, 'ticks', RUN_TICKS, { started: false, skipPending: ['player', 'bodies'], ...timing });
+  const run = playShots({ rows: room(...rows), glyphs, moves: '' }, press, RUN_TICKS, 'ticks', RUN_TICKS, { started: false, skipPending: ['player', 'bodies'], ...timing });
   expect(run.mismatch, JSON.stringify(run.mismatch)).toBeNull();
   return run;
 }
@@ -67,6 +67,17 @@ describe('a pushed block goes through a teleporter at the end of its step', () =
     ['a wall', ['@Kk.....', '.....k#..'], {}]
   ] as ReadonlyArray<[string, string[], Record<string, GlyphMeaning>]>)('with %s beyond the exit', (_name, rows, glyphs) => {
     same(rows, glyphs);
+  });
+
+  it('owes no exit any more once it is pushed off the pad before its turn', () => {
+    const run = playShots({ rows: room('@Kk..', '.k...', '.....', '.....'), moves: '' }, 'ES', RUN_TICKS, 'ticks', 4, { started: false, skipPending: ['player', 'bodies'] });
+    expect(run.mismatch, JSON.stringify(run.mismatch)).toBeNull();
+    expect(at(run, RUN_TICKS).bodies).toBe('dirt_block_3d@2,3');
+  });
+
+  it('that crushes a monster as it steps out of the pad is under way until its step ends', () => {
+    const glyphs = { m: withMob({}, { kind: 'limpa', dir: 'N' }), l: reflector };
+    same(['.m..t', 'tkkl@'], glyphs, {}, 'W');
   });
 
   it('a reflector goes the same way', () => {

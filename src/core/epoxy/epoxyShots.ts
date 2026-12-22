@@ -201,11 +201,7 @@ const CC3D_MELTABLE_TILES: ReadonlySet<string> = new Set([
 
 /** Whether a shot that melts the block on this cell leaves what it melts into as the floor. */
 function shotMeltChangesFloor(w: EpoxyWorld, x: number, y: number): boolean {
-  if (!w.cc3dPace) return w.terrain[y][x] === FLOOR_TILE_ID;
-  const item = w.items[y][x];
-  // A bomb lies above the floor there, so CC3D leaves the cell as it is.
-  if (item !== null && ConfigRegistry.getTile(item).hazard === 'bomb') return false;
-  return CC3D_MELTABLE_TILES.has(w.terrain[y][x]);
+  return w.cc3dPace ? CC3D_MELTABLE_TILES.has(w.terrain[y][x]) : w.terrain[y][x] === FLOOR_TILE_ID;
 }
 
 /** The effect of a shot entering the cell of an entity. */

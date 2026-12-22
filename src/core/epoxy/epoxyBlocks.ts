@@ -540,6 +540,15 @@ function refusesHazard(w: EpoxyWorld, type: string, hazard: NonNullable<TileDefi
   return (isCc3dTurret(w, type) || isCc3dReflector(w, type)) && hazard === CC3D_UNLISTED_REFUSED_HAZARD;
 }
 
+/**
+ * On a converted CC3D level a bomb acts for its whole cell (cc3dTerrainRules.terrainAdmits), so the floor under it refuses no
+ * block: the block steps in and sets it off (cc3dEvidenceBombAndWall.test.ts).
+ */
+function holdsCc3dBomb(w: EpoxyWorld, x: number, y: number): boolean {
+  const item = w.items[y][x];
+  return w.cc3dPace && item !== null && ConfigRegistry.getTile(item).hazard === 'bomb';
+}
+
 /** Whether the terrain of a cell (tile, thin walls, swivel edges) lets a block in, with its items and occupants left aside. */
 function terrainLetsBlockIn(w: EpoxyWorld, block: RuntimeEntity, destX: number, destY: number, dir: Direction): boolean {
   if (!isInBounds(w, destX, destY)) return false;
@@ -564,11 +573,12 @@ export function isCanBlockEnter(
 
   const destTile = ConfigRegistry.getTile(w.terrain[destY][destX]);
   const destItem = w.items[destY][destX];
+  const onBomb = holdsCc3dBomb(w, destX, destY);
   // A block of the CC3D ice kind slides over some tiles that refuse the others (the thieves), without changing them.
   const slidesOver = ConfigRegistry.getEntityDef(block.type)?.slidesOverTiles?.includes(destTile.id) === true;
-  if (!destTile.passableByBlock && !isOpenFishGate(w, destTile) && !slidesOver && !cc2AdmitsBlock(w, destTile, block)) return false;
+  if (!onBomb && !destTile.passableByBlock && !isOpenFishGate(w, destTile) && !slidesOver && !cc2AdmitsBlock(w, destTile, block)) return false;
   // A tile may bar some blocks although it admits the others (the CC3D dirt and slime bar mirrors and turrets).
-  if (barsBlock(w, destTile, block)) return false;
+  if (!onBomb && barsBlock(w, destTile, block)) return false;
   // CC2 engine: a hint bars the dirt block only (Lexy: hint blocks_collision holds block_cc1, which the other blocks lack).
   if (destTile.showsHint === true && block.type === CC2_DIRT_BLOCK_TYPE && usesCc2Engine(w.level)) return false;
   // Classic CC1 import (Lynx tileRules): the hint admits Chip only, so every block is barred from it.
@@ -601,8 +611,8 @@ export function isCanBlockEnter(
   ) {
     return false;
   }
-  if (destTile.blocksBlocks === true) return false;
-  if (destTile.hazard && refusesHazard(w, block.type, destTile.hazard)) {
+  if (!onBomb && destTile.blocksBlocks === true) return false;
+  if (!onBomb && destTile.hazard && refusesHazard(w, block.type, destTile.hazard)) {
     return false;
   }
 
@@ -635,7 +645,8 @@ export function moveBlockTo(
   placeEntity(w, block, destX, destY);
   block.dir = dir;
   // A block that steps before it left its teleport pad by itself (a push) owes that exit no longer.
-  delete block.teleportExit;
+  // Only a converted CC3D level leaves a block resting on a pad with an exit due (see teleportEntity's landOnPad).
+  if (w.cc3dPace) delete block.teleportExit;
   faceTurretStep(w, block, dir);
   // A new step forgets the frame the last one ended at (a clone path sets it again after this call).
   delete block.cc2Frame;

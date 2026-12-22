@@ -20,7 +20,7 @@ import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { playShots, room, stack, withMob } from './cc3dEvidenceRig';
 import type { ShotRun } from './cc3dEvidenceRig';
 import type { GlyphMeaning } from './cc3dTestMaps';
-import type { Cc3dMobKind } from './model';
+import type { Cc3dMobKind, Cc3dTerrainKind as TerrainKind } from './model';
 
 /**
  * A bomb lying on a slide floor and a push-up wall under a monster, compared with the CC3D engine tick by tick from a real start.
@@ -55,6 +55,21 @@ describe('a bomb on a slide floor acts when the step onto it ends', () => {
   it.each([['dirt block', '@KIB....'], ['reflector', '@RIB....']] as const)('a %s that slides off ice onto it is there at tick 2', (_name, row) => {
     const run = same([row], { B: bombOnIce, R: reflector });
     expect(run.frames[2].cc3d.bodies).not.toBe('');
+    expect(run.frames[RUN_TICKS].cc3d.bodies).toBe('');
+  });
+});
+
+const block = (kind: Cc3dMobKind): GlyphMeaning => withMob({}, { kind, color: 'blue' });
+const bombOn = (kind: TerrainKind): GlyphMeaning => stack({ kind }, { kind: 'bomb' });
+
+describe('a bomb acts for its whole cell: the floor under it refuses no block', () => {
+  it.each([
+    ['reflector', 'gravel'], ['reflector', 'fire'], ['reflector', 'water'], ['reflector', 'slime'], ['reflector', 'exit'],
+    ['block_dirt', 'fire'], ['block_dirt', 'exit'], ['block_color', 'fire'], ['block_color', 'exit'], ['block_ice', 'exit']
+  ] as const)('a pushed %s goes onto a bomb over %s', (kind, under) => {
+    const pushed = kind === 'reflector' ? reflector : block(kind);
+    const run = same(['@MB..'], { M: pushed, B: bombOn(under) });
+    expect(run.frames[1].cc3d.player).toBe('2,1');
     expect(run.frames[RUN_TICKS].cc3d.bodies).toBe('');
   });
 });

@@ -57,6 +57,18 @@ describe('a monster does not choose a cell that holds a shot', () => {
   });
 });
 
+describe('a monster a teleporter put on a pad leaves it by a forced step, into a shot too', () => {
+  it('a golem', () => {
+    const glyphs = {
+      Y: withMob({}, { kind: 'laser_shooter', dir: 'S' }),
+      m: withMob({}, { kind: 'limpa', dir: 'N' }),
+      x: withMob({}, { kind: 'golem_blue', dir: 'W' })
+    };
+    // Nothing is pressed: every first step here is refused or deadly, so play starts as the level loads.
+    same(['Ytm@', '.tcx'], { ...glyphs, c: controller }, '', { ticks: 8 });
+  });
+});
+
 describe('a shot melts an ice block on any floor', () => {
   const ON = (terrain: Cc3dTerrain): GlyphMeaning => ({ ...stack(terrain), mob: { kind: 'block_ice' } });
   const MAP = ['@c......', '.S..Y...'];
