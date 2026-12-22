@@ -378,6 +378,8 @@ describe('other engines keep the due clock', () => {
   it('the CC3D pace of a CC2 level marks the tank with the calibrated due pass', () => {
     const engine = roomWith('cc2');
     world(engine).cc3dPace = true;
+    // Play is begun: on a converted CC3D level nothing acts before the first step.
+    engine.beginPlayForTests();
     press(engine);
     expect(tankOf(engine).tankTurn).toBe(CC_TANK_TURN_DELAY_PASSES);
     for (let i = 0; i < CC_TANK_TURN_DELAY_PASSES + 1; i++) engine.tick();

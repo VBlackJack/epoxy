@@ -57,7 +57,11 @@ async function load(lane: string, pace: Pace = 'cc2'): Promise<GameEngine> {
   const level: CompiledLevel = pace === 'cc' ? { ...lanes, cc2: undefined, rulesFlavor: 'cc' } : pace === 'native' ? { ...lanes, cc2: undefined } : lanes;
   const engine = new GameEngine();
   engine.loadLevel(level, SEED);
-  if (pace === 'cc3d') world(engine).cc3dPace = true;
+  // Play is begun: on a converted CC3D level nothing acts before the first step.
+  if (pace === 'cc3d') {
+    world(engine).cc3dPace = true;
+    engine.beginPlayForTests();
+  }
   return engine;
 }
 

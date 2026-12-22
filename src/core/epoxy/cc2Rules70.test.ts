@@ -211,6 +211,8 @@ describe('a resting block that takes a queued push holds its arrival', () => {
     }
     const paced = loadJammed('cc2');
     world(paced).cc3dPace = true;
+    // Play is begun: on a converted CC3D level nothing acts before the first step.
+    paced.beginPlayForTests();
     paced.tick();
     const block = blockOf(paced);
     expect(block.cc2ArrivalWait).toBeUndefined();
