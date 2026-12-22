@@ -16,7 +16,7 @@
 
 import { t } from '../i18n/I18nManager';
 import { ConfigRegistry } from '../config/ConfigRegistry';
-import { ImportLimitError, InvalidLevelError } from '../config/ConfigValidation';
+import { ImportLimitError, InvalidLevelError, isRecord } from '../config/ConfigValidation';
 import { decodeImportedDat } from '../packs/datProfiles';
 import { DatHeaderError } from '../formats/DatCodec';
 import type { PackMetadata } from '../packs/packMetadata';
@@ -499,11 +499,19 @@ export function importErrorMessage(): string {
   return combineStatusMessages(t('app.packs.import_error.label'), t('app.packs.import_formats.label'));
 }
 
+/** The fields of which a level written alone holds at least one. */
+const LEVEL_DOCUMENT_FIELDS = ['id', 'number', 'playerStart', 'rows', 'terrain'] as const;
+
+function isLevelDocument(value: unknown): boolean {
+  return isRecord(value) && LEVEL_DOCUMENT_FIELDS.some((field) => field in value);
+}
+
 /** Compiles every level of a JSON import; throws before anything is registered. */
 function compileJsonLevels(parsed: unknown): CompiledLevel[] {
   const container = parsed as { levels?: unknown };
-  const rawList = (
-    Array.isArray(parsed) ? parsed : Array.isArray(container?.levels) ? container.levels : [parsed]
-  ) as LevelBlueprint[];
+  const list = Array.isArray(parsed) ? parsed : Array.isArray(container?.levels) ? container.levels : null;
+  // A lone document is a level only when it has something of one; an empty pack is never registered.
+  if (list === null ? !isLevelDocument(parsed) : list.length === 0) throw new Error('Empty pack');
+  const rawList = (list ?? [parsed]) as LevelBlueprint[];
   return ConfigRegistry.compileImportedBlueprints(rawList);
 }
