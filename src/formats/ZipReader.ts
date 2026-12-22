@@ -241,8 +241,9 @@ export function readZipDirectory(bytes: Uint8Array, maxEntries: number): ZipEntr
     }
     at = next;
   }
-  // A directory that goes on past the listed entries would lose them unsaid.
-  if (at + CENTRAL_HEADER_BYTES <= end && view.getUint32(at, true) === SIGNATURE_CENTRAL) throw new ZipFormatError('corrupt');
+  // A directory that goes on past the listed entries would lose them unsaid. The declared size can be as short as the
+  // count, so the look goes up to the end record.
+  if (at + CENTRAL_HEADER_BYTES <= eocd && view.getUint32(at, true) === SIGNATURE_CENTRAL) throw new ZipFormatError('corrupt');
   return entries;
 }
 
