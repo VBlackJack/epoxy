@@ -185,7 +185,7 @@ const TELEPORT_BLUE_REASON =
 const FISH_GATE_REASON =
   'Epoxy plays the blue socket as its fish gate: shut while a chip is left, then open to the player, a block or a monster, and the first to enter turns it into floor, as in CC3D (cc3dEvidenceMovers.test.ts).';
 const LEGS_PATTERN_GAP =
-  ' The real game switches the pattern of the legs with the plates; neither the CC3D engine nor Epoxy models it, both play the base pattern [unverified].';
+  ' A coloured plate under the legs changes the ways they try, in both engines (cc3dPlayStart.test.ts): from the game summary, never observed in the game.';
 const LEGS_GREEN_REASON =
   'Epoxy plays the green legs as a monster of their own: the fireball turn order (straight, right, left, back), a four-tick step, no immunity, and they press plates and switches.' +
   MONSTER_EVIDENCE +

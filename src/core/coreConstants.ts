@@ -536,6 +536,17 @@ export const CC3D_MONSTER_FLOOR_STEP_TICKS = 2;
  */
 export const CC3D_REST_PHASE_TICKS = 4;
 export const CC3D_RESTING_TYPES: readonly string[] = ['snappy', 'nibble'];
+/** A way the legs try, relative to their facing: forward, right, left, back, or one draw among the four ways. */
+export type Cc3dLegsWay = 'F' | 'R' | 'L' | 'B' | '?';
+/**
+ * The ways the legs try in order, off a plate and on a plate of each colour (the plate under them when they decide), read by both
+ * engines of a CC3D level (cc3dPlayStart.test.ts). From the game summary, never observed in the game. The red legs on green try F
+ * twice and never go back: written as the summary has it.
+ */
+export const CC3D_LEGS_PATTERNS: Readonly<Record<'legs_green' | 'legs_red', Readonly<Record<'none' | 'red' | 'green' | 'blue' | 'yellow', readonly Cc3dLegsWay[]>>>> = {
+  legs_green: { none: ['F', 'R', 'L', 'B'], red: ['R', 'F', 'L', 'B'], green: ['L', 'F', 'R', 'B'], blue: ['?'], yellow: ['B', 'L', 'F', 'R'] },
+  legs_red: { none: ['F', 'L', 'R', 'B'], red: ['L', 'F', 'R', 'B'], green: ['R', 'F', 'L', 'F'], blue: ['?'], yellow: ['B', 'R', 'F', 'L'] }
+};
 
 /** Ticks one step of a classic monster lasts; the blob steps at half the speed of the others. */
 export function ccStepTicks(type: string): number {

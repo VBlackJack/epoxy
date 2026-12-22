@@ -251,3 +251,66 @@ describe('a monster loaded on ice', () => {
     playTo(run, 24, [[0, 'E']]);
   });
 });
+
+describe('the legs on a coloured plate', () => {
+  type Way = 'F' | 'R' | 'L' | 'B';
+  type Plate = 'red' | 'green' | 'blue' | 'yellow' | null;
+  /** The cell each way leads to from the middle (3,3) of the room, for legs facing east. */
+  const AHEAD: Record<Way, readonly [number, number]> = { F: [4, 3], R: [3, 4], L: [3, 2], B: [2, 3] };
+  const ROWS = ['#######', '#.....#', '#.....#', '#..m..#', '#.....#', '#.....#', '#######', '#@.####', '#######'];
+  const TABLE: ReadonlyArray<readonly ['legs_green' | 'legs_red', Plate, string]> = [
+    ['legs_green', null, 'FRLB'], ['legs_green', 'red', 'RFLB'], ['legs_green', 'green', 'LFRB'], ['legs_green', 'yellow', 'BLFR'],
+    ['legs_red', null, 'FLRB'], ['legs_red', 'red', 'LFRB'], ['legs_red', 'green', 'RFL'], ['legs_red', 'yellow', 'BRFL']
+  ];
+
+  /** The legs in the middle of the room, facing east, with walls on the neighbours of `shut`. */
+  const room = (kind: 'legs_green' | 'legs_red', plate: Plate, shut: readonly Way[]) => {
+    const rows = ROWS.map((row, y) => [...row].map((glyph, x) => (shut.some((way) => AHEAD[way][0] === x && AHEAD[way][1] === y) ? '#' : glyph)).join(''));
+    const under = plate === null ? terrain('floor') : terrain('plate', { color: plate });
+    return startRun(rows, { m: withMob(under, { kind, dir: 'E' }) });
+  };
+  /** The cell of the only monster in each engine. */
+  const cells = (pair: DifferentialPair): string[] => {
+    const sim = (pair.rig.engine as unknown as { sim: { world: { mobs: Array<{ x: number; y: number }> } } }).sim;
+    return [sim.world.mobs[0], pair.epoxy.getEntities()[0]].map((m) => `${m.x},${m.y}`);
+  };
+  /** The first cell each engine has the legs in after they left the middle, within `ticks` ticks of the start. */
+  const firstSteps = (run: Run, ticks: number): Array<string | undefined> => {
+    const seen: Array<string | undefined> = [undefined, undefined];
+    run.pair.rig.press('E');
+    run.pair.epoxy.attemptPlayerMove('E');
+    for (let tick = 0; tick < ticks; tick++) {
+      run.pair.rig.tick(1);
+      run.pair.epoxy.tick();
+      cells(run.pair).forEach((cell, engine) => {
+        if (cell !== '3,3') seen[engine] ??= cell;
+      });
+    }
+    return seen;
+  };
+  const PATIENCE = 200;
+
+  it.each(TABLE)('%s on %s tries %s in order, in both engines', (kind, plate, order) => {
+    const ways = [...order] as Way[];
+    ways.forEach((way, i) => {
+      const cell = AHEAD[way].join(',');
+      expect(firstSteps(room(kind, plate, ways.slice(0, i)), 1), `${i}`).toEqual([cell, cell]);
+    });
+  });
+
+  it('red legs on a green plate never go back', () => {
+    expect(firstSteps(room('legs_red', 'green', ['F', 'R', 'L']), PATIENCE)).toEqual([undefined, undefined]);
+  });
+
+  it.each(['legs_green', 'legs_red'] as const)('%s on a blue plate draws until it finds the only way open', (kind) => {
+    const cell = AHEAD.B.join(',');
+    expect(firstSteps(room(kind, 'blue', ['F', 'R', 'L']), PATIENCE)).toEqual([cell, cell]);
+  });
+
+  it.each(['legs_green', 'legs_red'] as const)('%s walks over plates as on CC3D, tick by tick', (kind) => {
+    const rows = ['#########', '#mr.g.y.#', '#.......#', '#y.r.g..#', '#.......#', '#g.y.r..#', '#########', '#@.######', '#########'];
+    const plate = (color: 'red' | 'green' | 'yellow'): GlyphMeaning => terrain('plate', { color });
+    const run = startRun(rows, { m: ON_FLOOR({ kind, dir: 'E' }), r: plate('red'), g: plate('green'), y: plate('yellow') });
+    playTo(run, 200, [[0, 'E']]);
+  });
+});

@@ -4694,11 +4694,11 @@
       },
       "legs_green": {
         "name": "Green legs",
-        "label": "Epoxy plays the green legs as a monster of their own, with the CC3D turn order (straight, right, left, back) and pace. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. The real game switches the legs' pattern with the plates; neither CC3D nor Epoxy reproduces it. Not observed at play: the comparison is with our CC3D engine, not with the real game."
+        "label": "Epoxy plays the green legs as a monster of their own, with the CC3D turn order (straight, right, left, back) and pace. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. A coloured plate under the legs changes the ways they try, in CC3D and in Epoxy: this comes from the game summary and was never observed in the game. Not observed at play: the comparison is with our CC3D engine, not with the real game."
       },
       "legs_red": {
         "name": "Red legs",
-        "label": "Epoxy plays the red legs as a monster of their own, with the CC3D turn order (straight, left, right, back) and pace. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. The real game switches the legs' pattern with the plates; neither CC3D nor Epoxy reproduces it. Not observed at play: the comparison is with our CC3D engine, not with the real game."
+        "label": "Epoxy plays the red legs as a monster of their own, with the CC3D turn order (straight, left, right, back) and pace. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. A coloured plate under the legs changes the ways they try, in CC3D and in Epoxy: this comes from the game summary and was never observed in the game. Not observed at play: the comparison is with our CC3D engine, not with the real game."
       },
       "blinky": {
         "name": "Blinky",

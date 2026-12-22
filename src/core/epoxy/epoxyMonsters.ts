@@ -38,6 +38,7 @@ import {
   CC3D_MONSTER_FLOOR_STEP_TICKS,
   CC3D_MONSTER_STEP_TICKS,
   CC3D_REST_PHASE_TICKS,
+  CC3D_LEGS_PATTERNS,
   CC3D_RESTING_TYPES,
   ccStepTicks,
   CC_GHOST_TYPE,
@@ -2255,6 +2256,8 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
     return null;
   }
 
+  if (w.cc3dPace && (monster.type === 'legs_green' || monster.type === 'legs_red')) return chooseCc3dLegsDirection(w, monster, monster.type);
+
   const turnOrder = def.turnOrder || ['FORWARD'];
   for (const rel of turnOrder) {
     const candidateDir = applyRelativeTurn(monster.dir, rel);
@@ -2271,6 +2274,25 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
   // A classic monster boxed in turns to face its last candidate (every classic-rules level, CC2 imports included).
   if (w.ccRules && followsCcCadence(monster.type, usesCc2Engine(w.level)) && turnOrder.length > 0) {
     monster.dir = applyRelativeTurn(monster.dir, turnOrder[turnOrder.length - 1]);
+  }
+  return null;
+}
+
+/** The plate tiles of a converted CC3D level, one per colour, and the turns of CC3D_LEGS_PATTERNS. */
+const CC3D_PLATE_PREFIX = 'pressure_plate_';
+const CC3D_PLATE_COLORS = ['red', 'green', 'blue', 'yellow'] as const;
+const CC3D_LEGS_TURNS = { F: 'FORWARD', R: 'RIGHT', L: 'LEFT', B: 'BACK' } as const;
+
+/**
+ * A converted CC3D level: the legs try the ways of the plate under them, as on the CC3D engine (CC3D_LEGS_PATTERNS,
+ * cc3dPlayStart.test.ts); '?' is one draw among the four ways, and a blocked draw is a wait.
+ */
+function chooseCc3dLegsDirection(w: EpoxyWorld, monster: RuntimeEntity, type: 'legs_green' | 'legs_red'): Direction | null {
+  const under = w.terrain[monster.y][monster.x];
+  const colour = CC3D_PLATE_COLORS.find((c) => under === `${CC3D_PLATE_PREFIX}${c}`) ?? 'none';
+  for (const way of CC3D_LEGS_PATTERNS[type][colour]) {
+    const dir = way === '?' ? ORDERED_DIRECTIONS[w.rng.nextInt(0, ORDERED_DIRECTIONS.length - 1)] : applyRelativeTurn(monster.dir, CC3D_LEGS_TURNS[way]);
+    if (canStep(w, monster, dir)) return dir;
   }
   return null;
 }
