@@ -7954,9 +7954,6 @@
         "too_large": {
           "label": "{count, plural, one {# file was} other {# files were}} over the size limit and skipped."
         },
-        "warnings": {
-          "label": "{count, plural, one {# converter warning was} other {# converter warnings were}} raised while converting."
-        },
         "mechanics": {
           "label": "Mechanics Epoxy does not play: {mechanics}."
         }

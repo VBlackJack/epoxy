@@ -7954,9 +7954,6 @@
         "too_large": {
           "label": "{count, plural, one {# fichier a été ignoré} other {# fichiers ont été ignorés}} car trop volumineux."
         },
-        "warnings": {
-          "label": "{count, plural, one {# avertissement du convertisseur a été émis} other {# avertissements du convertisseur ont été émis}} pendant la conversion."
-        },
         "mechanics": {
           "label": "Mécaniques qu'Epoxy ne joue pas : {mechanics}."
         }

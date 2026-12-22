@@ -61,7 +61,8 @@ describe('CC2 coverage badge and banner', () => {
 
   it('writes the import summary in both languages', () => {
     const summary = { levelCount: 3, exact: 1, approx: 1, lost: 1, skipped: 1, tooLarge: 2, appended: 2, warningCount: 4, lostKeys: ['rover'] };
-    expect(cc2SummaryLines(summary)).toHaveLength(6);
+    expect(cc2SummaryLines(summary)).toHaveLength(5);
+    expect(cc2SummaryLines(summary).join(' ')).not.toContain('converter warning');
     expect(cc2SummaryLines(summary)[0]).toBe('3 levels imported: 1 exact, 1 approximate, 1 incomplete.');
     i18n.setLocale('fr');
     expect(cc2SummaryLines(summary)[0]).toBe('3 niveaux importés : 1 exact, 1 approché, 1 incomplet.');
