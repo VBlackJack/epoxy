@@ -253,7 +253,10 @@ export async function importCc2Selection(
         continue;
       }
       try {
-        scripts.push({ path, script: parseC2gBytes(new Uint8Array(await file.arrayBuffer())) });
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        // A script is text: a NUL byte means a map or another binary file under the script extension.
+        if (bytes.includes(0)) fail(CC2_ERROR_UNREADABLE_KEY);
+        else scripts.push({ path, script: parseC2gBytes(bytes) });
       } catch {
         fail(CC2_ERROR_UNREADABLE_KEY);
       }
