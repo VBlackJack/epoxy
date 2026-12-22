@@ -4586,7 +4586,7 @@
       },
       "monsters_meet": {
         "name": "Monstres qui se rencontrent",
-        "label": "Le niveau a deux monstres qui marchent ou plus, et l'un d'eux est un marcheur ou un omni, qui tirent leur direction au hasard dans CC3D : deux d'entre eux qui se croisent de face ne peuvent pas être reproduits."
+        "label": "Le niveau a deux monstres qui marchent ou plus, et l'un d'eux est un marcheur ou un omni, qui tirent leur direction au hasard : leurs rencontres de face n'ont pas été mesurées."
       },
       "start_at_load": {
         "name": "Aucun premier pas sans danger",
@@ -4690,7 +4690,7 @@
       },
       "walker": {
         "name": "Marcheur",
-        "label": "Epoxy joue le marcheur comme un monstre à part entière : tout droit, un tirage au hasard quand il est bloqué, un pas de quatre tics, il refuse l'eau, le feu et la vase. Ses tirages ne peuvent pas être alignés pas à pas sur ceux de CC3D."
+        "label": "Epoxy joue le marcheur comme un monstre à part entière : tout droit, un tirage au hasard quand il est bloqué, un pas de quatre tics, il refuse l'eau, le feu et la vase. Epoxy suit la même règle et, à graine égale, fait les mêmes déplacements que notre moteur CC3D. L'ordre des tirages du jeu d'origine n'est pas connu, le trajet peut donc en différer."
       },
       "legs_green": {
         "name": "Jambes vertes",
@@ -4722,7 +4722,7 @@
       },
       "omni": {
         "name": "Omni",
-        "label": "Epoxy joue l'omni comme un monstre à part entière : un tirage au hasard par pas, une attente quand il est bloqué, un pas de huit tics, insensible à la vase, il en laisse derrière lui une fois qu'il en a traversé. Ses tirages ne peuvent pas être alignés pas à pas sur ceux de CC3D."
+        "label": "Epoxy joue l'omni comme un monstre à part entière : un tirage au hasard par pas, une attente quand il est bloqué, un pas de huit tics, insensible à la vase, il en laisse derrière lui une fois qu'il en a traversé. Epoxy suit la même règle et, à graine égale, fait les mêmes déplacements que notre moteur CC3D. L'ordre des tirages du jeu d'origine n'est pas connu, le trajet peut donc en différer."
       },
       "screamer": {
         "name": "Hurleur",
@@ -4758,7 +4758,7 @@
       },
       "golem_yellow": {
         "name": "Golem jaune",
-        "label": "Epoxy joue le golem jaune comme un monstre à part entière, dirigé par la commande de marionnette, avec le trajet, les arrêts et les poussées de CC3D. Un golem de CC3D franchit sa case en quatre tics, un tic après que le joueur s'est posé, là où celui d'Epoxy avance aussitôt, et un golem de CC3D transforme un mur apparent en mur là où Epoxy le laisse tel quel. Les blocs qu'il pousse portent les écarts des blocs d'Epoxy."
+        "label": "Epoxy joue le golem jaune comme un monstre à part entière, dirigé par la commande de marionnette, avec le trajet, l'allure, les arrêts et les poussées de CC3D. Un golem de CC3D transforme un mur apparaissant en mur, Epoxy le laisse tel quel. Les blocs qu'il pousse gardent les écarts des blocs d'Epoxy."
       },
       "golem_control_yellow": {
         "name": "Commande de golem jaune",
@@ -4770,7 +4770,7 @@
       },
       "golem_blue": {
         "name": "Golem bleu",
-        "label": "Le trajet, les arrêts et le demi-tour à la commande correspondent à CC3D. Un golem de CC3D est plus rapide (4 tics par case contre 6), s'arrête devant l'eau et la vase là où celui d'Epoxy est perdu, entre dans une porte bleue ouverte, et s'arrête à côté du joueur au lieu de marcher sur sa case."
+        "label": "Epoxy joue le golem bleu comme CC3D : tout droit, arrêté par ce qui bloque un monstre, demi-tour à sa commande, quatre tics par case. Un golem qui atteint le joueur s'arrête sur sa case dans Epoxy et à côté de lui dans CC3D."
       },
       "laser_controller": {
         "name": "Contrôleur laser",
