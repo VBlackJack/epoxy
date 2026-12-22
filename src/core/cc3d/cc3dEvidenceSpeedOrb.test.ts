@@ -316,6 +316,40 @@ describe('a push right after a block slid off onto plain floor with the orb', ()
   });
 });
 
+describe('a clone let out onto a device with the orb', () => {
+  const b = device('clone_switch');
+  const machine = (kind: Cc3dMobKind): GlyphMeaning => ({ stack: [{ kind: 'floor' }, { kind: 'clone_machine', dir: 'E' }], mob: { kind, dir: 'E' } });
+  // The exit cell of the machine holds the device; a toggle door or the second pad stands further along.
+  const exits: [string, string, Record<string, GlyphMeaning>][] = [
+    ['a toggle button', '#mx....J.#', { x: device('toggle_control', { color: 'green' }), J: device('toggle_door', { color: 'green', open: false }) }],
+    ['a teleporter', '#mx....x.#', { x: device('teleport_blue') }],
+    ['a bomb', '#mx......#', { x: device('bomb') }]
+  ];
+  // A cloned block is not released onto the teleporter: the engines differ there with or without the orb.
+  const released: [Cc3dMobKind, typeof exits][] = [
+    ['bouncer', exits],
+    ['block_dirt', exits.filter(([name]) => name !== 'a teleporter')]
+  ];
+
+  describe.each(released)('a %s', (kind, onto) => {
+    describe.each(onto)('onto %s', (_name, row, glyphs) => {
+      const all = { ...glyphs, m: machine(kind), M: mob('bouncer'), b };
+
+      it.each([4, 5, 6, 7, 9])('agrees when the player releases it at tick %i', (at) => {
+        for (const orb of [ORB, NO_ORB]) expect(play([row, '##########', `#@${orb}b######`], all, [[0, 'E'], [at, 'E']], 100).mismatch).toBeNull();
+      });
+
+      it.each(['#M...b...#', '#M..b....#'])('agrees when a monster listed after the machine releases it (%s)', (walk) => {
+        for (const orb of [ORB, NO_ORB]) expect(play([row, walk, '##########', `#@${orb}#######`], all, [[0, 'E']], 100).mismatch).toBeNull();
+      });
+
+      it.each(['#M...b...#', '#M..b....#'])('agrees when a monster listed before the machine releases it (%s)', (walk) => {
+        for (const orb of [ORB, NO_ORB]) expect(play([walk, row, '##########', `#@${orb}#######`], all, [[0, 'E']], 100).mismatch).toBeNull();
+      });
+    });
+  });
+});
+
 describe('an undo in the middle of a slowed step', () => {
   it('plays the same ticks again', () => {
     const source = cc3dLevel(['#M.......#', '##########', '#@s#######'], { glyphs: { M: mob('bouncer') } });

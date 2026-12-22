@@ -810,8 +810,16 @@ function spawnFromClonerOneWay(
     setCountdown(slowsCountdowns(w), template, 'cooldownTicks', cc3dReleaseStepTicks(w, template), true);
     addClonedEntity(w, fresh);
     w.entityPassSeen.add(fresh.uid);
+    const queued = w.ccArrivals.length;
     const alive = resolveMonsterArrival(ctx, template, true);
-    if (alive && !seen && w.entities.includes(template) && template.cooldownTicks > 0) returnSpentTick(slowsCountdowns(w), template);
+    if (alive && !seen && w.entities.includes(template) && template.cooldownTicks > 0) {
+      returnSpentTick(slowsCountdowns(w), template);
+      // At half speed that turn only takes half a tick and moves what the arrival queued one pass on (runEntityPass),
+      // so it is queued one pass sooner (cc3dEvidenceSpeedOrb.test.ts).
+      if (slowsCountdowns(w)) {
+        for (let i = queued; i < w.ccArrivals.length; i++) if (w.ccArrivals[i].uid === template.uid) w.ccArrivals[i].due -= 1;
+      }
+    }
     return alive;
   }
   // CC2 engine: a classic monster let out takes its step time from the cell it enters (the out-of-turn step reads the destination, Lexy
