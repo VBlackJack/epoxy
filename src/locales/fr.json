@@ -1289,6 +1289,9 @@
       "invalid_level_error": {
         "label": "Import annulé : le niveau \"{id}\" n'a pas de départ joueur valide sur la grille."
       },
+      "unreadable_level_error": {
+        "label": "Import annulé : le niveau \"{id}\" est illisible."
+      },
       "delete_confirm": {
         "label": "Supprimer le pack \"{name}\" et tous ses niveaux ? Cette action est définitive."
       },

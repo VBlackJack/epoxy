@@ -31,6 +31,7 @@ import {
   type ImportFileLike
 } from './cc3dImport';
 import { formatMegabytes, isImportSizeAllowed } from './importLimits';
+import { invalidLevelMessage } from './invalidLevelMessage';
 import { isRecognizedImportName, keepFolderFiles, keepLevelFiles } from './importSelection';
 import { cc2PackNameFromFile, dropImportJunk, folderNameOf, importCc2Selection, CC2_ERROR_NO_LEVELS_KEY } from './cc2Import';
 import { cc2ImportNoticeLines } from './cc2Display';
@@ -301,7 +302,7 @@ function importFailureMessage(err: unknown): string {
       ? t('app.packs.dat_header.pgchip.label', { magic: err.magicText })
       : t('app.packs.dat_header.unknown.label', { magic: err.magicText });
   }
-  if (err instanceof InvalidLevelError) return t('app.packs.invalid_level_error.label', { id: err.levelId });
+  if (err instanceof InvalidLevelError) return invalidLevelMessage(err, 'app.packs.invalid_level_error.label');
   if (err instanceof ImportLimitError) return t('app.packs.import_too_many_levels.label', { max: err.max });
   return importErrorMessage();
 }
