@@ -289,7 +289,8 @@ function planPushLine(
       if (movesInSlide(w, next) || (bends && leavesSlideModeBlock(w, current, next)) || !canBeShoved(w, next, dir, memberEndsFirst?.(next) ?? false)) return undefined;
       // CC2: the pusher must be let into the cell's terrain before the block standing there is pushed (Lexy can_actor_enter_cell
       // checks the cell's tiles before its pushables, game.js:1813-1935). The item layer is not read: Lexy mines items (game.js:1895-1905).
-      if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, current, destX, destY, dir)) return undefined;
+      // A converted CC3D level asks the same, so a block is never pushed out of a clone machine (Cc3dSimulation planStep).
+      if ((usesCc2Engine(w.level) || w.cc3dPace) && !terrainLetsBlockIn(w, current, destX, destY, dir)) return undefined;
       // A thin wall, closed swivel side or closed rail side between two blocks of the chain stops the whole push.
       if (isEdgeBlocked(w, current.x, current.y, destX, destY, dir, false, 'block')) return undefined;
       line.push(next);
@@ -930,7 +931,8 @@ export function slidePushesAhead(ctx: EpoxyContext, slider: RuntimeEntity, nx: n
   if (!ahead || ahead.kind !== 'block' || movesInSlide(w, ahead) || !chainsInto(slider, ahead)) return false;
   // CC2 engine: the slider must be let into the cell's terrain before the block standing there is pushed (a block resting on a closed
   // toggle wall stays: Lexy can_actor_enter_cell is refused by the terrain before it reaches the pushables, game.js:1813-1935).
-  if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, slider, nx, ny, dir)) return false;
+  // A converted CC3D level asks the same of a slide.
+  if ((usesCc2Engine(w.level) || w.cc3dPace) && !terrainLetsBlockIn(w, slider, nx, ny, dir)) return false;
   // CC2 engine: the slide refuses a block ahead that is in a slide mode itself (it is refused, not queued: Lexy can_actor_enter_cell).
   if (usesCc2Engine(w.level) && !w.cc3dPace && leavesSlideModeBlock(w, slider, ahead)) return false;
   const flagBefore = w.rejectedPushMovedBlocks;
