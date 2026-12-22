@@ -91,11 +91,18 @@ export function setOneTurnWait(slowed: boolean, entity: RuntimeEntity): void {
   write(entity, 'cooldownTicks', slowed ? HALVES_PER_SLOWED_TICK : HALVES_PER_NORMAL_TICK);
 }
 
-/** Takes one tick off a running countdown of an entity. */
+/**
+ * Takes one tick off a running countdown of an entity. A step that ends on an odd half wastes the other one, and the
+ * CC3D engine starts the rest in full where the step ends: the rest, which runs beside the step, gets that half back
+ * (cc3dEvidenceSpeedOrb.test.ts).
+ */
 export function countDown(slowed: boolean, entity: RuntimeEntity, field: EntityCountdown): void {
   const flag = ENTITY_FLAGS[field];
   const left = halvesOf(entity[field] as number, entity[flag]) - (slowed ? HALVES_PER_SLOWED_TICK : HALVES_PER_NORMAL_TICK);
   write(entity, field, Math.max(0, left));
+  if (field === 'cooldownTicks' && left < 0 && entity.restTicks !== undefined && entity.restTicks > 0) {
+    write(entity, 'restTicks', halvesOf(entity.restTicks, entity.cc3dHalfRest) - left);
+  }
 }
 
 /**

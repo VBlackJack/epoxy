@@ -350,6 +350,52 @@ describe('a clone let out onto a device with the orb', () => {
   });
 });
 
+describe('a Snappy or Nibble whose step loses the orb on an odd half tick', () => {
+  const CELLS = 14;
+  /** The CC3D engine hands out a copy of its player; the held tools are changed on its own world. */
+  const toolsOf = (pair: DifferentialPair): string[] => (pair.rig.engine as unknown as { sim: { world: { player: { tools: string[] } } } }).sim.world.player.tools;
+  /** Whether both engines put the monster in the same cell after every tick while the orb is held on, off and on again. */
+  const agrees = (kind: Cc3dMobKind, on: number, off: number, again: number): boolean => {
+    // A Snappy heads for the player and a Nibble away from him: each gets him on the side that sends it east.
+    const start = kind === 'snappy' ? 1 : 4;
+    const monsterRow = `#${'.'.repeat(start - 1)}S${'.'.repeat(CELLS + 1 - start)}#`;
+    const playerRow = kind === 'snappy' ? `${'#'.repeat(CELLS - 1)}@..##` : `#@..${'#'.repeat(CELLS - 1)}`;
+    const source = cc3dLevel([monsterRow, '#'.repeat(CELLS + 3), playerRow], { glyphs: { S: mob(kind) } });
+    const pair = new DifferentialPair(source, convertCc3dLevel(source).level, SEED);
+    for (let tick = 0; tick < 96; tick++) {
+      if (tick === on || tick === again) {
+        toolsOf(pair).push('orb_speed');
+        pair.epoxy.getPlayer().boots.add('slow_time');
+      }
+      if (tick === off) {
+        toolsOf(pair).length = 0;
+        pair.epoxy.getPlayer().boots.delete('slow_time');
+      }
+      // The monsters wait for the player's first move.
+      if (tick === 0) {
+        pair.rig.press('E');
+        pair.epoxy.attemptPlayerMove('E');
+      }
+      pair.rig.tick(1);
+      pair.epoxy.tick();
+      if (pair.rig.entities[0].x !== pair.epoxy.getEntities()[0].x) return false;
+    }
+    expect(pair.rig.entities[0].x).toBeGreaterThan(start + 1);
+    return true;
+  };
+
+  it.each(['snappy', 'nibble'] as Cc3dMobKind[])('rests a %s in full from the end of its step, at every timing', (kind) => {
+    expect(agrees(kind, 1, 2, 5)).toBe(true);
+    const differing: string[] = [];
+    for (let on = 0; on < 8; on++) {
+      for (let held = 1; held <= 8; held++) {
+        for (let free = 1; free <= 9; free++) if (!agrees(kind, on, on + held, on + held + free)) differing.push(`${on}/${on + held}/${on + held + free}`);
+      }
+    }
+    expect(differing).toEqual([]);
+  });
+});
+
 describe('an undo in the middle of a slowed step', () => {
   it('plays the same ticks again', () => {
     const source = cc3dLevel(['#M.......#', '##########', '#@s#######'], { glyphs: { M: mob('bouncer') } });
