@@ -19,6 +19,7 @@ import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { BeamCell, CloneLink, Direction, RuntimeEntity, TurretBeamDefinition } from '../types';
 import type { Cc3dLevel } from '../cc3d/model';
 import { isCanBlockEnter } from './epoxyBlocks';
+import { shotEdgeBlocked } from './epoxyShots';
 import { EpoxyWorld, NO_PLAY_START_TICK, getEntityAt, isEdgeBlocked, isInBounds, mapWidth, playerAtCell } from './epoxyWorld';
 
 /** The terrain kind of a CC3D clone machine, whose direction a bot standing on it faces at load. */
@@ -160,8 +161,11 @@ export function traceTurretBeams(w: EpoxyWorld): BeamCell[] {
       for (let step = 0; step < def.length; step++) {
         const nx = x + vec.dx;
         const ny = y + vec.dy;
-        if (!isInBounds(w, nx, ny) || isEdgeBlocked(w, x, y, nx, ny, dir, true)) break;
-        if (w.cc3dPace ? blocksCc3dBeam(w, turret, x, y, nx, ny, dir) : blocksTurretBeam(w, def, nx, ny)) break;
+        if (!isInBounds(w, nx, ny)) break;
+        // A converted CC3D level: a beam passes the closed sides of a corner of ice, as a shot does (Cc3dSimulation beams).
+        const atCorner = w.cc3dPace && (isIceCorner(w, x, y) || isIceCorner(w, nx, ny));
+        if (atCorner ? shotEdgeBlocked(w, x, y, nx, ny, dir) : isEdgeBlocked(w, x, y, nx, ny, dir, true)) break;
+        if (w.cc3dPace ? blocksCc3dBeam(w, turret, x, y, nx, ny, dir, atCorner) : blocksTurretBeam(w, def, nx, ny)) break;
         const index = ny * width + nx;
         const cell = crossed.get(index) ?? { x: nx, y: ny, horizontal: false, vertical: false };
         crossed.set(index, cell);
@@ -194,11 +198,15 @@ function blocksTurretBeam(w: EpoxyWorld, def: TurretBeamDefinition, x: number, y
  * enter (fire, any item but a bomb, a closed gate, a wall, a thin wall) and any block. A monster or the player in the
  * cell does not stop it, but the terrain they stand on is judged all the same.
  */
-function blocksCc3dBeam(w: EpoxyWorld, turret: RuntimeEntity, x: number, y: number, nx: number, ny: number, dir: Direction): boolean {
+function blocksCc3dBeam(w: EpoxyWorld, turret: RuntimeEntity, x: number, y: number, nx: number, ny: number, dir: Direction, sidesJudged: boolean): boolean {
   const occupant = getEntityAt(w, nx, ny);
   if (occupant !== undefined && occupant.kind === 'block') return true;
   const probe: RuntimeEntity = { ...turret, type: CC3D_BEAM_PROBE_TYPE, x, y };
-  return !isCanBlockEnter(w, probe, nx, ny, dir, occupant);
+  return !isCanBlockEnter(w, probe, nx, ny, dir, occupant, sidesJudged);
+}
+
+function isIceCorner(w: EpoxyWorld, x: number, y: number): boolean {
+  return ConfigRegistry.getTile(w.terrain[y][x]).cc3dCornerBounce === true;
 }
 
 function isPlayerOrMonsterAt(w: EpoxyWorld, x: number, y: number): boolean {

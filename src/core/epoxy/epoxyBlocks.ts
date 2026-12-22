@@ -570,10 +570,12 @@ export function isCanBlockEnter(
   destX: number,
   destY: number,
   dir: Direction,
-  crushable?: RuntimeEntity
+  crushable?: RuntimeEntity,
+  sidesJudged = false
 ): boolean {
   if (!isInBounds(w, destX, destY)) return false;
-  if (isEdgeBlocked(w, block.x, block.y, destX, destY, dir, false, 'block')) return false;
+  // `sidesJudged`: the caller has checked the sides of the two cells by its own rule.
+  if (!sidesJudged && isEdgeBlocked(w, block.x, block.y, destX, destY, dir, false, 'block')) return false;
 
   const destTile = ConfigRegistry.getTile(w.terrain[destY][destX]);
   const destItem = w.items[destY][destX];

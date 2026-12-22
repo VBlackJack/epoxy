@@ -123,7 +123,7 @@ const CC3D_SHOT_PASSES_TILES: readonly string[] = [EXIT_TILE_ID, RECESSED_WALL_T
  * Whether a thin wall or a closed tile side stops the shot leaving (fromX, fromY) for the next cell. On a converted CC3D
  * level a corner of ice closes none of its sides to a shot (only a thin wall does, as in CC3D), so it is read as plain floor.
  */
-function shotEdgeBlocked(w: EpoxyWorld, fromX: number, fromY: number, toX: number, toY: number, dir: Direction): boolean {
+export function shotEdgeBlocked(w: EpoxyWorld, fromX: number, fromY: number, toX: number, toY: number, dir: Direction): boolean {
   if (!w.cc3dPace) return isEdgeBlocked(w, fromX, fromY, toX, toY, dir, true);
   const idOf = (x: number, y: number): string => (ConfigRegistry.getTile(w.terrain[y][x]).cc3dCornerBounce === true ? FLOOR_TILE_ID : w.terrain[y][x]);
   return isEdgeBlockedBetween(idOf(fromX, fromY), idOf(toX, toY), w.edgeMask, w.terrain[0].length, fromX, fromY, toX, toY, dir, true);
