@@ -396,7 +396,23 @@ describe('CC3D differential fuzz', () => {
     expect(plain.newFacing).toEqual([7]);
     expect(comparison.newEarlyStart).toEqual([7]);
     expect(comparison.verdictChanged.map((change) => change.seed)).toEqual([1, 2, 3]);
-    expect(blockingOf(comparison)).toEqual(['convert 2', 'plain 1']);
+    expect(blockingOf(comparison)).toEqual(['convert 2', 'plain 1', 'plain 5', 'plain 6']);
+  });
+
+  it('blocks a clean run on an exact map that now stops early, and lists the runs that play fewer presses', () => {
+    const whole = { presses: SHORT_WALK };
+    const before = plainReport([record(1, whole), record(2, whole), record(3, whole), record(4, { ...whole, stop: 'looping' }), record(5, whole)]);
+    const after = plainReport([
+      record(1, { presses: 1, stop: 'monster_timing' }),
+      record(2, { presses: 2, stop: 'looping' }),
+      record(3, { presses: 2, stop: 'looping' }, { verdict: 'approx' }),
+      record(4, { ...whole, stop: 'looping' }),
+      record(5, { presses: 2, stop: 'ended' })
+    ]);
+    const comparison = compareReports(before, after);
+    expect(comparison.modes[0].newPartialStop).toEqual([1, 2]);
+    expect(comparison.modes[0].fewerPresses).toEqual([1, 2, 3, 5]);
+    expect(blockingOf(comparison)).toEqual(['plain 1', 'plain 2']);
   });
 
   it('refuses to compare runs that did not play the same maps the same way', () => {

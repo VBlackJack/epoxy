@@ -172,6 +172,13 @@ export interface ModeComparison {
   newExceptions: MapId[];
   /** Maps approximate now with a mismatch and none before. */
   newOnApprox: MapId[];
+  /**
+   * Exact maps whose run has no mismatch and now stops before its last press (`looping`, `monster_timing`), which it
+   * did not before: what it no longer plays is not compared, so these block a change.
+   */
+  newPartialStop: MapId[];
+  /** Maps whose run now plays fewer presses, whatever the reason. */
+  fewerPresses: MapId[];
   /** Maps whose mismatch is gone because the run now stops before the end: nothing shows it is fixed. */
   stopChanged: MapId[];
   /** Maps with a mismatch in the baseline and none now. */
@@ -241,6 +248,11 @@ export function compareReports(baseline: FuzzReport, current: FuzzReport): Repor
         newOnExact,
         newExceptions: seeds((then, now) => threw(now, mode) && !threw(then, mode)),
         newOnApprox,
+        newPartialStop: seeds((then, now) => {
+          const stop = now.results[mode]?.stop ?? '';
+          return now.verdict === 'exact' && !had(now) && PARTIAL_STOPS.has(stop) && stop !== then.results[mode]?.stop;
+        }),
+        fewerPresses: seeds((then, now) => (now.results[mode]?.presses ?? 0) < (then.results[mode]?.presses ?? 0)),
         stopChanged: seeds(stopped),
         fixed: seeds((then, now) => had(then) && !had(now) && now.verdict !== 'failed' && !stopped(then, now)),
         moved: seeds((then, now) => had(then) && had(now) && JSON.stringify(then.results[mode]?.mismatch) !== JSON.stringify(now.results[mode]?.mismatch)),
@@ -259,7 +271,7 @@ export function compareReports(baseline: FuzzReport, current: FuzzReport): Repor
 export function blockingOf(comparison: ReportComparison): string[] {
   return [
     ...comparison.newFailures.map((seed) => `convert ${seed}`),
-    ...comparison.modes.filter((mode) => !NON_BLOCKING_MODES.has(mode.mode)).flatMap((mode) => [...new Set([...mode.newOnExact, ...mode.newExceptions])].map((seed) => `${mode.mode} ${seed}`))
+    ...comparison.modes.filter((mode) => !NON_BLOCKING_MODES.has(mode.mode)).flatMap((mode) => [...new Set([...mode.newOnExact, ...mode.newExceptions, ...mode.newPartialStop])].map((seed) => `${mode.mode} ${seed}`))
   ];
 }
 
@@ -274,6 +286,8 @@ export function comparisonMarkdown(comparison: ReportComparison): string {
     lines.push('', `## ${mode.mode}${NON_BLOCKING_MODES.has(mode.mode) ? ' (listed, never blocking)' : ''}`);
     section('New mismatches on exact maps, blocking', mode.newOnExact);
     section('New exceptions, blocking', mode.newExceptions);
+    section('Exact maps that now stop early without a mismatch, blocking', mode.newPartialStop);
+    section('Fewer presses played', mode.fewerPresses);
     section('New mismatches on approximate maps', mode.newOnApprox);
     section('Mismatch gone, but the run now stops early', mode.stopChanged);
     section('Fixed', mode.fixed);
