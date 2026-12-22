@@ -29,6 +29,7 @@ import { CC3D_XML_EXTENSION } from '../formats/Cc3dXmlCodec';
 import { isDiggyFloorFileName } from '../formats/DiggyCodec';
 import { XSB_EXTENSIONS } from '../formats/XsbCodec';
 import { t } from '../i18n/I18nManager';
+import { combineStatusMessages } from './levelFeedback';
 import { isImportJunkPath } from './cc2Import';
 import { packNameFromFile, type ImportFileLike } from './cc3dImport';
 import { isDatCompanionFileName, isDatLevelFileName } from './datSetFileNames';
@@ -57,6 +58,10 @@ import { formatMegabytes } from './importLimits';
 export const ZIP_EXTENSION = '.zip';
 /** Most refused entries named one by one in the report; the rest is counted. */
 export const ZIP_REPORT_REFUSED_LISTED_MAX = 10;
+/** Most file types named when an archive holds no level file; the rest is counted. */
+export const ZIP_CONTENT_TYPES_LISTED_MAX = 8;
+/** Most archives found inside an archive named one by one; the rest is counted. */
+export const ZIP_NESTED_LISTED_MAX = 3;
 
 const PATH_SEPARATOR = '/';
 const BACKSLASH_PATTERN = /\\/g;
@@ -142,6 +147,8 @@ export interface ZipFailure {
   error: ZipExpandError;
   /** Level files found, for `several_files`. */
   count?: number;
+  /** For `no_levels`: the archive holds no file that could be a level, so the message says what it holds instead. */
+  noCandidate?: boolean;
   report?: ZipReport;
 }
 
@@ -351,7 +358,13 @@ export async function expandZipFile(
 
   const choice = chooseZipGroup(counts);
   if (choice === 'several_files' || choice === 'mixed_formats' || choice === 'no_levels') {
-    return { ok: false, error: choice, count: counts.diggy + counts.single, report: tally() };
+    return {
+      ok: false,
+      error: choice,
+      count: counts.diggy + counts.single,
+      ...(choice === 'no_levels' ? { noCandidate: true } : {}),
+      report: tally()
+    };
   }
   const files = (await inflateCandidates(byGroup[choice], bytes, extractLimits, createInflater)).map((inflated) => inflated.file);
   if (files.length === 0) return { ok: false, error: 'no_levels', report: tally() };
@@ -511,10 +524,36 @@ export function zipExpandErrorMessage(
       : result.error === 'too_many_packs'
         ? limits.datSet.choiceMax
         : formatMegabytes(limits.maxArchiveBytes);
-  return t(ERROR_KEYS[result.error], {
+  const message = t(ERROR_KEYS[result.error], {
     max,
     count: result.count ?? 0
   });
+  if (!result.noCandidate || !result.report) return message;
+  return combineStatusMessages(message, ...heldContentLines(result.report), t('app.packs.import_formats.label'));
+}
+
+/** The first `max` items in one line; the rest is counted by the message of `moreKey`. */
+function cappedList(items: readonly string[], max: number, moreKey: string): string {
+  const list = items.slice(0, max).join(REPORT_LIST_SEPARATOR);
+  return items.length > max ? t(moreKey, { list, count: items.length - max }) : list;
+}
+
+/** What an archive with no level file held: its files by type, and the archives inside it, which are not opened. */
+function heldContentLines(report: ZipReport): string[] {
+  const isNested = (item: ZipReportEntry): boolean => item.outcome === 'ignored' && item.extension === ZIP_EXTENSION;
+  const nested = report.entries.filter(isNested).map((item) => item.path);
+  const types = ignoredByExtension({ ...report, entries: report.entries.filter((item) => !isNested(item)) }).map(
+    ([label, count]) => `${label}${REPORT_COUNT_SEPARATOR}${count}`
+  );
+  const lines: string[] = [];
+  if (types.length > 0) {
+    lines.push(t('app.packs.zip.error.held.label', { list: cappedList(types, ZIP_CONTENT_TYPES_LISTED_MAX, 'app.packs.zip.error.held_more.label') }));
+  }
+  if (nested.length > 0) {
+    const list = cappedList(nested, ZIP_NESTED_LISTED_MAX, 'app.packs.zip.error.nested_more.label');
+    lines.push(t('app.packs.zip.error.nested.label', { count: nested.length, list }));
+  }
+  return lines;
 }
 
 /** The ignored entries counted by extension, most frequent first. */

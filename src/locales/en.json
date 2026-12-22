@@ -1116,6 +1116,18 @@
           "several_files": {
             "label": "This archive holds {count} level files that import one at a time. Extract it and import them separately. Nothing was imported."
           },
+          "held": {
+            "label": "It holds, by type: {list}."
+          },
+          "held_more": {
+            "label": "{list} and {count, plural, one {# other type} other {# other types}}"
+          },
+          "nested": {
+            "label": "{count, plural, one {The archive inside it is not opened} other {The archives inside it are not opened}}: {list}. Extract first, then import."
+          },
+          "nested_more": {
+            "label": "{list} and {count, plural, one {# other} other {# others}}"
+          },
           "mixed_formats": {
             "label": "This archive mixes Diggy floors with other level files, which import separately. Extract it and import them separately. Nothing was imported."
           }

@@ -1116,6 +1116,18 @@
           "several_files": {
             "label": "Cette archive contient {count} fichiers de niveaux qui s'importent un par un. Extrayez-la et importez-les séparément. Rien n'a été importé."
           },
+          "held": {
+            "label": "Elle contient, par type : {list}."
+          },
+          "held_more": {
+            "label": "{list} et {count, plural, one {# autre type} other {# autres types}}"
+          },
+          "nested": {
+            "label": "{count, plural, one {L'archive qu'elle contient n'est pas ouverte} other {Les archives qu'elle contient ne sont pas ouvertes}} : {list}. Extrayez d'abord, puis importez."
+          },
+          "nested_more": {
+            "label": "{list} et {count, plural, one {# autre} other {# autres}}"
+          },
           "mixed_formats": {
             "label": "Cette archive mêle des étages Diggy et d'autres fichiers de niveaux, qui s'importent séparément. Extrayez-la et importez-les séparément. Rien n'a été importé."
           }
