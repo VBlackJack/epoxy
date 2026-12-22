@@ -181,6 +181,7 @@ describe('a block pushed onto a bridge', () => {
 });
 
 describe('the player and a bridge', () => {
+  // A guard: the player could leave a teleporter onto the block that floated too.
   it('leaves a teleporter onto it', () => {
     const scenario: EvidenceScenario = { rows: room('@CW..', '..k..', '.....', '.....', '..k..', '.....'), glyphs: { C: colorBlock }, moves: '' };
     const run = same(scenario, 'ESSSSSEN');
@@ -188,6 +189,7 @@ describe('the player and a bridge', () => {
     expectUndo(scenario, 'ESSSSSEN');
   });
 
+  // A guard: the walls of a cell held before the block became part of it too.
   it('is held by the thin walls of the cell', () => {
     const glyphs = { C: colorBlock, U: { stack: [{ kind: 'water' as const }], panels: ['N' as const, 'E' as const] } };
     const scenario: EvidenceScenario = { rows: room('.....', '@CU..', '.....'), glyphs, moves: '' };
@@ -207,25 +209,39 @@ const ON_GRAVEL = withMob(device('gravel'), { kind: 'block_color', color: 'blue'
 const BRIDGE_CELL = '4,3';
 const CROSSING_TICKS = 160;
 
+/** Whether some frame shows a body of the type on the bridge cell of the corridor. */
+function stoodOnBridge(run: TickRun, type: string): boolean {
+  return run.cc3d.some((frame) => frame.bodies.split(' ').includes(`${type}@${BRIDGE_CELL}`));
+}
+
 describe('monsters on a bridge', () => {
   const walking: Cc3dMobKind[] = [
     'walker', 'legs_green', 'legs_red', 'blinky', 'baby_blinky', 'limpa', 'limpy', 'bouncer', 'screamer',
-    'baby_screamer', 'snappy', 'nibble', 'golem_blue'
+    'baby_screamer', 'snappy', 'golem_blue'
   ];
 
   it.each(walking)('a %s steps onto it', (kind) => {
     const scenario: EvidenceScenario = { rows: CORRIDOR, glyphs: { C: ON_GRAVEL, m: { mob: { kind, dir: 'S' } } }, moves: '' };
     const run = same(scenario, 'E', CROSSING_TICKS);
-    expect(run.cc3d.some((frame) => frame.bodies.includes(`@${BRIDGE_CELL}`))).toBe(true);
+    expect(stoodOnBridge(run, kind === 'walker' ? 'walker_3d' : kind)).toBe(true);
     expect(last(run.cc3d).player).toBe('3,3');
     expectUndo(scenario, 'E');
+  });
+
+  // A Nibble flees, so it crosses only once the player has walked round to its other side.
+  it('a nibble steps onto it', () => {
+    const rows = room('.###', '.###', '.##m', '.##.', '.@CW', '###.', '###.');
+    const scenario: EvidenceScenario = { rows, glyphs: { C: ON_GRAVEL, m: { mob: { kind: 'nibble', dir: 'S' } } }, moves: '' };
+    const run = same(scenario, 'EWWNNNN', CROSSING_TICKS);
+    expect(run.cc3d.some((frame) => frame.bodies.split(' ').includes('nibble@4,5'))).toBe(true);
+    expectUndo(scenario, 'EWWNNNN');
   });
 
   it('an omni crosses it and leaves no slime on it', () => {
     const omni = withMob(stack({ kind: 'slime' }), { kind: 'omni', dir: 'S' });
     const scenario: EvidenceScenario = { rows: CORRIDOR, glyphs: { C: ON_GRAVEL, m: omni }, moves: '' };
     const run = same(scenario, 'E', CROSSING_TICKS * 2);
-    expect(run.cc3d.some((frame) => frame.bodies.includes(`@${BRIDGE_CELL}`))).toBe(true);
+    expect(stoodOnBridge(run, 'omni')).toBe(true);
     expect(run.cc3d.some((frame) => frame.bodies.includes('@4,4'))).toBe(true);
     expect(cellsOf(last(run.cc3d).terrain, 'slime_3d').length).toBeGreaterThan(1);
     expect(cellsOf(last(run.cc3d).terrain, BRIDGE)).toEqual([BRIDGE_CELL]);
@@ -236,7 +252,7 @@ describe('monsters on a bridge', () => {
     const glyphs = { C: colorBlock, Y: withMob(device('floor'), { kind: 'golem_yellow', dir: 'N' }), c: device('golem_control_yellow') };
     const scenario: EvidenceScenario = { rows: room('@CW..', '..Y..', '..c..', '.....'), glyphs, moves: '' };
     const run = same(scenario, 'ESSSEN');
-    expect(last(run.cc3d).bodies).toContain('@3,1');
+    expect(last(run.cc3d).bodies).toContain('golem_yellow@3,1');
     expect(cellsOf(last(run.cc3d).terrain, BRIDGE)).toEqual(['3,1']);
     expectUndo(scenario, 'ESSSEN');
   });
