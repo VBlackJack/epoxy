@@ -4546,7 +4546,7 @@
       },
       "orb_speed": {
         "name": "Speed orb",
-        "label": "Epoxy slow-time boots run monsters, blocks, cloned mobs and shots at half speed, as the CC3D speed orb does (cc3dEvidenceSpeedOrb.test.ts). Observed in the real game: monsters and the blocks the player pushes, sliding ones included, run at half speed from the start of the step onto the orb. Following the game summary only: blocks pushed by others, lasers, clone machines, bots, reflectors and losing the orb. What may differ here: a laser shooter, a reflector, a block or bot on a clone machine, a yellow golem with its control, a teleporter beside pushable blocks, an ice block that can push another, or a way to lose the orb, which Epoxy takes away when the step onto the tool gate starts and CC3D when it ends."
+        "label": "Epoxy slow-time boots run monsters, blocks, cloned mobs and shots at half speed, as the CC3D speed orb does. Observed in the real game: monsters and the blocks the player pushes, sliding ones included, run at half speed from the start of the step onto the orb. Following the game summary only: blocks pushed by others, lasers, clone machines, bots, reflectors and losing the orb. What may differ here: a laser shooter, a reflector, a block or bot on a clone machine, a yellow golem with its control, a teleporter beside pushable blocks, an ice block that can push another, or a way to lose the orb (a tool gate, or a fifth tool), which Epoxy takes away when the step that loses it starts and CC3D when it ends."
       },
       "water": {
         "name": "Water",
