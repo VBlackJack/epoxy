@@ -4586,7 +4586,7 @@
       },
       "appearing_wall_with_monster": {
         "name": "Mur apparaissant dans un niveau avec un golem jaune, un marcheur, un omni, un limpa ou un limpy",
-        "label": "Un golem jaune, qu'Epoxy dirige, laisse un mur apparaissant tel quel là où celui de CC3D en fait un mur. Un marcheur ou un omni tire sa direction au hasard une fois le mur révélé, et un limpa ou un limpy prend un autre côté que celui de CC3D à un carrefour avant le mur : leur marche ensuite ne peut pas être reproduite. Tous les autres monstres qui marchent révèlent le mur comme ceux de CC3D."
+        "label": "Un golem jaune, qu'Epoxy dirige, laisse un mur apparaissant tel quel là où celui de CC3D en fait un mur. Un marcheur ou un omni tire sa direction au hasard une fois que c'est un mur : leur marche ensuite ne peut pas toujours être reproduite. Un limpa et un limpy le révèlent et poursuivent leur marche comme dans notre moteur CC3D dans toutes les dispositions essayées, mais cela n'a jamais été observé dans le jeu. Les autres monstres qui marchent concordent avec notre moteur CC3D, sauf qu'un monstre emporté dans le mur par la glace fait demi-tour un tick plus tard dans Epoxy."
       },
       "monsters_meet": {
         "name": "Monstres qui se rencontrent",

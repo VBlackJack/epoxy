@@ -328,6 +328,66 @@ describe('the speed orb beside a walking monster', () => {
   });
 });
 
+/** The cell and facing of the only monster in each engine. */
+function facings(pair: DifferentialPair): [string, string] {
+  const cc3d = (pair.rig.engine as unknown as { sim: { world: { mobs: Array<{ x: number; y: number; dir: Direction }> } } }).sim.world.mobs[0];
+  const epoxy = pair.epoxy.getEntities()[0];
+  return [`${cc3d.x},${cc3d.y}:${cc3d.dir}`, `${epoxy.x},${epoxy.y}:${epoxy.dir}`];
+}
+
+/** Plays both engines with one press at tick 0, asserting equal cells and facing; returns the ticks on which the monster moved. */
+function walkWithFacing(run: Run, last: number, press: Direction): number[] {
+  const steps: number[] = [];
+  let [before] = facings(run.pair);
+  for (let tick = 0; tick <= last; tick++) {
+    playTo(run, tick, [[0, press]]);
+    const [cc3d, epoxy] = facings(run.pair);
+    expect({ tick, monster: epoxy }).toEqual({ tick, monster: cc3d });
+    if (cc3d.split(':')[0] !== before.split(':')[0]) steps.push(tick);
+    before = cc3d;
+  }
+  return steps;
+}
+
+describe('a monster that reveals an appearing wall', () => {
+  const APPEARING = stack({ kind: 'floor' }, { kind: 'appearing_wall' });
+  /** An open room with the monster in the middle and the player in a pocket below. */
+  const openRoom = (wallAt: readonly [number, number]): string[] => {
+    const rows = ['#########', '#.......#', '#.......#', '#.......#', '#...m...#', '#.......#', '#.......#', '#.......#', '#########', '#@.######', '#########'];
+    return rows.map((row, y) => (y === wallAt[1] ? `${row.slice(0, wallAt[0])}V${row.slice(wallAt[0] + 1)}` : row));
+  };
+  const SIDES: ReadonlyArray<readonly [Direction, readonly [number, number]]> = [['N', [4, 3]], ['E', [5, 4]], ['S', [4, 5]], ['W', [3, 4]]];
+
+  /** A limpa tries its left first: facing a quarter turn past the wall, it has to turn to reveal it. */
+  const PAST: Record<Direction, Direction> = { N: 'E', E: 'S', S: 'W', W: 'N' };
+
+  it.each(SIDES)('turns to it as on CC3D, from the %s', (side, wallAt) => {
+    const run = startRun(openRoom(wallAt), { m: ON_FLOOR({ kind: 'limpa', dir: PAST[side] }), V: APPEARING });
+    walkWithFacing(run, 30, 'E');
+  });
+
+  it('turns back one tick later than on CC3D when ice carried it into the wall', () => {
+    const rows = ['##########', '#.m.IV...#', '##########', '#@.#######', '##########'];
+    const run = startRun(rows, { m: ON_FLOOR({ kind: 'bouncer', dir: 'E' }), V: APPEARING, I: terrain('ice') });
+    run.pair.rig.press('E');
+    run.pair.epoxy.attemptPlayerMove('E');
+    const columns: Array<[string, string]> = [];
+    for (let tick = 0; tick <= 7; tick++) {
+      run.pair.rig.tick(1);
+      run.pair.epoxy.tick();
+      const [cc3d, epoxy] = facings(run.pair);
+      columns[tick] = [cc3d.split(',')[0], epoxy.split(',')[0]];
+    }
+    expect([columns[4], columns[6], columns[7]]).toEqual([['4', '4'], ['3', '4'], ['3', '3']]);
+  });
+
+  it('leaves a snappy free to step on the next tick', () => {
+    const rows = ['##########', '#mV......#', '#........#', '#........#', '#......@.#', '##########'];
+    const run = startRun(rows, { m: ON_FLOOR({ kind: 'snappy', dir: 'E' }), V: APPEARING });
+    expect(walkWithFacing(run, 17, 'E')).toEqual([1, 9, 17]);
+  });
+});
+
 /** Where each engine says play started: -1 while it waits. */
 function startTicks(pair: DifferentialPair): [number, number] {
   const sim = (pair.rig.engine as unknown as { sim: { world: { playStart: number } } }).sim;

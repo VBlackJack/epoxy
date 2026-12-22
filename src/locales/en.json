@@ -4586,7 +4586,7 @@
       },
       "appearing_wall_with_monster": {
         "name": "Appearing wall in a level with a yellow golem, a walker, an omni, a limpa or a limpy",
-        "label": "A yellow golem, which Epoxy steers, leaves an appearing wall as it is where the CC3D golem makes it a wall. A walker or an omni draws its way at random once the wall is revealed, and a limpa or a limpy takes a different side than the CC3D one at a junction before the wall, so their walk afterwards cannot be matched. Every other walking monster reveals the wall as the CC3D one does."
+        "label": "A yellow golem, which Epoxy steers, leaves an appearing wall as it is where the CC3D golem makes it a wall. A walker or an omni draws its way at random once it is a wall, so their walk afterwards cannot always be matched. A limpa and a limpy reveal it and walk on as in our CC3D engine in every layout tried, but this was never observed in the game. The other walking monsters agree with our CC3D engine, except that one carried into the wall by ice turns back one tick later in Epoxy."
       },
       "monsters_meet": {
         "name": "Walking monsters that meet",

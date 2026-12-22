@@ -1173,7 +1173,8 @@ function stepMonster(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   if (ready && resting && !leftSlide) return true;
   const queuedBefore = w.ccArrivals.length;
   const exitWanted = ready ? entity.teleportExit : undefined;
-  const alive = stepMonsterCore(ctx, entity);
+  let revealed = false;
+  const alive = stepMonsterCore(ctx, entity, () => (revealed = true));
   // A forced teleport exit that was blocked rests nothing (Cc3dSimulation forceStep does not call waitAfterNoMove).
   const exitBlocked = exitWanted !== undefined && entity.x === fromX && entity.y === fromY;
   if (!ready || !alive || entity.cooldownTicks === 0 || w.removedUids.has(entity.uid)) return alive;
@@ -1181,8 +1182,9 @@ function stepMonster(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   if (entity.x === fromX && entity.y === fromY) {
     // A blocked or held monster tries again at once; a snappy and a nibble rest a step's worth first.
     clearCooldown(entity);
-    // A refused forced step (a teleport exit, the floor carrying it) starts no rest (cc3dEvidenceSpeedOrb.test.ts).
-    if (rests && !exitBlocked && !leftSlide) setCountdown(slowsCountdowns(w), entity, 'restTicks', CC3D_REST_PHASE_TICKS, true);
+    // A refused forced step (a teleport exit, the floor carrying it) starts no rest (cc3dEvidenceSpeedOrb.test.ts), and
+    // neither does a step that revealed a wall: the way was chosen (cc3dPlayStart.test.ts).
+    if (rests && !exitBlocked && !leftSlide && !revealed) setCountdown(slowsCountdowns(w), entity, 'restTicks', CC3D_REST_PHASE_TICKS, true);
     return alive;
   }
   // The forced exit step off a teleporter pad is the fast floor step.
@@ -1217,7 +1219,7 @@ function retimeQueuedPresses(w: EpoxyWorld, entity: RuntimeEntity, first: number
   }
 }
 
-function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
+function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity, onReveal?: () => void): boolean {
   const w = ctx.world;
   // The record of a step end matters for the pass it happened in and the next one only; dropping it keeps the state key small.
   if (entity.stepEndedPass !== undefined && entity.stepEndedPass < currentEntityPass(w) - 1) {
@@ -1392,6 +1394,9 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   if (!phases && revealOnAttempt(w, def, nx, ny)) {
     // No step: the exit frame is spent with the decision.
     delete entity.cc2ExitFrame;
+    // As on the CC3D engine, which turns a monster to its way before it judges the step (cc3dPlayStart.test.ts).
+    if (w.cc3dPace) entity.dir = moveDir;
+    onReveal?.();
     return true;
   }
   if (!phases && !floorFree) leaveSwivel(w, entity.x, entity.y, moveDir);
