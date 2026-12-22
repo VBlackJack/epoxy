@@ -382,10 +382,16 @@ function cc3dPackDirs(root: string, claimed: readonly string[]): string[] {
   return packs;
 }
 
-/** The chip miss is only a warning on a converted level, so the invalid count would hide a conversion that loses fish. */
+/**
+ * The chip miss is only a warning on a converted level, so the invalid count would hide a conversion whose fish are placed
+ * and not reached. A level asking for no chips cannot miss any and is not validated again.
+ */
 function chipsShortCount(levels: readonly CompiledLevel[]): number {
   return levels.filter(
-    (level) => level.cc3dSource !== undefined && LevelValidator.validate(level).issues.some((i) => i.i18nKey === UNGATED_CHIPS_ISSUE_KEY)
+    (level) =>
+      level.cc3dSource !== undefined &&
+      level.chipsRequired > 0 &&
+      LevelValidator.validate(level).issues.some((i) => i.i18nKey === UNGATED_CHIPS_ISSUE_KEY)
   ).length;
 }
 
