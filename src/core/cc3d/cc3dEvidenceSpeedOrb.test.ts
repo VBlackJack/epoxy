@@ -305,6 +305,17 @@ describe('the coverage verdict of the speed orb', () => {
   });
 });
 
+describe('a push right after a block slid off onto plain floor with the orb', () => {
+  // The third press is made from tick 10, when the player is at rest again, and sends him over the ice into the block.
+  it.each(Array.from({ length: 9 }, (_, i) => i + 10))('agrees when the player comes back for the block at tick %i', (at) => {
+    for (const orb of [ORB, NO_ORB]) {
+      const run = play([`#@${orb}KI....#`], {}, [[0, 'E'], [4, 'E'], [at, 'E']], 70);
+      expect(run.mismatch).toBeNull();
+      expect(run.entities.at(-1)?.[0].x).toBe(6);
+    }
+  });
+});
+
 describe('an undo in the middle of a slowed step', () => {
   it('plays the same ticks again', () => {
     const source = cc3dLevel(['#M.......#', '##########', '#@s#######'], { glyphs: { M: mob('bouncer') } });
