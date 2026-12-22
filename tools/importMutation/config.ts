@@ -44,6 +44,8 @@ export interface WorkerRequest {
 }
 
 export type Verdict =
+  // The mutation left the bytes as they were, so there was nothing to import: counted apart.
+  | 'no change'
   | 'whole'
   | 'clear'
   | 'cancelled'

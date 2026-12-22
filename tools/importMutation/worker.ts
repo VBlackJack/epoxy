@@ -226,6 +226,9 @@ function broken(levels: readonly CompiledLevel[]): string | null {
 const references = new Map<string, { count: number; hashes: Set<string> }>();
 
 async function runCase(entry: Case & { base: string }, undamaged: Case): Promise<CaseResult> {
+  if (entry.unchanged) {
+    return { name: entry.name, mutation: entry.mutation, verdict: 'no change', changed: false, expected: 0, imported: 0, told: 0, keys: [], detail: '' };
+  }
   let reference = references.get(entry.base);
   if (!reference) {
     const first = await runImport(undamaged);

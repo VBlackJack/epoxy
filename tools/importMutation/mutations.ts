@@ -32,17 +32,56 @@ export interface Case {
   readonly saveFails?: boolean;
   /** The format has nothing that could show this loss. */
   readonly undetectable?: boolean;
+  /** The mutation left the bytes as they were: there is no case to run. */
+  readonly unchanged?: boolean;
 }
 
 const TEXT_FORMATS: readonly Format[] = ['dac', 'ccx', 'c2g', 'xml', 'json', 'har', 'xsb', 'sok'];
-/** Formats with no count and no end mark: a cut at a level boundary reads as a shorter file. */
-const OPEN_ENDED: readonly Format[] = ['xsb', 'sok', 'c2g'];
+/**
+ * Collections with no count and no end mark: damage between two boards reads as a shorter file. A game script is not one
+ * of them: the maps it no longer lists are still imported.
+ */
+const OPEN_ENDED: readonly Format[] = ['xsb', 'sok'];
+/** A line of a board: nothing but the symbols of a collection, at least one of them a wall or a piece. */
+const BOARD_LINE = /^[ \-_0-9()|]*[#*$.@+][ \-_0-9()|#*$.@+]*$/;
 const CUT_PERCENTS = [0, 1, 25, 50, 90];
 const FLIP_COUNTS = [1, 8, 64];
 const TRAILING_BYTES = 64;
 const LONG_NAME = 300;
+const UINT8_MAX = 0xff;
 const UINT16_MAX = 0xffff;
 const UINT32_MAX = 0xffffffff;
+
+// .dat: the pack header, then records that each start with their length and number.
+const DAT_HEADER_BYTES = 6;
+const DAT_LEVEL_COUNT_AT = 4;
+const DAT_LENGTH_BYTES = 2;
+const DAT_FIRST_NUMBER_AT = DAT_HEADER_BYTES + DAT_LENGTH_BYTES;
+const DAT_FIRST_LAYER_AT = 16;
+/** Offset of the first field length inside the optional part, past its own two byte length and the field type. */
+const DAT_FIRST_FIELD_LENGTH_AT = 3;
+const DAT_RLE_MARKER = 0xff;
+const DAT_BAD_MAGIC = 0x12345678;
+// .c2m: sections of a four byte tag and a four byte length; the map size follows a two byte unpacked size when packed.
+const C2M_SECTION_HEADER_BYTES = 8;
+const C2M_TAG_BYTES = 4;
+const C2M_PACKED_WIDTH_AT = 11;
+const C2M_WIDTH_AT = 8;
+// .tws: an eight byte header whose last byte counts extra header bytes, then the first record.
+const TWS_EXTRA_LENGTH_AT = 7;
+const TWS_HEADER_BYTES = 8;
+// .zip: offsets inside the end record (no comment) and inside a central directory header.
+const EOCD_BYTES = 22;
+const EOCD_ENTRIES_ON_DISK = 8;
+const EOCD_ENTRIES_TOTAL = 10;
+const EOCD_DIRECTORY_SIZE = 12;
+const EOCD_DIRECTORY_OFFSET = 16;
+const CENTRAL_FLAGS = 8;
+const CENTRAL_CRC = 16;
+const CENTRAL_COMPRESSED = 20;
+const CENTRAL_UNCOMPRESSED = 24;
+const CENTRAL_NAME_LENGTH = 28;
+const CENTRAL_LOCAL_OFFSET = 42;
 
 const extensionOf = (name: string): string => name.slice(name.lastIndexOf('.'));
 const decode = (bytes: Uint8Array): string => new TextDecoder('utf-8').decode(bytes);
@@ -83,30 +122,33 @@ function fields(format: Format, bytes: Uint8Array): Array<[string, number, 1 | 2
   const out: Array<[string, number, 1 | 2 | 4]> = [];
   if (format === 'dat' || format === 'ccl') {
     // Pack header, then the first record: its length, number, two layer lengths and the optional field length.
-    out.push(['level count', 4, 2], ['record length', 6, 2], ['level number', 8, 2]);
-    const layer1 = 16;
+    out.push(['level count', DAT_LEVEL_COUNT_AT, 2], ['record length', DAT_HEADER_BYTES, 2], ['level number', DAT_FIRST_NUMBER_AT, 2]);
+    const layer1 = DAT_FIRST_LAYER_AT;
     out.push(['layer length', layer1, 2]);
-    const layer2 = layer1 + 2 + view.getUint16(layer1, true);
-    if (layer2 + 2 <= bytes.length) {
+    const layer2 = layer1 + DAT_LENGTH_BYTES + view.getUint16(layer1, true);
+    if (layer2 + DAT_LENGTH_BYTES <= bytes.length) {
       out.push(['layer 2 length', layer2, 2]);
-      const optional = layer2 + 2 + view.getUint16(layer2, true);
-      if (optional + 4 <= bytes.length) out.push(['optional length', optional, 2], ['field length', optional + 3, 1]);
+      const optional = layer2 + DAT_LENGTH_BYTES + view.getUint16(layer2, true);
+      if (optional + DAT_FIRST_FIELD_LENGTH_AT < bytes.length) out.push(['optional length', optional, 2], ['field length', optional + DAT_FIRST_FIELD_LENGTH_AT, 1]);
     }
   } else if (format === 'c2m') {
-    for (let at = 0; at + 8 <= bytes.length; at += 8 + view.getUint32(at + 4, true)) {
-      const tag = String.fromCharCode(...bytes.subarray(at, at + 4));
-      out.push([`section ${tag.trim()} length`, at + 4, 4]);
-      if (tag === 'PACK' && at + 10 <= bytes.length) out.push(['unpacked size', at + 8, 2]);
-      if ((tag === 'PACK' || tag === 'MAP ') && at + 14 <= bytes.length) out.push(['map width', at + (tag === 'PACK' ? 11 : 8), 1]);
+    for (let at = 0; at + C2M_SECTION_HEADER_BYTES <= bytes.length; at += C2M_SECTION_HEADER_BYTES + view.getUint32(at + C2M_TAG_BYTES, true)) {
+      const tag = String.fromCharCode(...bytes.subarray(at, at + C2M_TAG_BYTES));
+      out.push([`section ${tag.trim()} length`, at + C2M_TAG_BYTES, 4]);
+      if (tag === 'PACK' && at + C2M_SECTION_HEADER_BYTES + 2 <= bytes.length) out.push(['unpacked size', at + C2M_SECTION_HEADER_BYTES, 2]);
+      const width = at + (tag === 'PACK' ? C2M_PACKED_WIDTH_AT : C2M_WIDTH_AT);
+      if ((tag === 'PACK' || tag === 'MAP ') && width < bytes.length) out.push(['map width', width, 1]);
       if (tag === 'END ') break;
     }
   } else if (format === 'tws') {
-    out.push(['extra header length', 7, 1], ['record length', 8 + bytes[7], 4]);
+    out.push(['extra header length', TWS_EXTRA_LENGTH_AT, 1], ['record length', TWS_HEADER_BYTES + bytes[TWS_EXTRA_LENGTH_AT], 4]);
   } else if (format === 'zip') {
-    const end = bytes.length - 22;
-    const directory = view.getUint32(end + 16, true);
-    out.push(['entries on disk', end + 8, 2], ['entry total', end + 10, 2], ['directory size', end + 12, 4], ['directory offset', end + 16, 4]);
-    out.push(['compressed size', directory + 20, 4], ['uncompressed size', directory + 24, 4], ['name length', directory + 28, 2], ['local offset', directory + 42, 4]);
+    const end = bytes.length - EOCD_BYTES;
+    const directory = view.getUint32(end + EOCD_DIRECTORY_OFFSET, true);
+    out.push(['entries on disk', end + EOCD_ENTRIES_ON_DISK, 2], ['entry total', end + EOCD_ENTRIES_TOTAL, 2]);
+    out.push(['directory size', end + EOCD_DIRECTORY_SIZE, 4], ['directory offset', end + EOCD_DIRECTORY_OFFSET, 4]);
+    out.push(['compressed size', directory + CENTRAL_COMPRESSED, 4], ['uncompressed size', directory + CENTRAL_UNCOMPRESSED, 4]);
+    out.push(['name length', directory + CENTRAL_NAME_LENGTH, 2], ['local offset', directory + CENTRAL_LOCAL_OFFSET, 4]);
   }
   return out;
 }
@@ -116,27 +158,29 @@ function structural(format: Format, file: InputFile): Array<[string, Uint8Array]
   const out: Array<[string, Uint8Array]> = [];
   const { bytes } = file;
   for (const [name, at, width] of fields(format, bytes)) {
-    const max = width === 1 ? 0xff : width === 2 ? UINT16_MAX : UINT32_MAX;
+    const max = width === 1 ? UINT8_MAX : width === 2 ? UINT16_MAX : UINT32_MAX;
     for (const value of [0, 1, max]) out.push([`field ${name} ${value === max ? 'max' : value}`, patched(bytes, at, value, width)]);
   }
   if (format === 'dat' || format === 'ccl') {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const second = 6 + 2 + view.getUint16(6, true);
-    if (second + 4 <= bytes.length) out.push(['duplicate level numbers', patched(bytes, second + 2, view.getUint16(8, true), 2)]);
-    const marker = bytes.indexOf(0xff, 18);
-    if (marker > 0) out.push(['RLE count 255', patched(bytes, marker + 1, 0xff, 1)]);
+    const second = DAT_HEADER_BYTES + DAT_LENGTH_BYTES + view.getUint16(DAT_HEADER_BYTES, true);
+    if (second + DAT_LENGTH_BYTES * 2 <= bytes.length) {
+      out.push(['duplicate level numbers', patched(bytes, second + DAT_LENGTH_BYTES, view.getUint16(DAT_FIRST_NUMBER_AT, true), 2)]);
+    }
+    const marker = bytes.indexOf(DAT_RLE_MARKER, DAT_FIRST_LAYER_AT + DAT_LENGTH_BYTES);
+    if (marker > 0) out.push(['RLE count 255', patched(bytes, marker + 1, UINT8_MAX, 1)]);
     out.push(['RLE count 0', patched(bytes, marker + 1, 0, 1)]);
-    out.push(['wrong magic', patched(bytes, 0, 0x12345678, 4)]);
+    out.push(['wrong magic', patched(bytes, 0, DAT_BAD_MAGIC, 4)]);
   }
   if (format === 'zip') {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const end = bytes.length - 22;
-    const directory = view.getUint32(end + 16, true);
-    out.push(['wrong CRC', patched(bytes, directory + 16, 1, 4)]);
-    out.push(['encrypted entry', patched(bytes, directory + 8, 1, 2)]);
-    out.push(['both entry counts 1', patched(patched(bytes, end + 8, 1, 2), end + 10, 1, 2)]);
-    out.push(['zip64 marker', patched(bytes, directory + 24, UINT32_MAX, 4)]);
-    out.push(['central directory cut', concat(bytes.subarray(0, directory + 20), bytes.subarray(end))]);
+    const end = bytes.length - EOCD_BYTES;
+    const directory = view.getUint32(end + EOCD_DIRECTORY_OFFSET, true);
+    out.push(['wrong CRC', patched(bytes, directory + CENTRAL_CRC, 1, 4)]);
+    out.push(['encrypted entry', patched(bytes, directory + CENTRAL_FLAGS, 1, 2)]);
+    out.push(['both entry counts 1', patched(patched(bytes, end + EOCD_ENTRIES_ON_DISK, 1, 2), end + EOCD_ENTRIES_TOTAL, 1, 2)]);
+    out.push(['zip64 marker', patched(bytes, directory + CENTRAL_UNCOMPRESSED, UINT32_MAX, 4)]);
+    out.push(['central directory cut', concat(bytes.subarray(0, directory + CENTRAL_COMPRESSED), bytes.subarray(end))]);
   }
   if (TEXT_FORMATS.includes(format)) {
     const text = decode(bytes);
@@ -211,6 +255,29 @@ function zipCases(base: Base, file: InputFile): Array<Omit<Case, 'name'>> {
   ];
 }
 
+const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((byte, i) => byte === b[i]);
+
+/** True where a position of a collection lies outside every board: in a title, a comment or a blank line, or at their ends. */
+function betweenBoards(bytes: Uint8Array): (at: number) => boolean {
+  const inBoard = new Uint8Array(bytes.length);
+  let start = 0;
+  for (const line of new TextDecoder('latin1').decode(bytes).split('\n')) {
+    if (BOARD_LINE.test(line.replace(/\r$/, ''))) inBoard.fill(1, start, start + line.length);
+    start += line.length + 1;
+  }
+  // Two lines of one board have only their line break between them: that is inside the board, not between two.
+  for (let at = 0; at < bytes.length; at++) {
+    if (inBoard[at] || (bytes[at] !== 0x0a && bytes[at] !== 0x0d)) continue;
+    let before = at;
+    while (before > 0 && (bytes[before] === 0x0a || bytes[before] === 0x0d)) before--;
+    let after = at;
+    while (after < bytes.length && (bytes[after] === 0x0a || bytes[after] === 0x0d)) after++;
+    const lineBreaks = bytes.subarray(before + 1, after).filter((byte) => byte === 0x0a).length;
+    if (lineBreaks === 1 && inBoard[before] && inBoard[after]) inBoard[at] = 1;
+  }
+  return (at) => !inBoard[at];
+}
+
 /** Every case of one format over its bases. The first case of a base is the undamaged one. */
 export function casesFor(format: Format, bases: readonly Base[]): Array<Case & { base: string }> {
   const out: Array<Case & { base: string }> = [];
@@ -225,24 +292,32 @@ export function casesFor(format: Format, bases: readonly Base[]): Array<Case & {
     add({ mutation: 'none', files: base.files });
 
     const { bytes } = target;
-    const open = OPEN_ENDED.includes(format);
+    const between = OPEN_ENDED.includes(format) ? betweenBoards(bytes) : () => false;
+    // A cut is at a boundary when what it keeps ends between two boards; cutting everything is no boundary.
+    const cutBetween = (length: number): boolean => length > 0 && (between(length) || between(length - 1));
+    const damage = (mutation: string, damaged: Uint8Array, undetectable = false): void =>
+      add({ mutation, files: replaced(damaged), ...(sameBytes(damaged, bytes) ? { unchanged: true } : { undetectable }) });
     for (const percent of CUT_PERCENTS) {
-      add({ mutation: `cut ${percent}%`, files: replaced(bytes.slice(0, Math.floor((bytes.length * percent) / 100))), undetectable: open && percent > 0 });
+      const length = Math.floor((bytes.length * percent) / 100);
+      damage(`cut ${percent}%`, bytes.slice(0, length), cutBetween(length));
     }
-    add({ mutation: 'cut last byte', files: replaced(bytes.slice(0, -1)), undetectable: open });
+    damage('cut last byte', bytes.slice(0, -1), cutBetween(bytes.length - 1));
     for (const count of FLIP_COUNTS) {
       const flipped = bytes.slice();
-      for (let i = 0; i < count && flipped.length > 0; i++) flipped[Math.floor(random() * flipped.length)] ^= 1 + Math.floor(random() * 255);
-      add({ mutation: `flip ${count}`, files: replaced(flipped), undetectable: open });
+      let allBetween = flipped.length > 0;
+      for (let i = 0; i < count && flipped.length > 0; i++) {
+        const at = Math.floor(random() * flipped.length);
+        flipped[at] ^= 1 + Math.floor(random() * UINT8_MAX);
+        allBetween = allBetween && between(at);
+      }
+      damage(`flip ${count}`, flipped, allBetween);
     }
-    add({ mutation: 'trailing bytes', files: replaced(concat(bytes, Uint8Array.from({ length: TRAILING_BYTES }, () => Math.floor(random() * 256)))) });
+    damage('trailing bytes', concat(bytes, Uint8Array.from({ length: TRAILING_BYTES }, () => Math.floor(random() * (UINT8_MAX + 1)))));
     for (const other of FORMATS) {
       if (`.${other}` === extensionOf(target.name)) continue;
-      add({ mutation: `wrong extension`, files: replaced(bytes, target.name.replace(/\.[^.]+$/, `.${other}`)) });
+      add({ mutation: `wrong extension .${other}`, files: replaced(bytes, target.name.replace(/\.[^.]+$/, `.${other}`)) });
     }
-    for (const [mutation, damaged] of structural(format, target)) {
-      add({ mutation, files: replaced(damaged), undetectable: open && mutation.startsWith('UTF-16') === false });
-    }
+    for (const [mutation, damaged] of structural(format, target)) damage(mutation, damaged);
     const extension = extensionOf(target.name);
     const names: Array<[string, string]> = [
       ['name without base', extension],
@@ -262,7 +337,7 @@ export function casesFor(format: Format, bases: readonly Base[]): Array<Case & {
       mutation: 'folder mode with a damaged one',
       files: replaced(bytes.slice(0, bytes.length >> 1)).map((file) => ({ ...file, path: `pack/${file.path ?? file.name}` })),
       folder: true,
-      undetectable: open
+      undetectable: cutBetween(bytes.length >> 1)
     });
     if (base.id === 'several') {
       const damaged = { name: `zz_${target.name}`, bytes: bytes.slice(0, bytes.length >> 1) };
