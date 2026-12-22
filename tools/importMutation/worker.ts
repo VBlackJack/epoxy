@@ -89,6 +89,9 @@ i18n.t = (key, params) => {
 };
 
 const REFUSED_SUMMARY_KEY = 'app.packs.zip.report.summary.label';
+/** The warnings of a .dat import shown in a dialog: one says how many records are missing, the other cannot say. */
+const MISSING_RECORDS_KEY = 'app.packs.dat_set.report.records_missing.label';
+const EXTRA_DATA_KEY = 'app.packs.dat_set.report.extra_data.label';
 const RAW_PLACEHOLDER = /\{[A-Za-z_]+\}/;
 const RAW_KEY = /^[a-z0-9_]+(\.[a-z0-9_]+){2,}$/;
 
@@ -110,6 +113,8 @@ interface Outcome {
   messages: string[];
   keys: string[];
   refused: number;
+  /** The player was warned of a loss that has no number. */
+  uncounted: boolean;
   threw: string | null;
   caught: Caught[];
 }
@@ -171,9 +176,14 @@ async function runImport(entry: Case): Promise<Outcome> {
   if (unhandled.length > 0) threw = `unhandled ${describe(unhandled[0])}`;
   messages.push(...choiceState.messages);
   const summary = translated.find((item) => item.key === REFUSED_SUMMARY_KEY);
+  // A warning counts only when its text reached the player.
+  const shown = (key: string) =>
+    translated.filter((item) => item.key === key && messages.some((message) => message.includes(translate(item.key, item.params as Parameters<typeof translate>[1]))));
+  const missing = shown(MISSING_RECORDS_KEY).map((item) => Number(item.params?.announced) - Number(item.params?.read));
   return {
     levels,
-    skipped,
+    skipped: skipped + Math.max(0, ...missing),
+    uncounted: shown(EXTRA_DATA_KEY).length > 0,
     messages,
     keys: [...new Set(translated.map((item) => item.key))],
     refused: Number(summary?.params?.refused ?? 0),
@@ -255,6 +265,8 @@ async function runCase(entry: Case & { base: string }, undamaged: Case): Promise
   } else if (badMessage !== undefined) {
     verdict = 'BAD MESSAGE';
     detail = badMessage;
+  } else if (outcome.uncounted && imported + told < expected) {
+    verdict = 'told without a count';
   } else if (imported === 0) {
     if (entry.answer === 'cancel' && outcome.messages.length <= 1) verdict = 'cancelled';
     else verdict = outcome.messages.length > 0 ? 'clear' : 'SILENT LOSS';

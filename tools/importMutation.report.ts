@@ -37,7 +37,7 @@ const LEVELS_DIR = resolve(process.env.MUTATION_LEVELS_DIR ?? join(ROOT, 'local'
 const OUT_DIR = resolve(process.env.MUTATION_OUT_DIR ?? join(ROOT, 'local', 'reports'));
 const LABEL = process.env.MUTATION_LABEL ?? 'current';
 const WANTED = (process.env.MUTATION_FORMATS?.split(',') ?? [...FORMATS]) as Format[];
-const COLUMNS: readonly Verdict[] = ['no change', 'whole', 'partial told', 'clear', 'cancelled', 'undetectable loss', ...FAILURES];
+const COLUMNS: readonly Verdict[] = ['no change', 'whole', 'partial told', 'told without a count', 'clear', 'cancelled', 'undetectable loss', ...FAILURES];
 
 it('damages the free packs and records what the player is told', async () => {
   if (!existsSync(LEVELS_DIR)) {

@@ -50,6 +50,8 @@ export type Verdict =
   | 'clear'
   | 'cancelled'
   | 'partial told'
+  // The player is warned that part of the file was not read, with no number of lost levels.
+  | 'told without a count'
   | 'undetectable loss'
   | 'SILENT LOSS'
   | 'CRASH'
