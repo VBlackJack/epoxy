@@ -2345,7 +2345,8 @@ function meltIceBlockAhead(w: EpoxyWorld, monster: RuntimeEntity, dir: Direction
   const ny = monster.y + vec.dy;
   if (!isInBounds(w, nx, ny) || isEdgeBlocked(w, monster.x, monster.y, nx, ny, dir)) return false;
   const block = getEntityAt(w, nx, ny);
-  if (block === undefined || block.kind !== 'block' || (block.isSliding && !cc2)) return false;
+  // CC3D melts a sliding block too while it rests: between two steps of its slide, or held by a force floor against a wall.
+  if (block === undefined || block.kind !== 'block' || (block.isSliding && !cc2 && !(w.cc3dPace && block.cooldownTicks === 0))) return false;
   // CC3D melts a block that rests (remaining 0): one still taking its pushed step (arrivalTicks) is not melted yet.
   if (w.cc3dPace && block.arrivalTicks !== undefined) return false;
   const melted = ConfigRegistry.getEntityDef(block.type)?.meltsInFireTo;

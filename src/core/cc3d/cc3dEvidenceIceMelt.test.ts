@@ -46,6 +46,23 @@ describe('the ice block a screamer melts', () => {
     expect(run.epoxy[TICKS - 1].terrain).toContain('4,1:water');
   });
 
+  // The map as written, outer walls included.
+  const atRest = (rows: string[], glyphs: Record<string, GlyphMeaning>, press: string): TickRun => {
+    const run = playTicks({ rows, glyphs, moves: '' }, press, TICKS);
+    expectSameTicks(run);
+    return run;
+  };
+
+  it('is one a force floor holds against a wall', () => {
+    const run = atRest(['#######', '#.@#.f#', '#..#E.#', '#######'], { f: ice(terrain('force', { dir: 'E' })), E: screamer('screamer') }, 'W0');
+    expect(run.epoxy[TICKS - 1].bodies).not.toContain('ice_block_3d');
+  });
+
+  it('is one that rests between two steps of its slide', () => {
+    const run = atRest(['#######', '#c#...#', '#IZ@..#', '#######'], { c: screamer('screamer'), I: terrain('ice'), Z: ice({}) }, 'W1');
+    expect(run.epoxy[TICKS - 1].bodies).not.toContain('ice_block_3d');
+  });
+
   it.each([
     ['ice', terrain('ice')],
     ['gravel', terrain('gravel')],
