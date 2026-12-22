@@ -16,6 +16,7 @@
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { GameEngine } from '../GameEngine';
+import { hasEntityFacing } from '../epoxy/epoxyArrowBlocks';
 import { toolBeltOf } from '../epoxy/epoxyPlayer';
 import type { CompiledLevel, Direction } from '../types';
 import { displayTerrainId } from './display';
@@ -376,6 +377,26 @@ export class DifferentialPair {
       shooters: new Map(mobs.filter((m) => m.kind === SHOOTER_KIND).map((m) => [`${m.x},${m.y}`, m.dir] as const)),
       shots: mobs.filter((m) => m.kind === SHOT_KIND).map((m) => `${m.x},${m.y}:${m.drift ?? m.dir}`).sort()
     };
+  }
+
+  /**
+   * The first entity that shows a facing (a bot, an arrow block) standing on the same cell in both engines and turned
+   * another way, or null. Apart from `compare`: a wrong facing need not end a comparison.
+   */
+  public facingDifference(): string | null {
+    const kinds = this.mobKinds();
+    const facings = new Map<string, string>(
+      this.epoxy
+        .getEntities()
+        .filter((e) => hasEntityFacing(ConfigRegistry.getEntityDef(e.type)))
+        .map((e) => [`${e.type}@${e.x},${e.y}`, e.facing ?? e.dir] as const)
+    );
+    for (const entity of this.rig.entities) {
+      const key = `${this.epoxyTypeOf(entity, kinds)}@${entity.x},${entity.y}`;
+      const other = facings.get(key);
+      if (other !== undefined && other !== entity.dir) return `${key} cc3d ${entity.dir} epoxy ${other}`;
+    }
+    return null;
   }
 
   /**
