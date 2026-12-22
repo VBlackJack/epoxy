@@ -231,19 +231,21 @@ describe('losing the orb in the middle of a step (not observed)', () => {
       rig.press('E');
       rig.tick(4);
     }
-    rig.afterTick(21);
-    rig.press('E');
-    rig.afterTick(24);
+    rig.afterTick(18);
     expect(rig.engine.getToolKinds()).toContain('orb_speed');
-    expect(rig.entities[0]).toMatchObject({ x: 5, cooldownTicks: 7 });
-    rig.afterTick(25);
+    expect(rig.entities[0]).toMatchObject({ x: 4, cooldownTicks: 5 });
+    rig.press('E');
+    rig.afterTick(19);
+    // The fifth tool is taken as the step onto it starts.
     expect(rig.engine.getToolKinds()).not.toContain('orb_speed');
-    // Seven halves of a tick were left: two at full speed per tick, and a last one for the odd half.
+    // Five halves of a tick were left: two at full speed per tick, and a last one for the odd half.
+    expect(rig.entities[0]).toMatchObject({ x: 4, cooldownTicks: 2 });
+    rig.afterTick(20);
+    expect(rig.entities[0]).toMatchObject({ x: 4, cooldownTicks: 1 });
+    rig.afterTick(21);
+    expect(rig.entities[0]).toMatchObject({ x: 4, cooldownTicks: 0 });
+    rig.afterTick(22);
     expect(rig.entities[0]).toMatchObject({ x: 5, cooldownTicks: 3 });
-    rig.afterTick(27);
-    expect(rig.entities[0]).toMatchObject({ x: 5, cooldownTicks: 1 });
-    rig.afterTick(28);
-    expect(rig.entities[0]).toMatchObject({ x: 5, cooldownTicks: 0 });
   });
 });
 

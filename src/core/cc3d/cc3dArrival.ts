@@ -98,12 +98,15 @@ export function onArrival(ctx: RuleContext, actor: Actor): void {
 }
 
 /**
- * The player takes the speed orb as his step onto its cell starts, so the steps running then are slowed from that tick
- * [P, play log session 6; cc3dSpeedOrb.test.ts]. Every other item is taken when the step ends; when the real game takes
- * those is not observed.
+ * The player takes a key, a tool or an orb as his step onto its cell starts. The speed orb was seen taken then [P: play log
+ * session 6]; for keys, tools and the other orbs it is [U]. What community maps that offer an orb on its own hazard show is
+ * only that an item protects before the hazard of its cell is judged. So a monster can step onto the cell of the key he is
+ * taking and kill him. A fish is taken when the step ends, where both of our engines take it; when the real game does is
+ * not observed (cc3dEvidenceStepStartItems.test.ts).
  */
 export function takeOnEntry(ctx: RuleContext, at: Cell): void {
-  if (cellOf(ctx.world, at).item?.kind !== 'orb_speed') return;
+  const kind = cellOf(ctx.world, at).item?.kind;
+  if (kind === undefined || kind === 'fish' || kind === 'fish_extra') return;
   pickUp(ctx, at);
   ctx.world.player.tookOnEntry = true;
 }

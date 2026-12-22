@@ -348,7 +348,8 @@ describe('review fixes', () => {
 
   it('a player killed while arriving takes nothing from his cell', () => {
     // Items stop golems and shots alike, but a shot fired by the controller he is arriving on still hits the player there.
-    const control: GlyphMeaning = { stack: [{ kind: 'floor' }, { kind: 'laser_controller' }], item: { kind: 'key', color: 'red' } };
+    // A fish: it is the one item he has not taken yet when his step ends.
+    const control: GlyphMeaning = { stack: [{ kind: 'floor' }, { kind: 'laser_controller' }], item: { kind: 'fish' } };
     const model = cc3dModel(['#@cS#'], { c: control, S: { mob: { kind: 'laser_shooter', dir: 'W' } } });
     const world = buildWorld(model, 1);
     const sim = new Cc3dSimulation(world, { visual: () => undefined, sound: () => undefined, step: () => undefined }, 0);
@@ -357,7 +358,7 @@ describe('review fixes', () => {
     onArrival(sim, world.player);
     expect(world.player.alive).toBe(false);
     expect(world.cells[2].item).not.toBeNull();
-    expect(world.player.keys.red).toBe(0);
+    expect(world.fishRemaining).toBe(1);
   });
 
   it('an Omni that starts on slime leaves a trail from its first step', () => {
