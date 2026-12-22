@@ -30,10 +30,11 @@ export interface Case {
   readonly folder?: boolean;
   readonly rejectRead?: boolean;
   readonly saveFails?: boolean;
-  /** The format has nothing that could show this loss. */
-  readonly undetectable?: boolean;
-  /** A cut inside a board: what follows it cannot be known, but the board it cuts must be told. */
-  readonly undetectableIfTold?: boolean;
+  /**
+   * Set where the format has nothing that could show a loss: the boards the damaged collection still shows. Imported and
+   * told levels must reach this count; only what is beyond it is excused.
+   */
+  readonly boardsLeft?: number;
   /** The mutation left the bytes as they were: there is no case to run. */
   readonly unchanged?: boolean;
 }
@@ -282,6 +283,18 @@ function betweenBoards(bytes: Uint8Array): (at: number) => boolean {
   return (at) => !inBoard[at];
 }
 
+/** The boards of a collection by the tool's own reading of its lines, one cut in the middle included. */
+function boardCount(bytes: Uint8Array): number {
+  let count = 0;
+  let inside = false;
+  for (const line of new TextDecoder('latin1').decode(bytes).split(/\r\n|\r|\n/)) {
+    const board = BOARD_LINE.test(line);
+    if (board && !inside) count++;
+    inside = board;
+  }
+  return count;
+}
+
 /** Every case of one format over its bases. The first case of a base is the undamaged one. */
 export function casesFor(format: Format, bases: readonly Base[]): Array<Case & { base: string }> {
   const out: Array<Case & { base: string }> = [];
@@ -298,17 +311,14 @@ export function casesFor(format: Format, bases: readonly Base[]): Array<Case & {
     const { bytes } = target;
     const open = OPEN_ENDED.includes(format);
     const between = open ? betweenBoards(bytes) : () => false;
-    // A cut is at a boundary when what it keeps ends between two boards; cutting everything is no boundary.
-    const cutBetween = (length: number): boolean => length > 0 && (between(length) || between(length - 1));
-    const cutRule = (length: number): Pick<Case, 'undetectable' | 'undetectableIfTold'> =>
-      cutBetween(length) ? { undetectable: true } : { undetectableIfTold: open };
-    const damage = (mutation: string, damaged: Uint8Array, rule: Pick<Case, 'undetectable' | 'undetectableIfTold'> = {}): void =>
+    const boardsLeft = (damaged: Uint8Array): Pick<Case, 'boardsLeft'> => (open ? { boardsLeft: boardCount(damaged) } : {});
+    const damage = (mutation: string, damaged: Uint8Array, rule: Pick<Case, 'boardsLeft'> = {}): void =>
       add({ mutation, files: replaced(damaged), ...(sameBytes(damaged, bytes) ? { unchanged: true } : rule) });
     for (const percent of CUT_PERCENTS) {
       const length = Math.floor((bytes.length * percent) / 100);
-      damage(`cut ${percent}%`, bytes.slice(0, length), cutRule(length));
+      damage(`cut ${percent}%`, bytes.slice(0, length), boardsLeft(bytes.slice(0, length)));
     }
-    damage('cut last byte', bytes.slice(0, -1), cutRule(bytes.length - 1));
+    damage('cut last byte', bytes.slice(0, -1), boardsLeft(bytes.slice(0, -1)));
     for (const count of FLIP_COUNTS) {
       const flipped = bytes.slice();
       let allBetween = flipped.length > 0;
@@ -317,7 +327,7 @@ export function casesFor(format: Format, bases: readonly Base[]): Array<Case & {
         flipped[at] ^= 1 + Math.floor(random() * UINT8_MAX);
         allBetween = allBetween && between(at);
       }
-      damage(`flip ${count}`, flipped, { undetectable: allBetween });
+      damage(`flip ${count}`, flipped, allBetween ? boardsLeft(flipped) : {});
     }
     damage('trailing bytes', concat(bytes, Uint8Array.from({ length: TRAILING_BYTES }, () => Math.floor(random() * (UINT8_MAX + 1)))));
     for (const other of FORMATS) {
@@ -344,7 +354,7 @@ export function casesFor(format: Format, bases: readonly Base[]): Array<Case & {
       mutation: 'folder mode with a damaged one',
       files: replaced(bytes.slice(0, bytes.length >> 1)).map((file) => ({ ...file, path: `pack/${file.path ?? file.name}` })),
       folder: true,
-      ...cutRule(bytes.length >> 1)
+      ...boardsLeft(bytes.slice(0, bytes.length >> 1))
     });
     if (base.id === 'several') {
       const damaged = { name: `zz_${target.name}`, bytes: bytes.slice(0, bytes.length >> 1) };

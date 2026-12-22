@@ -38,7 +38,7 @@ const OUT_DIR = resolve(process.env.MUTATION_OUT_DIR ?? join(ROOT, 'local', 'rep
 const LABEL = process.env.MUTATION_LABEL ?? 'current';
 const WANTED = (process.env.MUTATION_FORMATS?.split(',') ?? [...FORMATS]) as Format[];
 const UNDETECTABLE_NOTE =
-  '"undetectable loss": boards of a .xsb or .sok file, which holds no board count, lost to a cut or a flip between two boards, or after a cut inside a board that was itself told.';
+  '"undetectable loss": boards of a .xsb or .sok file, which holds no board count, lost to a cut or to a flip between two boards, when every board the damaged file still shows was imported or told.';
 const COLUMNS: readonly Verdict[] = ['no change', 'whole', 'partial told', 'told without a count', 'clear', 'cancelled', 'undetectable loss', ...FAILURES];
 
 it('damages the free packs and records what the player is told', async () => {
