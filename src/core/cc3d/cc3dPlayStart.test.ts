@@ -314,3 +314,12 @@ describe('the legs on a coloured plate', () => {
     playTo(run, 200, [[0, 'E']]);
   });
 });
+
+describe('the speed orb beside a walking monster', () => {
+  it('meets the monster at the same point of its walk in both engines, however late the first step comes', () => {
+    const rows = ['############', '#b.........#', '############', '#@.s.....###', '############'];
+    const run = startRun(rows, CORRIDOR_GLYPHS);
+    const frames = playTo(run, 80, [[21, 'E'], [25, 'E']]);
+    expect(columnsAfter(frames, [20, 21, 80])).toEqual([1, 2, 9]);
+  });
+});

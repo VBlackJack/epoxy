@@ -286,8 +286,8 @@ describe('the coverage verdict of the speed orb', () => {
   const verdict = (rows: string[], glyphs: Record<string, GlyphMeaning> = {}): string[] => classifyLevel(cc3dLevel(rows, { glyphs }).cc3d as never).approx;
   const onMachine = (kind: Cc3dMobKind): GlyphMeaning => ({ stack: [{ kind: 'floor' }, { kind: 'clone_machine', dir: 'E' }], mob: { kind, dir: 'E' } });
 
-  it('is exact beside one pushed block and four orbs', () => {
-    expect(verdict(['#@s...K.afw#'])).toEqual([]);
+  it('is exact beside monsters, one pushed block and four orbs', () => {
+    expect(verdict(['#@sM..K.afw#'], { M: mob('bouncer') })).toEqual([]);
   });
 
   it.each([
@@ -299,8 +299,7 @@ describe('the coverage verdict of the speed orb', () => {
     ['a teleporter beside a block', '#@sOKO#', { O: device('teleport_blue') }],
     ['an ice block with another block', '#@sZ.K#', {}],
     ['a tool gate', '#@s..N#', {}],
-    ['five tools', '#@safow#', {}],
-    ['a walking monster', '#@s.M.#', { M: mob('bouncer') }]
+    ['five tools', '#@safow#', {}]
   ] as [string, string, Record<string, GlyphMeaning>][])('is approximate with %s', (_name, row, glyphs) => {
     expect(verdict([row], glyphs)).toContain('orb_speed');
   });
