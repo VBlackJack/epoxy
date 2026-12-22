@@ -19,6 +19,9 @@ import { ButtonAction, ChannelColor, Direction, MirrorAxis, MirrorCorner, Player
 /** Terrain id used when a cell has no explicit terrain, or a tile has no transform target. */
 export const FLOOR_TILE_ID = 'floor';
 
+/** Terrain id of gravel, which the converted CC3D pace refuses to reflectors. */
+export const GRAVEL_TILE_ID = 'gravel';
+
 /** Terrain used to fill the cells of a map that lie outside a smaller level. */
 export const WALL_TILE_ID = 'wall';
 

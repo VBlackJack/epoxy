@@ -449,9 +449,9 @@ describe('gravel', () => {
     expect(t.cc3d.final).toContain('bouncer');
   });
 
-  it('differs for a reflector: CC3D refuses it, Epoxy admits the mirror', () => {
+  it('refuses a reflector, in both engines', () => {
     const glyphs = { r: { mob: { kind: 'reflector', mirror: 'LU' } } } as const;
-    expectDisagree({ rows: room('@rG.'), moves: 'E', glyphs }, 'player', (pair) => {
+    expectAgree({ rows: room('@rG.'), moves: 'E', glyphs }, (pair) => {
       expect(pair.rig.player.x).toBe(1);
     });
   });

@@ -17,7 +17,7 @@
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
-import { CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK_SLIDE_COOLDOWN_TICKS, BLUE_REVERSE_ACTION, CC2_EJECTED_BLOCK_BLUE_PRESS_PASSES, DIRT_BLOCK_ENTITY_ID, FLOOR_TILE_ID, OPPOSITE_DIRECTION, SUNK_BLOCK_TILE_ID, spentBombItem } from '../coreConstants';
+import { CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK_SLIDE_COOLDOWN_TICKS, BLUE_REVERSE_ACTION, CC2_EJECTED_BLOCK_BLUE_PRESS_PASSES, DIRT_BLOCK_ENTITY_ID, FLOOR_TILE_ID, GRAVEL_TILE_ID, OPPOSITE_DIRECTION, SUNK_BLOCK_TILE_ID, spentBombItem } from '../coreConstants';
 import { turnClockwise } from '../lynx/directions';
 import { Direction, EntityDefinition, RuntimeEntity, TileDefinition } from '../types';
 import { isPushAllowed } from './epoxyArrowBlocks';
@@ -489,7 +489,16 @@ export function isCc3dPush(w: EpoxyWorld, block: RuntimeEntity): boolean {
  */
 function playsAsCc3dBlock(w: EpoxyWorld, type: string): boolean {
   const def = ConfigRegistry.getEntityDef(type);
-  return def?.stopsAtWall === true || (w.cc3dPace && def?.turretBeam !== undefined);
+  return def?.stopsAtWall === true || (w.cc3dPace && def?.turretBeam !== undefined) || isCc3dReflector(w, type);
+}
+
+/**
+ * Whether a type is a reflector of a converted CC3D level, a one-sided mirror there: CC3D plays it as a block that stops at what
+ * refuses it, takes a step to arrive, refuses items, fire, dirt and gravel, and crushes a monster it slides into. The native
+ * one-sided mirrors keep the Epoxy rules (cc3dEvidenceReflector.test.ts).
+ */
+function isCc3dReflector(w: EpoxyWorld, type: string): boolean {
+  return w.cc3dPace && ConfigRegistry.getEntityDef(type)?.mirrorFrontCorner !== undefined;
 }
 
 /**
@@ -514,17 +523,19 @@ function isCc3dTurret(w: EpoxyWorld, type: string): boolean {
  * converted CC3D level is the exception on a tile a block clears (the dirt): CC3D bars the reflector only (cc3dTerrainRules.hazardAdmits).
  */
 function barsBlock(w: EpoxyWorld, destTile: TileDefinition, block: RuntimeEntity): boolean {
+  // CC3D gravel refuses a reflector; the tile itself admits the native mirrors, so the rule is here and not in tiles.json.
+  if (destTile.id === GRAVEL_TILE_ID && isCc3dReflector(w, block.type)) return true;
   if (destTile.barsBlocks?.includes(block.type) !== true) return false;
   return !(isCc3dTurret(w, block.type) && destTile.blockClearsTo !== undefined);
 }
 
-/** The hazards a CC3D bot refuses besides the ones its definition lists: it never enters fire (only the ice block does). */
-const CC3D_TURRET_REFUSED_HAZARD = 'fire';
+/** The hazard a CC3D bot or reflector refuses besides the ones its definition lists: neither enters fire (only the ice block does). */
+const CC3D_UNLISTED_REFUSED_HAZARD = 'fire';
 
 /** Whether a block refuses to enter a hazard cell. */
 function refusesHazard(w: EpoxyWorld, type: string, hazard: NonNullable<TileDefinition['hazard']>): boolean {
   if (ConfigRegistry.getEntityDef(type)?.refusesHazards?.includes(hazard) === true) return true;
-  return isCc3dTurret(w, type) && hazard === CC3D_TURRET_REFUSED_HAZARD;
+  return (isCc3dTurret(w, type) || isCc3dReflector(w, type)) && hazard === CC3D_UNLISTED_REFUSED_HAZARD;
 }
 
 /** Whether the terrain of a cell (tile, thin walls, swivel edges) lets a block in, with its items and occupants left aside. */
@@ -581,7 +592,7 @@ export function isCanBlockEnter(
   // A block of the CC3D rules keeps out of any item except a bomb, which it sets off; a floating colour block bars every block.
   if (
     destItem !== null &&
-    (ConfigRegistry.getEntityDef(block.type)?.refusesItems === true || isCc3dTurret(w, block.type)) &&
+    (ConfigRegistry.getEntityDef(block.type)?.refusesItems === true || isCc3dTurret(w, block.type) || isCc3dReflector(w, block.type)) &&
     ConfigRegistry.getTile(destItem).hazard !== 'bomb' &&
     // A lit charge blocks nothing outside the CC2 engine and the CC3D pace.
     !(ConfigRegistry.getTile(destItem).litCharge === true && !usesCc2Engine(w.level) && !w.cc3dPace && !w.ccRules)
@@ -1081,7 +1092,7 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   if (
     ahead !== undefined &&
     ahead.kind === 'monster' &&
-    ConfigRegistry.getEntityDef(entity.type)?.crushesMonsters === true &&
+    (ConfigRegistry.getEntityDef(entity.type)?.crushesMonsters === true || isCc3dReflector(w, entity.type)) &&
     isCanBlockEnter(w, entity, nx, ny, slideDir, ahead)
   ) {
     removeEntity(w, ahead.uid);

@@ -259,7 +259,7 @@ const ICE_BLOCK: Mob = { kind: 'block_ice' };
 const DIRT_BLOCK: Mob = { kind: 'block_dirt' };
 
 const BLOCK_TEMPLATES = TEMPLATES.slice(0, 3);
-/** Templates whose copy agrees with CC3D when it leaves onto ice or a force floor (the reflector is pinned apart, see below). */
+/** Templates compared with facings onto ice and a force floor (the reflector has its own cases below, without facings). */
 const SLIDE_EXIT_TEMPLATES = TEMPLATES.filter(([name]) => name !== 'reflector');
 
 /** Ticks at which a copy appears: the press takes four ticks, whether play had begun or not. */
@@ -663,6 +663,25 @@ describe('a block that slides off ice or a force floor onto a cell acts on it at
   }
 });
 
+describe('a reflector let out of a machine plays as the CC3D block it is', () => {
+  it('a reflector let out onto ice, or onto a force floor, slides on in both engines', () => {
+    for (const floor of ['I', '>']) {
+      const glyphs = roomGlyphs({ kind: 'reflector', dir: 'N', mirror: 'LU' });
+      const run = expectSameEveryTick({ rows: room('@x#######', '###......', `###M${floor}....`, '###......'), glyphs, presses: PRESS_E, ticks: LONG_RUN_TICKS }, `reflector onto ${floor}`);
+      expect(copyTick(run, 'cc3d')).toBe(COPY_TICK);
+    }
+  });
+
+  it('a reflector template onto fire: no copy comes out in either engine', () => {
+    const run = expectSameEveryTick(
+      { rows: room('@x#####', '###..H.', '###MY..', '###....'), glyphs: { x: device('clone_switch'), M: machine({ kind: 'reflector', dir: 'N', mirror: 'LU' }), Y: { stack: [{ kind: 'fire' }] }, H: TOGGLE_DOOR_GREEN }, presses: PRESS_E, ticks: SHORT_RUN_TICKS },
+      'reflector onto fire'
+    );
+    expect(copyTick(run, 'cc3d')).toBe(-1);
+    expect(copyTick(run, 'epoxy')).toBe(-1);
+  });
+});
+
 // ------------------------------------------------------- 7. pinned differences
 
 describe('known differences, pinned (the engines differ here; none of them is fixed by the clone timing work)', () => {
@@ -676,24 +695,6 @@ describe('known differences, pinned (the engines differ here; none of them is fi
       const run = expectPinned({ rows: room('@xMk....', '.......k.'), glyphs: { x: device('clone_switch'), M: machine(DIRT_BLOCK) }, presses: PRESS_E, ticks: 30 }, COPY_TICK, 'bodies', 'cloned');
       expectSettledEqual(run, 'cloned');
     });
-  });
-
-  it('a reflector let out onto ice, or onto a force floor, slides on in CC3D and stays in Epoxy', () => {
-    for (const floor of ['I', '>']) {
-      const glyphs = roomGlyphs({ kind: 'reflector', dir: 'N', mirror: 'LU' });
-      expectPinned({ rows: room('@x#######', '###......', `###M${floor}....`, '###......'), glyphs, presses: PRESS_E, ticks: LONG_RUN_TICKS }, COPY_TICK + 2, 'bodies', `reflector onto ${floor}`);
-    }
-  });
-
-  it('a reflector template onto fire: CC3D lets no copy out, Epoxy does', () => {
-    const run = expectPinned(
-      { rows: room('@x#####', '###..H.', '###MY..', '###....'), glyphs: { x: device('clone_switch'), M: machine({ kind: 'reflector', dir: 'N', mirror: 'LU' }), Y: { stack: [{ kind: 'fire' }] }, H: TOGGLE_DOOR_GREEN }, presses: PRESS_E, ticks: SHORT_RUN_TICKS },
-      COPY_TICK,
-      'bodies',
-      'reflector onto fire'
-    );
-    expect(copyTick(run, 'cc3d')).toBe(-1);
-    expect(copyTick(run, 'epoxy')).toBe(COPY_TICK);
   });
 
   it('a yellow golem copy that walks onto a plate: the door opens at tick 7 in CC3D, later in Epoxy', () => {

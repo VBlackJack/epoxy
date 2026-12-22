@@ -611,7 +611,7 @@ const EXPECTED: Record<string, [string, boolean?]> = {
   'worker pushed blue block': ['agree'],
   'worker pushed yellow block': ['agree'],
   'worker pushed green block': ['agree'],
-  'worker pushed reflector': ['tick 0: shots'], // a pushed mirror works the trigger at the start of the push in Epoxy (the mirror push path), at its end in CC3D
+  'worker pushed reflector': ['agree'],
   'worker pushed static bot': ['agree'],
   'worker pushed clockwise bot': ['agree'],
   'worker pushed counter-clockwise bot': ['agree'],
