@@ -87,6 +87,30 @@ function countBy<T>(list: readonly T[], keyOf: (item: T) => string): Array<[stri
   return [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
 }
 
+/** One line per family: how much of it can block at all, and where it disagrees. */
+function familyLines(maps: readonly MapRecord[], modes: readonly FuzzMode[]): string[] {
+  const families = [...new Set(maps.flatMap((map) => map.family ?? []))];
+  if (families.length === 0) return [];
+  const of = (family: string): MapRecord[] => maps.filter((map) => map.family === family);
+  const exactOf = (family: string): MapRecord[] => of(family).filter((map) => map.verdict === 'exact');
+  const without = families.filter((family) => exactOf(family).length === 0);
+  return [
+    '',
+    '## Families (mismatches on exact maps / on approximate maps)',
+    '',
+    ...table(
+      ['family', 'maps', 'exact', ...modes],
+      families.map((family) => [
+        family,
+        of(family).length,
+        exactOf(family).length,
+        ...modes.map((mode) => `${exactOf(family).filter((map) => disagrees(map, mode)).length} / ${of(family).filter((map) => map.verdict === 'approx' && disagrees(map, mode)).length}`)
+      ])
+    ),
+    ...(without.length === 0 ? [] : ['', `No exact map, so nothing of these blocks unless CC3D_FUZZ_WATCH names them: ${without.join(', ')}.`])
+  ];
+}
+
 export function toMarkdown(report: FuzzReport): string {
   const { maps, modes } = report;
   const exact = maps.filter((map) => map.verdict === 'exact');
@@ -133,6 +157,7 @@ export function toMarkdown(report: FuzzReport): string {
       ])
     )
   );
+  lines.push(...familyLines(maps, modes));
   const early = maps.filter((map) => map.earlyStart !== undefined);
   lines.push(
     '',
@@ -181,7 +206,7 @@ export interface ModeComparison {
   newOnExact: MapId[];
   /** Maps where an engine throws now and did not before, whatever their verdict: these block a change. */
   newExceptions: MapId[];
-  /** Maps approximate now with a mismatch and none before. */
+  /** Maps approximate now with a mismatch that before was none, came later, or was another at the same place. */
   newOnApprox: MapId[];
   /**
    * Exact maps whose run has no mismatch and now stops before its last press (`looping`, `monster_timing`), which it
@@ -198,8 +223,10 @@ export interface ModeComparison {
   moved: MapId[];
   /** Maps where the known earlier end (`end_tick`) appeared, went or moved. */
   endTickChanged: MapId[];
-  /** Exact maps where a facing differs now and did not before. */
+  /** Exact maps where a facing differs now and did not before, or sooner. */
   newFacing: MapId[];
+  /** Maps where the facing difference is gone or comes later. */
+  goneFacing: MapId[];
   /** Maps of `newOnExact` and `newOnApprox` whose mismatch follows a clock drift, which may be its only cause. */
   afterDrift: MapId[];
 }
@@ -207,6 +234,10 @@ export interface ModeComparison {
 export interface ReportComparison {
   compared: number;
   verdictChanged: Array<{ seed: MapId; from: string; to: string }>;
+  /** Maps exact before and not now: these block a change unless they are expected. */
+  leftExact: MapId[];
+  /** Exact maps where something differs before the first step or on a late start now, new or not. */
+  startDiffers: MapId[];
   /** Maps that do not convert now and did before: these block a change. */
   newFailures: MapId[];
   /** Exact maps where something differs before the first step now and did not before: these block a change. */
@@ -252,6 +283,8 @@ export function compareReports(baseline: FuzzReport, current: FuzzReport): Repor
   return {
     compared: pairs.length,
     verdictChanged: pairs.filter(({ then, now }) => then.verdict !== now.verdict).map(({ then, now }) => ({ seed: idOf(now), from: then.verdict, to: now.verdict })),
+    leftExact: seeds((then, now) => then.verdict === 'exact' && now.verdict !== 'exact'),
+    startDiffers: seeds((_then, now) => now.verdict === 'exact' && (now.earlyStart !== undefined || now.lateStart !== undefined)),
     newFailures: seeds((then, now) => now.verdict === 'failed' && then.verdict !== 'failed'),
     newEarlyStart: seeds((then, now) => now.verdict === 'exact' && now.earlyStart !== undefined && (then.verdict !== 'exact' || then.earlyStart === undefined)),
     newLateStart: seeds((then, now) => now.verdict === 'exact' && now.lateStart !== undefined && (then.verdict !== 'exact' || sooner(then.lateStart, now.lateStart))),
@@ -264,17 +297,18 @@ export function compareReports(baseline: FuzzReport, current: FuzzReport): Repor
       const worse = (then: MapRecord, now: MapRecord): boolean => {
         const [a, b] = [then.results[mode]?.mismatch, now.results[mode]?.mismatch];
         if (!disagrees(now, mode) || !b) return false;
-        return !disagrees(then, mode) || !a || a.at > b.at || (a.at === b.at && a.kind !== b.kind);
+        return !disagrees(then, mode) || !a || a.at > b.at || (a.at === b.at && (a.kind !== b.kind || a.detail !== b.detail));
       };
       const stopped = (then: MapRecord, now: MapRecord): boolean =>
         disagrees(then, mode) && !had(now) && (PARTIAL_STOPS.has(now.results[mode]?.stop ?? '') || endsEarly(now, mode));
       const newOnExact = seeds((then, now) => now.verdict === 'exact' && disagrees(now, mode) && (then.verdict !== 'exact' || worse(then, now)));
-      const newOnApprox = seeds((then, now) => now.verdict === 'approx' && disagrees(now, mode) && !disagrees(then, mode));
+      const newOnApprox = seeds((then, now) => now.verdict === 'approx' && worse(then, now));
+      const facing = (map: MapRecord): number => map.results[mode]?.facingDrift ?? Number.POSITIVE_INFINITY;
       const listed = new Set([...newOnExact, ...newOnApprox]);
       return {
         mode,
         newOnExact,
-        newExceptions: seeds((then, now) => threw(now, mode) && !threw(then, mode)),
+        newExceptions: seeds((then, now) => threw(now, mode) && (!threw(then, mode) || (now.verdict === 'exact' && then.verdict !== 'exact'))),
         newOnApprox,
         newPartialStop: seeds((then, now) => {
           const stop = now.results[mode]?.stop ?? '';
@@ -285,7 +319,8 @@ export function compareReports(baseline: FuzzReport, current: FuzzReport): Repor
         fixed: seeds((then, now) => had(then) && !had(now) && now.verdict !== 'failed' && !stopped(then, now)),
         moved: seeds((then, now) => had(then) && had(now) && JSON.stringify(then.results[mode]?.mismatch) !== JSON.stringify(now.results[mode]?.mismatch)),
         endTickChanged: seeds((then, now) => endOf(then) !== endOf(now)),
-        newFacing: seeds((then, now) => now.verdict === 'exact' && now.results[mode]?.facingDrift !== undefined && then.results[mode]?.facingDrift === undefined),
+        newFacing: seeds((then, now) => now.verdict === 'exact' && facing(now) < facing(then)),
+        goneFacing: seeds((then, now) => facing(now) > facing(then)),
         afterDrift: seeds((_then, now) => {
           const result = now.results[mode];
           return listed.has(idOf(now)) && result?.clockDrift !== undefined && result.mismatch !== null && result.clockDrift <= (result.mismatch?.at ?? 0);
@@ -295,19 +330,44 @@ export function compareReports(baseline: FuzzReport, current: FuzzReport): Repor
   };
 }
 
-/** What blocks a change, one `mode seed` (or `convert seed`) per entry. */
-export function blockingOf(comparison: ReportComparison): string[] {
+/** What the person running the comparison adds to or takes from the blocking list. */
+export interface GateSettings {
+  /** Maps expected to leave exact. */
+  expectedLeft: ReadonlySet<string>;
+  /** Families whose new or worse mismatches block on approximate maps too. */
+  watch: ReadonlySet<string>;
+  /** Block on every exact map where something still differs before the first step or on a late start. */
+  requireStart: boolean;
+}
+
+export const DEFAULT_GATE: GateSettings = { expectedLeft: new Set(), watch: new Set(), requireStart: false };
+
+/** What blocks a change, one `reason seed` per entry; an empty list is a passing run. */
+export function blockingOf(comparison: ReportComparison, gate: GateSettings = DEFAULT_GATE): string[] {
+  const watched = (id: MapId): boolean => typeof id === 'string' && gate.watch.has(id.slice(0, id.indexOf(':')));
   return [
     ...comparison.newFailures.map((seed) => `convert ${seed}`),
+    ...comparison.leftExact.filter((seed) => !gate.expectedLeft.has(String(seed))).map((seed) => `left-exact ${seed}`),
     ...comparison.newEarlyStart.map((seed) => `early-start ${seed}`),
     ...comparison.newLateStart.map((seed) => `late-start ${seed}`),
-    ...comparison.modes.filter((mode) => !NON_BLOCKING_MODES.has(mode.mode)).flatMap((mode) => [...new Set([...mode.newOnExact, ...mode.newExceptions, ...mode.newPartialStop])].map((seed) => `${mode.mode} ${seed}`))
+    ...(gate.requireStart ? comparison.startDiffers.map((seed) => `start ${seed}`) : []),
+    ...comparison.modes
+      .filter((mode) => !NON_BLOCKING_MODES.has(mode.mode))
+      .flatMap((mode) =>
+        [...new Set([...mode.newOnExact, ...mode.newExceptions, ...mode.newPartialStop, ...mode.newOnApprox.filter(watched)])].map((seed) => `${mode.mode} ${seed}`)
+      )
   ];
 }
 
-export function comparisonMarkdown(comparison: ReportComparison): string {
-  const blocking = blockingOf(comparison);
-  const lines = ['# Against the baseline', '', `Maps compared: ${comparison.compared}. Blocking: ${blocking.length}.`];
+export function comparisonMarkdown(comparison: ReportComparison, gate: GateSettings = DEFAULT_GATE, notes: readonly string[] = []): string {
+  const blocking = blockingOf(comparison, gate);
+  const lines = [
+    '# Against the baseline',
+    '',
+    `Maps compared: ${comparison.compared}. Blocking: ${blocking.length}. Maps that left exact: ${comparison.leftExact.length}.`,
+    ...notes,
+    ...(blocking.length === 0 ? [] : ['', 'Blocking:', ...blocking.map((entry) => `- ${entry}`)])
+  ];
   for (const mode of comparison.modes) {
     const drifted = new Set(mode.afterDrift);
     const section = (title: string, seeds: readonly MapId[]): void => {
@@ -323,13 +383,15 @@ export function comparisonMarkdown(comparison: ReportComparison): string {
     section('Fixed', mode.fixed);
     section('Still mismatching, differently', mode.moved);
     section('Earlier end appeared, went or moved', mode.endTickChanged);
-    section('Facing differs now on exact maps', mode.newFacing);
+    section('Facing differs now or sooner on exact maps', mode.newFacing);
+    section('Facing no longer differs, or later', mode.goneFacing);
   }
   lines.push('', `## New conversion failures, blocking (${comparison.newFailures.length})`, '', ...seedLines(comparison.newFailures));
   lines.push('', `## Something differs before the first step now, blocking (${comparison.newEarlyStart.length})`, '', ...seedLines(comparison.newEarlyStart));
   lines.push('', `## A late start differs now or sooner, blocking (${comparison.newLateStart.length})`, '', ...seedLines(comparison.newLateStart));
   lines.push('', `## Nothing differs before the first step any more (${comparison.goneEarlyStart.length})`, '', ...seedLines(comparison.goneEarlyStart));
   lines.push('', `## A late start no longer differs, or later (${comparison.goneLateStart.length})`, '', ...seedLines(comparison.goneLateStart));
+  lines.push('', `## Left exact, blocking unless expected (${comparison.leftExact.length})`, '', ...seedLines(comparison.leftExact));
   lines.push('', `## Verdict changed (${comparison.verdictChanged.length})`, '');
   lines.push(...(comparison.verdictChanged.length === 0 ? ['none'] : comparison.verdictChanged.map((change) => `- ${change.seed}: ${change.from} -> ${change.to}`)));
   return `${lines.join(NEWLINE)}${NEWLINE}`;

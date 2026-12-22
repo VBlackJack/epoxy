@@ -15,8 +15,8 @@
  */
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { resolve } from 'node:path';
-import type { FuzzReport } from './report';
+import { dirname, join, resolve } from 'node:path';
+import type { FuzzReport, GateSettings } from './report';
 
 /** What a fuzz run reads from its environment before it plays anything. */
 
@@ -45,4 +45,40 @@ export function readBaseline(path: string | undefined, outputs: readonly string[
     throw new Error(`The baseline ${path} is an output of this run; give another output directory (CC3D_FUZZ_OUT_DIR)`);
   }
   return JSON.parse(readFileSync(path, 'utf8')) as FuzzReport;
+}
+
+function listFromEnv(name: string, accepts: (entry: string) => boolean): Set<string> {
+  const entries = (process.env[name] ?? '').split(',').map((entry) => entry.trim()).filter((entry) => entry !== '');
+  const bad = entries.filter((entry) => !accepts(entry));
+  if (bad.length > 0) throw new Error(`${name} does not take: ${bad.join(', ')}`);
+  return new Set(entries);
+}
+
+/** The settings of the comparison: see the header of tools/cc3dFuzz.report.ts. */
+export function gateFromEnv(families: readonly string[]): GateSettings {
+  const required = process.env.CC3D_FUZZ_REQUIRE_START ?? '';
+  if (!['', '0', '1'].includes(required)) throw new Error(`CC3D_FUZZ_REQUIRE_START must be 0 or 1, not "${required}"`);
+  return {
+    expectedLeft: listFromEnv('CC3D_FUZZ_EXPECTED_LEFT', (entry) => /^([a-z-]+:)?\d+$/.test(entry)),
+    watch: listFromEnv('CC3D_FUZZ_WATCH', (entry) => families.includes(entry)),
+    requireStart: required === '1'
+  };
+}
+
+/** A replay compares nothing: asked together with a baseline, one of the two was left in the environment by mistake. */
+export function refuseReplayWithBaseline(): void {
+  if (process.env.CC3D_FUZZ_REPLAY && process.env.CC3D_FUZZ_BASELINE) {
+    throw new Error('CC3D_FUZZ_REPLAY compares nothing: unset it or CC3D_FUZZ_BASELINE');
+  }
+}
+
+/**
+ * The families report beside a baseline, or null when the families are not played. A missing one is refused: the run
+ * would pass with the families unchecked.
+ */
+export function familiesBaselinePath(baselinePath: string, fileName: string, familiesPlayed: boolean): string | null {
+  if (!familiesPlayed) return null;
+  const path = join(dirname(baselinePath), fileName);
+  if (!existsSync(path)) throw new Error(`No ${fileName} beside the baseline; set CC3D_FUZZ_FAMILY_SEEDS=0 to leave the families out`);
+  return path;
 }

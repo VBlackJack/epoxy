@@ -26,7 +26,7 @@ import { loadTestConfigs } from '../loadTestConfigs';
 import { FUZZ_FAMILIES, generateFuzzMap, fuzzMoves } from './generator';
 import { REPORT_FORMAT, blockingOf, compareReports, comparisonMarkdown, toJson, type FuzzReport } from './report';
 import { BASE_MODES, END_TICK_KIND, FUZZ_MODES, earlyStartOf, fuzzSeed, lateStartOf, refusedLead, runMode, type MapRecord, type ModeResult } from './runner';
-import { numberFromEnv, readBaseline } from './runSettings';
+import { familiesBaselinePath, gateFromEnv, numberFromEnv, readBaseline, refuseReplayWithBaseline } from './runSettings';
 
 const SEED = 1;
 const DETERMINISM_SEEDS = [1, 2, 3];
@@ -455,7 +455,8 @@ describe('CC3D differential fuzz', () => {
     expect(plain.newFacing).toEqual([7]);
     expect(comparison.newEarlyStart).toEqual([7]);
     expect(comparison.verdictChanged.map((change) => change.seed)).toEqual([1, 2, 3]);
-    expect(blockingOf(comparison)).toEqual(['convert 2', 'plain 1', 'plain 5', 'plain 6']);
+    expect(comparison.leftExact).toEqual([1, 2, 3]);
+    expect(blockingOf(comparison)).toEqual(['convert 2', 'left-exact 1', 'left-exact 2', 'left-exact 3', 'plain 1', 'plain 5', 'plain 6']);
   });
 
   it('blocks a clean run on an exact map that now stops early, and lists the runs that play fewer presses', () => {
@@ -472,6 +473,79 @@ describe('CC3D differential fuzz', () => {
     expect(comparison.modes[0].newPartialStop).toEqual([1, 2]);
     expect(comparison.modes[0].fewerPresses).toEqual([1, 2, 3, 5]);
     expect(blockingOf(comparison)).toEqual(['plain 1', 'plain 2']);
+  });
+
+  it('blocks what left exact unless expected, a watched family and, when asked, every start difference', () => {
+    const family = { family: 'stacked' as const, verdict: 'approx' as const };
+    const before = plainReport([record(1), record(2, { mismatch: PLAYER_AT_5 }), record(3, {}, family), record(4, {}, { earlyStart: 'x' }), record(5, { facingDrift: 90 })]);
+    const after = plainReport([
+      record(1, {}, { verdict: 'approx' }),
+      record(2, { mismatch: { ...PLAYER_AT_5, at: 1 } }, { verdict: 'approx' }),
+      record(3, { mismatch: PLAYER_AT_5 }, family),
+      record(4, {}, { earlyStart: 'x' }),
+      record(5, { facingDrift: 1 })
+    ]);
+    const comparison = compareReports(before, after);
+    expect(comparison.modes[0].newOnApprox).toEqual([2, 'stacked:3']);
+    expect(comparison.modes[0].newFacing).toEqual([5]);
+    expect(compareReports(after, before).modes[0].goneFacing).toEqual([5]);
+    expect(blockingOf(comparison)).toEqual(['left-exact 1', 'left-exact 2']);
+    vi.stubEnv('CC3D_FUZZ_EXPECTED_LEFT', '1, 2');
+    vi.stubEnv('CC3D_FUZZ_WATCH', 'stacked');
+    vi.stubEnv('CC3D_FUZZ_REQUIRE_START', '1');
+    const gate = gateFromEnv(FUZZ_FAMILIES);
+    expect(blockingOf(comparison, gate)).toEqual(['start 4', 'plain stacked:3']);
+    expect(comparisonMarkdown(comparison, gate)).toContain('Blocking: 2. Maps that left exact: 2.');
+  });
+
+  it('refuses settings that would leave the gate open', () => {
+    vi.stubEnv('CC3D_FUZZ_WATCH', 'no-such-family');
+    expect(() => gateFromEnv(FUZZ_FAMILIES)).toThrow('CC3D_FUZZ_WATCH');
+    vi.stubEnv('CC3D_FUZZ_WATCH', '');
+    vi.stubEnv('CC3D_FUZZ_REPLAY', '42');
+    expect(() => refuseReplayWithBaseline()).not.toThrow();
+    vi.stubEnv('CC3D_FUZZ_BASELINE', 'somewhere');
+    expect(() => refuseReplayWithBaseline()).toThrow('CC3D_FUZZ_REPLAY');
+    expect(() => familiesBaselinePath(join('local', 'none', 'cc3d-fuzz.json'), 'families.json', true)).toThrow('families.json');
+    expect(familiesBaselinePath(join('local', 'none', 'cc3d-fuzz.json'), 'families.json', false)).toBeNull();
+  });
+
+  /** An Epoxy that alone does something to its player on its first accepted press. */
+  function onEpoxyStep(change: (player: ReturnType<GameEngine['getPlayer']>) => void): void {
+    const move = GameEngine.prototype.attemptPlayerMove;
+    vi.spyOn(GameEngine.prototype, 'attemptPlayerMove').mockImplementation(function (this: GameEngine, dir: Direction) {
+      const accepted = move.call(this, dir);
+      change(this.getPlayer());
+      return accepted;
+    });
+  }
+
+  const drown = (player: ReturnType<GameEngine['getPlayer']>): void => {
+    player.alive = false;
+    player.deathReasonKey = 'hud.messages.death_water';
+  };
+
+  it('lockstep: keeps an end that only Epoxy reaches as a death mismatch', () => {
+    const source = cc3dLevel(['######', '#@..X#', '######']);
+    onEpoxyStep(drown);
+    expect(runMode(source, convert(source), SEED, 'lockstep', ['E']).mismatch?.kind).toBe('alive');
+  });
+
+  it('lockstep: keeps an end at another cell, and one the CC3D player reaches after his step, apart from end_tick', () => {
+    const water = cc3dLevel(['#####', '#@WX#', '#####']);
+    onEpoxyStep((player) => {
+      drown(player);
+      player.y += 1;
+    });
+    expect(runMode(water, convert(water), SEED, 'lockstep', ['E']).mismatch?.kind).not.toBe(END_TICK_KIND);
+    vi.restoreAllMocks();
+    // The force floors carry the CC3D player on to the water well after the step under way.
+    const carried = cc3dLevel(['########', '#@>>>WX#', '########']);
+    onEpoxyStep((player) => {
+      drown(player);
+      player.x = 5;
+    });
+    expect(runMode(carried, convert(carried), SEED, 'lockstep', ['E']).mismatch?.kind).toBe('alive');
   });
 
   it('refuses to compare runs that did not play the same maps the same way', () => {

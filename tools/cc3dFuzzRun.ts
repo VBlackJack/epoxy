@@ -21,10 +21,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
 import { replaySeed } from '../src/test/cc3dDifferentialFuzz/replay';
-import { REPORT_FORMAT, blockingOf, compareReports, comparisonMarkdown, toJson, toMarkdown, type FuzzReport } from '../src/test/cc3dDifferentialFuzz/report';
+import { REPORT_FORMAT, blockingOf, compareReports, comparisonMarkdown, toJson, toMarkdown, type FuzzReport, type GateSettings } from '../src/test/cc3dDifferentialFuzz/report';
 import { FUZZ_FAMILIES, type FuzzFamily } from '../src/test/cc3dDifferentialFuzz/generator';
 import { BASE_MODES, DEFAULT_FUZZ_MOVES, FUZZ_MODES, fuzzSeed, type FuzzMode, type MapRecord } from '../src/test/cc3dDifferentialFuzz/runner';
-import { numberFromEnv, readBaseline } from '../src/test/cc3dDifferentialFuzz/runSettings';
+import { familiesBaselinePath, gateFromEnv, numberFromEnv, readBaseline, refuseReplayWithBaseline } from '../src/test/cc3dDifferentialFuzz/runSettings';
 import { loadTestConfigs } from '../src/test/loadTestConfigs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -138,17 +138,17 @@ async function requireOtherShardsStarted(outDir: string, own: number): Promise<v
 }
 
 /** Writes a set's files and returns what blocks against its baseline. */
-function writeReport(outDir: string, files: SetFiles, report: FuzzReport, baseline: FuzzReport | null): string[] {
+function writeReport(outDir: string, files: SetFiles, report: FuzzReport, baseline: FuzzReport | null, gate: GateSettings, notes: readonly string[] = []): string[] {
   writeFileSync(join(outDir, files.json), toJson(report), 'utf8');
   const summary = toMarkdown(report);
   writeFileSync(join(outDir, files.summary), summary, 'utf8');
   console.log(summary);
   if (!baseline) return [];
   const comparison = compareReports(baseline, report);
-  const text = comparisonMarkdown(comparison);
+  const text = comparisonMarkdown(comparison, gate, notes);
   writeFileSync(join(outDir, files.comparison), text, 'utf8');
   console.log(text);
-  return blockingOf(comparison);
+  return blockingOf(comparison, gate);
 }
 
 /** The maps of shard `index`: every `SHARD_COUNT`th seed of the base range and of each family. */
@@ -189,6 +189,8 @@ export async function runShard(index: number): Promise<void> {
   const outDir = process.env.CC3D_FUZZ_OUT_DIR || DEFAULT_OUT_DIR;
   const moves = numberFromEnv('CC3D_FUZZ_MOVES', DEFAULT_FUZZ_MOVES);
   mkdirSync(outDir, { recursive: true });
+  refuseReplayWithBaseline();
+  const gate = gateFromEnv(FUZZ_FAMILIES);
   if (process.env.CC3D_FUZZ_REPLAY) {
     if (index !== 0) return;
     const { seed, family } = replayTarget(process.env.CC3D_FUZZ_REPLAY);
@@ -207,9 +209,9 @@ export async function runShard(index: number): Promise<void> {
   const outputs = sets.flatMap((files) => [files.json, files.summary, files.comparison]).map((file) => join(outDir, file));
   const baselinePath = process.env.CC3D_FUZZ_BASELINE;
   const baseline = readBaseline(baselinePath, outputs);
-  const familyPath = baselinePath ? join(dirname(baselinePath), FAMILY_FILES.json) : undefined;
-  const familyBaseline = families && familyPath && existsSync(familyPath) ? readBaseline(familyPath, outputs) : null;
-  if (baseline && families && !familyBaseline) console.log(`No ${FAMILY_FILES.json} beside the baseline: the families are not compared.`);
+  const familyPath = baselinePath ? familiesBaselinePath(baselinePath, FAMILY_FILES.json, families !== null) : null;
+  const familyBaseline = familyPath ? readBaseline(familyPath, outputs) : null;
+  const notes = families ? [] : ['The families were not played (CC3D_FUZZ_FAMILY_SEEDS=0): they are not compared.'];
   // Nothing of an earlier run is left to be read as the result of this one.
   for (const path of [...outputs, shardPath(outDir, index), startedPath(outDir, index)]) rmSync(path, { force: true });
   if (!ofThisRun(join(outDir, MERGE_FILE))) rmSync(join(outDir, MERGE_FILE), { force: true });
@@ -233,7 +235,7 @@ export async function runShard(index: number): Promise<void> {
     rmSync(shardPath(outDir, shard), { force: true });
     rmSync(startedPath(outDir, shard), { force: true });
   }
-  const blocking = writeReport(outDir, BASE_FILES, mergedBase, baseline);
-  if (mergedFamilies) blocking.push(...writeReport(outDir, FAMILY_FILES, mergedFamilies, familyBaseline));
+  const blocking = writeReport(outDir, BASE_FILES, mergedBase, baseline, gate, notes);
+  if (mergedFamilies) blocking.push(...writeReport(outDir, FAMILY_FILES, mergedFamilies, familyBaseline, gate));
   expect(blocking, 'blocking differences against the baseline').toEqual([]);
 }
