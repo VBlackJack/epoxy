@@ -241,7 +241,7 @@ const TRAP_UNWORKED_REASON =
 const CLONE_SWITCH_EMPTY_REASON =
   'The nearest clone machine of this switch holds no template Epoxy can clone (none, or a laser shooter): CC3D does nothing, and a switch left unlinked would fire every machine in Epoxy, so the converter drops the switch link.';
 const BOMB_BURIED_REASON =
-  'A bomb layer lies under a door, a socket or a false wall: inert in CC3D until that layer is cleared, then live. Epoxy holds the bomb as an item of the cell from the start, so it is live under the cover (when the cell also holds an item, only the item stays, see bomb_with_item). A bomb under a layer that is never cleared (a wall, a plate, a device) is inert in CC3D and is dropped without a loss.';
+  'A bomb layer lies under a door, a socket or a false wall: inert in CC3D until that layer is cleared, then live. Epoxy holds the bomb as an item of the cell from the start, and a closed cover keeps blocks and robot beams out, as in CC3D. (when the cell also holds an item, only the item stays, see bomb_with_item). A bomb under a layer that is never cleared (a wall, a plate, a device) is inert in CC3D and is dropped without a loss.';
 const BOMB_WITH_ITEM_REASON =
   'A bomb layer shares its cell with an item: Epoxy holds one item per cell, so the bomb is dropped and the item stays.';
 const LASER_SHOOTER_COVERED_REASON =

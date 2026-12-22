@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { BLUE_WALL_FAKE_TILE_ID } from '../../coreConstants';
 import { ADMISSION } from '../tileRules';
 import { RuleModule, TileRule } from '../ruleApi';
 
@@ -22,7 +23,6 @@ const WALL_TILE = 'wall';
 const FLOOR_TILE = 'floor';
 const APPEARING_WALL = 'appearing_wall';
 const BLUE_WALL_REAL = 'blue_wall_real';
-const BLUE_WALL_FAKE = 'blue_wall_fake';
 const RECESSED_WALL = 'recessed_wall';
 const TOGGLE_WALL_OPEN = 'toggle_wall_open';
 const TOGGLE_WALL_CLOSED = 'toggle_wall_closed';
@@ -53,7 +53,7 @@ export const specialWallRules: RuleModule = {
   tiles: {
     [APPEARING_WALL]: revealedWall(),
     [BLUE_WALL_REAL]: revealedWall(),
-    [BLUE_WALL_FAKE]: {
+    [BLUE_WALL_FAKE_TILE_ID]: {
       admits: ADMISSION.chipOnly,
       arrival: { chip: (ctx, chip) => ctx.setTerrain(chip.x, chip.y, FLOOR_TILE) }
     },

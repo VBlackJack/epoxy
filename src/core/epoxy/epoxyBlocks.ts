@@ -17,7 +17,7 @@
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
-import { CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK_SLIDE_COOLDOWN_TICKS, BLUE_REVERSE_ACTION, CC2_EJECTED_BLOCK_BLUE_PRESS_PASSES, DIRT_BLOCK_ENTITY_ID, FLOOR_TILE_ID, GRAVEL_TILE_ID, OPPOSITE_DIRECTION, SUNK_BLOCK_TILE_ID, spentBombItem } from '../coreConstants';
+import { BLUE_WALL_FAKE_TILE_ID, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK_SLIDE_COOLDOWN_TICKS, BLUE_REVERSE_ACTION, CC2_EJECTED_BLOCK_BLUE_PRESS_PASSES, DIRT_BLOCK_ENTITY_ID, FLOOR_TILE_ID, GRAVEL_TILE_ID, OPPOSITE_DIRECTION, SUNK_BLOCK_TILE_ID, spentBombItem } from '../coreConstants';
 import { turnClockwise } from '../lynx/directions';
 import { Direction, EntityDefinition, RuntimeEntity, TileDefinition } from '../types';
 import { isPushAllowed } from './epoxyArrowBlocks';
@@ -541,12 +541,15 @@ function refusesHazard(w: EpoxyWorld, type: string, hazard: NonNullable<TileDefi
 }
 
 /**
- * On a converted CC3D level a bomb acts for its whole cell (cc3dTerrainRules.terrainAdmits), so the floor under it refuses no
- * block: the block steps in and sets it off (cc3dEvidenceBombAndWall.test.ts).
+ * On a converted CC3D level a bomb on top of its cell acts for the whole cell (cc3dTerrainRules.terrainAdmits), so the floor
+ * under it refuses no block: the block steps in and sets it off. A bomb kept under a door, a gate or a false wall does not act:
+ * the cover, which is then the terrain, decides (cc3dEvidenceBombAndWall.test.ts).
  */
 function holdsCc3dBomb(w: EpoxyWorld, x: number, y: number): boolean {
   const item = w.items[y][x];
-  return w.cc3dPace && item !== null && ConfigRegistry.getTile(item).hazard === 'bomb';
+  if (!w.cc3dPace || item === null || ConfigRegistry.getTile(item).hazard !== 'bomb') return false;
+  const cover = ConfigRegistry.getTile(w.terrain[y][x]);
+  return cover.requiredKey === undefined && cover.requiresAllChips !== true && cover.id !== BLUE_WALL_FAKE_TILE_ID;
 }
 
 /** Whether the terrain of a cell (tile, thin walls, swivel edges) lets a block in, with its items and occupants left aside. */

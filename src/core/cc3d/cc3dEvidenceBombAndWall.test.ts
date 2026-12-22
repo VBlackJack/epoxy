@@ -17,7 +17,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 import { loadTestConfigs } from '../../test/loadTestConfigs';
-import { playShots, room, stack, withMob } from './cc3dEvidenceRig';
+import { playBots, playShots, room, stack, withMob } from './cc3dEvidenceRig';
 import type { ShotRun } from './cc3dEvidenceRig';
 import type { GlyphMeaning } from './cc3dTestMaps';
 import type { Cc3dMobKind, Cc3dTerrainKind as TerrainKind } from './model';
@@ -71,6 +71,46 @@ describe('a bomb acts for its whole cell: the floor under it refuses no block', 
     const run = same(['@MB..'], { M: pushed, B: bombOn(under) });
     expect(run.frames[1].cc3d.player).toBe('2,1');
     expect(run.frames[RUN_TICKS].cc3d.bodies).toBe('');
+  });
+});
+
+/** A cover that keeps a bomb buried; the fish keeps the gates closed. */
+const COVERS: ReadonlyArray<readonly [string, TerrainKind, { color?: 'red' }]> = [
+  ['a key door', 'door', { color: 'red' }],
+  ['a closed blue gate', 'socket', {}],
+  ['a red gate', 'socket_red', {}],
+  ['a false wall', 'false_wall', {}]
+];
+const fish: GlyphMeaning = { item: { kind: 'fish' } };
+const covered = (kind: TerrainKind, extra: { color?: 'red' }): GlyphMeaning => stack({ kind: 'floor' }, { kind: 'bomb' }, { kind, ...extra });
+
+describe('a bomb kept under a cover does not act: the cover decides', () => {
+  const pushed: ReadonlyArray<readonly [string, GlyphMeaning]> = [
+    ['dirt block', block('block_dirt')],
+    ['ice block', block('block_ice')],
+    ['colour block', block('block_color')],
+    ['reflector', reflector],
+    ['robot', withMob({}, { kind: 'bot_static', dir: 'N' })]
+  ];
+  describe.each(COVERS)('%s', (_cover, kind, extra) => {
+    it.each(pushed)('a pushed %s stays where it is', (_name, mob) => {
+      // The bomb under the cover is an item of the converted level and nothing in CC3D: the items are not compared.
+      const run = playShots({ rows: room('@MB.i'), glyphs: { M: mob, B: covered(kind, extra), i: fish }, moves: '' }, 'E', RUN_TICKS, 'ticks', RUN_TICKS + 1, {
+        started: false,
+        skipPending: ['player', 'bodies'],
+        fields: ['player', 'bodies', 'shots', 'terrain']
+      });
+      expect(run.mismatch, JSON.stringify(run.mismatch)).toBeNull();
+      expect(run.frames[RUN_TICKS].cc3d.player).toBe('1,1');
+      expect(run.frames[RUN_TICKS].cc3d.bodies).toContain('@2,1');
+    });
+
+    it('stops the beam of a robot: the player behind it lives', () => {
+      // The player steps down into the row of the robot, on the far side of the cover, and back.
+      const run = playBots({ rows: room('..@.i', 'RB...'), glyphs: { R: withMob({}, { kind: 'bot_static', dir: 'E' }), B: covered(kind, extra), i: fish }, moves: '' }, 'SN', 40, 'ticks', 16);
+      expect(run.mismatch).toBeNull();
+      expect(run.pair.epoxy.getPlayer().alive).toBe(true);
+    });
   });
 });
 
