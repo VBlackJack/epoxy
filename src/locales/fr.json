@@ -565,7 +565,7 @@
         },
         "empty_library": {
           "message": {
-            "label": "Vous n'avez pas encore de pack. Un pack est une collection de niveaux que vous construisez et jouez."
+            "label": "Vous n'avez pas encore de pack. Un pack est une collection de niveaux que vous construisez et jouez, ou que vous importez d'un fichier."
           },
           "create": {
             "action": "Créer mon premier pack"

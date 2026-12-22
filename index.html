@@ -958,7 +958,10 @@
             <section id="packs-detail" class="packs-detail" aria-labelledby="packs-detail-title">
               <div id="packs-empty-library" class="packs-empty hidden">
                 <p data-i18n="app.packs.manager.empty_library.message.label"></p>
-                <button id="packs-first-pack-btn" class="hud-btn primary" type="button" data-i18n="app.packs.manager.empty_library.create.action"></button>
+                <div class="packs-empty-actions">
+                  <button id="packs-first-pack-btn" class="hud-btn primary" type="button" data-i18n="app.packs.manager.empty_library.create.action"></button>
+                  <button id="packs-first-import-btn" class="hud-btn" type="button" data-i18n="app.packs.import_btn.action" data-i18n-title="app.packs.import_formats.label"></button>
+                </div>
               </div>
               <div id="packs-selected" class="packs-selected hidden">
                 <div class="packs-detail-header">

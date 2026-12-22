@@ -365,6 +365,7 @@ export class PackManager {
     });
 
     byId('packs-import-btn')?.addEventListener('click', () => this.host.importFile());
+    byId('packs-first-import-btn')?.addEventListener('click', () => this.host.importFile());
     byId('packs-delete-imported-btn')?.addEventListener('click', () => {
       void this.host.deleteImportedPacks().then(() => this.refresh());
     });

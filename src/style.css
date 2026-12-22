@@ -3277,6 +3277,12 @@ body.touch-overlay .play-shell .lcd-screen .cc2-banner {
   margin: 0;
 }
 
+.packs-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stack-gap);
+}
+
 /* The sentence keeps a gap above the action or the card that follows it */
 .packs-empty > p,
 p.packs-empty,

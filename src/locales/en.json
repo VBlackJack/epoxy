@@ -565,7 +565,7 @@
         },
         "empty_library": {
           "message": {
-            "label": "You have no pack yet. A pack is a collection of levels that you build and play."
+            "label": "You have no pack yet. A pack is a collection of levels that you build and play, or import from a file."
           },
           "create": {
             "action": "Create my first pack"
