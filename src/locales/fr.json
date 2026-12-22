@@ -1116,6 +1116,9 @@
           "several_files": {
             "label": "Cette archive contient {count} fichiers de niveaux qui s'importent un par un. Extrayez-la et importez-les séparément. Rien n'a été importé."
           },
+          "accepted": {
+            "label": "Vous pouvez importer :\n{formats}"
+          },
           "held": {
             "label": "Elle contient, par type : {list}."
           },

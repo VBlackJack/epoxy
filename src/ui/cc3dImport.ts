@@ -183,8 +183,8 @@ export function convertImportedLevels(decoded: readonly CompiledLevel[]): { leve
   return { levels, summary: { imported: levels.length, exact, approx, lostLevels, invalidLevels, failedLevels, levelLabels } };
 }
 
-/** The title cut to the report limit, with an ellipsis when it was cut. */
-function cappedTitle(title: string): string {
+/** A title or a name cut to the report limit, with an ellipsis when it was cut. */
+export function cappedTitle(title: string): string {
   const codePoints = Array.from(title);
   return codePoints.length > REPORT_TITLE_MAX_CHARS ? `${codePoints.slice(0, REPORT_TITLE_MAX_CHARS).join('').trimEnd()}${REPORT_TITLE_ELLIPSIS}` : title;
 }

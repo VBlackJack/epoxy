@@ -20,8 +20,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { i18n, t } from '../i18n/I18nManager';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { handleImportedFiles } from './packImport';
-import { ZIP_CONTENT_TYPES_LISTED_MAX, ZIP_NESTED_LISTED_MAX } from './zipImport';
-import { buildZip, bytesOf } from '../test/zipFixtures';
+import { expandZipFile, ZIP_CONTENT_TYPES_LISTED_MAX, ZIP_NESTED_LISTED_MAX } from './zipImport';
+
+/** A compression method the reader does not know: the entry is refused. */
+const UNSUPPORTED_METHOD = 99;
+import { buildZip, bytesOf, nodeInflater } from '../test/zipFixtures';
+import { ConfigRegistry } from '../config/ConfigRegistry';
+import { datSetLimitsFrom } from './datSetImport';
 
 const zipFile = (name: string, names: readonly string[]): File =>
   new File([buildZip(names.map((entry) => ({ name: entry, data: bytesOf('x') }))).slice().buffer as ArrayBuffer], name);
@@ -62,6 +67,37 @@ describe('the message of an archive with no level file', () => {
   it('caps the list of types', async () => {
     const names = Array.from({ length: ZIP_CONTENT_TYPES_LISTED_MAX + 1 }, (_, i) => `file.x${i}`);
     expect(await messageFor(names)).toContain('and 1 other type.');
+  });
+
+  it('tells one sentence per line, the accepted formats after a lead-in', async () => {
+    const lines = (await messageFor(['a.txt', 'one.zip'])).split('\n');
+    expect(lines).toHaveLength(5);
+    expect(lines[3]).toBe('You can import:');
+    expect(lines[4]).toBe(t('app.packs.import_formats.label'));
+  });
+
+  it('adds the refused entries only, never a second list by type', async () => {
+    const message = await messageFor(['a.txt', '../out.txt']);
+    expect(message).toContain('Refused ../out.txt');
+    expect(message).not.toContain('Ignored by type');
+    expect(message.indexOf('Refused')).toBeGreaterThan(message.indexOf('You can import:'));
+  });
+
+  it('cuts a long archive name and a long type', async () => {
+    const message = await messageFor([`dir/${'n'.repeat(60)}.zip`, `a.${'x'.repeat(60)}`]);
+    expect(message).toContain(`: ${'n'.repeat(40)}....`);
+    expect(message).toContain(`.${'x'.repeat(39)}... 1.`);
+    expect(message).not.toContain('dir/');
+  });
+
+  it('is not the message of an archive whose level file was refused', async () => {
+    const damaged = buildZip([{ name: 'level.xsb', data: bytesOf('#####'), method: UNSUPPORTED_METHOD }, { name: 'a.txt', data: bytesOf('x') }]);
+    const source = new File([damaged.slice().buffer as ArrayBuffer], 'docs.zip');
+    const config = ConfigRegistry.getGame().import;
+    const limits = { ...config.zip, maxFileBytes: config.maxFileBytes, datSet: datSetLimitsFrom(config) };
+    const result = await expandZipFile(source, limits, nodeInflater);
+    expect(result).toMatchObject({ ok: false, error: 'no_levels' });
+    expect(!result.ok && result.error !== 'needs_choice' && result.noCandidate).toBeUndefined();
   });
 
   it('writes the same in French', async () => {

@@ -44,7 +44,9 @@ import {
   extractChosenZipEntry,
   isZipFileName,
   zipExpandErrorMessage,
+  zipRefusedLines,
   zipReportLines,
+  ZIP_MESSAGE_LINE_BREAK,
   type ZipExpansion,
   type ZipReport
 } from './zipImport';
@@ -467,8 +469,11 @@ async function handleZipFile(host: PackImportHost, file: ImportFileLike): Promis
     if (!result.ok) {
       if (result.error === 'needs_choice') return;
       // The error and the refused entries go in one dialog: a second one would replace the first.
-      const refusedLines = result.report && result.report.counts.refused > 0 ? zipReportLines(result.report) : [];
-      await host.showStatus(combineStatusMessages(zipExpandErrorMessage(result, limits), ...refusedLines));
+      // An archive with no level already says what it held: only the refused entries are added to it.
+      const { report, noCandidate } = result;
+      const refusedLines = report && report.counts.refused > 0 ? (noCandidate ? zipRefusedLines(report) : zipReportLines(report)) : [];
+      const message = zipExpandErrorMessage(result, limits);
+      await host.showStatus(noCandidate ? [message, ...refusedLines].join(ZIP_MESSAGE_LINE_BREAK) : combineStatusMessages(message, ...refusedLines));
       return;
     }
     let imported: boolean;

@@ -2340,6 +2340,8 @@ body.fullscreen-mode .view-section {
   margin: 0;
   /* Line breaks of the message (one validator issue per line) show as written. */
   white-space: pre-line;
+  /* A file name without spaces must not push past the dialog. */
+  overflow-wrap: anywhere;
   color: var(--text-main);
   font-size: 0.9rem;
   line-height: 1.4;

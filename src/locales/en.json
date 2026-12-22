@@ -1116,6 +1116,9 @@
           "several_files": {
             "label": "This archive holds {count} level files that import one at a time. Extract it and import them separately. Nothing was imported."
           },
+          "accepted": {
+            "label": "You can import:\n{formats}"
+          },
           "held": {
             "label": "It holds, by type: {list}."
           },
