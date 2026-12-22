@@ -22,6 +22,9 @@ export const FLOOR_TILE_ID = 'floor';
 /** Terrain id of gravel, which the converted CC3D pace refuses to reflectors. */
 export const GRAVEL_TILE_ID = 'gravel';
 
+/** Terrain id of the push-up wall before it rises. */
+export const RECESSED_WALL_TILE_ID = 'recessed_wall';
+
 /** Terrain used to fill the cells of a map that lie outside a smaller level. */
 export const WALL_TILE_ID = 'wall';
 

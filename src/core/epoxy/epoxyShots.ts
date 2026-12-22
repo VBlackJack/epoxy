@@ -18,7 +18,7 @@ import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS } from '../../config/constants';
 import { isEdgeBlockedBetween } from '../EdgeRules';
 import { AudioManager } from '../../audio/AudioManager';
-import { EXIT_TILE_ID, FLOOR_TILE_ID, STONE_DEATH_REASON_KEY, STONE_SHOT_PAYLOAD, reflectOnMirror, spentBombItem } from '../coreConstants';
+import { EXIT_TILE_ID, FLOOR_TILE_ID, STONE_DEATH_REASON_KEY, STONE_SHOT_PAYLOAD, reflectOnMirror, spentBombItem, RECESSED_WALL_TILE_ID } from '../coreConstants';
 import { Direction, PlayerState, RuntimeEntity, Shot, ShotEffect } from '../types';
 import { isLitChargeItem } from './epoxyCharges';
 import { countDownShot, setShotCooldown } from './cc3dCountdown';
@@ -117,7 +117,6 @@ type ShotEntry = { flies: true; dir: Direction } | { flies: false };
 const ENDED: ShotEntry = { flies: false };
 
 /** The tiles a CC3D shot passes although Epoxy's native shot stops at them (CC3D stops a shot only at the blockers listed in cc3dLasers). */
-const RECESSED_WALL_TILE_ID = 'recessed_wall';
 const CC3D_SHOT_PASSES_TILES: readonly string[] = [EXIT_TILE_ID, RECESSED_WALL_TILE_ID];
 
 /**

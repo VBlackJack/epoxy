@@ -17,7 +17,7 @@
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
-import { BLOCK_TARGET_TILE_ID, BLUE_REVERSE_ACTION, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, toggleParityBitOf, toggleWallOtherForm } from '../coreConstants';
+import { BLOCK_TARGET_TILE_ID, BLUE_REVERSE_ACTION, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, toggleParityBitOf, toggleWallOtherForm, RECESSED_WALL_TILE_ID } from '../coreConstants';
 import { cellEdgeMask, isEdgeBlockedAt } from '../EdgeRules';
 import { SeededRandom } from '../Random';
 import { underlayAt, underlayMap } from '../Underlays';
@@ -1691,9 +1691,11 @@ export function monsterLeavesCell(w: EpoxyWorld, entity: RuntimeEntity): void {
   const def = ConfigRegistry.getEntityDef(entity.type);
   const afloat = def?.leavesTurtlesAfloat === true;
   const tile = ConfigRegistry.getTile(w.terrain[entity.y][entity.x]);
+  // CC3D raises a push-up wall behind any monster that leaves it, not only one that walks turtles (cc3dEvidenceBombAndWall.test.ts).
+  const raisesWall = w.cc3dPace && w.terrain[entity.y][entity.x] === RECESSED_WALL_TILE_ID;
   if (tile.barsMonsters !== undefined || tile.heldWhileOccupied === true || tile.buttonAction === 'hold_trap') {
     leaveCell(w, entity.x, entity.y, { leaver: entity, afloat });
-  } else if (def?.entersTurtles === true && !afloat) {
+  } else if (raisesWall || (def?.entersTurtles === true && !afloat)) {
     leaveCell(w, entity.x, entity.y);
   }
 }

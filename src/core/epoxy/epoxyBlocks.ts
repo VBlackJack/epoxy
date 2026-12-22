@@ -467,12 +467,15 @@ function defersArrival(w: EpoxyWorld, block: RuntimeEntity, destX: number, destY
 }
 
 /**
- * Whether a block that reaches this cell takes a whole step to do so: not onto ice or a force floor, which act at once. On the CC2
+ * Whether a block that reaches this cell takes a whole step to do so: not onto ice or a force floor, which act at once. On the CC3D
+ * pace a bomb lying on the cell covers that floor, so it acts when the step ends (cc3dEvidenceBombAndWall.test.ts). On the CC2
  * engine a teleporter is a step-end cell too (Lexy on_arrive, game.js 2177-2194: only ice and force floors shorten a step): the block
  * teleports when the step ends, the unpowered red pad (teleportsToSelf) included. Every other engine, and the CC3D pace, keep the old
  * timing: a teleporter acts at once.
  */
 export function arrivesAtStepEnd(w: EpoxyWorld, x: number, y: number): boolean {
+  const item = w.items[y][x];
+  if (w.cc3dPace && item !== null && ConfigRegistry.getTile(item).hazard === 'bomb') return true;
   const tile = ConfigRegistry.getTile(w.terrain[y][x]);
   if (usesCc2Engine(w.level) && !w.cc3dPace) return tile.slideType === undefined;
   return tile.slideType === undefined && tile.isTeleporter !== true && tile.teleportsToSelf !== true;
