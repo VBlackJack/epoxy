@@ -103,7 +103,7 @@ export function replaySeed(seed: number, mode: FuzzMode, moveCount: number, fami
     ...head,
     ...(record.results[mode]?.clockDrift === undefined ? [] : [`clock drift from move ${record.results[mode]?.clockDrift}`]),
     mismatch ? `first mismatch: ${unit} ${mismatch.at}, ${mismatch.kind}: ${mismatch.detail}` : `no mismatch (stop: ${record.results[mode]?.stop ?? 'last move'})`,
-    ...(record.results[mode]?.facingDrift === undefined ? [] : [`bot or arrow block facing differs from ${unit} ${record.results[mode]?.facingDrift}`]),
+    ...(record.results[mode]?.facingDrift === undefined ? [] : [`bot facing differs from ${unit} ${record.results[mode]?.facingDrift}`]),
     ...(record.earlyStart === undefined ? [] : [`before the first step: ${record.earlyStart}`]),
     ...errors,
     `presses up to it (direction@${unit} whose frame it leads to): ${presses.join(' ')}`,

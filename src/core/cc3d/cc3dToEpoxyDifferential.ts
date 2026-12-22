@@ -380,8 +380,7 @@ export class DifferentialPair {
   }
 
   /**
-   * The first entity that shows a facing (a bot, an arrow block) standing on the same cell in both engines and turned
-   * another way, or null. Apart from `compare`: a wrong facing need not end a comparison.
+   * The first bot standing on the same cell in both engines and turned another way, or null. Apart from `compare`: a wrong facing need not end a comparison.
    */
   public facingDifference(): string | null {
     const kinds = this.mobKinds();

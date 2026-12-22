@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import type { FuzzReport, GateSettings } from './report';
 
@@ -81,4 +81,12 @@ export function familiesBaselinePath(baselinePath: string, fileName: string, fam
   const path = join(dirname(baselinePath), fileName);
   if (!existsSync(path)) throw new Error(`No ${fileName} beside the baseline; set CC3D_FUZZ_FAMILY_SEEDS=0 to leave the families out`);
   return path;
+}
+
+/**
+ * True when a marker file holds this run's process id and is not older than the run. A process id is reused by the
+ * system, so the id alone could take a marker of an earlier run for one of this run.
+ */
+export function isMarkerOfRun(path: string, run: number, runStartedMs: number): boolean {
+  return existsSync(path) && readFileSync(path, 'utf8') === String(run) && statSync(path).mtimeMs >= runStartedMs;
 }

@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cc3dLevel, type GlyphMeaning } from '../../core/cc3d/cc3dTestMaps';
@@ -23,10 +25,10 @@ import { GameEngine } from '../../core/GameEngine';
 import { SeededRandom } from '../../core/Random';
 import type { CompiledLevel, Direction } from '../../core/types';
 import { loadTestConfigs } from '../loadTestConfigs';
-import { FUZZ_FAMILIES, generateFuzzMap, fuzzMoves } from './generator';
+import { FUZZ_FAMILIES, generateFuzzMap, fuzzMoves, type FuzzFamily } from './generator';
 import { REPORT_FORMAT, blockingOf, compareReports, comparisonMarkdown, toJson, type FuzzReport } from './report';
 import { BASE_MODES, END_TICK_KIND, FUZZ_MODES, earlyStartOf, fuzzSeed, lateStartOf, refusedLead, runMode, type MapRecord, type ModeResult } from './runner';
-import { familiesBaselinePath, gateFromEnv, numberFromEnv, readBaseline, refuseReplayWithBaseline } from './runSettings';
+import { familiesBaselinePath, gateFromEnv, isMarkerOfRun, numberFromEnv, readBaseline, refuseReplayWithBaseline } from './runSettings';
 
 const SEED = 1;
 const DETERMINISM_SEEDS = [1, 2, 3];
@@ -36,6 +38,7 @@ const SHORT_WALK = 60;
 const PINNED_SEEDS = 20;
 const PINNED_MAPS_HASH = '81c58444';
 const PINNED_FAMILIES_HASH = '946bfc63';
+const PINNED_FLOOR_START_HASH = 'd54ca191';
 const FAMILY_SEEDS = 40;
 const ROOM = ['#######', '#@...X#', '#.....#', '#######'];
 const PRESSES: Direction[] = ['E', 'E', 'S', 'W', 'N'];
@@ -123,13 +126,17 @@ describe('CC3D differential fuzz', () => {
   });
 
   it('keeps the maps of each family as they are', () => {
-    const maps = FUZZ_FAMILIES.flatMap((family) =>
-      Array.from({ length: PINNED_SEEDS }, (_, i) => {
-        const map = generateFuzzMap(SEED + i, family);
-        return [map.rows, map.glyphs, fuzzMoves(SEED + i, SHORT_WALK, family)];
-      })
-    );
-    expect(SeededRandom.seedFromString(JSON.stringify(maps)).toString(16)).toBe(PINNED_FAMILIES_HASH);
+    const hashOf = (families: readonly FuzzFamily[]): string => {
+      const maps = families.flatMap((family) =>
+        Array.from({ length: PINNED_SEEDS }, (_, i) => {
+          const map = generateFuzzMap(SEED + i, family);
+          return [map.rows, map.glyphs, fuzzMoves(SEED + i, SHORT_WALK, family)];
+        })
+      );
+      return SeededRandom.seedFromString(JSON.stringify(maps)).toString(16);
+    };
+    expect(hashOf(FUZZ_FAMILIES.filter((family) => family !== 'floor-start'))).toBe(PINNED_FAMILIES_HASH);
+    expect(hashOf(['floor-start'])).toBe(PINNED_FLOOR_START_HASH);
   });
 
   it.each(FUZZ_FAMILIES)('builds valid %s maps, each with what the family is about', (family) => {
@@ -152,14 +159,30 @@ describe('CC3D differential fuzz', () => {
     expect(underway[1] - underway[0]).toBeLessThan(atRest[1] - atRest[0]);
   });
 
-  it('midstep: plays on until CC3D has spent a press it holds', () => {
-    const source = cc3dLevel(ROOM);
-    const move = GameEngine.prototype.attemptPlayerMove;
-    // An Epoxy that drops every press made during a step: only the CC3D player then makes the second move.
-    vi.spyOn(GameEngine.prototype, 'attemptPlayerMove').mockImplementation(function (this: GameEngine, dir: Direction) {
-      return this.getPlayer().moveCooldown === 0 && move.call(this, dir);
-    });
-    expect(runMode(source, convert(source), SEED, 'midstep', ['E', 'E']).mismatch?.kind).toBe('player');
+  it('midstep: gives Epoxy a press made under way when CC3D uses it, and compares what follows', () => {
+    const { source, converted } = sealedTrap();
+    // The second press is made while the first step is under way; it leaves the trap in CC3D only.
+    const result = runMode(source, converted, SEED, 'midstep', ['E', 'E']);
+    expect(result).toMatchObject({ mismatch: { kind: 'player' }, presses: 2 });
+  });
+
+  it('puts a floor-start player on ice or a force floor', () => {
+    const map = generateFuzzMap(SEED, 'floor-start');
+    expect(['ice', 'force', 'force_random']).toContain(map.glyphs['@']?.stack?.[0].kind);
+  });
+
+  it('takes a marker for this run only with its process id and a time after its start', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'cc3d-fuzz-marker-'));
+    const path = join(folder, 'merged.run');
+    try {
+      writeFileSync(path, String(SEED), 'utf8');
+      expect(isMarkerOfRun(path, SEED, 0)).toBe(true);
+      expect(isMarkerOfRun(path, SEED + 1, 0)).toBe(false);
+      expect(isMarkerOfRun(path, SEED, Number.MAX_SAFE_INTEGER)).toBe(false);
+      expect(isMarkerOfRun(join(folder, 'none'), SEED, 0)).toBe(false);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it('names a family map in a comparison, and never blocks on midstep', () => {
@@ -182,7 +205,7 @@ describe('CC3D differential fuzz', () => {
     DETERMINISM_TIMEOUT_MS
   );
 
-  it.each(BASE_MODES)('%s: finds no difference on a plain room and its conversion', (mode) => {
+  it.each(FUZZ_MODES)('%s: finds no difference on a plain room and its conversion', (mode) => {
     const source = cc3dLevel(ROOM);
     const result = runMode(source, convert(source), SEED, mode, PRESSES);
     expect(result.mismatch).toBeNull();
@@ -197,7 +220,7 @@ describe('CC3D differential fuzz', () => {
     expect(result.mismatch).not.toBeNull();
   });
 
-  it.each(BASE_MODES)('%s: reports a difference that appears after a move, the last one included', (mode) => {
+  it.each(FUZZ_MODES)('%s: reports a difference that appears after a move, the last one included', (mode) => {
     const { source, converted } = sealedTrap();
     expect(runMode(source, converted, SEED, mode, ['E']).mismatch).toBeNull();
     const mismatch = runMode(source, converted, SEED, mode, ['E', 'E']).mismatch;
@@ -215,7 +238,7 @@ describe('CC3D differential fuzz', () => {
     for (const mode of ['settle', 'lockstep'] as const) expect(runMode(source, converted, SEED, mode, PRESSES).mismatch?.kind).toBe('entities');
   });
 
-  it.each(BASE_MODES)('%s: reads a shooter, its controller and its shots as their conversion', (mode) => {
+  it.each(FUZZ_MODES)('%s: reads a shooter, its controller and its shots as their conversion', (mode) => {
     const source = cc3dLevel(SHOOTER_ROWS, { glyphs: SHOOTER_GLYPHS });
     const result = runMode(source, convert(source), SEED, mode, ['E', 'E', 'W', 'W']);
     expect(result.mismatch).toBeNull();
@@ -381,10 +404,10 @@ describe('CC3D differential fuzz', () => {
     expect(comparison.newLateStart).toEqual([1, 2]);
     expect(comparison.goneLateStart).toEqual([3, 4]);
     expect(comparison.goneEarlyStart).toEqual([6]);
-    expect(blockingOf(comparison)).toEqual(['early-start 7', 'late-start 1', 'late-start 2']);
+    expect(blockingOf(comparison)).toEqual(['left-exact 5', 'early-start 7', 'late-start 1', 'late-start 2']);
   });
 
-  it.each(BASE_MODES)('%s: records a bot that faces another way, without ending the run', (mode) => {
+  it.each(FUZZ_MODES)('%s: records a bot that faces another way, without ending the run', (mode) => {
     const source = cc3dLevel(['#######', '#@...X#', '#.....#', '###b###', '#######'], {
       glyphs: { b: { mob: { kind: 'bot_static', dir: 'S' } } }
     });
@@ -456,7 +479,7 @@ describe('CC3D differential fuzz', () => {
     expect(comparison.newEarlyStart).toEqual([7]);
     expect(comparison.verdictChanged.map((change) => change.seed)).toEqual([1, 2, 3]);
     expect(comparison.leftExact).toEqual([1, 2, 3]);
-    expect(blockingOf(comparison)).toEqual(['convert 2', 'left-exact 1', 'left-exact 2', 'left-exact 3', 'plain 1', 'plain 5', 'plain 6']);
+    expect(blockingOf(comparison)).toEqual(['convert 2', 'left-exact 1', 'left-exact 2', 'left-exact 3', 'early-start 7', 'plain 1', 'plain 5', 'plain 6']);
   });
 
   it('blocks a clean run on an exact map that now stops early, and lists the runs that play fewer presses', () => {
@@ -472,7 +495,7 @@ describe('CC3D differential fuzz', () => {
     const comparison = compareReports(before, after);
     expect(comparison.modes[0].newPartialStop).toEqual([1, 2]);
     expect(comparison.modes[0].fewerPresses).toEqual([1, 2, 3, 5]);
-    expect(blockingOf(comparison)).toEqual(['plain 1', 'plain 2']);
+    expect(blockingOf(comparison)).toEqual(['left-exact 3', 'plain 1', 'plain 2']);
   });
 
   it('blocks what left exact unless expected, a watched family and, when asked, every start difference', () => {

@@ -87,7 +87,7 @@ export interface FuzzMap {
  * Sets of maps aimed at one mechanism, each with its own features and random stream, so that adding one leaves the maps
  * of the base set and of the other families as they are.
  */
-export const FUZZ_FAMILIES = ['speed-orb', 'laser-room', 'legs-plates', 'slide-start', 'first-side-wall', 'stacked'] as const;
+export const FUZZ_FAMILIES = ['speed-orb', 'laser-room', 'legs-plates', 'slide-start', 'first-side-wall', 'stacked', 'floor-start'] as const;
 export type FuzzFamily = (typeof FUZZ_FAMILIES)[number];
 
 /** The moves of a map: one direction per letter, drawn from its seed. */
@@ -429,6 +429,18 @@ const FAMILIES: Readonly<Record<FuzzFamily, Family>> = {
     ],
     extras: [baseFeature('monster'), baseFeature('bomb'), baseFeature('ground')]
   },
+  'floor-start': {
+    always: [
+      {
+        name: 'floor_under_player',
+        add: (b, player) => {
+          const ground = b.pick([ICE_GROUND, FORCE_GROUND, RANDOM_FORCE_GROUND]);
+          b.claim(player, ground(b.pick(DIRECTIONS)));
+        }
+      }
+    ],
+    extras: [baseFeature('ice'), baseFeature('force'), baseFeature('blocks'), baseFeature('monster')]
+  },
   stacked: {
     always: [
       { name: 'stack', add: (b) => times(b, 2, 5, () => b.place({ stack: stacked(b) })) },
@@ -471,6 +483,9 @@ function toRows(board: Board, playerIndex: number): { rows: string[]; glyphs: Re
   };
   const wall = WALL_GLYPH.repeat(board.width + 2);
   const rows = [wall];
+  // A player who starts on something else than plain floor: the player glyph takes that meaning.
+  const under = board.cells[playerIndex];
+  if (under !== null) glyphs[PLAYER_GLYPH] = under;
   for (let y = 0; y < board.height; y++) {
     let row = WALL_GLYPH;
     for (let x = 0; x < board.width; x++) {

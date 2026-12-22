@@ -24,7 +24,7 @@ import { replaySeed } from '../src/test/cc3dDifferentialFuzz/replay';
 import { REPORT_FORMAT, blockingOf, compareReports, comparisonMarkdown, toJson, toMarkdown, type FuzzReport, type GateSettings } from '../src/test/cc3dDifferentialFuzz/report';
 import { FUZZ_FAMILIES, type FuzzFamily } from '../src/test/cc3dDifferentialFuzz/generator';
 import { BASE_MODES, DEFAULT_FUZZ_MOVES, FUZZ_MODES, fuzzSeed, type FuzzMode, type MapRecord } from '../src/test/cc3dDifferentialFuzz/runner';
-import { familiesBaselinePath, gateFromEnv, numberFromEnv, readBaseline, refuseReplayWithBaseline } from '../src/test/cc3dDifferentialFuzz/runSettings';
+import { familiesBaselinePath, gateFromEnv, isMarkerOfRun, numberFromEnv, readBaseline, refuseReplayWithBaseline } from '../src/test/cc3dDifferentialFuzz/runSettings';
 import { loadTestConfigs } from '../src/test/loadTestConfigs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,7 +43,7 @@ const DEFAULT_SEED_START = 1;
 const DEFAULT_SEED_COUNT = 2000;
 const DEFAULT_FAMILY_SEED_COUNT = 200;
 const FAMILY_SEED_START = 1;
-export const SHARD_COUNT = 2;
+const SHARD_COUNT = 2;
 /** How long a finished shard waits for the other one to have started. */
 const SHARD_START_WAIT_MS = 30_000;
 const SHARD_START_POLL_MS = 250;
@@ -81,7 +81,7 @@ function startedPath(outDir: string, index: number): string {
 
 /** True when a marker file was written by this run. */
 function ofThisRun(path: string): boolean {
-  return existsSync(path) && readFileSync(path, 'utf8') === String(process.ppid);
+  return isMarkerOfRun(path, process.ppid, performance.timeOrigin - SHARD_START_WAIT_MS);
 }
 
 function headOf(report: FuzzReport | null): Head | null {

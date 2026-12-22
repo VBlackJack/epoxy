@@ -28,7 +28,7 @@ import { fuzzMoves, generateFuzzMap, type FuzzFamily } from './generator';
 /**
  * Plays one CC3D level and its conversion with the same presses. Play starts as in the game, at the player's first
  * accepted step: the leading presses that both engines refuse, with the same result, are dropped. What moves before that
- * step is looked for apart, over a few idle ticks (`earlyStart`). The facing of bots and arrow blocks is compared apart
+ * step is looked for apart, over a few idle ticks (`earlyStart`). The facing of the bots is compared apart
  * too (`facingDrift`): it is recorded and the run goes on. The three ways:
  *
  * - `plain`: each engine settles on its own after a press, then the player, the level state, the inventory and the terrain
@@ -47,7 +47,9 @@ import { fuzzMoves, generateFuzzMap, type FuzzFamily } from './generator';
  *   Epoxy takes a key or a tool when the step onto it starts, CC3D when it ends: while such a step is under way the keys,
  *   the tools and that item are left out, the run is marked `earlyPickup`, and everything is compared again at rest.
  * - `midstep`: as `lockstep`, but the next move is also pressed one to three ticks after the last press while a step is
- *   still under way. Not in the blocking list of a comparison.
+ *   still under way. The CC3D engine keeps that press until the step ends; Epoxy is given it at the tick where CC3D uses
+ *   it, so the run goes on to what comes after. That Epoxy would refuse it earlier is therefore not compared. Not in the
+ *   blocking list of a comparison.
  */
 
 export type FuzzMode = 'plain' | 'settle' | 'lockstep' | 'midstep';
@@ -87,7 +89,7 @@ export interface ModeResult {
   mismatch: FuzzMismatch | null;
   /** Presses played, the dropped leading ones not counted. */
   presses: number;
-  /** The first tick (lockstep) or move at which a bot or arrow block faced another way in the two engines. */
+  /** The first tick (lockstep) or move at which a bot faced another way in the two engines. */
   facingDrift?: number;
   /** Why the run stopped before its last move with no mismatch. */
   stop?: 'ended' | 'looping' | 'monster_timing';
@@ -214,6 +216,8 @@ function runLockstep(pair: DifferentialPair, moves: readonly Direction[], option
   });
   let earlyPickup = false;
   let facingDrift: number | undefined;
+  /** The press made under way that CC3D keeps and Epoxy has not been given yet. */
+  let held: Direction | null = null;
   /** The cell of a step under way onto an item Epoxy has taken and CC3D has not, or undefined. */
   const pickupUnderway = (): { x: number; y: number } | undefined => {
     const player = pair.rig.player;
@@ -272,26 +276,37 @@ function runLockstep(pair: DifferentialPair, moves: readonly Direction[], option
         continue;
       }
       if (pair.ended) return first ? { mismatch: first } : { mismatch: null, stop: 'ended' };
-      // A press made under way that CC3D still holds: its player is about to move by it, so nothing new is pressed
-      // over it, the run does not end, and the two engines need not be ready at the same tick.
-      const held = midstep && (pair.rig.engine as unknown as { sim: { pending: Direction | null } }).sim.pending !== null;
       const ready = cc3dReady(pair);
-      if (!held && ready !== epoxyReady(pair) && !first) {
+      if (ready !== epoxyReady(pair) && !first) {
         first = mismatchAt(tick, 'ready', readinessDetail(pair));
         continue;
       }
-      // After the last press the run goes on until the player rests again.
-      if (ready && !held && pressed >= moves.length) break;
+      // After the last press the run goes on until the player rests again and CC3D holds no press.
+      if (ready && held === null && pressed >= moves.length) break;
       let dir: Direction | null = null;
-      // Drawn from the number of the press, so two runs press at the same ticks.
-      const underway = midstep && !ready && pressed < moves.length && waited === 1 + (pressed % MIDSTEP_SPREAD_TICKS);
-      if ((ready && !held) || underway) {
+      if (held !== null && pair.rig.player.moveCooldown === 0) {
+        // The CC3D player uses the held press at the next tick.
+        pair.epoxy.attemptPlayerMove(held);
+        held = null;
+        waited = 0;
+      } else if (held === null && ready) {
         dir = moves[pressed++];
         pair.rig.press(dir);
         pair.epoxy.attemptPlayerMove(dir);
-        waited = underway ? waited + 1 : 0;
+        waited = 0;
       } else if (++waited > MAX_SETTLE_TICKS) {
         return first ? { mismatch: first } : { mismatch: null, stop: 'looping' };
+      } else if (
+        midstep &&
+        held === null &&
+        pressed < moves.length &&
+        pair.rig.player.moveCooldown > 0 &&
+        // Drawn from the number of the press, so two runs press at the same ticks.
+        waited === 1 + (pressed % MIDSTEP_SPREAD_TICKS)
+      ) {
+        held = moves[pressed++];
+        dir = held;
+        pair.rig.press(held);
       }
       pair.rig.tick(1);
       pair.epoxy.tick();
