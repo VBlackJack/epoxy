@@ -290,6 +290,28 @@ describe('the bots that wake on the first press', () => {
   });
 });
 
+describe('a press made once play has begun', () => {
+  const GLYPHS: Record<string, GlyphMeaning> = { z: ON_FLOOR({ kind: 'bot_static', dir: 'S' }), m: ON_FLOOR(BOUNCER) };
+  /** The beam of the bot runs down the column of the cell the player steps into; the bouncer walks into its first cell then. */
+  const ROWS = ['########', '#....z.#', '#..m...#', '#......#', '#..@...#', '########'];
+
+  it('leaves the beams to the end of its tick, so the monster that steps takes the beam first; undone, it does the same', () => {
+    const run = startRun(ROWS, GLYPHS);
+    const presses: readonly Press[] = [[0, 'E'], [4, 'E']];
+    const frames = playTo(run, 5, presses);
+    expect(frames[4].startsWith('P5,4 ')).toBe(true);
+    expect(frames[4]).not.toContain('4,2');
+    expect(frames[5].startsWith('P5,4x ')).toBe(true);
+    expect(run.pair.epoxy.undo()).toBe(true);
+    expect(run.pair.rig.engine.undo()).toBe(true);
+    run.ticks = run.pair.epoxy.getTick();
+    const at = run.ticks;
+    const again = playTo(run, at + 1, [[at, 'E']]);
+    expect(again[at].startsWith('P5,4 ')).toBe(true);
+    expect(again[at + 1].startsWith('P5,4x ')).toBe(true);
+  });
+});
+
 describe('a monster loaded on ice', () => {
   const OPEN_ICE = ['#########', '#.......#', '#.......#', '#...m...#', '#.......#', '#.......#', '#########', '#@.######', '#########'];
 
@@ -531,6 +553,8 @@ describe('a level with no first step that leaves the player alive', () => {
     ['fire that holds a fire orb', { ...stack(FIRE), item: { kind: 'orb_fire' } }, false],
     ['slime', stack({ kind: 'slime' }), true],
     ['a bomb', stack({ kind: 'floor' }, { kind: 'bomb' }), true],
+    ['a bomb lying on dirt', stack({ kind: 'floor' }, { kind: 'bomb' }, { kind: 'dirt' }), true],
+    ['a bomb under a false wall', stack({ kind: 'floor' }, { kind: 'bomb' }, { kind: 'false_wall' }), false],
     ['a wall', terrain('wall'), false],
     ['floor', terrain('floor'), false],
     ['dirt', terrain('dirt'), false],

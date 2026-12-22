@@ -23,12 +23,17 @@ import { EpoxyWorld, canPlayerEnter, getEntityAt, isCellClosedTrap, isDrawnForce
 
 type FirstStep = 'refused' | 'deadly' | 'safe';
 
+/** The tile a converted level plays the CC3D dirt as. */
+const CC3D_DIRT_TILE_ID = 'dirt_3d';
+
 /** Whether the floor of a cell kills a player who steps onto it holding nothing; the boots lying on it protect him. */
 function isDeadlyFloor(w: EpoxyWorld, tile: TileDefinition, x: number, y: number): boolean {
-  // A layer on top of another (dirt, a fake wall, a socket, a door) is what the step meets, not what it covers.
-  if (tile.transformsToOnStep !== undefined || tile.requiresAllChips === true || tile.requiredKey !== undefined) return false;
+  if (tile.requiresAllChips === true || tile.requiredKey !== undefined) return false;
   const item = w.items[y][x];
-  if (item !== null && ConfigRegistry.getTile(item).hazard === 'bomb') return true;
+  const bomb = item !== null && ConfigRegistry.getTile(item).hazard === 'bomb';
+  // A fake wall, a socket or a door covers what lies under it; dirt is a floor, so a bomb on it is what the step meets.
+  if (tile.transformsToOnStep !== undefined) return bomb && tile.id === CC3D_DIRT_TILE_ID;
+  if (bomb) return true;
   return tile.hazard !== undefined && !(tile.protectedByItem !== undefined && item === tile.protectedByItem);
 }
 

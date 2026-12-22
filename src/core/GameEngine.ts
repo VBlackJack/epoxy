@@ -2279,9 +2279,9 @@ export class GameEngine {
           }
         }
       }
-      // The press that starts a converted CC3D level wakes the bots; as on the CC3D engine, the monsters step before a beam
-      // reaches anyone, so it is judged at the end of this tick (cc3dPlayStart.test.ts).
-      if (!(this.w.cc3dPace && this.w.playStartTick === tickAtMove)) resolveLasers(this.ctx);
+      // On the CC3D pace the monsters step before a beam reaches anyone, so an accepted press leaves the beams to the end of its
+      // tick (cc3dPlayStart.test.ts).
+      if (!this.w.cc3dPace) resolveLasers(this.ctx);
       this.checkTargetsWin();
     } else {
       // A move that revealed an underlay and was then rejected still spends the key and drops its undo
