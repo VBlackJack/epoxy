@@ -49,6 +49,34 @@ describe('the message of a level file that is refused', () => {
     expect(messageFor({ name: '1.xml', bytes: xml })).toContain(`XML valide : ${reason} (`);
   });
 
+  it.each([
+    ['<'],
+    ['<?xml version="1.0"?>'],
+    ['<!'],
+    ['<!-'],
+    ['<![CD'],
+    ['<map'],
+    ['<map '],
+    ['<map na'],
+    ['<map name'],
+    ['<map name='],
+    ['<map name="a'],
+    ['<map name="a" /'],
+    ['<map></'],
+    ['<map></ma'],
+    ['<map></map']
+  ])('says a file that stops at %s is cut short', (xml) => {
+    expect(messageFor({ name: '1.xml', bytes: xml })).toContain('le fichier est tronqué (');
+  });
+
+  it('gives logs and tools the English reason and the file name', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const [failure] = decodeCc3dFiles([{ name: '7.xml', bytes: '<map></other>' }], 'Pack').failures;
+    expect(failure.error.message).toContain('unexpected closing tag other');
+    expect(logged).toHaveBeenCalledWith('CC3D import failed:', '7.xml', failure.error);
+    logged.mockRestore();
+  });
+
   it('keeps the text of an exception out of the message', () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const broken: Cc3dFile = {
@@ -58,6 +86,7 @@ describe('the message of a level file that is refused', () => {
       }
     };
     expect(messageFor(broken)).toBe("Le fichier n'a pas pu être lu : la structure du fichier n'est pas valide.");
+    expect(decodeCc3dFiles([broken], 'Pack').failures[0].error.message).toContain('internal reader failure');
     expect(logged).toHaveBeenCalled();
     logged.mockRestore();
   });

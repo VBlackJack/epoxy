@@ -109,13 +109,17 @@ export const CC3D_ERROR_DETAIL_KEYS = {
 
 export type Cc3dImportErrorParams = Readonly<Record<string, string | number>>;
 
-/** Raised when a level file cannot be imported; the UI translates `key` with `params`. */
+/**
+ * Raised when a level file cannot be imported; the UI translates `key` with `params`. `cause` is the English reason:
+ * it takes the place of the translated `detail` in the message, which logs and tools print.
+ */
 export class Cc3dImportError extends Error {
   constructor(
     public readonly key: string,
-    public readonly params: Cc3dImportErrorParams = {}
+    public readonly params: Cc3dImportErrorParams = {},
+    cause?: string
   ) {
-    super(`${key} ${JSON.stringify(params)}`);
+    super(`${key} ${JSON.stringify(cause === undefined ? params : { ...params, detail: cause })}`);
     this.name = 'Cc3dImportError';
   }
 }
@@ -202,19 +206,19 @@ const PI_CLOSE = '?>';
 const CDATA_OPEN = '<![CDATA[';
 const CDATA_CLOSE = ']]>';
 
-function malformed(detailKey: string, position: number): Cc3dImportError {
-  return new Cc3dImportError(CC3D_ERROR_KEYS.malformedXml, { detail: t(detailKey), position });
+function malformed(detailKey: string, cause: string, position: number): Cc3dImportError {
+  return new Cc3dImportError(CC3D_ERROR_KEYS.malformedXml, { detail: t(detailKey), position }, cause);
 }
 
 function decodeEntities(raw: string, position: number): string {
-  if (XML_STRAY_AMPERSAND.test(raw)) throw malformed(CC3D_ERROR_DETAIL_KEYS.character, position);
+  if (XML_STRAY_AMPERSAND.test(raw)) throw malformed(CC3D_ERROR_DETAIL_KEYS.character, 'bad entity', position);
   return raw.replace(XML_ENTITY, (_match, body: string) => {
     if (body in PREDEFINED_ENTITIES) return PREDEFINED_ENTITIES[body];
     const code = body.startsWith(HEX_PREFIX)
       ? parseInt(body.slice(HEX_PREFIX.length), HEX_RADIX)
       : parseInt(body.slice(DEC_PREFIX.length), DEC_RADIX);
     const valid = code > 0 && code <= MAX_CODE_POINT && !(code >= SURROGATE_MIN && code <= SURROGATE_MAX);
-    if (!valid) throw malformed(CC3D_ERROR_DETAIL_KEYS.character, position);
+    if (!valid) throw malformed(CC3D_ERROR_DETAIL_KEYS.character, 'bad character reference', position);
     return String.fromCodePoint(code);
   });
 }
@@ -234,15 +238,18 @@ export function parseXmlDocument(text: string): XmlElement {
   const skipSpace = (): void => {
     while (pos < len && XML_SPACE.test(text[pos])) pos++;
   };
-  const skipPast = (terminator: string): void => {
+  const skipPast = (terminator: string, what: string): void => {
     const end = text.indexOf(terminator, pos);
-    if (end < 0) throw malformed(CC3D_ERROR_DETAIL_KEYS.cutFile, pos);
+    if (end < 0) throw malformed(CC3D_ERROR_DETAIL_KEYS.cutFile, `unterminated ${what}`, pos);
     pos = end + terminator.length;
   };
-  const readName = (detail: string): string => {
+  // A check that fails because the text is over says the file is cut, not that what it holds is badly written.
+  const fault = (detailKey: string, cause: string): Cc3dImportError =>
+    malformed(pos >= len ? CC3D_ERROR_DETAIL_KEYS.cutFile : detailKey, cause, pos);
+  const readName = (detailKey: string, what: string): string => {
     XML_NAME.lastIndex = pos;
     const match = XML_NAME.exec(text);
-    if (!match) throw malformed(detail, pos);
+    if (!match) throw fault(detailKey, `expected ${what}`);
     pos += match[0].length;
     return match[0];
   };
@@ -250,44 +257,47 @@ export function parseXmlDocument(text: string): XmlElement {
   while (pos < len) {
     if (text[pos] !== '<') {
       if (stack.length === 0) {
-        if (!XML_SPACE.test(text[pos])) throw malformed(CC3D_ERROR_DETAIL_KEYS.structure, pos);
+        if (!XML_SPACE.test(text[pos])) throw malformed(CC3D_ERROR_DETAIL_KEYS.structure, 'text outside the root element', pos);
         pos++;
       } else {
         const next = text.indexOf('<', pos);
-        if (next < 0) throw malformed(CC3D_ERROR_DETAIL_KEYS.cutFile, pos);
+        if (next < 0) throw malformed(CC3D_ERROR_DETAIL_KEYS.cutFile, 'unclosed element', pos);
         pos = next;
       }
       continue;
     }
     if (text.startsWith(COMMENT_OPEN, pos)) {
       pos += COMMENT_OPEN.length;
-      skipPast(COMMENT_CLOSE);
+      skipPast(COMMENT_CLOSE, 'comment');
     } else if (text.startsWith(PI_OPEN, pos)) {
       pos += PI_OPEN.length;
-      skipPast(PI_CLOSE);
+      skipPast(PI_CLOSE, 'declaration');
     } else if (text.startsWith(CDATA_OPEN, pos)) {
-      if (stack.length === 0) throw malformed(CC3D_ERROR_DETAIL_KEYS.structure, pos);
+      if (stack.length === 0) throw malformed(CC3D_ERROR_DETAIL_KEYS.structure, 'CDATA outside the root element', pos);
       pos += CDATA_OPEN.length;
-      skipPast(CDATA_CLOSE);
+      skipPast(CDATA_CLOSE, 'CDATA section');
     } else if (text.startsWith('<!', pos)) {
-      throw malformed(CC3D_ERROR_DETAIL_KEYS.structure, pos);
+      // The last characters of a cut file may be the start of a comment or of a CDATA section.
+      const rest = text.slice(pos);
+      const cut = COMMENT_OPEN.startsWith(rest) || CDATA_OPEN.startsWith(rest);
+      throw malformed(cut ? CC3D_ERROR_DETAIL_KEYS.cutFile : CC3D_ERROR_DETAIL_KEYS.structure, 'unsupported declaration', pos);
     } else if (text.startsWith('</', pos)) {
       pos += 2;
-      const name = readName(CC3D_ERROR_DETAIL_KEYS.tag);
+      const name = readName(CC3D_ERROR_DETAIL_KEYS.tag, 'closing tag name');
       skipSpace();
-      if (text[pos] !== '>') throw malformed(CC3D_ERROR_DETAIL_KEYS.tag, pos);
+      if (text[pos] !== '>') throw fault(CC3D_ERROR_DETAIL_KEYS.tag, 'expected > in closing tag');
       pos++;
       const open = stack.pop();
-      if (!open || open.name !== name) throw malformed(CC3D_ERROR_DETAIL_KEYS.tag, pos);
+      if (!open || open.name !== name) throw malformed(CC3D_ERROR_DETAIL_KEYS.tag, `unexpected closing tag ${name}`, pos);
     } else {
       pos++;
-      const element: XmlElement = { name: readName(CC3D_ERROR_DETAIL_KEYS.tag), attrs: new Map(), children: [] };
+      const element: XmlElement = { name: readName(CC3D_ERROR_DETAIL_KEYS.tag, 'tag name'), attrs: new Map(), children: [] };
       let selfClosed = false;
       for (;;) {
         const before = pos;
         skipSpace();
         const spaced = pos > before;
-        if (pos >= len) throw malformed(CC3D_ERROR_DETAIL_KEYS.cutFile, pos);
+        if (pos >= len) throw malformed(CC3D_ERROR_DETAIL_KEYS.cutFile, 'unterminated tag', pos);
         if (text[pos] === '>') {
           pos++;
           break;
@@ -297,33 +307,35 @@ export function parseXmlDocument(text: string): XmlElement {
           selfClosed = true;
           break;
         }
-        if (!spaced) throw malformed(CC3D_ERROR_DETAIL_KEYS.attribute, pos);
-        const attrName = readName(CC3D_ERROR_DETAIL_KEYS.attribute);
+        // A lone slash at the very end is the start of the end of the tag.
+        if (pos === len - 1 && text[pos] === '/') throw malformed(CC3D_ERROR_DETAIL_KEYS.cutFile, 'unterminated tag', pos);
+        if (!spaced) throw malformed(CC3D_ERROR_DETAIL_KEYS.attribute, 'expected whitespace before attribute', pos);
+        const attrName = readName(CC3D_ERROR_DETAIL_KEYS.attribute, 'attribute name');
         skipSpace();
-        if (text[pos] !== '=') throw malformed(CC3D_ERROR_DETAIL_KEYS.attribute, pos);
+        if (text[pos] !== '=') throw fault(CC3D_ERROR_DETAIL_KEYS.attribute, 'expected = after attribute name');
         pos++;
         skipSpace();
         const quote = text[pos];
-        if (quote !== '"' && quote !== "'") throw malformed(CC3D_ERROR_DETAIL_KEYS.attribute, pos);
+        if (quote !== '"' && quote !== "'") throw fault(CC3D_ERROR_DETAIL_KEYS.attribute, 'expected a quoted attribute value');
         const end = text.indexOf(quote, pos + 1);
-        if (end < 0) throw malformed(CC3D_ERROR_DETAIL_KEYS.cutFile, pos);
+        if (end < 0) throw malformed(CC3D_ERROR_DETAIL_KEYS.cutFile, 'unterminated attribute value', pos);
         const rawValue = text.slice(pos + 1, end);
-        if (rawValue.includes('<')) throw malformed(CC3D_ERROR_DETAIL_KEYS.attribute, pos);
-        if (element.attrs.has(attrName)) throw malformed(CC3D_ERROR_DETAIL_KEYS.attribute, pos);
+        if (rawValue.includes('<')) throw malformed(CC3D_ERROR_DETAIL_KEYS.attribute, '< in attribute value', pos);
+        if (element.attrs.has(attrName)) throw malformed(CC3D_ERROR_DETAIL_KEYS.attribute, `duplicate attribute ${attrName}`, pos);
         element.attrs.set(attrName, decodeEntities(rawValue, pos));
         pos = end + 1;
       }
       if (stack.length > 0) stack[stack.length - 1].children.push(element);
-      else if (root) throw malformed(CC3D_ERROR_DETAIL_KEYS.structure, pos);
+      else if (root) throw malformed(CC3D_ERROR_DETAIL_KEYS.structure, 'several root elements', pos);
       else root = element;
       if (!selfClosed) {
-        if (stack.length >= XML_MAX_DEPTH) throw malformed(CC3D_ERROR_DETAIL_KEYS.structure, pos);
+        if (stack.length >= XML_MAX_DEPTH) throw malformed(CC3D_ERROR_DETAIL_KEYS.structure, 'nesting too deep', pos);
         stack.push(element);
       }
     }
   }
-  if (stack.length > 0) throw malformed(CC3D_ERROR_DETAIL_KEYS.cutFile, pos);
-  if (!root) throw malformed(CC3D_ERROR_DETAIL_KEYS.structure, pos);
+  if (stack.length > 0) throw malformed(CC3D_ERROR_DETAIL_KEYS.cutFile, 'unclosed element', pos);
+  if (!root) throw fault(CC3D_ERROR_DETAIL_KEYS.structure, 'no root element');
   return root;
 }
 
@@ -406,8 +418,8 @@ interface CellDraft {
 function finishCell(draft: CellDraft, x: number, y: number): Cc3dCell {
   for (const entry of draft.terrain) {
     if (terrainClass(entry.terrain.kind) === undefined) {
-      console.error(`CC3D import: no stacking class for ${entry.terrain.kind}`);
-      throw new Cc3dImportError(CC3D_ERROR_KEYS.unexpected, { detail: t(CC3D_ERROR_DETAIL_KEYS.structure) });
+      const cause = `no stacking class for ${entry.terrain.kind}`;
+      throw new Cc3dImportError(CC3D_ERROR_KEYS.unexpected, { detail: t(CC3D_ERROR_DETAIL_KEYS.structure) }, cause);
     }
   }
   const layers = draft.terrain.map((entry) => entry.terrain);
@@ -607,8 +619,15 @@ export function decodeCc3dFiles(files: readonly Cc3dFile[], packName: string): C
     try {
       levels.push(decodeCc3dLevel(file.bytes, { packName, mapId, number: levels.length + 1 }));
     } catch (err) {
-      if (!(err instanceof Cc3dImportError)) console.error('CC3D import failed:', file.name, err);
-      const error = err instanceof Cc3dImportError ? err : new Cc3dImportError(CC3D_ERROR_KEYS.unexpected, { detail: t(CC3D_ERROR_DETAIL_KEYS.structure) });
+      console.error('CC3D import failed:', file.name, err);
+      const error =
+        err instanceof Cc3dImportError
+          ? err
+          : new Cc3dImportError(
+              CC3D_ERROR_KEYS.unexpected,
+              { detail: t(CC3D_ERROR_DETAIL_KEYS.structure) },
+              err instanceof Error ? err.message : String(err)
+            );
       failures.push({ name: file.name, error });
     }
   }
