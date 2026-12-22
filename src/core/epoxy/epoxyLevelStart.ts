@@ -20,7 +20,7 @@ import { defaultLevelSeed } from '../levelSeed';
 import { SeededRandom } from '../Random';
 import { compileSignalSpec } from '../signalLinks';
 import { buildRailCells } from './epoxyRailsCc2';
-import { CompiledLevel, Direction, PlayerCharacter, PlayerState } from '../types';
+import { CompiledLevel, Direction, PlayerCharacter, PlayerState, TileDefinition } from '../types';
 import { usesCc2Engine, usesCcRules } from './ccRules';
 import { isConvertedCc3dLevel } from '../cc3d/cc3dConstants';
 import { CC2_BLOB_BEHAVIOR_DEFAULT, initialBlobModifier, newCcGenerators } from './ccGenerators';
