@@ -4546,7 +4546,7 @@
       },
       "water": {
         "name": "Water",
-        "label": "A dirt block makes dirt, an ice block ice and a colour block a bridge, as in CC3D. The Epoxy walker and golems walk into water and drown, where the CC3D ones refuse it, and Epoxy lets a second block be pushed onto a floating colour block."
+        "label": "A dirt block makes dirt, an ice block ice and a colour block a bridge you can walk on, as in CC3D. Another block can be pushed onto the bridge and on from it. The walker and the blue golem keep out of water, and a yellow golem steered into it is lost, as in CC3D."
       },
       "force_random": {
         "name": "Random force floor",

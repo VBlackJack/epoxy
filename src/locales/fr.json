@@ -4546,7 +4546,7 @@
       },
       "water": {
         "name": "Eau",
-        "label": "Un bloc de terre fait de la terre, un bloc de glace de la glace et un bloc de couleur un pont, comme dans CC3D. Le marcheur et les golems d'Epoxy entrent dans l'eau et se noient, là où ceux de CC3D la refusent, et Epoxy laisse pousser un second bloc sur un bloc de couleur flottant."
+        "label": "Un bloc de terre fait de la terre, un bloc de glace de la glace et un bloc de couleur un pont sur lequel vous pouvez marcher, comme dans CC3D. Un autre bloc peut être poussé sur le pont puis plus loin. Le marcheur et le golem bleu n'entrent pas dans l'eau, et un golem jaune qu'on y dirige est perdu, comme dans CC3D."
       },
       "force_random": {
         "name": "Tapis de force aléatoire",
