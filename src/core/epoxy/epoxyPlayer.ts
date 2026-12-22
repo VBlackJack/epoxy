@@ -18,7 +18,7 @@ import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { CC2_SLAP_REVEALED_TILE_IDS, DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
 import { stepTerrainOf } from '../../audio/stepTerrain';
-import { BLOCK_TARGET_TILE_ID, BRIBE_ITEM_ID, MELINDA_CHARACTER, CC2_TIMER_MIN_TICKS, CC2_TOOL_BELT_CAPACITY, CC3D_SLIDE_END_WAIT_TICKS, CC3D_TELEPORT_LANDING_WAIT_TICKS, CC3D_SLIDE_ENTRY_COOLDOWN_TICKS, CC3D_SLIDE_STEP_COOLDOWN_TICKS, CHANNEL_BUTTON_ACTIONS, CC_FORCE_SLIDE_COOLDOWN_TICKS, CC_ICE_SLIDE_COOLDOWN_TICKS, CC_TELEPORT_SLIDE_WAIT_TICKS, DEFAULT_PLAYER_CHARACTER, FIRE_LAUNCHERS_ACTION, STEER_MONSTERS_ACTION, FLOOR_TILE_ID, OPPOSITE_DIRECTION, STONE_DEATH_REASON_KEY, TOKEN_ITEM_ID, spentBombItem, transmogrifiedCharacter } from '../coreConstants';
+import { BLOCK_TARGET_TILE_ID, BRIBE_ITEM_ID, MELINDA_CHARACTER, CC2_TIMER_MIN_TICKS, CC2_TOOL_BELT_CAPACITY, CC3D_DIRT_TILE_ID, CC3D_SLIDE_END_WAIT_TICKS, CC3D_TELEPORT_LANDING_WAIT_TICKS, CC3D_SLIDE_ENTRY_COOLDOWN_TICKS, CC3D_SLIDE_STEP_COOLDOWN_TICKS, CHANNEL_BUTTON_ACTIONS, CC_FORCE_SLIDE_COOLDOWN_TICKS, CC_ICE_SLIDE_COOLDOWN_TICKS, CC_TELEPORT_SLIDE_WAIT_TICKS, DEFAULT_PLAYER_CHARACTER, FIRE_LAUNCHERS_ACTION, STEER_MONSTERS_ACTION, FLOOR_TILE_ID, OPPOSITE_DIRECTION, STONE_DEATH_REASON_KEY, TOKEN_ITEM_ID, spentBombItem, transmogrifiedCharacter } from '../coreConstants';
 import { usesCc2Engine } from './ccRules';
 import { bootsPullBlocks } from '../RulesetFeatures';
 import { Cc2PlayerView, Cc3dPlayerArrival, Direction, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
@@ -744,6 +744,8 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   let opensTarget = false;
   // True when he walks onto a socket this step leaves shut under him (a converted CC3D level, see the entry pass below).
   let walksOntoShutSocket = false;
+  // True when this step uncovered CC3D dirt under a door or a socket: it is left on the cell he walks onto, likewise.
+  let leavesDirt = false;
 
   if (targetTile.requiresAllChips) {
     if (w.chipsRemaining <= 0) {
@@ -784,6 +786,7 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
   // remains; with chips left the key is spent, the socket shows and the move is refused.
   if (revealedUnder) {
     const shown = ConfigRegistry.getTile(w.terrain[targetY][targetX]);
+    leavesDirt = w.cc3dPace && shown.id === CC3D_DIRT_TILE_ID;
     if (shown.requiresAllChips) {
       if (w.chipsRemaining <= 0) {
         // A converted CC3D level: the step opens the top it was planned on only, so he walks onto the socket under it and
@@ -977,7 +980,7 @@ function attemptPlayerStep(ctx: EpoxyContext, requestedDir: Direction, fromSlide
     AudioManager.playStep(stepTerrainOf(ConfigRegistry.getTile(w.terrain[targetY][targetX]), w.player.boots));
   }
 
-  resolvePlayerArrival(ctx, dir, true);
+  resolvePlayerArrival(ctx, dir, true, false, leavesDirt);
   // The arrival is settled (a teleport included): a lurker asleep next to the player wakes.
   if (w.player.alive && !w.levelCompleted && w.player.exited !== true) wakeLurkersNearPlayer(w);
 
@@ -1412,7 +1415,7 @@ function applyArrivalItem(ctx: EpoxyContext, x: number, y: number, itemId: strin
  * resolved first: the player jumps, then the arrival cell (items, thief,
  * buttons, hazards, exit) is resolved at the destination coordinates.
  */
-function resolvePlayerArrival(ctx: EpoxyContext, entryDir: Direction, allowTeleport: boolean, atStepEnd = false): void {
+function resolvePlayerArrival(ctx: EpoxyContext, entryDir: Direction, allowTeleport: boolean, atStepEnd = false, leavesDirt = false): void {
   const w = ctx.world;
   const x = w.player.x;
   const y = w.player.y;
@@ -1449,7 +1452,7 @@ function resolvePlayerArrival(ctx: EpoxyContext, entryDir: Direction, allowTelep
     }
   }
 
-  if (tile.transformsToOnStep) {
+  if (tile.transformsToOnStep && !leavesDirt) {
     if (tile.clearsOnArriveCc2 === true && usesCc2Engine(w.level) && !w.cc3dPace) {
       // CC2 engine: the dirt he packs down goes when his step ends (Lexy tiletypes.js dirt on_arrive), so until then
       // monsters find the cell shut; applyCc3dStepEnd clears it. The rest of the arrival reads the cell as floor.

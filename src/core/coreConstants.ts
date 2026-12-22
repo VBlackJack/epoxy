@@ -28,6 +28,9 @@ export const BLUE_WALL_FAKE_TILE_ID = 'blue_wall_fake';
 /** Terrain id of the push-up wall before it rises. */
 export const RECESSED_WALL_TILE_ID = 'recessed_wall';
 
+/** The dirt of a converted CC3D level: the player clears it by walking onto it, a block may enter it, monsters may not. */
+export const CC3D_DIRT_TILE_ID = 'dirt_3d';
+
 /** Terrain used to fill the cells of a map that lie outside a smaller level. */
 export const WALL_TILE_ID = 'wall';
 

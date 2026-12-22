@@ -46,6 +46,13 @@ describe('a socket under a door', () => {
     expect(run.epoxy[19].terrain).not.toContain('3,1:');
   });
 
+  it.each(['door', 'socket'] as const)('leaves the dirt under a %s until the next step onto it', (top) => {
+    const D = stack({ kind: 'dirt' }, { kind: top, color: 'red' });
+    const run = play(room('@kD..'), { k: KEY, D }, 'E0 E4 E8 W12', 20);
+    expect(run.epoxy[11].terrain).toContain('3,1:dirt_3d');
+    expect(run.epoxy[19].terrain).not.toContain('3,1:');
+  });
+
   it('stays under the block the player pushes off the door', () => {
     const glyphs = { k: KEY, D: withMob(under('socket_red'), { kind: 'block_dirt' }) };
     const run = play(room('@kD..'), glyphs, 'E0 E4', 12);

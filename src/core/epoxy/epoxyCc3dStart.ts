@@ -15,6 +15,7 @@
  */
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
+import { CC3D_DIRT_TILE_ID } from '../coreConstants';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import type { Direction, TileDefinition } from '../types';
 import { canPushBlock } from './epoxyBlocks';
@@ -22,9 +23,6 @@ import { isCarriedByForceFloor } from './epoxyPlayer';
 import { EpoxyWorld, canPlayerEnter, getEntityAt, isCellClosedTrap, isDrawnForceFloor, isEdgeBlocked, isInBounds } from './epoxyWorld';
 
 type FirstStep = 'refused' | 'deadly' | 'safe';
-
-/** The tile a converted level plays the CC3D dirt as. */
-const CC3D_DIRT_TILE_ID = 'dirt_3d';
 
 /** Whether the floor of a cell kills a player who steps onto it holding nothing; the boots lying on it protect him. */
 function isDeadlyFloor(w: EpoxyWorld, tile: TileDefinition, x: number, y: number): boolean {
