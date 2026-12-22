@@ -1171,8 +1171,8 @@ function stepMonster(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   const fromX = entity.x;
   const fromY = entity.y;
   const leftSlide = !floorFree && !fromLoadFloor && ConfigRegistry.getTile(w.terrain[fromY]?.[fromX]).slideType !== undefined;
-  // A resting monster decides nothing, but the floor still carries it.
-  if (ready && resting && !leftSlide) return true;
+  // A resting monster decides nothing, but the floor still carries it, and it leaves a teleport pad it was sent to.
+  if (ready && resting && !leftSlide && entity.teleportExit === undefined) return true;
   const queuedBefore = w.ccArrivals.length;
   const exitWanted = ready ? entity.teleportExit : undefined;
   let revealed = false;
