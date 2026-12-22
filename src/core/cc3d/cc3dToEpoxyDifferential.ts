@@ -204,20 +204,10 @@ function entityLines(entities: ReadonlyArray<{ type: string; x: number; y: numbe
   return entities.map((e) => `${map(e.type)}@${e.x},${e.y}`).sort();
 }
 
-/** Epoxy shows a floating colour block as a terrain tile of this prefix, where CC3D keeps the block as a mob on water. */
-const FLOATING_BLOCK_PREFIX = 'floating_block_';
-
 interface MobProbe {
   x: number;
   y: number;
   kind: string;
-}
-
-interface FloatingProbe {
-  x: number;
-  y: number;
-  color?: string;
-  floating: boolean;
 }
 
 function nonZero(keys: Record<string, number>): Record<string, number> {
@@ -327,14 +317,6 @@ export class DifferentialPair {
     return sim ? cellAt(sim.world, x, y) : undefined;
   }
 
-  /** The CC3D colour blocks that float on water now, by cell (read from the simulation, which the engine keeps private). */
-  private floatingBlocks(): ReadonlyMap<string, string> {
-    const sim = (this.rig.engine as unknown as { sim: { world: { mobs: FloatingProbe[] } } | null }).sim;
-    const found = new Map<string, string>();
-    for (const mob of sim?.world.mobs ?? []) if (mob.floating && mob.color !== undefined) found.set(`${mob.x},${mob.y}`, mob.color);
-    return found;
-  }
-
   /**
    * The first field on which the engines differ, or null. `entities` also compares the blocks and monsters (type
    * and cell), `items` the item grids (a CC3D bomb layer counts as the item `bomb`, as the converter plays it).
@@ -393,14 +375,12 @@ export class DifferentialPair {
     if (toolsA !== toolsB) return at('tools', `cc3d ${toolsA} epoxy ${toolsB}`);
     const terrainA = this.rig.engine.getTerrain();
     const terrainB = this.epoxy.getTerrain();
-    const floating = this.floatingBlocks();
     for (let y = 0; y < terrainA.length; y++) {
       for (let x = 0; x < terrainA[y].length; x++) {
-        const floatingColor = floating.get(`${x},${y}`);
         // A top bomb is compared apart (see `items`): its ground is the cell without the bomb layer.
         const cell = terrainA[y][x] === BOMB_ID ? this.cc3dCellAt(x, y) : undefined;
         const ground = cell ? displayTerrainWithoutBomb(cell) : terrainA[y][x];
-        const mapped = floatingColor === undefined ? epoxyIdOf(ground) : `${FLOATING_BLOCK_PREFIX}${floatingColor}`;
+        const mapped = epoxyIdOf(ground);
         // A thin wall kept as a cell edge: once the terrain above it is gone Epoxy shows floor, and the CC3D cell must
         // then show exactly the thin wall(s) the converter stored, so a panel lost by either engine is a mismatch.
         const edgeId = this.edgeIds.get(`${x},${y}`);
@@ -429,9 +409,8 @@ export class DifferentialPair {
       }
     }
     if (options.entities) {
-      const resting = this.rig.entities.filter((e) => !(e.type in ENTITY_ID_MAP && floating.has(`${e.x},${e.y}`)));
       const kinds = this.mobKinds();
-      const linesA = resting.map((e) => `${this.epoxyTypeOf(e, kinds)}@${e.x},${e.y}`).sort();
+      const linesA = this.rig.entities.map((e) => `${this.epoxyTypeOf(e, kinds)}@${e.x},${e.y}`).sort();
       const linesB = entityLines(this.epoxy.getEntities(), (type) => type);
       if (linesA.join(';') !== linesB.join(';')) return at('entities', `cc3d ${linesA.join(' ')} epoxy ${linesB.join(' ')}`);
     }

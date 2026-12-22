@@ -81,7 +81,7 @@ function isPressed(world: World, index: number, color: Cc3dColor | undefined): b
   const at = pointOf(world, index);
   if (player.alive && player.remaining === 0 && player.x === at.x && player.y === at.y) return true;
   const mob = world.occupancy.get(index);
-  return mob !== undefined && !mob.floating && mob.remaining === 0 && pressesPlate(mob, color);
+  return mob !== undefined && mob.remaining === 0 && pressesPlate(mob, color);
 }
 
 // -------------------------------------------------------------- hold doors
@@ -200,7 +200,7 @@ function moveYellowGolems(ctx: RuleContext, dir: Direction): void {
   const along = (g: MobState): number => (dir === 'E' ? -g.x : dir === 'W' ? g.x : dir === 'S' ? -g.y : g.y);
   const golems = ctx.world.mobs.filter((m) => m.kind === 'golem_yellow').sort((a, b) => along(a) - along(b));
   for (const golem of golems) {
-    if (golem.remaining === 0 && !golem.floating) ctx.stepMob(golem, dir);
+    if (golem.remaining === 0) ctx.stepMob(golem, dir);
   }
 }
 

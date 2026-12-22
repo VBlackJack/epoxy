@@ -52,7 +52,6 @@ const DIRECTION_STEP: Record<Direction, { dx: number; dy: number }> = { N: { dx:
 const BOT_PREFIX = 'turret_';
 const SHOOTER_DISPLAY_ID = 'cc3d_laser_shooter';
 const BOMB_ID = 'bomb';
-const FLOATING_PREFIX = 'floating_block_';
 const BLOCK_LIKE = /block|mirror|^turret_/;
 
 type Mob = NonNullable<GlyphMeaning['mob']>;
@@ -106,7 +105,7 @@ interface Divergence {
 }
 
 interface SimProbe {
-  world: { mobs: Array<{ kind: string; x: number; y: number; dir: Direction; floating?: boolean; color?: string }> };
+  world: { mobs: Array<{ kind: string; x: number; y: number; dir: Direction }> };
 }
 
 const simOf = (pair: DifferentialPair): SimProbe | null => (pair.rig.engine as unknown as { sim: SimProbe | null }).sim;
@@ -115,21 +114,18 @@ const bodyText = (b: Body): string => `${b.type}@${b.x},${b.y}`;
 
 function frameOf(pair: DifferentialPair): { cc3d: Frame; epoxy: Frame } {
   const sim = simOf(pair);
-  const floating = new Map<string, string>();
-  for (const mob of sim?.world.mobs ?? []) if (mob.floating === true && mob.color !== undefined) floating.set(cellKey(mob.x, mob.y), mob.color);
   const grid = pair.rig.engine.getTerrain();
   const terrainA: string[] = [];
   const bombsA: string[] = [];
   grid.forEach((row, y) =>
     row.forEach((id, x) => {
-      const color = floating.get(cellKey(x, y));
-      terrainA.push(color === undefined ? epoxyIdOf(id) : `${FLOATING_PREFIX}${color}`);
+      terrainA.push(epoxyIdOf(id));
       if (id === BOMB_ID) bombsA.push(cellKey(x, y));
     })
   );
   const mobAt = new Map((sim?.world.mobs ?? []).map((m) => [cellKey(m.x, m.y), m] as const));
   const bodiesA: Body[] = pair.rig.entities
-    .filter((e) => e.type !== SHOOTER_DISPLAY_ID && !floating.has(cellKey(e.x, e.y)))
+    .filter((e) => e.type !== SHOOTER_DISPLAY_ID)
     .map((e) => ({ type: pair.epoxyTypeOf(e), x: e.x, y: e.y }));
   const facingsA = bodiesA
     .filter((b) => b.type.startsWith(BOT_PREFIX))

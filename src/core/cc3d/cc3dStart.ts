@@ -17,7 +17,7 @@
 import { CARDINAL_DIRECTIONS } from './cc3dConstants';
 import { planStep } from './cc3dMovement';
 import { forcedMoveOf } from './cc3dTerrainRules';
-import { Cell, World, actingTerrain, cellOf, hasFloatingBlock, neighbour } from './cc3dWorld';
+import { Cell, World, actingTerrain, cellOf, neighbour } from './cc3dWorld';
 
 /** Whether the floor of a cell kills a player who steps onto it holding nothing; the orb of the cell protects him. */
 function isDeadlyFloor(world: World, at: Cell): boolean {
@@ -27,7 +27,7 @@ function isDeadlyFloor(world: World, at: Cell): boolean {
     case 'slime':
       return true;
     case 'water':
-      return cell.item?.kind !== 'orb_water' && !hasFloatingBlock(world, at);
+      return cell.item?.kind !== 'orb_water';
     case 'fire':
       return cell.item?.kind !== 'orb_fire';
     default:

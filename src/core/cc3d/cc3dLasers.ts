@@ -241,7 +241,7 @@ function castBeam(world: World, bot: MobState, dir: Direction, covered: Map<numb
     if (!fromCell || !toCell || !panelsAllow(fromCell, toCell, dir) || !terrainAdmits(world, BLOCK_PROBE, toCell)) return;
     const occupant = mobAt(world, to);
     const player = isPlayerAt(world, to);
-    // The player is tested first: one standing on a floating colour block is covered too [08 section 8.6].
+    // The player is tested first: the beam covers him whatever else his cell holds [08 section 8.6].
     if (occupant && !player && !isMonsterKind(occupant.kind)) return;
     const key = to.y * world.width + to.x;
     const horizontal = dir === 'E' || dir === 'W';

@@ -33,7 +33,8 @@ import type { CoverageLevel } from './epoxyCoverage';
 import { CC3D_COLORS, CC3D_ITEM_KINDS, CC3D_MOB_KINDS } from './model';
 import type { Cc3dColor, Cc3dItemKind, Cc3dMobKind, Cc3dTerrainKind } from './model';
 
-const TERRAIN_KINDS: Record<Cc3dTerrainKind, true> = {
+// The bridge a colour block leaves is not an element of a level: it comes into being during play.
+const TERRAIN_KINDS: Record<Exclude<Cc3dTerrainKind, 'bridge'>, true> = {
   floor: true, wall: true, water: true, fire: true, ice: true, ice_corner: true, force: true, force_random: true,
   exit: true, socket: true, socket_red: true, slime: true, turtle: true, dirt: true, gravel: true, sand: true,
   teleport_blue: true, teleport_red: true, push_up_wall: true, appearing_wall: true, false_wall: true, door: true,

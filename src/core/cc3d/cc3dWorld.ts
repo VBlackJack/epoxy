@@ -59,8 +59,6 @@ export interface MobState extends Mover {
   kind: Cc3dMobKind;
   color?: Cc3dColor;
   mirror?: string;
-  /** A colour block that floats on water as a bridge: it no longer moves. */
-  floating: boolean;
   /**
    * Units left before the mob decides a new chosen step (Snappy, Nibble rests). It counts down on every turn of the mob,
    * also during a step of the floor.
@@ -262,11 +260,6 @@ export function mobAt(world: World, at: Cell, except?: Actor): MobState | undefi
   return found !== undefined && found !== except ? found : undefined;
 }
 
-/** True when a floating colour block lies on the cell (water there is a bridge). */
-export function hasFloatingBlock(world: World, at: Cell): boolean {
-  return world.occupancy.get(cellIndex(world, at.x, at.y))?.floating === true;
-}
-
 /** The direction of the next entry onto a random force floor; every entry by any mob counts. */
 export function nextRandomForceDirection(world: World): Direction {
   const dir = RANDOM_FORCE_ORDER[world.randomForceCounter % RANDOM_FORCE_ORDER.length];
@@ -290,7 +283,6 @@ export function spawnShot(world: World, shooter: Cell, dir: Direction): MobState
     ...newMover(shooter.x, shooter.y, dir),
     uid: world.nextUid++,
     kind: 'shot',
-    floating: false,
     rest: 0
   };
   world.mobs.push(shot);
@@ -311,7 +303,6 @@ export function spawnCopy(world: World, template: MobState, dir: Direction): Mob
     kind: template.kind,
     color: template.color,
     mirror: template.mirror,
-    floating: false,
     rest: 0
   };
   world.mobs.push(copy);
@@ -387,7 +378,6 @@ export function buildWorld(level: Cc3dLevel, seed: number): World {
     kind: m.kind,
     color: m.color,
     mirror: m.mirror,
-    floating: false,
     rest: 0,
     // An Omni that starts on slime has stood on it already [U, 07 section 7.9 item 3].
     ...(m.kind === 'omni' && topTerrain(level.cells[cellIndex(level, m.x, m.y)]).kind === 'slime' ? { slimed: true } : {})

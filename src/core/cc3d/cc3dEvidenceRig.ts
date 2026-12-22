@@ -404,7 +404,6 @@ const SHOT_KIND = 'shot';
 const LAUNCHER_PREFIX = 'shot_launcher_';
 const FLOOR_TERRAIN_ID = 'floor';
 const BOMB_ITEM_ID = 'bomb';
-const FLOATING_BLOCK_PREFIX = 'floating_block_';
 /** The CC3D display id of a laser controller, and the shot trigger the converter plays it as. */
 const CONTROLLER_DISPLAY_ID = 'cc3d_laser_controller';
 const SHOT_TRIGGER_ID = 'shot_trigger';
@@ -415,8 +414,6 @@ interface ShotWorldMob {
   y: number;
   dir: Direction;
   drift: Direction | null;
-  floating?: boolean;
-  color?: string;
 }
 
 /**
@@ -465,7 +462,6 @@ export function playShots(
       })
       .sort();
     const shooters = new Map<string, Direction>(mobs.filter((m) => m.kind === SHOOTER_KIND).map((m) => [`${m.x},${m.y}`, m.dir]));
-    const floating = new Map<string, string>(mobs.filter((m) => m.floating && m.color !== undefined).map((m) => [`${m.x},${m.y}`, m.color as string]));
     const terrainA = pair.rig.engine.getTerrain();
     const cc3dTerrain: string[] = [];
     for (let y = 0; y < terrainA.length; y++) {
@@ -475,7 +471,7 @@ export function playShots(
         const cell = cellAt(world, x, y);
         // A top bomb is an item in the converted level: its ground is the cell without the bomb layer.
         const ground = terrainA[y][x] === BOMB_ITEM_ID && cell ? displayTerrainWithoutBomb(cell) : terrainA[y][x];
-        const id = shooterDir !== undefined ? `${LAUNCHER_PREFIX}${shooterDir.toLowerCase()}` : floating.has(key) ? `${FLOATING_BLOCK_PREFIX}${floating.get(key)}` : ground === CONTROLLER_DISPLAY_ID ? SHOT_TRIGGER_ID : epoxyIdOf(ground);
+        const id = shooterDir !== undefined ? `${LAUNCHER_PREFIX}${shooterDir.toLowerCase()}` : ground === CONTROLLER_DISPLAY_ID ? SHOT_TRIGGER_ID : epoxyIdOf(ground);
         if (id !== FLOOR_TERRAIN_ID) addCell(cc3dTerrain, key, id);
       }
     }
@@ -610,14 +606,12 @@ export function playTicks(scenario: EvidenceScenario, presses: string, ticks: nu
     pair.epoxy.tick();
     const world = (pair.rig.engine as unknown as { sim: { world: World } }).sim.world;
     const kinds = new Map(world.mobs.map((m) => [`${m.x},${m.y}`, m.kind as string]));
-    const floating = new Map(world.mobs.filter((m) => m.floating && m.color !== undefined).map((m) => [`${m.x},${m.y}`, m.color as string]));
     const a = pair.rig.player;
     const b = pair.epoxy.getPlayer();
     const terrainA = pair.rig.engine.getTerrain();
     cc3d.push({
       player: playerOf(a, pair.rig.engine.isLevelCompleted()),
       bodies: pair.rig.entities
-        .filter((e) => !floating.has(`${e.x},${e.y}`))
         .map((e) => {
           const type = pair.epoxyTypeOf(e);
           const kind = kinds.get(`${e.x},${e.y}`);
@@ -626,8 +620,6 @@ export function playTicks(scenario: EvidenceScenario, presses: string, ticks: nu
         .sort()
         .join(' '),
       terrain: cellList(terrainA, (value, x, y) => {
-        const floatingColor = floating.get(`${x},${y}`);
-        if (floatingColor !== undefined) return `${FLOATING_BLOCK_PREFIX}${floatingColor}`;
         const cell = cellAt(world, x, y);
         return epoxyIdOf(value === BOMB_ITEM_ID && cell ? displayTerrainWithoutBomb(cell) : (value as string));
       }),

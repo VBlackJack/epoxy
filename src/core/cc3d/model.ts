@@ -60,11 +60,16 @@ export type Cc3dTerrainKind =
   | 'laser_controller'
   | 'bomb'
   | 'gate_tools'
-  | 'gate_keys';
+  | 'gate_keys'
+  /**
+   * Runtime only: the bridge a colour block leaves in water. Level files never hold one, so it is in none of the
+   * class lists below.
+   */
+  | 'bridge';
 
 export interface Cc3dTerrain {
   kind: Cc3dTerrainKind;
-  /** On door, toggle_door, toggle_control, hold_door and plate. */
+  /** On door, toggle_door, toggle_control, hold_door, plate and bridge. */
   color?: Cc3dColor;
   /** On force (push direction) and clone_machine (output direction). */
   dir?: Direction;

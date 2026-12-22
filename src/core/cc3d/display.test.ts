@@ -44,7 +44,7 @@ const TERRAIN_KINDS: Record<Cc3dTerrainKind, true> = {
   teleport_blue: true, teleport_red: true, push_up_wall: true, appearing_wall: true, false_wall: true, door: true,
   toggle_door: true, toggle_control: true, hold_door: true, plate: true, trap: true, trap_control: true,
   clone_machine: true, clone_switch: true, golem_control_blue: true, golem_control_yellow: true,
-  laser_controller: true, bomb: true, gate_tools: true, gate_keys: true
+  laser_controller: true, bomb: true, gate_tools: true, gate_keys: true, bridge: true
 };
 const ITEM_KINDS: Record<Cc3dItemKind, true> = {
   fish: true, fish_extra: true, key: true, orb_ice: true, orb_force: true, orb_fire: true, orb_water: true, orb_speed: true
@@ -68,6 +68,7 @@ function allTerrains(): Cc3dTerrain[] {
       case 'door':
       case 'toggle_control':
       case 'plate':
+      case 'bridge':
         COLORS.forEach((color) => out.push({ kind, color }));
         break;
       case 'toggle_door':

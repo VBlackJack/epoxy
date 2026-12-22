@@ -28,7 +28,6 @@ import {
   RuleContext,
   actingTerrain,
   cellOf,
-  hasFloatingBlock,
   isBlockKind,
   meltIceBlock,
   nextRandomForceDirection,
@@ -119,7 +118,7 @@ function arrivePlayer(ctx: RuleContext, player: PlayerData): void {
   const terrain = actingTerrain(cellOf(world, at));
   switch (terrain.kind) {
     case 'water':
-      if (!isImmune(player, 'water') && !hasFloatingBlock(world, at)) ctx.killPlayer('water');
+      if (!isImmune(player, 'water')) ctx.killPlayer('water');
       break;
     case 'fire':
       if (!isImmune(player, 'fire')) ctx.killPlayer('fire');
@@ -179,7 +178,7 @@ function arriveMob(ctx: RuleContext, mob: MobState): void {
   switch (terrain.kind) {
     case 'water':
       if (block) sinkInWater(ctx, mob, at);
-      else if (!isImmune(mob, 'water') && !hasFloatingBlock(world, at)) monsterDies(ctx, mob, 'splash');
+      else if (!isImmune(mob, 'water')) monsterDies(ctx, mob, 'splash');
       break;
     case 'fire':
       if (block && mob.kind === 'block_ice') {
@@ -227,12 +226,16 @@ function monsterDies(ctx: RuleContext, mob: MobState, form: 'splash' | 'explosio
   ctx.emitVisual(form, mob.x, mob.y);
 }
 
-/** Dirt block: water becomes dirt. Ice block: water becomes ice. Colour block: floats as a bridge [P]. */
+/**
+ * A block in water is gone and the water becomes ground: dirt under a dirt block, ice under an ice block, a bridge of
+ * its colour under a colour block, which the player walks on [P]. A further block rests on the bridge and is pushed on
+ * from it [D: community maps cannot be finished otherwise].
+ */
 function sinkInWater(ctx: RuleContext, mob: MobState, at: Cell): void {
   const { world } = ctx;
   if (mob.kind === 'block_color') {
-    mob.floating = true;
-    touch(world, at);
+    removeMob(world, mob);
+    replaceTop(world, at, { kind: 'bridge', color: mob.color });
   } else if (mob.kind === 'block_dirt' || mob.kind === 'block_ice') {
     removeMob(world, mob);
     replaceTop(world, at, { kind: mob.kind === 'block_dirt' ? 'dirt' : 'ice' });

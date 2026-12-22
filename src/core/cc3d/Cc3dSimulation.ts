@@ -293,7 +293,7 @@ export class Cc3dSimulation implements RuleContext {
       return;
     }
     const block = isBlockKind(mob.kind);
-    if (mob.floating || (!block && !isSupportedMonster(mob.kind))) return; // shooters stand still
+    if (!block && !isSupportedMonster(mob.kind)) return; // shooters stand still
     const forced = forcedMoveOf(this.world, mob);
     if (forced) {
       this.forceStep(mob, forced);

@@ -163,8 +163,11 @@ function toggleDoorId(layer: Cc3dTerrain): string {
   return color === GREEN ? `${TOGGLE_PREFIX}${state}` : `${TOGGLE_PREFIX}${color}_${state}`;
 }
 
-/** Every CC3D terrain kind and the Epoxy tile it becomes. Typed over the whole kind list, so a new kind cannot be forgotten. */
-const TERRAIN_RULES: Record<Cc3dTerrainKind, TerrainRule> = {
+/** A terrain kind a level file can hold: a bridge only comes into being during play. */
+type ConvertibleTerrainKind = Exclude<Cc3dTerrainKind, 'bridge'>;
+
+/** Every CC3D terrain kind of a level and the Epoxy tile it becomes. Typed over the whole kind list, so a new kind cannot be forgotten. */
+const TERRAIN_RULES: Record<ConvertibleTerrainKind, TerrainRule> = {
   floor: { id: fixed(FLOOR_ID) },
   wall: { id: fixed('wall') },
   water: { id: fixed('water') },
@@ -317,7 +320,7 @@ export function converterRuleKeys(): string[] {
 // ---------------------------------------------------------------------- helpers
 
 function terrainOf(layer: Cc3dTerrain, context: RuleContext): string {
-  return TERRAIN_RULES[layer.kind].id(layer, context);
+  return TERRAIN_RULES[layer.kind as ConvertibleTerrainKind].id(layer, context);
 }
 
 function entityTypeOf(mob: Cc3dMob): string {
