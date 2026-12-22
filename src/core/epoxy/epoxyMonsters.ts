@@ -2179,6 +2179,12 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
     const native = !w.ccRules && !w.cc3dPace && !usesCc2Engine(w.level);
     const bounce = native && currentTile.cc3dCornerBounce !== true ? ((currentTile.deflectionMap?.[back] || back) as Direction) : back;
     if (canStep(w, monster, bounce, false)) return bounce;
+    // A converted CC3D level: shut in both ways, the monster stops sliding, faces the way back and from its next turn decides as
+    // on plain floor until it leaves the cell (Cc3dSimulation forceStep; cc3dEvidenceIceShut.test.ts).
+    if (w.cc3dPace) {
+      monster.dir = bounce;
+      monster.atLoadCell = true;
+    }
     return null;
   }
 
