@@ -16,6 +16,7 @@
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { GameEngine } from '../GameEngine';
+import { hasEntityFacing } from '../epoxy/epoxyArrowBlocks';
 import { toolBeltOf } from '../epoxy/epoxyPlayer';
 import type { CompiledLevel, Direction } from '../types';
 import { displayTerrainId } from './display';
@@ -135,7 +136,33 @@ export const ENTITY_ID_MAP: Readonly<Record<string, string>> = {
 export const ITEM_ID_MAP: Readonly<Record<string, string>> = { stopwatch_bonus: 'slow_time', cc3d_fish_extra: 'chip' };
 const BOMB_ID = 'bomb';
 const BOMB_KIND = 'bomb';
+/** A CC3D shooter is a mob where the converted level holds a launcher tile; its shots are mobs where Epoxy keeps a shot list. */
+const SHOOTER_KIND = 'laser_shooter';
+const SHOT_KIND = 'shot';
+const SHOOTER_DISPLAY_ID = 'cc3d_laser_shooter';
+const SHOT_DISPLAY_ID = 'cc3d_shot';
+const LAUNCHER_PREFIX = 'shot_launcher_';
+const CONTROLLER_DISPLAY_ID = 'cc3d_laser_controller';
+const SHOT_TRIGGER_ID = 'shot_trigger';
 const FLOOR_ID = 'floor';
+/** What `compare` looks at besides the player, the level state, the inventory and the terrain. */
+export interface CompareOptions {
+  /** The blocks and monsters (type and cell). */
+  entities?: boolean;
+  /** The item grids. */
+  items?: boolean;
+  /**
+   * The level may hold lasers: a CC3D shooter cell is read as the launcher tile the converter makes of it, a controller
+   * as its shot trigger, and shooters and shots are left out of the entities (with `entities`, the shots are compared apart).
+   */
+  lasers?: boolean;
+  /**
+   * A step onto this cell is under way and Epoxy has already taken what CC3D takes when it ends: the keys, the tools and
+   * the item of that cell are left out.
+   */
+  pickupUnderway?: { x: number; y: number };
+}
+
 /** The death message both engines give a player killed by a monster. */
 export const MONSTER_DEATH_KEY = 'hud.messages.death_monster';
 /** Cells (Manhattan distance) within which two dead players, or a dead player and the survivor, count as one step apart. */
@@ -222,6 +249,14 @@ interface FloatingProbe {
 
 function nonZero(keys: Record<string, number>): Record<string, number> {
   return Object.fromEntries(Object.entries(keys).filter(([, count]) => count > 0));
+}
+
+interface LaserProbe {
+  x: number;
+  y: number;
+  kind: string;
+  dir: Direction;
+  drift: Direction | null;
 }
 
 /** Both engines on the same level, advanced one move at a time. */
@@ -334,11 +369,69 @@ export class DifferentialPair {
     return found;
   }
 
+  /** The CC3D shooter cells and the shots in flight (`x,y:dir`, sorted), read from the simulation. */
+  private cc3dLasers(): { shooters: ReadonlyMap<string, Direction>; shots: string[] } {
+    const sim = (this.rig.engine as unknown as { sim: { world: { mobs: LaserProbe[] } } | null }).sim;
+    const mobs = sim?.world.mobs ?? [];
+    return {
+      shooters: new Map(mobs.filter((m) => m.kind === SHOOTER_KIND).map((m) => [`${m.x},${m.y}`, m.dir] as const)),
+      shots: mobs.filter((m) => m.kind === SHOT_KIND).map((m) => `${m.x},${m.y}:${m.drift ?? m.dir}`).sort()
+    };
+  }
+
+  /**
+   * The first bot standing on the same cell in both engines and turned another way, or null. Apart from `compare`: a wrong facing need not end a comparison.
+   */
+  public facingDifference(): string | null {
+    const kinds = this.mobKinds();
+    const facings = new Map<string, string>(
+      this.epoxy
+        .getEntities()
+        .filter((e) => hasEntityFacing(ConfigRegistry.getEntityDef(e.type)))
+        .map((e) => [`${e.type}@${e.x},${e.y}`, e.facing ?? e.dir] as const)
+    );
+    for (const entity of this.rig.entities) {
+      const key = `${this.epoxyTypeOf(entity, kinds)}@${entity.x},${entity.y}`;
+      const other = facings.get(key);
+      if (other !== undefined && other !== entity.dir) return `${key} cc3d ${entity.dir} epoxy ${other}`;
+    }
+    return null;
+  }
+
+  /** The blocks and monsters, and with lasers the shots, on which the engines differ, or null. */
+  private entityDifference(lasers: ReturnType<DifferentialPair['cc3dLasers']> | undefined): DiffMismatch | null {
+    const at = (detail: string): DiffMismatch => ({ move: this.moves, field: 'entities', detail });
+    const floating = this.floatingBlocks();
+    const resting = this.rig.entities.filter(
+      (e) => !(e.type in ENTITY_ID_MAP && floating.has(`${e.x},${e.y}`)) && !(lasers && (e.type === SHOOTER_DISPLAY_ID || e.type === SHOT_DISPLAY_ID))
+    );
+    const kinds = this.mobKinds();
+    const linesA = resting.map((e) => `${this.epoxyTypeOf(e, kinds)}@${e.x},${e.y}`).sort();
+    const linesB = entityLines(this.epoxy.getEntities(), (type) => type);
+    if (linesA.join(';') !== linesB.join(';')) return at(`cc3d ${linesA.join(' ')} epoxy ${linesB.join(' ')}`);
+    if (lasers) {
+      const shotsB = (this.epoxy.getShots() ?? []).map((s) => `${s.x},${s.y}:${s.dir}`).sort();
+      if (lasers.shots.join(';') !== shotsB.join(';')) return at(`shots cc3d ${lasers.shots.join(' ')} epoxy ${shotsB.join(' ')}`);
+    }
+    return null;
+  }
+
+  /**
+   * What differs among the players, the blocks, the monsters and the shots, or null. For the ticks around the first
+   * step, where the terrain and the inventory may differ for a while only because Epoxy takes what it steps onto at once.
+   */
+  public actorDifference(): DiffMismatch | null {
+    const a = this.rig.player;
+    const b = this.epoxy.getPlayer();
+    if (a.x !== b.x || a.y !== b.y) return { move: this.moves, field: 'player', detail: `cc3d ${a.x},${a.y} epoxy ${b.x},${b.y}` };
+    return this.entityDifference(this.cc3dLasers());
+  }
+
   /**
    * The first field on which the engines differ, or null. `entities` also compares the blocks and monsters (type
    * and cell), `items` the item grids (a CC3D bomb layer counts as the item `bomb`, as the converter plays it).
    */
-  public compare(options: { entities?: boolean; items?: boolean } = {}): DiffMismatch | null {
+  public compare(options: CompareOptions = {}): DiffMismatch | null {
     const at = (field: DiffMismatch['field'], detail: string): DiffMismatch => ({ move: this.moves, field, detail });
     if (!this.cc3dSettled && !this.epoxySettled) {
       this.looping = true;
@@ -386,20 +479,30 @@ export class DifferentialPair {
     const keysA = JSON.stringify(Object.entries(nonZero(a.keys)).sort());
     // Extra pairs of boots sit in the Epoxy keys under the boot id: they are tools, compared in order below.
     const keysB = JSON.stringify(Object.entries(nonZero(b.keys)).filter(([id]) => ConfigRegistry.getTile(id).collectible !== 'boot').sort());
-    if (keysA !== keysB) return at('keys', `cc3d ${keysA} epoxy ${keysB}`);
+    const pickup = options.pickupUnderway;
+    if (!pickup && keysA !== keysB) return at('keys', `cc3d ${keysA} epoxy ${keysB}`);
     const toolsA = JSON.stringify(this.rig.engine.getToolKinds().map((kind) => EPOXY_TOOL_IDS[kind] ?? kind));
     const toolsB = JSON.stringify(toolBeltOf(b));
-    if (toolsA !== toolsB) return at('tools', `cc3d ${toolsA} epoxy ${toolsB}`);
+    if (!pickup && toolsA !== toolsB) return at('tools', `cc3d ${toolsA} epoxy ${toolsB}`);
     const terrainA = this.rig.engine.getTerrain();
     const terrainB = this.epoxy.getTerrain();
     const floating = this.floatingBlocks();
+    const lasers = options.lasers ? this.cc3dLasers() : undefined;
     for (let y = 0; y < terrainA.length; y++) {
       for (let x = 0; x < terrainA[y].length; x++) {
         const floatingColor = floating.get(`${x},${y}`);
         // A top bomb is compared apart (see `items`): its ground is the cell without the bomb layer.
         const cell = terrainA[y][x] === BOMB_ID ? this.cc3dCellAt(x, y) : undefined;
         const ground = cell ? displayTerrainWithoutBomb(cell) : terrainA[y][x];
-        const mapped = floatingColor === undefined ? epoxyIdOf(ground) : `${FLOATING_BLOCK_PREFIX}${floatingColor}`;
+        const shooterDir = lasers?.shooters.get(`${x},${y}`);
+        const mapped =
+          shooterDir !== undefined
+            ? `${LAUNCHER_PREFIX}${shooterDir.toLowerCase()}`
+            : floatingColor !== undefined
+              ? `${FLOATING_BLOCK_PREFIX}${floatingColor}`
+              : lasers && ground === CONTROLLER_DISPLAY_ID
+                ? SHOT_TRIGGER_ID
+                : epoxyIdOf(ground);
         // A thin wall kept as a cell edge: once the terrain above it is gone Epoxy shows floor, and the CC3D cell must
         // then show exactly the thin wall(s) the converter stored, so a panel lost by either engine is a mismatch.
         const edgeId = this.edgeIds.get(`${x},${y}`);
@@ -423,16 +526,14 @@ export class DifferentialPair {
         for (let x = 0; x < itemsA[y].length; x++) {
           const raw = itemsA[y][x];
           const mapped = raw === null ? (terrainA[y][x] === BOMB_ID ? BOMB_ID : null) : (ITEM_ID_MAP[raw] ?? raw);
+          if (pickup && pickup.x === x && pickup.y === y) continue;
           if (mapped !== itemsB[y][x]) return at('items', `${x},${y} cc3d ${String(mapped)} epoxy ${String(itemsB[y][x])}`);
         }
       }
     }
     if (options.entities) {
-      const resting = this.rig.entities.filter((e) => !(e.type in ENTITY_ID_MAP && floating.has(`${e.x},${e.y}`)));
-      const kinds = this.mobKinds();
-      const linesA = resting.map((e) => `${this.epoxyTypeOf(e, kinds)}@${e.x},${e.y}`).sort();
-      const linesB = entityLines(this.epoxy.getEntities(), (type) => type);
-      if (linesA.join(';') !== linesB.join(';')) return at('entities', `cc3d ${linesA.join(' ')} epoxy ${linesB.join(' ')}`);
+      const found = this.entityDifference(lasers);
+      if (found) return found;
     }
     if (timing) this.monsterTiming = true;
     return null;
