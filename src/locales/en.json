@@ -1242,6 +1242,12 @@
           },
           "dac_missing_dat": {
             "label": "The file {name} describes {target}, which was not found, and was ignored."
+          },
+          "records_missing": {
+            "label": "The file announces {announced, plural, one {# level} other {# levels}}; only {read, plural, one {# could be read} other {# could be read}}."
+          },
+          "extra_data": {
+            "label": "The file holds data after its {announced, plural, one {# announced level} other {# announced levels}}. That data was not read."
           }
         }
       },

@@ -17,7 +17,7 @@
 import { t } from '../i18n/I18nManager';
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { ImportLimitError, InvalidLevelError } from '../config/ConfigValidation';
-import { decodeImportedDat } from '../packs/datProfiles';
+import { readImportedDat, type DatReadWarning } from '../packs/datProfiles';
 import { DatHeaderError } from '../formats/DatCodec';
 import type { PackMetadata } from '../packs/packMetadata';
 import { decodeXsbCollection, XSB_EXTENSIONS } from '../formats/XsbCodec';
@@ -255,8 +255,9 @@ async function handleImportedFile(host: PackImportHost, file: ImportFileLike, pa
   try {
     let levels: CompiledLevel[];
     let skippedCount = 0;
+    let datWarning: DatReadWarning | null = null;
     if (lower.endsWith('.dat') || lower.endsWith('.ccl')) {
-      levels = await decodeImportedDat(await file.arrayBuffer(), packName);
+      ({ levels, warning: datWarning } = await readImportedDat(await file.arrayBuffer(), packName));
       if (levels.length === 0) {
         throw new Error('Empty pack');
       }
@@ -286,6 +287,8 @@ async function handleImportedFile(host: PackImportHost, file: ImportFileLike, pa
       return false;
     }
     await host.finishPackImport(packName, levels, skippedCount, 'app.packs.imported_skipped_toast.label');
+    // A dialog, not the toast: the toast of a pack that could not be saved carries no detail.
+    if (datWarning) await showDatSetReport([datWarning]);
     return true;
   } catch (err) {
     await host.showStatus(importFailureMessage(err));
