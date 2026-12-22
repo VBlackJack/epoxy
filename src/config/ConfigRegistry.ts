@@ -289,9 +289,11 @@ function assertImportedBlueprint(bp: LevelBlueprint, position: string): void {
   const named = hasId ? bp.id : hasNumber ? String(bp.number) : position;
   const refuse = (detail: string) => new InvalidLevelError(named as string, detail, 'unreadable');
   if (!hasId && !hasNumber) throw refuse('neither a text id nor a level number');
-  if (BLUEPRINT_LISTS.some((key) => bp[key] != null && !Array.isArray(bp[key]))) throw refuse('a list that is no list');
+  // The compiler reads `rows` only for a level with no `terrain`: beside one they are not looked at.
+  const isRead = (key: keyof LevelBlueprint) => key !== 'rows' || bp.terrain == null;
+  if (BLUEPRINT_LISTS.some((key) => isRead(key) && bp[key] != null && !Array.isArray(bp[key]))) throw refuse('a list that is no list');
   const hasNoLength = (row: unknown) => typeof (row as { length?: unknown } | null | undefined)?.length !== 'number';
-  if (BLUEPRINT_ROW_LISTS.some((key) => (bp[key] as unknown[] | null | undefined)?.some?.(hasNoLength))) {
+  if (BLUEPRINT_ROW_LISTS.some((key) => isRead(key) && (bp[key] as unknown[] | null | undefined)?.some?.(hasNoLength))) {
     throw refuse('a row that is no row');
   }
   // `items` may be a grid, where a row that is missing was always read as empty.
