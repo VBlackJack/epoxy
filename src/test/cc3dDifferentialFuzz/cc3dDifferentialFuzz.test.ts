@@ -27,7 +27,7 @@ import type { CompiledLevel, Direction } from '../../core/types';
 import { loadTestConfigs } from '../loadTestConfigs';
 import { FUZZ_FAMILIES, generateFuzzMap, fuzzMoves, type FuzzFamily } from './generator';
 import { REPORT_FORMAT, blockingOf, compareReports, comparisonMarkdown, toJson, type FuzzReport } from './report';
-import { BASE_MODES, END_TICK_KIND, FUZZ_MODES, earlyStartOf, fuzzSeed, lateStartOf, refusedLead, runMode, type MapRecord, type ModeResult } from './runner';
+import { BASE_MODES, END_TICK_KIND, FUZZ_MODES, earlyStartOf, fuzzSeed, lateStartOf, refusedLead, runMode, verdictOf, type MapRecord, type ModeResult } from './runner';
 import { familiesBaselinePath, gateFromEnv, isMarkerOfRun, numberFromEnv, readBaseline, refuseReplayWithBaseline } from './runSettings';
 
 const SEED = 1;
@@ -577,6 +577,96 @@ describe('CC3D differential fuzz', () => {
     expect(() => compareReports({ ...report, seedStart: SEED + 1 }, report)).toThrow('seedStart');
     expect(() => compareReports({ ...report, modes: ['settle'] }, report)).toThrow('modes');
     expect(() => compareReports(plainReport([record(1, {}, { hash: 'other' })]), report)).toThrow('other maps');
+    expect(() => compareReports({ ...report, seedCount: 2 }, report)).toThrow('seedCount');
+    expect(() => compareReports({ ...report, format: REPORT_FORMAT - 1 }, report)).toThrow('format');
+    // Same head, but a map the baseline does not hold.
+    expect(() => compareReports(report, plainReport([record(2)]))).toThrow('other maps');
+  });
+
+  it('hashes each map with its moves', () => {
+    const hashOf = (seed: number, moves: number): string => fuzzSeed(seed, [], moves).hash;
+    expect(hashOf(SEED, SHORT_WALK)).not.toBe(hashOf(SEED + 1, SHORT_WALK));
+    expect(hashOf(SEED, SHORT_WALK)).not.toBe(hashOf(SEED, SHORT_WALK + 1));
+  });
+
+  it('calls a conversion exact only with nothing approximated and nothing lost', () => {
+    const entry = { key: 'thing', count: 1 };
+    expect(verdictOf({ approx: [], lost: [] })).toEqual({ keys: [], verdict: 'exact' });
+    expect(verdictOf({ approx: [entry], lost: [] })).toEqual({ keys: ['thing'], verdict: 'approx' });
+    expect(verdictOf({ approx: [], lost: [entry] })).toEqual({ keys: ['lost:thing'], verdict: 'approx' });
+  });
+
+  it('takes a press as accepted when either engine alone takes it', () => {
+    const source = cc3dLevel(ROOM);
+    const converted = convert(source);
+    vi.spyOn(DifferentialPair.prototype, 'compare').mockReturnValue(null);
+    // Epoxy refuses everything: only the CC3D engine says that play has started.
+    const epoxy = vi.spyOn(GameEngine.prototype, 'attemptPlayerMove').mockReturnValue(false);
+    expect(refusedLead(source, converted, SEED, ['E', 'E'])).toBe(0);
+    // CC3D refuses the wall, Epoxy alone starts a step without having moved yet.
+    epoxy.mockImplementation(function (this: GameEngine) {
+      this.getPlayer().moveCooldown = 1;
+      return true;
+    });
+    expect(refusedLead(source, converted, SEED, ['N', 'N'])).toBe(0);
+  });
+
+  it('stops dropping presses when a refused one changed something', () => {
+    const source = cc3dLevel(ROOM);
+    const converted = convert(source);
+    vi.spyOn(GameEngine.prototype, 'attemptPlayerMove').mockImplementation(function (this: GameEngine) {
+      this.getTerrain()[WRONG_WALL.y][WRONG_WALL.x] = 'wall';
+      return false;
+    });
+    expect(refusedLead(source, converted, SEED, ['N', 'N'])).toBe(0);
+  });
+
+  it('looks at the blocks and monsters before the first step', () => {
+    const source = cc3dLevel(['#######', '#@...X#', '#.....#', '###b###', '#######'], { glyphs: { b: { mob: { kind: 'bot_static', dir: 'S' } } } });
+    const converted = convert(source);
+    expect(earlyStartOf(source, converted, SEED)).toBeUndefined();
+    const entities = GameEngine.prototype.getEntities;
+    vi.spyOn(GameEngine.prototype, 'getEntities').mockImplementation(function (this: GameEngine) {
+      return this.getTick() > 0 ? [] : entities.call(this);
+    });
+    expect(earlyStartOf(source, converted, SEED)).toBeDefined();
+  });
+
+  it('reads the facing a bot shows rather than its direction', () => {
+    const source = cc3dLevel(['#######', '#@...X#', '#.....#', '###b###', '#######'], { glyphs: { b: { mob: { kind: 'bot_static', dir: 'S' } } } });
+    const converted = convert(source);
+    const entities = GameEngine.prototype.getEntities;
+    vi.spyOn(GameEngine.prototype, 'getEntities').mockImplementation(function (this: GameEngine) {
+      return entities.call(this).map((entity) => ({ ...entity, facing: 'W' as const }));
+    });
+    expect(runMode(source, converted, SEED, 'plain', ['E']).facingDrift).toBeDefined();
+  });
+
+  it('keeps a monster death that only one engine has had', () => {
+    const source = cc3dLevel(ROOM);
+    vi.spyOn(DifferentialPair.prototype, 'compare').mockImplementation(function (this: DifferentialPair) {
+      this.monsterTiming = true;
+      return null;
+    });
+    // Tick by tick it is a mismatch; on settled moves it ends the run.
+    expect(runMode(source, convert(source), SEED, 'lockstep', ['E']).mismatch?.kind).toBe('alive');
+    expect(runMode(source, convert(source), SEED, 'settle', ['E', 'E'])).toMatchObject({ mismatch: null, presses: 1, stop: 'monster_timing' });
+  });
+
+  it('lockstep: waits for the end of a long slide before calling the run looping', () => {
+    const source = cc3dLevel(['##################', '#@iiiiiiiiiiiii.X#', '##################'], {
+      glyphs: { i: { stack: [{ kind: 'floor' }, { kind: 'ice' }] } }
+    });
+    const result = runMode(source, convert(source), SEED, 'lockstep', ['E']);
+    expect(result).toEqual({ mismatch: null, presses: 1 });
+  });
+
+  it('lockstep: takes a player resting on a force floor as ready for his own move', () => {
+    const source = cc3dLevel(['######', '#@f#X#', '#....#', '######'], {
+      glyphs: { f: { stack: [{ kind: 'floor' }, { kind: 'force', dir: 'E' }] } }
+    });
+    const result = runMode(source, convert(source), SEED, 'lockstep', ['E', 'S']);
+    expect(result).toEqual({ mismatch: null, presses: 2 });
   });
 
   it('refuses a baseline that is an output of the run, and an invalid number', () => {

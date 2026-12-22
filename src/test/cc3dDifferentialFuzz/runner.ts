@@ -461,8 +461,10 @@ export interface MapRecord {
   results: Partial<Record<FuzzMode, ModeResult>>;
 }
 
-function verdictKeys(report: ConversionReport): string[] {
-  return [...report.approx.map((entry) => entry.key), ...report.lost.map((entry) => `lost:${entry.key}`)];
+/** A conversion is exact only when it reports nothing approximated and nothing lost. */
+export function verdictOf(report: Pick<ConversionReport, 'approx' | 'lost'>): { keys: string[]; verdict: 'exact' | 'approx' } {
+  const keys = [...report.approx.map((entry) => entry.key), ...report.lost.map((entry) => `lost:${entry.key}`)];
+  return { keys, verdict: keys.length === 0 ? 'exact' : 'approx' };
 }
 
 /** Generates the map of a seed, converts it and plays it in every asked mode. */
@@ -479,12 +481,11 @@ export function fuzzSeed(seed: number, modes: readonly FuzzMode[], moveCount: nu
   try {
     const result = convertCc3dLevel(map.level);
     converted = result.level;
-    record.keys = verdictKeys(result.report);
+    Object.assign(record, verdictOf(result.report));
   } catch (error) {
     record.failure = `conversion: ${error instanceof Error ? error.message : String(error)}`;
     return record;
   }
-  record.verdict = record.keys.length === 0 ? 'exact' : 'approx';
   const early = earlyStartOf(map.level, converted, seed);
   if (early !== undefined) record.earlyStart = early;
   const moves = fuzzMoves(seed, moveCount, family);
