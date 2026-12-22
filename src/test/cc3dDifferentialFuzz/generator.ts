@@ -15,7 +15,17 @@
  */
 
 import { cc3dLevel, type GlyphMeaning } from '../../core/cc3d/cc3dTestMaps';
-import type { Cc3dColor, Cc3dItemKind, Cc3dMobKind, Cc3dTerrain, Cc3dTerrainKind } from '../../core/cc3d/model';
+import {
+  CC3D_BLOCKER_KINDS,
+  CC3D_DEVICE_KINDS,
+  CC3D_FLOOR_LIKE_KINDS,
+  terrainClass,
+  type Cc3dColor,
+  type Cc3dItemKind,
+  type Cc3dMobKind,
+  type Cc3dTerrain,
+  type Cc3dTerrainKind
+} from '../../core/cc3d/model';
 import { SeededRandom } from '../../core/Random';
 import type { CompiledLevel, Direction } from '../../core/types';
 
@@ -38,6 +48,11 @@ const CHANCE_RANDOM_FORCE = 0.25;
 const CHANCE_PANELS = 0.5;
 const CHANCE_FISH_EXTRA = 0.2;
 const CHANCE_PLAIN_SOCKET = 0.7;
+const CHANCE_SECOND_ORB = 0.5;
+const CHANCE_SECOND_LAYER = 0.5;
+/** Optional features a map of a family gets on top of the ones it always has. */
+const MIN_FAMILY_EXTRAS = 1;
+const MAX_FAMILY_EXTRAS = 3;
 const DIRECTIONS: readonly Direction[] = ['N', 'E', 'S', 'W'];
 const STEP: Readonly<Record<Direction, readonly [number, number]>> = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
 const COLORS: readonly Cc3dColor[] = ['red', 'blue', 'yellow', 'green'];
@@ -52,6 +67,7 @@ const HAZARDS: readonly Cc3dTerrainKind[] = ['water', 'fire', 'slime'];
 const GROUNDS: readonly Cc3dTerrainKind[] = ['dirt', 'gravel', 'sand', 'turtle'];
 const WALLISH: readonly Cc3dTerrainKind[] = ['false_wall', 'appearing_wall', 'push_up_wall'];
 const MOVE_SALT = 'cc3d-fuzz-moves';
+const MAP_SALT = 'cc3d-fuzz-map';
 /** Glyphs the generator may give to a cell meaning; `#`, `.` and `@` keep their base meaning. */
 const GLYPH_POOL = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!$%&*+,-/:;<=>?^_|~(){}[]';
 const WALL_GLYPH = '#';
@@ -67,9 +83,17 @@ export interface FuzzMap {
   level: CompiledLevel;
 }
 
+/**
+ * Sets of maps aimed at one mechanism, each with its own features and random stream, so that adding one leaves the maps
+ * of the base set and of the other families as they are.
+ */
+export const FUZZ_FAMILIES = ['speed-orb', 'laser-room', 'legs-plates', 'slide-start', 'first-side-wall', 'stacked'] as const;
+export type FuzzFamily = (typeof FUZZ_FAMILIES)[number];
+
 /** The moves of a map: one direction per letter, drawn from its seed. */
-export function fuzzMoves(seed: number, count: number): Direction[] {
-  const random = new SeededRandom(SeededRandom.seedFromString(`${MOVE_SALT}:${seed}`));
+export function fuzzMoves(seed: number, count: number, family?: FuzzFamily): Direction[] {
+  const key = family === undefined ? `${seed}` : `${family}:${seed}`;
+  const random = new SeededRandom(SeededRandom.seedFromString(`${MOVE_SALT}:${key}`));
   return Array.from({ length: count }, () => DIRECTIONS[random.nextInt(0, DIRECTIONS.length - 1)]);
 }
 
@@ -112,15 +136,31 @@ class Board {
     if (index >= 0) this.claim(index, meaning);
   }
 
+  /** The unused cells beside a cell. */
+  private freeBeside(index: number): number[] {
+    return DIRECTIONS.map((dir) => this.beside(index, dir)).filter((other) => other >= 0 && !this.used.has(other));
+  }
+
+  /** The cell beside another one, or -1 outside the board. */
+  private beside(index: number, dir: Direction): number {
+    const x = (index % this.width) + STEP[dir][0];
+    const y = Math.floor(index / this.width) + STEP[dir][1];
+    return x < 0 || y < 0 || x >= this.width || y >= this.height ? -1 : y * this.width + x;
+  }
+
+  /** Puts a meaning on a random unused cell beside another one, when there is one. */
+  public placeBeside(index: number, meaning: GlyphMeaning): void {
+    const open = this.freeBeside(index);
+    if (open.length > 0) this.claim(this.pick(open), meaning);
+  }
+
   /** Puts meanings along a straight line of unused cells, stopping at the edge or at a used cell. */
-  public line(length: number, meaningAt: (dir: Direction) => GlyphMeaning): void {
+  public line(length: number, meaningAt: (dir: Direction, step: number) => GlyphMeaning): void {
     let index = this.free();
     const dir = this.pick(DIRECTIONS);
     for (let i = 0; i < length && index >= 0 && !this.used.has(index); i++) {
-      this.claim(index, meaningAt(dir));
-      const x = (index % this.width) + STEP[dir][0];
-      const y = Math.floor(index / this.width) + STEP[dir][1];
-      index = x < 0 || y < 0 || x >= this.width || y >= this.height ? -1 : y * this.width + x;
+      this.claim(index, meaningAt(dir, i));
+      index = this.beside(index, dir);
     }
   }
 }
@@ -296,6 +336,111 @@ const FEATURES: readonly Feature[] = [
   }
 ];
 
+function baseFeature(name: string): Feature {
+  const found = FEATURES.find((feature) => feature.name === name);
+  if (!found) throw new Error(`Unknown fuzz feature: ${name}`);
+  return found;
+}
+
+/** A line of a sliding ground with something already standing on its first cell. */
+function sliderLine(board: Board, ground: (dir: Direction) => GlyphMeaning, standing: GlyphMeaning): void {
+  board.line(board.random.nextInt(2, 4), (dir, step) => (step === 0 ? { ...ground(dir), ...standing } : ground(dir)));
+}
+
+const ICE_GROUND = (): GlyphMeaning => base('ice');
+const FORCE_GROUND = (dir: Direction): GlyphMeaning => base('force', { dir });
+const RANDOM_FORCE_GROUND = (): GlyphMeaning => base('force_random');
+
+/** Terrain kinds that need no colour, direction or corner of their own. */
+const BARE_KINDS: ReadonlySet<string> = new Set(['floor', 'ice', 'water', 'fire', 'slime', 'dirt', 'gravel', 'sand', 'turtle', 'bomb', 'false_wall', 'appearing_wall', 'push_up_wall', 'socket', 'clone_switch', 'trap', 'trap_control', 'laser_controller', 'gate_tools', 'gate_keys']);
+const STACK_BASES = (CC3D_FLOOR_LIKE_KINDS as readonly Cc3dTerrainKind[]).filter((kind) => BARE_KINDS.has(kind));
+const STACK_LAYERS = ([...CC3D_DEVICE_KINDS, ...CC3D_BLOCKER_KINDS] as readonly Cc3dTerrainKind[]).filter((kind) => BARE_KINDS.has(kind));
+
+/** A floor-like base with one or two layers on it, devices below blockers as the validator asks. */
+function stacked(board: Board): Cc3dTerrain[] {
+  const first = board.pick(STACK_LAYERS);
+  const layers = [first];
+  if (board.chance(CHANCE_SECOND_LAYER)) layers.push(board.pick(STACK_LAYERS.filter((kind) => kind !== first)));
+  layers.sort((a, b) => (terrainClass(a) ?? 0) - (terrainClass(b) ?? 0));
+  return [board.pick(STACK_BASES), ...layers].map((kind) => ({ kind }));
+}
+
+interface Family {
+  /** Features every map of the family has. */
+  always: ReadonlyArray<{ name: string; add: (board: Board, player: number) => void }>;
+  extras: readonly Feature[];
+}
+
+const FAMILIES: Readonly<Record<FuzzFamily, Family>> = {
+  'speed-orb': {
+    always: [
+      {
+        name: 'speed_orb',
+        add: (b, player) => {
+          b.placeBeside(player, { item: { kind: 'orb_speed' } });
+          if (b.chance(CHANCE_SECOND_ORB)) b.place({ item: { kind: 'orb_speed' } });
+        }
+      }
+    ],
+    extras: [
+      { name: 'block_on_ice', weight: 1, add: (b) => sliderLine(b, ICE_GROUND, mob(b, b.pick(BLOCKS))) },
+      { name: 'block_on_force', weight: 1, add: (b) => sliderLine(b, FORCE_GROUND, mob(b, b.pick(BLOCKS))) },
+      baseFeature('clone'),
+      baseFeature('monster')
+    ]
+  },
+  'laser-room': {
+    always: [baseFeature('laser')],
+    extras: [
+      baseFeature('reflector'),
+      { name: 'gravel', weight: 1, add: (b) => times(b, 1, 4, () => b.place(base('gravel'))) },
+      baseFeature('monster'),
+      baseFeature('blocks')
+    ]
+  },
+  'legs-plates': {
+    always: [{ name: 'legs', add: (b) => times(b, 1, 3, () => b.place(mob(b, b.pick<Cc3dMobKind>(['legs_green', 'legs_red'])))) }],
+    extras: [baseFeature('hold'), baseFeature('toggle'), baseFeature('wallish'), baseFeature('monster')]
+  },
+  'slide-start': {
+    always: [
+      {
+        name: 'slider',
+        add: (b) =>
+          times(b, 1, 3, () =>
+            sliderLine(b, b.pick([ICE_GROUND, FORCE_GROUND, RANDOM_FORCE_GROUND]), mob(b, b.pick([...MONSTERS, ...BLOCKS])))
+          )
+      }
+    ],
+    extras: [baseFeature('ice'), baseFeature('force'), baseFeature('blocks'), baseFeature('monster'), baseFeature('keys')]
+  },
+  'first-side-wall': {
+    always: [
+      {
+        name: 'wall_beside_monster',
+        add: (b) =>
+          times(b, 1, 3, () => {
+            const index = b.free();
+            if (index < 0) return;
+            b.claim(index, mob(b, b.pick(MONSTERS)));
+            b.placeBeside(index, on('appearing_wall'));
+          })
+      }
+    ],
+    extras: [baseFeature('monster'), baseFeature('bomb'), baseFeature('ground')]
+  },
+  stacked: {
+    always: [
+      { name: 'stack', add: (b) => times(b, 2, 5, () => b.place({ stack: stacked(b) })) },
+      {
+        name: 'panel_on_terrain',
+        add: (b) => times(b, 1, 3, () => b.place({ stack: [{ kind: b.pick(STACK_BASES) }], panels: [b.pick(DIRECTIONS)] }))
+      }
+    ],
+    extras: [baseFeature('bomb'), baseFeature('blocks'), baseFeature('monster')]
+  }
+};
+
 const TOTAL_WEIGHT = FEATURES.reduce((sum, feature) => sum + feature.weight, 0);
 
 function pickFeature(random: SeededRandom): Feature {
@@ -339,20 +484,42 @@ function toRows(board: Board, playerIndex: number): { rows: string[]; glyphs: Re
   return { rows, glyphs };
 }
 
-/** Builds the map of a seed. */
-export function generateFuzzMap(seed: number): FuzzMap {
-  const random = new SeededRandom(seed);
+/** Puts the features of a map of the base set on the board and returns their names. */
+function addBaseFeatures(board: Board): string[] {
+  const features = new Set<string>();
+  for (let i = board.random.nextInt(MIN_FEATURES, MAX_FEATURES); i > 0; i--) {
+    const feature = pickFeature(board.random);
+    features.add(feature.name);
+    feature.add(board);
+  }
+  return [...features];
+}
+
+function addFamilyFeatures(board: Board, name: FuzzFamily, player: number): string[] {
+  const family = FAMILIES[name];
+  const features = new Set<string>([name]);
+  for (const feature of family.always) {
+    features.add(feature.name);
+    feature.add(board, player);
+  }
+  for (let i = board.random.nextInt(MIN_FAMILY_EXTRAS, MAX_FAMILY_EXTRAS); i > 0; i--) {
+    const feature = board.pick(family.extras);
+    features.add(feature.name);
+    feature.add(board);
+  }
+  return [...features];
+}
+
+/** Builds the map of a seed, of the base set or of a family. */
+export function generateFuzzMap(seed: number, family?: FuzzFamily): FuzzMap {
+  const random = new SeededRandom(family === undefined ? seed : SeededRandom.seedFromString(`${MAP_SALT}:${family}:${seed}`));
   const board = new Board(random.nextInt(MIN_WIDTH, MAX_WIDTH), random.nextInt(MIN_HEIGHT, MAX_HEIGHT), random);
   const playerIndex = board.free();
   board.claim(playerIndex, null);
   board.place(base('exit'));
-  const features = new Set<string>();
-  for (let i = random.nextInt(MIN_FEATURES, MAX_FEATURES); i > 0; i--) {
-    const feature = pickFeature(random);
-    features.add(feature.name);
-    feature.add(board);
-  }
+  const features = family === undefined ? addBaseFeatures(board) : addFamilyFeatures(board, family, playerIndex);
   for (let i = Math.floor(random.next() * MAX_WALL_SHARE * board.cells.length); i > 0; i--) board.place(base('wall'));
   const { rows, glyphs } = toRows(board, playerIndex);
-  return { seed, rows, glyphs, features: [...features].sort(), level: cc3dLevel(rows, { id: `cc3d_fuzz_${seed}`, glyphs }) };
+  const id = family === undefined ? `cc3d_fuzz_${seed}` : `cc3d_fuzz_${family}_${seed}`;
+  return { seed, rows, glyphs, features: features.sort(), level: cc3dLevel(rows, { id, glyphs }) };
 }

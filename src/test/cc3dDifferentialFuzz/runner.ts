@@ -23,7 +23,7 @@ import type { World } from '../../core/cc3d/cc3dWorld';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { SeededRandom } from '../../core/Random';
 import type { CompiledLevel, Direction } from '../../core/types';
-import { fuzzMoves, generateFuzzMap } from './generator';
+import { fuzzMoves, generateFuzzMap, type FuzzFamily } from './generator';
 
 /**
  * Plays one CC3D level and its conversion with the same presses. Play starts as in the game, at the player's first
@@ -46,10 +46,16 @@ import { fuzzMoves, generateFuzzMap } from './generator';
  *   other early death stays an `alive` mismatch.
  *   Epoxy takes a key or a tool when the step onto it starts, CC3D when it ends: while such a step is under way the keys,
  *   the tools and that item are left out, the run is marked `earlyPickup`, and everything is compared again at rest.
+ * - `midstep`: as `lockstep`, but the next move is also pressed one to three ticks after the last press while a step is
+ *   still under way. Not in the blocking list of a comparison.
  */
 
-export type FuzzMode = 'plain' | 'settle' | 'lockstep';
-export const FUZZ_MODES: readonly FuzzMode[] = ['plain', 'settle', 'lockstep'];
+export type FuzzMode = 'plain' | 'settle' | 'lockstep' | 'midstep';
+export const FUZZ_MODES: readonly FuzzMode[] = ['plain', 'settle', 'lockstep', 'midstep'];
+/** The modes of the base set; its stored baselines hold these. The families are also played in `midstep`. */
+export const BASE_MODES: readonly FuzzMode[] = ['plain', 'settle', 'lockstep'];
+/** A press under way comes this many ticks after the last one at most. */
+const MIDSTEP_SPREAD_TICKS = 3;
 export const DEFAULT_FUZZ_MOVES = 300;
 
 const DETAIL_LIMIT = 300;
@@ -192,7 +198,7 @@ function runSettled(pair: DifferentialPair, moves: readonly Direction[], options
   return result(first);
 }
 
-function runLockstep(pair: DifferentialPair, moves: readonly Direction[], options: CompareOptions, run: RunOptions): ModeResult {
+function runLockstep(pair: DifferentialPair, moves: readonly Direction[], options: CompareOptions, run: RunOptions, midstep: boolean): ModeResult {
   let tick = 0;
   let pressed = 0;
   let waited = 0;
@@ -262,19 +268,24 @@ function runLockstep(pair: DifferentialPair, moves: readonly Direction[], option
         continue;
       }
       if (pair.ended) return first ? { mismatch: first } : { mismatch: null, stop: 'ended' };
+      // A press made under way that CC3D still holds: its player is about to move by it, so nothing new is pressed
+      // over it, the run does not end, and the two engines need not be ready at the same tick.
+      const held = midstep && (pair.rig.engine as unknown as { sim: { pending: Direction | null } }).sim.pending !== null;
       const ready = cc3dReady(pair);
-      if (ready !== epoxyReady(pair) && !first) {
+      if (!held && ready !== epoxyReady(pair) && !first) {
         first = mismatchAt(tick, 'ready', readinessDetail(pair));
         continue;
       }
       // After the last press the run goes on until the player rests again.
-      if (ready && pressed >= moves.length) break;
+      if (ready && !held && pressed >= moves.length) break;
       let dir: Direction | null = null;
-      if (ready) {
+      // Drawn from the number of the press, so two runs press at the same ticks.
+      const underway = midstep && !ready && pressed < moves.length && waited === 1 + (pressed % MIDSTEP_SPREAD_TICKS);
+      if ((ready && !held) || underway) {
         dir = moves[pressed++];
         pair.rig.press(dir);
         pair.epoxy.attemptPlayerMove(dir);
-        waited = 0;
+        waited = underway ? waited + 1 : 0;
       } else if (++waited > MAX_SETTLE_TICKS) {
         return first ? { mismatch: first } : { mismatch: null, stop: 'looping' };
       }
@@ -349,7 +360,7 @@ export function runMode(source: CompiledLevel, converted: CompiledLevel, seed: n
   try {
     const played = moves.slice(refusedLead(source, converted, seed, moves));
     const pair = new DifferentialPair(source, converted, seed, false);
-    if (mode === 'lockstep') return runLockstep(pair, played, { entities: true, items: true, lasers: true }, watched);
+    if (mode === 'lockstep' || mode === 'midstep') return runLockstep(pair, played, { entities: true, items: true, lasers: true }, watched, mode === 'midstep');
     const full = mode === 'settle';
     return runSettled(pair, played, { entities: full, items: full, lasers: true }, watched);
   } catch (error) {
@@ -361,6 +372,8 @@ export function runMode(source: CompiledLevel, converted: CompiledLevel, seed: n
 
 export interface MapRecord {
   seed: number;
+  /** The family of a map that is not of the base set. */
+  family?: FuzzFamily;
   /** Hash of the rows and the legend of the map: two reports are compared only for the same maps. */
   hash: string;
   /** `failed`: the map is not a valid CC3D level or does not convert (see `failure`). */
@@ -379,12 +392,12 @@ function verdictKeys(report: ConversionReport): string[] {
 }
 
 /** Generates the map of a seed, converts it and plays it in every asked mode. */
-export function fuzzSeed(seed: number, modes: readonly FuzzMode[], moveCount: number): MapRecord {
-  const map = generateFuzzMap(seed);
+export function fuzzSeed(seed: number, modes: readonly FuzzMode[], moveCount: number, family?: FuzzFamily): MapRecord {
+  const map = generateFuzzMap(seed, family);
   const model = map.level.cc3d;
   const errors = model ? validateCc3dLevel(model).filter((issue) => issue.severity === 'error') : [];
   const hash = SeededRandom.seedFromString(JSON.stringify([map.rows, map.glyphs])).toString(16);
-  const record: MapRecord = { seed, hash, verdict: 'failed', keys: [], features: map.features, results: {} };
+  const record: MapRecord = { seed, ...(family === undefined ? {} : { family }), hash, verdict: 'failed', keys: [], features: map.features, results: {} };
   if (!model || errors.length > 0) {
     record.failure = `invalid: ${errors.map((issue) => issue.i18nKey).join(' ')}`;
     return record;
@@ -401,7 +414,7 @@ export function fuzzSeed(seed: number, modes: readonly FuzzMode[], moveCount: nu
   record.verdict = record.keys.length === 0 ? 'exact' : 'approx';
   const early = earlyStartOf(map.level, converted, seed);
   if (early !== undefined) record.earlyStart = early;
-  const moves = fuzzMoves(seed, moveCount);
+  const moves = fuzzMoves(seed, moveCount, family);
   for (const mode of modes) record.results[mode] = runMode(map.level, converted, seed, mode, moves);
   return record;
 }

@@ -16,7 +16,7 @@
 
 import { convertCc3dLevel } from '../../core/cc3d/cc3dToEpoxy';
 import { epoxyEngineIdOf, epoxyIdOf, type DifferentialPair } from '../../core/cc3d/cc3dToEpoxyDifferential';
-import { fuzzMoves, generateFuzzMap, type FuzzMap } from './generator';
+import { fuzzMoves, generateFuzzMap, type FuzzFamily, type FuzzMap } from './generator';
 import { fuzzSeed, runMode, type FuzzFrame, type FuzzMode } from './runner';
 
 /** The text of one map and one mode: its rows and legend, the presses, and what both engines showed around the first mismatch. */
@@ -73,10 +73,10 @@ function describeFrame({ at, pair, pressed }: FuzzFrame): string[] {
   ];
 }
 
-export function replaySeed(seed: number, mode: FuzzMode, moveCount: number): string {
-  const map = generateFuzzMap(seed);
-  const record = fuzzSeed(seed, [mode], moveCount);
-  const head = [`seed ${seed}, mode ${mode}, verdict ${record.verdict}`, `keys: ${record.keys.join(' ') || 'none'}`, ...describeMap(map)];
+export function replaySeed(seed: number, mode: FuzzMode, moveCount: number, family?: FuzzFamily): string {
+  const map = generateFuzzMap(seed, family);
+  const record = fuzzSeed(seed, [mode], moveCount, family);
+  const head = [`${family === undefined ? '' : `family ${family}, `}seed ${seed}, mode ${mode}, verdict ${record.verdict}`, `keys: ${record.keys.join(' ') || 'none'}`, ...describeMap(map)];
   if (record.failure) return [...head, record.failure].join('\n');
   const mismatch = record.results[mode]?.mismatch ?? null;
   const at = mismatch?.at ?? Number.POSITIVE_INFINITY;
@@ -88,7 +88,7 @@ export function replaySeed(seed: number, mode: FuzzMode, moveCount: number): str
     convertCc3dLevel(map.level).level,
     seed,
     mode,
-    fuzzMoves(seed, moveCount),
+    fuzzMoves(seed, moveCount, family),
     {
       framesAfterMismatch: FRAMES_AFTER,
       onError: (error) => errors.push(error instanceof Error ? (error.stack ?? error.message) : String(error)),
@@ -98,7 +98,7 @@ export function replaySeed(seed: number, mode: FuzzMode, moveCount: number): str
       }
     }
   );
-  const unit = mode === 'lockstep' ? 'tick' : 'move';
+  const unit = mode === 'lockstep' || mode === 'midstep' ? 'tick' : 'move';
   return [
     ...head,
     ...(record.results[mode]?.clockDrift === undefined ? [] : [`clock drift from move ${record.results[mode]?.clockDrift}`]),

@@ -21,8 +21,10 @@
  *
  *   CC3D_FUZZ_SEED_START  first seed (default 1); map i is the map of seed i
  *   CC3D_FUZZ_SEEDS       number of maps (default 2000)
+ *   CC3D_FUZZ_FAMILY_SEEDS  maps of each family aimed at one mechanism, seeds 1 up (default 200; 0 leaves them out)
  *   CC3D_FUZZ_MOVES       moves per map (default 300)
- *   CC3D_FUZZ_MODES       comma list of plain, settle, lockstep (default all)
+ *   CC3D_FUZZ_MODES       comma list of plain, settle, lockstep, midstep, for both sets (default: the first three for the
+ *                         base set, all four for the families)
  *   CC3D_FUZZ_OUT_DIR     where cc3d-fuzz.json and cc3d-fuzz.md go (default: local/cc3d-fuzz under the repository)
  *   CC3D_FUZZ_BASELINE    a cc3d-fuzz.json of another run: cc3d-fuzz-compare.md lists the new mismatches on exact maps, the fixed
  *                         ones and the changed verdicts

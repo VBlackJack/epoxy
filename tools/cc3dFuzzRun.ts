@@ -22,19 +22,27 @@ import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
 import { replaySeed } from '../src/test/cc3dDifferentialFuzz/replay';
 import { blockingOf, compareReports, comparisonMarkdown, toJson, toMarkdown, type FuzzReport } from '../src/test/cc3dDifferentialFuzz/report';
-import { DEFAULT_FUZZ_MOVES, FUZZ_MODES, fuzzSeed, type FuzzMode, type MapRecord } from '../src/test/cc3dDifferentialFuzz/runner';
+import { FUZZ_FAMILIES, type FuzzFamily } from '../src/test/cc3dDifferentialFuzz/generator';
+import { BASE_MODES, DEFAULT_FUZZ_MOVES, FUZZ_MODES, fuzzSeed, type FuzzMode, type MapRecord } from '../src/test/cc3dDifferentialFuzz/runner';
 import { numberFromEnv, readBaseline } from '../src/test/cc3dDifferentialFuzz/runSettings';
 import { loadTestConfigs } from '../src/test/loadTestConfigs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_OUT_DIR = resolve(ROOT, 'local', 'cc3d-fuzz');
-const JSON_FILE = 'cc3d-fuzz.json';
-const SUMMARY_FILE = 'cc3d-fuzz.md';
-const COMPARISON_FILE = 'cc3d-fuzz-compare.md';
+/** The base set and the families are reported apart, so that a baseline of the base set stays valid. */
+interface SetFiles {
+  json: string;
+  summary: string;
+  comparison: string;
+}
+const BASE_FILES: SetFiles = { json: 'cc3d-fuzz.json', summary: 'cc3d-fuzz.md', comparison: 'cc3d-fuzz-compare.md' };
+const FAMILY_FILES: SetFiles = { json: 'cc3d-fuzz-families.json', summary: 'cc3d-fuzz-families.md', comparison: 'cc3d-fuzz-families-compare.md' };
 /** Holds the run that merged the shards, so that only one shard does. */
 const MERGE_FILE = 'merged.run';
 const DEFAULT_SEED_START = 1;
 const DEFAULT_SEED_COUNT = 2000;
+const DEFAULT_FAMILY_SEED_COUNT = 200;
+const FAMILY_SEED_START = 1;
 export const SHARD_COUNT = 2;
 /** How long a finished shard waits for the other one to have started. */
 const SHARD_START_WAIT_MS = 30_000;
@@ -49,10 +57,18 @@ function modesFromEnv(fallback: readonly FuzzMode[]): FuzzMode[] {
   return FUZZ_MODES.filter((mode) => asked.includes(mode));
 }
 
+/** What a run plays: the base set and, unless their count is zero, the families. */
+interface Reports {
+  base: FuzzReport;
+  families: FuzzReport | null;
+}
+
+type Head = Omit<FuzzReport, 'maps'>;
+
 /** One shard's maps, and the vitest run it belongs to (its parent process), so a shard left by an earlier run is not merged. */
 interface Shard {
   run: number;
-  report: FuzzReport;
+  reports: Reports;
 }
 
 function shardPath(outDir: string, index: number): string {
@@ -68,23 +84,31 @@ function ofThisRun(path: string): boolean {
   return existsSync(path) && readFileSync(path, 'utf8') === String(process.ppid);
 }
 
+function headOf(report: FuzzReport | null): Head | null {
+  if (!report) return null;
+  const { maps: _maps, ...head } = report;
+  return head;
+}
+
+function headsOf(reports: Reports): string {
+  return JSON.stringify([headOf(reports.base), headOf(reports.families)]);
+}
+
 /** The other shards of this run, or null while one is still missing. */
-function otherShards(outDir: string, own: number, wanted: Omit<FuzzReport, 'maps'>): FuzzReport[] | null {
-  const found: FuzzReport[] = [];
+function otherShards(outDir: string, own: number, wanted: string): Reports[] | null {
+  const found: Reports[] = [];
   for (let index = 0; index < SHARD_COUNT; index++) {
     if (index === own) continue;
-    const path = shardPath(outDir, index);
     let shard: Shard;
     try {
-      shard = JSON.parse(readFileSync(path, 'utf8')) as Shard;
+      shard = JSON.parse(readFileSync(shardPath(outDir, index), 'utf8')) as Shard;
     } catch (error) {
       // Not written yet, or already merged and removed by the other shard.
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
       throw error;
     }
-    const { maps: _maps, ...head } = shard.report;
-    if (shard.run !== process.ppid || JSON.stringify(head) !== JSON.stringify(wanted)) return null;
-    found.push(shard.report);
+    if (shard.run !== process.ppid || headsOf(shard.reports) !== wanted) return null;
+    found.push(shard.reports);
   }
   return found;
 }
@@ -113,20 +137,53 @@ async function requireOtherShardsStarted(outDir: string, own: number): Promise<v
   }
 }
 
-function writeReport(outDir: string, report: FuzzReport, baseline: FuzzReport | null): void {
-  writeFileSync(join(outDir, JSON_FILE), toJson(report), 'utf8');
+/** Writes a set's files and returns what blocks against its baseline. */
+function writeReport(outDir: string, files: SetFiles, report: FuzzReport, baseline: FuzzReport | null): string[] {
+  writeFileSync(join(outDir, files.json), toJson(report), 'utf8');
   const summary = toMarkdown(report);
-  writeFileSync(join(outDir, SUMMARY_FILE), summary, 'utf8');
+  writeFileSync(join(outDir, files.summary), summary, 'utf8');
   console.log(summary);
-  if (!baseline) return;
+  if (!baseline) return [];
   const comparison = compareReports(baseline, report);
   const text = comparisonMarkdown(comparison);
-  writeFileSync(join(outDir, COMPARISON_FILE), text, 'utf8');
+  writeFileSync(join(outDir, files.comparison), text, 'utf8');
   console.log(text);
-  expect(blockingOf(comparison), 'blocking differences against the baseline').toEqual([]);
+  return blockingOf(comparison);
 }
 
-/** Plays shard `index` of the seed range (or, for shard 0, the replay asked for). */
+/** The maps of shard `index`: every `SHARD_COUNT`th seed of the base range and of each family. */
+function playShard(index: number, base: Head, families: Head | null): Reports {
+  const play = (head: Head, family?: FuzzFamily): MapRecord[] => {
+    const maps: MapRecord[] = [];
+    for (let seed = head.seedStart + index; seed < head.seedStart + head.seedCount; seed += SHARD_COUNT) maps.push(fuzzSeed(seed, head.modes, head.moves, family));
+    return maps;
+  };
+  return {
+    base: { ...base, maps: play(base) },
+    families: families ? { ...families, maps: FUZZ_FAMILIES.flatMap((family) => play(families, family)) } : null
+  };
+}
+
+function familyRank(map: MapRecord): number {
+  return map.family === undefined ? 0 : FUZZ_FAMILIES.indexOf(map.family);
+}
+
+/** One report from the shards of a set, in family then seed order; throws when a map is missing. */
+function mergeSet(reports: readonly FuzzReport[], expected: number): FuzzReport {
+  const maps = reports.flatMap((report) => report.maps).sort((a, b) => familyRank(a) - familyRank(b) || a.seed - b.seed);
+  expect(maps.length).toBe(expected);
+  return { ...reports[0], maps };
+}
+
+/** `replay` is a seed, or `family:seed`. */
+function replayTarget(raw: string): { seed: number; family?: FuzzFamily } {
+  const match = /^(?:([a-z-]+):)?(\d+)$/.exec(raw);
+  const family = FUZZ_FAMILIES.find((name) => name === match?.[1]);
+  if (!match || (match[1] !== undefined && family === undefined)) throw new Error(`CC3D_FUZZ_REPLAY must be a seed or family:seed, not "${raw}"`);
+  return { seed: Number(match[2]), ...(family ? { family } : {}) };
+}
+
+/** Plays shard `index` of the seed ranges (or, for shard 0, the replay asked for). */
 export async function runShard(index: number): Promise<void> {
   loadTestConfigs();
   const outDir = process.env.CC3D_FUZZ_OUT_DIR || DEFAULT_OUT_DIR;
@@ -134,39 +191,49 @@ export async function runShard(index: number): Promise<void> {
   mkdirSync(outDir, { recursive: true });
   if (process.env.CC3D_FUZZ_REPLAY) {
     if (index !== 0) return;
-    const seed = numberFromEnv('CC3D_FUZZ_REPLAY', DEFAULT_SEED_START);
+    const { seed, family } = replayTarget(process.env.CC3D_FUZZ_REPLAY);
     const mode = modesFromEnv(['lockstep'])[0];
-    const text = replaySeed(seed, mode, moves);
-    writeFileSync(join(outDir, `replay-${seed}-${mode}.txt`), text, 'utf8');
+    const text = replaySeed(seed, mode, moves, family);
+    writeFileSync(join(outDir, `replay-${family ? `${family}-` : ''}${seed}-${mode}.txt`), text, 'utf8');
     console.log(text);
     return;
   }
   const seedStart = numberFromEnv('CC3D_FUZZ_SEED_START', DEFAULT_SEED_START);
   const seedCount = numberFromEnv('CC3D_FUZZ_SEEDS', DEFAULT_SEED_COUNT);
-  const head = { seedStart, seedCount, moves, modes: modesFromEnv(FUZZ_MODES) };
-  const outputs = [JSON_FILE, SUMMARY_FILE, COMPARISON_FILE].map((file) => join(outDir, file));
-  const baseline = readBaseline(process.env.CC3D_FUZZ_BASELINE, outputs);
+  const familyCount = numberFromEnv('CC3D_FUZZ_FAMILY_SEEDS', DEFAULT_FAMILY_SEED_COUNT);
+  const base: Head = { seedStart, seedCount, moves, modes: modesFromEnv(BASE_MODES) };
+  const families: Head | null = familyCount === 0 ? null : { seedStart: FAMILY_SEED_START, seedCount: familyCount, moves, modes: modesFromEnv(FUZZ_MODES) };
+  const sets = [BASE_FILES, FAMILY_FILES];
+  const outputs = sets.flatMap((files) => [files.json, files.summary, files.comparison]).map((file) => join(outDir, file));
+  const baselinePath = process.env.CC3D_FUZZ_BASELINE;
+  const baseline = readBaseline(baselinePath, outputs);
+  const familyPath = baselinePath ? join(dirname(baselinePath), FAMILY_FILES.json) : undefined;
+  const familyBaseline = families && familyPath && existsSync(familyPath) ? readBaseline(familyPath, outputs) : null;
+  if (baseline && families && !familyBaseline) console.log(`No ${FAMILY_FILES.json} beside the baseline: the families are not compared.`);
   // Nothing of an earlier run is left to be read as the result of this one.
   for (const path of [...outputs, shardPath(outDir, index), startedPath(outDir, index)]) rmSync(path, { force: true });
   if (!ofThisRun(join(outDir, MERGE_FILE))) rmSync(join(outDir, MERGE_FILE), { force: true });
   writeFileSync(startedPath(outDir, index), String(process.ppid), 'utf8');
 
-  const maps: MapRecord[] = [];
-  for (let seed = seedStart + index; seed < seedStart + seedCount; seed += SHARD_COUNT) maps.push(fuzzSeed(seed, head.modes, moves));
-  const own: Shard = { run: process.ppid, report: { ...head, maps } };
+  const own: Shard = { run: process.ppid, reports: playShard(index, base, families) };
   const path = shardPath(outDir, index);
   // Written whole and then renamed, so the other shard never reads half a file.
   writeFileSync(`${path}.part`, JSON.stringify(own), 'utf8');
   renameSync(`${path}.part`, path);
   await requireOtherShardsStarted(outDir, index);
   if (ofThisRun(join(outDir, MERGE_FILE))) return;
-  const others = otherShards(outDir, index, head);
+  const others = otherShards(outDir, index, headsOf(own.reports));
   if (others === null || !claimMerge(outDir)) return;
-  const merged = [...maps, ...others.flatMap((report) => report.maps)].sort((a, b) => a.seed - b.seed);
-  expect(merged.length).toBe(seedCount);
+  const shards = [own.reports, ...others];
+  const mergedBase = mergeSet(shards.map((shard) => shard.base), seedCount);
+  const mergedFamilies = families
+    ? mergeSet(shards.flatMap((shard) => shard.families ?? []), familyCount * FUZZ_FAMILIES.length)
+    : null;
   for (let shard = 0; shard < SHARD_COUNT; shard++) {
     rmSync(shardPath(outDir, shard), { force: true });
     rmSync(startedPath(outDir, shard), { force: true });
   }
-  writeReport(outDir, { ...head, maps: merged }, baseline);
+  const blocking = writeReport(outDir, BASE_FILES, mergedBase, baseline);
+  if (mergedFamilies) blocking.push(...writeReport(outDir, FAMILY_FILES, mergedFamilies, familyBaseline));
+  expect(blocking, 'blocking differences against the baseline').toEqual([]);
 }
