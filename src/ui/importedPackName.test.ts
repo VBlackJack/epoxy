@@ -20,6 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { PACK_NAME_MAX_LENGTH } from '../config/constants';
 import type { LevelPack } from '../core/types';
+import { c2mFileBytes, makeMap, player } from '../formats/cc2TestMaps';
 import { DatCodec } from '../formats/DatCodec';
 import { normalizePackName } from '../packs/userPacks';
 import { LevelPackStorage } from '../storage/LevelPackStorage';
@@ -29,6 +30,7 @@ import { loadTestConfigs } from '../test/loadTestConfigs';
 import { makeLevel, makeUserPack } from '../test/packFixtures';
 import { i18n, t } from '../i18n/I18nManager';
 import { handleImportedFiles, importedPackName, type PackImportHost } from './packImport';
+import { PackFlows } from './packFlows';
 
 const LONG_NAME = `  ${'Long Name '.repeat(10)}  `;
 /** One high surrogate at the last place kept: the cut must not leave it alone. */
@@ -56,6 +58,8 @@ afterEach(async () => {
   await LevelPackStorage.closeConnection();
 });
 
+vi.mock('./choiceDialog', () => ({ choiceDialog: vi.fn(() => Promise.resolve(null)) }));
+
 describe('the name of an imported pack', () => {
   it('is trimmed and cut in the name and the id of the registered pack', async () => {
     const { pack } = await ConfigRegistry.registerImportedPack(LONG_NAME, [makeLevel('a')]);
@@ -79,6 +83,39 @@ describe('the name of an imported pack', () => {
     await handleImportedFiles(host, [new File([bytes.slice().buffer as ArrayBuffer], '.dat')]);
     expect(host.finishPackImport.mock.calls[0][0]).toBe(t('app.packs.cc3d_default_name.label'));
     expect(importedPackName('   ')).toBe(t('app.packs.cc3d_default_name.label'));
+  });
+
+  it('is the folder name when the title of a CC2 script is blank', async () => {
+    const host = {
+      showStatus: vi.fn<(message: string) => void>(),
+      finishPackImport: vi.fn<PackImportHost['finishPackImport']>(() => Promise.resolve()),
+      tryImportPackFile: vi.fn<PackImportHost['tryImportPackFile']>(() => Promise.resolve(false))
+    } satisfies PackImportHost;
+    const inFolder = (name: string, bytes: Uint8Array): File => {
+      const made = new File([bytes.slice().buffer as ArrayBuffer], name);
+      Object.defineProperty(made, 'webkitRelativePath', { value: `My Levels/${name}` });
+      return made;
+    };
+    await handleImportedFiles(
+      host,
+      [
+        inFolder('g.c2g', new TextEncoder().encode('game "   "\nmap "one.c2m"\n')),
+        inFolder('one.c2m', c2mFileBytes(makeMap(3, 3, [player(1, 1)])))
+      ],
+      { folder: true }
+    );
+    expect(host.finishPackImport.mock.calls[0][0]).toBe('My Levels');
+  });
+
+  it('is the translated fallback when the editor imports levels as a pack with no name', async () => {
+    const announced: string[] = [];
+    const flows = new PackFlows({
+      announceImportedPack: (pack: LevelPack) => void announced.push(pack.name),
+      showStatus: vi.fn(),
+      importErrorMessage: () => ''
+    } as unknown as ConstructorParameters<typeof PackFlows>[0]);
+    await flows.importLevelsAsPack('  ', [makeLevel('a')], 0);
+    expect(announced).toEqual([t('app.packs.cc3d_default_name.label')]);
   });
 
   it('leaves a pack stored before the limit with its name and id, and opens it', async () => {
