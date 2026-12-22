@@ -26,6 +26,7 @@ import { cc3dLevel } from './cc3dTestMaps';
 import type { GlyphMeaning } from './cc3dTestMaps';
 import { convertCc3dLevel } from './cc3dToEpoxy';
 import { DifferentialPair } from './cc3dToEpoxyDifferential';
+import { classifyLevel } from './epoxyCoverage';
 import type { Cc3dMobKind } from './model';
 
 /**
@@ -278,6 +279,29 @@ describe('losing the orb in the middle of a step', () => {
     // The player steps back onto it at tick 31: the walker's step of that tick is slowed again.
     expect(steps.slice(31, 40)).toEqual(['7,0:4', '7,0:3', '7,0:3', '7,0:2', '7,0:2', '7,0:1', '7,0:1', '7,0:0', '8,0:4']);
     expect(run.pair.epoxy.getToolBelt()).toContain('slow_time');
+  });
+});
+
+describe('the coverage verdict of the speed orb', () => {
+  const verdict = (rows: string[], glyphs: Record<string, GlyphMeaning> = {}): string[] => classifyLevel(cc3dLevel(rows, { glyphs }).cc3d as never).approx;
+  const onMachine = (kind: Cc3dMobKind): GlyphMeaning => ({ stack: [{ kind: 'floor' }, { kind: 'clone_machine', dir: 'E' }], mob: { kind, dir: 'E' } });
+
+  it('is exact beside monsters, one pushed block and four orbs', () => {
+    expect(verdict(['#@sM..K.afw#'], { M: mob('bouncer') })).toEqual([]);
+  });
+
+  it.each([
+    ['a laser shooter', '#@sc.L#', { L: mob('laser_shooter'), c: device('laser_controller') }],
+    ['a reflector', '#@s.r.#', { r: mob('reflector', 'E', 'LU') }],
+    ['a block on a clone machine', '#@s.m.#', { m: onMachine('block_dirt') }],
+    ['a bot on a clone machine', '#@s.m.#', { m: onMachine('bot_static') }],
+    ['a yellow golem with its control', '#@sY.G#', { Y: device('golem_control_yellow'), G: mob('golem_yellow') }],
+    ['a teleporter beside a block', '#@sOKO#', { O: device('teleport_blue') }],
+    ['an ice block with another block', '#@sZ.K#', {}],
+    ['a tool gate', '#@s..N#', {}],
+    ['five tools', '#@safow#', {}]
+  ] as [string, string, Record<string, GlyphMeaning>][])('is approximate with %s', (_name, row, glyphs) => {
+    expect(verdict([row], glyphs)).toContain('orb_speed');
   });
 });
 

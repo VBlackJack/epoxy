@@ -34,7 +34,7 @@ import {
   classifyStack,
   settleBombs,
   elementKeys,
-  EPOXY_COVERAGE,
+  coverageEntryOf,
   isShooterCovered,
   KEY_APPEARING_WALL_WITH_MONSTER,
   KEY_BOMB_BURIED,
@@ -547,7 +547,7 @@ function buildReport(source: Cc3dLevel, timeLimitSeconds: number, drops: readonl
   const approx: ConversionReportEntry[] = [];
   const lost: ConversionReportEntry[] = [];
   for (const key of [...keys].sort()) {
-    const found = EPOXY_COVERAGE[key];
+    const found = coverageEntryOf(source, key);
     if (!found) throw new Error(`CC3D converter: no coverage entry for ${key}`);
     if (found.level === 'exact') exact.push(key);
     else if (found.level === 'approx') approx.push({ key, reason: found.reason });

@@ -4546,7 +4546,7 @@
       },
       "orb_speed": {
         "name": "Orbe de vitesse",
-        "label": "Les bottes de ralentissement d'Epoxy ne ralentissent que les monstres, alors que l'orbe de vitesse de CC3D ralentit aussi les blocs que poussent les monstres."
+        "label": "Les bottes de ralentissement d'Epoxy font avancer à demi-vitesse les monstres, les blocs, les êtres clonés et les tirs, comme l'orbe de vitesse de CC3D. Observé dans le vrai jeu : les monstres et les blocs que pousse le joueur, glissants compris, vont à demi-vitesse dès le début du pas sur l'orbe. D'après le seul résumé du jeu : les blocs poussés par d'autres, les lasers, les machines à cloner, les bots, les réflecteurs et la perte de l'orbe. Ce qui peut différer ici : un tireur laser, un réflecteur, un bloc ou un bot sur une machine à cloner, un golem jaune avec sa commande, un téléporteur avec des blocs poussables, un bloc de glace pouvant en pousser un autre, ou un moyen de perdre l'orbe, qu'Epoxy retire au début du pas sur la porte à outils et CC3D à sa fin."
       },
       "water": {
         "name": "Eau",

@@ -15,7 +15,9 @@
  */
 
 import { cc3dLinks } from './cc3dLinks';
+import { MAX_TOOLS } from './cc3dConstants';
 import { isSupportedMonster } from './cc3dMonsterTraits';
+import { isBlockKind } from './cc3dWorld';
 import { CC3D_COLORS, topTerrain } from './model';
 import type { Cc3dCell, Cc3dColor, Cc3dLevel, Cc3dMobKind, Cc3dTerrain, Cc3dTerrainKind } from './model';
 
@@ -153,7 +155,13 @@ const GOLEM_CONTROL_YELLOW_REASON =
 const LASER_AGREEING =
   ' Measured against the CC3D engine tick by tick in cc3dEvidenceShots.test.ts, these agree: what stops a shot (the exit and a recessed wall let it pass, an ice corner does not stop it), the first thing a shot hits (the player, then an item, then the occupant), a controller worked by the player at the end of his step, a controller worked by a pushed block, a bot or a walking monster, a shooter that nothing works as an obstacle, and reflectors alone or in a chain.';
 const LASER_REMAINING =
-  ' What still differs: a press made while the player\'s step is under way is kept by CC3D and dropped by Epoxy; a monster crossing the lane at some phases (CC3D acts a shot and a monster in mob-list order, Epoxy moves every shot after the entities); a block sliding on ice works the controller one tick sooner in Epoxy; a pushed reflector works the controller at the start of the push in Epoxy, at its end in CC3D; some monster targets at distance 1 to 3 (walker, bouncer, omni) re-enter the shot cell sooner in Epoxy and die in it, where CC3D lets them cross after the shot left (monster pace).';
+  ' What still differs: a press made while the player\'s step is under way is kept by CC3D and dropped by Epoxy; a monster crossing the lane at some phases (CC3D acts a shot and a monster in mob-list order, Epoxy moves every shot after the entities); a pushed reflector works the controller at the start of the push in Epoxy, at its end in CC3D; some monster targets at distance 1 to 3 (walker, bouncer, omni) re-enter the shot cell sooner in Epoxy and die in it, where CC3D lets them cross after the shot left (monster pace).';
+/**
+ * The speed orb is exact except on a map that holds something of orbSpeedMayDiffer (coverageEntryOf): this text is for
+ * those maps, and is the one shown to the player (locales).
+ */
+const ORB_SPEED_REASON =
+  'Epoxy slow-time boots run monsters, blocks, cloned mobs and shots at half speed, as the CC3D speed orb does (cc3dEvidenceSpeedOrb.test.ts). Observed in the real game: monsters and the blocks the player pushes, sliding ones included, run at half speed from the start of the step onto the orb. Following the game summary only: blocks pushed by others, lasers, clone machines, bots, reflectors and losing the orb. What may differ here: a laser shooter, a reflector, a block or bot on a clone machine, a yellow golem with its control, a teleporter beside pushable blocks, an ice block that can push another, or a way to lose the orb, which Epoxy takes away when the step onto the tool gate starts and CC3D when it ends.';
 const LASER_CONTROLLER_REASON =
   'Epoxy plays the laser controller as its shot trigger, linked to the shooters it fires (the nearest shooter in CC3D); any mob works it in CC3D, and Epoxy lets whatever steps on it work it.' +
   LASER_AGREEING +
@@ -322,7 +330,7 @@ const APPROX_ENTRIES: Record<string, string> = {
   [KEY_GRAVEL_WITH_REFLECTOR]: GRAVEL_REASON,
   [KEY_BOMB_BURIED]: BOMB_BURIED_REASON,
   [KEY_SOCKET_RED_STACKED]: SOCKET_RED_STACKED_REASON,
-  orb_speed: 'Epoxy slow-time boots slow the monsters only, where the CC3D speed orb also slows the blocks monsters push.',
+  orb_speed: ORB_SPEED_REASON,
   [KEY_APPEARING_WALL_WITH_MONSTER]: APPEARING_WALL_WITH_MONSTER_REASON,
   [KEY_MONSTERS_MEET]: MONSTERS_MEET_REASON,
   [KEY_TIME_LIMIT]: TIME_LIMIT_REASON,
@@ -431,6 +439,13 @@ const SHOOTER_KIND = 'laser_shooter';
 /** The bots whose template on a clone machine is not measured exact: only the fixed bot is (bot_static). */
 const BOT_TEMPLATE_APPROX_KINDS: readonly Cc3dMobKind[] = ['bot_cw', 'bot_ccw', 'bot_multi'];
 const CLONE_MACHINE_KIND = 'clone_machine';
+const ORB_SPEED_KIND = 'orb_speed';
+const ORB_KIND_PREFIX = 'orb_';
+const TOOL_GATE_KIND = 'gate_tools';
+const YELLOW_GOLEM_KIND: Cc3dMobKind = 'golem_yellow';
+const ICE_BLOCK_KIND: Cc3dMobKind = 'block_ice';
+const BOT_KINDS: readonly Cc3dMobKind[] = ['bot_static', 'bot_cw', 'bot_ccw', 'bot_multi'];
+const TELEPORTER_KINDS: readonly Cc3dTerrain['kind'][] = ['teleport_red', 'teleport_blue'];
 const GRAVEL_KIND: Cc3dTerrainKind = 'gravel';
 const REFLECTOR_KIND = 'reflector';
 const APPEARING_WALL_KIND: Cc3dTerrainKind = 'appearing_wall';
@@ -566,6 +581,29 @@ function relationKeys(level: Cc3dLevel): string[] {
 }
 
 /**
+ * True when a map with the speed orb also holds what the two engines may play differently while it is held: a laser
+ * shooter or a reflector, a block or bot on a clone machine, a yellow golem with its control (cc3dEvidenceSpeedOrb.test.ts),
+ * a teleporter beside pushable blocks, an ice block that can push another, or a way to lose the orb (a tool gate, or
+ * more tools than the belt holds).
+ */
+function orbSpeedMayDiffer(level: Cc3dLevel): boolean {
+  const holds = (kind: Cc3dTerrain['kind']): boolean => level.cells.some((cell) => cell.terrain.some((layer) => layer.kind === kind));
+  if (level.mobs.some((mob) => mob.kind === SHOOTER_KIND || mob.kind === REFLECTOR_KIND)) return true;
+  const onCloneMachine = level.mobs.some(
+    (mob) =>
+      (isBlockKind(mob.kind) || BOT_KINDS.includes(mob.kind)) &&
+      level.cells[mob.y * level.width + mob.x]?.terrain.some((layer) => layer.kind === CLONE_MACHINE_KIND)
+  );
+  if (onCloneMachine) return true;
+  if (level.mobs.some((mob) => mob.kind === YELLOW_GOLEM_KIND) && holds('golem_control_yellow')) return true;
+  const blocks = level.mobs.filter((mob) => isBlockKind(mob.kind));
+  if (blocks.length > 0 && TELEPORTER_KINDS.some(holds)) return true;
+  if (blocks.length > 1 && blocks.some((mob) => mob.kind === ICE_BLOCK_KIND)) return true;
+  const tools = level.cells.filter((cell) => cell.item?.kind.startsWith(ORB_KIND_PREFIX)).length;
+  return tools > MAX_TOOLS || holds(TOOL_GATE_KIND);
+}
+
+/**
  * True when the map has two or more walking monsters (a clone machine holding a walking template counts the
  * template twice, since it makes more) and at least one is of a kind whose head-on meeting differs.
  */
@@ -603,12 +641,21 @@ export function elementKeys(level: Cc3dLevel, timeLimitSeconds = 0): Set<string>
   return keys;
 }
 
+/**
+ * What the table says of a key on this level, or undefined for a key it does not know. The speed orb is the one key
+ * whose verdict depends on what else the map holds (orbSpeedMayDiffer).
+ */
+export function coverageEntryOf(level: Cc3dLevel, key: string): CoverageEntry | undefined {
+  if (key === ORB_SPEED_KIND && !orbSpeedMayDiffer(level)) return entry('exact', EXACT_REASON);
+  return EPOXY_COVERAGE[key];
+}
+
 /** Classifies a level; throws on a key the table does not know. */
 export function classifyLevel(level: Cc3dLevel, timeLimitSeconds = 0): LevelCoverage {
   const lostKeys: string[] = [];
   const approxKeys: string[] = [];
   for (const key of [...elementKeys(level, timeLimitSeconds)].sort()) {
-    const found = EPOXY_COVERAGE[key];
+    const found = coverageEntryOf(level, key);
     if (!found) throw new Error(`CC3D coverage: no entry for ${key}`);
     if (found.level === 'lost') lostKeys.push(key);
     else if (found.level === 'approx') approxKeys.push(key);

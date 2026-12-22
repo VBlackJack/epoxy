@@ -198,8 +198,8 @@ describe('coverage verdicts that rest on this evidence', () => {
 
   it('plays every orb count exactly: a fifth item is no longer a coverage key', () => {
     expect(classifyLevel(cc3dModel(room('@afwo.')))).toEqual({ verdict: 'exact', lost: [], approx: [] });
-    // Three orbs and the speed orb are four items: only the speed orb itself is approximate.
-    expect(classifyLevel(cc3dModel(room('@afws.'))).approx).toEqual(['orb_speed']);
+    // Three orbs and the speed orb are four items: none can be lost, and the speed orb alone on this map is exact.
+    expect(classifyLevel(cc3dModel(room('@afws.')))).toEqual({ verdict: 'exact', lost: [], approx: [] });
     // A fifth item is the cap the engines now agree on (pinned above, in every order).
     for (const order of ['afwo', 'fwoa', 'woaf', 'oafw']) {
       expect(classifyLevel(cc3dModel(room(`@${order}${FIFTH_TOOL}.`))).approx, order).toEqual(['orb_speed']);
