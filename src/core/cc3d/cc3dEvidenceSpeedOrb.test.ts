@@ -19,6 +19,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
 import { loadTestConfigs } from '../../test/loadTestConfigs';
+import { shotsStateKey } from '../epoxy/epoxyShots';
 import type { Direction, RuntimeEntity } from '../types';
 import { device } from './cc3dEvidenceRig';
 import { cc3dLevel } from './cc3dTestMaps';
@@ -195,6 +196,61 @@ describe('a monster that teleports or meets a bomb with the orb', () => {
     const run = play(own('#M...B...#'), { M: mob('bouncer'), B: device('bomb') }, [[at, 'E']], 60);
     expect(run.mismatch).toBeNull();
     expect(run.entities[59]).toEqual([]);
+  });
+});
+
+/**
+ * The cells of the shots after each tick in both engines, with the player's cell and life. The terrain is not compared:
+ * the converted level holds a launcher tile under the shooter.
+ */
+function shotTrail(rows: string[], glyphs: Record<string, GlyphMeaning>, presses: readonly Press[], ticks: number): { cc3d: string[]; epoxy: string[]; tools: string[] } {
+  const source = cc3dLevel(rows, { glyphs });
+  const pair = new DifferentialPair(source, convertCc3dLevel(source).level, SEED);
+  const out = { cc3d: [] as string[], epoxy: [] as string[], tools: [] as string[] };
+  const line = (player: { x: number; y: number; alive: boolean }, shots: { x: number; y: number }[]): string =>
+    `${player.x},${player.y}${player.alive ? '' : ' dead'} ${shots.map((shot) => `${shot.x},${shot.y}`).join(' ')}`;
+  for (let tick = 0; tick < ticks; tick++) {
+    for (const [at, dir] of presses) {
+      if (at !== tick) continue;
+      pair.rig.press(dir);
+      pair.epoxy.attemptPlayerMove(dir);
+    }
+    pair.rig.tick(1);
+    pair.epoxy.tick();
+    out.cc3d.push(line(pair.rig.player, pair.rig.entities.filter((e) => e.type === 'cc3d_shot')));
+    out.epoxy.push(line(pair.epoxy.getPlayer(), [...(pair.epoxy.getShots() ?? [])]));
+  }
+  out.tools = [...(pair.epoxy.getToolBelt() ?? [])];
+  return out;
+}
+
+describe('laser shots with the orb', () => {
+  const L = mob('laser_shooter');
+  const c = device('laser_controller');
+  const lane = '#L...............#';
+  const bar = '##################';
+  const expectSameShots = (run: ReturnType<typeof shotTrail>): void => {
+    expect(run.epoxy).toEqual(run.cc3d);
+    expect(run.tools).toContain('slow_time');
+    expect(run.cc3d.some((line) => line.split(' ').length > 1 && line.split(' ')[1] !== '')).toBe(true);
+  };
+
+  it.each([0, 1, 2, 3])('agrees on every tick for a shot fired after the orb is taken, orb at tick %i', (at) => {
+    expectSameShots(shotTrail([lane, bar, '#@sc##############'], { L, c }, [[at, 'E'], [at + 4, 'E']], 80));
+  });
+
+  // The player works the controller, then walks on to the orb while the shot flies.
+  it.each([4, 5, 6, 7])('agrees on every tick for a shot under way when the orb is taken at tick %i', (at) => {
+    expectSameShots(shotTrail([lane, bar, '#@cs##############'], { L, c }, [[0, 'E'], [at, 'E']], 80));
+  });
+
+  it.each([0, 1, 2, 3])('agrees on every tick for a shot a walker fires, orb taken at tick %i', (at) => {
+    expectSameShots(shotTrail([lane, '#M...c...........#', bar, '#@s###############'], { L, c, M: mob('bouncer') }, [[at, 'E']], 80));
+  });
+
+  it('tells a shot with a half tick taken from one without in its state key', () => {
+    const shot = { x: 1, y: 1, dir: 'E' as const, cooldown: 1 };
+    expect(shotsStateKey([{ ...shot, cc3dHalfStep: true }])).toBe(`${shotsStateKey([shot])}h`);
   });
 });
 

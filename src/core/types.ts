@@ -1989,6 +1989,8 @@ export interface Shot {
   dir: Direction;
   /** Ticks left to wait before the shot crosses its next cell. */
   cooldown: number;
+  /** Converted CC3D level, speed orb held: half a tick is already taken from the wait (cc3dCountdown). */
+  cc3dHalfStep?: boolean;
   /** What the shot is when it is not a launcher's: a stone the player threw. Absent on a launcher shot. */
   payload?: 'hurl_stone';
 }

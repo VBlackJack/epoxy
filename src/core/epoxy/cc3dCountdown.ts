@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { RuntimeEntity } from '../types';
+import type { RuntimeEntity, Shot } from '../types';
 
 /**
  * The countdowns of a converted CC3D level at the half speed of the speed orb: steps and waits of monsters and blocks,
@@ -104,4 +104,20 @@ export function countDown(slowed: boolean, entity: RuntimeEntity, field: EntityC
  */
 export function holdsStepThisTurn(slowed: boolean, entity: RuntimeEntity): boolean {
   return entity.cooldownTicks > 0 && entity.cc3dHalfStep !== true && slowed;
+}
+
+/** Sets the wait of a shot that crosses a cell every `ticks` ticks; see halvesOfStep for `spent`. */
+export function setShotCooldown(slowed: boolean, shot: Shot, ticks: number, spent: boolean): void {
+  writeShot(shot, halvesOfStep(slowed, ticks, spent));
+}
+
+/** Takes one tick off a shot's wait. */
+export function countDownShot(slowed: boolean, shot: Shot): void {
+  writeShot(shot, Math.max(0, halvesOf(shot.cooldown, shot.cc3dHalfStep) - (slowed ? HALVES_PER_SLOWED_TICK : HALVES_PER_NORMAL_TICK)));
+}
+
+function writeShot(shot: Shot, halves: number): void {
+  shot.cooldown = Math.ceil(halves / HALVES_PER_TICK);
+  if (shot.cooldown * HALVES_PER_TICK > halves) shot.cc3dHalfStep = true;
+  else delete shot.cc3dHalfStep;
 }

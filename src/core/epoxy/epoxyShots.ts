@@ -21,6 +21,7 @@ import { AudioManager } from '../../audio/AudioManager';
 import { EXIT_TILE_ID, FLOOR_TILE_ID, STONE_DEATH_REASON_KEY, STONE_SHOT_PAYLOAD, reflectOnMirror, spentBombItem } from '../coreConstants';
 import { Direction, PlayerState, RuntimeEntity, Shot, ShotEffect } from '../types';
 import { isLitChargeItem } from './epoxyCharges';
+import { countDownShot, setShotCooldown } from './cc3dCountdown';
 import {
   EpoxyContext,
   EpoxyWorld,
@@ -32,7 +33,8 @@ import {
   releaseButtonUnder,
   shotAt,
   killPlayerAt,
-  playerAtCell
+  playerAtCell,
+  slowsCountdowns
 } from './epoxyWorld';
 
 /** Reason shown when a shot kills the player. */
@@ -58,6 +60,9 @@ export function shotEffectOf(entity: RuntimeEntity): ShotEffect {
   return entity.kind === 'monster' ? DEFAULT_MONSTER_SHOT_EFFECT : DEFAULT_BLOCK_SHOT_EFFECT;
 }
 
+/** Marks, in a shot's state key, the half tick already taken from its wait (cc3dCountdown). */
+const HALF_TICK_KEY_MARK = 'h';
+
 /**
  * Identity of the shots in flight for the exhaustive searches: empty when there are none (or the level has
  * no launchers, `undefined`), so every other key stays as it was.
@@ -65,7 +70,7 @@ export function shotEffectOf(entity: RuntimeEntity): ShotEffect {
 export function shotsStateKey(shots: readonly Shot[] | undefined): string {
   if (shots === undefined || shots.length === 0) return '';
   // The payload is written only on a shot that has one, so a launcher shot keeps the key it always had.
-  return `S${shots.map((s) => `${s.x},${s.y},${s.dir},${s.cooldown}${s.payload === undefined ? '' : `,${s.payload}`}`).sort().join(';')}`;
+  return `S${shots.map((s) => `${s.x},${s.y},${s.dir},${s.cooldown}${s.cc3dHalfStep === true ? HALF_TICK_KEY_MARK : ''}${s.payload === undefined ? '' : `,${s.payload}`}`).sort().join(';')}`;
 }
 
 /** Ticks the shot takes to cross one cell: a thrown stone has its own pace, a launcher shot the level's. */
@@ -242,12 +247,9 @@ export function fireLauncherAt(ctx: EpoxyContext, lx: number, ly: number): boole
   if (!entry.flies) return true;
   const vec = DIRECTION_VECTORS[launcher.dir];
   // Fired during a tick, the shot is advanced by that same tick: it starts one tick later to keep its pace.
-  w.shots.push({
-    x: lx + vec.dx,
-    y: ly + vec.dy,
-    dir: entry.dir,
-    cooldown: w.inTick ? w.shotStepTicks : w.shotStepTicks - 1
-  });
+  const shot: Shot = { x: lx + vec.dx, y: ly + vec.dy, dir: entry.dir, cooldown: 0 };
+  setShotCooldown(slowsCountdowns(w), shot, w.shotStepTicks, !w.inTick);
+  w.shots.push(shot);
   return true;
 }
 
@@ -300,7 +302,7 @@ export function advanceShots(ctx: EpoxyContext): void {
   for (const shot of [...w.shots]) {
     if (!w.shots.includes(shot)) continue;
     if (shot.cooldown > 0) {
-      shot.cooldown--;
+      countDownShot(slowsCountdowns(w), shot);
       continue;
     }
     const entry = enterCell(ctx, shot.x, shot.y, shot.dir, shot.payload);
@@ -309,7 +311,7 @@ export function advanceShots(ctx: EpoxyContext): void {
       shot.x += vec.dx;
       shot.y += vec.dy;
       shot.dir = entry.dir;
-      shot.cooldown = shotStepTicksOf(w, shot.payload) - 1;
+      setShotCooldown(slowsCountdowns(w), shot, shotStepTicksOf(w, shot.payload), true);
     } else {
       w.shots = w.shots.filter((s) => s !== shot);
     }
