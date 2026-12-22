@@ -272,7 +272,7 @@ async function runCase(entry: Case & { base: string }, undamaged: Case): Promise
     else verdict = outcome.messages.length > 0 ? 'clear' : 'SILENT LOSS';
   } else if (imported >= expected) verdict = 'whole';
   else if (imported + told >= expected) verdict = 'partial told';
-  else verdict = entry.undetectable ? 'undetectable loss' : 'SILENT LOSS';
+  else verdict = entry.undetectable || (entry.undetectableIfTold && told > 0) ? 'undetectable loss' : 'SILENT LOSS';
   if (!detail && (verdict === 'SILENT LOSS' || verdict === 'undetectable loss')) detail = `${imported}+${told}/${expected}`;
   if (!detail && verdict === 'clear') detail = outcome.messages[0].slice(0, 160);
 

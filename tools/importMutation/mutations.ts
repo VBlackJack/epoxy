@@ -32,6 +32,8 @@ export interface Case {
   readonly saveFails?: boolean;
   /** The format has nothing that could show this loss. */
   readonly undetectable?: boolean;
+  /** A cut inside a board: what follows it cannot be known, but the board it cuts must be told. */
+  readonly undetectableIfTold?: boolean;
   /** The mutation left the bytes as they were: there is no case to run. */
   readonly unchanged?: boolean;
 }
@@ -262,7 +264,9 @@ function betweenBoards(bytes: Uint8Array): (at: number) => boolean {
   const inBoard = new Uint8Array(bytes.length);
   let start = 0;
   for (const line of new TextDecoder('latin1').decode(bytes).split('\n')) {
-    if (BOARD_LINE.test(line.replace(/\r$/, ''))) inBoard.fill(1, start, start + line.length);
+    // The CR of a CR LF ending is part of the line break, not of the board.
+    const content = line.replace(/\r$/, '');
+    if (BOARD_LINE.test(content)) inBoard.fill(1, start, start + content.length);
     start += line.length + 1;
   }
   // Two lines of one board have only their line break between them: that is inside the board, not between two.
@@ -292,16 +296,19 @@ export function casesFor(format: Format, bases: readonly Base[]): Array<Case & {
     add({ mutation: 'none', files: base.files });
 
     const { bytes } = target;
-    const between = OPEN_ENDED.includes(format) ? betweenBoards(bytes) : () => false;
+    const open = OPEN_ENDED.includes(format);
+    const between = open ? betweenBoards(bytes) : () => false;
     // A cut is at a boundary when what it keeps ends between two boards; cutting everything is no boundary.
     const cutBetween = (length: number): boolean => length > 0 && (between(length) || between(length - 1));
-    const damage = (mutation: string, damaged: Uint8Array, undetectable = false): void =>
-      add({ mutation, files: replaced(damaged), ...(sameBytes(damaged, bytes) ? { unchanged: true } : { undetectable }) });
+    const cutRule = (length: number): Pick<Case, 'undetectable' | 'undetectableIfTold'> =>
+      cutBetween(length) ? { undetectable: true } : { undetectableIfTold: open };
+    const damage = (mutation: string, damaged: Uint8Array, rule: Pick<Case, 'undetectable' | 'undetectableIfTold'> = {}): void =>
+      add({ mutation, files: replaced(damaged), ...(sameBytes(damaged, bytes) ? { unchanged: true } : rule) });
     for (const percent of CUT_PERCENTS) {
       const length = Math.floor((bytes.length * percent) / 100);
-      damage(`cut ${percent}%`, bytes.slice(0, length), cutBetween(length));
+      damage(`cut ${percent}%`, bytes.slice(0, length), cutRule(length));
     }
-    damage('cut last byte', bytes.slice(0, -1), cutBetween(bytes.length - 1));
+    damage('cut last byte', bytes.slice(0, -1), cutRule(bytes.length - 1));
     for (const count of FLIP_COUNTS) {
       const flipped = bytes.slice();
       let allBetween = flipped.length > 0;
@@ -310,7 +317,7 @@ export function casesFor(format: Format, bases: readonly Base[]): Array<Case & {
         flipped[at] ^= 1 + Math.floor(random() * UINT8_MAX);
         allBetween = allBetween && between(at);
       }
-      damage(`flip ${count}`, flipped, allBetween);
+      damage(`flip ${count}`, flipped, { undetectable: allBetween });
     }
     damage('trailing bytes', concat(bytes, Uint8Array.from({ length: TRAILING_BYTES }, () => Math.floor(random() * (UINT8_MAX + 1)))));
     for (const other of FORMATS) {
@@ -337,7 +344,7 @@ export function casesFor(format: Format, bases: readonly Base[]): Array<Case & {
       mutation: 'folder mode with a damaged one',
       files: replaced(bytes.slice(0, bytes.length >> 1)).map((file) => ({ ...file, path: `pack/${file.path ?? file.name}` })),
       folder: true,
-      undetectable: cutBetween(bytes.length >> 1)
+      ...cutRule(bytes.length >> 1)
     });
     if (base.id === 'several') {
       const damaged = { name: `zz_${target.name}`, bytes: bytes.slice(0, bytes.length >> 1) };
