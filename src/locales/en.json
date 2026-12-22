@@ -4532,10 +4532,6 @@
         "name": "Gravel",
         "label": "Epoxy plays plain gravel as CC3D does: the player and every block may enter it, monsters may not."
       },
-      "gravel_with_reflector": {
-        "name": "Gravel in a level with a reflector",
-        "label": "Epoxy gravel admits mirrors, where CC3D gravel refuses reflectors."
-      },
       "bomb_buried": {
         "name": "Bomb buried under a clearable layer",
         "label": "A bomb layer lies under a door, a socket or a false wall: inert in CC3D until that layer is cleared, then live. Epoxy holds the bomb as an item of the cell from the start, so it is live under the cover (when the cell also holds an item, only the item stays, see the bomb and item entry). A bomb under a layer that is never cleared (a wall, a plate, a device) is inert in CC3D and is dropped without a loss."
@@ -4690,7 +4686,7 @@
       },
       "reflector": {
         "name": "Reflector",
-        "label": "Epoxy plays a reflector as a one-sided mirror: it turns shots and beams from its two reflecting faces and destroys a shot coming from behind. Mirrors are turned to match their reflecting faces. Bounce timing differs from CC3D."
+        "label": "Epoxy plays a reflector as a one-sided mirror: it turns shots and beams from its two reflecting faces and destroys a shot coming from behind. Mirrors are turned to match their reflecting faces. Bounce timing differs from CC3D. The reflector was not observed at play, and no shot was ever seen in the real game."
       },
       "walker": {
         "name": "Walker",
@@ -4778,11 +4774,11 @@
       },
       "laser_controller": {
         "name": "Laser controller",
-        "label": "Epoxy plays the laser controller as a shot trigger linked to the shooters it fires (CC3D uses the nearest shooter). In CC3D any monster works it; in Epoxy anything that steps on it does. A trigger hidden under a removable top acts only once revealed."
+        "label": "Epoxy plays the laser controller as a shot trigger linked to the shooters it fires (CC3D uses the nearest shooter). In CC3D any monster works it; in Epoxy anything that steps on it does. A trigger hidden under a removable top acts only once revealed. No shot was ever seen in the real game."
       },
       "laser_shooter": {
         "name": "Laser shooter",
-        "label": "Epoxy plays the shooter as a shot launcher: a wall-like tile that fires the way it faces, so the terrain under the shooter is flattened. A shot crosses cells at the CC3D pace, but its opacity follows Epoxy laser transparency, and the exit and the first cell hit can differ."
+        "label": "Epoxy plays the shooter as a shot launcher: a wall-like tile that fires the way it faces, so the terrain under the shooter is flattened. A shot crosses cells at the CC3D pace, but its opacity follows Epoxy laser transparency, and the exit and the first cell hit can differ. No shot was ever seen in the real game."
       },
       "trap_unworked": {
         "name": "Trap without a control",

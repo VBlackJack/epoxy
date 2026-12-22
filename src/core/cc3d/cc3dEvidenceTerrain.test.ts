@@ -468,9 +468,8 @@ describe('gravel', () => {
 });
 
 describe('coverage verdicts that rest on this evidence', () => {
-  it('keeps gravel beside a reflector approximate, its reason citing this file', () => {
-    expect(EPOXY_COVERAGE.gravel_with_reflector.level).toBe('approx');
-    expect(EPOXY_COVERAGE.gravel_with_reflector.reason).toContain('cc3dEvidenceTerrain.test.ts');
+  it('holds no key for gravel beside a reflector: both engines refuse it, as above', () => {
+    expect(EPOXY_COVERAGE).not.toHaveProperty('gravel_with_reflector');
   });
 
   it('plays the appearing wall as CC3D does when no walking monster is on the map: the player and a pushed block agree above', () => {

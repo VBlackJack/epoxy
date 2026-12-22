@@ -4532,10 +4532,6 @@
         "name": "Gravier",
         "label": "Epoxy joue le gravier simple comme CC3D : le joueur et tous les blocs peuvent y entrer, pas les monstres."
       },
-      "gravel_with_reflector": {
-        "name": "Gravier dans un niveau avec un réflecteur",
-        "label": "Le gravier d'Epoxy admet les miroirs, là où celui de CC3D refuse les réflecteurs."
-      },
       "bomb_buried": {
         "name": "Bombe enfouie sous une couche retirable",
         "label": "Une couche bombe se trouve sous une porte, une prise ou un faux mur : inerte dans CC3D tant que cette couche n'est pas retirée, puis active. Epoxy tient la bombe comme un objet de la case dès le départ : elle est donc active sous la couche (si la case porte aussi un objet, seul l'objet reste, voir l'entrée bombe et objet). Une bombe sous une couche jamais retirée (un mur, une plaque, un appareil) est inerte dans CC3D et abandonnée sans perte."
@@ -4690,7 +4686,7 @@
       },
       "reflector": {
         "name": "Réflecteur",
-        "label": "Epoxy joue un réflecteur comme un miroir à une face : il dévie les tirs et les faisceaux venant de ses deux faces réfléchissantes et détruit un tir venu de derrière. Les miroirs sont orientés d'après leurs faces réfléchissantes. Le rythme du rebond diffère de CC3D."
+        "label": "Epoxy joue un réflecteur comme un miroir à une face : il dévie les tirs et les faisceaux venant de ses deux faces réfléchissantes et détruit un tir venu de derrière. Les miroirs sont orientés d'après leurs faces réfléchissantes. Le rythme du rebond diffère de CC3D. Le réflecteur n'a pas été observé en jeu, et aucun tir n'a jamais été vu dans le vrai jeu."
       },
       "walker": {
         "name": "Marcheur",
@@ -4778,11 +4774,11 @@
       },
       "laser_controller": {
         "name": "Contrôleur laser",
-        "label": "Epoxy joue le contrôleur laser comme une gâchette de tir reliée aux tireurs qu'elle déclenche (CC3D prend le tireur le plus proche). Dans CC3D tout monstre l'actionne ; dans Epoxy, tout ce qui marche dessus l'actionne. Une gâchette cachée sous une couche amovible n'agit qu'une fois découverte."
+        "label": "Epoxy joue le contrôleur laser comme une gâchette de tir reliée aux tireurs qu'elle déclenche (CC3D prend le tireur le plus proche). Dans CC3D tout monstre l'actionne ; dans Epoxy, tout ce qui marche dessus l'actionne. Une gâchette cachée sous une couche amovible n'agit qu'une fois découverte. Aucun tir n'a jamais été vu dans le vrai jeu."
       },
       "laser_shooter": {
         "name": "Tireur laser",
-        "label": "Epoxy joue le tireur comme un lanceur de tirs : une case semblable à un mur qui tire dans sa direction, si bien que le terrain sous le tireur est aplati. Un tir traverse les cases au rythme de CC3D, mais son opacité suit la transparence laser d'Epoxy, et la sortie et la première case touchée peuvent différer."
+        "label": "Epoxy joue le tireur comme un lanceur de tirs : une case semblable à un mur qui tire dans sa direction, si bien que le terrain sous le tireur est aplati. Un tir traverse les cases au rythme de CC3D, mais son opacité suit la transparence laser d'Epoxy, et la sortie et la première case touchée peuvent différer. Aucun tir n'a jamais été vu dans le vrai jeu."
       },
       "trap_unworked": {
         "name": "Piège sans commande",

@@ -76,7 +76,6 @@ describe('epoxy coverage table', () => {
     check('bomb_buried');
     check('laser_shooter_covered');
     check('bot_on_clone_machine');
-    check('gravel_with_reflector');
     check('appearing_wall_with_monster');
     check('monsters_meet');
     check('time_limit');
@@ -97,7 +96,7 @@ describe('epoxy coverage table', () => {
     }
     for (const key of [
       'stacked_terrain', 'stacked_runtime', 'panels_on_nonfloor', 'socket_red_stacked', 'trap_unworked',
-      'clone_switch_empty', 'bomb_with_item', 'bomb_buried', 'laser_shooter_covered', 'gravel_with_reflector', 'bot_on_clone_machine',
+      'clone_switch_empty', 'bomb_with_item', 'bomb_buried', 'laser_shooter_covered', 'bot_on_clone_machine',
       'appearing_wall_with_monster', 'monsters_meet', 'time_limit', 'start_at_load'
     ]) named.add(key);
     expect(Object.keys(EPOXY_COVERAGE).filter((key) => !named.has(key))).toEqual([]);
@@ -180,13 +179,13 @@ describe('classifyLevel', () => {
     expect(EPOXY_COVERAGE.laser_controller.level).toBe('approx');
   });
 
-  it('plays sand, the extra fish and plain gravel exactly, and gravel in a level with a reflector approximately', () => {
+  it('plays sand, the extra fish and plain gravel exactly, and gravel in a level with a reflector with the reflector key alone', () => {
     expect(classifyLevel(levelOf(['######', '#@AeX#', '######']))).toEqual({ verdict: 'exact', lost: [], approx: [] });
     expect(EPOXY_COVERAGE.sand.level).toBe('exact');
     expect(EPOXY_COVERAGE.fish_extra.level).toBe('exact');
     expect(classifyLevel(levelOf(['#####', '#@GX#', '#####']))).toEqual({ verdict: 'exact', lost: [], approx: [] });
     const withReflector = levelOf(['######', '#@GrX#', '######'], { r: { mob: { kind: 'reflector', mirror: 'LU' } } });
-    expect(classifyLevel(withReflector)).toEqual({ verdict: 'approx', lost: [], approx: ['gravel_with_reflector', 'reflector'] });
+    expect(classifyLevel(withReflector)).toEqual({ verdict: 'approx', lost: [], approx: ['reflector'] });
   });
 
   it('plays a red socket on plain floor exactly, and one on any other layer approximately', () => {

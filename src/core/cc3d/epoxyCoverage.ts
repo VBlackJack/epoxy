@@ -51,8 +51,6 @@ export const KEY_SOCKET_RED = 'socket_red';
 export const KEY_SOCKET_RED_STACKED = 'socket_red_stacked';
 /** A trap no trap control works, on a map that has trap controls: CC3D keeps it shut for good, and Epoxy plays it as the sealed trap (format 17). */
 export const KEY_TRAP_UNWORKED = 'trap_unworked';
-/** A level with plain gravel and a reflector: CC3D gravel refuses reflectors, the Epoxy one admits mirrors. */
-export const KEY_GRAVEL_WITH_REFLECTOR = 'gravel_with_reflector';
 /** An appearing wall on a map with a walking monster: the monster that reveals it turns round a step apart from the CC3D one. */
 export const KEY_APPEARING_WALL_WITH_MONSTER = 'appearing_wall_with_monster';
 /** Two or more walking monsters on a map, one of a kind whose head-on meeting differs between the engines. */
@@ -147,7 +145,6 @@ const SAND_REASON =
 const SOCKET_RED_REASON = 'Epoxy plays the CC3D red socket as its socket: the player only, open at no chips left, floor once entered.';
 const SOCKET_RED_STACKED_REASON = 'CC3D re-plans a red socket against the layer below it, which Epoxy does not model [unverified].';
 const FISH_EXTRA_REASON = 'Epoxy plays the extra fish as a chip. The chips needed count the plain fish only, and every fish of either kind lowers the count, as CC3D does [unverified].';
-const GRAVEL_REASON = 'Epoxy gravel admits mirrors, where CC3D gravel refuses reflectors (cc3dEvidenceTerrain.test.ts).';
 const BOT_REASON =
   'Epoxy plays a bot as a turret of a converted CC3D level, measured against the CC3D engine tick by tick in cc3dEvidenceBots.test.ts: it turns once at the first step and every three seconds after, in the same phase, and faces the way of every step it takes (pushed, slid, carried by a force floor, refused or not), the first push turning it after the push. Its beam is three cells long, stops, uncovered, at a thin wall, a closed gate or door, a wall, fire, any item, the exit, a block, a shooter or another bot, goes through water, dirt, gravel, sand, ice, force floors, slime, teleporters, plates and the other floors, and covers the first cell holding the player or a monster, which dies (a monster, tick by tick, at the pace of its own walk). It enters the ground a CC3D bot enters (dirt, gravel, sand, plates, teleporters, a bomb) and refuses the rest (water, fire, slime, items, the exit), slides on ice and stops at a wall without bouncing back. A fixed bot (bot_static) standing on a clone machine agrees too (cc3dEvidenceBotClone.test.ts, cc3dEvidenceCloneTiming.test.ts); a clockwise, counter-clockwise or multi bot there stays approximate (bot_on_clone_machine).';
 const BOT_ON_CLONE_MACHINE_REASON =
@@ -164,7 +161,7 @@ const GOLEM_CONTROL_YELLOW_REASON =
 const LASER_AGREEING =
   ' Measured against the CC3D engine tick by tick in cc3dEvidenceShots.test.ts, these agree: what stops a shot (the exit and a recessed wall let it pass, an ice corner does not stop it), the first thing a shot hits (the player, then an item, then the occupant), a controller worked by the player at the end of his step, a controller worked by a pushed block, a bot or a walking monster, a shooter that nothing works as an obstacle, and reflectors alone or in a chain.';
 const LASER_REMAINING =
-  ' What still differs: a press made while the player\'s step is under way is kept by CC3D and dropped by Epoxy; a monster crossing the lane at some phases (CC3D acts a shot and a monster in mob-list order, Epoxy moves every shot after the entities); a pushed reflector works the controller at the start of the push in Epoxy, at its end in CC3D; some monster targets at distance 1 to 3 (walker, bouncer, omni) re-enter the shot cell sooner in Epoxy and die in it, where CC3D lets them cross after the shot left (monster pace).';
+  ' What still differs: a press made while the player\'s step is under way is kept by CC3D and dropped by Epoxy; a monster that kills the player ends in his cell in Epoxy only (drawing). No shot was ever seen in the real game [unverified].';
 /**
  * The speed orb is exact except on a map that holds something of orbSpeedMayDiffer (coverageEntryOf): this text is for
  * those maps, and is the one shown to the player (locales).
@@ -338,7 +335,6 @@ const EXACT_REASONS: Readonly<Record<string, string>> = {
 };
 
 const APPROX_ENTRIES: Record<string, string> = {
-  [KEY_GRAVEL_WITH_REFLECTOR]: GRAVEL_REASON,
   [KEY_BOMB_BURIED]: BOMB_BURIED_REASON,
   [KEY_SOCKET_RED_STACKED]: SOCKET_RED_STACKED_REASON,
   orb_speed: ORB_SPEED_REASON,
@@ -347,7 +343,7 @@ const APPROX_ENTRIES: Record<string, string> = {
   [KEY_TIME_LIMIT]: TIME_LIMIT_REASON,
   [KEY_START_AT_LOAD]: START_AT_LOAD_REASON,
   reflector:
-    'Epoxy plays a reflector as a one-sided mirror that turns shots and beams from its two reflecting faces and destroys the shot from behind (the converter maps it by its reflecting faces, not by reading the letters: LU to one_sided_mirror_sw, DL to one_sided_mirror_nw, UR to one_sided_mirror_se, RD to one_sided_mirror_ne); the existing Epoxy mirrors are two-faced. Single reflectors and chains of two turn a shot as in CC3D (cc3dEvidenceShots.test.ts); a pushed reflector works a shot controller at the start of the push, where CC3D does at its end.',
+    'Epoxy plays a reflector as a one-sided mirror that turns shots and beams from its two reflecting faces and destroys the shot from behind (the converter maps it by its reflecting faces, not by reading the letters: LU to one_sided_mirror_sw, DL to one_sided_mirror_nw, UR to one_sided_mirror_se, RD to one_sided_mirror_ne); the existing Epoxy mirrors are two-faced. Single reflectors and chains of two turn a shot as in CC3D (cc3dEvidenceShots.test.ts); a pushed or sliding reflector moves as the CC3D block it is (cc3dEvidenceReflector.test.ts). Not observed at play, and no shot was ever seen in the real game [unverified].',
   walker: WALKER_REASON,
   legs_green: LEGS_GREEN_REASON,
   legs_red: LEGS_RED_REASON,
@@ -458,7 +454,6 @@ const YELLOW_GOLEM_KIND: Cc3dMobKind = 'golem_yellow';
 const ICE_BLOCK_KIND: Cc3dMobKind = 'block_ice';
 const BOT_KINDS: readonly Cc3dMobKind[] = ['bot_static', 'bot_cw', 'bot_ccw', 'bot_multi'];
 const TELEPORTER_KINDS: readonly Cc3dTerrain['kind'][] = ['teleport_red', 'teleport_blue'];
-const GRAVEL_KIND: Cc3dTerrainKind = 'gravel';
 const REFLECTOR_KIND = 'reflector';
 const APPEARING_WALL_KIND: Cc3dTerrainKind = 'appearing_wall';
 /** Monsters that do not play an appearing wall as CC3D does: the yellow golem, which Epoxy steers rather than lets walk, the two that draw their way at random and limpa and limpy at a junction (cc3dEvidenceAppearingWall.test.ts). A clone machine template is a mob of the map too. */
@@ -553,8 +548,7 @@ function startsAtLoad(level: Cc3dLevel): boolean {
 /**
  * The keys that come from how elements relate to one another rather than from one element: a trap nobody works (played
  * as the sealed trap),
- * a clone switch with nothing to clone, a bomb sharing its cell with an item, a covered shooter, gravel in a level
- * with a reflector.
+ * a clone switch with nothing to clone, a bomb sharing its cell with an item, a covered shooter.
  */
 function relationKeys(level: Cc3dLevel): string[] {
   const keys: string[] = [];
@@ -587,10 +581,6 @@ function relationKeys(level: Cc3dLevel): string[] {
   if (covered) keys.push(KEY_LASER_SHOOTER_COVERED);
   if (level.mobs.some((mob) => BOT_TEMPLATE_APPROX_KINDS.includes(mob.kind) && level.cells[mob.y * level.width + mob.x]?.terrain.some((layer) => layer.kind === CLONE_MACHINE_KIND))) {
     keys.push(KEY_BOT_ON_CLONE_MACHINE);
-  }
-  // A reflector may be pushed toward any gravel of the level, so the pair is enough to put the difference in play.
-  if (level.mobs.some((mob) => mob.kind === REFLECTOR_KIND) && level.cells.some((cell) => cell.terrain.some((layer) => layer.kind === GRAVEL_KIND))) {
-    keys.push(KEY_GRAVEL_WITH_REFLECTOR);
   }
   if (
     level.cells.some((cell) => cell.terrain.some((layer) => layer.kind === APPEARING_WALL_KIND)) &&
