@@ -82,6 +82,7 @@ export function replaySeed(seed: number, mode: FuzzMode, moveCount: number): str
   const at = mismatch?.at ?? Number.POSITIVE_INFINITY;
   const frames: string[][] = [];
   const presses: string[] = [];
+  const errors: string[] = [];
   runMode(
     map.level,
     convertCc3dLevel(map.level).level,
@@ -90,6 +91,7 @@ export function replaySeed(seed: number, mode: FuzzMode, moveCount: number): str
     fuzzMoves(seed, moveCount),
     {
       framesAfterMismatch: FRAMES_AFTER,
+      onError: (error) => errors.push(error instanceof Error ? (error.stack ?? error.message) : String(error)),
       onFrame: (frame: FuzzFrame & { pair: DifferentialPair }) => {
         if (frame.pressed && frame.at <= at) presses.push(`${frame.pressed}@${frame.at}`);
         if (frame.at >= at - FRAMES_BEFORE && frame.at <= at + FRAMES_AFTER) frames.push(describeFrame(frame));
@@ -101,6 +103,9 @@ export function replaySeed(seed: number, mode: FuzzMode, moveCount: number): str
     ...head,
     ...(record.results[mode]?.clockDrift === undefined ? [] : [`clock drift from move ${record.results[mode]?.clockDrift}`]),
     mismatch ? `first mismatch: ${unit} ${mismatch.at}, ${mismatch.kind}: ${mismatch.detail}` : `no mismatch (stop: ${record.results[mode]?.stop ?? 'last move'})`,
+    ...(record.results[mode]?.facingDrift === undefined ? [] : [`bot or arrow block facing differs from ${unit} ${record.results[mode]?.facingDrift}`]),
+    ...(record.earlyStart === undefined ? [] : [`before the first step: ${record.earlyStart}`]),
+    ...errors,
     `presses up to it (direction@${unit} whose frame it leads to): ${presses.join(' ')}`,
     ...frames.flat()
   ].join('\n');

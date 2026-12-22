@@ -21,11 +21,15 @@ import { forcedMoveOf } from '../../core/cc3d/cc3dTerrainRules';
 import { validateCc3dLevel } from '../../core/cc3d/cc3dValidator';
 import type { World } from '../../core/cc3d/cc3dWorld';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
+import { SeededRandom } from '../../core/Random';
 import type { CompiledLevel, Direction } from '../../core/types';
 import { fuzzMoves, generateFuzzMap } from './generator';
 
 /**
- * Plays one CC3D level and its conversion with the same presses, in one of three ways:
+ * Plays one CC3D level and its conversion with the same presses. Play starts as in the game, at the player's first
+ * accepted step: the leading presses that both engines refuse, with the same result, are dropped. What moves before that
+ * step is looked for apart, over a few idle ticks (`earlyStart`). The facing of bots and arrow blocks is compared apart
+ * too (`facingDrift`): it is recorded and the run goes on. The three ways:
  *
  * - `plain`: each engine settles on its own after a press, then the player, the level state, the inventory and the terrain
  *   are compared (no entities, no item grid besides the bombs);
@@ -49,6 +53,8 @@ export const FUZZ_MODES: readonly FuzzMode[] = ['plain', 'settle', 'lockstep'];
 export const DEFAULT_FUZZ_MOVES = 300;
 
 const DETAIL_LIMIT = 300;
+/** Ticks without input played to see whether something acts before the player's first step: four normal steps. */
+const IDLE_TICKS = 4 * STEP_TICKS.normal;
 const EPOXY_SEPARATOR = ' epoxy ';
 export const END_TICK_KIND = 'end_tick';
 /** The ends Epoxy settles at the start of the last step: reaching the exit, and the deaths of the cell entered. */
@@ -69,6 +75,10 @@ export interface FuzzMismatch {
 
 export interface ModeResult {
   mismatch: FuzzMismatch | null;
+  /** Presses played, the dropped leading ones not counted. */
+  presses: number;
+  /** The first tick (lockstep) or move at which a bot or arrow block faced another way in the two engines. */
+  facingDrift?: number;
   /** Why the run stopped before its last move with no mismatch. */
   stop?: 'ended' | 'looping' | 'monster_timing';
   /** Lockstep: Epoxy took a key or a tool before the step onto it had ended (see the modes above). */
@@ -89,6 +99,8 @@ export interface RunOptions {
   onFrame?: (frame: FuzzFrame) => void;
   /** Frames played on after the first mismatch, for a replay. */
   framesAfterMismatch?: number;
+  /** Told what an engine threw. */
+  onError?: (error: unknown) => void;
 }
 
 /** Shortens an `cc3d A B C epoxy D E F` entity list to what only one side holds. */
@@ -153,15 +165,21 @@ function runSettled(pair: DifferentialPair, moves: readonly Direction[], options
   if (initial) first = mismatchAt(0, initial.field, initial.detail);
   let after = run.framesAfterMismatch ?? 0;
   let clockDrift: number | undefined;
+  let facingDrift: number | undefined;
+  let presses = 0;
   const result = (mismatch: FuzzMismatch | null, stop?: ModeResult['stop']): ModeResult => ({
     mismatch,
+    presses,
     ...(stop ? { stop } : {}),
-    ...(clockDrift === undefined ? {} : { clockDrift })
+    ...(clockDrift === undefined ? {} : { clockDrift }),
+    ...(facingDrift === undefined ? {} : { facingDrift })
   });
   for (const dir of moves) {
     if (first && after-- <= 0) break;
     if (pair.ended) return first ? result(first) : result(null, 'ended');
     pair.step(dir);
+    presses += 1;
+    if (!first && facingDrift === undefined && !pair.ended && pair.facingDifference() !== null) facingDrift = pair.moves;
     // A level that has ended stops its own clock at the engine's own moment (see `end_tick`), so that is not a drift.
     if (!first && clockDrift === undefined && !pair.ended && pair.rig.engine.getTick() !== pair.epoxy.getTick()) clockDrift = pair.moves;
     run.onFrame?.({ at: pair.moves, pair, pressed: dir });
@@ -185,6 +203,7 @@ function runLockstep(pair: DifferentialPair, moves: readonly Direction[], option
     epoxy: !pair.epoxy.getPlayer().alive || pair.epoxy.isLevelCompleted()
   });
   let earlyPickup = false;
+  let facingDrift: number | undefined;
   /** The cell of a step under way onto an item Epoxy has taken and CC3D has not, or undefined. */
   const pickupUnderway = (): { x: number; y: number } | undefined => {
     const player = pair.rig.player;
@@ -205,15 +224,19 @@ function runLockstep(pair: DifferentialPair, moves: readonly Direction[], option
     pair.monsterTiming = false;
     return mismatchAt(tick, 'alive', `cc3d ${pair.rig.player.alive} epoxy ${pair.epoxy.getPlayer().alive} (monster)`);
   };
-  /** A first difference where one engine alone has ended the level: the other is given a step to reach the same end. */
-  let early: { found: FuzzMismatch; epoxyFirst: boolean } | null = null;
+  /**
+   * A first difference where one engine alone has ended the level: the other is given what was left of the CC3D
+   * player's step to reach the same end.
+   */
+  let early: { found: FuzzMismatch; epoxyFirst: boolean; allowed: number } | null = null;
   const check = (): void => {
     if (first) return;
+    if (facingDrift === undefined && !pair.ended && pair.facingDifference() !== null) facingDrift = tick;
     if (!early) {
       const found = difference();
       if (!found) return;
       const ended = ends();
-      if (ended.cc3d !== ended.epoxy) early = { found, epoxyFirst: ended.epoxy };
+      if (ended.cc3d !== ended.epoxy) early = { found, epoxyFirst: ended.epoxy, allowed: pair.rig.player.moveCooldown };
       else first = found;
       return;
     }
@@ -223,9 +246,9 @@ function runLockstep(pair: DifferentialPair, moves: readonly Direction[], option
       const end = pair.epoxy.isLevelCompleted() ? 'exit' : String(pair.epoxy.getPlayer().deathReasonKey);
       const known = early.epoxyFirst && STEP_START_ENDS.has(end) && !difference();
       first = known ? mismatchAt(early.found.at, END_TICK_KIND, `epoxy ends earlier by ${late} tick(s): ${end}`) : early.found;
-    } else if (late >= STEP_TICKS.normal) first = early.found;
+    } else if (late >= early.allowed) first = early.found;
   };
-  const play = (): ModeResult => {
+  const play = (): Pick<ModeResult, 'mismatch' | 'stop'> => {
     run.onFrame?.({ at: 0, pair, pressed: null });
     check();
     for (;;) {
@@ -263,31 +286,91 @@ function runLockstep(pair: DifferentialPair, moves: readonly Direction[], option
     }
     return { mismatch: first };
   };
-  const result = play();
-  return earlyPickup ? { ...result, earlyPickup: true } : result;
+  const result: ModeResult = { ...play(), presses: pressed };
+  if (facingDrift !== undefined) result.facingDrift = facingDrift;
+  if (earlyPickup) result.earlyPickup = true;
+  return result;
+}
+
+/**
+ * How many of the first moves neither engine accepts, leaving the two in the same state: in the game nothing happens
+ * before the first accepted step, so those presses would only let the Epoxy clock run ahead.
+ */
+export function refusedLead(source: CompiledLevel, converted: CompiledLevel, seed: number, moves: readonly Direction[]): number {
+  const pair = new DifferentialPair(source, converted, seed, false);
+  const sim = (pair.rig.engine as unknown as { sim: { world: World } }).sim;
+  let count = 0;
+  for (const dir of moves) {
+    const { x, y } = pair.epoxy.getPlayer();
+    pair.rig.press(dir);
+    pair.rig.tick(1);
+    pair.epoxy.attemptPlayerMove(dir);
+    const player = pair.epoxy.getPlayer();
+    const accepted = sim.world.playStart >= 0 || player.x !== x || player.y !== y || player.moveCooldown > 0;
+    if (accepted || pair.compare({ items: true, lasers: true }) !== null) break;
+    count += 1;
+  }
+  return count;
+}
+
+/**
+ * What the conversion does before the player's first step and the CC3D level does not: both are ticked without input.
+ * Undefined when they stay alike. A level that already differs as loaded is left to the modes.
+ */
+export function earlyStartOf(source: CompiledLevel, converted: CompiledLevel, seed: number): string | undefined {
+  try {
+    const pair = new DifferentialPair(source, converted, seed, false);
+    const options: CompareOptions = { entities: true, lasers: true };
+    if (pair.compare(options) !== null || pair.facingDifference() !== null) return undefined;
+    for (let i = 0; i < IDLE_TICKS; i++) {
+      pair.rig.tick(1);
+      pair.epoxy.tick();
+      const found = pair.compare(options);
+      if (found) return mismatchAt(i + 1, found.field, found.detail).detail;
+      const facing = pair.facingDifference();
+      if (facing !== null) return facing;
+    }
+    return undefined;
+  } catch (error) {
+    return `exception: ${error instanceof Error ? error.message : String(error)}`.slice(0, DETAIL_LIMIT);
+  }
 }
 
 /** Plays a level and a conversion of it (not necessarily its own: a test may hand in a different one) in one mode. */
 export function runMode(source: CompiledLevel, converted: CompiledLevel, seed: number, mode: FuzzMode, moves: readonly Direction[], run: RunOptions = {}): ModeResult {
+  let reached = 0;
+  const watched: RunOptions = {
+    ...run,
+    onFrame: (frame) => {
+      reached = frame.at;
+      run.onFrame?.(frame);
+    }
+  };
   try {
-    const pair = new DifferentialPair(source, converted, seed);
-    if (mode === 'lockstep') return runLockstep(pair, moves, { entities: true, items: true, lasers: true }, run);
+    const played = moves.slice(refusedLead(source, converted, seed, moves));
+    const pair = new DifferentialPair(source, converted, seed, false);
+    if (mode === 'lockstep') return runLockstep(pair, played, { entities: true, items: true, lasers: true }, watched);
     const full = mode === 'settle';
-    return runSettled(pair, moves, { entities: full, items: full, lasers: true }, run);
+    return runSettled(pair, played, { entities: full, items: full, lasers: true }, watched);
   } catch (error) {
     // An engine that throws is a finding of its own, kept apart from a disagreement.
-    return { mismatch: mismatchAt(0, 'exception', error instanceof Error ? error.message : String(error)) };
+    run.onError?.(error);
+    return { mismatch: mismatchAt(reached, 'exception', error instanceof Error ? error.message : String(error)), presses: 0 };
   }
 }
 
 export interface MapRecord {
   seed: number;
+  /** Hash of the rows and the legend of the map: two reports are compared only for the same maps. */
+  hash: string;
   /** `failed`: the map is not a valid CC3D level or does not convert (see `failure`). */
   verdict: 'exact' | 'approx' | 'failed';
   /** The approximate coverage keys, and the lost ones with a `lost:` prefix. */
   keys: string[];
   features: string[];
   failure?: string;
+  /** What differs before the player's first step (see `earlyStartOf`). */
+  earlyStart?: string;
   results: Partial<Record<FuzzMode, ModeResult>>;
 }
 
@@ -300,7 +383,8 @@ export function fuzzSeed(seed: number, modes: readonly FuzzMode[], moveCount: nu
   const map = generateFuzzMap(seed);
   const model = map.level.cc3d;
   const errors = model ? validateCc3dLevel(model).filter((issue) => issue.severity === 'error') : [];
-  const record: MapRecord = { seed, verdict: 'failed', keys: [], features: map.features, results: {} };
+  const hash = SeededRandom.seedFromString(JSON.stringify([map.rows, map.glyphs])).toString(16);
+  const record: MapRecord = { seed, hash, verdict: 'failed', keys: [], features: map.features, results: {} };
   if (!model || errors.length > 0) {
     record.failure = `invalid: ${errors.map((issue) => issue.i18nKey).join(' ')}`;
     return record;
@@ -315,6 +399,8 @@ export function fuzzSeed(seed: number, modes: readonly FuzzMode[], moveCount: nu
     return record;
   }
   record.verdict = record.keys.length === 0 ? 'exact' : 'approx';
+  const early = earlyStartOf(map.level, converted, seed);
+  if (early !== undefined) record.earlyStart = early;
   const moves = fuzzMoves(seed, moveCount);
   for (const mode of modes) record.results[mode] = runMode(map.level, converted, seed, mode, moves);
   return record;

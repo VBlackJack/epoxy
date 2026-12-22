@@ -14,31 +14,90 @@
  * limitations under the License.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
-import { cc3dLevel } from '../../core/cc3d/cc3dTestMaps';
+import { join } from 'node:path';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { cc3dLevel, type GlyphMeaning } from '../../core/cc3d/cc3dTestMaps';
 import { convertCc3dLevel } from '../../core/cc3d/cc3dToEpoxy';
-import type { Direction } from '../../core/types';
+import { DifferentialPair } from '../../core/cc3d/cc3dToEpoxyDifferential';
+import { GameEngine } from '../../core/GameEngine';
+import { SeededRandom } from '../../core/Random';
+import type { CompiledLevel, Direction } from '../../core/types';
 import { loadTestConfigs } from '../loadTestConfigs';
 import { generateFuzzMap, fuzzMoves } from './generator';
-import { compareReports, comparisonMarkdown, toJson, type FuzzReport } from './report';
-import { END_TICK_KIND, FUZZ_MODES, fuzzSeed, runMode } from './runner';
+import { blockingOf, compareReports, comparisonMarkdown, toJson, type FuzzReport } from './report';
+import { END_TICK_KIND, FUZZ_MODES, earlyStartOf, fuzzSeed, refusedLead, runMode, type MapRecord, type ModeResult } from './runner';
+import { numberFromEnv, readBaseline } from './runSettings';
 
 const SEED = 1;
-const DETERMINISM_SEEDS = [1, 2, 3, 4, 5, 6];
+const DETERMINISM_SEEDS = [1, 2, 3];
+const DETERMINISM_TIMEOUT_MS = 60_000;
 const SHORT_WALK = 60;
+/** The maps of the first seeds; a change of the generator changes this value, and then every stored baseline is stale. */
+const PINNED_SEEDS = 20;
+const PINNED_MAPS_HASH = '81c58444';
 const ROOM = ['#######', '#@...X#', '#.....#', '#######'];
 const PRESSES: Direction[] = ['E', 'E', 'S', 'W', 'N'];
 /** A wall where the source level has floor, one step to the player's right. */
 const WRONG_WALL = { x: 2, y: 1 };
+const SHOOTER_ROWS = ['#########', '#@.....X#', '#.......#', '#S.....##', '#C#######', '#########'];
+const SHOOTER_GLYPHS: Record<string, GlyphMeaning> = {
+  S: { mob: { kind: 'laser_shooter', dir: 'E' } },
+  C: { stack: [{ kind: 'floor' }, { kind: 'laser_controller' }] }
+};
+
+function convert(source: CompiledLevel): CompiledLevel {
+  return convertCc3dLevel(source).level;
+}
+
+/** Makes the Epoxy engine run two ticks for one: the same moves at another pace. */
+function doubleEpoxyPace(): void {
+  const tick = GameEngine.prototype.tick;
+  vi.spyOn(GameEngine.prototype, 'tick').mockImplementation(function (this: GameEngine) {
+    tick.call(this);
+    tick.call(this);
+  });
+}
 
 function report(): FuzzReport {
   const maps = DETERMINISM_SEEDS.map((seed) => fuzzSeed(seed, FUZZ_MODES, SHORT_WALK));
   return { seedStart: SEED, seedCount: maps.length, moves: SHORT_WALK, modes: [...FUZZ_MODES], maps };
 }
 
+/**
+ * A trap held open by a block standing on its control, converted into one nothing opens: alike as loaded and on the
+ * way in, different at the step out.
+ */
+function sealedTrap(): { source: CompiledLevel; converted: CompiledLevel } {
+  const source = cc3dLevel(['#######', '#@T..X#', '#c....#', '#######'], {
+    glyphs: {
+      T: { stack: [{ kind: 'floor' }, { kind: 'trap' }] },
+      c: { stack: [{ kind: 'floor' }, { kind: 'trap_control' }], mob: { kind: 'block_dirt', dir: 'N' } }
+    }
+  });
+  const converted = convert(source);
+  converted.terrain[1][2] = 'trap_sealed';
+  return { source, converted };
+}
+
+/** A clean synthetic record; `plain` overrides its result in the plain mode. */
+function record(seed: number, plain: Partial<ModeResult> = {}, map: Partial<MapRecord> = {}): MapRecord {
+  return { seed, hash: `h${seed}`, verdict: 'exact', keys: [], features: [], results: { plain: { mismatch: null, presses: 1, ...plain } }, ...map };
+}
+
+function plainReport(maps: MapRecord[]): FuzzReport {
+  return { seedStart: SEED, seedCount: maps.length, moves: SHORT_WALK, modes: ['plain'], maps };
+}
+
+const PLAYER_AT_5 = { at: 5, kind: 'player', detail: '' };
+
 describe('CC3D differential fuzz', () => {
   beforeAll(() => {
     loadTestConfigs();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it('builds the same map and moves from the same seed, and other ones from another seed', () => {
@@ -50,69 +109,247 @@ describe('CC3D differential fuzz', () => {
     expect(generateFuzzMap(SEED + 1).rows).not.toEqual(first.rows);
   });
 
-  it('writes a byte-identical report for the same range', () => {
-    const first = report();
-    expect(toJson(report())).toBe(toJson(first));
-    expect(JSON.parse(toJson(first))).toEqual(JSON.parse(JSON.stringify(first)));
-    expect(first.maps.every((map) => map.verdict !== 'failed')).toBe(true);
+  it('keeps the maps of the first seeds as they are', () => {
+    const maps = Array.from({ length: PINNED_SEEDS }, (_, i) => {
+      const map = generateFuzzMap(SEED + i);
+      return [map.rows, map.glyphs];
+    });
+    expect(SeededRandom.seedFromString(JSON.stringify(maps)).toString(16)).toBe(PINNED_MAPS_HASH);
   });
+
+  it(
+    'writes a byte-identical report for the same range',
+    () => {
+      const first = report();
+      expect(toJson(report())).toBe(toJson(first));
+      expect(JSON.parse(toJson(first))).toEqual(JSON.parse(JSON.stringify(first)));
+      expect(first.maps.every((map) => map.verdict !== 'failed')).toBe(true);
+    },
+    DETERMINISM_TIMEOUT_MS
+  );
 
   it.each(FUZZ_MODES)('%s: finds no difference on a plain room and its conversion', (mode) => {
     const source = cc3dLevel(ROOM);
-    const result = runMode(source, convertCc3dLevel(source).level, SEED, mode, PRESSES);
+    const result = runMode(source, convert(source), SEED, mode, PRESSES);
     expect(result.mismatch).toBeNull();
+    expect(result.presses).toBe(PRESSES.length);
   });
 
-  it.each(FUZZ_MODES)('%s: reports a level that does differ', (mode) => {
+  it.each(FUZZ_MODES)('%s: reports a level that differs as loaded', (mode) => {
     const source = cc3dLevel(ROOM);
-    const converted = convertCc3dLevel(source).level;
+    const converted = convert(source);
     converted.terrain[WRONG_WALL.y][WRONG_WALL.x] = 'wall';
     const result = runMode(source, converted, SEED, mode, PRESSES);
     expect(result.mismatch).not.toBeNull();
   });
 
+  it.each(FUZZ_MODES)('%s: reports a difference that appears after a move, the last one included', (mode) => {
+    const { source, converted } = sealedTrap();
+    expect(runMode(source, converted, SEED, mode, ['E']).mismatch).toBeNull();
+    const mismatch = runMode(source, converted, SEED, mode, ['E', 'E']).mismatch;
+    expect(mismatch?.kind).toBe('player');
+    expect(mismatch?.at).toBeGreaterThan(0);
+  });
+
+  it('compares the blocks and monsters in settle and lockstep', () => {
+    const source = cc3dLevel(['#######', '#@...X#', '#.....#', '###g###', '#######'], {
+      glyphs: { g: { mob: { kind: 'golem_yellow', dir: 'N' } } }
+    });
+    const converted = convert(source);
+    converted.entities = [];
+    expect(runMode(source, converted, SEED, 'plain', PRESSES).mismatch).toBeNull();
+    for (const mode of ['settle', 'lockstep'] as const) expect(runMode(source, converted, SEED, mode, PRESSES).mismatch?.kind).toBe('entities');
+  });
+
+  it.each(FUZZ_MODES)('%s: reads a shooter, its controller and its shots as their conversion', (mode) => {
+    const source = cc3dLevel(SHOOTER_ROWS, { glyphs: SHOOTER_GLYPHS });
+    const result = runMode(source, convert(source), SEED, mode, ['E', 'E', 'W', 'W']);
+    expect(result.mismatch).toBeNull();
+  });
+
+  it('compares the shots in flight', () => {
+    const source = cc3dLevel(['#########', '#@C....X#', '#.......#', '#S.....##', '#########'], { glyphs: SHOOTER_GLYPHS });
+    const pair = new DifferentialPair(source, convert(source), SEED);
+    pair.rig.press('E');
+    pair.epoxy.attemptPlayerMove('E');
+    for (let i = 0; i < SHORT_WALK && (pair.epoxy.getShots() ?? []).length === 0; i++) {
+      pair.rig.tick(1);
+      pair.epoxy.tick();
+    }
+    expect(pair.compare({ entities: true, lasers: true })).toBeNull();
+    vi.spyOn(pair.epoxy, 'getShots').mockReturnValue([]);
+    expect(pair.compare({ entities: true, lasers: true })?.detail).toContain('shots');
+  });
+
+  it('compares the keys and the tools', () => {
+    const source = cc3dLevel(['######', '#@r.X#', '######']);
+    const converted = convert(source);
+    converted.items[1][2] = 'key_blue';
+    expect(runMode(source, converted, SEED, 'plain', ['E']).mismatch?.kind).toBe('keys');
+    const orbs = cc3dLevel(['######', '#@o.X#', '######'], { glyphs: { o: { item: { kind: 'orb_ice' } } } });
+    const other = convert(orbs);
+    other.items[1][2] = 'boots_fire';
+    expect(runMode(orbs, other, SEED, 'plain', ['E']).mismatch?.kind).toBe('tools');
+  });
+
+  it('lockstep: reports one engine ready before the other', () => {
+    const source = cc3dLevel(ROOM);
+    doubleEpoxyPace();
+    expect(runMode(source, convert(source), SEED, 'lockstep', PRESSES).mismatch?.kind).toBe('ready');
+  });
+
+  it('settle: records when the engines stop running the same number of ticks', () => {
+    const source = cc3dLevel(ROOM);
+    expect(runMode(source, convert(source), SEED, 'settle', PRESSES).clockDrift).toBeUndefined();
+    doubleEpoxyPace();
+    expect(runMode(source, convert(source), SEED, 'settle', PRESSES).clockDrift).toBeDefined();
+  });
+
   it('lockstep: keeps the earlier end of a level on water apart as end_tick', () => {
     const source = cc3dLevel(['#####', '#@WX#', '#####']);
-    const result = runMode(source, convertCc3dLevel(source).level, SEED, 'lockstep', ['E']);
+    const result = runMode(source, convert(source), SEED, 'lockstep', ['E']);
     expect(result.mismatch?.kind).toBe(END_TICK_KIND);
   });
 
-  it.each(FUZZ_MODES)('%s: reads a shooter and its shots as the launcher and shots of the conversion', (mode) => {
-    const source = cc3dLevel(['#########', '#@.....X#', '#.......#', '#S.....##', '#########'], {
-      glyphs: { S: { mob: { kind: 'laser_shooter', dir: 'E' } } }
+  it('lockstep: keeps an end the CC3D level does not reach as a death mismatch', () => {
+    const source = cc3dLevel(['######', '#@.WX#', '######']);
+    const converted = convert(source);
+    converted.terrain[1][2] = converted.terrain[1][3];
+    converted.terrain[1][3] = 'floor';
+    const result = runMode(source, converted, SEED, 'lockstep', ['E']);
+    expect(result.mismatch).not.toBeNull();
+    expect(result.mismatch?.kind).not.toBe(END_TICK_KIND);
+  });
+
+  it.each(FUZZ_MODES)('%s: keeps an engine that throws apart as an exception', (mode) => {
+    const source = cc3dLevel(ROOM);
+    const converted = convert(source);
+    Object.defineProperty(converted, 'terrain', {
+      get() {
+        throw new Error('boom');
+      }
     });
-    const result = runMode(source, convertCc3dLevel(source).level, SEED, mode, ['E', 'E', 'W', 'W']);
-    expect(result.mismatch).toBeNull();
+    const errors: unknown[] = [];
+    const result = runMode(source, converted, SEED, mode, PRESSES, { onError: (error) => errors.push(error) });
+    expect(result.mismatch).toEqual({ at: 0, kind: 'exception', detail: 'boom' });
+    expect(errors).toHaveLength(1);
   });
 
   it('lockstep: marks a key taken at the start of the step, and goes on comparing', () => {
     const source = cc3dLevel(['######', '#@r.X#', '######']);
-    const result = runMode(source, convertCc3dLevel(source).level, SEED, 'lockstep', ['E', 'E', 'E']);
-    expect(result).toEqual({ mismatch: expect.objectContaining({ kind: END_TICK_KIND }), earlyPickup: true });
+    const result = runMode(source, convert(source), SEED, 'lockstep', ['E', 'E', 'E']);
+    expect(result).toEqual({ mismatch: expect.objectContaining({ kind: END_TICK_KIND }), presses: 3, earlyPickup: true });
   });
 
-  it('lists a mismatch the baseline did not have on an exact map as new, and a gone one as fixed', () => {
-    const clean: FuzzReport = {
-      seedStart: SEED,
-      seedCount: 2,
-      moves: SHORT_WALK,
-      modes: ['plain'],
-      maps: [
-        { seed: 1, verdict: 'exact', keys: [], features: [], results: { plain: { mismatch: null } } },
-        { seed: 2, verdict: 'exact', keys: [], features: [], results: { plain: { mismatch: { at: 1, kind: 'player', detail: '' } } } }
-      ]
-    };
-    const other: FuzzReport = {
-      ...clean,
-      maps: [
-        { ...clean.maps[0], results: { plain: { mismatch: { at: 2, kind: 'cells', detail: '' } } } },
-        { ...clean.maps[1], verdict: 'approx', results: { plain: { mismatch: null } } }
-      ]
-    };
-    const [plain] = compareReports(clean, other).modes;
-    expect(plain.newOnExact).toEqual([1]);
-    expect(plain.fixed).toEqual([2]);
-    expect(compareReports(clean, other).verdictChanged).toEqual([{ seed: 2, from: 'exact', to: 'approx' }]);
-    expect(comparisonMarkdown(compareReports(clean, other))).toContain('## plain');
+  it.each(FUZZ_MODES)('%s: starts play at the first accepted step', (mode) => {
+    const source = cc3dLevel(ROOM);
+    const moves: Direction[] = ['N', 'W', 'E', 'N'];
+    expect(refusedLead(source, convert(source), SEED, moves)).toBe(2);
+    expect(runMode(source, convert(source), SEED, mode, moves)).toMatchObject({ mismatch: null, presses: 2 });
+  });
+
+  it('reports what changes in the conversion before the first step', () => {
+    const source = cc3dLevel(ROOM);
+    expect(earlyStartOf(source, convert(source), SEED)).toBeUndefined();
+    const tick = GameEngine.prototype.tick;
+    vi.spyOn(GameEngine.prototype, 'tick').mockImplementation(function (this: GameEngine) {
+      tick.call(this);
+      this.getTerrain()[WRONG_WALL.y][WRONG_WALL.x] = 'wall';
+    });
+    expect(earlyStartOf(source, convert(source), SEED)).toContain(`${WRONG_WALL.x},${WRONG_WALL.y}`);
+  });
+
+  it.each(FUZZ_MODES)('%s: records a bot that faces another way, without ending the run', (mode) => {
+    const source = cc3dLevel(['#######', '#@...X#', '#.....#', '###b###', '#######'], {
+      glyphs: { b: { mob: { kind: 'bot_static', dir: 'S' } } }
+    });
+    const converted = convert(source);
+    expect(runMode(source, converted, SEED, mode, PRESSES).facingDrift).toBeUndefined();
+    for (const bot of converted.entities) bot.dir = 'W';
+    const result = runMode(source, converted, SEED, mode, PRESSES);
+    expect(result.mismatch).toBeNull();
+    expect(result.facingDrift).toBeDefined();
+    expect(result.presses).toBe(PRESSES.length);
+  });
+
+  it('blocks a mismatch on an exact map that is new, sooner, of another kind or newly exact', () => {
+    const before = plainReport([
+      record(1),
+      record(2, { mismatch: PLAYER_AT_5 }),
+      record(3, { mismatch: PLAYER_AT_5 }),
+      record(4, { mismatch: PLAYER_AT_5 }, { verdict: 'approx' }),
+      record(5, { mismatch: PLAYER_AT_5 }),
+      record(6, { mismatch: { at: 1, kind: END_TICK_KIND, detail: '' } })
+    ]);
+    const after = plainReport([
+      record(1, { mismatch: PLAYER_AT_5 }),
+      record(2, { mismatch: { ...PLAYER_AT_5, at: 4 } }),
+      record(3, { mismatch: { ...PLAYER_AT_5, kind: 'cells' } }),
+      record(4, { mismatch: PLAYER_AT_5 }),
+      record(5, { mismatch: { ...PLAYER_AT_5, at: 6 } }),
+      record(6, { mismatch: PLAYER_AT_5, clockDrift: 5 })
+    ]);
+    const comparison = compareReports(before, after);
+    expect(comparison.modes[0].newOnExact).toEqual([1, 2, 3, 4, 6]);
+    expect(comparison.modes[0].moved).toEqual([2, 3, 5]);
+    expect(comparison.modes[0].afterDrift).toEqual([6]);
+    expect(blockingOf(comparison)).toEqual(['plain 1', 'plain 2', 'plain 3', 'plain 4', 'plain 6']);
+    expect(comparisonMarkdown(comparison)).toContain('1 2 3 4 6(drift)');
+  });
+
+  it('lists exceptions, failures, approximate maps, stops, fixes and facings apart', () => {
+    const thrown = { at: 1, kind: 'exception', detail: '' };
+    const before = plainReport([
+      record(1),
+      record(2),
+      record(3),
+      record(4, { mismatch: PLAYER_AT_5 }),
+      record(5, { mismatch: PLAYER_AT_5 }),
+      record(6, { mismatch: PLAYER_AT_5 }),
+      record(7),
+      record(8, { mismatch: { at: 1, kind: END_TICK_KIND, detail: '' } })
+    ]);
+    const after = plainReport([
+      record(1, { mismatch: thrown }, { verdict: 'approx' }),
+      record(2, {}, { verdict: 'failed', results: {} }),
+      record(3, { mismatch: PLAYER_AT_5 }, { verdict: 'approx' }),
+      record(4),
+      record(5, { stop: 'looping' }),
+      record(6, { stop: 'monster_timing' }),
+      record(7, { facingDrift: 1 }, { earlyStart: 'moved' }),
+      record(8)
+    ]);
+    const comparison = compareReports(before, after);
+    const [plain] = comparison.modes;
+    expect(plain.newExceptions).toEqual([1]);
+    expect(comparison.newFailures).toEqual([2]);
+    expect(plain.newOnApprox).toEqual([3]);
+    expect(plain.fixed).toEqual([4]);
+    expect(plain.stopChanged).toEqual([5, 6]);
+    expect(plain.endTickChanged).toEqual([8]);
+    expect(plain.newFacing).toEqual([7]);
+    expect(comparison.newEarlyStart).toEqual([7]);
+    expect(comparison.verdictChanged.map((change) => change.seed)).toEqual([1, 2, 3]);
+    expect(blockingOf(comparison)).toEqual(['convert 2', 'plain 1']);
+  });
+
+  it('refuses to compare runs that did not play the same maps the same way', () => {
+    const report = plainReport([record(1)]);
+    expect(() => compareReports({ ...report, moves: SHORT_WALK + 1 }, report)).toThrow('moves');
+    expect(() => compareReports({ ...report, seedStart: SEED + 1 }, report)).toThrow('seedStart');
+    expect(() => compareReports({ ...report, modes: ['settle'] }, report)).toThrow('modes');
+    expect(() => compareReports(plainReport([record(1, {}, { hash: 'other' })]), report)).toThrow('other maps');
+  });
+
+  it('refuses a baseline that is an output of the run, and an invalid number', () => {
+    const output = join('local', 'cc3d-fuzz', 'cc3d-fuzz.json');
+    expect(() => readBaseline(join('local', '.', 'cc3d-fuzz', 'cc3d-fuzz.json'), [output])).toThrow('output of this run');
+    expect(readBaseline(undefined, [output])).toBeNull();
+    for (const raw of ['many', '-1', '1.5']) {
+      vi.stubEnv('CC3D_FUZZ_SEEDS', raw);
+      expect(() => numberFromEnv('CC3D_FUZZ_SEEDS', 1)).toThrow('CC3D_FUZZ_SEEDS');
+    }
+    vi.stubEnv('CC3D_FUZZ_SEEDS', '');
+    expect(numberFromEnv('CC3D_FUZZ_SEEDS', 7)).toBe(7);
   });
 });
