@@ -293,7 +293,7 @@ const EXACT_REASONS: Readonly<Record<string, string>> = {
   orb_fire: ORB_FIRE_REASON,
   orb_water: ORB_WATER_REASON,
   force_random:
-    'Epoxy plays the CC3D random force floor as the Turning Force Floor: one counter per level, advanced by every arrival of the player, a block or a monster (boots included), pushing east, south, west, north in turn from the start. Epoxy turns every monster on arrival, where the CC3D monsters immune to force are not turned: the blinky, the screamer and the yellow golem are not turned in Epoxy either (cc3dEvidenceMonsters.test.ts, cc3dEvidenceYellowGolem.test.ts). One walk of map 18910 differs: the CC3D player carried onto the floor may not press the way opposite to the one the floor then draws for him, where Epoxy lets him (thought to come from the moment the way is drawn; not confirmed).',
+    'Epoxy plays the CC3D random force floor as the Turning Force Floor: one counter per level, advanced by every arrival of the player, a block or a monster (boots included), pushing east, south, west, north in turn from the start. Epoxy takes the turn as the step onto the floor starts, CC3D as it ends, so two arrivals close together can take each other\'s way. Epoxy turns every monster on arrival, where the CC3D monsters immune to force are not turned: the blinky, the screamer and the yellow golem are not turned in Epoxy either (cc3dEvidenceMonsters.test.ts, cc3dEvidenceYellowGolem.test.ts). One walk of map 18910 differs: the CC3D player carried onto the floor may not press the way opposite to the one the floor then draws for him, where Epoxy lets him (thought to come from the moment the way is drawn; not confirmed).',
   sand: SAND_REASON,
   fish_extra: FISH_EXTRA_REASON,
   socket: FISH_GATE_REASON,
