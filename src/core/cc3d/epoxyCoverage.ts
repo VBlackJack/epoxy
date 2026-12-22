@@ -140,7 +140,7 @@ const GATE_KEYS_REASON =
   'The gate takes every key of the player who enters it, the green one included, refuses ordinary blocks and is slid over by the ice block (ice_block_3d), as in CC3D (cc3dEvidenceTerrain.test.ts).';
 const GOLEM_BLUE_REASON =
   'Epoxy plays the blue golem as a monster of its own: straight on, never turning by itself, stopping at walls and at everything that blocks a monster, turning round at its control, a four-tick step, carried by ice and force floors, refusing water, fire and slime, entering turtles and sinking the one it leaves, pressing plates and switches.' +
-  ' Measured in cc3dEvidenceDevices.test.ts against the CC3D engine, state by state, in corridors with each of these, with a second golem, a golem control, an open blue gate and a clone machine. What differs without changing the path: a golem reaching the player stands next to him in CC3D and on his cell in Epoxy, and the Epoxy golem makes its first step three ticks after the CC3D one.' +
+  ' Measured in cc3dEvidenceDevices.test.ts against the CC3D engine, state by state, in corridors with each of these, with a second golem, a golem control, an open blue gate and a clone machine. What differs without changing the path: a golem reaching the player stands next to him in CC3D and on his cell in Epoxy.' +
   ' A golem trying to enter an appearing wall makes it a wall, as in CC3D (appearing_wall_any).';
 const SAND_REASON =
   'Epoxy plays CC3D sand as its own sand floor: the player, every block and the yellow golem may enter it, other monsters may not (cc3dEvidenceYellowGolem.test.ts, cc3dEvidenceMonsters.test.ts).';

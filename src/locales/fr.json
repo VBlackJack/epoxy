@@ -4698,11 +4698,11 @@
       },
       "legs_green": {
         "name": "Jambes vertes",
-        "label": "Epoxy joue les jambes vertes comme un monstre à part entière, avec l'ordre de virage de CC3D (tout droit, droite, gauche, demi-tour) et son rythme. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D. Une plaque de couleur sous les jambes change les directions qu'elles essaient, dans CC3D comme dans Epoxy : cela vient du résumé du jeu et n'a jamais été observé. Cela n'a pas été observé dans le jeu : la comparaison porte sur notre moteur CC3D, pas sur le vrai jeu."
+        "label": "Epoxy joue les jambes vertes comme un monstre à part entière, avec l'ordre de virage de CC3D (tout droit, droite, gauche, demi-tour) et son rythme. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D. Une plaque de couleur sous les jambes change les directions qu'elles essaient, dans CC3D comme dans Epoxy : cela vient du résumé du jeu. Cela n'a pas été observé dans le jeu : la comparaison porte sur notre moteur CC3D, pas sur le vrai jeu."
       },
       "legs_red": {
         "name": "Jambes rouges",
-        "label": "Epoxy joue les jambes rouges comme un monstre à part entière, avec l'ordre de virage de CC3D (tout droit, gauche, droite, demi-tour) et son rythme. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D. Une plaque de couleur sous les jambes change les directions qu'elles essaient, dans CC3D comme dans Epoxy : cela vient du résumé du jeu et n'a jamais été observé. Cela n'a pas été observé dans le jeu : la comparaison porte sur notre moteur CC3D, pas sur le vrai jeu."
+        "label": "Epoxy joue les jambes rouges comme un monstre à part entière, avec l'ordre de virage de CC3D (tout droit, gauche, droite, demi-tour) et son rythme. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D. Une plaque de couleur sous les jambes change les directions qu'elles essaient, dans CC3D comme dans Epoxy : cela vient du résumé du jeu. Cela n'a pas été observé dans le jeu : la comparaison porte sur notre moteur CC3D, pas sur le vrai jeu."
       },
       "blinky": {
         "name": "Blinky",
