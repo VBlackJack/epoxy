@@ -280,6 +280,8 @@ describe('CC2 level 109: a level that is not a CC2-engine level keeps its own ru
     const engine = await load('block', convert);
     expect(world(engine).ccRules).toBe(ccRules);
     expect(world(engine).cc3dPace).toBe(cc3dPace);
+    // Play is begun: on a converted CC3D level nothing acts before the first step.
+    if (cc3dPace) engine.beginPlayForTests();
     expect(track(engine, 'dirt_block', [5, 40])).toEqual([IN_TRAP, IN_TRAP]);
   });
 });

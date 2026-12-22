@@ -110,6 +110,8 @@ describe('CC2 engine: the fire tile and the non-CC2 flame jet still refuse a bug
 describe('Epoxy rules and the CC3D pace still refuse a bug on the lit CC2 flame jet', () => {
   it.each([['native'], ['cc3d']] as Array<[Flavor]>)('%s: the bug never stands on it and lives', (flavor) => {
     const engine = bugBeforeTile(flavor, LIT_CC2_JET);
+    // Play is begun: on a converted CC3D level nothing acts before the first step.
+    if (flavor === 'cc3d') engine.beginPlayForTests();
     expect(Number.isNaN(stepOntoTick(engine))).toBe(true);
     expect(bugOf(engine)).toBeDefined();
   });

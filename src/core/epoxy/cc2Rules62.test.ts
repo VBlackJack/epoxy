@@ -97,6 +97,8 @@ function orangeScene(flavor: Flavor, order: Order): GameEngine {
   });
   const engine = new GameEngine();
   engine.loadLevel(inFlavor(flavor, base, [{ fromX: TARGET_X, fromY: ORANGE_ROW, toX: TARGET_X, toY: JET_ROW }]));
+  // Play is begun: on a converted CC3D level nothing acts before the first step.
+  if (flavor === 'cc3d') engine.beginPlayForTests();
   for (let t = 0; t < SETTLE_TICKS; t++) engine.tick();
   return engine;
 }

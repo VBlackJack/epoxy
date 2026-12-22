@@ -339,6 +339,8 @@ describe('CC2 rules 79: a yellow tank whose step is refused keeps no cooldown', 
   it('a refused tank has no cooldown on the CC3D pace either', () => {
     const a = arena(wall);
     worldOf(a.engine).cc3dPace = true;
+    // Play is begun: on a converted CC3D level nothing acts before the first step.
+    a.engine.beginPlayForTests();
     const trace: number[] = [];
     for (let i = 0; i < 6; i++) {
       a.engine.tick();
