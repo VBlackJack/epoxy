@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { build, type Plugin } from 'esbuild';
 import { readFile } from 'node:fs/promises';
-import { HANG_LIMIT_MS, WORKER_HEAP_MB, type CaseResult, type WorkerMessage, type WorkerRequest } from './config';
+import { FOLDER_LIMIT_MS, HANG_LIMIT_MS, WORKER_HEAP_MB, type CaseResult, type WorkerMessage, type WorkerRequest } from './config';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, '..', '..');
@@ -79,6 +79,7 @@ export async function runWorker(worker: string, request: WorkerRequest, hooks: R
   let start = request.start;
   let total = 0;
   let retried = -1;
+  const limit = request.mode === 'undamaged' ? FOLDER_LIMIT_MS : HANG_LIMIT_MS;
   for (;;) {
     const next = await new Promise<number | null>((done) => {
       const thread = new Worker(worker, {
@@ -116,10 +117,10 @@ export async function runWorker(worker: string, request: WorkerRequest, hooks: R
               retried = current.index;
               stop(current.index);
             } else {
-              fail('HANG', `over ${HANG_LIMIT_MS} ms twice`);
+              fail('HANG', `over ${limit} ms twice`);
               stop(current.index + 1);
             }
-          }, HANG_LIMIT_MS);
+          }, limit);
         } else if (message.type === 'result') hooks.onResult?.(message.result);
         else if (message.type === 'undamaged') hooks.onUndamaged?.(message.name, message.levels);
         else stop(null);

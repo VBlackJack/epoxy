@@ -23,6 +23,8 @@ export type Format = (typeof FORMATS)[number];
 export const SEED = 0x1f2e3d4c;
 /** A case past this is a hang (checked twice). */
 export const HANG_LIMIT_MS = 5000;
+/** A whole free folder, hundreds of levels, is compared undamaged: the hang limit of one file does not apply. */
+export const FOLDER_LIMIT_MS = 180000;
 /** A worker past this heap is a crash. */
 export const WORKER_HEAP_MB = 700;
 /** Files sampled per folder on top of the smallest, the median and the largest. */
