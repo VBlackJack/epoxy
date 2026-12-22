@@ -1174,8 +1174,9 @@ function stepMonster(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   const rests = CC3D_RESTING_TYPES.includes(entity.type);
   if (entity.x === fromX && entity.y === fromY) {
     // A blocked or held monster tries again at once; a snappy and a nibble rest a step's worth first.
+    // A refused forced step (a teleport exit, the floor carrying it) starts no rest (cc3dEvidenceSpeedOrb.test.ts).
     entity.cooldownTicks = 0;
-    if (rests && !exitBlocked) entity.restTicks = CC3D_REST_PHASE_TICKS * slowdown - 1;
+    if (rests && !exitBlocked && !leftSlide) entity.restTicks = CC3D_REST_PHASE_TICKS * slowdown - 1;
     return alive;
   }
   // The forced exit step off a teleporter pad is the fast floor step.
