@@ -231,6 +231,24 @@ describe('losing the orb in the middle of a step (not observed)', () => {
       rig.press('E');
       rig.tick(4);
     }
+    rig.afterTick(21);
+    expect(rig.engine.getToolKinds()).toContain('orb_speed');
+    expect(rig.entities[0]).toMatchObject({ x: 4, cooldownTicks: 2 });
+    rig.press('E');
+    rig.afterTick(22);
+    // The fifth tool is taken as the step onto it starts.
+    expect(rig.engine.getToolKinds()).not.toContain('orb_speed');
+    expect(rig.entities[0]).toMatchObject({ x: 4, cooldownTicks: 0 });
+    rig.afterTick(23);
+    expect(rig.entities[0]).toMatchObject({ x: 5, cooldownTicks: 3 });
+  });
+
+  it('rounds up the odd half of a tick left when a fifth tool drops the orb', () => {
+    const rig = rigOf(['#M.............#', '################', '#@saofw.########'], { M: mob('bouncer') });
+    for (let step = 0; step < 4; step++) {
+      rig.press('E');
+      rig.tick(4);
+    }
     rig.afterTick(18);
     expect(rig.engine.getToolKinds()).toContain('orb_speed');
     expect(rig.entities[0]).toMatchObject({ x: 4, cooldownTicks: 5 });
