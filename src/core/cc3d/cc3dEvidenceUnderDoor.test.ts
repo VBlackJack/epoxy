@@ -40,7 +40,7 @@ function play(rows: string[], glyphs: Record<string, GlyphMeaning>, presses: str
 }
 
 describe('a socket under a door', () => {
-  it.each(['socket_red'] as const)('%s stays until the player steps onto it again', (socket) => {
+  it.each(['socket_red', 'socket'] as const)('%s stays until the player steps onto it again', (socket) => {
     const run = play(room('@kD..'), { k: KEY, D: under(socket) }, 'E0 E4 E8 W12', 20);
     expect(run.epoxy[11].terrain).toContain('3,1:');
     expect(run.epoxy[19].terrain).not.toContain('3,1:');
