@@ -29,6 +29,7 @@ const MISSING_CHIPS = 'validator.issues.missing_chips.label';
 const KEY_ITEM = 'key_red';
 const CHIP_ITEM = 'chip';
 const BOMB_ITEM = 'bomb';
+const PLAYER_UNREACHABLE_EXIT = 'validator.issues.player_unreachable_exit.label';
 
 const TERRAIN_CODES: Record<string, string> = {
   '#': 'wall',
@@ -49,12 +50,13 @@ const TERRAIN_CODES: Record<string, string> = {
   g: 'gravel',
   W: 'water',
   C: 'floor',
-  B: 'ice'
+  B: 'ice',
+  S: 'socket'
 };
 
 /**
  * Rows: # wall, . floor, P player, E exit, Y yellow button, y closed yellow wall, U blue button, u closed blue wall,
- * T turtle, F fire, D red door, G green door, K red key on floor, H key thief, I ice, W water, C chip on floor, B bomb on ice.
+ * T turtle, F fire, D red door, G green door, K red key on floor, H key thief, I ice, W water, C chip on floor, B bomb on ice, S socket.
  */
 function grid(rows: string[], entities: EntityPlacement[] = [], converted = false): CompiledLevel {
   let start = { x: 0, y: 0 };
@@ -213,6 +215,27 @@ describe('LevelValidator reading of a converted CC3D level', () => {
       expect(errorKeys(level)).toContain(UNREACHABLE_CHIPS);
       expect(warningKeys(level)).not.toContain(UNGATED_CHIPS);
     }
+  });
+
+  it('keeps both errors when a socket stands before the exit of a converted level', () => {
+    const level = shortOfChips(['#######', '#PCSE##', '#######', '#C#####', '#######'], true);
+    expect(errorKeys(level)).toEqual(expect.arrayContaining([UNREACHABLE_CHIPS, UNREACHABLE_EXIT]));
+    expect(warningKeys(level)).not.toContain(UNGATED_CHIPS);
+  });
+
+  it('only warns when one of two exits is reached and the other is shut off', () => {
+    const level = shortOfChips(['#######', '#PC.E##', '#######', '#C#.#E#', '#######'], true);
+    expect(errorKeys(level)).toEqual([]);
+    expect(warningKeys(level)).toContain(UNGATED_CHIPS);
+  });
+
+  it('keeps the errors when one of two players cannot reach the exit', () => {
+    const level: CompiledLevel = {
+      ...shortOfChips(['#######', '#PC.E##', '#######', '#C#.###', '#######'], true),
+      extraPlayers: [{ x: 3, y: 3, dir: 'S', character: 'melinda' }]
+    };
+    expect(errorKeys(level)).toEqual(expect.arrayContaining([UNREACHABLE_CHIPS, PLAYER_UNREACHABLE_EXIT]));
+    expect(warningKeys(level)).not.toContain(UNGATED_CHIPS);
   });
 
   it('keeps the error for a converted level that does not even place the chips it asks for', () => {
