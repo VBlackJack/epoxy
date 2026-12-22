@@ -217,7 +217,8 @@ describe('blocks', () => {
   it('[P] a colour block floats as a bridge the player walks across', () => {
     const rig = new Cc3dRig(cc3dLevel(['#@CW.#']));
     rig.walk('E');
-    expect(rig.entityAt(3, 0)?.type).toBe('cc3d_block_blue');
+    expect(rig.terrainAt(3, 0)).toBe('floating_block_blue');
+    expect(rig.entities).toEqual([]);
     rig.walk('E', 'E');
     expect(rig.player.x).toBe(4);
     expect(rig.player.alive).toBe(true);
