@@ -20,6 +20,7 @@ import { ImportLimitError, InvalidLevelError } from '../config/ConfigValidation'
 import { readImportedDat, type DatReadWarning } from '../packs/datProfiles';
 import { DatHeaderError } from '../formats/DatCodec';
 import type { PackMetadata } from '../packs/packMetadata';
+import { normalizePackName } from '../packs/userPacks';
 import { decodeXsbCollection, XSB_EXTENSIONS } from '../formats/XsbCodec';
 import { decodeDiggyJson, isDiggyJson } from '../formats/DiggyCodec';
 import {
@@ -86,16 +87,33 @@ export interface ImportSelectionOptions {
   readonly folder?: boolean;
 }
 
+/** The name of an imported pack: trimmed and cut to the pack name limit, a translated one when nothing is left (a file named ".dat"). */
+export function importedPackName(rawName: string): string {
+  return normalizePackName(rawName) || t('app.packs.cc3d_default_name.label');
+}
+
+/** The host with every pack name it receives made fit to show and to build an id from. */
+function withImportedNames(host: PackImportHost): PackImportHost {
+  return {
+    ...host,
+    finishPackImport: (...args) => {
+      const [packName, ...rest] = args;
+      return host.finishPackImport(importedPackName(packName), ...rest);
+    }
+  };
+}
+
 /**
  * Entry point of every import: files of the cc3d format import together as
  * one pack, any other format imports its first file, a mix is refused. Files that
  * are not level files are left out and counted; a selection with none refuses.
  */
 export async function handleImportedFiles(
-  host: PackImportHost,
+  shell: PackImportHost,
   files: readonly ImportFileLike[],
   options: ImportSelectionOptions = {}
 ): Promise<void> {
+  const host = withImportedNames(shell);
   // The companion files a zip made on macOS leaves behind are never part of a selection.
   const selected = dropImportJunk(files);
   if (selected.length === 0) {
@@ -195,10 +213,11 @@ async function handleCc2Files(host: PackImportHost, files: readonly ImportFileLi
       );
       return false;
     }
+    // An empty script title or archive name is no name: the next one is tried.
     const packName =
-      result.packName ??
-      packNameOverride ??
-      (files.length === 1 ? cc2PackNameFromFile(files[0].name) : folderNameOf(files)) ??
+      normalizePackName(result.packName ?? '') ||
+      normalizePackName(packNameOverride ?? '') ||
+      normalizePackName((files.length === 1 ? cc2PackNameFromFile(files[0].name) : folderNameOf(files)) ?? '') ||
       t('app.packs.cc2_default_name.label');
     // The raw files go to the local sidecar first, so a level never points at a source that was not kept.
     const sourcesKept = await Cc2SourceStorage.putAll(result.sources);
