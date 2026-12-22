@@ -254,9 +254,11 @@ export async function importCc2Selection(
       }
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
-        // A script is text: a NUL byte means a map or another binary file under the script extension.
-        if (bytes.includes(0)) fail(CC2_ERROR_UNREADABLE_KEY);
-        else scripts.push({ path, script: parseC2gBytes(bytes) });
+        const script = parseC2gBytes(bytes);
+        // A script is text: a NUL byte in a file that names neither a game nor a map means a binary file under the
+        // script extension.
+        if (bytes.includes(0) && script.gameName === null && script.maps.length === 0) fail(CC2_ERROR_UNREADABLE_KEY);
+        else scripts.push({ path, script });
       } catch {
         fail(CC2_ERROR_UNREADABLE_KEY);
       }
