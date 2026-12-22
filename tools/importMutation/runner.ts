@@ -16,7 +16,7 @@
 
 /** Bundles the worker and runs it, stopping and restarting it around a case that hangs or runs out of memory. */
 
-import { appendFileSync, mkdtempSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,6 +66,11 @@ export async function bundleWorker(): Promise<string> {
     plugins: [instrumentCatches]
   });
   return outfile;
+}
+
+/** Removes the temporary folder `bundleWorker` made for this worker. */
+export function removeWorker(worker: string): void {
+  rmSync(dirname(worker), { recursive: true, force: true });
 }
 
 export interface RunHooks {

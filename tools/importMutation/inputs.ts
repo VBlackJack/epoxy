@@ -164,7 +164,9 @@ export function basesFor(format: Format, levelsDir: string): Base[] {
   const small: InputFile | null = full ? { name: 'small.dat', bytes: smallDat(full.bytes) } : null;
   switch (format) {
     case 'dat':
-      return full && small ? [single('small', small), single('full', full)] : [];
+      if (!full || !small) return [];
+      // Two level files make the importer ask which one to import, so a cancelled import is exercised.
+      return [single('small', small), single('full', full), { id: 'two', files: [small, stemName(small, '.other.dat')], target: 0 }];
     case 'ccl':
       return full && small ? [single('small', stemName(small, '.ccl')), single('full', stemName(full, '.ccl'))] : [];
     case 'dac': {
@@ -237,6 +239,16 @@ export function basesFor(format: Format, levelsDir: string): Base[] {
   }
 }
 
+const HAND_WRITTEN_ROWS = ['#####', '#   #', '#####', '#####', '#####'];
+
+/** A native export and hand-written levels, for a folder that holds no .json of its own. */
+function builtJsonSelections(): Array<{ name: string; files: InputFile[] }> {
+  const levels = decodeXsbCollection(syntheticXsb, 'rooms').levels;
+  const written = [1, 2].map((number) => ({ id: `hand-${number}`, number, playerStart: { x: number, y: 1 }, rows: HAND_WRITTEN_ROWS }));
+  const select = (name: string, text: string) => ({ name: `built/${name}`, files: [{ name, bytes: textBytes(text) }] });
+  return [select('export.json', serializePack('Rooms', levels)), select('levels.json', JSON.stringify(written))];
+}
+
 /** Every free pack, grouped as a player would pick it: one folder of maps, one archive, one collection. */
 export function undamagedSelections(levelsDir: string): Array<{ name: string; files: InputFile[] }> {
   const paths = listFiles(levelsDir);
@@ -245,12 +257,13 @@ export function undamagedSelections(levelsDir: string): Array<{ name: string; fi
   for (const path of paths) {
     const lower = path.toLowerCase();
     const name = relative(levelsDir, path).replace(/\\/g, '/');
-    if (lower.endsWith('.zip') || lower.endsWith('.xsb') || lower.endsWith('.dat')) out.push({ name, files: [readInput(path)] });
+    if (['.zip', '.xsb', '.dat', '.json'].some((extension) => lower.endsWith(extension))) out.push({ name, files: [readInput(path)] });
     else if (lower.endsWith('.xml') || lower.endsWith('.c2m') || lower.endsWith('.c2g')) {
       const folder = name.split('/').slice(0, -1).join('/');
       folders.set(folder, [...(folders.get(folder) ?? []), path]);
     }
   }
   for (const [folder, members] of folders) out.push({ name: `${folder}/*`, files: members.map((path) => readInput(path, levelsDir)) });
+  if (!paths.some((path) => path.toLowerCase().endsWith('.json'))) out.push(...builtJsonSelections());
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }

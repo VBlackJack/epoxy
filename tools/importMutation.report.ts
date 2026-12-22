@@ -30,14 +30,14 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { FAILURES, FORMATS, type CaseResult, type Format, type Verdict } from './importMutation/config';
-import { bundleWorker, ROOT, runWorker } from './importMutation/runner';
+import { bundleWorker, removeWorker, ROOT, runWorker } from './importMutation/runner';
 import { table } from './reportUtil';
 
 const LEVELS_DIR = resolve(process.env.MUTATION_LEVELS_DIR ?? join(ROOT, 'local', 'levels', 'free'));
 const OUT_DIR = resolve(process.env.MUTATION_OUT_DIR ?? join(ROOT, 'local', 'reports'));
 const LABEL = process.env.MUTATION_LABEL ?? 'current';
 const WANTED = (process.env.MUTATION_FORMATS?.split(',') ?? [...FORMATS]) as Format[];
-const COLUMNS: readonly Verdict[] = ['whole', 'partial told', 'clear', 'cancelled', 'undetectable loss', ...FAILURES];
+const COLUMNS: readonly Verdict[] = ['no change', 'whole', 'partial told', 'clear', 'cancelled', 'undetectable loss', ...FAILURES];
 
 it('damages the free packs and records what the player is told', async () => {
   if (!existsSync(LEVELS_DIR)) {
@@ -47,18 +47,22 @@ it('damages the free packs and records what the player is told', async () => {
   const dir = join(OUT_DIR, `import-mutations-${LABEL}`);
   mkdirSync(dir, { recursive: true });
   const worker = await bundleWorker();
-  for (const format of WANTED) {
-    const results: CaseResult[] = [];
-    const started = Date.now();
-    const total = await runWorker(
-      worker,
-      { mode: 'mutate', levelsDir: LEVELS_DIR, format, start: 0 },
-      { progressFile: join(dir, 'progress.log'), onResult: (result) => results.push(result) }
-    );
-    expect(total, `no case for ${format}`).toBeGreaterThan(0);
-    expect(results.length, `cases without a result for ${format}`).toBe(total);
-    writeFileSync(join(dir, `${format}.json`), JSON.stringify(results, null, 1));
-    console.log(`${format}: ${total} cases in ${Date.now() - started} ms`);
+  try {
+    for (const format of WANTED) {
+      const results: CaseResult[] = [];
+      const started = Date.now();
+      const total = await runWorker(
+        worker,
+        { mode: 'mutate', levelsDir: LEVELS_DIR, format, start: 0 },
+        { progressFile: join(dir, 'progress.log'), onResult: (result) => results.push(result) }
+      );
+      expect(total, `no case for ${format}`).toBeGreaterThan(0);
+      expect(results.length, `cases without a result for ${format}`).toBe(total);
+      writeFileSync(join(dir, `${format}.json`), JSON.stringify(results, null, 1));
+      console.log(`${format}: ${total} cases in ${Date.now() - started} ms`);
+    }
+  } finally {
+    removeWorker(worker);
   }
 
   const rows: string[][] = [];
