@@ -7937,7 +7937,7 @@
           "label": "CC2 import report"
         },
         "summary": {
-          "label": "{count, plural, one {# level} other {# levels}} imported: {exact, plural, one {# exact} other {# exact}}, {approx, plural, one {# approximate} other {# approximate}}, {lost, plural, one {# not playable as imported} other {# not playable as imported}}."
+          "label": "{count, plural, one {# level} other {# levels}} imported: {exact, plural, one {# exact} other {# exact}}, {approx, plural, one {# approximate} other {# approximate}}, {lost, plural, one {# incomplete} other {# incomplete}}."
         },
         "verified": {
           "label": "Verified: Epoxy plays this level exactly and the recorded solution reaches the exit."
@@ -7982,7 +7982,7 @@
           "label": "Approximate"
         },
         "lost": {
-          "label": "Not playable"
+          "label": "Incomplete"
         }
       },
       "title": {

@@ -7937,7 +7937,7 @@
           "label": "Rapport d'import CC2"
         },
         "summary": {
-          "label": "{count, plural, one {# niveau importé} other {# niveaux importés}} : {exact, plural, one {# exact} other {# exacts}}, {approx, plural, one {# approximatif} other {# approximatifs}}, {lost, plural, one {# injouable tel quel} other {# injouables tels quels}}."
+          "label": "{count, plural, one {# niveau importé} other {# niveaux importés}} : {exact, plural, one {# exact} other {# exacts}}, {approx, plural, one {# approché} other {# approchés}}, {lost, plural, one {# incomplet} other {# incomplets}}."
         },
         "verified": {
           "label": "Vérifié : Epoxy joue ce niveau exactement et la solution enregistrée atteint la sortie."
@@ -7979,10 +7979,10 @@
           "label": "Exact"
         },
         "approx": {
-          "label": "Approximatif"
+          "label": "Approché"
         },
         "lost": {
-          "label": "Injouable"
+          "label": "Incomplet"
         }
       },
       "title": {
