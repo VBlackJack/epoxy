@@ -143,7 +143,13 @@ import {
 } from './styles/runeward/runewardTiles';
 import { validRunewardArt } from './styles/runeward/runewardArtGuard';
 import { createRetro32SpriteCache, createRetro32ThemeSprites, Retro32SpriteCache } from './retro32';
-import { createRetroHdRecolour, findStyleFamilyErrors, findStylePaletteErrors } from './styles/retroHdPalette';
+import {
+  createRetroHdRecolour,
+  findStyleFamilyErrors,
+  findStylePaletteErrors,
+  type StyleLighting,
+  type StylePaletteData
+} from './styles/retroHdPalette';
 import { type PixelArtEnv, type TerrainArtEnv, type TilePass, FULL_TURN, roundRectPath, CHANNEL_PAINTER_COLORS, CC3D_COLOR_BLOCK_BASES, BLOCK_TYPES, BLOCK_RADIUS_TILE } from './pixelArtEnv';
 import { paintItem } from './pixelItemArt';
 import { paintHiddenWallMarker } from './pixelDeviceArt';
@@ -1421,12 +1427,13 @@ export class PixelRenderer {
     if (lit) {
       this.addLight('player', this.visualPlayerPos.x - camX, this.visualPlayerPos.y - camY - hop, tilePixelSize, settings);
       const pal = this.pal();
+      const own = this.styleLighting();
       this.lighting.render(
         ctx,
         this.lights,
-        { ambient: pal.lightAmbient, mask: pal.lightMask, vignette: pal.vignetteShade },
+        { ambient: own?.ambient ?? pal.lightAmbient, mask: pal.lightMask, vignette: pal.vignetteShade },
         {
-          ambientAlpha: settings.lightingAmbientAlpha,
+          ambientAlpha: own?.ambientAlpha ?? settings.lightingAmbientAlpha,
           tintAlpha: settings.lightingTintAlpha,
           resolutionDivisor: settings.lightingResolutionDivisor,
           vignetteAlpha: settings.vignetteAlpha,
@@ -1448,6 +1455,13 @@ export class PixelRenderer {
 
     const half = tilePixelSize / 2;
     this.drawIris(ctx, engine, playerPx + half, playerPy + half, tilePixelSize, frameScale, settings);
+  }
+
+  /** The lighting the current style sets for itself, if it sets any. */
+  private styleLighting(): StyleLighting | undefined {
+    const key = this.descriptor().transformKey;
+    if (!key) return undefined;
+    return (ConfigRegistry.getGame().renderStylePalettes?.[key] as StylePaletteData | undefined)?.lighting;
   }
 
   /**
@@ -2612,8 +2626,16 @@ export class PixelRenderer {
     }
   }
 
-  /** The picture of a palette entry; the 'canopy' kind is a floor cell under the roof the editor draws (its id is unused). */
-  public renderIconToDataUrl(kind: 'tile' | 'item' | 'entity' | 'player' | 'canopy', id: string, dir: Direction = ICON_FACING): string {
+  /**
+   * The picture of a palette entry; the 'canopy' kind is a floor cell under the roof the editor draws (its id is unused).
+   * With `plate` false an item is drawn on a transparent ground, for a panel that has its own background.
+   */
+  public renderIconToDataUrl(
+    kind: 'tile' | 'item' | 'entity' | 'player' | 'canopy',
+    id: string,
+    dir: Direction = ICON_FACING,
+    plate = true
+  ): string {
     const iconSize = this.getSettings().iconPixelSize;
     const canvas = document.createElement('canvas');
     canvas.width = iconSize;
@@ -2624,7 +2646,7 @@ export class PixelRenderer {
     if (kind === 'tile') {
       this.drawTile(ctx, id, 0, 0, iconSize, true, true);
     } else if (kind === 'item') {
-      this.drawTile(ctx, FLOOR_TILE_ID, 0, 0, iconSize, true, true);
+      if (plate) this.drawTile(ctx, FLOOR_TILE_ID, 0, 0, iconSize, true, true);
       this.drawItem(ctx, id, 0, 0, iconSize);
     } else if (kind === 'entity') {
       this.drawTile(ctx, FLOOR_TILE_ID, 0, 0, iconSize, true, true);

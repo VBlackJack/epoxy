@@ -95,6 +95,82 @@ const SLOW_TIME_BODY_KEY = 'blue';
 /** Turtle shell and head, as fractions of a tile. */
 const TURTLE = { shellRx: 0.3, shellRy: 0.24, headRadius: 0.1, headX: 0.84 } as const;
 
+/** Width of the rim of the bomb and radius of its glint, in tiles. */
+const BOMB_RIM_WIDTH = 0.05;
+const BOMB_GLINT_RADIUS = 0.055;
+/** Line width of the marks that tell the boots apart, in tiles. */
+const BOOT_MARK_WIDTH = 0.045;
+
+type Point = readonly [number, number];
+
+/** Outlines of the boot marks in tile units, on the shaft unless noted. */
+const WAVE_MARK: readonly (readonly Point[])[] = [
+  [[0.28, 0.36], [0.33, 0.31], [0.38, 0.36], [0.43, 0.41], [0.48, 0.36]],
+  [[0.28, 0.49], [0.33, 0.44], [0.38, 0.49], [0.43, 0.54], [0.48, 0.49]]
+];
+const FLAME_MARK: readonly Point[] = [[0.39, 0.27], [0.46, 0.4], [0.45, 0.5], [0.38, 0.54], [0.31, 0.49], [0.3, 0.4], [0.35, 0.43]];
+const CHEVRON_MARK: readonly (readonly Point[])[] = [
+  [[0.3, 0.39], [0.38, 0.31], [0.46, 0.39]],
+  [[0.3, 0.51], [0.38, 0.43], [0.46, 0.51]]
+];
+/** Crampon teeth under the sole, as the left edge of each. */
+const CRAMPON_TEETH: readonly number[] = [0.27, 0.43, 0.59];
+/** Speed lines behind the shaft, as the height of each. */
+const SPEED_LINES: readonly number[] = [0.31, 0.43, 0.55];
+
+/** The mark that tells a pair of boots from the others without its colour: in ink on the boot, or in its colour around it. */
+function paintBootMark(
+  env: PixelArtEnv,
+  ctx: CanvasRenderingContext2D,
+  itemId: string,
+  colour: string,
+  x: number,
+  y: number,
+  size: number
+): void {
+  const ink = env.pal().glyphInk;
+  const trace = (points: readonly Point[]): void => {
+    ctx.beginPath();
+    points.forEach(([px, py], i) => {
+      if (i === 0) ctx.moveTo(x + size * px, y + size * py);
+      else ctx.lineTo(x + size * px, y + size * py);
+    });
+  };
+  const strokes = (lines: readonly (readonly Point[])[], style: string): void => {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = size * BOOT_MARK_WIDTH;
+    for (const line of lines) {
+      trace(line);
+      ctx.stroke();
+    }
+  };
+  switch (itemId) {
+    case 'boots_water':
+      strokes(WAVE_MARK, ink);
+      break;
+    case 'boots_fire':
+      ctx.fillStyle = ink;
+      trace(FLAME_MARK);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    case 'boots_force':
+      strokes(CHEVRON_MARK, ink);
+      break;
+    case 'boots_ice':
+      ctx.fillStyle = colour;
+      for (const left of CRAMPON_TEETH) {
+        trace([[left, 0.77], [left + 0.12, 0.77], [left + 0.06, 0.9]]);
+        ctx.closePath();
+        ctx.fill();
+      }
+      break;
+    case 'boots_speed':
+      strokes(SPEED_LINES.map((height): readonly Point[] => [[0.07, height], [0.19, height]]), colour);
+      break;
+  }
+}
+
 /** Almond eye with a dark pupil on the shaft of the boots that reveal hidden walls. */
 export function paintEyeMark(env: PixelArtEnv, ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
   const cx = x + size * EYE_MARK.cx;
@@ -655,6 +731,7 @@ export function paintItem(
       roundRectPath(ctx, x + size * 0.25, y + size * 0.54, size * 0.52, size * 0.24, 4);
       ctx.fill();
       if (ConfigRegistry.getTile(itemId).revealsHiddenWalls) paintEyeMark(env, ctx, x, y, size);
+      paintBootMark(env, ctx, itemId, c, x, y, size);
       ctx.restore();
       break;
     }
@@ -710,6 +787,16 @@ export function paintItem(
       ctx.fillStyle = pal.bombBody;
       ctx.beginPath();
       ctx.arc(x + size * 0.5, y + size * 0.56, size * 0.27, 0, FULL_TURN);
+      ctx.fill();
+      // A light rim inside the silhouette and a glint: the dark body alone is lost on a dark floor.
+      ctx.strokeStyle = pal.bombRim;
+      ctx.lineWidth = size * BOMB_RIM_WIDTH;
+      ctx.beginPath();
+      ctx.arc(x + size * 0.5, y + size * 0.56, size * (0.27 - BOMB_RIM_WIDTH / 2), 0, FULL_TURN);
+      ctx.stroke();
+      ctx.fillStyle = pal.bombGlint;
+      ctx.beginPath();
+      ctx.arc(x + size * 0.41, y + size * 0.47, size * BOMB_GLINT_RADIUS, 0, FULL_TURN);
       ctx.fill();
       ctx.fillStyle = pal.bombSpark;
       if (isModern) {

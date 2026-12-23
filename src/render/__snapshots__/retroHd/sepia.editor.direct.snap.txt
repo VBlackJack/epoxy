@@ -148,14 +148,14 @@ editor tile forbid_key_yellow closed=true 2d873046b40e1476
 editor tile forbid_key_yellow closed=false 4d8e37ff41c30ca5
 editor tile forbid_key_green closed=true 8251cdcddc3364ed
 editor tile forbid_key_green closed=false 72d1254f392629c6
-editor tile forbid_boots_ice closed=true 04100dc72e33d2c7
-editor tile forbid_boots_ice closed=false 68fdf0edcc918155
-editor tile forbid_boots_water closed=true ddf9d911cfd97d70
-editor tile forbid_boots_water closed=false 8e01f004345af9c9
-editor tile forbid_boots_fire closed=true 2191373bc68ff17b
-editor tile forbid_boots_fire closed=false e9b2a5e2596b8014
-editor tile forbid_boots_force closed=true cfcf6334ae2d4c50
-editor tile forbid_boots_force closed=false f1897d30f694443d
+editor tile forbid_boots_ice closed=true 43430eb8c42871cf
+editor tile forbid_boots_ice closed=false 8cff7ecb4446b3cf
+editor tile forbid_boots_water closed=true 9e12da7bd892d8db
+editor tile forbid_boots_water closed=false d014f9c9ce4edeb2
+editor tile forbid_boots_fire closed=true 1e65875300b6e47c
+editor tile forbid_boots_fire closed=false de7b9e9627b40aa2
+editor tile forbid_boots_force closed=true 327da7e203bfcdb1
+editor tile forbid_boots_force closed=false 2451f01869530834
 editor tile door_red closed=true 2805fa58dd0aca6b
 editor tile door_red closed=false 32c92fc43463af8b
 editor tile door_blue closed=true 89703f2e200ec791
@@ -557,12 +557,12 @@ editor item over floor key_blue e2c10be8e321add3
 editor item over floor key_yellow 4d6c148e98e416a3
 editor item over floor key_green c8abf3baf3c587d7
 editor item over floor chip ceafb2cd38bd43a4
-editor item over floor boots_water eb58e748779ae021
-editor item over floor boots_fire 952de49fd7123219
-editor item over floor boots_ice 76555e6169a6f200
-editor item over floor boots_force ac21c9a47260de12
+editor item over floor boots_water 4e592beb6cc9f222
+editor item over floor boots_fire c567145504bde2c1
+editor item over floor boots_ice 1767be8e85c24a7c
+editor item over floor boots_force 86e92b3dd9cde0fc
 editor item over floor slow_time 3d16f72367446f04
-editor item over floor boots_speed 6ed8f8b2410dfd20
+editor item over floor boots_speed 2fd5af3b78c7b3ce
 editor item over floor boots_eye a29ac6244c895c41
 editor item over floor boots_pull 477b1a2f6ede1cb6
 editor item over floor ward 97364bf9c79444b4
@@ -572,12 +572,12 @@ editor item over floor pocket_gate bc2814b8cecc429d
 editor item over floor teleport_yellow_item d65bafc279587864
 editor item over floor hurl_stone d3d8822b695d73a3
 editor item over floor toll_token af415cf346fd6f9a
-editor item over floor bomb fc5fd345d6a0c25d
+editor item over floor bomb 41a3f1d1745f48fc
 editor item over floor green_chip b441611d66facb10
-editor item over floor green_bomb ffef79af9ec22adf
-editor item over floor hiking_boots f1f31cdefdf93551
-editor item over floor lightning_bolt 2c1dc8dfb5f9fd3a
-editor item over floor steel_foil 639be82e20c867df
+editor item over floor green_bomb fd6aa8970634cc0e
+editor item over floor hiking_boots aeb2e78242339b76
+editor item over floor lightning_bolt 82a8bc213a88a8f6
+editor item over floor steel_foil c45f0d49ba261f0c
 editor item over floor toggle_clock b1f4e20e60328ee9
 editor item over floor bribe d4729405bb5eaf0d
 editor item over floor score_10 3ce80e0c4444f7ba
@@ -586,35 +586,35 @@ editor item over floor score_1000 7328789765729a39
 editor item over floor score_2x c5cbe4d50d1deda8
 editor item over floor stopwatch_bonus 4da399577af2e122
 editor item over floor stopwatch_penalty 74cfdfa76c6d71fb
-editor item over floor railroad_sign 166cf68aa327c6cf
+editor item over floor railroad_sign 2b3d66b0bf762547
 editor item over floor no_sign_key_red f6831614eba11c3b
 editor item over floor no_sign_key_blue bb32be60a6357cc5
 editor item over floor no_sign_key_yellow 413b2b2451e20ebf
 editor item over floor no_sign_key_green 6c5e898fc0f92db6
-editor item over floor no_sign_boots_water 604ab98039807357
-editor item over floor no_sign_boots_fire 5fb1ab9784506840
-editor item over floor no_sign_boots_ice 01b37c8b01a8b515
-editor item over floor no_sign_boots_force db662d2ddf127f8b
+editor item over floor no_sign_boots_water c686f0f2686f0698
+editor item over floor no_sign_boots_fire fa8cf4f77c5ff5de
+editor item over floor no_sign_boots_ice 2ede8e1d8d8825de
+editor item over floor no_sign_boots_force 68b4af4dd56a4879
 editor item over floor no_sign_slow_time 3417d567735f97cc
-editor item over floor no_sign_boots_speed 864cdf151a110325
+editor item over floor no_sign_boots_speed 8b9e6f1ccc9b4419
 editor item over floor no_sign_boots_eye f0bd05f2e5a292e4
 editor item over floor no_sign_boots_pull afb8ca466c434248
 editor item over floor no_sign_ward 975f6cf6f35e2ec2
-editor item over floor no_sign_hiking_boots b135c8c319cef22d
+editor item over floor no_sign_hiking_boots 45fa1315e3ab181b
 editor item over floor no_sign_charge 5a38d595dcc1467c
 editor item over floor no_sign_pocket_gate 9349a6fd1a7c94c6
 editor item over floor no_sign_hurl_stone 21384d6f3894fcc0
 editor item over floor no_sign_toll_token 221043071ebddcf3
-editor item over floor no_sign_steel_foil 6bab5ad355bee297
+editor item over floor no_sign_steel_foil 4b9c762cb3d14407
 editor item over floor no_sign_bribe 52955b31a063b087
-editor item over floor no_sign_lightning_bolt 36659efb3dded005
+editor item over floor no_sign_lightning_bolt 8b703fe9b5aa5e9c
 editor item over floor no_sign_helmet 26f905f07b142536
 editor item over floor no_sign_empty 456b30059730226c
-editor item over floor no_sign_bomb 368f1369f34ec41f
+editor item over floor no_sign_bomb 2518743cd9e5bd27
 editor item over floor dynamite 427d094efec4c01e
 editor item over floor dynamite_lit 6dcd88cc47e7b8ac
 editor item over floor no_sign_dynamite e95d2598520f9e40
-editor item over floor no_sign_railroad_sign 1bdbd21cac842cd9
+editor item over floor no_sign_railroad_sign 01be895d4e1a8ca9
 editor item over floor helmet c3c457cd844f0af9
 editor entity over floor dirt_block 5dc9a42579be7c59
 editor entity over floor arrow_block_one c373dc981db3665c
@@ -661,8 +661,8 @@ editor entity over floor ghost 93516a984dbbce19
 editor entity over floor rolling_ball c1e341a6afbe00bb
 editor entity over floor rover 83fa063c70e9e7ab
 editor entity over floor arrow_block_none 50e66493e9844c23
-editor entity over floor mirror_chip a1e2a5251c4f04ca
-editor entity over floor mirror_melinda 6b9fddee0cca7edb
+editor entity over floor mirror_chip 373aa49961721b03
+editor entity over floor mirror_melinda 44a4540855ffe57c
 editor entity over floor bouncer 2505aacbed05cc01
 editor entity over floor snappy 5e12304b20f0f899
 editor entity over floor nibble ed78b2c6ecec01a4

@@ -3,12 +3,12 @@ item key_blue tick=3 a7d731cb819c1828
 item key_yellow tick=3 4c4871ca1181d2c7
 item key_green tick=3 3c1650c273407b5c
 item chip tick=3 3e614a2b697159a8
-item boots_water tick=3 e8ee087cedaace3c
-item boots_fire tick=3 3bfd9957c0e685b8
-item boots_ice tick=3 8ee952093cf036e0
-item boots_force tick=3 ac9cdfc185da0d1d
+item boots_water tick=3 1bbc1d44debc3173
+item boots_fire tick=3 749aa01aaab57634
+item boots_ice tick=3 d826ab12c54fb458
+item boots_force tick=3 9166f1d4c18f9806
 item slow_time tick=3 107640561609163b
-item boots_speed tick=3 b1265bc6a47e6483
+item boots_speed tick=3 6dd736a9f28243d4
 item boots_eye tick=3 b65800c43809140b
 item boots_pull tick=3 54e3bbda9154f9dc
 item ward tick=3 536627cd9e884a76
@@ -18,7 +18,7 @@ item pocket_gate tick=3 71e9fbacfd946ee3
 item teleport_yellow_item tick=3 61ce810b85085716
 item hurl_stone tick=3 80736b09edc44f37
 item toll_token tick=3 f501394b9a69c34e
-item bomb tick=3 ab5127358c92149f
+item bomb tick=3 0c36df0ffa732734
 item green_chip tick=3 59ffa44e3588aba3
 item green_bomb tick=3 0b671205a8b7a0f6
 item hiking_boots tick=3 2e81b048cbada519
@@ -242,10 +242,10 @@ entity arrow_block_none dir=N tick=3 fb076d8a92a14772
 entity arrow_block_none dir=E tick=3 90957f3e8b930f55
 entity arrow_block_none dir=S tick=3 d2d792931284e84d
 entity arrow_block_none dir=W tick=3 b69ae9d98a8523f7
-entity mirror_chip dir=N tick=3 71cc3729ba693e72
-entity mirror_chip dir=E tick=3 c6afd16cc081afda
-entity mirror_chip dir=S tick=3 e0150e1b552bfb0e
-entity mirror_chip dir=W tick=3 9fee83a863269875
+entity mirror_chip dir=N tick=3 773308014e0d5a11
+entity mirror_chip dir=E tick=3 313960295273d1e3
+entity mirror_chip dir=S tick=3 90311b7a9ab14eca
+entity mirror_chip dir=W tick=3 40ddc4688f954ba4
 entity mirror_melinda dir=N tick=3 eeae142dd46c6c04
 entity mirror_melinda dir=E tick=3 1078202149ba60b5
 entity mirror_melinda dir=S tick=3 23187639ae1f47ae
@@ -640,51 +640,51 @@ entity dirt_block_3d dir=S tick=13 3dcd7ba523f252f3
 entity dirt_block_3d dir=W tick=13 fffbb0836255cbd1
 player dir=N inWater=false alive=true frame=0 hop=0 73318522317d84fa
 player dir=N inWater=false alive=true frame=0 hop=0.3 d699d23869fe07fe
-player dir=N inWater=false alive=true frame=1 hop=0 87da48ca21f03a47
+player dir=N inWater=false alive=true frame=1 hop=0 c1532be9452b82c3
 player dir=N inWater=false alive=true frame=1 hop=0.3 603a02620bf48d07
-player dir=N inWater=false alive=true frame=2 hop=0 941075dbfd6ad9d8
+player dir=N inWater=false alive=true frame=2 hop=0 b1703cab30b8867f
 player dir=N inWater=false alive=true frame=2 hop=0.3 e24809658c831665
 player dir=E inWater=false alive=true frame=0 hop=0 bfb153c0a5f2a113
 player dir=E inWater=false alive=true frame=0 hop=0.3 d8184a13715c14d9
-player dir=E inWater=false alive=true frame=1 hop=0 7e609b17dbdc932e
+player dir=E inWater=false alive=true frame=1 hop=0 da00ba6c469ae540
 player dir=E inWater=false alive=true frame=1 hop=0.3 30b6d3da0fd74015
-player dir=E inWater=false alive=true frame=2 hop=0 9028961b7c385053
+player dir=E inWater=false alive=true frame=2 hop=0 31adeb6087a9fb9a
 player dir=E inWater=false alive=true frame=2 hop=0.3 6d88d9e7eec5bb1c
 player dir=S inWater=false alive=true frame=0 hop=0 8e3e85e2010d80f5
 player dir=S inWater=false alive=true frame=0 hop=0.3 f5f2b464a7085740
-player dir=S inWater=false alive=true frame=1 hop=0 63576130fe71a117
+player dir=S inWater=false alive=true frame=1 hop=0 9a29174be934e453
 player dir=S inWater=false alive=true frame=1 hop=0.3 8cfa5b350e455d5f
-player dir=S inWater=false alive=true frame=2 hop=0 8ab04a3d018eaa60
+player dir=S inWater=false alive=true frame=2 hop=0 10f510f8c179bb76
 player dir=S inWater=false alive=true frame=2 hop=0.3 12625b8d7847aed6
 player dir=W inWater=false alive=true frame=0 hop=0 df8bfc0317716d09
 player dir=W inWater=false alive=true frame=0 hop=0.3 24eb7205d9d2c5da
-player dir=W inWater=false alive=true frame=1 hop=0 51a8241a4396be5e
+player dir=W inWater=false alive=true frame=1 hop=0 8772d0033b8a49b6
 player dir=W inWater=false alive=true frame=1 hop=0.3 68acd481e1859ffc
-player dir=W inWater=false alive=true frame=2 hop=0 452aee2394b3590a
+player dir=W inWater=false alive=true frame=2 hop=0 9d77511caa548e84
 player dir=W inWater=false alive=true frame=2 hop=0.3 67803229d07c36a0
-player dir=N inWater=true alive=true frame=0 hop=0 df12305741321404
+player dir=N inWater=true alive=true frame=0 hop=0 00f456a774d039b3
 player dir=N inWater=true alive=true frame=0 hop=0.3 8d5d38f9157679e5
-player dir=N inWater=true alive=true frame=1 hop=0 f5aecd60a6a2c81e
+player dir=N inWater=true alive=true frame=1 hop=0 dd47add1c61fbf39
 player dir=N inWater=true alive=true frame=1 hop=0.3 be7bc873545c1053
-player dir=N inWater=true alive=true frame=2 hop=0 809c7b1ed62f6f06
+player dir=N inWater=true alive=true frame=2 hop=0 d01bb50a6651fc2b
 player dir=N inWater=true alive=true frame=2 hop=0.3 c8024d4507a1b1a5
-player dir=E inWater=true alive=true frame=0 hop=0 fbcf7cfa29f07cfb
+player dir=E inWater=true alive=true frame=0 hop=0 4b3da7ee77a8cf00
 player dir=E inWater=true alive=true frame=0 hop=0.3 ea432640842c1162
-player dir=E inWater=true alive=true frame=1 hop=0 01166406ae0ea72a
+player dir=E inWater=true alive=true frame=1 hop=0 a677d2655c551eb4
 player dir=E inWater=true alive=true frame=1 hop=0.3 60c260dc166c226f
-player dir=E inWater=true alive=true frame=2 hop=0 490251361792bfaf
+player dir=E inWater=true alive=true frame=2 hop=0 e38cfc11260e5b08
 player dir=E inWater=true alive=true frame=2 hop=0.3 72488fa7aa407e55
-player dir=S inWater=true alive=true frame=0 hop=0 7ee443ef4814c2fb
+player dir=S inWater=true alive=true frame=0 hop=0 0da7ebae04a713b3
 player dir=S inWater=true alive=true frame=0 hop=0.3 14a8f0dd3a75fc24
-player dir=S inWater=true alive=true frame=1 hop=0 a6080c489cf5f3c2
+player dir=S inWater=true alive=true frame=1 hop=0 21e822545a5a897a
 player dir=S inWater=true alive=true frame=1 hop=0.3 b1344b1f6fd9ecf4
-player dir=S inWater=true alive=true frame=2 hop=0 d9a6f8b0aaba61df
+player dir=S inWater=true alive=true frame=2 hop=0 26dfcc0b00664287
 player dir=S inWater=true alive=true frame=2 hop=0.3 97565a7fcba97101
-player dir=W inWater=true alive=true frame=0 hop=0 87509a767e6eb198
+player dir=W inWater=true alive=true frame=0 hop=0 343f2b9e20b1c001
 player dir=W inWater=true alive=true frame=0 hop=0.3 ed447cfefb944962
-player dir=W inWater=true alive=true frame=1 hop=0 bf65552fd35443a2
+player dir=W inWater=true alive=true frame=1 hop=0 7b58ed9f1c21fab0
 player dir=W inWater=true alive=true frame=1 hop=0.3 2b146ed43907f0b0
-player dir=W inWater=true alive=true frame=2 hop=0 2127dd9eee311f23
+player dir=W inWater=true alive=true frame=2 hop=0 670b91624f9a2cc8
 player dir=W inWater=true alive=true frame=2 hop=0.3 674404186186d1b8
 player dir=N inWater=false alive=false frame=0 hop=0 3fa2fea33472fa04
 player dir=N inWater=false alive=false frame=0 hop=0.3 daa6525bacf6c152
