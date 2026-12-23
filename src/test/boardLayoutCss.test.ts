@@ -213,4 +213,10 @@ describe('phone screens (text checks)', () => {
     // The last rule wins: it has to come after the one that pins them.
     expect(inMedia(actions, COARSE, 'orientation: landscape').map((r) => decl(r.body, 'position'))).toEqual(['sticky', 'static']);
   });
+
+  it('sticks the column titles of the level list to the edge of its dialog on a phone on its side', () => {
+    const padding = value('.modal-dialog', 'padding');
+    expect(padding).toBe('1.4rem');
+    expect(value('.scores-table th', 'top', COARSE, LANDSCAPE_PHONE)).toBe(`-${padding}`);
+  });
 });

@@ -5302,6 +5302,11 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
     overflow-y: visible;
   }
 
+  /* The column titles stick to the edge of the dialog, over its padding, as Close does below */
+  .scores-table th {
+    top: -1.4rem;
+  }
+
   /* Close stays in view at the bottom of the scrolling dialog, over its padding */
   .scores-footer {
     position: sticky;
