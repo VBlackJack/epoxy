@@ -261,7 +261,9 @@ export function drawPastePreview(
     for (let cx = 0; cx < clip.width; cx++) {
       const px = (ox + cx) * s;
       const py = (oy + cy) * s;
-      renderer.drawTile(ctx, clip.terrain[cy][cx], px, py, s, true, true);
+      const around = renderer.editorNeighbours(clip.terrain, cx, cy);
+      // The texture of a pasted cell is the one of the map cell it lands on.
+      renderer.drawTile(ctx, clip.terrain[cy][cx], px, py, s, true, true, 'all', around && { ...around, cx: ox + cx, cy: oy + cy });
       const cc3dCell = cells?.[cy * clip.width + cx];
       if (cc3dCell && cc3dCell.panels.length > 0 && !displayShowsPanels(cc3dCell)) {
         renderer.drawCellOverlay(ctx, cc3dCell.panels, false, px, py, s);

@@ -93,8 +93,9 @@ function drawCellLayers(
     ? doc.railTracks.find((entry) => entry.x === x && entry.y === y)
     : undefined;
   // A track cell the level holds data for shows its real segments; without data it shows the sample junction.
-  if (track) env.renderer().drawTrackCell(ctx, x * s, y * s, s, track.mask, track.active ?? JUNCTION_NO_SWITCH);
-  else env.renderer().drawTile(ctx, doc.terrain[y][x], x * s, y * s, s, true, true);
+  const neighbours = env.renderer().editorNeighbours(doc.terrain, x, y);
+  if (track) env.renderer().drawTrackCell(ctx, x * s, y * s, s, track.mask, track.active ?? JUNCTION_NO_SWITCH, neighbours);
+  else env.renderer().drawTile(ctx, doc.terrain[y][x], x * s, y * s, s, true, true, 'all', neighbours);
   const cc3d = doc.cc3d;
   if (cc3d) {
     const cell = cc3d.cells[y * cc3d.width + x];
