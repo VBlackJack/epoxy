@@ -22,9 +22,11 @@ import { featuresFor, isEpoxyOnlyItemId } from '../core/RulesetFeatures';
 import type { PlayerCharacter } from '../core/types';
 import type { PixelRenderer } from '../render/PixelRenderer';
 import { InventorySlotView } from './inventorySlots';
+import { replayAnimation } from './motion';
+import { HELD_STRIP_ID } from './touchOverlay';
 import { engineToolBelt, isItemSelectable, selectableItemOrder } from './itemSelection';
 import { playersState, renderPlayersHud } from './playerSwap';
-import { INFINITE_KEY_IDS } from './uiConstants';
+import { HUD_BUMP_CLASS, INFINITE_KEY_IDS } from './uiConstants';
 import { byId } from './domLookup';
 
 /** The HUD inventory: key and boots slots, held item selection, the phone drop buttons and the players panel. */
@@ -44,6 +46,51 @@ export const DROP_BUTTONS: ReadonlyArray<{ buttonId: string; itemId: string }> =
 ];
 /** CSS variable that carries the number of columns of the boots grid. */
 const BOOT_GRID_COLUMNS_VAR = '--inv-columns';
+
+/** Body class while the status strip has a second line, so the messages under it move down. */
+const STRIP_HOLDS_ITEMS_CLASS = 'strip-holds-items';
+
+/** One owned entry of the status strip. */
+export interface HeldItem {
+  id: string;
+  name: string;
+  badge: string;
+  iconUrl: string;
+}
+
+/**
+ * Writes the owned items on the second line of the status strip, which takes no room while nothing is held.
+ * `pulse` replays the pickup animation on what changed since the last call.
+ */
+export function renderHeldStrip(line: HTMLElement, items: readonly HeldItem[], label: string, pulse: boolean): void {
+  const signature = items.map((item) => `${item.id}:${item.badge}`).join('|');
+  const previous = line.dataset.held ?? '';
+  // A change of render style keeps the items but draws new icons.
+  const drawn = Array.from(line.querySelectorAll('img'), (img) => img.getAttribute('src'));
+  const restyled = items.some((item, i) => item.iconUrl !== drawn[i]);
+  const redraw = restyled || signature !== previous || line.getAttribute('aria-label') !== label;
+  if (!redraw) return;
+  line.dataset.held = signature;
+  const before = new Set(previous.split('|'));
+  const chips = items.map((item) => {
+    const chip = line.ownerDocument.createElement('span');
+    chip.className = 'held-item';
+    chip.title = item.name;
+    const icon = line.ownerDocument.createElement('img');
+    icon.src = item.iconUrl;
+    icon.alt = '';
+    chip.append(icon, item.badge);
+    return chip;
+  });
+  line.replaceChildren(...chips);
+  line.classList.toggle('hidden', items.length === 0);
+  line.setAttribute('aria-label', label);
+  line.ownerDocument.body.classList.toggle(STRIP_HOLDS_ITEMS_CLASS, items.length > 0);
+  if (!pulse || signature === previous) return;
+  const fresh = chips.filter((_, i) => !before.has(`${items[i].id}:${items[i].badge}`));
+  // Nothing new means something was used up: the line itself pulses.
+  for (const el of fresh.length > 0 ? fresh : [line]) replayAnimation(el, HUD_BUMP_CLASS);
+}
 
 /** What the inventory HUD asks of the shell; every member is read when the HUD acts. */
 export interface InventoryHudHost {
@@ -72,6 +119,7 @@ export class InventoryHud {
   private bootSlots: InventorySlotView[] = [];
   private inventoryLabels: Record<string, string> = {};
   private inventoryLabelsLocale: string = '';
+  private heldLevel: unknown = null;
 
   private readonly keyIds = ['key_red', 'key_blue', 'key_yellow', 'key_green'];
   /** The boots slots, then the blast charge and the pocket gate, counted items that share their grid. */
@@ -84,10 +132,10 @@ export class InventoryHud {
   rebuildHudIcons(): void {
     this.playerPortraitCache = {};
     for (const k of this.keyIds) {
-      this.keyIconCache[k] = this.host.renderer().renderIconToDataUrl('item', k);
+      this.keyIconCache[k] = this.host.renderer().renderIconToDataUrl('item', k, undefined, false);
     }
     for (const b of this.bootIds) {
-      this.bootIconCache[b] = this.host.renderer().renderIconToDataUrl('item', b);
+      this.bootIconCache[b] = this.host.renderer().renderIconToDataUrl('item', b, undefined, false);
     }
   }
 
@@ -244,6 +292,7 @@ export class InventoryHud {
     this.updateDropButtons();
     const player = this.host.engine().getPlayer();
     const selected = this.resolveSelectedItem();
+    const held: HeldItem[] = [];
     this.keyIds.forEach((kId, i) => {
       const count = player.keys[kId] || 0;
       let badge = '';
@@ -252,6 +301,7 @@ export class InventoryHud {
           ? t('hud.inventory.infinite.label')
           : t('hud.inventory.count.label', { count });
       }
+      if (count > 0) held.push({ id: kId, name: this.getInventoryLabel(kId), badge, iconUrl: this.keyIconCache[kId] });
       this.keySlots[i]?.update({
         owned: count > 0,
         badge,
@@ -273,14 +323,28 @@ export class InventoryHud {
       // Tool-belt level: the extra pairs of a boot are counted in keys under its id, so the badge shows the pair worn plus them.
       const extraPairs = !this.isCountedItem(bId) && owned && engineToolBelt(this.host.engine()) !== undefined ? player.keys[bId] || 0 : 0;
       const badgeCount = extraPairs > 0 ? extraPairs + 1 : count;
+      const badge = badgeCount > 0 ? t('hud.inventory.count.label', { count: badgeCount }) : '';
+      if (owned) held.push({ id: bId, name: this.getInventoryLabel(bId), badge, iconUrl: this.bootIconCache[bId] });
       this.bootSlots[i]?.update({
         owned,
-        badge: badgeCount > 0 ? t('hud.inventory.count.label', { count: badgeCount }) : '',
+        badge,
         label: this.slotLabel(bId, owned),
         iconUrl: this.bootIconCache[bId],
         selected: selected === bId,
         hidden: isHidden(bId)
       });
     });
+    this.updateHeldStrip(held);
+  }
+
+  private updateHeldStrip(held: readonly HeldItem[]): void {
+    const line = byId(HELD_STRIP_ID);
+    if (!line) return;
+    const level = this.host.engine().getLevel();
+    // A level just entered or restarted shows what it holds without a pulse.
+    const pulse = this.heldLevel === level && this.host.engine().getStepsCount() > 0;
+    this.heldLevel = level;
+    const items = held.map((item) => [item.name, item.badge].filter(Boolean).join(' ')).join(', ');
+    renderHeldStrip(line, held, t('hud.touch_overlay.held.label', { items }), pulse);
   }
 }

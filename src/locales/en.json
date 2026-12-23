@@ -947,6 +947,12 @@
       "procedural_toast": {
         "label": "Endless mode, seed {seed}: starting at level {level}. New levels are built as you play, each one proven solvable!"
       },
+      "procedural_resumed": {
+        "label": "Your endless run goes on: seed {seed}, level {level}."
+      },
+      "procedural_outdated": {
+        "label": "Your endless run (seed {seed}, level {level}) cannot continue, because an update changed the levels this seed builds."
+      },
       "procedural_progress": {
         "label": "Building level {level}..."
       },
@@ -1531,7 +1537,7 @@
     },
     "desktop": {
       "key_hint": {
-        "label": "Arrows/WASD: move | U: undo | R: restart | H: objective | E: drop an item | C: cycle items"
+        "label": "Arrows/WASD: move | U: undo | R: restart | P/Esc: pause | H: objective | E: drop an item | C: cycle items"
       }
     },
     "mobile": {
@@ -1570,6 +1576,9 @@
       }
     },
     "touch_overlay": {
+      "held": {
+        "label": "Items held: {items}"
+      },
       "hud": {
         "label": "Level status"
       },
@@ -1664,6 +1673,15 @@
       }
     },
     "messages": {
+      "press_resume_touch": {
+        "label": "Tap Resume to continue"
+      },
+      "replaying_banner_touch": {
+        "label": "REPLAYING ({step}/{total}) - Tap the board to take control"
+      },
+      "tws_replaying_banner_touch": {
+        "label": "REPLAYING TILE WORLD SOLUTION ({step}/{total}) - Tap the board to take control"
+      },
       "storage_unavailable": {
         "label": "Your progress and settings cannot be saved: browser storage is full or blocked."
       },
@@ -1939,6 +1957,42 @@
       "level_load_failed": {
         "label": "This level could not be loaded and was skipped."
       },
+      "solution_done": {
+        "label": "SOLUTION COMPLETE"
+      },
+      "solution_not_counted": {
+        "label": "The level is not counted: finish it yourself to solve it."
+      },
+      "your_turn_action": {
+        "action": "Your turn"
+      },
+      "win_steps": {
+        "label": "Steps: {steps}"
+      },
+      "win_previous_best": {
+        "label": "Best before this run: {steps} steps"
+      },
+      "win_new_record": {
+        "label": "New record"
+      },
+      "win_progress": {
+        "label": "{name} {solved}/{total}"
+      },
+      "win_solution_saved": {
+        "label": "Solution saved: {steps} steps"
+      },
+      "finish_remaining": {
+        "action": "Finish the {count, plural, one {remaining level} other {# remaining levels}}"
+      },
+      "continue_campaign": {
+        "action": "Continue: {name}"
+      },
+      "endless_mode": {
+        "label": "Endless mode"
+      },
+      "campaign_summary": {
+        "label": "Levels solved: {levels}. Best steps in total: {steps}."
+      },
       "pack_wrapped": {
         "label": "End of pack reached: back to level 1."
       }
@@ -1961,6 +2015,9 @@
       }
     },
     "scores_modal": {
+      "solved": {
+        "label": "Solved"
+      },
       "title": {
         "label": "Level Select & High Scores"
       },
@@ -2029,32 +2086,51 @@
       }
     },
     "onboarding_modal": {
+      "keys": {
+        "move": {
+          "label": "Move with the arrow keys, WASD or ZQSD, or click a cell to walk there."
+        },
+        "actions": {
+          "label": "U undoes a step, R restarts the level, H shows what to do next."
+        },
+        "goal": {
+          "label": "Collect the chips, then reach the exit. The \"?\" tiles give advice."
+        }
+      },
+      "touch": {
+        "move": {
+          "label": "Slide your thumb on the board to walk, or tap a cell to go there."
+        },
+        "undo": {
+          "label": "Undo takes a step back."
+        },
+        "goal": {
+          "label": "Collect the chips, then reach the exit."
+        }
+      },
       "title": {
         "label": "How to play"
-      },
-      "move_keys": {
-        "label": "Computer: move with the arrow keys, WASD or ZQSD."
-      },
-      "move_touch": {
-        "label": "Phone: put your thumb anywhere on the board and slide to steer (hold to keep walking), tap a cell to walk there. A fixed on-screen pad is available in the options."
-      },
-      "undo": {
-        "label": "U: undo your last step."
-      },
-      "restart": {
-        "label": "R: restart the level."
-      },
-      "objective": {
-        "label": "H: show what to do next (the Hint button on a phone)."
-      },
-      "goal": {
-        "label": "The goal of each level is shown in the side panel and in the hint tiles on the board."
       },
       "close_btn": {
         "action": "Got it"
       }
     },
     "help_modal": {
+      "sec_touch": {
+        "label": "Touch controls"
+      },
+      "touch_slide": {
+        "label": "Slide your thumb on the board to walk; hold to keep walking."
+      },
+      "touch_tap": {
+        "label": "Tap a cell to walk there."
+      },
+      "touch_buttons": {
+        "label": "Undo takes a step back, Restart starts the level again, Hint shows what to do next."
+      },
+      "touch_menu": {
+        "label": "In full screen, Restart, Hint and Solution are in the game menu."
+      },
       "title": {
         "label": "Keyboard Shortcuts & Tactical Guide"
       },

@@ -33,10 +33,16 @@
   --biome-accent-soft: color-mix(in srgb, var(--biome-accent) 35%, transparent);
   /* Minimum touch target (WCAG 2.5.5) used by the d-pad cells */
   --dpad-cell: 44px;
-  /* Height of everything above the board on desktop (top bar, header, screen padding, HUD strip) */
-  --board-chrome-height: 217px;
-  --board-min-height: 500px;
-  --board-max-height: 880px;
+  /* Height of the header, kept by src/ui/boardFit.ts; this value only holds until the first measure */
+  --top-bar-height: 157px;
+  /* Height the board does not get on desktop: the header, then the view padding, the screen padding and border
+     and the board border, above and below */
+  --board-chrome-height: calc(
+    var(--top-bar-height) + var(--desk-view-pad) * 2 + var(--desk-lcd-pad) * 2 + var(--desk-lcd-border) * 2 +
+      var(--safe-top) + var(--safe-bottom)
+  );
+  --board-min-height: 380px;
+  --board-max-height: 1400px;
   /* Landscape phone layout: columns beside the board, chrome above it, and the smallest HUD column */
   --land-pad-col: 132px;
   --land-hud-min: 216px;
@@ -94,6 +100,14 @@ html.i18n-pending #app {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+/* Form controls take the page font, not the browser's */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 body {
@@ -676,6 +690,110 @@ body.fullscreen-mode .play-shell .viewport-wrapper {
   margin-top: 0.4rem;
 }
 
+.overlay-details {
+  list-style: none;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.overlay-details li.highlight {
+  color: var(--accent-yellow);
+  font-weight: 700;
+}
+
+.overlay-card p:empty {
+  display: none;
+}
+
+/* Won level: the board stays readable behind the card, which scrolls when the board is small */
+.viewport-overlay.end-win {
+  background: rgba(10, 12, 16, 0.6);
+}
+
+.viewport-overlay.end-win .overlay-card,
+.viewport-overlay.end-dead .overlay-card {
+  max-height: 100%;
+  overflow-y: auto;
+  gap: 0.35rem;
+}
+
+/* The main action takes a row of its own; the others share the next one. The id outranks the phone overlay grid. */
+body #viewport-overlay.end-win .overlay-actions,
+body #viewport-overlay.end-dead .overlay-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: 0.15rem;
+}
+
+body #viewport-overlay.end-win .action-btn,
+body #viewport-overlay.end-dead .action-btn {
+  flex: 1 1 5rem;
+}
+
+body #viewport-overlay.end-win .action-btn.primary {
+  flex-basis: 100%;
+}
+
+/* A phone: tighter lines so that the buttons stay on screen */
+@media (max-height: 500px), (max-width: 500px) {
+  body #viewport-overlay.end-win {
+    padding: 6px;
+  }
+
+  body #viewport-overlay.end-win .overlay-card {
+    gap: 0.15rem;
+    padding: 0.5rem;
+  }
+
+  body #viewport-overlay.end-win h2 {
+    font-size: 1rem;
+  }
+
+  body #viewport-overlay.end-win .overlay-card p,
+  body #viewport-overlay.end-win .overlay-details {
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+}
+
+/* Death: a light veil and a small card on the side that leaves the fatal cell in view */
+body .viewport-overlay.end-dead {
+  background: rgba(10, 12, 16, 0.35);
+  padding: 6px;
+}
+
+.viewport-overlay.end-dead .overlay-card {
+  padding: 0.6rem;
+  flex-shrink: 0;
+}
+
+.viewport-overlay.card-top {
+  align-items: flex-start;
+}
+
+.viewport-overlay.card-bottom {
+  align-items: flex-end;
+}
+
+.viewport-overlay.card-left {
+  justify-content: flex-start;
+}
+
+.viewport-overlay.card-right {
+  justify-content: flex-end;
+}
+
+.action-btn[data-key]::after {
+  content: attr(data-key);
+  margin-left: 0.5em;
+  padding: 0 0.35em;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.8em;
+}
+
 .action-btn {
   background: #2c3344;
   color: var(--text-main);
@@ -1005,6 +1123,10 @@ body.fullscreen-mode .play-shell .viewport-wrapper {
 
 .inv-slot.owned img {
   opacity: 1;
+  /* The light edge keeps a dark item readable on the slot */
+  filter:
+    drop-shadow(1px 0 0 rgba(255, 255, 255, 0.55)) drop-shadow(-1px 0 0 rgba(255, 255, 255, 0.55))
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.55)) drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.55));
 }
 
 .inv-count {
@@ -1970,6 +2092,20 @@ button.editor-issue-row:focus-visible {
   border-color: var(--accent-orange);
 }
 
+/* The whole row plays the level; its button stays the control */
+.scores-table tbody tr {
+  cursor: pointer;
+}
+
+.scores-table tbody tr:not(.current-level-row):hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.scores-solved {
+  color: var(--led-green);
+  margin-left: 0.35rem;
+}
+
 .scores-table tr.current-level-row {
   background: rgba(255, 109, 0, 0.16);
 }
@@ -2299,6 +2435,107 @@ body.fullscreen-mode .view-section {
 .mobile-pad-btn.accent {
   border-color: var(--accent-yellow);
   color: var(--accent-yellow);
+}
+
+/* PC with a wide window: the header holds on one row */
+@media (min-width: 1360px) {
+  .top-bar {
+    flex-wrap: nowrap;
+  }
+
+  .brand-subtitle {
+    display: none;
+  }
+
+  .top-controls {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  .top-controls-row {
+    flex-wrap: nowrap;
+  }
+
+  .top-controls-end {
+    margin-left: 0;
+  }
+
+  #pack-select {
+    max-width: 13rem;
+  }
+
+  .top-bar .nav-btn,
+  .procedural-seed-label {
+    white-space: nowrap;
+  }
+
+  .procedural-seed-label {
+    max-width: 10rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* The narrowest one-row widths: tighter controls, so that the endless seed box still fits */
+@media (min-width: 1360px) and (max-width: 1599px) {
+  .top-bar {
+    padding-inline: 0.8rem;
+  }
+
+  .top-bar .nav-btn {
+    padding-inline: 0.45rem;
+    font-size: 0.78rem;
+  }
+
+  .top-bar .help-icon-btn {
+    min-width: 1.8rem;
+  }
+
+  .top-controls,
+  .top-controls-row,
+  .top-controls-end,
+  .pack-box {
+    gap: 0.3rem;
+  }
+
+  .pack-box {
+    margin-right: 0;
+  }
+
+  /* The select keeps its name for screen readers */
+  .top-bar .pack-box label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #pack-select {
+    max-width: 11.5rem;
+  }
+}
+
+/* PC with a short window: the HUD buttons pair up so that the panel is no taller than the board */
+@media (min-width: 981px) and (max-height: 800px) and (pointer: fine) and (not (max-height: 600px)) {
+  .play-shell .hud-panel {
+    max-height: calc(100dvh - var(--board-chrome-height));
+    overflow-y: auto;
+    gap: 0.35rem;
+    padding-block: 0.5rem;
+  }
+
+  /* A panel too tall scrolls; it never squeezes its lines */
+  .play-shell .hud-panel > * {
+    flex-shrink: 0;
+  }
+
+  .play-shell .hud-panel .hud-action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .mobile-gesture-caption,
@@ -2658,7 +2895,7 @@ body.fullscreen-mode .view-section {
     text-align: center;
   }
 
-  .hud-btn {
+  :where(.hud-panel) .hud-btn {
     padding: 0.1rem 0.15rem;
     font-size: 0.6rem;
     line-height: 1.1;
@@ -4201,13 +4438,17 @@ body.touch-overlay .viewport-overlay .action-btn:focus-visible {
 .touch-strip,
 .touch-drawer-scrim,
 .touch-menu-drawer,
-.touch-drawer-head {
+.touch-drawer-head,
+.touch-strip-reserve {
   display: none;
 }
 
 body.touch-overlay.touch-drawers {
   --touch-strip-top: 4px;
   --touch-strip-height: 44px;
+  --touch-strip-held: 0px;
+  --touch-strip-held-row: 44px;
+  --touch-drawer-slot: clamp(36px, 10vmin, 40px);
   --touch-drawer-width: min(320px, 86vw);
   --touch-edge-band: 24px;
   --touch-drawer-bg: rgba(10, 12, 18, 0.96);
@@ -4219,7 +4460,7 @@ body.touch-overlay.joystick-floating .play-shell .lcd-screen .joystick-zone {
   display: block;
   position: absolute;
   z-index: 2;
-  top: calc(var(--safe-top) + var(--touch-strip-top, 4px) + var(--touch-strip-height, 44px) + var(--overlay-gap));
+  top: calc(var(--safe-top) + var(--touch-strip-top, 4px) + var(--touch-strip-height, 44px) + var(--touch-strip-held, 0px) + var(--overlay-gap));
   bottom: calc(var(--safe-bottom) + var(--touch-edge-band, 24px));
   left: calc(var(--safe-left) + var(--touch-edge-band, 24px));
   right: calc(var(--safe-right) + var(--touch-edge-band, 24px));
@@ -4278,7 +4519,7 @@ body.touch-overlay.touch-drawers .play-shell .lcd-screen .touch-strip {
   top: calc(var(--safe-top) + var(--touch-strip-top));
   left: calc(var(--safe-left) + var(--overlay-edge));
   right: calc(var(--safe-right) + var(--overlay-edge));
-  height: var(--touch-strip-height);
+  min-height: var(--touch-strip-height);
   align-items: center;
   justify-content: space-between;
   gap: var(--overlay-gap);
@@ -4559,11 +4800,11 @@ body.touch-overlay.touch-drawers .hud-panel .inv-grid {
   gap: 0.25rem;
 }
 
-body.touch-overlay.touch-drawers .hud-panel .inv-slot,
-body.touch-overlay.touch-drawers .hud-panel .inv-slot:not(.owned) {
+body.touch-overlay.touch-drawers .hud-panel .inv-slot:not(.inv-slot-hidden),
+body.touch-overlay.touch-drawers .hud-panel .inv-slot:not(.owned):not(.inv-slot-hidden) {
   display: grid;
-  width: calc(var(--overlay-slot-size) * 1.4);
-  height: calc(var(--overlay-slot-size) * 1.4);
+  width: var(--touch-drawer-slot);
+  height: var(--touch-drawer-slot);
   background: rgba(255, 255, 255, 0.06);
   border: var(--overlay-border-width) solid var(--overlay-ring);
   pointer-events: none;
@@ -4574,17 +4815,17 @@ body.touch-overlay.touch-drawers .hud-panel .inv-slot:not(.owned) {
 }
 
 body.touch-overlay.touch-drawers .hud-panel .inv-slot img {
-  width: calc(var(--overlay-slot-size) * 1.4 - var(--overlay-slot-icon-inset));
-  height: calc(var(--overlay-slot-size) * 1.4 - var(--overlay-slot-icon-inset));
+  width: calc(var(--touch-drawer-slot) - var(--overlay-slot-icon-inset));
+  height: calc(var(--touch-drawer-slot) - var(--overlay-slot-icon-inset));
 }
 
 /* Messages clear the status strip */
 body.touch-overlay.touch-drawers .play-shell .lcd-screen .status-toast {
-  top: calc(var(--safe-top) + var(--touch-strip-top) + var(--touch-strip-height) + var(--overlay-gap));
+  top: calc(var(--safe-top) + var(--touch-strip-top) + var(--touch-strip-height) + var(--touch-strip-held) + var(--overlay-gap));
 }
 
 body.touch-overlay.touch-drawers .play-shell .lcd-screen .hint-banner {
-  top: calc(var(--safe-top) + var(--touch-strip-top) + var(--touch-strip-height) + var(--overlay-gap) + 3rem);
+  top: calc(var(--safe-top) + var(--touch-strip-top) + var(--touch-strip-height) + var(--touch-strip-held) + var(--overlay-gap) + 3rem);
 }
 
 /* Offer to reload when a new version of the app is ready */
@@ -4650,5 +4891,289 @@ body.touch-overlay.touch-drawers .play-shell .lcd-screen .hint-banner {
 @media (max-width: 680px) {
   .choice-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   Phone play screen: status strip of the portrait page, held items, texts by input type, finger sizes.
+   ========================================================================== */
+
+/* Texts for fingers only and for keys only (the body class comes from src/ui/touchOverlay.ts) */
+body:not(.input-touch) .touch-only,
+body.input-touch .keys-only {
+  display: none;
+}
+
+/* Held items: a second line of the status strip, absent while nothing is held */
+.touch-strip .touch-strip-held {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 0.75rem;
+  min-height: 30px;
+  padding: 0 0.5rem;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.touch-strip .touch-strip-held:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.touch-strip .held-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.touch-strip .held-item img {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+
+body.touch-overlay.strip-holds-items {
+  --touch-strip-held: var(--touch-strip-held-row, 44px);
+}
+
+/* One unbreakable row for the tabs and counters (they shrink), and a row of its own for the held items */
+body.touch-overlay.touch-drawers .play-shell .lcd-screen .touch-strip {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, auto)) auto;
+  row-gap: 0;
+  column-gap: 2px;
+}
+
+body.touch-overlay.touch-drawers .play-shell .lcd-screen .touch-strip .touch-strip-held {
+  grid-column: 1 / -1;
+}
+
+body.touch-overlay .touch-strip .touch-strip-held {
+  min-height: 44px;
+}
+
+/* Portrait: the board is sized under both rows even while nothing is held, so a pickup never moves it.
+   Never seen nor touched: it is only measured. */
+body.touch-overlay.touch-drawers.orientation-portrait .play-shell .lcd-screen .touch-strip-reserve {
+  display: block;
+  position: absolute;
+  top: calc(var(--safe-top) + var(--touch-strip-top));
+  left: 0;
+  right: 0;
+  height: calc(var(--touch-strip-height) + var(--touch-strip-held-row));
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Landscape: the held items share the single row, between the time and the menu button */
+body.touch-overlay.touch-drawers.orientation-landscape {
+  --touch-strip-held: 0px;
+}
+
+body.touch-overlay.touch-drawers.orientation-landscape .play-shell .lcd-screen .touch-strip {
+  grid-template-columns: auto repeat(3, minmax(0, auto)) minmax(0, 1fr) auto;
+  column-gap: var(--overlay-gap);
+}
+
+body.touch-overlay.touch-drawers.orientation-landscape .play-shell .lcd-screen .touch-strip > * {
+  grid-row: 1;
+}
+
+body.touch-overlay.touch-drawers.orientation-landscape .play-shell .lcd-screen .touch-strip .touch-strip-held {
+  grid-column: 5;
+}
+
+body.touch-overlay.touch-drawers.orientation-landscape .play-shell .lcd-screen .touch-strip #touch-tab-menu {
+  grid-column: 6;
+}
+
+/* One line however much is held: the icons shrink, and the line never widens a column or grows a row,
+   which would push the menu button away or move the board */
+body.touch-overlay.touch-drawers .play-shell .lcd-screen .touch-strip .touch-strip-held {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  contain: inline-size;
+  column-gap: 4px;
+}
+
+body.touch-overlay.touch-drawers .touch-strip .held-item {
+  min-width: 0;
+}
+
+body.touch-overlay.touch-drawers .touch-strip .held-item img {
+  flex: 0 1 24px;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* Portrait page on a phone: level, chips and time stand between the header and the board */
+@media (max-width: 980px) and (orientation: portrait) {
+  body:not(.touch-overlay) .play-shell .lcd-screen .touch-strip {
+    display: flex;
+    order: -1;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-around;
+    column-gap: 0.75rem;
+    width: 100%;
+    min-height: 44px;
+    background: var(--bg-dark);
+    color: var(--text-main);
+    border-radius: 10px;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    --overlay-led-green: var(--led-green);
+    --overlay-led-amber: var(--led-amber);
+    --overlay-led-danger: var(--danger-text);
+  }
+
+  body:not(.touch-overlay) .touch-strip .touch-strip-tab {
+    display: none;
+  }
+
+  /* Both lines fit the 44px of the empty strip, so a pickup does not move the board under it */
+  body:not(.touch-overlay) .touch-strip .touch-strip-held {
+    min-height: 24px;
+  }
+
+  /* The strip shows the counters: the panel below keeps the rest, and the notice of a held timer */
+  body:not(.touch-overlay) .hud-panel .led-counters,
+  body:not(.touch-overlay) .hud-panel .led-counters .led-box {
+    display: contents;
+  }
+
+  body:not(.touch-overlay) .hud-panel .led-counters .led-box > :not(.led-paused) {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  body:not(.touch-overlay) .hud-panel .inv-slot {
+    min-height: 44px;
+  }
+}
+
+@media (pointer: coarse) {
+  .top-bar button,
+  .top-bar select,
+  .floating-fs-exit,
+  #play-view button:not(.inv-slot, .touch-strip-held),
+  #play-view select,
+  #options-drawer button,
+  #options-drawer select,
+  #options-drawer summary,
+  .modal-dialog button,
+  .modal-dialog select {
+    min-height: 44px;
+  }
+
+  .volume-slider {
+    min-height: 32px;
+  }
+
+  .hud-level-header {
+    align-items: center;
+  }
+
+  /* No text under 12px */
+  .touch-strip .touch-strip-label,
+  .mobile-gesture-caption,
+  .mobile-pad-btn.span-full,
+  .floating-fs-exit,
+  .inv-count,
+  .hud-panel,
+  .hud-panel .hud-btn,
+  #hud-btn-undo,
+  #hud-btn-objective,
+  #hud-btn-restart,
+  #hud-btn-options-drawer,
+  .hud-panel .led-label,
+  .hud-panel .inv-title,
+  .hud-panel .hud-rules,
+  .hud-playtest-badge,
+  .led-paused,
+  .hud-password-badge,
+  .hud-level-badge span,
+  body.touch-overlay .hud-panel .led-label,
+  body.touch-overlay.touch-drawers .hud-panel .led-label,
+  body.touch-overlay.touch-drawers .touch-drawer-actions .hud-btn,
+  #options-drawer .hud-btn,
+  #options-drawer .drawer-section-title,
+  #options-drawer .hint-text,
+  #options-drawer .import-formats-hint {
+    font-size: max(12px, 0.75rem);
+  }
+}
+
+/* The landscape column sizes the level title under 12px; elsewhere it is already larger */
+@media (pointer: coarse) and (orientation: landscape) and (max-width: 980px),
+  (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
+  .hud-panel .hud-level-title {
+    font-size: max(12px, 0.75rem);
+  }
+}
+
+/* Landscape page on a phone: short labels, no rules or score line, and the level navigation always in reach */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
+  /* 44px header buttons and the border come closest to the chrome height the board is sized from */
+  body:not(.fullscreen-mode) .top-bar {
+    padding-block: 0;
+  }
+
+  body:not(.touch-overlay) .play-shell .hud-panel {
+    gap: 0.15rem;
+    padding-block: 0.2rem;
+  }
+
+  /* Keys and boots stay side by side: the pinned actions would cover a third row of the panel */
+  body:not(.touch-overlay) .inventory-row-split:has(.inv-grid-wide) {
+    flex-direction: row;
+  }
+
+  body:not(.touch-overlay) .inv-grid-wide {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  body:not(.touch-overlay) .play-shell .hud-panel .hud-rules,
+  body:not(.touch-overlay) .play-shell .hud-panel .hud-mini-stats,
+  body:not(.touch-overlay) .play-shell .hud-panel .inv-title,
+  body:not(.touch-overlay) .play-shell .hud-panel #hud-btn-options-drawer,
+  body:not(.touch-overlay) .play-shell .hud-panel #hud-btn-solution {
+    display: none;
+  }
+
+  body:not(.touch-overlay) .play-shell .hud-panel .led-label-short {
+    display: inline;
+  }
+
+  body:not(.touch-overlay) .play-shell .hud-panel .led-label-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  body:not(.touch-overlay) .play-shell .hud-panel .hud-action-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  body:not(.touch-overlay) .play-shell .hud-panel #hud-btn-restart {
+    grid-column: span 2;
+  }
+
+  body:not(.touch-overlay) .play-shell .hud-panel .hud-Quick-actions {
+    position: sticky;
+    bottom: 0;
+    background: var(--panel-bg);
   }
 }

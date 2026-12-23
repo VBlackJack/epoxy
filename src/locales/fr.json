@@ -947,6 +947,12 @@
       "procedural_toast": {
         "label": "Mode infini, graine {seed} : départ au niveau {level}. Les niveaux suivants se construisent pendant que vous jouez, chacun prouvé solvable !"
       },
+      "procedural_resumed": {
+        "label": "Votre partie en mode infini reprend : graine {seed}, niveau {level}."
+      },
+      "procedural_outdated": {
+        "label": "Votre partie en mode infini (graine {seed}, niveau {level}) ne peut pas continuer, car une mise à jour a changé les niveaux que cette graine construit."
+      },
       "procedural_progress": {
         "label": "Construction du niveau {level}..."
       },
@@ -1531,7 +1537,7 @@
     },
     "desktop": {
       "key_hint": {
-        "label": "Flèches/ZQSD : bouger | U : annuler | R : recommencer | H : objectif | E : poser un objet | C : changer d'objet"
+        "label": "Flèches/ZQSD : bouger | U : annuler | R : recommencer | P/Échap : pause | H : objectif | E : poser un objet | C : changer d'objet"
       }
     },
     "mobile": {
@@ -1570,6 +1576,9 @@
       }
     },
     "touch_overlay": {
+      "held": {
+        "label": "Objets portés : {items}"
+      },
       "hud": {
         "label": "État du niveau"
       },
@@ -1664,6 +1673,15 @@
       }
     },
     "messages": {
+      "press_resume_touch": {
+        "label": "Touchez Reprendre pour continuer"
+      },
+      "replaying_banner_touch": {
+        "label": "REPLAY EN COURS ({step}/{total}) - Touchez le plateau pour reprendre le contrôle"
+      },
+      "tws_replaying_banner_touch": {
+        "label": "REPLAY DE LA SOLUTION TILE WORLD ({step}/{total}) - Touchez le plateau pour reprendre la main"
+      },
       "storage_unavailable": {
         "label": "Votre progression et vos réglages ne peuvent pas être enregistrés : le stockage du navigateur est plein ou bloqué."
       },
@@ -1939,6 +1957,42 @@
       "level_load_failed": {
         "label": "Ce niveau n'a pas pu être chargé et a été ignoré."
       },
+      "solution_done": {
+        "label": "SOLUTION TERMINÉE"
+      },
+      "solution_not_counted": {
+        "label": "Le niveau n'est pas compté : terminez-le vous-même pour le résoudre."
+      },
+      "your_turn_action": {
+        "action": "À vous de jouer"
+      },
+      "win_steps": {
+        "label": "Pas : {steps}"
+      },
+      "win_previous_best": {
+        "label": "Meilleur avant cette partie : {steps} pas"
+      },
+      "win_new_record": {
+        "label": "Nouveau record"
+      },
+      "win_progress": {
+        "label": "{name} {solved}/{total}"
+      },
+      "win_solution_saved": {
+        "label": "Solution enregistrée : {steps} pas"
+      },
+      "finish_remaining": {
+        "action": "Finir {count, plural, one {le niveau restant} other {les # niveaux restants}}"
+      },
+      "continue_campaign": {
+        "action": "Continuer : {name}"
+      },
+      "endless_mode": {
+        "label": "Mode infini"
+      },
+      "campaign_summary": {
+        "label": "Niveaux résolus : {levels}. Meilleurs pas au total : {steps}."
+      },
       "pack_wrapped": {
         "label": "Fin du pack atteinte : retour au niveau 1."
       }
@@ -1961,6 +2015,9 @@
       }
     },
     "scores_modal": {
+      "solved": {
+        "label": "Résolu"
+      },
       "title": {
         "label": "Sélection de Niveau & Records"
       },
@@ -2029,32 +2086,51 @@
       }
     },
     "onboarding_modal": {
+      "keys": {
+        "move": {
+          "label": "Déplacez-vous avec les flèches, WASD ou ZQSD, ou cliquez sur une case pour y aller."
+        },
+        "actions": {
+          "label": "U annule un pas, R recommence le niveau, H montre quoi faire ensuite."
+        },
+        "goal": {
+          "label": "Ramassez les puces, puis rejoignez la sortie. Les cases \"?\" donnent des conseils."
+        }
+      },
+      "touch": {
+        "move": {
+          "label": "Glissez le pouce sur le plateau pour marcher, ou touchez une case pour y aller."
+        },
+        "undo": {
+          "label": "Annuler revient d'un pas en arrière."
+        },
+        "goal": {
+          "label": "Ramassez les puces, puis rejoignez la sortie."
+        }
+      },
       "title": {
         "label": "Comment jouer"
-      },
-      "move_keys": {
-        "label": "Ordinateur : déplacez-vous avec les flèches, WASD ou ZQSD."
-      },
-      "move_touch": {
-        "label": "Téléphone : posez le pouce n'importe où sur le plateau et glissez pour diriger (maintenez pour continuer à marcher), touchez une case pour y aller. Une croix fixe à l'écran est disponible dans les options."
-      },
-      "undo": {
-        "label": "U : annuler votre dernier pas."
-      },
-      "restart": {
-        "label": "R : recommencer le niveau."
-      },
-      "objective": {
-        "label": "H : voir quoi faire ensuite (le bouton Indice sur téléphone)."
-      },
-      "goal": {
-        "label": "Le but de chaque niveau s'affiche dans le panneau latéral et dans les tuiles d'indice du plateau."
       },
       "close_btn": {
         "action": "Compris"
       }
     },
     "help_modal": {
+      "sec_touch": {
+        "label": "Au doigt"
+      },
+      "touch_slide": {
+        "label": "Glissez le pouce sur le plateau pour marcher ; maintenez pour continuer."
+      },
+      "touch_tap": {
+        "label": "Touchez une case pour y aller."
+      },
+      "touch_buttons": {
+        "label": "Annuler revient d'un pas, Recommencer relance le niveau, Indice montre quoi faire ensuite."
+      },
+      "touch_menu": {
+        "label": "En plein écran, Recommencer, Indice et Solution sont dans le menu du jeu."
+      },
       "title": {
         "label": "Raccourcis Clavier & Guide Tactique"
       },
