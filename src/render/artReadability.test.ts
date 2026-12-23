@@ -30,6 +30,7 @@ import { GameEngine } from '../core/GameEngine';
 import type { CompiledLevel, GraphicsStyle, ThemePalette } from '../core/types';
 import { createTestBundle, loadTestConfigs } from '../test/loadTestConfigs';
 import { LightingLayer } from './LightingLayer';
+import { BOOT_COLOR_KEYS } from './paletteKeys';
 import { PixelRenderer } from './PixelRenderer';
 import { parseCssColour, createRetroHdRecolour, findStylePaletteErrors } from './styles/retroHdPalette';
 import { RENDER_STYLES } from './styles/renderStyles';
@@ -40,6 +41,7 @@ const HD_STYLES = ['modern', ...RENDER_STYLES.filter((style) => style.finish !==
 const BOOTS = ['boots_water', 'boots_fire', 'boots_ice', 'boots_force', 'boots_speed', 'boots_eye'];
 const RIM_CONTRAST = 3;
 const HAIR_CONTRAST = 2;
+const MARK_CONTRAST = 3;
 const CHANNEL_MAX = 255;
 
 function coloursOf(styleId: string, themeId: string): { palette: Record<string, string>; theme: ThemePalette } {
@@ -63,11 +65,13 @@ function contrast(a: string, b: string): number {
 }
 
 /** Every pair of a colour of `keys` against a floor colour that is under `minimum`. */
-function tooClose(styleId: string, keys: readonly string[], minimum: number): string[] {
+function tooClose(styleId: string, keys: readonly string[], minimum: number, editorFloor = false): string[] {
   return Object.keys(themes).flatMap((themeId) => {
     const { palette, theme } = coloursOf(styleId, themeId);
+    // The level editor draws its own flat floor under the hero.
+    const floors = [theme.floorTop, theme.floorBottom, ...(editorFloor ? [palette.floorBase] : [])];
     return keys.flatMap((key) =>
-      [theme.floorTop, theme.floorBottom]
+      floors
         .filter((floor) => contrast(palette[key], floor) < minimum)
         .map((floor) => `${themeId}: ${key} ${palette[key]} on ${floor} = ${contrast(palette[key], floor).toFixed(2)}`)
     );
@@ -76,9 +80,9 @@ function tooClose(styleId: string, keys: readonly string[], minimum: number): st
 
 describe('bomb and hero against the floor', () => {
   for (const style of HD_STYLES) {
-    it(`${style}: the bomb rim is at least ${RIM_CONTRAST}:1 and the hair ${HAIR_CONTRAST}:1 on every floor`, () => {
+    it(`${style}: the bomb rim is at least ${RIM_CONTRAST}:1 and the hair ${HAIR_CONTRAST}:1 on every floor, the editor one too`, () => {
       expect(tooClose(style, ['bombRim'], RIM_CONTRAST)).toEqual([]);
-      expect(tooClose(style, ['playerHair', 'modernJulienHair'], HAIR_CONTRAST)).toEqual([]);
+      expect(tooClose(style, ['playerHair', 'modernJulienHair'], HAIR_CONTRAST, true)).toEqual([]);
     });
   }
 
@@ -93,6 +97,16 @@ describe('bomb and hero against the floor', () => {
       for (const shade of [floor.base, floor.light, floor.dark]) expect(contrast(hair, shade)).toBeGreaterThanOrEqual(HAIR_CONTRAST);
     });
   }
+
+  it(`draws the boot marks at least ${MARK_CONTRAST}:1 on their boot in every style`, () => {
+    for (const style of HD_STYLES) {
+      const { palette } = coloursOf(style, 'cyber_neon');
+      // The marks drawn on the boot; the others are in the colour of the boot, around it.
+      for (const id of ['boots_water', 'boots_fire', 'boots_force']) {
+        expect(contrast(palette.bootMark, palette[BOOT_COLOR_KEYS[id]]), `${style} ${id}`).toBeGreaterThanOrEqual(MARK_CONTRAST);
+      }
+    }
+  });
 
   it('gives ice and water boots different colours in every Retro HD style', () => {
     for (const style of HD_STYLES) {

@@ -128,7 +128,7 @@ function paintBootMark(
   y: number,
   size: number
 ): void {
-  const ink = env.pal().glyphInk;
+  const ink = env.pal().bootMark;
   const trace = (points: readonly Point[]): void => {
     ctx.beginPath();
     points.forEach(([px, py], i) => {

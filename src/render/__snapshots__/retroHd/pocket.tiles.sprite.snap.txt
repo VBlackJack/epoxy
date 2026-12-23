@@ -455,15 +455,15 @@ tile forbid_key_green closed=true shadowMask=128 hash=1 afa52bda6c484ee8
 tile forbid_boots_ice closed=true isolated a62d40fb0120d2a5
 tile forbid_boots_ice closed=true shadowMask=65 hash=1 fca0d9b67a6b180f
 tile forbid_boots_ice closed=true shadowMask=128 hash=1 3088315645833c34
-tile forbid_boots_water closed=true isolated ce3cdc974ce94d8b
-tile forbid_boots_water closed=true shadowMask=65 hash=1 7f3aa8e23e786fd5
-tile forbid_boots_water closed=true shadowMask=128 hash=1 cf999a9efff97988
-tile forbid_boots_fire closed=true isolated 9045db4f7e6ebbcb
-tile forbid_boots_fire closed=true shadowMask=65 hash=1 7da14fc5a79c16e6
-tile forbid_boots_fire closed=true shadowMask=128 hash=1 6b1499f1ba428355
-tile forbid_boots_force closed=true isolated 3536d5477b078019
-tile forbid_boots_force closed=true shadowMask=65 hash=1 e577d52b852e0876
-tile forbid_boots_force closed=true shadowMask=128 hash=1 910b6ab53429e185
+tile forbid_boots_water closed=true isolated b221624da515873a
+tile forbid_boots_water closed=true shadowMask=65 hash=1 3773d0f2ea2fa565
+tile forbid_boots_water closed=true shadowMask=128 hash=1 83b8d837e887c7f6
+tile forbid_boots_fire closed=true isolated bf424c032b15fca4
+tile forbid_boots_fire closed=true shadowMask=65 hash=1 4c21aa0be74c096a
+tile forbid_boots_fire closed=true shadowMask=128 hash=1 efdffba230ae5fda
+tile forbid_boots_force closed=true isolated 4ed5e0486111d021
+tile forbid_boots_force closed=true shadowMask=65 hash=1 8408185b815aa3d3
+tile forbid_boots_force closed=true shadowMask=128 hash=1 cb40172d42aff97a
 tile door_red closed=true isolated e84d341b55daa201
 tile door_red closed=true shadowMask=65 hash=1 80124d59c6913f5a
 tile door_red closed=true shadowMask=128 hash=1 35209565f5754f9a

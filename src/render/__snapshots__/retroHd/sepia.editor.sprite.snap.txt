@@ -150,12 +150,12 @@ editor tile forbid_key_green closed=true 8251cdcddc3364ed
 editor tile forbid_key_green closed=false 72d1254f392629c6
 editor tile forbid_boots_ice closed=true 43430eb8c42871cf
 editor tile forbid_boots_ice closed=false 8cff7ecb4446b3cf
-editor tile forbid_boots_water closed=true 9e12da7bd892d8db
-editor tile forbid_boots_water closed=false d014f9c9ce4edeb2
-editor tile forbid_boots_fire closed=true 1e65875300b6e47c
-editor tile forbid_boots_fire closed=false de7b9e9627b40aa2
-editor tile forbid_boots_force closed=true 327da7e203bfcdb1
-editor tile forbid_boots_force closed=false 2451f01869530834
+editor tile forbid_boots_water closed=true 25d039390832c24b
+editor tile forbid_boots_water closed=false dd0806dc840af464
+editor tile forbid_boots_fire closed=true 8b9a15a09f6d81b4
+editor tile forbid_boots_fire closed=false c6cf084c8b07c736
+editor tile forbid_boots_force closed=true b3650c366b964483
+editor tile forbid_boots_force closed=false 3de32176eb7bbdca
 editor tile door_red closed=true 2805fa58dd0aca6b
 editor tile door_red closed=false 32c92fc43463af8b
 editor tile door_blue closed=true 89703f2e200ec791
@@ -557,10 +557,10 @@ editor item over floor key_blue 358960b8acccd7f6
 editor item over floor key_yellow 86ae9a280afafbe9
 editor item over floor key_green 99ec8789ff271788
 editor item over floor chip 575bab6db2c98c32
-editor item over floor boots_water 8d9d3522f54abb2f
-editor item over floor boots_fire 26ef574d9dd17351
+editor item over floor boots_water c695e7ccc1f07533
+editor item over floor boots_fire 39ff305b89d6d932
 editor item over floor boots_ice 073f58c965d4075e
-editor item over floor boots_force 1fdad9fa16ccf095
+editor item over floor boots_force f8770191517edbb8
 editor item over floor slow_time 2b928f8646d6c429
 editor item over floor boots_speed f5617b1f2b1dbaa3
 editor item over floor boots_eye aabd258fa685f64b

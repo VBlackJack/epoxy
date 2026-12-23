@@ -150,12 +150,12 @@ editor tile forbid_key_green closed=true 09fe8e21f3784eae
 editor tile forbid_key_green closed=false 37f71c8354303beb
 editor tile forbid_boots_ice closed=true 75023f27e5e08b05
 editor tile forbid_boots_ice closed=false dce12387629aa221
-editor tile forbid_boots_water closed=true 7100c5c86fd84b74
-editor tile forbid_boots_water closed=false 3a24dcfbf31d80d4
-editor tile forbid_boots_fire closed=true 1f652a106a78f5b9
-editor tile forbid_boots_fire closed=false ab3a0d4362b26e98
-editor tile forbid_boots_force closed=true 7d1ce772e8ddcf2b
-editor tile forbid_boots_force closed=false dbcf1f72cc9848f4
+editor tile forbid_boots_water closed=true 9d578b30d40ac7b7
+editor tile forbid_boots_water closed=false c1e7c3defaaa17c0
+editor tile forbid_boots_fire closed=true 784f35bf7d832395
+editor tile forbid_boots_fire closed=false 5571d219615e9fb9
+editor tile forbid_boots_force closed=true 3e8e7e0cbe8e00c3
+editor tile forbid_boots_force closed=false 7f3d40df96586848
 editor tile door_red closed=true 2c6b4d86a1472c8e
 editor tile door_red closed=false 8d213badfb936973
 editor tile door_blue closed=true cd7a45dc15511f0c
@@ -557,10 +557,10 @@ editor item over floor key_blue 3912ef069d42a59f
 editor item over floor key_yellow aa0eeade33a260c6
 editor item over floor key_green 976aa456ce9d2c08
 editor item over floor chip 298df3b0920d96cf
-editor item over floor boots_water 0c121a91727dde36
-editor item over floor boots_fire 519f88905116be3e
+editor item over floor boots_water da7e3b98c53cf318
+editor item over floor boots_fire 1d69419f650d271e
 editor item over floor boots_ice 1bda39561837fc7f
-editor item over floor boots_force 1df3db850d1dff0c
+editor item over floor boots_force 313066294b10fa4d
 editor item over floor slow_time 43a0189626f10536
 editor item over floor boots_speed 967528000941a25a
 editor item over floor boots_eye c8a1898457b06b7e
@@ -661,7 +661,7 @@ editor entity over floor ghost 168fbf845e801c7f
 editor entity over floor rolling_ball 4a2d4675d1c77c5c
 editor entity over floor rover 343f8bff4aa7b7a8
 editor entity over floor arrow_block_none 366e81b7db7ba66b
-editor entity over floor mirror_chip 3b4dc14441fe9cca
+editor entity over floor mirror_chip 8f7a92a83e573945
 editor entity over floor mirror_melinda a4d7d556d2df1da6
 editor entity over floor bouncer c049918d7a1a1753
 editor entity over floor snappy dc7016a4ae39e6a8

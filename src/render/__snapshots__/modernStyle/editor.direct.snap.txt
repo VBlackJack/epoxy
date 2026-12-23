@@ -661,8 +661,8 @@ editor entity over floor ghost 6392e13a9c8ba878
 editor entity over floor rolling_ball 3eb488c9552a329e
 editor entity over floor rover 059ec2b0436bf4c9
 editor entity over floor arrow_block_none d619a891719fd844
-editor entity over floor mirror_chip c3f8e21abfcac5c7
-editor entity over floor mirror_melinda c2571a233a450037
+editor entity over floor mirror_chip 1a494240b82d0f9e
+editor entity over floor mirror_melinda f4c1fddb06b3e201
 editor entity over floor bouncer d392d7a54a483f08
 editor entity over floor snappy beea46b2dd3cc2b5
 editor entity over floor nibble 9ad0f50a16ca32bf
