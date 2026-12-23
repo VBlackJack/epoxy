@@ -34,11 +34,11 @@ versions follow Semantic Versioning.
 - Watching a solution is no longer a win: no medal, no score, and the card offers to play the level.
 - Watching your own record no longer changes the total score, and a level won again after a replay counts once.
 - Pinching the board on a phone no longer plays a step.
-- Phone and tablet on their side or short of height: the level list scrolls with its window, "My packs" keeps its pack list and pack detail reachable, the board cards keep their buttons reachable, and in the full screen editor the button that leaves it no longer covers the tools.
+- Phone and tablet: on a screen held sideways or short of height, the level list scrolls with its window, "My packs" keeps its pack list and pack detail reachable, the board cards keep their buttons reachable, and in the full screen editor, held either way, the button that leaves it no longer covers the tools.
 - Endless mode: after a reload, playing a lower level no longer overwrites the highest level reached.
 - The character picture in the panel of levels with several players now follows a change of character at once.
 - Keyboard: after Options, Help, the level list or "My packs" was used with the mouse, `Space` pauses again instead of reopening it.
-- Phone editor: in portrait full screen the button that leaves it no longer covers the toolbar, and "Test" stays on screen on a narrow phone.
+- Phone editor: "Test" stays on screen on a narrow phone.
 - Phone: the buttons of dialogs are written at 12 px at least, and their text fields are tall enough to tap.
 - Tablet held sideways: the level panel no longer falls outside the screen and the page no longer scrolls; the panel now stands above the touch pad, in one column beside a larger board.
 
