@@ -42,7 +42,7 @@ import {
 import { withWiredMark } from '../runeward/runewardWired';
 import type { TileNeighbours } from '../../tileNeighbours';
 import type { RasterCells } from './atlasTypes';
-import { WALL_FRONT_SHARE } from './dungeonSurface';
+import { WALL_FRONT_SHARE, paintWallRelief, WALL_RELIEF } from './dungeonSurface';
 
 type Art = Readonly<RunewardArtConfig>;
 type Ctx = CanvasRenderingContext2D;
@@ -165,8 +165,10 @@ function compose(cells: RasterCells): RunewardPainters {
   // Real and fake blue walls share one painter: nothing in it may tell them apart.
   const blueWall = still((ctx, size, art, nb) => {
     whole(ctx, 'blue_wall', size, nb);
-    if (!wallHasFront(nb)) return;
+    const front = wallHasFront(nb);
     const top = size - size * WALL_FRONT_SHARE;
+    paintWallRelief(ctx, size, nb, front ? top : null, WALL_RELIEF.blueLift);
+    if (!front) return;
     ctx.save();
     ctx.globalAlpha *= BLUE_FRONT_ALPHA;
     ctx.fillStyle = art.character.outline;

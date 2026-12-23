@@ -60,6 +60,8 @@ export interface DungeonAtlas {
   load(): Promise<boolean>;
   /** Loads the hero sheet; resolves true when it is usable. Never rejects. */
   loadHeroes(): Promise<boolean>;
+  /** Frees the scaled cells once the style that draws them is left. */
+  releaseCells(): void;
   /** Called each time a load has brought in a sheet that changes what the board shows. */
   setOnArrival(listener: () => void): void;
 }

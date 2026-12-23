@@ -44,6 +44,7 @@ import type { AtlasManifest, DungeonAtlas, RasterCells } from './atlasTypes';
 import biomes from './assets/biomes.json';
 import heroes from './assets/heroes.json';
 import terrain from './assets/terrain.json';
+import { WALL_RELIEF } from './dungeonSurface';
 import { createDungeonAtlasFrom, RasterAtlasLoader, RasterCellCache, type AtlasImage, type DungeonSheets } from './rasterAtlas';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
@@ -57,6 +58,7 @@ const STYLE: GraphicsStyle = 'runeward_dungeon';
 const PAINTED_MEANS = { water: [10, 68, 77], lava: [139, 69, 29], forcePlate: [71, 68, 59] } as const;
 const MIN_COLOUR_DISTANCE = 60;
 const MIN_EDGE_CONTRAST = 3;
+const MIN_TOP_CONTRAST = 1.6;
 
 const SHEETS: DungeonSheets = {
   terrain: { url: 'sheets/terrain.webp', manifest: terrain },
@@ -95,6 +97,7 @@ function stubAtlas(): DungeonAtlas & { ready: boolean; bump(): void } {
     },
     load: () => Promise.resolve(true),
     loadHeroes: () => Promise.resolve(true),
+    releaseCells: () => undefined,
     setOnArrival: () => undefined
   };
 }
@@ -329,6 +332,74 @@ describe('dungeon style in the renderer', () => {
       (sheet, at) => sheet[`${DUNGEON_BIOMES[at]}_floor`]
     );
     for (const floor of floors) expect(contrast(iron, floor)).toBeGreaterThanOrEqual(MIN_EDGE_CONTRAST);
+  });
+
+  it('keeps the lifted wall top apart from the four floors', () => {
+    const encode = (light: number): number => (light <= 0.0031308 ? light * 12.92 : 1.055 * light ** (1 / 2.4) - 0.055);
+    const lift = /\((\d+), (\d+), (\d+)\)/.exec(WALL_RELIEF.lift)!.slice(1).map((part) => Number(part) / 255);
+    for (const biome of DUNGEON_BIOMES) {
+      const sheet = (biome === 'crypt' ? terrain : biomes).luminance as Record<string, number>;
+      const grey = encode(sheet[`${biome}_wall_top`]);
+      const lifted = `#${lift.map((added) => Math.round(Math.min(1, grey + added) * 255).toString(16).padStart(2, '0')).join('')}`;
+      expect(contrast(luminanceOf(lifted), sheet[`${biome}_floor`]), biome).toBeGreaterThanOrEqual(MIN_TOP_CONTRAST);
+    }
+  });
+
+  it('raises a lone wall and leaves no edge inside a wall mass', () => {
+    const of = renderer(stubAtlas());
+    const fills = (tileId: string, wallMask: number): string[] => drawn(of, tileId, { ...PLAIN, wallMask });
+    const all = NEIGHBOUR.N | NEIGHBOUR.E | NEIGHBOUR.S | NEIGHBOUR.W;
+    const set = (colour: string): string => `fillStyle = ${JSON.stringify(colour)}`;
+    for (const tileId of ['wall', 'blue_wall_real']) {
+      const lift = tileId === 'wall' ? WALL_RELIEF.lift : WALL_RELIEF.blueLift;
+      for (const colour of [lift, WALL_RELIEF.light, WALL_RELIEF.side, WALL_RELIEF.front]) {
+        expect(fills(tileId, 0), tileId).toContain(set(colour));
+      }
+      const inside = fills(tileId, all);
+      expect(inside).toContain(set(lift));
+      expect(inside).not.toContain(set(WALL_RELIEF.front));
+      expect(inside.filter((line) => line.startsWith('fillRect(0, 0, 4.32'))).toEqual([]);
+    }
+  });
+
+  it('casts the shadow of a west wall on the floor, and on the hidden walls alike', () => {
+    const of = renderer(stubAtlas());
+    const west = { ...PLAIN, shadowMask: NEIGHBOUR.W };
+    expect(drawn(of, 'floor', west)).not.toEqual(drawn(of, 'floor'));
+    expect(drawn(of, 'invisible_wall', west)).toEqual(drawn(of, 'floor', west));
+    expect(drawn(of, 'appearing_wall', west)).toEqual(drawn(of, 'floor', west));
+  });
+
+  it('frees the scaled cells when the style is left', () => {
+    const atlas = stubAtlas();
+    const release = vi.spyOn(atlas, 'releaseCells');
+    const of = renderer(atlas);
+    of.setStyle(STYLE);
+    expect(release).not.toHaveBeenCalled();
+    of.setStyle('modern');
+    expect(release).toHaveBeenCalledTimes(1);
+    of.setStyle('runeward');
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes a scaled cell again after they are freed', async () => {
+    const made = vi.fn(() => ({ getContext: () => ({ drawImage: () => undefined }) }) as unknown as HTMLCanvasElement);
+    const atlas = createDungeonAtlasFrom(SHEETS, images(), made);
+    await atlas.load();
+    const { ctx } = createRecordedContext();
+    atlas.cells.draw(ctx, 'ice', 0, 0, TILE);
+    atlas.releaseCells();
+    atlas.cells.draw(ctx, 'ice', 0, 0, TILE);
+    expect(made).toHaveBeenCalledTimes(2);
+  });
+
+  it('draws no tile like the painted floor but the hidden walls', () => {
+    const of = renderer(stubAtlas());
+    const floor = drawn(of, 'floor');
+    const alike = Object.keys(composeDungeonPainters(cellsThatHold(true)).tiles).filter(
+      (id) => drawn(of, id).join() === floor.join()
+    );
+    expect(alike.sort()).toEqual(['appearing_wall', 'floor', 'invisible_wall']);
   });
 
   it('gives every theme a biome and falls back to the crypt', () => {

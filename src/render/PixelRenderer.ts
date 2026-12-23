@@ -623,6 +623,7 @@ export class PixelRenderer {
       this.restartFrameBudget();
       // The Runeward cache holds drawings made with the art of the previous style.
       this.runewardCache?.clear();
+      if (this.descriptor().rasterAtlas !== null) this.dungeonAtlas?.releaseCells();
     }
     this.style = style;
   }

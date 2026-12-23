@@ -397,6 +397,8 @@ export interface RunewardArtConfig {
     color: string;
     /** Reach of the shadow below a wall, in tiles. */
     depth: number;
+    /** Reach of the shadow east of a wall, in tiles; absent: a wall casts none that way. */
+    side?: number;
   };
   /** The socket seal: a dark stone with a glowing hexagon, a smaller hexagon inside it and a dot at the centre. */
   seal: {

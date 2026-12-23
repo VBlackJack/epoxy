@@ -31,7 +31,18 @@ type Art = Readonly<RunewardArtConfig>;
 /** Part of a wall block, from its bottom, that shows the front face when no wall stands south. */
 export const WALL_FRONT_SHARE = 0.42;
 
-const WALL_EDGE = { width: 0.05, frontAlpha: 0.7, sideAlpha: 0.65 } as const;
+/** Relief of a wall block: widths in tiles, then what is laid over the painted cell. */
+export const WALL_RELIEF = {
+  bevel: 0.09,
+  lip: 0.05,
+  /** Added to the pixels of the top, so it stands out from every floor. */
+  lift: 'rgb(102, 96, 84)',
+  /** The same for a blue wall, which keeps its colour. */
+  blueLift: 'rgb(24, 58, 132)',
+  light: 'rgba(255, 240, 214, 0.55)',
+  side: 'rgba(0, 0, 0, 0.45)',
+  front: 'rgba(6, 4, 3, 0.3)'
+} as const;
 
 /** The second layer of a liquid: how far it is shifted, in tiles, and the most it shows. */
 const LIQUID_LAYER = { offsetTiles: 2, alpha: { water: 0.6, lava: 0.55 }, lavaPeriodFactor: 2 } as const;
@@ -39,31 +50,38 @@ const LIQUID_LAYER = { offsetTiles: 2, alpha: { water: 0.6, lava: 0.55 }, lavaPe
 /** The biome sheets hold floor and walls; every other ground cell is shared by all biomes. */
 type BiomePart = 'floor' | 'wall_top' | 'wall_front';
 
-/** Sides of a wall block that show a lit edge where the wall mass does not continue. */
-const LIT_SIDES = [NEIGHBOUR.N, NEIGHBOUR.W, NEIGHBOUR.E] as const;
-
 function biomeCell(cells: RasterCells, biome: DungeonBiome, part: BiomePart): string {
   const own = `${biome}_${part}`;
   return cells.has(own) ? own : `${DEFAULT_DUNGEON_BIOME}_${part}`;
 }
 
-/** Lays the lit edges of a wall block: the lip above the front face, and the sides open to the floor. */
-function paintWallEdges(ctx: CanvasRenderingContext2D, size: number, art: Art, nb: Readonly<TileNeighbours>, frontTop: number | null): void {
-  const width = Math.max(1, size * WALL_EDGE.width);
+/**
+ * Lifts the painted cell of a wall into a raised block, lit from the north-west: without it a lone wall, dark
+ * inside an even frame, reads as a hole. The top is brightened by adding light, which keeps its painted texture;
+ * the front is darkened below the tone of the floor; only the sides open to the floor get a bevel.
+ */
+export function paintWallRelief(ctx: CanvasRenderingContext2D, size: number, nb: Readonly<TileNeighbours>, frontTop: number | null, lift: string = WALL_RELIEF.lift): void {
+  const bevel = Math.max(1, size * WALL_RELIEF.bevel);
+  const topHeight = frontTop ?? size;
+  const open = (side: number): boolean => (nb.wallMask & side) === 0;
   ctx.save();
-  ctx.fillStyle = art.wall.edge;
-  ctx.globalAlpha *= WALL_EDGE.sideAlpha;
-  for (const side of LIT_SIDES) {
-    if ((nb.wallMask & side) !== 0) continue;
-    if (side === NEIGHBOUR.N) ctx.fillRect(0, 0, size, width);
-    else ctx.fillRect(side === NEIGHBOUR.W ? 0 : size - width, 0, width, frontTop ?? size);
-  }
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = lift;
+  ctx.fillRect(0, 0, size, topHeight);
   ctx.restore();
-  if (frontTop === null) return;
   ctx.save();
-  ctx.fillStyle = art.wall.edge;
-  ctx.globalAlpha *= WALL_EDGE.frontAlpha;
-  ctx.fillRect(0, frontTop, size, width);
+  ctx.fillStyle = WALL_RELIEF.light;
+  if (open(NEIGHBOUR.N)) ctx.fillRect(0, 0, size, bevel);
+  if (open(NEIGHBOUR.W)) ctx.fillRect(0, 0, bevel, topHeight);
+  ctx.fillStyle = WALL_RELIEF.side;
+  if (open(NEIGHBOUR.E)) ctx.fillRect(size - bevel, 0, bevel, topHeight);
+  if (frontTop !== null) {
+    ctx.fillStyle = WALL_RELIEF.front;
+    ctx.fillRect(0, frontTop, size, size - frontTop);
+    const lip = Math.max(1, size * WALL_RELIEF.lip);
+    ctx.fillStyle = WALL_RELIEF.light;
+    ctx.fillRect(0, frontTop - lip, size, lip);
+  }
   ctx.restore();
 }
 
@@ -76,7 +94,13 @@ export function createDungeonSurface(cells: RasterCells, biome: DungeonBiome, ar
         case 'floor':
           return whole(biomeCell(cells, biome, 'floor'));
         case 'wall_top':
-          return whole(biomeCell(cells, biome, 'wall_top'));
+          if (!whole(biomeCell(cells, biome, 'wall_top'))) return false;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = WALL_RELIEF.lift;
+          ctx.fillRect(0, 0, size, size);
+          ctx.restore();
+          return true;
         case 'wall': {
           if (!whole(biomeCell(cells, biome, 'wall_top'))) return false;
           const frontTop = wallHasFront(nb) ? size - size * WALL_FRONT_SHARE : null;
@@ -88,7 +112,7 @@ export function createDungeonSurface(cells: RasterCells, biome: DungeonBiome, ar
             whole(biomeCell(cells, biome, 'wall_front'));
             ctx.restore();
           }
-          paintWallEdges(ctx, size, art, nb, frontTop);
+          paintWallRelief(ctx, size, nb, frontTop);
           return true;
         }
         case 'water':

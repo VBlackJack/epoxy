@@ -122,6 +122,11 @@ export class RasterCellCache implements RasterCells {
     return this.sheets.map((sheet) => sheet.version).join('.');
   }
 
+  /** Frees the scaled canvases; they are made again when next drawn. */
+  public clear(): void {
+    this.scaled.clear();
+  }
+
   public has(name: string): boolean {
     return this.sheetOf(name) !== undefined;
   }
@@ -244,6 +249,9 @@ export function createDungeonAtlasFrom(
       await heroes.load();
       if (heroes.ready && terrain.ready) announce();
       return heroes.ready;
+    },
+    releaseCells() {
+      cache.clear();
     },
     setOnArrival(listener) {
       onArrival = listener;

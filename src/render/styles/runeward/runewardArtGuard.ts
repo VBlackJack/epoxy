@@ -138,6 +138,9 @@ function valueAt(root: unknown, path: string): unknown {
 /** Colours an art may leave out; one that is there must be usable. */
 const OPTIONAL_COLOUR_PATHS: readonly string[] = ['item.forbid.backing'];
 
+/** Numbers an art may leave out; one that is there must be usable. */
+const OPTIONAL_NUMBER_PATHS: readonly string[] = ['shadow.side'];
+
 /** The optional lights of a variant: each one off (null), or a reach above zero and a colour. */
 function areLightsValid(lights: unknown): boolean {
   if (lights === undefined) return true;
@@ -165,6 +168,10 @@ export function isRunewardArtValid(art: unknown): art is RunewardArtConfig {
   for (const path of OPTIONAL_COLOUR_PATHS) {
     const value = valueAt(art, path);
     if (value !== undefined && (typeof value !== 'string' || parseCssColour(value) === null)) return false;
+  }
+  for (const path of OPTIONAL_NUMBER_PATHS) {
+    const value = valueAt(art, path);
+    if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value))) return false;
   }
   if (!areLightsValid(valueAt(art, 'lights'))) return false;
   if (valueAt(art, 'ink') !== undefined) {

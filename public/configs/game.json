@@ -3020,8 +3020,9 @@
         "line": "#a9cbff"
       },
       "shadow": {
-        "color": "rgba(12, 7, 3, 0.55)",
-        "depth": 0.42
+        "color": "rgba(12, 7, 3, 0.6)",
+        "depth": 0.55,
+        "side": 0.2
       },
       "seal": {
         "base": "#2a211a",

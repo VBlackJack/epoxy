@@ -148,7 +148,17 @@ export function isShadowedFromNorth(neighbours: Neighbours): boolean {
 /** Puts the wall shadow on the cell when a caster stands north of it. */
 export function castShadowIfNeeded(ctx: CanvasRenderingContext2D, size: number, art: Art, neighbours: Neighbours): void {
   if (art.ink) paintInkShadow(ctx, size, art, art.ink, neighbours);
-  else if (isShadowedFromNorth(neighbours)) paintCastShadow(ctx, size, art);
+  else {
+    if (isShadowedFromNorth(neighbours)) paintCastShadow(ctx, size, art);
+    if (art.shadow.side !== undefined && (neighbours.shadowMask & NEIGHBOUR.W) !== 0) paintSideShadow(ctx, size, art, art.shadow.side);
+  }
+}
+
+/** The shadow a wall casts on the tile east of it, fading eastwards. */
+function paintSideShadow(ctx: CanvasRenderingContext2D, size: number, art: Art, side: number): void {
+  const reach = size * side;
+  ctx.fillStyle = linear(ctx, 0, 0, reach, 0, [[0, art.shadow.color], [1, art.clear]]);
+  ctx.fillRect(0, 0, reach, size);
 }
 
 // ---- Floor ------------------------------------------------------------------------------------
