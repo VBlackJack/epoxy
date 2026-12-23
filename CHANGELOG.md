@@ -22,8 +22,8 @@ versions follow Semantic Versioning.
 - Phone: level, chips and time stand above the board in portrait, items you pick up show with them, and the side panel fits a landscape screen.
 - Phone full screen with the floating joystick: at the default zoom the whole level is shown when its tiles stay large enough to read.
 - Phone: the first card, the help, the pause and replay messages speak of taps instead of keys, and the level list no longer opens the keyboard by itself.
-- Phone: "Solution" moved into the options menu, its buttons are taller, and one "Full screen" button is left instead of two.
-- Easier to see: in HD Neon and the Retro HD styles, bombs have a light rim, the hero seen from behind stands out and boots carry a mark besides their colour; Sepia, Parchment and Pastel are less veiled.
+- Phone: "Solution" moved into the options menu, its buttons are taller, and one "Fullscreen" button is left instead of two.
+- Easier to see: in HD Neon and the Retro HD styles, bombs have a light rim, the hero seen from behind stands out and boots carry a mark besides their colour; Sepia, Pastel and Runeward Parchment are less veiled.
 - An app update no longer downloads again the pictures and other bundled files that did not change.
 
 ### Fixed
