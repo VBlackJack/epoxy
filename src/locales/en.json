@@ -4550,7 +4550,7 @@
       },
       "force_random": {
         "name": "Random force floor",
-        "label": "Epoxy plays it as its turning force floor, with one turn per level for every arrival. It takes the turn as the step onto the floor starts, CC3D as it ends, so two arrivals close together can take each other's way."
+        "label": "Epoxy plays it as its turning force floor, with one counter shared by the whole level for every arrival. It takes the turn as the step onto the floor starts, CC3D as it ends, so two arrivals close together can take each other's way."
       },
       "socket": {
         "name": "Blue socket",

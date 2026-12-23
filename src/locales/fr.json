@@ -4550,7 +4550,7 @@
       },
       "force_random": {
         "name": "Tapis de force aléatoire",
-        "label": "Epoxy le joue comme son tapis tournant, avec un seul tour par niveau pour toutes les arrivées. Il prend le tour au début du pas qui mène sur le tapis, CC3D à la fin : deux arrivées proches peuvent donc échanger leurs directions."
+        "label": "Epoxy le joue comme son tapis tournant, avec un compteur commun à tout le niveau pour toutes les arrivées. Il prend le tour au début du pas qui mène sur le tapis, CC3D à la fin : deux arrivées proches peuvent donc échanger leurs directions."
       },
       "socket": {
         "name": "Prise bleue",
