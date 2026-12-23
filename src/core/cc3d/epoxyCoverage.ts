@@ -61,7 +61,7 @@ export const KEY_CLONE_SWITCH_EMPTY = 'clone_switch_empty';
 export const KEY_BOMB_WITH_ITEM = 'bomb_with_item';
 /** A bomb layer buried under a layer the player or a mob can clear, so it may become the live top later. */
 export const KEY_BOMB_BURIED = 'bomb_buried';
-/** A bot standing on a clone machine: the template that stays on the machine differs from the CC3D one. */
+/** A rotating or multi bot on a clone machine: what leaves the machine is not compared at every tick (BOT_ON_CLONE_MACHINE_REASON). */
 export const KEY_BOT_ON_CLONE_MACHINE = 'bot_on_clone_machine';
 /** A laser shooter standing on an item or on a layer that does something (not plain floor, nor the inert ground and laser controller). */
 export const KEY_LASER_SHOOTER_COVERED = 'laser_shooter_covered';

@@ -4798,7 +4798,7 @@
       },
       "bot_on_clone_machine": {
         "name": "Bot on a clone machine",
-        "label": "The copy of a bot leaves the machine as in CC3D, but the template that stays on the machine keeps the direction of the file in Epoxy, where the CC3D one takes the direction of the machine and goes back to it after each copy."
+        "label": "A clockwise, counter-clockwise or multi-turn bot on a clone machine faces the way of the machine and goes back to it after each copy, as in our CC3D engine. It stays approximate because what leaves the machine was not compared at every tick. On a machine with no direction, the copy of a rotating bot leaves the way the bot faces at that moment in CC3D, and the way given in the file in Epoxy."
       },
       "golem_yellow": {
         "name": "Yellow golem",

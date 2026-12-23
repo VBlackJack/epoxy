@@ -4798,7 +4798,7 @@
       },
       "bot_on_clone_machine": {
         "name": "Robot sur une machine à cloner",
-        "label": "La copie d'un robot sort de la machine comme dans CC3D, mais le modèle qui reste sur la machine garde la direction du fichier dans Epoxy, là où celui de CC3D prend la direction de la machine et y revient après chaque copie."
+        "label": "Un robot horaire, antihoraire ou à virages multiples posé sur une machine à cloner se tourne dans le sens de la machine et y revient après chaque copie, comme dans notre moteur CC3D. Il reste approché parce que ce qui sort de la machine n'a pas été comparé à chaque tick. Sur une machine sans direction, la copie d'un robot tournant sort dans le sens où le robot regarde à ce moment-là dans CC3D, et dans le sens donné par le fichier dans Epoxy."
       },
       "golem_yellow": {
         "name": "Golem jaune",
