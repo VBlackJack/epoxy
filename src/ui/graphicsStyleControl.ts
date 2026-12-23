@@ -51,6 +51,11 @@ export function isLcdAvailable(style: RenderStyleId): boolean {
   return getRenderStyle(style).lcdAllowed;
 }
 
+/** Name of the interface skin the style dresses the page in, or null for the usual interface. */
+export function interfaceSkinFor(style: RenderStyleId): 'dungeon' | null {
+  return getRenderStyle(style).rasterAtlas;
+}
+
 /** Canvas classes to remove so that only the class of `style` remains. */
 export function canvasClassesToRemove(style: RenderStyleId): string[] {
   const keep = getRenderStyle(style).canvasClass;

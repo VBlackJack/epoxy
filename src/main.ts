@@ -101,7 +101,7 @@ import {
   testRunStatus
 } from './ui/testRun';
 import type { OverlayState } from './ui/testRun';
-import { bindButtonPointerBlur, bindSelectPointerBlur } from './ui/focusHandoff';
+import { bindButtonPointerBlur, bindSelectPointerBlur, dialogOpener, isPointerActivation, pauseCardOpener } from './ui/focusHandoff';
 import { setToggleState } from './ui/toggleState';
 import { AimMode, turnDirectionForChord } from './ui/aimInput';
 import { HeldKeys, supportsHeldMove } from './ui/heldKeys';
@@ -112,6 +112,7 @@ import type { DungeonAtlas } from './render/styles/dungeon/atlasTypes';
 import { createDungeonAtlas } from './render/styles/dungeon/dungeonArt';
 import {
   buildGraphicsStyleOptions,
+  interfaceSkinFor,
   canvasClassesToRemove,
   isLcdAvailable,
   resolveInitialGraphicsStyle
@@ -160,6 +161,7 @@ import type { TouchDrawers } from './ui/touchDrawers';
 import { HintLinks } from './ui/hintLinks';
 import { presentStatus } from './ui/statusAnnounce';
 import { nextButtonKeys } from './ui/nextButtonLabel';
+import { AppearancePanel } from './ui/appearancePanel';
 import { admitPressOrStopReplay, ReplayRun } from './ui/replayRun';
 import type { PackMetadata } from './packs/packMetadata';
 import { cc2PlayBannerText } from './ui/cc2Display';
@@ -332,6 +334,11 @@ class EpoxyApplication {
     startLevelByIndex: (index) => this.startLevelByIndex(index),
     captureConfigBundle: () => this.captureConfigBundle(),
     isPlayMode: () => this.activeMode === 'play',
+    isOnHold: () => this.engine.isPaused() || document.hidden,
+    pause: () => {
+      this.engine.setPaused(true);
+      this.updateHUD();
+    },
     totalScore: () => this.engine.getTotalScore(),
     restoreTotalScore: (total) => this.engine.carryTotalScore(total)
   });
@@ -481,6 +488,20 @@ class EpoxyApplication {
     repairedReplayFor: (level) => this.highScoreStore.repairedReplayFor(level),
     getMedalTierFor: (timeRemaining, timeLimit) => this.getMedalTierFor(timeRemaining, timeLimit)
   });
+  private readonly appearancePanel = new AppearancePanel({
+    style: () => this.renderer.getStyle(),
+    playerSkin: () => this.renderer.getPlayerSkin(),
+    applyStyle: (style) => this.applyGraphicsStyle(style),
+    applySkin: (skin) => this.displaySelectors.applyPlayerSkin(skin),
+    applyTheme: (themeId) => this.displaySelectors.applyTheme(themeId),
+    board: () => (this.activeMode === 'play' ? this.gameCanvas : byId('editor-canvas')),
+    layoutChanged: () => {
+      this.syncCameraInsets();
+      this.redrawNow();
+      // The notice waits while a dialog is open: closing this one releases it, as the drawer does
+      this.flushStorageNotice();
+    }
+  });
   private overlayState: OverlayState = 'none';
   private readonly winReveal = new DelayedReveal(window, () => this.updateOverlay());
   /** What the last win was, for its card. */
@@ -558,6 +579,7 @@ class EpoxyApplication {
     this.bindKeyboardEvents();
     this.bindFocusHandoff();
     this.bindPlaytest();
+    this.bindAppearance();
     i18n.translateDOM();
     this.setupTouchOverlay(savedSettings);
     refreshPlaytestOptions(this.playtest);
@@ -568,6 +590,7 @@ class EpoxyApplication {
       this.displaySelectors.setupQualitySelector();
       this.displaySelectors.setupPlayerSkinSelector();
       this.setupGraphicsStyleSelector();
+      this.appearancePanel.refresh();
       this.audioControls.setupMusicControls();
       this.audioControls.syncSoundControls();
       this.syncHapticsControl();
@@ -1109,14 +1132,16 @@ class EpoxyApplication {
    * Opens the manager. Its opener is the control that stays visible when the Levels
    * dialog or the drawer closes, so focus returns somewhere the player can see.
    */
-  private openPackManager(): void {
+  private openPackManager(fromPointer: boolean): void {
     const active = document.activeElement as HTMLElement | null;
     const closing = active?.closest('#scores-modal, #options-drawer') ?? null;
     const visible = (el: HTMLElement | null): HTMLElement | null =>
       el && el.getClientRects().length > 0 ? el : null;
-    const opener = closing
+    const reachable = closing
       ? (visible(byId('btn-levels-modal')) ?? visible(byId('btn-options-menu')) ?? visible(byId('btn-mobile-menu')))
       : active;
+    // After a pointer click no header button takes focus back: Space stays with the game
+    const opener = fromPointer ? null : reachable;
     this.setDrawerOpen(false);
     this.closeModal(MODAL_IDS.SCORES);
     this.packManager.open(this.managerStartPackId(), opener);
@@ -2530,8 +2555,8 @@ class EpoxyApplication {
     });
 
     for (const id of ['btn-open-pack-manager', 'btn-header-packs', 'btn-drawer-packs']) {
-      byId(id)?.addEventListener('click', () => {
-        this.openPackManager();
+      byId(id)?.addEventListener('click', (e) => {
+        this.openPackManager(isPointerActivation(e.detail));
       });
     }
   }
@@ -2626,13 +2651,15 @@ class EpoxyApplication {
     const optionsBtn = byId('btn-options-menu');
     optionsBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
-      this.setDrawerOpen(!isDialogOpen(byId('options-drawer')), optionsBtn);
+      this.setDrawerOpen(!isDialogOpen(byId('options-drawer')), dialogOpener(optionsBtn, e.detail));
     });
 
     const hudOptionsBtn = byId('hud-btn-options-drawer');
-    hudOptionsBtn?.addEventListener('click', () => {
+    hudOptionsBtn?.addEventListener('click', (e) => {
       this.triggerHaptic();
-      this.setDrawerOpen(true, hudOptionsBtn);
+      // The board buttons are blurred after their handlers: let go first, the drawer must not remember this one
+      if (isPointerActivation(e.detail)) hudOptionsBtn.blur();
+      this.setDrawerOpen(true, dialogOpener(hudOptionsBtn, e.detail));
     });
 
     byId('btn-close-drawer')?.addEventListener('click', () => {
@@ -2664,12 +2691,33 @@ class EpoxyApplication {
     });
   }
 
+  /** The header button, the drawer entry and the pause card open the Appearance panel. */
+  private bindAppearance(): void {
+    this.appearancePanel.bind();
+    const headerButton = byId('btn-appearance');
+    headerButton?.addEventListener('click', (e) => this.appearancePanel.open(dialogOpener(headerButton, e.detail)));
+    const cardButton = byId('overlay-btn-appearance');
+    cardButton?.addEventListener('click', (e) => {
+      this.appearancePanel.open(pauseCardOpener(cardButton, byId('overlay-btn-resume'), e.detail));
+    });
+    byId('btn-drawer-appearance')?.addEventListener('click', () => {
+      // Closing the drawer gives focus back to what opened it: the panel returns there too.
+      this.setDrawerOpen(false);
+      this.appearancePanel.open(document.activeElement as HTMLElement | null);
+    });
+  }
+
   // -- Modals ------------------------------------------------------------------
 
-  private openModal(id: string, initialFocus?: HTMLElement | null, onClose?: () => void): void {
+  private openModal(
+    id: string,
+    initialFocus?: HTMLElement | null,
+    onClose?: () => void,
+    opener: HTMLElement | null = document.activeElement as HTMLElement | null
+  ): void {
     const modal = byId(id);
     if (!modal) return;
-    openDialog(modal, document.activeElement as HTMLElement | null, { initialFocus, onClose });
+    openDialog(modal, opener, { initialFocus, onClose });
   }
 
   private closeModal(id: string): void {
@@ -2690,11 +2738,11 @@ class EpoxyApplication {
     this.scoresModal.populate(scrollToActive);
   }
 
-  private openScoresModal(): void {
+  private openScoresModal(opener?: HTMLElement | null): void {
     this.populateScoresTable(true);
     // On a touch screen a focused search field opens the keyboard over the list.
     const initialFocus = isTouchInput(window) ? byId('scores-close-btn') : byId('scores-search-input');
-    this.openModal(MODAL_IDS.SCORES, initialFocus);
+    this.openModal(MODAL_IDS.SCORES, initialFocus, undefined, opener);
   }
 
   private openHelpModal(): void {
@@ -3003,8 +3051,10 @@ class EpoxyApplication {
 
   private bindMobileControls(): void {
     const mobileMenuBtn = byId('btn-mobile-menu');
-    mobileMenuBtn?.addEventListener('click', () => {
-      this.setDrawerOpen(true, mobileMenuBtn);
+    mobileMenuBtn?.addEventListener('click', (e) => {
+      // Let go first, as for the board options button: the drawer must not remember this one
+      if (isPointerActivation(e.detail)) mobileMenuBtn.blur();
+      this.setDrawerOpen(true, dialogOpener(mobileMenuBtn, e.detail));
     });
 
     byId('mobile-btn-undo')?.addEventListener('click', () => {
@@ -3190,13 +3240,13 @@ class EpoxyApplication {
 
   /** Gives keyboard focus back to the game after a mouse or touch interaction only. */
   private bindFocusHandoff(): void {
-    for (const id of ['play-view', 'top-controls-drawer']) {
+    const playView = byId('play-view');
+    if (playView) bindButtonPointerBlur(playView);
+    // Early, because header and editor buttons open dialogs whose close gives focus back.
+    for (const id of ['top-controls-drawer', 'editor-view']) {
       const container = byId(id);
-      if (container) bindButtonPointerBlur(container);
+      if (container) bindButtonPointerBlur(container, true);
     }
-    // Early, because editor buttons open dialogs (test, new, import) whose close gives focus back.
-    const editorView = byId('editor-view');
-    if (editorView) bindButtonPointerBlur(editorView, true);
     // The fov, theme and locale selects, and the drawer copy of the pack select, live in a
     // modal dialog: blurring them would send focus outside it. Only the header pack select
     // sits outside any dialog.
@@ -3317,7 +3367,11 @@ class EpoxyApplication {
     } else if (kb.toggleMute.includes(e.code)) {
       run(() => this.audioControls.toggleSfx());
     } else if (kb.toggleGraphics?.includes(e.code)) {
-      run(() => this.applyGraphicsStyle(this.renderer.toggleStyle()));
+      run(() => {
+        const style = this.renderer.toggleStyle();
+        this.applyGraphicsStyle(style);
+        this.showTransientStatus(t('app.appearance.message.style', { style: t(getRenderStyle(style).labelKey) }), true);
+      });
     } else if (kb.cycleTheme?.includes(e.code)) {
       run(() => this.displaySelectors.applyTheme(this.renderer.cycleTheme()));
     } else if (kb.generateProcedural?.includes(e.code)) {
@@ -3415,11 +3469,13 @@ class EpoxyApplication {
     byId('overlay-btn-solution')?.addEventListener('click', () => {
       void this.showSolution();
     });
-    byId('overlay-btn-levels')?.addEventListener('click', () => {
-      this.openScoresModal();
+    const levelsBtn = byId('overlay-btn-levels');
+    levelsBtn?.addEventListener('click', (e) => {
+      this.openScoresModal(pauseCardOpener(levelsBtn, byId('overlay-btn-resume'), e.detail));
     });
-    byId('overlay-btn-options')?.addEventListener('click', (e) => {
-      this.setDrawerOpen(true, e.currentTarget as HTMLElement);
+    const cardOptionsBtn = byId('overlay-btn-options');
+    cardOptionsBtn?.addEventListener('click', (e) => {
+      this.setDrawerOpen(true, pauseCardOpener(cardOptionsBtn, byId('overlay-btn-resume'), e.detail));
     });
     byId('overlay-btn-exit-fullscreen')?.addEventListener('click', () => {
       this.toggleFullscreen();
@@ -3663,6 +3719,9 @@ class EpoxyApplication {
       ? rectsOf([TOUCH_BOTTOM_CLUSTER_SELECTOR])
       : rectsOf(getOverlayStripSelectors(false));
     const topRects = this.drawersActive ? rectsOf(DRAWER_TOP_SELECTORS) : undefined;
+    // The Appearance sheet covers the lower part of a full screen board as the pad does.
+    const sheet = this.appearancePanel.lowerSheet();
+    if (sheet) rects.push(sheet.getBoundingClientRect());
     const insetArgs = {
       active: this.touchOverlayActive && (rects.length > 0 || (topRects?.length ?? 0) > 0),
       landscape: window.innerWidth > window.innerHeight,
@@ -3691,6 +3750,7 @@ class EpoxyApplication {
     const pcPause = state === 'paused' && !isTouchInput(window);
     byId('overlay-btn-options')?.classList.toggle('hidden', !showExtras && !pcPause);
     byId('overlay-btn-levels')?.classList.toggle('hidden', !pcPause);
+    byId('overlay-btn-appearance')?.classList.toggle('hidden', state !== 'paused');
     byId('overlay-btn-exit-fullscreen')?.classList.toggle(
       'hidden',
       !(showExtras && document.body.classList.contains('fullscreen-mode'))
@@ -3780,6 +3840,9 @@ class EpoxyApplication {
     const touchSelect = byId<HTMLSelectElement>('touch-style-select');
     if (touchSelect) touchSelect.value = style;
     this.ensureDungeonArt();
+    const skin = interfaceSkinFor(style);
+    if (skin) document.documentElement.dataset.skin = skin;
+    else delete document.documentElement.dataset.skin;
     // The characters on offer depend on the style.
     this.displaySelectors.setupPlayerSkinSelector();
     // The LCD grid only renders where the style allows it: shown off and disabled elsewhere,

@@ -150,3 +150,98 @@ describe('landscape board layout (text checks)', () => {
     }
   });
 });
+
+describe('phone screens (text checks)', () => {
+  const inMedia = (selector: string, ...queries: string[]) =>
+    RULES.filter((r) => r.selectors.includes(selector) && queries.every((q) => r.media.some((m) => m.includes(q))));
+  const value = (selector: string, property: string, ...queries: string[]) =>
+    inMedia(selector, ...queries)
+      .map((r) => decl(r.body, property))
+      .filter((found) => found !== null)
+      .pop();
+
+  const COARSE = '(pointer: coarse)';
+  const LANDSCAPE_PHONE = '(max-height: 600px)';
+
+  it('lets the level list scroll with its dialog on a phone on its side, Close pinned', () => {
+    expect(value('.scores-table-wrapper', 'max-height', COARSE, LANDSCAPE_PHONE)).toBe('none');
+    expect(value('.scores-table-wrapper', 'overflow-y', COARSE, LANDSCAPE_PHONE)).toBe('visible');
+    expect(value('.scores-table-wrapper', 'flex', COARSE, LANDSCAPE_PHONE)).toBe('none');
+    expect(value('.scores-footer', 'position', COARSE, LANDSCAPE_PHONE)).toBe('sticky');
+  });
+
+  it('keeps the compact editor buttons on a phone on its side', () => {
+    expect(value('#editor-view .hud-btn', 'min-height', COARSE, LANDSCAPE_PHONE)).toBe('32px');
+  });
+
+  it('keeps the pinned actions off the inventory of a phone on its side', () => {
+    const panel = 'body:not(.touch-overlay) .play-shell .hud-panel';
+    expect(value(`${panel} .inventory-section`, 'padding-block', COARSE, LANDSCAPE_PHONE)).toBe('0');
+    expect(CSS.replace(/\s+/g, ' ')).toContain(`${panel} :is(.hud-Quick-actions, .hud-action-grid) { gap: 0.1rem; }`);
+  });
+
+  it('leaves the first line of a portrait full screen editor to the button that leaves full screen', () => {
+    const toolbar = 'body.fullscreen-mode.editor-mode .editor-toolbar';
+    expect(value(toolbar, 'margin-top', COARSE, 'orientation: portrait')).toBe('calc(44px + 0.4rem)');
+  });
+
+  it('wraps the last editor toolbar group', () => {
+    expect(value('.editor-toolbar-end', 'flex-wrap')).toBe('wrap');
+  });
+
+  it('gives dialog text fields the touch height and dialog buttons the 12px floor', () => {
+    const field = ".modal-dialog input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])";
+    // The selector list splitter breaks the :not() list, so the field is looked up in the source.
+    expect(CSS.replace(/\s+/g, ' ')).toContain(`.modal-dialog select, ${field}, .appearance-card button`);
+    for (const selector of ['.modal-dialog .hud-btn', '#appearance-close']) {
+      expect(value(selector, 'font-size', COARSE), selector).toBe('max(12px, 0.75rem)');
+    }
+  });
+
+  it('keeps the detail of a pack reachable in "My packs" on a phone, upright or on its side', () => {
+    expect(value('.packs-layout > *', 'flex', '(max-width: 720px)')).toBe('none');
+    expect(value('.packs-detail', 'overflow', '(max-width: 720px)')).toBe('visible');
+    expect(value('.modal-dialog.wide-dialog.packs-dialog', 'overflow-y', COARSE, LANDSCAPE_PHONE)).toBe('auto');
+    expect(value('.packs-layout', 'flex', COARSE, LANDSCAPE_PHONE)).toBe('none');
+    expect(value('.packs-layout', 'overflow', COARSE, LANDSCAPE_PHONE)).toBe('visible');
+    expect(value('.packs-detail', 'overflow', COARSE, LANDSCAPE_PHONE)).toBe('visible');
+  });
+
+  it('scrolls the library column of "My packs" on a short screen, the list keeping two rows', () => {
+    expect(value('.packs-library', 'overflow-y')).toBe('auto');
+    expect(value('.packs-library > *', 'flex-shrink')).toBe('0');
+    expect(value('.packs-library > .packs-list', 'flex-shrink')).toBe('1');
+    expect(value('.packs-library > .packs-list:has(> li + li)', 'min-height')).toBe('11.25rem');
+  });
+
+  it('unpins the actions where the panel of a phone on its side is shorter than its content', () => {
+    const actions = 'body:not(.touch-overlay) .play-shell .hud-panel .hud-Quick-actions';
+    expect(value(actions, 'position', COARSE, 'orientation: landscape', '(max-height: 374px)')).toBe('static');
+    // The last rule wins: it has to come after the one that pins them.
+    expect(inMedia(actions, COARSE, 'orientation: landscape').map((r) => decl(r.body, 'position'))).toEqual(['sticky', 'static']);
+  });
+
+  it('sticks the column titles of the level list to the edge of its dialog on a phone on its side', () => {
+    const padding = value('.modal-dialog', 'padding');
+    expect(padding).toBe('1.4rem');
+    expect(value('.scores-table th', 'top', COARSE, LANDSCAPE_PHONE)).toBe(`-${padding}`);
+  });
+
+  it('also leaves that line to the button on a tablet on its side', () => {
+    const toolbar = 'body.fullscreen-mode.editor-mode .editor-toolbar';
+    expect(value(toolbar, 'margin-top', '(pointer: coarse) and (min-height: 601px)')).toBe('calc(44px + 0.4rem)');
+  });
+
+  it('keeps the full screen editor tools clear of that button on a short screen on its side', () => {
+    const toolbar = 'body.fullscreen-mode.editor-mode .editor-toolbar';
+    const short = [COARSE, 'orientation: landscape', LANDSCAPE_PHONE];
+    expect(value(toolbar, 'display', ...short)).toBe('block');
+    expect(value(`${toolbar}::before`, 'float', ...short)).toBe('right');
+    expect(value(`${toolbar}::before`, 'width', ...short)).toBe('10rem');
+    expect(value(`${toolbar} .editor-toolbar-group`, 'display', ...short)).toBe('contents');
+    expect(value(`${toolbar} .editor-toolbar-end`, 'display', ...short)).toBe('contents');
+    const menu = 'body.fullscreen-mode.editor-mode .editor-stamps-menu';
+    expect(value(menu, 'max-height', ...short)).toBe('calc(100dvh - 6rem)');
+    expect(value(menu, 'overflow-y', ...short)).toBe('auto');
+  });
+});

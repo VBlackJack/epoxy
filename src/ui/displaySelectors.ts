@@ -21,7 +21,7 @@ import type { CompiledLevel } from '../core/types';
 import type { LevelEditor } from '../editor/LevelEditor';
 import type { PixelRenderer } from '../render/PixelRenderer';
 import { AUTO_QUALITY_ID, parseQuality, QUALITY_LEVELS } from '../render/renderSettings';
-import { effectivePlayerSkin, parsePlayerSkin, playerSkinLabelKey, playerSkinsForStyle } from '../render/playerSkin';
+import { effectivePlayerSkin, parsePlayerSkin, playerSkinLabelKey, playerSkinsForStyle, type PlayerSkinId } from '../render/playerSkin';
 import { getRenderStyle } from '../render/styles/renderStyles';
 import { AUTO_THEME_ID, BIOME_ACCENT_CSS_VAR, DEFAULT_THEME_ID } from './uiConstants';
 import { byId } from './domLookup';
@@ -139,15 +139,20 @@ export class DisplaySelectors {
       select.appendChild(opt);
     }
     select.onchange = () => {
-      this.host.renderer().setPlayerSkin(parsePlayerSkin(select.value));
-      this.host.syncBoardBackdrop();
-      this.host.saveUserSettings();
-      // The HUD portrait is drawn with the skin.
-      this.host.rebuildHudIcons();
-      this.host.updateHUD();
-      // The palette buttons of the player start hold the character too.
-      if (this.host.isEditorMode()) this.host.editor()?.buildUI();
+      this.applyPlayerSkin(parsePlayerSkin(select.value));
     };
+  }
+
+  applyPlayerSkin(skin: PlayerSkinId): void {
+    this.host.renderer().setPlayerSkin(skin);
+    this.setupPlayerSkinSelector();
+    this.host.syncBoardBackdrop();
+    this.host.saveUserSettings();
+    // The HUD portrait is drawn with the skin.
+    this.host.rebuildHudIcons();
+    this.host.updateHUD();
+    // The palette buttons of the player start hold the character too.
+    if (this.host.isEditorMode()) this.host.editor()?.buildUI();
   }
 
   applyTheme(themeId: string): void {

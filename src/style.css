@@ -757,6 +757,65 @@ body #viewport-overlay.end-win .action-btn.primary {
   }
 }
 
+/* A card taller than the board scrolls inside its own box, so that its first and last lines stay reachable */
+.viewport-overlay .overlay-card {
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.overlay-card > * {
+  flex-shrink: 0;
+}
+
+/* A small phone on its side: the board column is hardly wider than a button, so the card gives up its air */
+@media (orientation: landscape) and (max-height: 360px) and (max-width: 640px) {
+  body:not(.touch-overlay) #viewport-overlay {
+    padding: 4px;
+  }
+
+  body:not(.touch-overlay) #viewport-overlay .overlay-card {
+    gap: 0.2rem;
+    padding: 0.35rem;
+  }
+
+  body:not(.touch-overlay) #viewport-overlay h2 {
+    font-size: 1rem;
+  }
+
+  body:not(.touch-overlay) #viewport-overlay .overlay-card p {
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+
+  body:not(.touch-overlay) #viewport-overlay .overlay-actions {
+    gap: 0.25rem;
+    margin-top: 0.15rem;
+  }
+
+  body:not(.touch-overlay) #viewport-overlay .action-btn {
+    padding: 0.25rem 0.3rem;
+    font-size: 0.78rem;
+  }
+
+  /* The death card is held low to spare the fatal cell: its two buttons share one row */
+  body:not(.touch-overlay) #viewport-overlay.end-dead .action-btn {
+    flex-basis: 3.5rem;
+  }
+}
+
+/* The same phone in full screen: tighter edges let all the pause buttons stand in view */
+@media (orientation: landscape) and (max-height: 360px) {
+  body.touch-overlay .play-shell .lcd-screen #viewport-overlay {
+    padding: calc(6px + var(--safe-top)) calc(6px + var(--safe-right)) calc(6px + var(--safe-bottom))
+      calc(6px + var(--safe-left));
+  }
+
+  body.touch-overlay #viewport-overlay .overlay-card {
+    gap: 0.35rem;
+    padding: 0.6rem;
+  }
+}
+
 /* Death: a light veil and a small card on the side that leaves the fatal cell in view */
 body .viewport-overlay.end-dead {
   background: rgba(10, 12, 16, 0.35);
@@ -1199,7 +1258,7 @@ body.fullscreen-mode #hud-btn-options-drawer {
 }
 
 /* A small button reaches the smallest target, and the comfortable one with a coarse pointer. :where keeps the
-   specificity at zero, so the compact landscape phone rule (32 px) stays in charge there. */
+   specificity at zero, so the compact landscape phone rules (32 px in the HUD panel and the editor) win there. */
 :where(.hud-btn.small),
 .hud-password-badge {
   min-height: var(--target-min);
@@ -1285,6 +1344,8 @@ body.editor-mode #app {
 .editor-toolbar-end {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.3rem;
 }
 
@@ -2437,6 +2498,12 @@ body.fullscreen-mode .view-section {
   color: var(--accent-yellow);
 }
 
+/* Appearance button: the word, or the palette picture where the one-row header has no room for it */
+.appearance-btn svg {
+  display: none;
+  vertical-align: middle;
+}
+
 /* PC with a wide window: the header holds on one row */
 @media (min-width: 1360px) {
   .top-bar {
@@ -2491,6 +2558,27 @@ body.fullscreen-mode .view-section {
 
   .top-bar .help-icon-btn {
     min-width: 1.8rem;
+  }
+
+  /* The picture takes the height of its neighbours' line, not its own */
+  .top-bar .appearance-btn {
+    display: inline-flex;
+    align-items: center;
+    align-self: stretch;
+    padding-block: 0;
+  }
+
+  .appearance-btn svg {
+    display: block;
+  }
+
+  /* The word stays the accessible name */
+  .appearance-btn-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .top-controls,
@@ -3057,6 +3145,20 @@ body.fullscreen-mode .view-section {
   flex-direction: column;
   gap: 0.5rem;
   min-height: 0;
+  overflow-y: auto;
+}
+
+/* The column scrolls when its controls outgrow it, so only the list gives up height, down to two rows */
+.packs-library > * {
+  flex-shrink: 0;
+}
+
+.packs-library > .packs-list {
+  flex-shrink: 1;
+}
+
+.packs-library > .packs-list:has(> li + li) {
+  min-height: 11.25rem;
 }
 
 .packs-library h4,
@@ -3726,6 +3828,15 @@ p.packs-empty,
   .packs-layout {
     flex-direction: column;
     overflow-y: auto;
+  }
+
+  /* Stacked columns keep their height and the layout scrolls: shrunk, the detail of a pack has none left */
+  .packs-layout > * {
+    flex: none;
+  }
+
+  .packs-detail {
+    overflow: visible;
   }
 
   .packs-library {
@@ -5072,7 +5183,10 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
   #options-drawer select,
   #options-drawer summary,
   .modal-dialog button,
-  .modal-dialog select {
+  .modal-dialog select,
+  .modal-dialog input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+  .appearance-card button,
+  .appearance-card select {
     min-height: 44px;
   }
 
@@ -5109,8 +5223,57 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
   #options-drawer .hud-btn,
   #options-drawer .drawer-section-title,
   #options-drawer .hint-text,
-  #options-drawer .import-formats-hint {
+  #options-drawer .import-formats-hint,
+  .modal-dialog .hud-btn,
+  #appearance-close {
     font-size: max(12px, 0.75rem);
+  }
+}
+
+/* The first line of a full screen editor belongs to the button that leaves full screen */
+@media (pointer: coarse) and (orientation: portrait), (pointer: coarse) and (min-height: 601px) {
+  body.fullscreen-mode.editor-mode .editor-toolbar {
+    margin-top: calc(44px + 0.4rem);
+  }
+}
+
+/* On its side and short of height, the editor cannot give up that line: the tools flow around the button. Only
+   the first line is shortened, so every group is dissolved: kept whole, they cost lines the map needs */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
+  body.fullscreen-mode.editor-mode .editor-toolbar {
+    display: block;
+  }
+
+  body.fullscreen-mode.editor-mode .editor-toolbar::before {
+    content: '';
+    float: right;
+    width: 10rem;
+    height: 2rem;
+  }
+
+  body.fullscreen-mode.editor-mode .editor-toolbar .editor-toolbar-group,
+  body.fullscreen-mode.editor-mode .editor-toolbar .editor-toolbar-end {
+    display: contents;
+  }
+
+  body.fullscreen-mode.editor-mode .editor-toolbar .editor-toolbar-separator {
+    display: none;
+  }
+
+  body.fullscreen-mode.editor-mode .editor-toolbar .hud-btn {
+    margin: 0 0.25rem 0.25rem 0;
+    vertical-align: top;
+  }
+
+  body.fullscreen-mode.editor-mode .editor-toolbar .editor-stamps {
+    display: inline-block;
+    vertical-align: top;
+  }
+
+  /* Its button can sit on the second line: the menu then scrolls inside the screen */
+  body.fullscreen-mode.editor-mode .editor-stamps-menu {
+    max-height: calc(100dvh - 6rem);
+    overflow-y: auto;
   }
 }
 
@@ -5176,4 +5339,195 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
     bottom: 0;
     background: var(--panel-bg);
   }
+
+  /* The pinned actions of a panel short of height must not cover the last slots: keep its content tight */
+  body:not(.touch-overlay) .play-shell .hud-panel .inventory-section {
+    padding-block: 0;
+  }
+
+  body:not(.touch-overlay) .play-shell .hud-panel :is(.hud-Quick-actions, .hud-action-grid) {
+    gap: 0.1rem;
+  }
+
+  /* The level list scrolls with its dialog, else the filters and footer leave no room for one row */
+  .scores-table-wrapper {
+    flex: none;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  /* The column titles stick to the edge of the dialog, over its padding, as Close does below */
+  .scores-table th {
+    top: -1.4rem;
+  }
+
+  /* Close stays in view at the bottom of the scrolling dialog, over its padding */
+  .scores-footer {
+    position: sticky;
+    bottom: -1.4rem;
+    margin-bottom: -1.4rem;
+    padding-block: 0.4rem;
+    background: inherit;
+  }
+
+  /* "My packs" scrolls as a whole: clipped to the room between title and Close, its columns show a few lines */
+  .modal-dialog.wide-dialog.packs-dialog {
+    overflow-y: auto;
+  }
+
+  .packs-layout {
+    flex: none;
+    overflow: visible;
+  }
+
+  .packs-detail {
+    overflow: visible;
+  }
+
+  /* The editor keeps its compact buttons here, so the map keeps its height */
+  #editor-view .hud-btn {
+    min-height: 32px;
+  }
+}
+
+/* Under 375px of height the panel is shorter than its content: pinned actions would sit on the inventory */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 374px) {
+  body:not(.touch-overlay) .play-shell .hud-panel .hud-Quick-actions {
+    position: static;
+  }
+}
+
+/* DUNGEON SKIN: the interface of the painted dungeon style, in dark warm stone, old gold and parchment. The rules sit
+   behind :where so that they weigh as the base rules they replace, and every state rule above still applies. */
+:root[data-skin='dungeon'] {
+  --skin-stone-deep: #140f0a;
+  --skin-stone: #221a12;
+  --skin-stone-raised: #33281c;
+  --skin-edge: #5c4a30;
+  --skin-edge-control: #9a7b46;
+  --skin-gold: #d8a532;
+  --skin-gold-bright: #f3c969;
+  --skin-parchment: #f1e3c2;
+  --skin-parchment-dim: #c7b38b;
+  --bg-dark: var(--skin-stone-deep);
+  --panel-bg: var(--skin-stone);
+  --text-main: var(--skin-parchment);
+  --text-muted: var(--skin-parchment-dim);
+  --accent-orange: var(--skin-gold);
+  --accent-yellow: var(--skin-gold-bright);
+  /* The biome accent is written on the root element by script */
+  --biome-accent: var(--skin-gold) !important;
+  --control-bg: var(--skin-stone-raised);
+  --control-border: var(--skin-edge-control);
+}
+
+:where(:root[data-skin='dungeon']) body {
+  background: radial-gradient(circle at center, #2b2015 0%, #0c0906 100%);
+}
+
+:where(:root[data-skin='dungeon']) .brand-title {
+  text-shadow: 0 0 8px rgba(216, 165, 50, 0.4);
+}
+
+:where(:root[data-skin='dungeon']) :is(.top-bar, .options-drawer, .modal-dialog, .overlay-card, .drop-card, .fatal-error-card) {
+  background-color: var(--skin-stone);
+}
+
+:where(:root[data-skin='dungeon']) :is(.top-bar, .drawer-header) {
+  border-bottom-color: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) :is(.drawer-section, .help-section, .editor-panel, .editor-toolbar, .editor-stamps-menu, .editor-section, .mobile-touch-bar) {
+  background-color: #2a2016;
+  border-color: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) .lcd-screen {
+  background-color: var(--skin-stone-deep);
+  border-color: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) .viewport-wrapper {
+  border-color: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) .hud-panel {
+  border-color: var(--skin-edge);
+  border-top-color: var(--biome-accent);
+}
+
+:where(:root[data-skin='dungeon']) :is(.led-box, .hud-mini-stats, .inventory-section, .hud-players, .editor-palette-grid, .editor-tile-description, .editor-status-bar, .scores-chapter-summary, .dpad-center) {
+  background-color: var(--skin-stone-deep);
+  border-color: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) .scores-table th {
+  background-color: var(--skin-stone-deep);
+}
+
+:where(:root[data-skin='dungeon']) :is(.scores-table th, .scores-table td, .scores-table-wrapper, .scores-chapter, .playtest-options, .playtest-fieldset, .save-into-fieldset, .music-tracks) {
+  border-color: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) .editor-stage {
+  box-shadow: 0 0 0 2px var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) .editor-toolbar-separator {
+  background: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) :is(.nav-btn, .hud-btn, .action-btn, .locale-select, .editor-input, .editor-tab-btn, .palette-item-btn, .packs-row, .packs-level, .packs-tws-row, .dpad-btn, .mobile-pad-btn, .editor-coords-badge) {
+  background-color: var(--skin-stone-raised);
+  border-color: var(--skin-edge-control);
+}
+
+:where(:root[data-skin='dungeon']) :is(.mode-switch-group, .inv-slot) {
+  background-color: var(--skin-stone-deep);
+  border-color: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) :is(.editor-stamp-item, .editor-issue-row, .editor-rail-segment, .editor-rail-active, .editor-connection-goto) {
+  border-color: var(--skin-edge);
+}
+
+/* The base rules of these states name their own dark blue */
+:root[data-skin='dungeon'] :is(.nav-btn:disabled, .nav-btn.active:disabled) {
+  background: var(--skin-stone-raised);
+  border-color: var(--skin-edge-control);
+}
+
+:root[data-skin='dungeon'] :is(.nav-btn.active, .hud-btn.primary, .action-btn.primary, .editor-tab-btn.active, .scores-filter-pills .hud-btn.active):not(:disabled) {
+  background: var(--skin-gold);
+  border-color: var(--skin-gold);
+  color: #1a1209;
+}
+
+:root[data-skin='dungeon'] :is(.hud-password-badge:hover, button.editor-issue-row:hover, .editor-connection-goto:hover, .palette-item-btn[aria-pressed='true'], .packs-row.selected, .inv-slot.owned) {
+  background-color: #43331f;
+}
+
+:root[data-skin='dungeon'] :is(.inv-slot.owned, .palette-item-btn[aria-pressed='true']) {
+  border-color: var(--skin-gold-bright);
+}
+
+:root[data-skin='dungeon'] .scores-table tr.current-level-row {
+  background: rgba(216, 165, 50, 0.18);
+}
+
+/* The phone chrome over the board, left alone when the player asked for more contrast */
+@media not ((prefers-contrast: more) or (prefers-reduced-transparency: reduce)) {
+  body.touch-overlay:is(:root[data-skin='dungeon'] *) {
+    --overlay-panel-bg: rgba(34, 26, 18, 0.9);
+    --overlay-panel-border: rgba(20, 15, 10, 0.95);
+    --overlay-text: var(--skin-parchment);
+  }
+
+  body.touch-overlay.touch-drawers:is(:root[data-skin='dungeon'] *) {
+    --touch-drawer-bg: rgba(34, 26, 18, 0.97);
+  }
+}
+
+body.touch-overlay.touch-drawers:is(:root[data-skin='dungeon'] *) .touch-drawer-close {
+  border-color: var(--skin-edge-control);
 }
