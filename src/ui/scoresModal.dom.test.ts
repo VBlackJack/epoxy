@@ -104,3 +104,61 @@ describe('ScoresModal search (DOM)', () => {
     expect(live()).toBe('1 niveau affich\u00e9');
   });
 });
+
+describe('ScoresModal level choice (DOM)', () => {
+  let started: number[];
+  let closed: number;
+
+  const press = (key: string): void => {
+    document.getElementById('scores-search-input')?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  };
+
+  const mount = (records: ReturnType<ScoresModalHost['records']> = {}, levels: CompiledLevel[] = LEVELS): void => {
+    mountModals('scores-modal');
+    vi.spyOn(ConfigRegistry, 'getLevels').mockReturnValue(levels);
+    started = [];
+    closed = 0;
+    const modal = new ScoresModal({
+      ...host(),
+      records: () => records,
+      closeModal: () => void closed++,
+      startLevelByIndex: (index) => void started.push(index)
+    });
+    modal.bind();
+    modal.populate(true);
+  };
+
+  const row = (index: number): HTMLTableRowElement => document.querySelectorAll<HTMLTableRowElement>('#scores-table-body tr')[index];
+
+  it('plays a level from a click anywhere on its row, once', () => {
+    mount();
+    row(1).cells[1].click();
+    expect(started).toEqual([1]);
+    row(2).querySelector('button')?.click();
+    expect(started).toEqual([1, 2]);
+    expect(closed).toBe(2);
+    row(0).cells[row(0).cells.length - 1].click();
+    expect(started).toEqual([1, 2]);
+  });
+
+  it('plays the first playable match on Enter in the search field, and nothing without a match or a search', () => {
+    const levels = LEVELS.map((level, i) => (i < 2 ? ({ ...level, missingStart: true } as CompiledLevel) : level));
+    mount({}, levels);
+    press('Enter');
+    type('zzz');
+    press('Enter');
+    expect(started).toEqual([]);
+    type('a');
+    // Every level matches; the first two cannot be entered.
+    press('Enter');
+    expect(started).toEqual([2]);
+  });
+
+  it('marks a solved level with a check mark and its text', () => {
+    mount({ b: { bestTimeRemaining: 0, minSteps: 4, bestScore: 1 } });
+    const mark = row(1).querySelector('.scores-solved');
+    expect(mark?.querySelector('[aria-hidden="true"]')?.textContent).toBe('\u2713');
+    expect(mark?.querySelector('.sr-only')?.textContent).toBe('Solved');
+    expect(row(0).querySelector('.scores-solved')).toBeNull();
+  });
+});
