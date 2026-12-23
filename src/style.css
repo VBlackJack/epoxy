@@ -5217,7 +5217,7 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
 }
 
 /* The first line of a full screen editor belongs to the button that leaves full screen */
-@media (pointer: coarse) and (orientation: portrait) {
+@media (pointer: coarse) and (orientation: portrait), (pointer: coarse) and (min-height: 601px) {
   body.fullscreen-mode.editor-mode .editor-toolbar {
     margin-top: calc(44px + 0.4rem);
   }

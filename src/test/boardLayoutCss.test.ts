@@ -219,4 +219,9 @@ describe('phone screens (text checks)', () => {
     expect(padding).toBe('1.4rem');
     expect(value('.scores-table th', 'top', COARSE, LANDSCAPE_PHONE)).toBe(`-${padding}`);
   });
+
+  it('also leaves that line to the button on a tablet on its side', () => {
+    const toolbar = 'body.fullscreen-mode.editor-mode .editor-toolbar';
+    expect(value(toolbar, 'margin-top', '(pointer: coarse) and (min-height: 601px)')).toBe('calc(44px + 0.4rem)');
+  });
 });
