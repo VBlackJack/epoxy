@@ -150,23 +150,32 @@ Entrées de palette, une par monstre ; `Maj+R` tourne la créature sous le curse
 | Nibble | Fuit sur l'axe de plus grande distance, se repose un pas après chaque pas |
 | Blinky | Tout droit, sinon gauche, droite, demi-tour ; l'eau ne l'arrête pas ; ne presse aucune dalle, n'actionne aucun interrupteur |
 | Bébé Blinky | Comme Blinky, mais la glace et les sols de force l'entraînent, et il actionne dalles et interrupteurs |
-| Limpy / Limpa | Suivent le mur à leur droite / à leur gauche |
+| Limpy / Limpa | Suivent le mur à leur droite / à leur gauche : limpy essaie droite, tout droit, gauche, demi-tour ; limpa essaie gauche, tout droit, droite, demi-tour |
 | Omni | Lent, direction aléatoire ; après avoir posé le pied sur de la boue, il en laisse derrière lui |
-| Marcheur (CC3D) | Tout droit ; direction aléatoire s'il est bloqué ; avance en quatre ticks |
+| Marcheur (CC3D) | Tout droit ; bloqué, il tire une direction au hasard et attend si elle est bloquée aussi |
 | Jambes vertes / rouges | Tout droit, sinon droite, gauche, demi-tour / tout droit, sinon gauche, droite, demi-tour |
 | Hurleur | Le feu ne l'arrête pas ; fait fondre le bloc de glace sur sa route ; ne presse aucune dalle |
 | Bébé hurleur | Comme le Hurleur, mais la glace et les sols de force l'entraînent, et il actionne les dalles |
 
 Les monstres d'origine CC3D tuent au contact.
 
+- **Allure** (niveaux natifs et convertis ; 20 ticks par seconde). Sur un sol simple, les monstres de ce tableau font un pas tous les quatre ticks, sauf Omni, Snappy et Nibble, qui en font un tous les huit.
+- **Jambes sur une dalle** (niveaux CC3D convertis seulement). Une dalle de couleur sous des jambes vertes ou rouges change l'ordre des directions essayées ; sur une dalle bleue, elles en tirent une au hasard.
+- **Début de partie** (niveaux CC3D convertis seulement). Monstres, robots et sols mouvants attendent votre premier pas. Quand aucun premier pas n'est sûr et qu'au moins un est mortel, la partie démarre dès le chargement du niveau.
+
 ### 2.3 Terrain et blocs CC3D ajoutés au format de pack 15
 
 La conversion les utilise à la place des équivalents d'Epoxy. Les niveaux convertis avant gardent les anciennes tuiles jusqu'à une nouvelle conversion.
 
-- **Terre CC3D** (`Terre (CC3D)`). Le joueur la dégage en y marchant et les monstres ne peuvent pas y entrer. Un bloc de terre ou un bloc de couleur qui y entre la change en sol et survit ; un bloc de glace passe dessus et la laisse intacte. Les miroirs et les tourelles sont refusés. Déclarée exacte. La terre qu'un bloc de terre fabrique dans l'eau reste la terre simple d'Epoxy, qui refuse les blocs : cet écart reste porté par l'eau et le bloc de terre.
-- **Mur apparaissant CC3D** (`Mur apparaissant (CC3D)`). Ressemble à un sol. Il devient un mur quand le joueur le heurte, quand un bloc poussé ou glissant le heurte ou quand un monstre essaie d'y entrer (la poussée, la glissade ou le pas est refusé). Un monstre qui traverse les tuiles pleines n'est pas arrêté et ne révèle rien. Exact sauf à côté d'un golem jaune, d'un marcheur, d'un omni, d'un limpa ou d'un limpy (approximatif) : tout autre monstre qui marche le révèle en phase et continue comme celui de CC3D (cc3dEvidenceAppearingWall.test.ts), le golem jaune ne le révèle pas, le marcheur et l'omni tirent ensuite leur direction au hasard, et le limpa et le limpy prennent un autre côté à un carrefour avant le mur.
-- **Gelée CC3D** (`Gelée (CC3D)`). Tue le joueur et la plupart des monstres. Un joueur qui porte à la fois les bottes de feu et les bottes d'eau survit et change la case en sol. Un bloc est détruit en nettoyant la gelée. Déclarée exacte. La traînée de gelée de l'omni reste la gelée simple d'Epoxy.
-- **Bloc de glace CC3D** (`Bloc de glace (CC3D)`). Glisse sur la glace et les sols de force, change l'eau en glace et fond en eau dans le feu. Une poussée déplace aussi les blocs de terre, de glace, de couleur et à flèches alignés devant lui ; un mur, le bord de la carte ou un bloc qui glisse devant refuse toute la poussée. Il glisse par-dessus les barrières de sécurité sans les ouvrir et sur la terre CC3D sans la dégager. Déclaré exact, comme les blocs de couleur et les deux barrières de sécurité désormais ; le bloc de terre reste approximatif (feu, objets et terre de l'eau).
+- **Terre CC3D** (`Terre (CC3D)`). Le joueur la dégage en y marchant et les monstres ne peuvent pas y entrer. Un bloc de terre ou un bloc de couleur qui y entre la change en sol et survit ; un bloc de glace passe dessus et la laisse intacte. Les miroirs et les tourelles sont refusés. Déclarée exacte. La terre qu'un bloc de terre fabrique dans l'eau est aussi de la terre CC3D.
+- **Mur apparaissant CC3D** (`Mur apparaissant (CC3D)`). Ressemble à un sol. Il devient un mur quand le joueur le heurte, quand un bloc poussé ou glissant le heurte ou quand un monstre essaie d'y entrer (la poussée, la glissade ou le pas est refusé). Un monstre qui traverse les tuiles pleines n'est pas arrêté et ne révèle rien. Les niveaux convertis sont déclarés exacts, sauf à côté d'un golem jaune, d'un marcheur, d'un omni, d'un limpa ou d'un limpy (approximatif). Dans ce cas, le golem jaune ne le révèle pas, et le marcheur et l'omni tirent ensuite leur direction au hasard. Le limpa et le limpy continuent comme sur le moteur CC3D dans toutes les dispositions essayées, mais cela n'a jamais été observé dans le jeu. Les autres monstres qui marchent concordent avec le moteur CC3D, sauf que celui qui est porté dans le mur par la glace fait demi-tour un tick plus tard (cc3dEvidenceAppearingWall.test.ts, cc3dPlayStart.test.ts).
+- **Gelée CC3D** (`Gelée (CC3D)`). Tue le joueur et la plupart des monstres. Un joueur qui porte à la fois les bottes de feu et les bottes d'eau survit et change la case en sol. Un bloc est détruit en nettoyant la gelée. Déclarée exacte. La traînée de gelée de l'omni est aussi de la gelée CC3D.
+- **Bloc de glace CC3D** (`Bloc de glace (CC3D)`). Glisse sur la glace et les sols de force, change l'eau en glace et fond en eau dans le feu. Une poussée déplace aussi les blocs de terre, de glace, de couleur et à flèches alignés devant lui ; un mur, le bord de la carte ou un bloc qui glisse devant refuse toute la poussée. Il glisse par-dessus les barrières de sécurité sans les ouvrir et sur la terre CC3D sans la dégager. Déclaré exact, comme les blocs de couleur, le bloc de terre et les deux barrières de sécurité.
+- **Fonte** (niveaux CC3D convertis). Un hurleur ne fait fondre un bloc de glace que lorsque le bloc est au repos, sur n'importe quel sol.
+- **Bloc de couleur dans l'eau.** Il devient un pont sur lequel on marche. Dans les niveaux CC3D convertis, un autre bloc peut être poussé sur le pont puis plus loin, jusque dans la case d'eau suivante, et les faisceaux des robots le traversent. Les monstres, les faisceaux et les tirs sur un pont n'ont jamais été observés dans le vrai jeu. Les niveaux Epoxy natifs ne changent pas : le pont n'accepte aucun bloc.
+- **Sous une porte ou un socket** (niveaux CC3D convertis). La terre ou un socket placé sous une porte ou un socket reste quand le dessus s'ouvre, jusqu'à votre prochain pas sur la case.
+- **Clés, outils et orbes** (niveaux CC3D convertis, et niveaux sur le moteur CC3D). Ils sont pris quand le pas vers eux commence ; un poisson est pris quand le pas se termine.
+- **Téléporteurs** (niveaux CC3D convertis). Un bloc poussé traverse à la fin de son pas. Un monstre au repos quitte le patin où il a été envoyé. Avec deux patins de même couleur côte à côte, un bloc ou un monstre qui quitte l'un pour l'autre s'y arrête, alors que le moteur CC3D le fait traverser de nouveau.
 - **Placement.** Entrées de palette.
 
 ## 3. Venus d'Epoxy

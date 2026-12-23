@@ -150,23 +150,32 @@ Palette entries, one per monster; `Shift+R` turns the creature under the cursor.
 | Nibble | Runs away along the axis of greater distance, rests a step after each step |
 | Blinky | Straight, else left, right, back; water does not stop it; presses no plate, works no switch |
 | Baby Blinky | Like Blinky, but ice and force floors carry it, and it works plates and switches |
-| Limpy / Limpa | Follow the wall on their right / left |
+| Limpy / Limpa | Follow the wall on their right / left: limpy tries right, ahead, left, back; limpa tries left, ahead, right, back |
 | Omni | Slow, random direction; once it stood on slime it leaves slime behind |
-| Walker (CC3D) | Straight; random direction when blocked; steps in four ticks |
+| Walker (CC3D) | Straight; when blocked, one random direction, and a wait if that one is blocked too |
 | Green Legs / Red Legs | Straight, else right, left, back / straight, else left, right, back |
 | Screamer | Fire does not stop it; melts the ice block in its way; presses no plate |
 | Baby Screamer | Like Screamer, but ice and force floors carry it, and it works plates |
 
 The CC3D-origin monsters kill on contact.
 
+- **Pace** (native and converted levels; 20 ticks a second). On plain floor, the monsters of this table step every four ticks, except Omni, Snappy and Nibble, which step every eight.
+- **Legs on a plate** (converted CC3D levels only). A coloured plate under green or red legs changes the order of the directions they try; on a blue plate they draw one at random.
+- **Start of play** (converted CC3D levels only). Monsters, bots and moving floors wait for your first step. When no first step is safe and at least one is deadly, play starts as the level loads.
+
 ### 2.3 CC3D terrain and blocks added in pack format 15
 
 The conversion uses these instead of the Epoxy look-alikes. Levels converted before keep the old tiles until converted again.
 
-- **CC3D dirt** (`Dirt (CC3D)`). The player clears it by walking in and monsters cannot enter. A dirt block or a colour block that enters it turns it into floor and survives; an ice block passes over it and leaves it as it is. Mirrors and turrets are refused. Reported as exact. The dirt that a dirt block makes in water is still the plain Epoxy dirt, which refuses blocks: that difference stays on the water and the dirt block.
-- **CC3D appearing wall** (`Appearing Wall (CC3D)`). Looks like floor. It turns into a wall when the player bumps into it, when a pushed or sliding block hits it or when a monster tries to enter it (the push, slide or step is refused). A monster that walks through solid tiles is not stopped and reveals nothing. Exact except beside a yellow golem, a walker, an omni, a limpa or a limpy (approximate): every other walking monster reveals it in phase and goes on as the CC3D one does (cc3dEvidenceAppearingWall.test.ts), the yellow golem does not reveal it, the walker and the omni draw their way at random afterwards, and the limpa and the limpy take a different side at a junction before the wall.
-- **CC3D slime** (`Slime (CC3D)`). Kills the player and most monsters. A player holding both the fire boots and the water boots survives and turns the cell into floor. A block is destroyed as it cleans the slime. Reported as exact. The slime trail of the omni is still the plain Epoxy slime.
-- **CC3D ice block** (`Ice Block (CC3D)`). Slides on ice and force floors, turns water into ice and melts into water in fire. A push also moves the dirt blocks, ice blocks, colour blocks and arrow blocks lined up ahead of it; a wall, the map edge or a sliding block ahead refuses the whole push. It slides over the security gates without opening them and over CC3D dirt without clearing it. Reported as exact, as are the colour blocks and the two security gates now; the dirt block stays approximate (fire, items and the water dirt).
+- **CC3D dirt** (`Dirt (CC3D)`). The player clears it by walking in and monsters cannot enter. A dirt block or a colour block that enters it turns it into floor and survives; an ice block passes over it and leaves it as it is. Mirrors and turrets are refused. Reported as exact. The dirt that a dirt block makes in water is CC3D dirt too.
+- **CC3D appearing wall** (`Appearing Wall (CC3D)`). Looks like floor. It turns into a wall when the player bumps into it, when a pushed or sliding block hits it or when a monster tries to enter it (the push, slide or step is refused). A monster that walks through solid tiles is not stopped and reveals nothing. Converted levels are reported as exact, except beside a yellow golem, a walker, an omni, a limpa or a limpy (approximate). There the yellow golem does not reveal it, and the walker and the omni draw their way at random afterwards. The limpa and the limpy walk on as on the CC3D engine in every layout tried, but this was never observed in the game. The other walking monsters agree with the CC3D engine, except that one carried into the wall by ice turns back one tick later (cc3dEvidenceAppearingWall.test.ts, cc3dPlayStart.test.ts).
+- **CC3D slime** (`Slime (CC3D)`). Kills the player and most monsters. A player holding both the fire boots and the water boots survives and turns the cell into floor. A block is destroyed as it cleans the slime. Reported as exact. The slime trail of the omni is CC3D slime too.
+- **CC3D ice block** (`Ice Block (CC3D)`). Slides on ice and force floors, turns water into ice and melts into water in fire. A push also moves the dirt blocks, ice blocks, colour blocks and arrow blocks lined up ahead of it; a wall, the map edge or a sliding block ahead refuses the whole push. It slides over the security gates without opening them and over CC3D dirt without clearing it. Reported as exact, as are the colour blocks, the dirt block and the two security gates.
+- **Melting** (converted CC3D levels). A screamer melts an ice block only while the block rests, on any floor.
+- **Colour block in water.** It becomes a bridge you can walk on. On converted CC3D levels another block can be pushed onto the bridge and on from it, even into the next water cell, and robot beams cross it. Monsters, beams and shots over a bridge were never observed in the real game. Native Epoxy levels are unchanged: the bridge takes no block.
+- **Under a door or a socket** (converted CC3D levels). Dirt or a socket lying under a door or a socket stays when the top opens, until your next step onto the cell.
+- **Keys, tools and orbs** (converted CC3D levels, and levels on the CC3D engine). They are taken when the step onto them starts; a fish is taken when it ends.
+- **Teleporters** (converted CC3D levels). A pushed block goes through at the end of its step. A resting monster leaves the pad it was sent to. With two pads of one colour side by side, a block or monster that leaves one onto the other stops there, where the CC3D engine sends it through again.
 - **Placing.** Palette entries.
 
 ## 3. From Epoxy
