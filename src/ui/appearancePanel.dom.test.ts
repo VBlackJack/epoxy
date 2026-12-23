@@ -88,6 +88,19 @@ describe('appearance panel', () => {
     expect(document.activeElement).toBe(card('styles', 'classic90'));
   });
 
+  it('brings the pressed card of a sideways row to the middle of it', async () => {
+    const { panel, opener } = await setup();
+    const box = (left: number, width: number) => ({ left, width, right: left + width }) as DOMRect;
+    const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      // The card moves with its row, as on screen.
+      return this.getAttribute('aria-pressed') === 'true' ? box(500 - (this.parentElement?.scrollLeft ?? 0), 96) : box(0, 300);
+    });
+    panel.open(opener);
+    expect(document.getElementById('appearance-styles')?.scrollLeft).toBe(398);
+    expect(document.getElementById('appearance-heroes')?.scrollLeft).toBe(398);
+    rects.mockRestore();
+  });
+
   it('closes on Escape and gives focus back to the opener', async () => {
     const { panel, opener } = await setup();
     opener.focus();

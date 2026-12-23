@@ -50,6 +50,7 @@ const PICTURES = import.meta.glob('./assets/appearance/*.webp', {
 const PICTURE_FOLDER = './assets/appearance/';
 const HERO_PICTURE_PREFIX = 'hero_';
 const OPEN_BODY_CLASS = 'appearance-open';
+const CARD_GROUP_IDS = ['appearance-styles', 'appearance-heroes'] as const;
 /** Where the panel is a sheet over the lower part of the screen; appearancePanel.css holds the same query. */
 export const LOWER_SHEET_QUERY = '(max-width: 980px) and (orientation: portrait)';
 /** The HD Neon style draws the painted heroes too, as PixelRenderer.characterFamily says. */
@@ -159,7 +160,7 @@ export class AppearancePanel {
     byId<HTMLSelectElement>('appearance-biome-select')?.addEventListener('change', (e) => {
       this.host.applyTheme((e.target as HTMLSelectElement).value);
     });
-    for (const id of ['appearance-styles', 'appearance-heroes']) {
+    for (const id of CARD_GROUP_IDS) {
       const group = byId(id);
       group?.addEventListener('keydown', (e) => moveBetweenCards(group, e));
     }
@@ -187,6 +188,7 @@ export class AppearancePanel {
       restoreScroll = keepScroll(board);
       board.scrollIntoView({ block: 'start' });
     }
+    this.revealPressed();
     this.host.layoutChanged();
   }
 
@@ -207,6 +209,20 @@ export class AppearancePanel {
       label: t(HERO_CHOICES.find((choice) => choice.id === id)?.labelKey ?? id)
     }));
     this.refreshBiome(style);
+    this.revealPressed();
+  }
+
+  /** Where a group is one row that scrolls sideways, brings its pressed card to the middle of it. */
+  private revealPressed(): void {
+    for (const id of CARD_GROUP_IDS) {
+      const group = byId(id);
+      const card = group?.querySelector('[aria-pressed="true"]');
+      if (!group || !card) continue;
+      const row = group.getBoundingClientRect();
+      const box = card.getBoundingClientRect();
+      if (box.left >= row.left && box.right <= row.right) continue;
+      group.scrollLeft += box.left - row.left - (row.width - box.width) / 2;
+    }
   }
 
   private refreshBiome(style: RenderStyleId): void {
