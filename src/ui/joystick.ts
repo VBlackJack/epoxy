@@ -152,6 +152,41 @@ const JOYSTICK_IGNORED_SELECTOR = 'button, a, input, select, textarea, [role="bu
 /** The only mouse button that steers (a mouse stands in for a finger on a desktop test). */
 const PRIMARY_MOUSE_BUTTON = 0;
 
+/** The board surfaces a finger can land on; controls on them belong to themselves. */
+const BOARD_SURFACE_SELECTOR = '.joystick-zone, .viewport-wrapper';
+
+/**
+ * Calls `onSecondFinger` when a finger lands on the board while another one is already down there, and keeps the
+ * event from the joystick, which would otherwise start a gesture for it. Listens on `screen`, an ancestor of the
+ * board surfaces, in the capture phase. Returns a function that stops listening.
+ */
+export function watchSecondFinger(screen: HTMLElement, onSecondFinger: () => void): () => void {
+  const fingers = new Set<number>();
+  const down = (event: PointerEvent): void => {
+    if (event.pointerType === 'mouse') return;
+    const target = event.target as Element | null;
+    if (!target || !target.closest(BOARD_SURFACE_SELECTOR) || target.closest(JOYSTICK_IGNORED_SELECTOR)) return;
+    // A primary touch means no other finger is down: forget any lift that was never reported.
+    if (event.isPrimary) fingers.clear();
+    fingers.add(event.pointerId);
+    if (fingers.size < 2) return;
+    event.stopPropagation();
+    onSecondFinger();
+  };
+  const up = (event: PointerEvent): void => {
+    fingers.delete(event.pointerId);
+  };
+  const document = screen.ownerDocument;
+  screen.addEventListener('pointerdown', down, true);
+  document.addEventListener('pointerup', up, true);
+  document.addEventListener('pointercancel', up, true);
+  return () => {
+    screen.removeEventListener('pointerdown', down, true);
+    document.removeEventListener('pointerup', up, true);
+    document.removeEventListener('pointercancel', up, true);
+  };
+}
+
 interface Gesture {
   pointerId: number;
   startedAt: number;
