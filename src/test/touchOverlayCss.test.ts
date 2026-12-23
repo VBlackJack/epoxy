@@ -19,6 +19,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DRAWER_TOP_SELECTORS } from '../ui/touchOverlay';
 
 const CSS = readFileSync(resolve(__dirname, '../style.css'), 'utf8');
 
@@ -324,5 +325,33 @@ describe('keys and boots slots in narrow layouts', () => {
     }
     const row = hudRules.find((r) => r.selectors.includes('body.touch-overlay .hud-panel .inventory-row-split'));
     expect(row?.body).toMatch(/flex-wrap:\s*wrap/);
+  });
+});
+
+describe('the board stays still when an item is picked up', () => {
+  const BOARD = 'body.touch-overlay.touch-drawers';
+  const STRIP = '.play-shell .lcd-screen .touch-strip';
+  const bodyOf = (selector: string): string => hudRules.find((r) => r.selectors.includes(selector))?.body ?? '';
+
+  it('measures in portrait the room of both strip rows, held or not, without showing it', () => {
+    const html = readFileSync(resolve(__dirname, '../../index.html'), 'utf8');
+    for (const selector of DRAWER_TOP_SELECTORS) expect(html).toContain(`id="${selector.slice(1)}"`);
+    const reserve = bodyOf(`${BOARD}.orientation-portrait .play-shell .lcd-screen .touch-strip-reserve`);
+    expect(reserve).toMatch(/height:\s*calc\(var\(--touch-strip-height\) \+ var\(--touch-strip-held-row\)\)/);
+    expect(reserve).toMatch(/visibility:\s*hidden/);
+    expect(reserve).toMatch(/pointer-events:\s*none/);
+  });
+
+  it('keeps one row in landscape, the held items before the menu button', () => {
+    expect(bodyOf(`${BOARD}.orientation-landscape`)).toMatch(/--touch-strip-held:\s*0px/);
+    expect(bodyOf(`${BOARD}.orientation-landscape ${STRIP} > *`)).toMatch(/grid-row:\s*1/);
+    expect(bodyOf(`${BOARD}.orientation-landscape ${STRIP} .touch-strip-held`)).toMatch(/grid-column:\s*5/);
+    expect(bodyOf(`${BOARD}.orientation-landscape ${STRIP} #touch-tab-menu`)).toMatch(/grid-column:\s*6/);
+    const line = hudRules
+      .filter((r) => r.selectors.includes(`${BOARD} ${STRIP} .touch-strip-held`))
+      .map((r) => r.body)
+      .join('');
+    expect(line).toMatch(/flex-wrap:\s*nowrap/);
+    expect(line).toMatch(/contain:\s*inline-size/);
   });
 });

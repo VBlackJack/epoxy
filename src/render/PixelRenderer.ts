@@ -96,6 +96,8 @@ import {
   LEVEL_FIT_MAX_ZOOM,
   LEVEL_FIT_MIN_TILES_SHORT_SIDE,
   levelTilePixelSize,
+  floatingFitTilePixelSize,
+  FLOATING_FIT_MIN_TILE_CSS_PX,
   pointToGrid
 } from './viewMapping';
 import { Light, LightingLayer } from './LightingLayer';
@@ -141,7 +143,13 @@ import {
 } from './styles/runeward/runewardTiles';
 import { validRunewardArt } from './styles/runeward/runewardArtGuard';
 import { createRetro32SpriteCache, createRetro32ThemeSprites, Retro32SpriteCache } from './retro32';
-import { createRetroHdRecolour, findStyleFamilyErrors, findStylePaletteErrors } from './styles/retroHdPalette';
+import {
+  createRetroHdRecolour,
+  findStyleFamilyErrors,
+  findStylePaletteErrors,
+  type StyleLighting,
+  type StylePaletteData
+} from './styles/retroHdPalette';
 import { type PixelArtEnv, type TerrainArtEnv, type TilePass, FULL_TURN, roundRectPath, CHANNEL_PAINTER_COLORS, CC3D_COLOR_BLOCK_BASES, BLOCK_TYPES, BLOCK_RADIUS_TILE } from './pixelArtEnv';
 import { paintItem } from './pixelItemArt';
 import { paintHiddenWallMarker } from './pixelDeviceArt';
@@ -1021,23 +1029,48 @@ export class PixelRenderer {
     let targetTiles = wantedRows;
     // Level fit: the tile size comes from the map and the canvas, so the zoom is expressed as rows.
     let levelSnap = false;
+    // Set when the whole level is shown in the area the phone overlay leaves free.
+    let wholeLevel = false;
     if (this.fitMode === 'level') {
       const fitW = ctx.canvas.width;
       const fitH = ctx.canvas.height;
       const fitSide = Math.max(1, Math.min(fitW, fitH));
-      const fitTile = levelTilePixelSize(
-        fitW,
-        fitH,
-        mapWidth,
-        mapHeight,
-        wantedRows,
-        this.fitReserve,
-        LEVEL_FIT_MAX_ZOOM,
-        LEVEL_FIT_MIN_TILES_SHORT_SIDE
-      );
+      const r = this.fitReserve;
+      // Only the floating joystick layout measures a strip on top. A closer row count than the
+      // default is the player's choice of large tiles and keeps them.
+      const floating = r.top > 0 && wantedRows >= gridCfg.viewportWidth;
+      // The canvas buffer is in device pixels; the smallest readable tile is stated in CSS pixels.
+      const cssWidth = ctx.canvas.clientWidth;
+      const pixelRatio = cssWidth > 0 ? fitW / cssWidth : 1;
+      const fitTile = floating
+        ? floatingFitTilePixelSize(
+            fitW,
+            fitH,
+            mapWidth,
+            mapHeight,
+            wantedRows,
+            r,
+            FLOATING_FIT_MIN_TILE_CSS_PX * pixelRatio,
+            LEVEL_FIT_MAX_ZOOM,
+            LEVEL_FIT_MIN_TILES_SHORT_SIDE
+          )
+        : levelTilePixelSize(
+            fitW,
+            fitH,
+            mapWidth,
+            mapHeight,
+            wantedRows,
+            r,
+            LEVEL_FIT_MAX_ZOOM,
+            LEVEL_FIT_MIN_TILES_SHORT_SIDE
+          );
+      // Half a pixel of tolerance: the contain size times the map is the free span up to rounding.
+      wholeLevel =
+        floating &&
+        mapWidth * fitTile <= fitW * (1 - r.left - r.right) + 0.5 &&
+        mapHeight * fitTile <= fitH * (1 - r.top - r.bottom) + 0.5;
       targetTiles = fitSide / fitTile;
       const mapFits = mapWidth * fitTile <= fitW && mapHeight * fitTile <= fitH;
-      const r = this.fitReserve;
       const key = [
         engine.getLevel().id, mapWidth, mapHeight, fitW, fitH, mapFits,
         r.left, r.right, r.top, r.bottom
@@ -1097,7 +1130,9 @@ export class PixelRenderer {
 
     const halfW = viewportWidth / 2 - 0.5;
     const halfH = viewportHeight / 2 - 0.5;
-    const insets = this.cameraInsets;
+    // A whole level is centred in the free area itself: the half tile of air of the camera insets
+    // would push an edge of a map that exactly fills it off the canvas.
+    const insets = wholeLevel ? this.fitReserve : this.cameraInsets;
     const insetLeft = insets.left * viewportWidth;
     const insetRight = insets.right * viewportWidth;
     const insetTop = insets.top * viewportHeight;
@@ -1392,12 +1427,13 @@ export class PixelRenderer {
     if (lit) {
       this.addLight('player', this.visualPlayerPos.x - camX, this.visualPlayerPos.y - camY - hop, tilePixelSize, settings);
       const pal = this.pal();
+      const own = this.styleLighting();
       this.lighting.render(
         ctx,
         this.lights,
-        { ambient: pal.lightAmbient, mask: pal.lightMask, vignette: pal.vignetteShade },
+        { ambient: own?.ambient ?? pal.lightAmbient, mask: pal.lightMask, vignette: pal.vignetteShade },
         {
-          ambientAlpha: settings.lightingAmbientAlpha,
+          ambientAlpha: own?.ambientAlpha ?? settings.lightingAmbientAlpha,
           tintAlpha: settings.lightingTintAlpha,
           resolutionDivisor: settings.lightingResolutionDivisor,
           vignetteAlpha: settings.vignetteAlpha,
@@ -1419,6 +1455,13 @@ export class PixelRenderer {
 
     const half = tilePixelSize / 2;
     this.drawIris(ctx, engine, playerPx + half, playerPy + half, tilePixelSize, frameScale, settings);
+  }
+
+  /** The lighting the current style sets for itself, if it sets any. */
+  private styleLighting(): StyleLighting | undefined {
+    const key = this.descriptor().transformKey;
+    if (!key) return undefined;
+    return (ConfigRegistry.getGame().renderStylePalettes?.[key] as StylePaletteData | undefined)?.lighting;
   }
 
   /**
@@ -2583,8 +2626,16 @@ export class PixelRenderer {
     }
   }
 
-  /** The picture of a palette entry; the 'canopy' kind is a floor cell under the roof the editor draws (its id is unused). */
-  public renderIconToDataUrl(kind: 'tile' | 'item' | 'entity' | 'player' | 'canopy', id: string, dir: Direction = ICON_FACING): string {
+  /**
+   * The picture of a palette entry; the 'canopy' kind is a floor cell under the roof the editor draws (its id is unused).
+   * With `plate` false an item is drawn on a transparent ground, for a panel that has its own background.
+   */
+  public renderIconToDataUrl(
+    kind: 'tile' | 'item' | 'entity' | 'player' | 'canopy',
+    id: string,
+    dir: Direction = ICON_FACING,
+    plate = true
+  ): string {
     const iconSize = this.getSettings().iconPixelSize;
     const canvas = document.createElement('canvas');
     canvas.width = iconSize;
@@ -2595,7 +2646,7 @@ export class PixelRenderer {
     if (kind === 'tile') {
       this.drawTile(ctx, id, 0, 0, iconSize, true, true);
     } else if (kind === 'item') {
-      this.drawTile(ctx, FLOOR_TILE_ID, 0, 0, iconSize, true, true);
+      if (plate) this.drawTile(ctx, FLOOR_TILE_ID, 0, 0, iconSize, true, true);
       this.drawItem(ctx, id, 0, 0, iconSize);
     } else if (kind === 'entity') {
       this.drawTile(ctx, FLOOR_TILE_ID, 0, 0, iconSize, true, true);

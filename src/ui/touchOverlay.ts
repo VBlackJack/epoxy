@@ -76,6 +76,11 @@ export const TOUCH_BOTTOM_CLUSTER_SELECTOR = TOUCH_CLUSTER_SELECTOR;
  * are never measured: they cover the board only while open, and an open drawer freezes the game.
  */
 export const DRAWER_STRIP_SELECTORS: readonly string[] = [TOUCH_STRIP_SELECTOR, TOUCH_BOTTOM_CLUSTER_SELECTOR];
+/**
+ * The boxes the top inset of the drawer layout comes from. The second one has area in portrait only:
+ * it holds the room of the held items row, which the strip itself takes only while something is held.
+ */
+export const DRAWER_TOP_SELECTORS: readonly string[] = [TOUCH_STRIP_SELECTOR, '#touch-strip-reserve'];
 /** The selectors the camera insets read, and the strip observer watches. */
 export function getOverlayStripSelectors(drawers: boolean): readonly string[] {
   return drawers ? DRAWER_STRIP_SELECTORS : OVERLAY_STRIP_SELECTORS;

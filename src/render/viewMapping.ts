@@ -113,6 +113,38 @@ export function levelTilePixelSize(
   return Math.max(base, Math.min(cap, wanted));
 }
 
+/** Floating joystick layout: the smallest tile, in CSS pixels, at which the whole level is still shown. */
+export const FLOATING_FIT_MIN_TILE_CSS_PX = 22;
+
+/**
+ * Tile size in pixels for the floating joystick layout, where the reserve is what the strip and the
+ * buttons cover. When the whole map fits in the free area with tiles of at least minTilePx, that
+ * size is used, within the same largest enlargement as the level fit; otherwise the base size, the
+ * short side over the wanted row count, or the whole map size when that one is larger.
+ */
+export function floatingFitTilePixelSize(
+  canvasWidth: number,
+  canvasHeight: number,
+  mapWidth: number,
+  mapHeight: number,
+  rows: number,
+  reserve: FitReserve,
+  minTilePx: number,
+  maxZoom: number,
+  minTilesShortSide: number
+): number {
+  const shortSide = Math.max(1, Math.min(canvasWidth, canvasHeight));
+  const base = shortSide / Math.max(1, rows);
+  if (!(mapWidth > 0) || !(mapHeight > 0)) return base;
+  const freeWidth = canvasWidth * (1 - reserve.left - reserve.right);
+  const freeHeight = canvasHeight * (1 - reserve.top - reserve.bottom);
+  const contain = Math.min(freeWidth / mapWidth, freeHeight / mapHeight);
+  const cap = Math.min(maxZoom * base, shortSide / minTilesShortSide);
+  // A closer row count can put the base under the size that shows the whole map: shrinking past it gains nothing.
+  if (contain < minTilePx) return Math.max(base, Math.min(contain, cap));
+  return Math.min(contain, cap);
+}
+
 /** Inverse of gridToCanvas, in grid coordinates (not floored). */
 export function canvasToGrid(pixel: number, cam: number, tilePixelSize: number): number {
   return cam + pixel / tilePixelSize;

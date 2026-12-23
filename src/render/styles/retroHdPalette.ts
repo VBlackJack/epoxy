@@ -66,6 +66,21 @@ const HUE_FAMILIES: readonly (readonly [number, ColourFamily])[] = [
 ];
 const HUE_WRAP_FAMILY: ColourFamily = 'red';
 
+/** Lighting of one style in place of the shared values of game.json graphics. */
+export interface StyleLighting {
+  /** Colour of the dark veil; the recoloured lightAmbient of the palette when absent. */
+  readonly ambient?: string;
+  /** Strength of the veil, 0..1; graphics.lightingAmbientAlpha when absent. */
+  readonly ambientAlpha?: number;
+}
+
+/** A renderStylePalettes entry with the optional values the families cannot express. */
+export type StylePaletteData = RenderStylePaletteConfig & {
+  /** Palette colours the style sets itself, after the recolouring. */
+  readonly overrides?: Readonly<Record<string, string>>;
+  readonly lighting?: StyleLighting;
+};
+
 /** A colour read from a palette entry; `alpha` is the source text of the alpha, null for #rrggbb. */
 interface ParsedColour {
   readonly rgb: Rgb;
@@ -159,7 +174,7 @@ export function createRetroHdRecolour(style: RenderStylePaletteConfig, families:
     palette(source) {
       const out: Record<string, string> = {};
       for (const [key, value] of Object.entries(source)) out[key] = recolour(value, families.palette?.[key]);
-      return out;
+      return Object.assign(out, (style as StylePaletteData).overrides);
     },
     theme(source) {
       const out: ThemePalette = { ...source };
@@ -189,6 +204,14 @@ function isAssignment(value: unknown): value is FamilyAssignment {
     && value.tone >= MIN_TONE && value.tone <= MAX_TONE;
 }
 
+function isStyleLighting(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { ambient, ambientAlpha } = value;
+  if (ambient !== undefined && !isHexList([ambient])) return false;
+  return ambientAlpha === undefined
+    || (typeof ambientAlpha === 'number' && ambientAlpha >= MIN_TONE && ambientAlpha <= MAX_TONE);
+}
+
 /** Everything wrong with the renderStylePalettes table for the given style ids; [] when valid. */
 export function findStylePaletteErrors(table: unknown, styleIds: readonly string[]): string[] {
   if (!isRecord(table)) return styleIds.length > 0 ? ['renderStylePalettes is missing or not an object'] : [];
@@ -208,6 +231,12 @@ export function findStylePaletteErrors(table: unknown, styleIds: readonly string
       }
     }
     if (config.quantize !== undefined && typeof config.quantize !== 'boolean') errors.push(`${where}.quantize must be a boolean`);
+    if (config.overrides !== undefined && !(isRecord(config.overrides) && isHexList(Object.values(config.overrides)))) {
+      errors.push(`${where}.overrides must map palette keys to #rrggbb colours`);
+    }
+    if (config.lighting !== undefined && !isStyleLighting(config.lighting)) {
+      errors.push(`${where}.lighting needs an optional #rrggbb ambient and ambientAlpha in 0..1`);
+    }
   }
   return errors;
 }

@@ -4201,7 +4201,8 @@ body.touch-overlay .viewport-overlay .action-btn:focus-visible {
 .touch-strip,
 .touch-drawer-scrim,
 .touch-menu-drawer,
-.touch-drawer-head {
+.touch-drawer-head,
+.touch-strip-reserve {
   display: none;
 }
 
@@ -4209,6 +4210,7 @@ body.touch-overlay.touch-drawers {
   --touch-strip-top: 4px;
   --touch-strip-height: 44px;
   --touch-strip-held: 0px;
+  --touch-strip-held-row: 44px;
   --touch-drawer-slot: clamp(36px, 10vmin, 40px);
   --touch-drawer-width: min(320px, 86vw);
   --touch-edge-band: 24px;
@@ -4701,7 +4703,7 @@ body.input-touch .keys-only {
 }
 
 body.touch-overlay.strip-holds-items {
-  --touch-strip-held: 44px;
+  --touch-strip-held: var(--touch-strip-held-row, 44px);
 }
 
 /* One unbreakable row for the tabs and counters (they shrink), and a row of its own for the held items */
@@ -4718,6 +4720,62 @@ body.touch-overlay.touch-drawers .play-shell .lcd-screen .touch-strip .touch-str
 
 body.touch-overlay .touch-strip .touch-strip-held {
   min-height: 44px;
+}
+
+/* Portrait: the board is sized under both rows even while nothing is held, so a pickup never moves it.
+   Never seen nor touched: it is only measured. */
+body.touch-overlay.touch-drawers.orientation-portrait .play-shell .lcd-screen .touch-strip-reserve {
+  display: block;
+  position: absolute;
+  top: calc(var(--safe-top) + var(--touch-strip-top));
+  left: 0;
+  right: 0;
+  height: calc(var(--touch-strip-height) + var(--touch-strip-held-row));
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Landscape: the held items share the single row, between the time and the menu button */
+body.touch-overlay.touch-drawers.orientation-landscape {
+  --touch-strip-held: 0px;
+}
+
+body.touch-overlay.touch-drawers.orientation-landscape .play-shell .lcd-screen .touch-strip {
+  grid-template-columns: auto repeat(3, minmax(0, auto)) minmax(0, 1fr) auto;
+  column-gap: var(--overlay-gap);
+}
+
+body.touch-overlay.touch-drawers.orientation-landscape .play-shell .lcd-screen .touch-strip > * {
+  grid-row: 1;
+}
+
+body.touch-overlay.touch-drawers.orientation-landscape .play-shell .lcd-screen .touch-strip .touch-strip-held {
+  grid-column: 5;
+}
+
+body.touch-overlay.touch-drawers.orientation-landscape .play-shell .lcd-screen .touch-strip #touch-tab-menu {
+  grid-column: 6;
+}
+
+/* One line however much is held: the icons shrink, and the line never widens a column or grows a row,
+   which would push the menu button away or move the board */
+body.touch-overlay.touch-drawers .play-shell .lcd-screen .touch-strip .touch-strip-held {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  contain: inline-size;
+  column-gap: 4px;
+}
+
+body.touch-overlay.touch-drawers .touch-strip .held-item {
+  min-width: 0;
+}
+
+body.touch-overlay.touch-drawers .touch-strip .held-item img {
+  flex: 0 1 24px;
+  min-width: 0;
+  height: auto;
+  aspect-ratio: 1;
 }
 
 /* Portrait page on a phone: level, chips and time stand between the header and the board */
@@ -4743,6 +4801,11 @@ body.touch-overlay .touch-strip .touch-strip-held {
 
   body:not(.touch-overlay) .touch-strip .touch-strip-tab {
     display: none;
+  }
+
+  /* Both lines fit the 44px of the empty strip, so a pickup does not move the board under it */
+  body:not(.touch-overlay) .touch-strip .touch-strip-held {
+    min-height: 24px;
   }
 
   /* The strip shows the counters: the panel below keeps the rest, and the notice of a held timer */

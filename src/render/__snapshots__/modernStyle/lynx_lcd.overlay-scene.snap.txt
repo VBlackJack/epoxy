@@ -1,3 +1,3 @@
-overlay scene lynx_lcd frame 0 29d1aeb1e16d62f5
-overlay scene lynx_lcd frame 1 7452f44d1c60f65e
-overlay scene lynx_lcd frame 2 547f5c92d06eb0dc
+overlay scene lynx_lcd frame 0 836efaed0e5ed6a8
+overlay scene lynx_lcd frame 1 d88e9ffddbf8c5fd
+overlay scene lynx_lcd frame 2 5512dcf3876e7d4b

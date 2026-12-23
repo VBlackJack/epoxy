@@ -952,6 +952,8 @@
     "chipCore": "#00e676",
     "bombBody": "#212121",
     "bombSpark": "#ff3d00",
+    "bombRim": "#b0bec5",
+    "bombGlint": "#eceff1",
     "teleportRing": "#aa00ff",
     "teleportCore": "#ea80fc",
     "thiefCloak": "#311b92",
@@ -963,7 +965,7 @@
     "hintSign": "#00b0ff",
     "playerSuit": "#1e88e5",
     "playerSkin": "#ffcc80",
-    "playerHair": "#5d4037",
+    "playerHair": "#856659",
     "playerVisor": "#fff176",
     "monsterBug": "#c62828",
     "monsterParamecium": "#8bc34a",
@@ -984,6 +986,7 @@
     "playerSuitShade": "#1565c0",
     "playerBoot": "#37474f",
     "glyphInk": "#11151c",
+    "bootMark": "#11151c",
     "hintGlyph": "#ffffff",
     "trapTeeth": "#cfd8dc",
     "fxChip": "#00e676",
@@ -1069,7 +1072,7 @@
     "modernEntityShadow": "rgba(0, 0, 0, 0.38)",
     "modernPlayerShadow": "rgba(0, 0, 0, 0.42)",
     "modernPlayerVisor": "#00e5ff",
-    "modernJulienHair": "#2a1d1a",
+    "modernJulienHair": "#856659",
     "modernJulienBeardLight": "#e0e0e0",
     "modernJulienBeard": "#9e9e9e",
     "modernJulienMoustache": "#4a4a4a",
@@ -1427,6 +1430,7 @@
   },
   "renderStylePalettes": {
     "pocket": {
+      "overrides": { "playerHair": "#d6e8ac", "modernJulienHair": "#d6e8ac", "bootMark": "#0f380f" },
       "families": {
         "red": [
           "#3a181d",
@@ -1493,6 +1497,8 @@
       }
     },
     "pastel": {
+      "overrides": { "playerHair": "#1f1a2e", "modernJulienHair": "#1f1a2e" },
+      "lighting": { "ambientAlpha": 0.1 },
       "families": {
         "red": [
           "#8c2133",
@@ -1560,6 +1566,7 @@
       }
     },
     "blueprint": {
+      "overrides": { "playerHair": "#e6efff", "modernJulienHair": "#e6efff" },
       "families": {
         "red": [
           "#a31427",
@@ -1627,6 +1634,8 @@
       }
     },
     "sepia": {
+      "overrides": { "playerHair": "#1e1208", "modernJulienHair": "#1e1208", "bootMark": "#1e1208" },
+      "lighting": { "ambient": "#2b1a0c", "ambientAlpha": 0.12 },
       "families": {
         "red": [
           "#3b0c14",
@@ -1695,6 +1704,7 @@
     },
     "classic90": {
       "quantize": true,
+      "overrides": { "playerHair": "#aa5500", "modernJulienHair": "#aa5500", "iceShine": "#ffffff" },
       "families": {
         "red": [
           "#aa0000",
@@ -1737,6 +1747,7 @@
       }
     },
     "runeward": {
+      "overrides": { "modernJulienHair": "#9a7a6a" },
       "families": {
         "red": [
           "#3a0c18",
@@ -1813,6 +1824,7 @@
       }
     },
     "runeward_parchment": {
+      "lighting": { "ambient": "#2b1a0c", "ambientAlpha": 0.12 },
       "families": {
         "red": [
           "#3a1410",
@@ -3178,6 +3190,14 @@
       "linkTrap": {
         "family": "orange",
         "tone": 0.7
+      },
+      "bombRim": {
+        "family": "neutral",
+        "tone": 0.9
+      },
+      "bombGlint": {
+        "family": "neutral",
+        "tone": 1
       },
       "bombBody": {
         "family": "neutral",

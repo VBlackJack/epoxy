@@ -452,18 +452,18 @@ tile forbid_key_yellow closed=true shadowMask=128 hash=1 b14427508c54c17d
 tile forbid_key_green closed=true isolated 2b7e85017a1d1aff
 tile forbid_key_green closed=true shadowMask=65 hash=1 09d4194f2d584be8
 tile forbid_key_green closed=true shadowMask=128 hash=1 91997c1af35f4cf7
-tile forbid_boots_ice closed=true isolated 17b9c1172fbfb298
-tile forbid_boots_ice closed=true shadowMask=65 hash=1 a365dcd681a726f0
-tile forbid_boots_ice closed=true shadowMask=128 hash=1 41ce8297ad94e13b
-tile forbid_boots_water closed=true isolated fa5f838ba5b13546
-tile forbid_boots_water closed=true shadowMask=65 hash=1 2ce8dc2d0db97e32
-tile forbid_boots_water closed=true shadowMask=128 hash=1 324c3592ccb6d7fd
-tile forbid_boots_fire closed=true isolated f2a432f1034139a7
-tile forbid_boots_fire closed=true shadowMask=65 hash=1 34f17de1d813385c
-tile forbid_boots_fire closed=true shadowMask=128 hash=1 77f1dddee96cc6ae
-tile forbid_boots_force closed=true isolated 88dd2224af2a5d9c
-tile forbid_boots_force closed=true shadowMask=65 hash=1 5b2ff69fd123ff1f
-tile forbid_boots_force closed=true shadowMask=128 hash=1 876fa066294e6a26
+tile forbid_boots_ice closed=true isolated d3f4ce0608d40f9d
+tile forbid_boots_ice closed=true shadowMask=65 hash=1 b1f7389f5982c453
+tile forbid_boots_ice closed=true shadowMask=128 hash=1 424ffa4832992b76
+tile forbid_boots_water closed=true isolated 4a263508f4d7e768
+tile forbid_boots_water closed=true shadowMask=65 hash=1 96f5e1067c18dec2
+tile forbid_boots_water closed=true shadowMask=128 hash=1 b4215120f4f410c5
+tile forbid_boots_fire closed=true isolated 9271de36a1da043f
+tile forbid_boots_fire closed=true shadowMask=65 hash=1 e9be70d350dd3dfd
+tile forbid_boots_fire closed=true shadowMask=128 hash=1 9dc0daa7f6da3c89
+tile forbid_boots_force closed=true isolated f65b7bd270b58125
+tile forbid_boots_force closed=true shadowMask=65 hash=1 0894d80d2fe98b13
+tile forbid_boots_force closed=true shadowMask=128 hash=1 f775fdf0427929cc
 tile door_red closed=true isolated 3dcf63cf8c41d017
 tile door_red closed=true shadowMask=65 hash=1 284ea7a67f9ed8d2
 tile door_red closed=true shadowMask=128 hash=1 f19d5d62111b5436
