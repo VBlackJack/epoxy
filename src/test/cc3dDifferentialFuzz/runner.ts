@@ -44,12 +44,13 @@ import { fuzzMoves, generateFuzzMap, type FuzzFamily } from './generator';
  *   Epoxy ends a level when the player's last step starts (exit, water, fire, slime, bomb), CC3D when it ends. When the
  *   other engine reaches the same end within a step, that known difference is reported as its own kind, `end_tick`; any
  *   other early death stays an `alive` mismatch.
- *   Epoxy takes a key or a tool when the step onto it starts, CC3D when it ends: while such a step is under way the keys,
- *   the tools and that item are left out, the run is marked `earlyPickup`, and everything is compared again at rest.
+ *   Both engines take keys and tools as the step onto them starts. A pickup that one engine has and the other not yet is
+ *   still left out, with the keys and the tools, until the player rests, and the run is marked `earlyPickup`: the
+ *   expected count of such runs is 0.
  * - `midstep`: as `lockstep`, but the next move is also pressed one to three ticks after the last press while a step is
- *   still under way. The CC3D engine keeps that press until the step ends; Epoxy is given it at the tick where CC3D uses
- *   it, so the run goes on to what comes after. That Epoxy would refuse it earlier is therefore not compared. Not in the
- *   blocking list of a comparison.
+ *   still under way. The CC3D engine keeps that press until the step ends; Epoxy is handed it at the tick where CC3D uses
+ *   it, so its own keeping of a press is not exercised here (cc3dEvidenceKeptPress.test.ts does). Not in the blocking
+ *   list of a comparison.
  */
 
 export type FuzzMode = 'plain' | 'settle' | 'lockstep' | 'midstep';
