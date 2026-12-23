@@ -40,9 +40,9 @@ export const WALL_RELIEF = {
    * or a cell would depend on cells it does not know and a seam would show between two walls.
    */
   reach: 0.8,
-  plateau: 0.1,
+  plateau: 0.35,
   /** Dodged over the painted top, so the texture keeps its contrast. */
-  blend: 'color-dodge' as GlobalCompositeOperation,
+  blend: 'color-dodge',
   lift: 'rgb(190, 181, 162)',
   /** Where the painted wall is much darker than the others it takes more light; on the pale frost floor, less. */
   biomeLift: { forge: 'rgb(222, 212, 192)', frost: 'rgb(160, 155, 142)' } as Partial<Record<DungeonBiome, string>>,
@@ -51,7 +51,7 @@ export const WALL_RELIEF = {
   light: 'rgba(255, 240, 214, 0.55)',
   side: 'rgba(0, 0, 0, 0.45)',
   front: 'rgba(6, 4, 3, 0.3)'
-};
+} as const;
 
 /** Steps per tile of the light mask, and of the plain fills that stand in for it where no canvas exists. */
 const LIGHT_STEPS = { mask: 32, fill: 8 } as const;
@@ -78,7 +78,7 @@ const ALL_NEIGHBOURS = 255;
 export function wallLight(wallMask: number, x: number, y: number): number {
   const { reach, plateau } = WALL_RELIEF;
   const fromBelow = reach / (1 - WALL_FRONT_SHARE);
-  let distance = reach;
+  let distance: number = reach;
   for (const [dx, dy, bit] of AROUND) {
     if ((wallMask & bit) !== 0) continue;
     const across = Math.max(dx - x, 0, x - dx - 1);
@@ -94,8 +94,7 @@ const lightMasks = new Map<string, HTMLCanvasElement>();
 
 /** A small picture of the light of one surrounding, in one colour; at most one per surrounding and colour. */
 function lightMask(wallMask: number, colour: string): HTMLCanvasElement | null {
-  const { reach, plateau } = WALL_RELIEF;
-  const key = `${wallMask}|${colour}|${reach}|${plateau}`;
+  const key = `${wallMask}|${colour}`;
   const made = lightMasks.get(key);
   if (made) return made;
   if (typeof document === 'undefined') return null;

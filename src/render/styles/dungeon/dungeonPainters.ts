@@ -139,7 +139,7 @@ function edgeStrip(ctx: Ctx, size: number, edge: Direction, from: number, to: nu
 }
 
 /** Iron bars on the blocked edges, layer by layer so two bars meet without an outline across the joint. */
-function paintIronBars(ctx: Ctx, size: number, art: Art, edges: readonly Direction[]): void {
+export function paintIronBars(ctx: Ctx, size: number, art: Art, edges: readonly Direction[]): void {
   const { thickness, edge, core } = IRON_BAR;
   const rim = Math.max(1, size * edge) / size;
   const layers: ReadonlyArray<readonly [string, number, number, number]> = [
@@ -148,8 +148,10 @@ function paintIronBars(ctx: Ctx, size: number, art: Art, edges: readonly Directi
     [art.device.thinWall.base, (thickness - core) / 2, (thickness + core) / 2, IRON_BAR.coreAlpha]
   ];
   ctx.save();
+  // The caller may draw the whole cell translucent, as the paste preview of the editor does.
+  const inherited = ctx.globalAlpha;
   for (const [colour, from, to, alpha] of layers) {
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = inherited * alpha;
     ctx.fillStyle = colour;
     for (const side of edges) edgeStrip(ctx, size, side, from, to);
   }

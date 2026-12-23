@@ -19,7 +19,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../audio/AudioManager', () => ({
-  AudioManager: { playSfx: vi.fn() }
+  AudioManager: { playSfx: vi.fn(), playStep: vi.fn() }
 }));
 
 import { ConfigRegistry } from '../../../config/ConfigRegistry';
@@ -239,6 +239,9 @@ describe('the hero sheet on its own', () => {
 
 const ROOM = 8;
 const FRAME = 240;
+/** Long enough for the gliding player to come to rest. */
+const SETTLING_FRAMES = 200;
+const FRAME_MS = 16;
 const RING = `strokeStyle = ${JSON.stringify(PLAYER_RING.color)}`;
 
 function room(canopyOverPlayer: boolean): CompiledLevel {
@@ -261,7 +264,7 @@ function room(canopyOverPlayer: boolean): CompiledLevel {
 }
 
 /** One frame of the game: its calls, with a line where the light is laid. */
-function frameOf(style: GraphicsStyle, skin: PlayerSkinId, canopy = false): string[] {
+function frameOf(style: GraphicsStyle, skin: PlayerSkinId, canopy = false, stepEast = false): string[] {
   const { ctx, lines } = createRecordedContext();
   (ctx as unknown as { canvas: object }).canvas = { width: FRAME, height: FRAME, clientWidth: 0 };
   vi.stubGlobal('document', {
@@ -276,7 +279,19 @@ function frameOf(style: GraphicsStyle, skin: PlayerSkinId, canopy = false): stri
   const engine = new GameEngine();
   engine.loadLevel(room(canopy));
   if (canopy) vi.spyOn(engine as { getCanopyCells(): ReadonlySet<number> }, 'getCanopyCells').mockReturnValue(new Set([3 * ROOM + 3]));
-  renderer(style, skin).renderViewport(ctx, engine);
+  const board = renderer(style, skin);
+  board.renderViewport(ctx, engine);
+  if (stepEast) {
+    expect(engine.attemptPlayerMove('E')).toBe(true);
+    const start = performance.now();
+    // The glide follows the clock of the frames, so each one comes a frame later than the last.
+    const clock = vi.spyOn(performance, 'now');
+    for (let frame = 0; frame < SETTLING_FRAMES; frame += 1) {
+      clock.mockReturnValue(start + frame * FRAME_MS);
+      lines.length = 0;
+      board.renderViewport(ctx, engine);
+    }
+  }
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   return lines;
@@ -301,6 +316,11 @@ describe('the player on the board', () => {
     const lines = frameOf('runeward_dungeon', 'hero_cleric', true);
     expect(heroAt(lines)).toBeGreaterThanOrEqual(0);
     expect(heroAt(lines)).toBeLessThan(lightAt(lines));
+  });
+
+  it('draws him over the light again once he has stepped out from under the canopy', () => {
+    const lines = frameOf('runeward_dungeon', 'hero_cleric', true, true);
+    expect(heroAt(lines)).toBeGreaterThan(lightAt(lines));
   });
 
   it('marks the floor under the player of the dungeon style, before the figure, whoever it is', () => {

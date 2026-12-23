@@ -70,7 +70,7 @@ import {
 } from './renderSettings';
 import type { SokobanSkinLoader } from './sokobanSkin';
 import type { DungeonAtlas } from './styles/dungeon/atlasTypes';
-import { composeDungeonPainters } from './styles/dungeon/dungeonPainters';
+import { composeDungeonPainters, paintIronBars } from './styles/dungeon/dungeonPainters';
 import { heroFigure, heroStandingCell, paintPlayerRing } from './styles/dungeon/heroFigure';
 import { withDungeonSurface } from './styles/dungeon/dungeonSurface';
 import {
@@ -349,9 +349,9 @@ export type FitMode = 'fov' | 'level';
 /** True when a canopy covers one of the cells a player at (x, y), maybe between two cells, is over. */
 function isUnderCanopy(canopies: ReadonlySet<number> | undefined, at: Readonly<GridPoint>, mapWidth: number): boolean {
   if (!canopies || canopies.size === 0) return false;
-  return [Math.floor(at.y), Math.ceil(at.y)].some((y) =>
-    [Math.floor(at.x), Math.ceil(at.x)].some((x) => canopies.has(y * mapWidth + x))
-  );
+  // A settled position stays a rounding error away from its cell, which must not count as the next one.
+  const cells = (value: number): number[] => [Math.floor(value + MOVING_EPSILON_TILES), Math.ceil(value - MOVING_EPSILON_TILES)];
+  return cells(at.y).some((y) => cells(at.x).some((x) => canopies.has(y * mapWidth + x)));
 }
 
 /** Largest share of the canvas one side may be covered by. */
@@ -1494,7 +1494,6 @@ export class PixelRenderer {
     const figureAboveLight =
       lit &&
       !lowRes &&
-      this.playerSkin !== RUNEWARD_DEFERRED_PLAYER_SKIN &&
       this.usableHero() !== null &&
       !isUnderCanopy(engine.getCanopyCells?.(), this.visualPlayerPos, mapWidth);
     const controlledCharacter = this.playerCharacter;
@@ -1985,7 +1984,15 @@ export class PixelRenderer {
     y: number,
     size: number
   ): void {
-    drawPanelBarsOf(this.cellOverlayEnv, ctx, edges, x, y, size);
+    const art = this.rasterAtlas() === null ? null : this.runewardArt();
+    if (!art) {
+      drawPanelBarsOf(this.cellOverlayEnv, ctx, edges, x, y, size);
+      return;
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    paintIronBars(ctx, size, art, edges);
+    ctx.restore();
   }
 
   /** A small corner triangle on a cell whose stack holds layers under the shown one. */
