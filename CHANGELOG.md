@@ -7,17 +7,29 @@ versions follow Semantic Versioning.
 
 ### Changed
 
-- Converted CC3D levels play a little differently, so replays recorded on them before this version are no longer offered (CC3D pace version 9).
+- Replays recorded on CC3D levels before this version, converted or kept on the CC3D engine, are no longer offered, because those levels now play a little differently. Best times, steps, scores and finished marks are kept.
+- "Delete imported packs" is now found only in "My packs", and an empty "My packs" offers to import a file.
+- Import: an archive with no level file now says what it held, and the CC2 import report calls a level that loses something "Incomplete".
 
 ### Fixed
 
-- Converted CC3D levels: a security bot standing on a clone machine now faces the machine (also on levels already imported), and a rotating bot template turns back to the machine after each copy.
-- Converted CC3D levels: a block let out of a clone machine takes its step before acting on the cell it lands on, and a screamer held on a clone machine or in a trap melts an ice block next to it.
-- Converted CC3D levels: a laser controller fires when the player's step ends, and laser shots pass exits and recessed walls, are not stopped by ice corners, and hit the player and items before what stands there.
-- CC3D coverage: a fixed bot on a clone machine no longer counts as approximate (a clockwise, counter-clockwise or multi bot still does), and the notes on lasers state what is measured and what still differs.
+- CC3D levels: a colour block pushed into water now becomes part of the floor. You can push another block onto it and on into the next water cell, so levels needing several bridges in a row can be finished. Robot beams now cross these bridges: standing behind one no longer protects you.
+- Converted CC3D levels wait for your first step: monsters and blocks no longer move before you do, unless the floor you start on carries you. On all CC3D levels, play starts at once when no first step is safe and at least one is deadly.
+- Converted CC3D levels: a key press made during a step is kept until you are free to move, except while you slide on ice or leave a teleporter. A newer press replaces it.
+- CC3D levels: the speed orb now halves the speed of blocks, cloned creatures and laser shots as well as monsters, and takes effect in the middle of a step.
+- Levels kept on the CC3D engine: keys, tools and orbs are now taken as soon as your step onto them starts, as converted levels already did. On converted levels, dirt or a socket lying under a door or another socket stays there until your next step onto it.
+- CC3D levels: green and red legs try other ways when they stand on a coloured plate.
+- Converted CC3D monsters: limpa, limpy and Snappy turn at an appearing wall as on the CC3D engine, a monster shut in on ice chooses a new way, and a yellow golem starts its step when yours onto the control ends.
+- Converted CC3D levels: you can leave a teleporter onto a door you have the key for, or onto an open socket.
+- Converted CC3D lasers: a controller fires when your step ends; shots pass exits and recessed walls, are not stopped by ice corners, hit you and items before what stands there, and melt ice blocks on any floor. Stepping into a shot kills you where you stand, and monsters avoid shots.
+- Converted CC3D blocks: reflectors are pushed like blocks; a block crosses a teleporter as its step ends, can be pushed onto a bomb over any floor but not out of a clone machine, and finishes its step out of the machine before it acts on the cell it reaches. A screamer melts a resting ice block on any floor, also while held on a clone machine or in a trap.
+- Converted CC3D bots: a bot on a clone machine faces the machine (also on levels already imported), and a rotating one turns back to it after each copy.
+- CC3D coverage: a fixed bot on a clone machine no longer counts as approximate (a clockwise, counter-clockwise or multi bot still does), speed orb levels do only when something may still play differently, a level that starts as it loads now counts as approximate, and the notes say what still differs.
+- Level check: fewer false errors on converted CC3D levels. Chips out of reach are only a warning when the exit can be reached, and a block you push ahead of you on a fatal slide now counts as one you can use.
+- CC3D import: the report names levels by number and title ("4. Fish, then bridge") instead of an internal identifier, and error messages are fully translated.
+- Import: damaged files get a clear answer. A .dat file that is cut short says how many levels could be read, a JSON file with an unreadable level is refused and the level is named, a JSON file with no level adds no empty pack, and a zip archive that lists fewer files than it holds is refused.
+- Import: a pack file import reports the files left out, imported pack names are trimmed and limited to 60 characters, and the "solutions loaded" message uses the right plural.
 - Packs and rules: the CC1 origin badge now shows for the levels of the Steam Chip's Challenge 1 release imported in CC2 format (packs imported before this fix need a re-import to show it).
-- Import: the "solutions loaded" message now uses the right plural ("1 of the 1 level" instead of "1 of the 1 levels"), and the French wording reads "1 sur 1 niveau".
-- CC3D import: the report now names levels by number and title ("4. Fish, then bridge") instead of by their internal identifier, with a long title cut by character so an emoji is never split.
 
 ## [2.83.0] - 2026-12-17
 

@@ -4586,7 +4586,7 @@
       },
       "orb_speed": {
         "name": "Speed orb",
-        "label": "Epoxy slow-time boots run monsters, blocks, cloned mobs and shots at half speed, as the CC3D speed orb does. Observed in the real game: monsters and the blocks the player pushes, sliding ones included, run at half speed from the start of the step onto the orb. Following the game summary only: blocks pushed by others, lasers, clone machines, bots, reflectors and losing the orb. What may differ here: a laser shooter, a reflector, a block or bot on a clone machine, a yellow golem with its control, a teleporter beside pushable blocks, an ice block that can push another, or a way to lose the orb (a tool gate, or a fifth tool), which Epoxy takes away when the step that loses it starts and CC3D when it ends."
+        "label": "Epoxy slow-time boots run monsters, blocks, cloned mobs and shots at half speed, as the CC3D speed orb does. Observed in the real game: monsters and the blocks the player pushes, sliding ones included, run at half speed from the start of the step onto the orb. Following the game summary only: blocks pushed by others, lasers, clone machines, bots, reflectors and losing the orb. What may differ here: a laser shooter, a reflector, a block or bot on a clone machine, a yellow golem with its control, a teleporter beside pushable blocks, an ice block that can push another, or a tool gate, where Epoxy takes the orb away when the step onto it starts and CC3D when it ends. A fifth tool drops the orb as the step onto it starts in both, though such a level still counts as approximate."
       },
       "water": {
         "name": "Water",
@@ -4798,7 +4798,7 @@
       },
       "bot_on_clone_machine": {
         "name": "Bot on a clone machine",
-        "label": "The copy of a bot leaves the machine as in CC3D, but the template that stays on the machine keeps the direction of the file in Epoxy, where the CC3D one takes the direction of the machine and goes back to it after each copy."
+        "label": "A clockwise, counter-clockwise or multi-turn bot on a clone machine faces the way of the machine and goes back to it after each copy, as in our CC3D engine. It stays approximate because what leaves the machine was not compared at every tick. On a machine with no direction, the copy of a rotating bot leaves the way the bot faces at that moment in CC3D, and the way given in the file in Epoxy."
       },
       "golem_yellow": {
         "name": "Yellow golem",
