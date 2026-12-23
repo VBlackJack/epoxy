@@ -325,6 +325,7 @@ class EpoxyApplication {
     switchMode: (mode) => this.switchMode(mode),
     startLevelByIndex: (index) => this.startLevelByIndex(index),
     captureConfigBundle: () => this.captureConfigBundle(),
+    isPlayMode: () => this.activeMode === 'play',
     totalScore: () => this.engine.getTotalScore(),
     restoreTotalScore: (total) => this.engine.carryTotalScore(total)
   });
@@ -2017,6 +2018,8 @@ class EpoxyApplication {
     this.heldDirection = null;
     this.lastWarnedSecond = NO_WARNED_SECOND;
     this.loadPlayLevel(this.engine.getLevel());
+    // A won level played again is the level of the run again.
+    if (!this.isTestPlaying()) this.noteEndlessLevelReached(this.engine.getLevel());
     this.updateHUD();
   }
 

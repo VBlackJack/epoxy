@@ -19,12 +19,28 @@ import { ConfigRegistry } from '../config/ConfigRegistry';
 import { BUILTIN_PACK_IDS } from '../config/constants';
 import { GENERATOR_VERSION, ProceduralGenerator } from '../core/ProceduralGenerator';
 import { loadTestConfigs } from '../test/loadTestConfigs';
+import { closeDialog, openDialog } from './dialog';
 import { EndlessRunFlow, EndlessRunFlowHost } from './endlessRunFlow';
 import { contentKeyOf, SavedEndlessRun } from './endlessSavedRun';
 
 const SEED = 42;
 const LEVEL = 2;
 const TIMEOUT_MS = 60000;
+
+/** Just enough of an element for the dialog stack, which these tests run without a DOM. */
+function fakeDialog(): HTMLElement {
+  return {
+    classList: { add: () => undefined, remove: () => undefined },
+    focus: () => undefined,
+    hasAttribute: () => true
+  } as unknown as HTMLElement;
+}
+
+/** Lets a build that started finish: its promise stays pending while the resume waits. */
+async function levelBuilt(build: { mock: { calls: unknown[] } }): Promise<void> {
+  await vi.waitFor(() => expect(build.mock.calls.length).toBeGreaterThan(0), { timeout: TIMEOUT_MS });
+  await new Promise((resolve) => setTimeout(resolve));
+}
 
 function memoryStorage(failWrites = false): Storage {
   const values = new Map<string, string>();
@@ -40,6 +56,7 @@ function memoryStorage(failWrites = false): Storage {
 
 function fakeHost() {
   const calls = { status: [] as string[], started: [] as number[], restored: [] as number[], storageFailures: 0 };
+  const view = { play: true };
   const host: EndlessRunFlowHost = {
     currentLevelIndex: () => 0,
     showStatus: (message) => void calls.status.push(message),
@@ -51,13 +68,14 @@ function fakeHost() {
     refreshEditorContext: () => undefined,
     switchMode: () => undefined,
     startLevelByIndex: (index) => void calls.started.push(index),
+    isPlayMode: () => view.play,
     captureConfigBundle: () => {
       throw new Error('no worker in this test');
     },
     totalScore: () => 900,
     restoreTotalScore: (total) => void calls.restored.push(total)
   };
-  return { host, calls };
+  return { host, calls, view };
 }
 
 describe('resuming the endless run', () => {
@@ -132,6 +150,54 @@ describe('resuming the endless run', () => {
     expect(calls.started).toEqual([]);
     expect(calls.restored).toEqual([]);
     expect(flow.loadSavedRun()).toBeNull();
+  }, TIMEOUT_MS);
+
+  it('installs the run only once no dialog is open', async () => {
+    vi.stubGlobal('window', { addEventListener: () => undefined });
+    const build = vi.spyOn(ProceduralGenerator, 'generateEndlessLevel');
+    const dialog = fakeDialog();
+    openDialog(dialog, null, { initialFocus: dialog });
+    const { host, calls } = fakeHost();
+    const resuming = new EndlessRunFlow(host).resumeSavedRun(saved);
+    await levelBuilt(build);
+    expect(calls.started).toEqual([]);
+    expect(calls.restored).toEqual([]);
+    closeDialog(dialog);
+    await resuming;
+    expect(calls.started).toEqual([0]);
+    build.mockRestore();
+  }, TIMEOUT_MS);
+
+  it('drops the resume when another level is picked in the open dialog', async () => {
+    vi.stubGlobal('window', { addEventListener: () => undefined });
+    const build = vi.spyOn(ProceduralGenerator, 'generateEndlessLevel');
+    const dialog = fakeDialog();
+    openDialog(dialog, null, { initialFocus: dialog });
+    const { host, calls } = fakeHost();
+    const flow = new EndlessRunFlow(host);
+    const resuming = flow.resumeSavedRun(saved);
+    await levelBuilt(build);
+    // The level list closes, then starts the level picked, in the same click.
+    closeDialog(dialog);
+    flow.cancelEndlessPrefetch();
+    await resuming;
+    expect(calls.started).toEqual([]);
+    expect(calls.restored).toEqual([]);
+    build.mockRestore();
+  }, TIMEOUT_MS);
+
+  it('leaves the editor alone and keeps the run stored', async () => {
+    const { host, calls, view } = fakeHost();
+    const switched: string[] = [];
+    host.switchMode = (mode) => void switched.push(mode);
+    const flow = new EndlessRunFlow(host);
+    const resuming = flow.resumeSavedRun(saved);
+    view.play = false;
+    await resuming;
+    expect(switched).toEqual([]);
+    expect(calls.started).toEqual([]);
+    expect(calls.restored).toEqual([]);
+    expect(flow.loadSavedRun()).toEqual(saved);
   }, TIMEOUT_MS);
 
   it('plays on when storage refuses writes', async () => {

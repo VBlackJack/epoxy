@@ -38,6 +38,7 @@ import {
   SavedEndlessRun,
   serializeSavedRun
 } from './endlessSavedRun';
+import { isDialogOpen, whenNoDialogOpen } from './dialog';
 import { byId } from './domLookup';
 
 /** The endless run: its dialog, its generator, the levels built so far and the resume point. */
@@ -64,6 +65,8 @@ export interface EndlessRunFlowHost {
   refreshEditorContext(): void;
   switchMode(mode: 'play' | 'editor'): void;
   startLevelByIndex(index: number): void;
+  /** False while the editor is on screen. */
+  isPlayMode(): boolean;
   /** The configs the page loaded, for the generator worker. */
   captureConfigBundle(): ConfigBundle;
   /** Total score of the engine, as the HUD shows it. */
@@ -328,6 +331,10 @@ export class EndlessRunFlow {
     }
     if (run !== this.endlessRun) return;
     if (resumed) {
+      // The player asked for nothing: an open dialog still shows the level under it. Closing one may open the next.
+      while (isDialogOpen()) await new Promise<void>((resolve) => whenNoDialogOpen(resolve));
+      // Anything that leaves the run during that wait drops it; in the editor it stays stored for the next load.
+      if (run !== this.endlessRun || !this.host.isPlayMode()) return;
       // Changed settings or pieces build another level from the same seed, with the generator version unchanged.
       if (contentKeyOf(first.id) !== resumed.contentKey) {
         this.dropOutdatedRun(resumed);
