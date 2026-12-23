@@ -245,3 +245,46 @@ describe('phone screens (text checks)', () => {
     expect(value(menu, 'overflow-y', ...short)).toBe('auto');
   });
 });
+
+describe('tablet on its side (text checks)', () => {
+  const TABLET = '(pointer: coarse) and (orientation: landscape) and (min-width: 981px) and (min-height: 601px)';
+  const SCOPE = 'body:not(.fullscreen-mode):not(.touch-overlay)';
+  const value = (selector: string, property: string) =>
+    RULES.filter((r) => r.selectors.includes(selector) && r.media.length === 1 && r.media[0] === `@media ${TABLET}`)
+      .map((r) => decl(r.body, property))
+      .pop();
+
+  it('stands the level panel and the pad in one column beside the board', () => {
+    const screen = `${SCOPE} .play-shell .lcd-screen`;
+    expect(value(screen, 'grid-template-columns')).toBe('minmax(0, 1fr) var(--tablet-column)');
+    expect(value(`${SCOPE} .viewport-wrapper`, 'grid-row')).toBe('1 / -1');
+    expect(value(`${SCOPE} .play-shell .hud-panel`, 'grid-column')).toBe('2');
+    expect(value(`${SCOPE} .play-shell .mobile-touch-bar`, 'grid-column')).toBe('2');
+  });
+
+  it('sizes the screen from the window so that only the panel scrolls', () => {
+    expect(value(`${SCOPE} .play-shell .lcd-screen`, 'height')).toContain('100dvh - var(--top-bar-height)');
+    expect(value(`${SCOPE} .play-shell .hud-panel`, 'overflow-y')).toBe('auto');
+  });
+
+  it('gives the slots a finger-sized height, lower only for many kinds on the shortest screens', () => {
+    expect(value(':root', '--tablet-slot')).toBe('44px');
+    expect(value(':root', '--tablet-slot-many')).toBe('44px');
+    const lowered = RULES.filter(
+      (r) => r.media.some((m) => m.includes(TABLET)) && r.selectors.includes(':root') && r.media[0] !== `@media ${TABLET}`,
+    );
+    expect(lowered.map((r) => r.media[0])).toEqual([`@media ${TABLET} and (max-height: 720px)`]);
+    expect(decl(lowered[0].body, '--tablet-slot')).toBeNull();
+    expect(decl(lowered[0].body, '--tablet-slot-many')).toBe('28px');
+  });
+
+  it('lets the keyboard follow the order the panel shows', () => {
+    expect(value(`${SCOPE} .play-shell .hud-panel`, 'reading-flow')).toBe('flex-visual');
+  });
+
+  it('does not show twice the buttons that stand beside the pad', () => {
+    for (const id of ['#hud-btn-undo', '#hud-btn-objective', '#hud-btn-restart']) {
+      expect(value(`${SCOPE} ${id}`, 'display'), id).toBe('none');
+    }
+  });
+});
