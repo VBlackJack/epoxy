@@ -38,13 +38,19 @@ const LANDSCAPE = { width: 844, height: 390 };
 const PORTRAIT_RESERVE = { left: 0, right: 0, top: 0.08, bottom: 0.16 };
 const LANDSCAPE_RESERVE = { left: 0, right: 0.12, top: 0.14, bottom: 0 };
 
-function fit(canvas: typeof PORTRAIT, mapW: number, mapH: number, reserve: typeof PORTRAIT_RESERVE): number {
+function fit(
+  canvas: typeof PORTRAIT,
+  mapW: number,
+  mapH: number,
+  reserve: typeof PORTRAIT_RESERVE,
+  rows = DEFAULT_ROWS
+): number {
   return floatingFitTilePixelSize(
     canvas.width,
     canvas.height,
     mapW,
     mapH,
-    DEFAULT_ROWS,
+    rows,
     reserve,
     FLOATING_FIT_MIN_TILE_CSS_PX,
     LEVEL_FIT_MAX_ZOOM,
@@ -64,6 +70,14 @@ describe('floatingFitTilePixelSize', () => {
 
   it('keeps the base size when the whole map would need tiles under the minimum', () => {
     expect(fit(PORTRAIT, 32, 32, PORTRAIT_RESERVE)).toBeCloseTo(390 / DEFAULT_ROWS, 6);
+  });
+
+  it('never shrinks the tiles under the whole map size when the base is smaller than it', () => {
+    const rows = 32;
+    const base = 390 / rows;
+    // 20.5 px shows the 19 columns: under the minimum, so the zoom cap applies and the base does not.
+    expect(fit(PORTRAIT, 19, 15, PORTRAIT_RESERVE, rows)).toBeCloseTo(base * LEVEL_FIT_MAX_ZOOM, 6);
+    expect(fit(PORTRAIT, 32, 32, PORTRAIT_RESERVE, rows)).toBeCloseTo(base, 6);
   });
 });
 
