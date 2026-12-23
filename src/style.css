@@ -5204,3 +5204,138 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
     background: var(--panel-bg);
   }
 }
+
+/* DUNGEON SKIN: the interface of the painted dungeon style, in dark warm stone, old gold and parchment. The rules sit
+   behind :where so that they weigh as the base rules they replace, and every state rule above still applies. */
+:root[data-skin='dungeon'] {
+  --skin-stone-deep: #140f0a;
+  --skin-stone: #221a12;
+  --skin-stone-raised: #33281c;
+  --skin-edge: #5c4a30;
+  --skin-edge-control: #9a7b46;
+  --skin-gold: #d8a532;
+  --skin-gold-bright: #f3c969;
+  --skin-parchment: #f1e3c2;
+  --skin-parchment-dim: #c7b38b;
+  --bg-dark: var(--skin-stone-deep);
+  --panel-bg: var(--skin-stone);
+  --text-main: var(--skin-parchment);
+  --text-muted: var(--skin-parchment-dim);
+  --accent-orange: var(--skin-gold);
+  --accent-yellow: var(--skin-gold-bright);
+  /* The biome accent is written on the root element by script */
+  --biome-accent: var(--skin-gold) !important;
+  --control-bg: var(--skin-stone-raised);
+  --control-border: var(--skin-edge-control);
+}
+
+:where(:root[data-skin='dungeon']) body {
+  background: radial-gradient(circle at center, #2b2015 0%, #0c0906 100%);
+}
+
+:where(:root[data-skin='dungeon']) .brand-title {
+  text-shadow: 0 0 8px rgba(216, 165, 50, 0.4);
+}
+
+:where(:root[data-skin='dungeon']) :is(.top-bar, .options-drawer, .modal-dialog, .overlay-card, .drop-card, .fatal-error-card) {
+  background-color: var(--skin-stone);
+}
+
+:where(:root[data-skin='dungeon']) :is(.top-bar, .drawer-header) {
+  border-bottom-color: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) :is(.drawer-section, .help-section, .editor-panel, .editor-toolbar, .editor-stamps-menu, .editor-section, .mobile-touch-bar) {
+  background-color: #2a2016;
+  border-color: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) .lcd-screen {
+  background-color: var(--skin-stone-deep);
+  border-color: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) .viewport-wrapper {
+  border-color: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) .hud-panel {
+  border-color: var(--skin-edge);
+  border-top-color: var(--biome-accent);
+}
+
+:where(:root[data-skin='dungeon']) :is(.led-box, .hud-mini-stats, .inventory-section, .hud-players, .editor-palette-grid, .editor-tile-description, .editor-status-bar, .scores-chapter-summary, .dpad-center) {
+  background-color: var(--skin-stone-deep);
+  border-color: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) .scores-table th {
+  background-color: var(--skin-stone-deep);
+}
+
+:where(:root[data-skin='dungeon']) :is(.scores-table th, .scores-table td, .scores-table-wrapper, .scores-chapter, .playtest-options, .playtest-fieldset, .save-into-fieldset, .music-tracks) {
+  border-color: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) .editor-stage {
+  box-shadow: 0 0 0 2px var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) .editor-toolbar-separator {
+  background: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) :is(.nav-btn, .hud-btn, .action-btn, .locale-select, .editor-input, .editor-tab-btn, .palette-item-btn, .packs-row, .packs-level, .packs-tws-row, .dpad-btn, .mobile-pad-btn, .editor-coords-badge) {
+  background-color: var(--skin-stone-raised);
+  border-color: var(--skin-edge-control);
+}
+
+:where(:root[data-skin='dungeon']) :is(.mode-switch-group, .inv-slot) {
+  background-color: var(--skin-stone-deep);
+  border-color: var(--skin-edge);
+}
+
+:where(:root[data-skin='dungeon']) :is(.editor-stamp-item, .editor-issue-row, .editor-rail-segment, .editor-rail-active, .editor-connection-goto) {
+  border-color: var(--skin-edge);
+}
+
+/* The base rules of these states name their own dark blue */
+:root[data-skin='dungeon'] :is(.nav-btn:disabled, .nav-btn.active:disabled) {
+  background: var(--skin-stone-raised);
+  border-color: var(--skin-edge-control);
+}
+
+:root[data-skin='dungeon'] :is(.nav-btn.active, .hud-btn.primary, .action-btn.primary, .editor-tab-btn.active, .scores-filter-pills .hud-btn.active):not(:disabled) {
+  background: var(--skin-gold);
+  border-color: var(--skin-gold);
+  color: #1a1209;
+}
+
+:root[data-skin='dungeon'] :is(.hud-password-badge:hover, button.editor-issue-row:hover, .editor-connection-goto:hover, .palette-item-btn[aria-pressed='true'], .packs-row.selected, .inv-slot.owned) {
+  background-color: #43331f;
+}
+
+:root[data-skin='dungeon'] :is(.inv-slot.owned, .palette-item-btn[aria-pressed='true']) {
+  border-color: var(--skin-gold-bright);
+}
+
+:root[data-skin='dungeon'] .scores-table tr.current-level-row {
+  background: rgba(216, 165, 50, 0.18);
+}
+
+/* The phone chrome over the board, left alone when the player asked for more contrast */
+@media not ((prefers-contrast: more) or (prefers-reduced-transparency: reduce)) {
+  body.touch-overlay:is(:root[data-skin='dungeon'] *) {
+    --overlay-panel-bg: rgba(34, 26, 18, 0.9);
+    --overlay-panel-border: rgba(20, 15, 10, 0.95);
+    --overlay-text: var(--skin-parchment);
+  }
+
+  body.touch-overlay.touch-drawers:is(:root[data-skin='dungeon'] *) {
+    --touch-drawer-bg: rgba(34, 26, 18, 0.97);
+  }
+}
+
+body.touch-overlay.touch-drawers:is(:root[data-skin='dungeon'] *) .touch-drawer-close {
+  border-color: var(--skin-edge-control);
+}
