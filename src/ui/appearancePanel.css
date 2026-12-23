@@ -105,7 +105,7 @@
 }
 
 #appearance-heroes img {
-  width: 48px;
+  width: min(100%, 64px);
   aspect-ratio: 1;
 }
 
@@ -156,6 +156,38 @@ body.appearance-open #viewport-overlay {
 
   .appearance-top {
     padding-top: 0.6rem;
+  }
+}
+
+/* A sheet or a short screen: each group is one row that scrolls sideways, so that both chosen cards are in view */
+@media (max-width: 980px) and (orientation: portrait), (max-height: 600px) {
+  .appearance-card {
+    gap: 0.35rem;
+  }
+
+  .appearance-card h3 {
+    margin-bottom: 0.1rem;
+  }
+
+  #appearance-styles,
+  #appearance-heroes {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    /* Room for the focus ring, which the scrolling row would cut */
+    padding: 3px;
+  }
+
+  #appearance-styles .appearance-choice {
+    flex: 0 0 96px;
+  }
+
+  #appearance-heroes .appearance-choice {
+    flex: 0 0 76px;
+  }
+
+  #appearance-heroes img {
+    width: 56px;
   }
 }
 
