@@ -72,6 +72,20 @@ export function medalText(tier: MedalTier | null, keyOf: (tier: MedalTier) => st
   return tier ? t(keyOf(tier)) : '';
 }
 
+/** The check mark of a solved level, with its text for screen readers. */
+function solvedMark(): HTMLElement {
+  const mark = document.createElement('span');
+  mark.className = 'scores-solved';
+  const glyph = document.createElement('span');
+  glyph.setAttribute('aria-hidden', 'true');
+  glyph.textContent = '\u2713';
+  const text = document.createElement('span');
+  text.className = 'sr-only';
+  text.textContent = t('hud.scores_modal.solved.label');
+  mark.append(glyph, text);
+  return mark;
+}
+
 export class ScoresModal {
   private filterMode: ScoresFilter = 'all';
   private searchQuery: string = '';
@@ -79,6 +93,8 @@ export class ScoresModal {
   private chaptersForcedOpen = false;
   /** How many levels the last populate left visible. */
   private shownCount = 0;
+  /** Index of the first listed level that can be entered, -1 when none is listed. */
+  private firstMatch = -1;
 
   constructor(private readonly host: ScoresModalHost) {}
 
@@ -98,6 +114,13 @@ export class ScoresModal {
       this.announceShown();
     });
 
+    scoresSearchInput?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      // Also keeps the key from reaching the button that gets the focus back.
+      e.preventDefault();
+      if (this.searchQuery && this.firstMatch >= 0) this.play(this.firstMatch);
+    });
+
     const filterBtns = document.querySelectorAll<HTMLButtonElement>('.scores-filter-pills button');
     filterBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -112,6 +135,20 @@ export class ScoresModal {
         this.announceShown();
       });
     });
+  }
+
+  /** Forgets the search once a level starts, so that the next opening takes a new one. */
+  private clearSearch(): void {
+    const input = byId<HTMLInputElement>('scores-search-input');
+    if (input) input.value = '';
+    this.searchQuery = '';
+  }
+
+  private play(index: number): void {
+    this.clearSearch();
+    this.host.closeModal();
+    this.host.switchMode('play');
+    this.host.startLevelByIndex(index);
   }
 
   populate(scrollToActive: boolean = false): void {
@@ -160,6 +197,7 @@ export class ScoresModal {
     };
 
     this.shownCount = levels.filter((lvl) => isShown(lvl)).length;
+    this.firstMatch = levels.findIndex((lvl) => isShown(lvl) && !lvl.missingStart);
     const filtering = this.filterMode !== 'all' || this.searchQuery !== '';
     byId('scores-empty')?.classList.toggle('hidden', !(filtering && this.shownCount === 0));
     if (scrollToActive) this.clearAnnouncement();
@@ -192,11 +230,7 @@ export class ScoresModal {
 
       const tdAction = document.createElement('td');
       tdAction.appendChild(
-        this.createScoresButton('hud-btn small primary', 'hud.scores_modal.play_btn.action', () => {
-          this.host.closeModal();
-          this.host.switchMode('play');
-          this.host.startLevelByIndex(idx);
-        })
+        this.createScoresButton('hud-btn small primary', 'hud.scores_modal.play_btn.action', () => this.play(idx))
       );
 
       const replay = rec?.replayTimedMoves;
@@ -205,6 +239,7 @@ export class ScoresModal {
           'hud-btn small scores-replay-btn',
           'hud.scores_modal.replay_btn.action',
           () => {
+            this.clearSearch();
             this.host.closeModal();
             this.host.switchMode('play');
             this.host.startLevelByIndex(idx, false);
@@ -233,8 +268,17 @@ export class ScoresModal {
       codeCell.classList.toggle('hidden', !showCodes);
       const timeCell = cell(timeText);
       timeCell.classList.toggle('hidden', !showTimes);
+      const numberCell = cell(String(lvl.number));
+      if (rec) numberCell.append(solvedMark());
+      tr.addEventListener('click', (e) => {
+        // Controls and the text of an unavailable replay keep their clicks, and a drag that selected a code is not a click.
+        const target = e.target as Element;
+        if (target.closest('button, a, input, .scores-replay-reason')) return;
+        if (window.getSelection()?.toString()) return;
+        this.play(idx);
+      });
       tr.append(
-        cell(String(lvl.number)),
+        numberCell,
         levelTitleCell(title, lvl),
         codeCell,
         timeCell,

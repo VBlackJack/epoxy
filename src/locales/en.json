@@ -1512,7 +1512,7 @@
     },
     "desktop": {
       "key_hint": {
-        "label": "Arrows/WASD: move | U: undo | R: restart | H: objective | E: drop an item | C: cycle items"
+        "label": "Arrows/WASD: move | U: undo | R: restart | P/Esc: pause | H: objective | E: drop an item | C: cycle items"
       }
     },
     "mobile": {
@@ -1990,6 +1990,9 @@
       }
     },
     "scores_modal": {
+      "solved": {
+        "label": "Solved"
+      },
       "title": {
         "label": "Level Select & High Scores"
       },

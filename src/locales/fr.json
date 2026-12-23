@@ -1512,7 +1512,7 @@
     },
     "desktop": {
       "key_hint": {
-        "label": "Flèches/ZQSD : bouger | U : annuler | R : recommencer | H : objectif | E : poser un objet | C : changer d'objet"
+        "label": "Flèches/ZQSD : bouger | U : annuler | R : recommencer | P/Échap : pause | H : objectif | E : poser un objet | C : changer d'objet"
       }
     },
     "mobile": {
@@ -1990,6 +1990,9 @@
       }
     },
     "scores_modal": {
+      "solved": {
+        "label": "Résolu"
+      },
       "title": {
         "label": "Sélection de Niveau & Records"
       },

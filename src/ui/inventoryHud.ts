@@ -132,10 +132,10 @@ export class InventoryHud {
   rebuildHudIcons(): void {
     this.playerPortraitCache = {};
     for (const k of this.keyIds) {
-      this.keyIconCache[k] = this.host.renderer().renderIconToDataUrl('item', k);
+      this.keyIconCache[k] = this.host.renderer().renderIconToDataUrl('item', k, undefined, false);
     }
     for (const b of this.bootIds) {
-      this.bootIconCache[b] = this.host.renderer().renderIconToDataUrl('item', b);
+      this.bootIconCache[b] = this.host.renderer().renderIconToDataUrl('item', b, undefined, false);
     }
   }
 

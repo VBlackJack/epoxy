@@ -117,6 +117,7 @@ import {
 import { getRenderStyle, parseRenderStyleId } from './render/styles/renderStyles';
 import { resolveSokobanSkin } from './render/renderSettings';
 import { parsePlayerSkin } from './render/playerSkin';
+import { watchTopBarHeight } from './ui/boardFit';
 import { watchDevicePixelRatio } from './ui/displayWatchers';
 import {
   COARSE_POINTER_QUERY,
@@ -1011,6 +1012,8 @@ class EpoxyApplication {
   }
 
   private bindViewportResizeObserver(): void {
+    const topBar = document.querySelector<HTMLElement>('.top-bar');
+    if (topBar) watchTopBarHeight(topBar, document.documentElement);
     const wrapper = this.gameCanvas.parentElement;
     if (!wrapper) return;
 
@@ -2679,7 +2682,9 @@ class EpoxyApplication {
 
   private openScoresModal(): void {
     this.populateScoresTable(true);
-    this.openModal(MODAL_IDS.SCORES, byId('scores-search-input'));
+    // On a touch screen a focused search field opens the keyboard over the list.
+    const initialFocus = isTouchInput(window) ? byId('scores-close-btn') : byId('scores-search-input');
+    this.openModal(MODAL_IDS.SCORES, initialFocus);
   }
 
   private openHelpModal(): void {
@@ -3243,6 +3248,14 @@ class EpoxyApplication {
       return;
     }
 
+    // Escape pauses and resumes; open windows and a replay take it first.
+    if (e.key === 'Escape') {
+      run(() => {
+        if (!e.repeat) this.togglePauseIfPlaying();
+      });
+      return;
+    }
+
     // '?' is a Shift chord on a key whose code is bound elsewhere on some layouts (AZERTY).
     if (e.key === '?') {
       run(() => this.openHelpModal());
@@ -3391,6 +3404,9 @@ class EpoxyApplication {
     });
     byId('overlay-btn-solution')?.addEventListener('click', () => {
       void this.showSolution();
+    });
+    byId('overlay-btn-levels')?.addEventListener('click', () => {
+      this.openScoresModal();
     });
     byId('overlay-btn-options')?.addEventListener('click', (e) => {
       this.setDrawerOpen(true, e.currentTarget as HTMLElement);
@@ -3658,9 +3674,13 @@ class EpoxyApplication {
   private syncOverlayExtras(): void {
     const state = this.computeOverlayState();
     const showExtras = this.touchOverlayActive && state === 'paused';
-    for (const id of ['overlay-btn-hint', 'overlay-btn-solution', 'overlay-btn-options']) {
+    for (const id of ['overlay-btn-hint', 'overlay-btn-solution']) {
       byId(id)?.classList.toggle('hidden', !showExtras);
     }
+    // A PC pause card also leads to the levels and the options.
+    const pcPause = state === 'paused' && !isTouchInput(window);
+    byId('overlay-btn-options')?.classList.toggle('hidden', !showExtras && !pcPause);
+    byId('overlay-btn-levels')?.classList.toggle('hidden', !pcPause);
     byId('overlay-btn-exit-fullscreen')?.classList.toggle(
       'hidden',
       !(showExtras && document.body.classList.contains('fullscreen-mode'))
