@@ -36,6 +36,9 @@ versions follow Semantic Versioning.
 - Pinching the board on a phone no longer plays a step.
 - Endless mode: after a reload, playing a lower level no longer overwrites the highest level reached.
 - The character picture in the panel of levels with several players now follows a change of character at once.
+- Keyboard: after Options, Help, the level list or "My packs" was used with the mouse, `Space` pauses again instead of reopening it.
+- Phone editor: in portrait full screen the button that leaves it no longer covers the toolbar, and "Test" stays on screen on a narrow phone.
+- Phone: the buttons of dialogs are written at 12 px at least, and their text fields are tall enough to tap.
 
 ## [2.84.0] - 2026-12-23
 
