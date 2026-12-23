@@ -44,6 +44,11 @@ export const ORIENTATION_CLASSES = { landscape: 'orientation-landscape', portrai
 
 /** Media queries the decision reads. */
 export const COARSE_POINTER_QUERY = '(pointer: coarse)';
+export const FINE_POINTER_QUERY = '(any-pointer: fine)';
+/** Body class while the player only has fingers: the texts speak of taps, not keys (.touch-only / .keys-only). */
+export const TOUCH_INPUT_CLASS = 'input-touch';
+/** The held items line of the status strip. */
+export const HELD_STRIP_ID = 'touch-strip-held';
 export const STANDALONE_QUERIES: readonly string[] = ['(display-mode: fullscreen)', '(display-mode: standalone)'];
 
 /** Ids of the overlay elements. */
@@ -150,6 +155,16 @@ export function touchStripCountLabel(count: TouchStripCount, translate: StripTra
 export function touchStripTimeLabel(seconds: number | null, translate: StripTranslate): string {
   if (seconds === null) return translate('hud.touch_overlay.count.time_unlimited.label');
   return translate('hud.touch_overlay.count.time.label', { seconds });
+}
+
+/** True when the primary pointer is a finger and no mouse or pen is there: a phone or a tablet on its own. */
+export function isTouchInput(win: Window): boolean {
+  if (typeof win.matchMedia !== 'function') return false;
+  return win.matchMedia(COARSE_POINTER_QUERY).matches && !win.matchMedia(FINE_POINTER_QUERY).matches;
+}
+
+export function syncInputClass(win: Window, body: HTMLElement): void {
+  body.classList.toggle(TOUCH_INPUT_CLASS, isTouchInput(win));
 }
 
 /** Reads the browser state the decision needs. */

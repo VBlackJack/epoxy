@@ -118,6 +118,10 @@ import {
   DEFAULT_DPAD_SIDE,
   TOUCH_BOTTOM_CLUSTER_SELECTOR,
   TOUCH_STRIP_SELECTOR,
+  FINE_POINTER_QUERY,
+  HELD_STRIP_ID,
+  isTouchInput,
+  syncInputClass,
   getOverlayStripSelectors,
   resolveTouchLayoutModes,
   DPAD_PRESSED_CLASS,
@@ -142,7 +146,7 @@ import {
   touchStripTimeLabel,
   type TouchStripCount
 } from './ui/touchOverlay';
-import { FloatingJoystick, joystickOptionsFromTouchConfig } from './ui/joystick';
+import { FloatingJoystick, joystickOptionsFromTouchConfig, watchSecondFinger } from './ui/joystick';
 import { setupTouchDrawers } from './ui/touchDrawers';
 import type { TouchDrawers } from './ui/touchDrawers';
 import { HintLinks } from './ui/hintLinks';
@@ -1628,18 +1632,22 @@ class EpoxyApplication {
     let startY = 0;
     let startTime = 0;
     let maxDisplacement = 0;
+    // Set by a second finger, cleared by the next single one: the finger left down after a pinch must not walk.
+    let pinched = false;
 
     this.gameCanvas.addEventListener(
       'touchstart',
       (e) => {
         if (this.activeMode !== 'play' || this.floatingActive) return;
-        if (e.touches.length === 2) {
+        if (e.touches.length >= 2) {
           e.preventDefault();
+          pinched = true;
           this.heldDirection = null;
           maxDisplacement = MULTI_TOUCH_SUPPRESSES_TAP;
           return;
         }
         if (e.touches.length === 1) {
+          pinched = false;
           const t0 = e.touches[0];
           anchorX = t0.clientX;
           anchorY = t0.clientY;
@@ -1658,7 +1666,7 @@ class EpoxyApplication {
         if (this.activeMode !== 'play' || this.floatingActive) return;
         e.preventDefault();
 
-        if (e.touches.length === 2) {
+        if (pinched || e.touches.length >= 2) {
           this.heldDirection = null;
           return;
         }
@@ -2319,6 +2327,7 @@ class EpoxyApplication {
     byId('editor-view')?.classList.toggle('hidden', isPlay);
     document.body.classList.toggle(EDITOR_BODY_CLASS, !isPlay);
     this.syncTouchOverlay();
+    this.syncMenuSolutionButton(this.solutionControl().enabled);
     for (const id of PLAY_MODE_BUTTON_IDS) setToggleState(byId(id), isPlay);
     for (const id of EDITOR_MODE_BUTTON_IDS) setToggleState(byId(id), !isPlay);
 
@@ -2680,12 +2689,13 @@ class EpoxyApplication {
   }
 
   /** Opens the "How to play" card; only the first-launch one pushes the tutorial. */
-  private openOnboardingModal(offerTutorial = false): void {
+  private openOnboardingModal(offerTutorial = false, onClose?: () => void): void {
     const modal = byId(MODAL_IDS.ONBOARDING);
     if (modal) applyOnboardingTutorialMode(modal, offerTutorial, t);
     this.openModal(
       MODAL_IDS.ONBOARDING,
-      offerTutorial ? byId('onboarding-tutorial-btn') : byId('onboarding-close-btn')
+      offerTutorial ? byId('onboarding-tutorial-btn') : byId('onboarding-close-btn'),
+      onClose
     );
   }
 
@@ -2755,10 +2765,26 @@ class EpoxyApplication {
     });
     if (!show) return;
     this.markOnboardingSeen();
+    // The level notice waits for the card to close: behind it, it would time out unread.
+    this.clearTransientStatus();
+    this.updateHUD();
     // The first-launch card already offers the tutorial: the "New" notice would repeat it.
     const tutorialOffered = this.isTutorialOffered();
     if (tutorialOffered) this.markTutorialNoticeSeen();
-    this.openOnboardingModal(tutorialOffered);
+    const level = this.engine.getLevel();
+    this.openOnboardingModal(tutorialOffered, () => {
+      // The tutorial button closes the card and loads another level right after: tell nothing then.
+      queueMicrotask(() => {
+        if (this.engine.getLevel() === level) this.announceFirstLevel(level);
+      });
+    });
+  }
+
+  /** The chapter banner and objective of the level the player starts on. */
+  private announceFirstLevel(level: CompiledLevel): void {
+    const chapterStart = this.chapterBannerFor(level, 'first-run');
+    const objective = this.objectiveMessage();
+    if (chapterStart || objective) this.showTransientStatus(combineStatusMessages(chapterStart, objective));
   }
 
   private bindPasswordModal(): void {
@@ -2823,7 +2849,7 @@ class EpoxyApplication {
       this.triggerHaptic();
       this.toggleFullscreen();
     };
-    for (const id of ['btn-fullscreen-toggle', 'btn-mobile-fullscreen', 'mobile-btn-fullscreen', 'btn-exit-fullscreen']) {
+    for (const id of ['btn-fullscreen-toggle', 'btn-mobile-fullscreen', 'btn-exit-fullscreen']) {
       byId(id)?.addEventListener('click', toggleFullscreenHandler);
     }
 
@@ -2933,6 +2959,7 @@ class EpoxyApplication {
     });
     byId('mobile-btn-solution')?.addEventListener('click', () => {
       this.triggerHaptic();
+      this.setDrawerOpen(false);
       void this.showSolution();
     });
     byId('hud-btn-restart')?.addEventListener('click', () => {
@@ -3240,14 +3267,19 @@ class EpoxyApplication {
     }
     this.bindHapticsToggle();
     this.bindJoystick();
+    this.bindSecondFinger();
     this.bindTouchMenuDrawer();
 
     const resync = (): void => this.syncTouchOverlay();
+    syncInputClass(window, document.body);
     window.addEventListener('resize', resync);
     window.addEventListener('orientationchange', resync);
     if (typeof window.matchMedia === 'function') {
       for (const query of [COARSE_POINTER_QUERY, ...STANDALONE_QUERIES]) {
         window.matchMedia(query).addEventListener('change', resync);
+      }
+      for (const query of [COARSE_POINTER_QUERY, FINE_POINTER_QUERY]) {
+        window.matchMedia(query).addEventListener('change', () => syncInputClass(window, document.body));
       }
     }
 
@@ -3336,6 +3368,18 @@ class EpoxyApplication {
     this.joystick.setEnabled(false);
   }
 
+  /** A second finger on the board (a pinch) lets go of the joystick and of a held move, and walks nowhere. */
+  private bindSecondFinger(): void {
+    const screen = byId('joystick-zone')?.parentElement;
+    if (screen) {
+      watchSecondFinger(screen, () => {
+        this.heldDirection = null;
+        this.joystick?.requireFreshPointerDown();
+      });
+    }
+    byId(HELD_STRIP_ID)?.addEventListener('click', () => this.touchDrawers?.open('left'));
+  }
+
   /** Actions of the right drawer. The ones that leave the drawer close it first; Undo stays open. */
   private bindTouchMenuDrawer(): void {
     const closeThen = (id: string, action: () => void): void => {
@@ -3422,7 +3466,6 @@ class EpoxyApplication {
 
   /** Writes the level, count and time into the status strip from the values the HUD shows. */
   private updateTouchStrip(count: TouchStripCount): void {
-    if (!this.drawersActive) return;
     const lvl = this.engine.getLevel();
     const targetsMode = showsTargetsCounter(lvl.winRule);
     const receiversMode = showsReceiversCounter(lvl.winRule);
@@ -3480,6 +3523,9 @@ class EpoxyApplication {
     });
     // Leaving the drawer layout closes an open drawer and gives the HUD panel back its plain markup.
     this.syncTouchDrawers(modes.drawers);
+    // The held items line opens the level drawer; in the page layout the panel below already shows them.
+    const held = byId<HTMLButtonElement>(HELD_STRIP_ID);
+    if (held) held.disabled = !modes.drawers;
     const hud = document.querySelector(OVERLAY_HUD_SELECTOR);
     syncHudGroup(hud, active, t('hud.touch_overlay.hud.label'), modes.drawers);
     syncInventoryInert(hud, active);
@@ -3593,14 +3639,6 @@ class EpoxyApplication {
     byId('btn-fullscreen-toggle')?.classList.toggle('active', active);
     byId('btn-mobile-fullscreen')?.classList.toggle('active', active);
     byId('btn-exit-fullscreen')?.classList.toggle('hidden', !active);
-
-    const mobileFsBtn = byId('mobile-btn-fullscreen');
-    if (mobileFsBtn) {
-      const i18nKey = active ? 'hud.mobile.exit_fullscreen.action' : 'hud.mobile.fullscreen.action';
-      mobileFsBtn.setAttribute('data-i18n', i18nKey);
-      mobileFsBtn.textContent = t(i18nKey);
-      mobileFsBtn.classList.toggle('active', active);
-    }
   }
 
   private rebuildHudIcons(): void {
@@ -3876,7 +3914,12 @@ class EpoxyApplication {
       desktopBtn.disabled = !control.enabled;
       desktopBtn.title = t(control.titleKey, control.titleParams);
     }
-    byId('mobile-btn-solution')?.classList.toggle('hidden', !control.enabled);
+    this.syncMenuSolutionButton(control.enabled);
+  }
+
+  /** The options drawer also opens from the editor, where the solution would replay in the hidden play view. */
+  private syncMenuSolutionButton(enabled: boolean): void {
+    byId('mobile-btn-solution')?.classList.toggle('hidden', !enabled || this.activeMode !== 'play');
   }
 
   private updateTimer(): void {
@@ -3932,9 +3975,12 @@ class EpoxyApplication {
     let message: string | null = null;
     const twsPlayer = this.twsRun.player();
     if (twsPlayer !== null) {
-      message = t('hud.messages.tws_replaying_banner.label', twsPlayer.progress(this.engine.getTick()));
+      message = t(
+        isTouchInput(window) ? 'hud.messages.tws_replaying_banner_touch.label' : 'hud.messages.tws_replaying_banner.label',
+        twsPlayer.progress(this.engine.getTick())
+      );
     } else if (this.replayRun.isRunning) {
-      message = t('hud.messages.replaying_banner.label', {
+      message = t(isTouchInput(window) ? 'hud.messages.replaying_banner_touch.label' : 'hud.messages.replaying_banner.label', {
         step: this.replayRun.step,
         total: this.replayRun.total
       });
@@ -4028,7 +4074,7 @@ class EpoxyApplication {
       setText(ovExtra, '');
     } else if (state === 'paused') {
       setText(ovTitle, t('hud.messages.paused.label'));
-      setText(ovSub, t('hud.messages.press_resume.label'));
+      setText(ovSub, t(isTouchInput(window) ? 'hud.messages.press_resume_touch.label' : 'hud.messages.press_resume.label'));
       setText(ovExtra, '');
     }
 
