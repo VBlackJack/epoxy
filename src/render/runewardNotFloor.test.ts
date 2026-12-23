@@ -33,7 +33,7 @@ import { createRecordedContext } from '../test/runewardTestContext';
 import { PixelRenderer } from './PixelRenderer';
 import { NEIGHBOUR, type TileNeighbours } from './tileNeighbours';
 
-const STYLE_IDS: readonly GraphicsStyle[] = ['runeward', 'runeward_parchment'];
+const STYLE_IDS: readonly GraphicsStyle[] = ['runeward', 'runeward_parchment', 'runeward_dungeon'];
 const TILE_SIZE = 48;
 const ORIGIN = 0;
 const SHADOW_MASKS: readonly number[] = [0, NEIGHBOUR.N];
@@ -44,6 +44,7 @@ const SAME_AS_FLOOR: readonly string[] = ['invisible_wall', 'appearing_wall'];
 /** Seal base colour of the art block a style draws with: only the Runeward seal painter fills with it. */
 function sealBase(style: GraphicsStyle): string {
   const game = ConfigRegistry.getGame();
+  if (style === 'runeward_dungeon') return game.runewardArtVariants!.dungeon.seal.base;
   const art = style === 'runeward_parchment' ? game.runewardArtVariants?.parchment : game.runewardArt;
   return art!.seal.base;
 }

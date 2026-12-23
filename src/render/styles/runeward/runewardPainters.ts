@@ -101,6 +101,36 @@ export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w
 /** Thinnest line drawn, in pixels. */
 const MIN_LINE_PX = 1;
 
+// ---- Painted ground ---------------------------------------------------------------------------
+
+/** A part of the ground an art may paint in place of the painters. */
+export type RunewardSurfaceKind = 'floor' | 'wall' | 'wall_top' | 'water' | 'lava' | 'ice' | 'force';
+
+/** A painted ground carried by an art: it draws a part of it and says so, or leaves it to the painter. */
+export interface RunewardSurface {
+  paint(
+    kind: RunewardSurfaceKind,
+    ctx: CanvasRenderingContext2D,
+    size: number,
+    neighbours: Neighbours,
+    timeMs: number,
+    part: RunewardPaintPart
+  ): boolean;
+}
+
+/** Lets the painted ground of the art draw `kind`; false when the art has none, so the painter draws. */
+export function paintSurface(
+  kind: RunewardSurfaceKind,
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  art: Art & { readonly surface?: RunewardSurface },
+  neighbours: Neighbours,
+  timeMs = 0,
+  part: RunewardPaintPart = 'all'
+): boolean {
+  return art.surface?.paint(kind, ctx, size, neighbours, timeMs, part) === true;
+}
+
 // ---- Cast shadow ------------------------------------------------------------------------------
 
 /** The shadow a wall casts on the tile below it, fading downwards. */
@@ -118,7 +148,17 @@ export function isShadowedFromNorth(neighbours: Neighbours): boolean {
 /** Puts the wall shadow on the cell when a caster stands north of it. */
 export function castShadowIfNeeded(ctx: CanvasRenderingContext2D, size: number, art: Art, neighbours: Neighbours): void {
   if (art.ink) paintInkShadow(ctx, size, art, art.ink, neighbours);
-  else if (isShadowedFromNorth(neighbours)) paintCastShadow(ctx, size, art);
+  else {
+    if (isShadowedFromNorth(neighbours)) paintCastShadow(ctx, size, art);
+    if (art.shadow.side !== undefined && (neighbours.shadowMask & NEIGHBOUR.W) !== 0) paintSideShadow(ctx, size, art, art.shadow.side);
+  }
+}
+
+/** The shadow a wall casts on the tile east of it, fading eastwards. */
+function paintSideShadow(ctx: CanvasRenderingContext2D, size: number, art: Art, side: number): void {
+  const reach = size * side;
+  ctx.fillStyle = linear(ctx, 0, 0, reach, 0, [[0, art.shadow.color], [1, art.clear]]);
+  ctx.fillRect(0, 0, reach, size);
 }
 
 // ---- Floor ------------------------------------------------------------------------------------
@@ -137,6 +177,10 @@ export function floorVariant(art: Art, neighbours: Neighbours): number {
 
 /** Flagstones: four slabs with slightly different shades, picked by the cell hash. */
 export function paintFloor(ctx: CanvasRenderingContext2D, size: number, art: Art, neighbours: Neighbours): void {
+  if (paintSurface('floor', ctx, size, art, neighbours)) {
+    castShadowIfNeeded(ctx, size, art, neighbours);
+    return;
+  }
   if (art.ink) {
     // Ink on paper: reads only the hash, the position and the shadow mask of the cell, never a tile id.
     paintInkFloor(ctx, size, art, art.ink, neighbours);
@@ -186,6 +230,7 @@ export function wallHasFront(neighbours: Neighbours): boolean {
  * Real and fake walls share this drawing: nothing here may tell them apart.
  */
 export function paintWall(ctx: CanvasRenderingContext2D, size: number, art: Art, neighbours: Neighbours): void {
+  if (paintSurface('wall', ctx, size, art, neighbours)) return;
   if (art.ink) {
     paintInkWall(ctx, size, art, art.ink, neighbours);
     return;
@@ -408,6 +453,10 @@ export function paintWater(
   timeMs: number,
   part: RunewardPaintPart = 'all'
 ): void {
+  if (paintSurface('water', ctx, size, art, neighbours, timeMs, part)) {
+    castShadowIfNeeded(ctx, size, art, neighbours);
+    return;
+  }
   paintLiquid(ctx, size, art, art.water, art.animation.flowPeriodMs, neighbours, timeMs, part, INK_WATER_DETAIL);
 }
 
@@ -420,6 +469,10 @@ export function paintLava(
   timeMs: number,
   part: RunewardPaintPart = 'all'
 ): void {
+  if (paintSurface('lava', ctx, size, art, neighbours, timeMs, part)) {
+    castShadowIfNeeded(ctx, size, art, neighbours);
+    return;
+  }
   const periodMs = art.animation.flowPeriodMs * LIQUID.lavaPeriodFactor;
   paintLiquid(ctx, size, art, art.lava, periodMs, neighbours, timeMs, part, INK_LAVA_DETAIL);
 }

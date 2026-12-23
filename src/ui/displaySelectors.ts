@@ -127,13 +127,14 @@ export class DisplaySelectors {
     const select = byId<HTMLSelectElement>('player-skin-select');
     if (!select) return;
     select.innerHTML = '';
-    // The Runeward characters are offered in the Runeward style only; elsewhere they look like the default.
-    const runeward = this.host.renderer().usesRunewardCharacters();
-    const shown = effectivePlayerSkin(this.host.renderer().getPlayerSkin(), runeward);
-    for (const skin of playerSkinsForStyle(runeward)) {
+    // A style offers the skins of its family only; a saved skin of another one looks like the default.
+    const family = this.host.renderer().characterFamily();
+    const stockHero = this.host.renderer().stockHero();
+    const shown = effectivePlayerSkin(this.host.renderer().getPlayerSkin(), family, stockHero);
+    for (const skin of playerSkinsForStyle(family, stockHero)) {
       const opt = document.createElement('option');
       opt.value = skin;
-      opt.textContent = t(playerSkinLabelKey(skin, runeward));
+      opt.textContent = t(playerSkinLabelKey(skin, family, stockHero));
       opt.selected = skin === shown;
       select.appendChild(opt);
     }
@@ -141,7 +142,11 @@ export class DisplaySelectors {
       this.host.renderer().setPlayerSkin(parsePlayerSkin(select.value));
       this.host.syncBoardBackdrop();
       this.host.saveUserSettings();
-      if (this.host.isEditorMode()) this.host.editor()?.render();
+      // The HUD portrait is drawn with the skin.
+      this.host.rebuildHudIcons();
+      this.host.updateHUD();
+      // The palette buttons of the player start hold the character too.
+      if (this.host.isEditorMode()) this.host.editor()?.buildUI();
     };
   }
 
@@ -156,7 +161,7 @@ export class DisplaySelectors {
     } else {
       this.showTheme(themeId);
     }
-    if (getRenderStyle(this.host.renderer().getStyle()).sprite) this.host.updateHUD();
+    if (this.drawsThemedPictures()) this.host.updateHUD();
     this.host.saveUserSettings();
   }
 
@@ -164,7 +169,7 @@ export class DisplaySelectors {
     this.host.renderer().setThemeId(themeId);
     this.syncThemeAccent();
     this.host.syncBoardBackdrop();
-    this.refreshRetroIcons();
+    this.refreshThemedIcons();
     AudioManager.setThemeTrack(this.currentThemeTrackId());
   }
 
@@ -173,9 +178,14 @@ export class DisplaySelectors {
     return ConfigRegistry.getGame().themes?.[this.host.renderer().getThemeId()]?.musicTrackId;
   }
 
-  /** Sprite-style icons (16-Bit and 32-Bit Retro) are drawn with the palette of the theme, so they are redrawn when it changes. */
-  private refreshRetroIcons(): void {
-    if (!getRenderStyle(this.host.renderer().getStyle()).sprite) return;
+  /** True for the styles whose icons follow the theme: sprites take its palette, painted art its biome. */
+  private drawsThemedPictures(): boolean {
+    const style = getRenderStyle(this.host.renderer().getStyle());
+    return style.sprite !== null || style.rasterAtlas !== null;
+  }
+
+  private refreshThemedIcons(): void {
+    if (!this.drawsThemedPictures()) return;
     this.host.rebuildHudIcons();
     if (this.host.isEditorMode()) {
       this.host.editor()?.buildUI();

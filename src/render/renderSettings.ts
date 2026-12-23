@@ -242,6 +242,23 @@ function isSokobanSkin(value: unknown): value is SokobanSkinConfig {
   );
 }
 
+/** Biomes the painted dungeon art has floors and walls for. */
+export const DUNGEON_BIOMES = ['crypt', 'frost', 'forge', 'ruins'] as const;
+export type DungeonBiome = (typeof DUNGEON_BIOMES)[number];
+/** Biome of a theme the game config maps to none. */
+export const DEFAULT_DUNGEON_BIOME: DungeonBiome = 'crypt';
+
+function isDungeonBiome(value: unknown): value is DungeonBiome {
+  return (DUNGEON_BIOMES as readonly unknown[]).includes(value);
+}
+
+/** The painted biome shown for a theme; the crypt for a theme graphics.dungeonBiomes does not map. */
+export function resolveDungeonBiome(graphics: GraphicsConfig | undefined, themeId: string): DungeonBiome {
+  const table = graphics?.dungeonBiomes;
+  const biome = table && Object.prototype.hasOwnProperty.call(table, themeId) ? table[themeId] : undefined;
+  return isDungeonBiome(biome) ? biome : DEFAULT_DUNGEON_BIOME;
+}
+
 /** Bounds of an opacity setting. */
 const MIN_UNIT_ALPHA = 0;
 const MAX_UNIT_ALPHA = 1;
@@ -402,6 +419,9 @@ export function findGraphicsConfigErrors(
         }
       }
     }
+  }
+  for (const [themeId, biome] of Object.entries(graphics?.dungeonBiomes ?? {})) {
+    if (!isDungeonBiome(biome)) errors.push(`dungeonBiomes.${themeId}: unknown biome ${biome}`);
   }
   for (const [id, source] of Object.entries(settings.lightSources)) {
     if (!(source.colorKey in palette)) errors.push(`lightSources.${id}: unknown palette key ${source.colorKey}`);

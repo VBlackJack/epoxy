@@ -39,7 +39,8 @@ import {
   linear,
   paintFloor,
   radial,
-  type RunewardPaintPart
+  type RunewardPaintPart,
+  paintSurface
 } from './runewardPainters';
 
 type Art = Readonly<RunewardArtConfig>;
@@ -402,6 +403,10 @@ function strokeIceCracks(ctx: CanvasRenderingContext2D, size: number, variant: n
 
 /** Plain ice: a pale sheet with two cracks that move with the cell hash; the parchment drawing is a wash with ink cracks. */
 export function paintIce(ctx: CanvasRenderingContext2D, size: number, art: Art, neighbours: Neighbours): void {
+  if (paintSurface('ice', ctx, size, art, neighbours)) {
+    castShadowIfNeeded(ctx, size, art, neighbours);
+    return;
+  }
   const { ice, ink } = art;
   const variant = iceVariant(neighbours);
   if (ink) {
@@ -442,6 +447,31 @@ function hatchBendWall(ctx: CanvasRenderingContext2D, size: number, bend: IceBen
   ctx.restore();
 }
 
+/** The walled corner of a bend over painted ice: the painted wall top outside the quarter disc, and its rim. */
+function paintPaintedBendWall(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  art: Art,
+  neighbours: Neighbours,
+  bend: IceBendGeometry
+): void {
+  const cx = bend.cx * size;
+  const cy = bend.cy * size;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, size, size);
+  ctx.moveTo(cx + size, cy);
+  ctx.arc(cx, cy, size, 0, TAU);
+  ctx.clip('evenodd');
+  paintSurface('wall_top', ctx, size, art, neighbours);
+  ctx.restore();
+  ctx.strokeStyle = art.wall.edge;
+  ctx.lineWidth = Math.max(MIN_LINE_PX, size * ICE.crackWidth * 2);
+  ctx.beginPath();
+  ctx.arc(cx, cy, size, bend.startAngle, bend.startAngle + QUARTER_TURN);
+  ctx.stroke();
+}
+
 /**
  * A corner ice tile: the shared bend geometry (the slide path is a quarter circle between the two open edges),
  * with the wall quadrant in the wall top colour. In ink the wall quadrant is cross-hatched.
@@ -454,6 +484,11 @@ export function paintIceCorner(
   bend: IceBendGeometry
 ): void {
   const { ice, ink } = art;
+  if (paintSurface('ice', ctx, size, art, neighbours)) {
+    paintPaintedBendWall(ctx, size, art, neighbours, bend);
+    castShadowIfNeeded(ctx, size, art, neighbours);
+    return;
+  }
   paintIceBend(ctx, bend, 0, 0, size, 0, {
     wall: art.wall.top,
     fill: ink ? ice.base : linear(ctx, 0, 0, size, size, [[0, ice.light], [ICE.lightStop, ice.base], [1, ice.base]]),
@@ -554,10 +589,12 @@ export function paintForce(
   swirl = false
 ): void {
   const { force, ink } = art;
-  ctx.fillStyle = force.base;
-  ctx.fillRect(0, 0, size, size);
-  if (ink && hasInkHatching(size)) {
-    paintHatching(ctx, size, neighbours, { x: 0, y: 0, w: size, h: size }, ink.hatch);
+  if (!paintSurface('force', ctx, size, art, neighbours)) {
+    ctx.fillStyle = force.base;
+    ctx.fillRect(0, 0, size, size);
+    if (ink && hasInkHatching(size)) {
+      paintHatching(ctx, size, neighbours, { x: 0, y: 0, w: size, h: size }, ink.hatch);
+    }
   }
   castShadowIfNeeded(ctx, size, art, neighbours);
   const phase = forcePhase(art, timeMs);

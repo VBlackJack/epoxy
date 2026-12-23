@@ -5,6 +5,15 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Dungeon graphics style: a painted board with floors and walls in four biomes, one per theme, and painted blocks, objects and creatures. Choose it in Options > Essential or with `G`. Until its pictures have loaded, or if they cannot be, the board is drawn in the Runeward manner.
+- Six painted heroes (Knight, Sorceress, Rogue, Ranger, Priestess and Dwarf), chosen in Options > Advanced > Character with the Dungeon style or HD Neon. In Dungeon the standard character is the Knight.
+
+### Fixed
+
+- The character picture in the panel of levels with several players now follows a change of character at once.
+
 ## [2.84.0] - 2026-12-23
 
 ### Changed

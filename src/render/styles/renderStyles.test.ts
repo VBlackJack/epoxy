@@ -36,7 +36,7 @@ const THIRTY_TWO_BIT_TILE = 32;
 describe('render style registry', () => {
   it('lists the styles in G key order', () => {
     expect(SELECTABLE_RENDER_STYLES.map((s) => s.id)).toEqual([
-      'modern', 'retro', 'retro32', 'pocket', 'pastel', 'blueprint', 'sepia', 'classic90', 'runeward', 'runeward_parchment'
+      'modern', 'retro', 'retro32', 'pocket', 'pastel', 'blueprint', 'sepia', 'classic90', 'runeward', 'runeward_parchment', 'runeward_dungeon'
     ]);
     expect(RENDER_STYLES.map((s) => s.id)).toEqual(SELECTABLE_RENDER_STYLES.map((s) => s.id));
   });
@@ -108,7 +108,8 @@ describe('render style registry', () => {
     expect(RENDER_STYLES.filter((s) => !s.selectable)).toEqual([]);
     expect(nextRenderStyle('classic90').id).toBe('runeward');
     expect(nextRenderStyle('runeward').id).toBe('runeward_parchment');
-    expect(nextRenderStyle('runeward_parchment').id).toBe('modern');
+    expect(nextRenderStyle('runeward_parchment').id).toBe('runeward_dungeon');
+    expect(nextRenderStyle('runeward_dungeon').id).toBe('modern');
   });
 
   it('recolours exactly the styles that name a palette entry, and only the Retro HD styles also set a finish', () => {
@@ -139,7 +140,8 @@ describe('render style registry', () => {
       ['sepia', null, 'sepia', true],
       ['classic90', null, 'classic90', false],
       ['runeward', null, 'runeward', true],
-      ['runeward_parchment', null, 'runeward_parchment', true]
+      ['runeward_parchment', null, 'runeward_parchment', true],
+      ['runeward_dungeon', null, 'runeward_dungeon', true]
     ]);
   });
 

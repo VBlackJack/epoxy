@@ -1,0 +1,63 @@
+{
+ "cell": 96,
+ "width": 1176,
+ "height": 984,
+ "cells": {
+  "frost_floor": [
+   4,
+   4,
+   4
+  ],
+  "frost_wall_top": [
+   396,
+   4,
+   4
+  ],
+  "forge_floor": [
+   788,
+   4,
+   4
+  ],
+  "forge_wall_top": [
+   4,
+   396,
+   4
+  ],
+  "ruins_floor": [
+   396,
+   396,
+   4
+  ],
+  "ruins_wall_top": [
+   788,
+   396,
+   4
+  ],
+  "frost_wall_front": [
+   4,
+   788,
+   2
+  ],
+  "forge_wall_front": [
+   204,
+   788,
+   2
+  ],
+  "ruins_wall_front": [
+   404,
+   788,
+   2
+  ]
+ },
+ "luminance": {
+  "frost_floor": 0.2195,
+  "frost_wall_top": 0.0699,
+  "frost_wall_front": 0.1548,
+  "forge_floor": 0.0845,
+  "forge_wall_top": 0.01,
+  "forge_wall_front": 0.0392,
+  "ruins_floor": 0.1466,
+  "ruins_wall_top": 0.0351,
+  "ruins_wall_front": 0.0859
+ }
+}

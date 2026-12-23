@@ -75,7 +75,7 @@ describe('Retro HD palettes in game.json', () => {
 
   it('give every recoloured style a ramp for every family and no entry for the other styles', () => {
     expect(Object.keys(stylePalettes).sort()).toEqual([...paletteIds].sort());
-    expect(paletteIds).toEqual([...retroHdIds, 'runeward', 'runeward_parchment']);
+    expect(paletteIds).toEqual([...retroHdIds, 'runeward', 'runeward_parchment', 'runeward_dungeon']);
     for (const id of paletteIds) expect(Object.keys(stylePalettes[id].families).sort()).toEqual([...COLOUR_FAMILIES].sort());
   });
 

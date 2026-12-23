@@ -27,6 +27,7 @@ import {
   STRIDE_SWAY,
   TAU,
   UNIT,
+  boot,
   ell,
   glow,
   makeLook,
@@ -49,6 +50,17 @@ export type RunewardCharacterId = (typeof RUNEWARD_CHARACTERS)[number];
 /** Why the player died, as far as the drawing cares: in fire, in water, or of anything else. */
 export type RunewardDeathCause = 'fire' | 'water' | 'other';
 
+/** What a painted figure needs beyond the shared states. */
+export interface RasterFigureView {
+  readonly dir: Direction;
+  readonly frame: number;
+  /** Colour of the death, laid over the painted pixels; null while alive. */
+  readonly tint: { readonly color: string; readonly amount: number } | null;
+}
+
+/** A painted figure that replaces the vector one; it draws into the unit square of the character. */
+export type RasterFigure = (ctx: CanvasRenderingContext2D, view: RasterFigureView) => void;
+
 /** How the character stands: where it looks, and the poses the game asks for. */
 export interface MagePose {
   readonly dir: Direction;
@@ -68,6 +80,8 @@ export interface MagePose {
   readonly wardActive: boolean;
   /** How the player died; read only while not alive. */
   readonly deathCause: RunewardDeathCause;
+  /** Drawn in place of the vector figure of `character`. */
+  readonly raster?: RasterFigure;
 }
 
 /** What the renderer adds to a pose, read from the state of the game; every field is optional. */
@@ -77,6 +91,7 @@ export interface PlayerPoseExtras {
   readonly boots?: readonly RunewardBootsKind[];
   readonly wardActive?: boolean;
   readonly deathCause?: RunewardDeathCause;
+  readonly raster?: RasterFigure;
 }
 
 /** Death reasons (the engines' message keys) that have a drawing of their own. */
@@ -128,7 +143,8 @@ export function completePose(
     skating: extras.skating ?? false,
     boots: extras.boots ?? [],
     wardActive: extras.wardActive ?? false,
-    deathCause: extras.deathCause ?? 'other'
+    deathCause: extras.deathCause ?? 'other',
+    ...(extras.raster ? { raster: extras.raster } : {})
   };
 }
 
@@ -171,6 +187,8 @@ const SKATE_LEAN = 0.07;
 const SKATE_STREAK_ROWS: readonly number[] = [84, 89];
 const SKATE_STREAK_GAP = 16;
 const SKATE_STREAK_LENGTH = 16;
+/** Worn boots laid over a painted figure: where the feet of the sheet are, front and profile. */
+const RASTER_BOOT = { y: 94, w: 13, h: 8, front: [43, 57], profile: [45, 56] } as const;
 /** Boots shown on the feet, in order of priority. */
 const BOOT_PRIORITY: readonly RunewardBootsKind[] = ['ice', 'fire', 'water', 'force', 'speed', 'eye', 'pull'];
 const BOOT_ITEM_PREFIX = 'boots_';
@@ -307,10 +325,11 @@ export function paintCharacter(ctx: CanvasRenderingContext2D, size: number, art:
   const lift = -pose.hop * UNIT;
 
   // A death tints the colours of the figure instead of painting over it.
-  let tone: (colour: string) => string = (colour) => colour;
-  if (dead && cause === 'fire') tone = (colour) => mixColours(colour, art.character.outline, BURN.char);
-  else if (dead && cause === 'water') tone = (colour) => mixColours(colour, art.water.deep, SINK.tint);
-  else if (dead) tone = (colour) => mixColours(colour, art.floor.light, FALL.fade);
+  let tint: RasterFigureView['tint'] = null;
+  if (dead && cause === 'fire') tint = { color: art.character.outline, amount: BURN.char };
+  else if (dead && cause === 'water') tint = { color: art.water.deep, amount: SINK.tint };
+  else if (dead) tint = { color: art.floor.light, amount: FALL.fade };
+  const tone = (colour: string): string => (tint ? mixColours(colour, tint.color, tint.amount) : colour);
 
   ctx.save();
   ctx.scale(unit, unit);
@@ -331,7 +350,22 @@ export function paintCharacter(ctx: CanvasRenderingContext2D, size: number, art:
     feet,
     booted: feet[0] !== null
   };
-  const figure = FIGURES[pose.character];
+  const { raster } = pose;
+  const figure: Figure = raster
+    ? (L, st) => {
+        ctx.save();
+        // The sheets have a real west cell, so the mirror is undone here, after the lean and the fall.
+        if (side < 0) {
+          ctx.translate(UNIT, 0);
+          ctx.scale(-1, 1);
+        }
+        raster(ctx, { dir: pose.dir, frame: st.frame, tint });
+        ctx.restore();
+        if (!st.booted || st.back) return;
+        const xs = st.profile ? RASTER_BOOT.profile : RASTER_BOOT.front;
+        st.feet.forEach((kind, at) => boot(L, xs[at], RASTER_BOOT.y, RASTER_BOOT.w, RASTER_BOOT.h, kind));
+      }
+    : FIGURES[pose.character];
 
   /** Draws the figure `drop` units lower, mirrored for west. */
   const draw = (drop: number, extra?: () => void): void => {

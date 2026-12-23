@@ -22,6 +22,7 @@ import { createTestBundle } from '../test/loadTestConfigs';
 import type { Direction } from '../core/types';
 import {
   DEFAULT_PLAYER_SKIN,
+  HERO_SKIN_IDS,
   PLAYER_SKIN_IDS,
   PLAYER_SKIN_RUNEWARD_CHARACTER,
   PLAYER_SKIN_SPRITE_PREFIX,
@@ -195,5 +196,41 @@ describe('the Runeward characters as skins', () => {
     }
     expect(labels(fr, 'runeward_scribe')).toBe('Scribe des runes');
     expect(labels(fr, 'runeward_adventurer')).toBe('Mage aventurier');
+  });
+});
+
+describe('the painted heroes as skins', () => {
+  const STOCK = 'hero_knight';
+
+  it('offers the six heroes to the hero family only, without the Runeward characters', () => {
+    expect(playerSkinsForStyle('heroes')).toEqual(['default', 'julien', ...HERO_SKIN_IDS]);
+    expect(playerSkinsForStyle('runeward')).toEqual(playerSkinsForStyle(true));
+    expect(playerSkinsForStyle('none')).toEqual(playerSkinsForStyle(false));
+  });
+
+  it('does not list the hero the default skin already draws', () => {
+    expect(playerSkinsForStyle('heroes', STOCK)).toEqual(['default', 'julien', ...HERO_SKIN_IDS.slice(1)]);
+    expect(effectivePlayerSkin(STOCK, 'heroes', STOCK)).toBe('default');
+    expect(effectivePlayerSkin(STOCK, 'heroes')).toBe(STOCK);
+  });
+
+  it('keeps a saved choice that the style does not offer, and draws the default there', () => {
+    for (const skin of HERO_SKIN_IDS) {
+      expect(parsePlayerSkin(skin)).toBe(skin);
+      expect(effectivePlayerSkin(skin, 'runeward')).toBe('default');
+      expect(effectivePlayerSkin(skin, 'none')).toBe('default');
+      expect(PLAYER_SKIN_SPRITE_PREFIX[skin]).toBe('');
+    }
+    expect(effectivePlayerSkin('runeward_scribe', 'heroes', STOCK)).toBe('default');
+    expect(effectivePlayerSkin('julien', 'heroes', STOCK)).toBe('julien');
+  });
+
+  it('names every hero and the knight as default, in both languages', () => {
+    expect(playerSkinLabelKey('default', 'heroes', STOCK)).toBe('app.player_skin.dungeon_default.label');
+    expect(playerSkinLabelKey('default', 'heroes')).toBe('app.player_skin.default.label');
+    for (const locale of [en, fr]) {
+      const labels = locale.app.player_skin as Record<string, { label: string }>;
+      for (const name of ['dungeon_default', ...HERO_SKIN_IDS]) expect(labels[name]?.label, name).toBeTruthy();
+    }
   });
 });

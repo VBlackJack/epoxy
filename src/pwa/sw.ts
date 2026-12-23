@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { fillPrecache } from './swPrecache';
 import { routeFor, SHELL_PAGE, SKIP_WAITING_MESSAGE, SW_CACHE_PREFIX } from './swRoutes';
 
 /**
@@ -50,8 +51,7 @@ const scope = self as unknown as SwScope;
 const scopeUrl = scope.registration.scope;
 
 async function precache(): Promise<void> {
-  const cache = await caches.open(CACHE_NAME);
-  await cache.addAll(PRECACHE_LIST.map((entry) => new Request(new URL(entry, scopeUrl), { cache: 'reload' })));
+  await fillPrecache(caches, { cacheName: CACHE_NAME, cachePrefix: SW_CACHE_PREFIX, entries: PRECACHE_LIST, scopeUrl });
 }
 
 async function dropOldCaches(): Promise<void> {

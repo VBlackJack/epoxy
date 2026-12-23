@@ -717,6 +717,35 @@ const FORBID = {
   slashAngle: Math.PI * 1.25
 } as const;
 
+/** The disc under a forbidden sign, for the art whose floors are too pale to carry it; nothing without one. */
+export function paintForbidBacking(ctx: CanvasRenderingContext2D, size: number, art: Art): void {
+  const { backing } = art.item.forbid;
+  if (!backing) return;
+  ctx.fillStyle = backing;
+  ctx.beginPath();
+  ctx.arc(size * HALF, size * HALF, size * FORBID.ringRadius, 0, TAU);
+  ctx.fill();
+}
+
+/** The barred circle of a forbidden marker. */
+export function paintForbidRing(ctx: CanvasRenderingContext2D, size: number, art: Art): void {
+  const centre = size * HALF;
+  const radius = size * FORBID.ringRadius;
+  const reachX = Math.cos(FORBID.slashAngle) * radius;
+  const reachY = Math.sin(FORBID.slashAngle) * radius;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = plainLine(size, FORBID.ringWidth);
+  ctx.strokeStyle = art.item.forbid.ring;
+  ctx.beginPath();
+  ctx.arc(centre, centre, radius, 0, TAU);
+  ctx.stroke();
+  ctx.strokeStyle = art.item.forbid.slash;
+  ctx.beginPath();
+  ctx.moveTo(centre + reachX, centre + reachY);
+  ctx.lineTo(centre - reachX, centre - reachY);
+  ctx.stroke();
+}
+
 /** Floor, the faded forbidden item and the barred circle over it; static, so it goes with the cached terrain. */
 function forbidTile(paintForbidden: (ctx: CanvasRenderingContext2D, size: number, art: Art) => void): RunewardTilePainter {
   return (ctx, x, y, size, pass, neighbours, env) => {
@@ -725,24 +754,11 @@ function forbidTile(paintForbidden: (ctx: CanvasRenderingContext2D, size: number
     ctx.save();
     ctx.translate(x, y);
     paintFloor(ctx, size, art, neighbours);
+    paintForbidBacking(ctx, size, art);
     ctx.globalAlpha = FADED_ALPHA;
     paintForbidden(ctx, size, art);
     ctx.globalAlpha = 1;
-    const centre = size * HALF;
-    const radius = size * FORBID.ringRadius;
-    const reachX = Math.cos(FORBID.slashAngle) * radius;
-    const reachY = Math.sin(FORBID.slashAngle) * radius;
-    ctx.lineCap = 'round';
-    ctx.lineWidth = plainLine(size, FORBID.ringWidth);
-    ctx.strokeStyle = art.item.forbid.ring;
-    ctx.beginPath();
-    ctx.arc(centre, centre, radius, 0, TAU);
-    ctx.stroke();
-    ctx.strokeStyle = art.item.forbid.slash;
-    ctx.beginPath();
-    ctx.moveTo(centre + reachX, centre + reachY);
-    ctx.lineTo(centre - reachX, centre - reachY);
-    ctx.stroke();
+    paintForbidRing(ctx, size, art);
     ctx.restore();
   };
 }

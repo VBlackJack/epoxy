@@ -74,6 +74,10 @@
       "graphics_runeward_parchment": {
         "action": "Runeward Parchemin"
       },
+      "graphics_runeward_dungeon": {
+        "action": "Donjon",
+        "unavailable": "Les dessins peints n'ont pas pu être chargés : affichage simplifié pour le moment."
+      },
       "graphics_style": {
         "label": "Style graphique :"
       },
@@ -228,6 +232,27 @@
       },
       "runeward_adventurer": {
         "label": "Mage aventurier"
+      },
+      "dungeon_default": {
+        "label": "Standard (Chevalier)"
+      },
+      "hero_knight": {
+        "label": "Chevalier"
+      },
+      "hero_sorceress": {
+        "label": "Sorcière"
+      },
+      "hero_rogue": {
+        "label": "Roublarde"
+      },
+      "hero_ranger": {
+        "label": "Rôdeur"
+      },
+      "hero_cleric": {
+        "label": "Prêtresse"
+      },
+      "hero_dwarf": {
+        "label": "Nain"
       }
     },
     "graphics_quality": {

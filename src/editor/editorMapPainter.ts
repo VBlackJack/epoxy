@@ -93,8 +93,9 @@ function drawCellLayers(
     ? doc.railTracks.find((entry) => entry.x === x && entry.y === y)
     : undefined;
   // A track cell the level holds data for shows its real segments; without data it shows the sample junction.
-  if (track) env.renderer().drawTrackCell(ctx, x * s, y * s, s, track.mask, track.active ?? JUNCTION_NO_SWITCH);
-  else env.renderer().drawTile(ctx, doc.terrain[y][x], x * s, y * s, s, true, true);
+  const neighbours = env.renderer().editorNeighbours?.(doc.terrain, x, y);
+  if (track) env.renderer().drawTrackCell(ctx, x * s, y * s, s, track.mask, track.active ?? JUNCTION_NO_SWITCH, neighbours);
+  else env.renderer().drawTile(ctx, doc.terrain[y][x], x * s, y * s, s, true, true, 'all', neighbours);
   const cc3d = doc.cc3d;
   if (cc3d) {
     const cell = cc3d.cells[y * cc3d.width + x];
@@ -181,6 +182,19 @@ function redrawCc3dCells(env: MapPainterEnv, ctx: CanvasRenderingContext2D, doc:
   } finally {
     env.renderer().setHiddenLayerMarkers(false);
   }
+}
+
+/** The cells and their eight neighbours, inside the map, each once. */
+function withNeighbourCells(indices: readonly number[], width: number, height: number): number[] {
+  const all = new Set<number>();
+  for (const index of indices) {
+    const x = index % width;
+    const y = Math.floor(index / width);
+    for (let ny = Math.max(0, y - 1); ny < Math.min(height, y + 2); ny++) {
+      for (let nx = Math.max(0, x - 1); nx < Math.min(width, x + 2); nx++) all.add(ny * width + nx);
+    }
+  }
+  return [...all];
 }
 
 /** Draws the cells of a rectangle of cells (end excluded), then the creatures standing in it. */
@@ -272,7 +286,10 @@ export function cc3dStaticLayer(env: MapPainterEnv, doc: EditorDocument, s: numb
   ) {
     if (cached.level === level) return cached;
     // A stroke touches a few cells: only those are drawn again, not the thousands that did not change.
-    const dirty = dirtyCc3dCells(cached.level, level);
+    const changed = dirtyCc3dCells(cached.level, level);
+    // A style that draws a cell from its surroundings changes the neighbours of an edited cell too.
+    const joined = env.renderer().editorNeighbours?.(doc.terrain, 0, 0) !== undefined;
+    const dirty = changed && joined ? withNeighbourCells(changed, level.width, level.height) : changed;
     if (dirty && dirty.length <= level.cells.length * EDITOR_STATIC_LAYER_REDRAW_SHARE) {
       const byChunk = new Map<StaticChunk, number[]>();
       for (const index of dirty) {
