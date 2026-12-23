@@ -1,3 +1,3 @@
-overlay scene arctic_lab frame 0 e702a18d88bba20d
-overlay scene arctic_lab frame 1 23e7f6e38618c6d6
-overlay scene arctic_lab frame 2 8b812513aa875e4b
+overlay scene arctic_lab frame 0 497afdc53e9117be
+overlay scene arctic_lab frame 1 91c483ee9fe23ab9
+overlay scene arctic_lab frame 2 f8685e2d69b012c7

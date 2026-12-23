@@ -122,7 +122,7 @@ import {
   COARSE_POINTER_QUERY,
   DEFAULT_DPAD_SIDE,
   TOUCH_BOTTOM_CLUSTER_SELECTOR,
-  TOUCH_STRIP_SELECTOR,
+  DRAWER_TOP_SELECTORS,
   FINE_POINTER_QUERY,
   HELD_STRIP_ID,
   isTouchInput,
@@ -3626,7 +3626,7 @@ class EpoxyApplication {
     const rects = this.drawersActive
       ? rectsOf([TOUCH_BOTTOM_CLUSTER_SELECTOR])
       : rectsOf(getOverlayStripSelectors(false));
-    const topRects = this.drawersActive ? rectsOf([TOUCH_STRIP_SELECTOR]) : undefined;
+    const topRects = this.drawersActive ? rectsOf(DRAWER_TOP_SELECTORS) : undefined;
     const insetArgs = {
       active: this.touchOverlayActive && (rects.length > 0 || (topRects?.length ?? 0) > 0),
       landscape: window.innerWidth > window.innerHeight,
