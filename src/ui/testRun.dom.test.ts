@@ -115,3 +115,21 @@ describe('focus after the rating form closes', () => {
     expect(document.activeElement?.id).toBe('overlay-btn-next');
   });
 });
+
+describe('the actions of a finished level on the shipped overlay', () => {
+  it.each(['overlay-btn-try', 'overlay-btn-continue'])('puts %s before Next, hidden until its case', (id) => {
+    focusedIdFor('complete', false, false);
+    const button = document.getElementById(id) as HTMLElement;
+    expect(button.classList.contains('hidden')).toBe(true);
+    button.classList.remove('hidden');
+    const overlay = document.getElementById('viewport-overlay') as HTMLElement;
+    expect(firstVisibleOverlayAction(overlay, 'complete')?.id).toBe(id);
+  });
+
+  it('returns the focus to the way on after the rating form of a last level', () => {
+    focusedIdFor('complete', false, false);
+    document.getElementById('overlay-btn-continue')?.classList.remove('hidden');
+    focusAfterRating(document.getElementById('viewport-overlay') as HTMLElement);
+    expect(document.activeElement?.id).toBe('overlay-btn-continue');
+  });
+});

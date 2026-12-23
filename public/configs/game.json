@@ -699,6 +699,7 @@
     "graceTicks": 600,
     "maxSetNameChars": 64
   },
+  "campaignOrder": ["epoxy_campaign", "epoxy_excavation", "epoxy_citadel"],
   "campaignGuard": {
     "windowSize": 5,
     "maxJaccard": 0.25,

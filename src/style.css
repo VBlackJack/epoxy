@@ -676,6 +676,110 @@ body.fullscreen-mode .play-shell .viewport-wrapper {
   margin-top: 0.4rem;
 }
 
+.overlay-details {
+  list-style: none;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.overlay-details li.highlight {
+  color: var(--accent-yellow);
+  font-weight: 700;
+}
+
+.overlay-card p:empty {
+  display: none;
+}
+
+/* Won level: the board stays readable behind the card, which scrolls when the board is small */
+.viewport-overlay.end-win {
+  background: rgba(10, 12, 16, 0.6);
+}
+
+.viewport-overlay.end-win .overlay-card,
+.viewport-overlay.end-dead .overlay-card {
+  max-height: 100%;
+  overflow-y: auto;
+  gap: 0.35rem;
+}
+
+/* The main action takes a row of its own; the others share the next one. The id outranks the phone overlay grid. */
+body #viewport-overlay.end-win .overlay-actions,
+body #viewport-overlay.end-dead .overlay-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: 0.15rem;
+}
+
+body #viewport-overlay.end-win .action-btn,
+body #viewport-overlay.end-dead .action-btn {
+  flex: 1 1 5rem;
+}
+
+body #viewport-overlay.end-win .action-btn.primary {
+  flex-basis: 100%;
+}
+
+/* A phone: tighter lines so that the buttons stay on screen */
+@media (max-height: 500px), (max-width: 500px) {
+  body #viewport-overlay.end-win {
+    padding: 6px;
+  }
+
+  body #viewport-overlay.end-win .overlay-card {
+    gap: 0.15rem;
+    padding: 0.5rem;
+  }
+
+  body #viewport-overlay.end-win h2 {
+    font-size: 1rem;
+  }
+
+  body #viewport-overlay.end-win .overlay-card p,
+  body #viewport-overlay.end-win .overlay-details {
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+}
+
+/* Death: a light veil and a small card on the side that leaves the fatal cell in view */
+body .viewport-overlay.end-dead {
+  background: rgba(10, 12, 16, 0.35);
+  padding: 6px;
+}
+
+.viewport-overlay.end-dead .overlay-card {
+  padding: 0.6rem;
+  flex-shrink: 0;
+}
+
+.viewport-overlay.card-top {
+  align-items: flex-start;
+}
+
+.viewport-overlay.card-bottom {
+  align-items: flex-end;
+}
+
+.viewport-overlay.card-left {
+  justify-content: flex-start;
+}
+
+.viewport-overlay.card-right {
+  justify-content: flex-end;
+}
+
+.action-btn[data-key]::after {
+  content: attr(data-key);
+  margin-left: 0.5em;
+  padding: 0 0.35em;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.8em;
+}
+
 .action-btn {
   background: #2c3344;
   color: var(--text-main);

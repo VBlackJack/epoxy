@@ -221,14 +221,17 @@
                 <div id="inspect-pill" class="inspect-pill hidden"></div>
 
                 <!-- Modal Overlay Inside Viewport (Pause / Death / Win) -->
-                <div id="viewport-overlay" class="viewport-overlay hidden" role="alertdialog" aria-labelledby="overlay-title" aria-describedby="overlay-subtitle">
+                <div id="viewport-overlay" class="viewport-overlay hidden" role="alertdialog" aria-labelledby="overlay-title" aria-describedby="overlay-subtitle overlay-extra overlay-details">
                   <div class="overlay-card">
                     <h2 id="overlay-title"></h2>
                     <p id="overlay-subtitle"></p>
                     <p id="overlay-extra" class="overlay-extra"></p>
+                    <ul id="overlay-details" class="overlay-details hidden"></ul>
                     <div class="overlay-actions">
                       <button id="overlay-btn-resume" class="action-btn primary hidden" type="button" data-i18n="hud.messages.resume_action.action" data-i18n-title="hud.messages.resume_action.hint"></button>
                       <button id="overlay-btn-back-to-editor" class="action-btn primary hidden" type="button" data-i18n="editor.pack.back_to_editor.action"></button>
+                      <button id="overlay-btn-try" class="action-btn primary hidden" type="button" data-i18n="hud.messages.your_turn_action.action"></button>
+                      <button id="overlay-btn-continue" class="action-btn primary hidden" type="button"></button>
                       <button id="overlay-btn-next" class="action-btn primary hidden" type="button" data-i18n="hud.messages.next_action.action" data-i18n-title="hud.messages.next_action.hint"></button>
                       <button id="overlay-btn-rate" class="action-btn hidden" type="button" aria-haspopup="dialog" data-i18n="app.playtest.rating.open.action"></button>
                       <button id="overlay-btn-play-epoxy" class="action-btn primary hidden" type="button" data-i18n="tutorial.ui.complete.play_epoxy.action"></button>
