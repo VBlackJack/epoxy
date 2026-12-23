@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.84.0] - 2026-12-23
+
 ### Changed
 
 - Replays recorded on CC3D levels before this version, converted or kept on the CC3D engine, are no longer offered, because those levels now play a little differently. Best times, steps, scores and finished marks are kept.
