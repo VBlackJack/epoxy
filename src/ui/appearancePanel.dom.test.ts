@@ -33,6 +33,9 @@ async function setup(style: RenderStyleId = 'classic90', skin: PlayerSkinId = 'd
   themes.innerHTML = '<option value="auto">auto</option><option value="lab">lab</option>';
   document.body.append(opener, themes);
   stubLayout();
+  const board = document.createElement('canvas');
+  board.scrollIntoView = vi.fn();
+  document.body.append(board);
   const { AppearancePanel } = await import('./appearancePanel');
   const state = { style, skin };
   const host = {
@@ -44,11 +47,13 @@ async function setup(style: RenderStyleId = 'classic90', skin: PlayerSkinId = 'd
     applySkin: vi.fn((next: PlayerSkinId) => {
       state.skin = next;
     }),
-    applyTheme: vi.fn()
+    applyTheme: vi.fn(),
+    board: () => board,
+    layoutChanged: vi.fn()
   };
   const panel = new AppearancePanel(host);
   panel.bind();
-  return { panel, host, state, opener };
+  return { panel, host, state, opener, board };
 }
 
 const layer = () => document.getElementById('appearance-panel') as HTMLElement;
@@ -92,6 +97,34 @@ describe('appearance panel', () => {
     expect(layer().classList.contains('hidden')).toBe(true);
     expect(document.body.classList.contains('appearance-open')).toBe(false);
     expect(document.activeElement).toBe(opener);
+  });
+
+  it('as a lower sheet, brings the board to the top and gives the scroll position back', async () => {
+    const { panel, host, opener, board } = await setup();
+    const media = vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+    const root = document.documentElement;
+    root.scrollTop = 0;
+    board.scrollIntoView = vi.fn(() => {
+      root.scrollTop = 300;
+    });
+    panel.open(opener);
+    expect(board.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
+    expect(panel.lowerSheet()).toBe(layer().querySelector('.appearance-card'));
+    expect(host.layoutChanged).toHaveBeenCalledTimes(1);
+    pressKey(document.activeElement as Element, 'Escape');
+    expect(root.scrollTop).toBe(0);
+    expect(panel.lowerSheet()).toBeNull();
+    expect(host.layoutChanged).toHaveBeenCalledTimes(2);
+    media.mockRestore();
+  });
+
+  it('as a side panel, leaves the page where it is and covers nothing below the board', async () => {
+    const { panel, opener, board } = await setup();
+    const media = vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList);
+    panel.open(opener);
+    expect(board.scrollIntoView).not.toHaveBeenCalled();
+    expect(panel.lowerSheet()).toBeNull();
+    media.mockRestore();
   });
 
   it('moves between cards with the arrows', async () => {

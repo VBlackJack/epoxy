@@ -488,7 +488,12 @@ class EpoxyApplication {
     playerSkin: () => this.renderer.getPlayerSkin(),
     applyStyle: (style) => this.applyGraphicsStyle(style),
     applySkin: (skin) => this.displaySelectors.applyPlayerSkin(skin),
-    applyTheme: (themeId) => this.displaySelectors.applyTheme(themeId)
+    applyTheme: (themeId) => this.displaySelectors.applyTheme(themeId),
+    board: () => (this.activeMode === 'play' ? this.gameCanvas : byId('editor-canvas')),
+    layoutChanged: () => {
+      this.syncCameraInsets();
+      this.redrawNow();
+    }
   });
   private overlayState: OverlayState = 'none';
   private readonly winReveal = new DelayedReveal(window, () => this.updateOverlay());
@@ -3692,6 +3697,9 @@ class EpoxyApplication {
       ? rectsOf([TOUCH_BOTTOM_CLUSTER_SELECTOR])
       : rectsOf(getOverlayStripSelectors(false));
     const topRects = this.drawersActive ? rectsOf(DRAWER_TOP_SELECTORS) : undefined;
+    // The Appearance sheet covers the lower part of a full screen board as the pad does.
+    const sheet = this.appearancePanel.lowerSheet();
+    if (sheet) rects.push(sheet.getBoundingClientRect());
     const insetArgs = {
       active: this.touchOverlayActive && (rects.length > 0 || (topRects?.length ?? 0) > 0),
       landscape: window.innerWidth > window.innerHeight,

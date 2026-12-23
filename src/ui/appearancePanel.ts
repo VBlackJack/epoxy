@@ -50,6 +50,8 @@ const PICTURES = import.meta.glob('./assets/appearance/*.webp', {
 const PICTURE_FOLDER = './assets/appearance/';
 const HERO_PICTURE_PREFIX = 'hero_';
 const OPEN_BODY_CLASS = 'appearance-open';
+/** Where the panel is a sheet over the lower part of the screen; appearancePanel.css holds the same query. */
+export const LOWER_SHEET_QUERY = '(max-width: 980px) and (orientation: portrait)';
 /** The HD Neon style draws the painted heroes too, as PixelRenderer.characterFamily says. */
 const HERO_VECTOR_STYLE_ID: RenderStyleId = 'modern';
 /** The hero the default skin draws in the painted style, as PixelRenderer.stockHero says. */
@@ -138,6 +140,10 @@ export interface AppearanceHost {
   applyStyle(style: RenderStyleId): void;
   applySkin(skin: PlayerSkinId): void;
   applyTheme(themeId: string): void;
+  /** The board on screen, play or editor. */
+  board(): HTMLElement | null;
+  /** The panel has just covered or uncovered a part of the screen. */
+  layoutChanged(): void;
 }
 
 export class AppearancePanel {
@@ -166,10 +172,28 @@ export class AppearancePanel {
     this.refresh();
     this.say('');
     document.body.classList.add(OPEN_BODY_CLASS);
+    let restoreScroll = (): void => {};
     openDialog(layer, opener, {
       initialFocus: layer.querySelector<HTMLElement>('#appearance-styles [aria-pressed="true"]'),
-      onClose: () => document.body.classList.remove(OPEN_BODY_CLASS)
+      onClose: () => {
+        document.body.classList.remove(OPEN_BODY_CLASS);
+        restoreScroll();
+        this.host.layoutChanged();
+      }
     });
+    // Under the sheet the board must stand at the top of the screen to be seen.
+    const board = this.lowerSheet() ? this.host.board() : null;
+    if (board) {
+      restoreScroll = keepScroll(board);
+      board.scrollIntoView({ block: 'start' });
+    }
+    this.host.layoutChanged();
+  }
+
+  /** The card while it is open as a sheet over the lower part of the screen, else null. */
+  lowerSheet(): HTMLElement | null {
+    if (!document.body.classList.contains(OPEN_BODY_CLASS) || !window.matchMedia(LOWER_SHEET_QUERY).matches) return null;
+    return byId('appearance-panel')?.querySelector<HTMLElement>('.appearance-card') ?? null;
   }
 
   /** Brings every label and pressed state in line with what is on screen; also after a language change. */
@@ -237,6 +261,15 @@ export class AppearancePanel {
     const line = byId('appearance-message');
     if (line) line.textContent = message;
   }
+}
+
+/** Remembers how far every ancestor is scrolled: the editor scrolls its own body as well as the page. */
+function keepScroll(element: HTMLElement): () => void {
+  const kept: [Element, number][] = [];
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) kept.push([parent, parent.scrollTop]);
+  return () => {
+    for (const [parent, top] of kept) parent.scrollTop = top;
+  };
 }
 
 function makeCard(id: string, picture: string | undefined, choose: () => void): HTMLButtonElement {

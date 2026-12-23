@@ -5099,7 +5099,9 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
   #options-drawer select,
   #options-drawer summary,
   .modal-dialog button,
-  .modal-dialog select {
+  .modal-dialog select,
+  .appearance-card button,
+  .appearance-card select {
     min-height: 44px;
   }
 
