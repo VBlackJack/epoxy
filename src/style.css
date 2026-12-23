@@ -4281,7 +4281,6 @@ body.touch-overlay.touch-drawers .play-shell .lcd-screen .touch-strip {
   left: calc(var(--safe-left) + var(--overlay-edge));
   right: calc(var(--safe-right) + var(--overlay-edge));
   min-height: var(--touch-strip-height);
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--overlay-gap);
@@ -4705,8 +4704,16 @@ body.touch-overlay.strip-holds-items {
   --touch-strip-held: 44px;
 }
 
+/* One unbreakable row for the tabs and counters (they shrink), and a row of its own for the held items */
 body.touch-overlay.touch-drawers .play-shell .lcd-screen .touch-strip {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, auto)) auto;
   row-gap: 0;
+  column-gap: 2px;
+}
+
+body.touch-overlay.touch-drawers .play-shell .lcd-screen .touch-strip .touch-strip-held {
+  grid-column: 1 / -1;
 }
 
 body.touch-overlay .touch-strip .touch-strip-held {
@@ -4731,21 +4738,26 @@ body.touch-overlay .touch-strip .touch-strip-held {
     white-space: nowrap;
     --overlay-led-green: var(--led-green);
     --overlay-led-amber: var(--led-amber);
-    --overlay-led-danger: var(--accent-red, #ff8a9b);
+    --overlay-led-danger: var(--danger-text);
   }
 
   body:not(.touch-overlay) .touch-strip .touch-strip-tab {
     display: none;
   }
 
-  /* The strip shows the counters: the panel below keeps the rest */
-  body:not(.touch-overlay) .hud-panel .led-counters {
+  /* The strip shows the counters: the panel below keeps the rest, and the notice of a held timer */
+  body:not(.touch-overlay) .hud-panel .led-counters,
+  body:not(.touch-overlay) .hud-panel .led-counters .led-box {
+    display: contents;
+  }
+
+  body:not(.touch-overlay) .hud-panel .led-counters .led-box > :not(.led-paused) {
     display: none;
   }
 }
 
 @media (pointer: coarse) and (orientation: portrait) {
-  .hud-panel .inv-slot {
+  body:not(.touch-overlay) .hud-panel .inv-slot {
     min-height: 44px;
   }
 }
@@ -4787,7 +4799,8 @@ body.touch-overlay .touch-strip .touch-strip-held {
   .hud-panel .led-label,
   .hud-panel .inv-title,
   .hud-panel .hud-rules,
-  .hud-panel .hud-level-title,
+  .hud-playtest-badge,
+  .led-paused,
   .hud-password-badge,
   .hud-level-badge span,
   body.touch-overlay .hud-panel .led-label,
@@ -4801,16 +4814,33 @@ body.touch-overlay .touch-strip .touch-strip-held {
   }
 }
 
+/* The landscape column sizes the level title under 12px; elsewhere it is already larger */
+@media (pointer: coarse) and (orientation: landscape) and (max-width: 980px),
+  (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
+  .hud-panel .hud-level-title {
+    font-size: max(12px, 0.75rem);
+  }
+}
+
 /* Landscape page on a phone: short labels, no rules or score line, and the level navigation always in reach */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
-  /* 44px header buttons must still fit the chrome height the board is sized from */
+  /* 44px header buttons and the border come closest to the chrome height the board is sized from */
   body:not(.fullscreen-mode) .top-bar {
-    padding-block: 1px;
+    padding-block: 0;
   }
 
   body:not(.touch-overlay) .play-shell .hud-panel {
     gap: 0.15rem;
     padding-block: 0.2rem;
+  }
+
+  /* Keys and boots stay side by side: the pinned actions would cover a third row of the panel */
+  body:not(.touch-overlay) .inventory-row-split:has(.inv-grid-wide) {
+    flex-direction: row;
+  }
+
+  body:not(.touch-overlay) .inv-grid-wide {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   body:not(.touch-overlay) .play-shell .hud-panel .hud-rules,

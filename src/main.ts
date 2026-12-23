@@ -2327,6 +2327,7 @@ class EpoxyApplication {
     byId('editor-view')?.classList.toggle('hidden', isPlay);
     document.body.classList.toggle(EDITOR_BODY_CLASS, !isPlay);
     this.syncTouchOverlay();
+    this.syncMenuSolutionButton(this.solutionControl().enabled);
     for (const id of PLAY_MODE_BUTTON_IDS) setToggleState(byId(id), isPlay);
     for (const id of EDITOR_MODE_BUTTON_IDS) setToggleState(byId(id), !isPlay);
 
@@ -3913,7 +3914,12 @@ class EpoxyApplication {
       desktopBtn.disabled = !control.enabled;
       desktopBtn.title = t(control.titleKey, control.titleParams);
     }
-    byId('mobile-btn-solution')?.classList.toggle('hidden', !control.enabled);
+    this.syncMenuSolutionButton(control.enabled);
+  }
+
+  /** The options drawer also opens from the editor, where the solution would replay in the hidden play view. */
+  private syncMenuSolutionButton(enabled: boolean): void {
+    byId('mobile-btn-solution')?.classList.toggle('hidden', !enabled || this.activeMode !== 'play');
   }
 
   private updateTimer(): void {

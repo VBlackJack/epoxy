@@ -65,7 +65,10 @@ export interface HeldItem {
 export function renderHeldStrip(line: HTMLElement, items: readonly HeldItem[], label: string, pulse: boolean): void {
   const signature = items.map((item) => `${item.id}:${item.badge}`).join('|');
   const previous = line.dataset.held ?? '';
-  const redraw = signature !== previous || line.getAttribute('aria-label') !== label;
+  // A change of render style keeps the items but draws new icons.
+  const drawn = Array.from(line.querySelectorAll('img'), (img) => img.getAttribute('src'));
+  const restyled = items.some((item, i) => item.iconUrl !== drawn[i]);
+  const redraw = restyled || signature !== previous || line.getAttribute('aria-label') !== label;
   if (!redraw) return;
   line.dataset.held = signature;
   const before = new Set(previous.split('|'));

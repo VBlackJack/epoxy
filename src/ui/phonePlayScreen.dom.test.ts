@@ -105,6 +105,14 @@ describe('held items line', () => {
     expect(line.getAttribute('aria-label')).toBe('held');
   });
 
+  it('redraws the icons of a new render style without a pulse', () => {
+    renderHeldStrip(line, [boots], 'a', false);
+    renderHeldStrip(line, [{ ...boots, iconUrl: 'data:,new' }], 'a', true);
+    expect(line.querySelector('img')?.getAttribute('src')).toBe('data:,new');
+    expect(line.querySelectorAll(`.${HUD_BUMP_CLASS}`)).toHaveLength(0);
+    expect(line.classList.contains(HUD_BUMP_CLASS)).toBe(false);
+  });
+
   it('pulses what is picked up, and the line when something is used', () => {
     renderHeldStrip(line, [boots], 'a', false);
     renderHeldStrip(line, [key, boots], 'b', true);
