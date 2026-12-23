@@ -70,6 +70,7 @@ import {
 } from './renderSettings';
 import type { SokobanSkinLoader } from './sokobanSkin';
 import type { DungeonAtlas } from './styles/dungeon/atlasTypes';
+import { composeDungeonPainters } from './styles/dungeon/dungeonPainters';
 import { withDungeonSurface } from './styles/dungeon/dungeonSurface';
 import {
   DEFAULT_PLAYER_SKIN,
@@ -734,7 +735,9 @@ export class PixelRenderer {
   /** The Runeward painters when the active style draws with them and the config has its colours, else null. */
   private runewardPainters(): RunewardPainters | null {
     if (this.descriptor().painterSet !== 'runeward') return null;
-    return this.runewardArt() ? RUNEWARD_PAINTERS : null;
+    if (!this.runewardArt()) return null;
+    const atlas = this.rasterAtlas();
+    return atlas ? composeDungeonPainters(atlas.cells) : RUNEWARD_PAINTERS;
   }
 
   /** What a Runeward painter may use besides its arguments; the cache is created on first use. */

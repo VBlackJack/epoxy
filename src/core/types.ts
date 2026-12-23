@@ -566,6 +566,8 @@ export interface RunewardArtConfig {
     forbid: {
       ring: string;
       slash: string;
+      /** Disc under the sign, for the art whose floors are too pale to carry it; none when absent. */
+      backing?: string;
     };
     slowTime: RunewardGlowColours;
   };

@@ -30,8 +30,14 @@ vi.mock('../../../audio/AudioManager', () => ({
 import { ConfigRegistry } from '../../../config/ConfigRegistry';
 import type { GraphicsStyle } from '../../../core/types';
 import { loadTestConfigs } from '../../../test/loadTestConfigs';
-import { createRecordedContext } from '../../../test/runewardTestContext';
+import { countCalls, createRecordedContext } from '../../../test/runewardTestContext';
 import { PixelRenderer } from '../../PixelRenderer';
+import { CC2_ENTITY_ITEM_ART, CC2_ITEM_VARIANTS } from '../../cc2Variants';
+import { addLight, type FxEnv } from '../../pixelFxArt';
+import { resolveRenderSettings } from '../../renderSettings';
+import { isRunewardArtValid } from '../runeward/runewardArtGuard';
+import { RUNEWARD_PAINTERS, type RunewardPaintEnv, type RunewardPainters } from '../runeward/runewardTiles';
+import { composeDungeonPainters } from './dungeonPainters';
 import { DUNGEON_BIOMES, findGraphicsConfigErrors, resolveDungeonBiome } from '../../renderSettings';
 import { NEIGHBOUR, type TileNeighbours } from '../../tileNeighbours';
 import type { AtlasManifest, DungeonAtlas, RasterCells } from './atlasTypes';
@@ -109,7 +115,7 @@ function drawn(of: PixelRenderer, tileId: string, nb: TileNeighbours = PLAIN, pa
   return lines;
 }
 
-const cellNames = (lines: readonly string[]): string[] => lines.flatMap((line) => /^drawImage\(cell:([a-z_]+)/.exec(line)?.[1] ?? []);
+const cellNames = (lines: readonly string[]): string[] => lines.flatMap((line) => /^drawImage\(cell:([a-zA-Z0-9_]+)/.exec(line)?.[1] ?? []);
 
 function luminanceOf(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((at) => {
@@ -331,6 +337,186 @@ describe('dungeon style in the renderer', () => {
     expect(resolveDungeonBiome(game.graphics, 'no_such_theme')).toBe('crypt');
     const bad = { ...game.graphics!, dungeonBiomes: { cyber_neon: 'swamp' } };
     expect(findGraphicsConfigErrors(bad, game.palette, new Set(), new Set())).toContain('dungeonBiomes.cyber_neon: unknown biome swamp');
+  });
+});
+
+/** Cells that all exist, or none of them, logging what is drawn like the atlas stub. */
+function cellsThatHold(usable: boolean): RasterCells {
+  const all = stubAtlas().cells;
+  return {
+    version: '1',
+    has: () => usable,
+    draw: (ctx, name, x, y, size, options) => usable && all.draw(ctx, name, x, y, size, options)
+  };
+}
+
+const dungeonArt = () => ConfigRegistry.getGame().runewardArtVariants!.dungeon;
+const paintEnv = (): RunewardPaintEnv => ({ timeTick: 0, signalPowered: false, reducedMotion: true, cache: new Map(), art: dungeonArt() });
+const FACINGS = ['S', 'N', 'W', 'E'] as const;
+const MIRRORS = ['mirror_chip', 'mirror_melinda'];
+
+type Kind = 'tiles' | 'items' | 'entities';
+
+/** The calls one painter of a table makes on the cell at the origin. */
+function painted(tables: RunewardPainters, kind: Kind, id: string, dir: (typeof FACINGS)[number] = 'S'): string[] {
+  const { ctx, lines } = createRecordedContext();
+  if (kind === 'tiles') tables.tiles[id](ctx, 0, 0, TILE, 'all', PLAIN, paintEnv(), false, false);
+  else if (kind === 'items') tables.items[id](ctx, 0, 0, TILE, paintEnv());
+  else tables.entities[id](ctx, dir, 0, 0, TILE, paintEnv());
+  return lines;
+}
+
+/** The cells drawn over the ground. */
+const objectCells = (lines: readonly string[]): string[] => cellNames(lines).filter((name) => !name.startsWith('crypt_'));
+
+describe('dungeon objects, items and creatures', () => {
+  beforeEach(() => loadTestConfigs());
+
+  const composed = (): RunewardPainters => composeDungeonPainters(cellsThatHold(true));
+
+  it('is what the renderer draws with once the art is there', () => {
+    const of = renderer(stubAtlas());
+    const { ctx, lines } = createRecordedContext();
+    of.drawItem(ctx, 'chip', 0, 0, TILE);
+    of.drawEntity(ctx, 'glider', 'W', 0, 0, TILE);
+    of.drawTile(ctx, 'door_red', 0, 0, TILE, false, true, 'all', PLAIN);
+    expect(cellNames(lines)).toEqual(['chip', 'glider_W', 'door_red']);
+  });
+
+  it('keeps a painter for every Runeward id but the mirror players, which show the chosen hero', () => {
+    const tables = composed();
+    for (const kind of ['tiles', 'items', 'entities'] as const) {
+      const expected = Object.keys(RUNEWARD_PAINTERS[kind]).filter((id) => !MIRRORS.includes(id));
+      expect(Object.keys(tables[kind]).sort()).toEqual(expected.sort());
+    }
+    expect(tables.animatedTiles).toBe(RUNEWARD_PAINTERS.animatedTiles);
+  });
+
+  it('names only cells the terrain sheet holds, four for every creature', () => {
+    const tables = composed();
+    const names = new Set<string>();
+    for (const kind of ['tiles', 'items', 'entities'] as const) {
+      for (const id of Object.keys(tables[kind])) {
+        for (const dir of FACINGS) for (const name of objectCells(painted(tables, kind, id, dir))) names.add(name);
+      }
+    }
+    for (const name of names) expect(Object.keys(terrain.cells)).toContain(name);
+    for (const name of Object.keys(terrain.cells)) {
+      const facing = /^(.*)_[SNWE]$/.exec(name);
+      if (facing) for (const dir of FACINGS) expect(names).toContain(`${facing[1]}_${dir}`);
+    }
+  });
+
+  it('paints each id with its cell, look-alikes included', () => {
+    const tables = composed();
+    const tiles: Record<string, string> = {
+      dirt: 'earth', gravel: 'gravel', exit: 'exit', door_red: 'door_red', door_blue: 'door_blue', door_yellow: 'door_yellow',
+      door_green: 'door_green', blue_wall_real: 'blue_wall', toggle_wall_closed: 'gate_closed', toggle_wall_open: 'gate_open',
+      recessed_wall: 'recessed_wall', trap: 'trap_open', clone_machine: 'clone_machine', thief: 'thief', hint: 'hint',
+      socket: 'socket', button_green: 'button_green', button_blue: 'button_blue', button_red: 'button_red',
+      button_brown: 'button_brown', flame_jet_off: 'grate', flame_jet_on: 'grate_lit', teleport: 'teleport',
+      teleport_red: 'teleport', forbid_key_red: 'key_red', forbid_boots_ice: 'boots_ice'
+    };
+    for (const [id, cell] of Object.entries(tiles)) expect(objectCells(painted(tables, 'tiles', id)), id).toEqual([cell]);
+    for (const id of ['key_red', 'key_green', 'chip', 'bomb', 'boots_water', 'boots_pull', 'hurl_stone', 'ward', 'pocket_gate']) {
+      expect(objectCells(painted(tables, 'items', id)), id).toEqual([id]);
+    }
+    for (const [id, variant] of Object.entries(CC2_ITEM_VARIANTS)) {
+      if (variant.base === null || !(id in tables.items)) continue;
+      expect(objectCells(painted(tables, 'items', id)), id).toEqual(objectCells(painted(tables, 'items', variant.base)));
+    }
+    for (const id of Object.keys(CC2_ENTITY_ITEM_ART)) expect(cellNames(painted(tables, 'entities', id)), id).toHaveLength(1);
+    for (const dir of FACINGS) {
+      expect(objectCells(painted(tables, 'entities', 'glider', dir))).toEqual([`glider_${dir}`]);
+      expect(objectCells(painted(tables, 'entities', 'golem_blue', dir))).toEqual([`tank_${dir}`]);
+      expect(objectCells(painted(tables, 'entities', 'ghost', dir))).toEqual([`wisp_${dir}`]);
+      expect(objectCells(painted(tables, 'entities', 'timid_teeth', dir))).toEqual([`teeth_shy_${dir}`]);
+    }
+    for (const id of ['dirt_block', 'ice_block']) expect(objectCells(painted(tables, 'entities', id))).toEqual([id]);
+  });
+
+  it('leaves every id to its Runeward painter while its cell is missing', () => {
+    const tables = composeDungeonPainters(cellsThatHold(false));
+    for (const kind of ['tiles', 'items', 'entities'] as const) {
+      for (const id of Object.keys(tables[kind])) {
+        expect(painted(tables, kind, id), id).toEqual(painted(RUNEWARD_PAINTERS, kind, id));
+      }
+    }
+  });
+
+  it('keeps the ghost apart from the wisp', () => {
+    const tables = composed();
+    const wisp = painted(tables, 'entities', 'wisp');
+    const ghost = painted(tables, 'entities', 'ghost');
+    expect(ghost).toContain('globalAlpha = 0.55');
+    expect(wisp).not.toContain('globalAlpha = 0.55');
+    expect(countCalls(ghost, 'arc')).toBeGreaterThan(countCalls(wisp, 'arc'));
+  });
+
+  it('marks the facing where the facing is a rule', () => {
+    const tables = composed();
+    const marked = (type: string, dir: (typeof FACINGS)[number]): string[] =>
+      painted(tables, 'entities', type, dir).filter((line) => /^(moveTo|lineTo)\(/.test(line));
+    for (const type of ['bug', 'paramecium', 'tank', 'lurker']) {
+      expect(new Set(FACINGS.map((dir) => marked(type, dir).join())).size, type).toBe(FACINGS.length);
+    }
+    for (const type of ['walker', 'glider', 'fireball', 'pink_ball']) expect(marked(type, 'N'), type).toEqual([]);
+  });
+
+  it('shows the sleeping lurker as two embers in a crack, not as a creature', () => {
+    const lines = painted(composed(), 'entities', 'lurker_dormant');
+    expect(cellNames(lines)).toEqual([]);
+    expect(countCalls(lines, 'ellipse')).toBe(2);
+    const { monster, character } = dungeonArt();
+    expect(lines).toContain(`fillStyle = ${JSON.stringify(monster.lurker.eye)}`);
+    expect(contrast(luminanceOf(monster.lurker.eye), luminanceOf(character.outline))).toBeGreaterThanOrEqual(MIN_EDGE_CONTRAST);
+  });
+
+  it('gives each coloured teleporter its own ring and glyph, and keys no glyph', () => {
+    const tables = composed();
+    const rings = ['teleport', 'teleport_red', 'teleport_blue', 'teleport_yellow', 'teleport_green'].map((id) =>
+      painted(tables, 'tiles', id).join()
+    );
+    expect(new Set(rings).size).toBe(rings.length);
+    for (const id of ['key_red', 'key_blue', 'key_yellow', 'key_green']) {
+      expect(countCalls(painted(tables, 'items', id), 'lineTo'), id).toBe(0);
+    }
+  });
+
+  it('keeps the recessed wall edge readable on the four floors', () => {
+    const light = luminanceOf(dungeonArt().mark.recessedWall.light);
+    for (const biome of DUNGEON_BIOMES) {
+      const floor = (biome === 'crypt' ? terrain : biomes).luminance as Record<string, number>;
+      expect(contrast(light, floor[`${biome}_floor`]), biome).toBeGreaterThanOrEqual(MIN_EDGE_CONTRAST);
+    }
+  });
+
+  it('puts a dark disc under the forbidden signs of this style only', () => {
+    const { backing, ring } = dungeonArt().item.forbid;
+    const disc = `fillStyle = ${JSON.stringify(backing)}`;
+    expect(painted(composed(), 'tiles', 'forbid_key_blue')).toContain(disc);
+    expect(ConfigRegistry.getGame().runewardArt!.item.forbid.backing).toBeUndefined();
+    const [r, g, b] = /\((\d+), (\d+), (\d+)/.exec(backing!)!.slice(1).map((part) => Number(part).toString(16).padStart(2, '0'));
+    expect(contrast(luminanceOf(ring), luminanceOf(`#${r}${g}${b}`))).toBeGreaterThanOrEqual(MIN_EDGE_CONTRAST);
+    const broken = { ...dungeonArt(), item: { ...dungeonArt().item, forbid: { ring, slash: ring, backing: 'no colour' } } };
+    expect(isRunewardArtValid(broken)).toBe(false);
+  });
+
+  it('lights the player and the exit warmly and leaves the hint dark', () => {
+    const settings = resolveRenderSettings(ConfigRegistry.getGame().graphics);
+    const art = dungeonArt();
+    const lights: FxEnv['lights'] = [];
+    const env = {
+      lights,
+      pal: () => new Proxy({}, { get: () => '#123456' }),
+      runewardPainters: () => composed(),
+      runewardArt: () => art,
+      reducedMotion: () => true,
+      timeTick: () => 0
+    } as unknown as FxEnv;
+    for (const id of ['hint', 'player', 'exit']) addLight(env, id, 0, 0, TILE, settings);
+    expect(lights.map((light) => light.color)).toEqual([art.lights!.player!.color, art.lights!.exit!.color]);
+    expect(isRunewardArtValid({ ...art, lights: { exit: { radiusTile: 0, color: '#ffffff' } } })).toBe(false);
   });
 });
 

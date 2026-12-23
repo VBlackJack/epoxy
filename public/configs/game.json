@@ -3417,7 +3417,8 @@
         },
         "forbid": {
           "ring": "#ff3d55",
-          "slash": "#ff3d55"
+          "slash": "#ff3d55",
+          "backing": "rgba(12, 8, 5, 0.72)"
         },
         "slowTime": {
           "base": "#8573c4",
