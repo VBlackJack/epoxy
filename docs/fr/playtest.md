@@ -6,7 +6,7 @@ Merci de tester Epoxy. Le mode playtest enregistre, sur votre appareil uniquemen
 
 ## 1. L'activer
 
-- [ ] Ouvrez le menu **Options**.
+- [ ] Ouvrez le menu **Options** (**Menu & Packs** sur téléphone).
 - [ ] Ouvrez la section **Avancé**.
 - [ ] Appuyez sur **Mode playtest**. Le bouton s'allume.
 - [ ] Vérifiez qu'un petit badge **Playtest** s'affiche dans le panneau du niveau.
