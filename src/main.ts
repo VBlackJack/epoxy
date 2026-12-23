@@ -498,6 +498,8 @@ class EpoxyApplication {
     layoutChanged: () => {
       this.syncCameraInsets();
       this.redrawNow();
+      // The notice waits while a dialog is open: closing this one releases it, as the drawer does
+      this.flushStorageNotice();
     }
   });
   private overlayState: OverlayState = 'none';
