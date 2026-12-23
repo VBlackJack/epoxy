@@ -3145,6 +3145,20 @@ body.fullscreen-mode .view-section {
   flex-direction: column;
   gap: 0.5rem;
   min-height: 0;
+  overflow-y: auto;
+}
+
+/* The column scrolls when its controls outgrow it, so only the list gives up height, down to two rows */
+.packs-library > * {
+  flex-shrink: 0;
+}
+
+.packs-library > .packs-list {
+  flex-shrink: 1;
+}
+
+.packs-library > .packs-list:has(> li + li) {
+  min-height: 11.25rem;
 }
 
 .packs-library h4,

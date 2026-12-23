@@ -207,6 +207,13 @@ describe('phone screens (text checks)', () => {
     expect(value('.packs-detail', 'overflow', COARSE, LANDSCAPE_PHONE)).toBe('visible');
   });
 
+  it('scrolls the library column of "My packs" on a short screen, the list keeping two rows', () => {
+    expect(value('.packs-library', 'overflow-y')).toBe('auto');
+    expect(value('.packs-library > *', 'flex-shrink')).toBe('0');
+    expect(value('.packs-library > .packs-list', 'flex-shrink')).toBe('1');
+    expect(value('.packs-library > .packs-list:has(> li + li)', 'min-height')).toBe('11.25rem');
+  });
+
   it('unpins the actions where the panel of a phone on its side is shorter than its content', () => {
     const actions = 'body:not(.touch-overlay) .play-shell .hud-panel .hud-Quick-actions';
     expect(value(actions, 'position', COARSE, 'orientation: landscape', '(max-height: 374px)')).toBe('static');
