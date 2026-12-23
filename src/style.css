@@ -3816,6 +3816,15 @@ p.packs-empty,
     overflow-y: auto;
   }
 
+  /* Stacked columns keep their height and the layout scrolls: shrunk, the detail of a pack has none left */
+  .packs-layout > * {
+    flex: none;
+  }
+
+  .packs-detail {
+    overflow: visible;
+  }
+
   .packs-library {
     width: 100%;
   }
@@ -5300,6 +5309,20 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
     margin-bottom: -1.4rem;
     padding-block: 0.4rem;
     background: inherit;
+  }
+
+  /* "My packs" scrolls as a whole: clipped to the room between title and Close, its columns show a few lines */
+  .modal-dialog.wide-dialog.packs-dialog {
+    overflow-y: auto;
+  }
+
+  .packs-layout {
+    flex: none;
+    overflow: visible;
+  }
+
+  .packs-detail {
+    overflow: visible;
   }
 
   /* The editor keeps its compact buttons here, so the map keeps its height */

@@ -197,4 +197,13 @@ describe('phone screens (text checks)', () => {
       expect(value(selector, 'font-size', COARSE), selector).toBe('max(12px, 0.75rem)');
     }
   });
+
+  it('keeps the detail of a pack reachable in "My packs" on a phone, upright or on its side', () => {
+    expect(value('.packs-layout > *', 'flex', '(max-width: 720px)')).toBe('none');
+    expect(value('.packs-detail', 'overflow', '(max-width: 720px)')).toBe('visible');
+    expect(value('.modal-dialog.wide-dialog.packs-dialog', 'overflow-y', COARSE, LANDSCAPE_PHONE)).toBe('auto');
+    expect(value('.packs-layout', 'flex', COARSE, LANDSCAPE_PHONE)).toBe('none');
+    expect(value('.packs-layout', 'overflow', COARSE, LANDSCAPE_PHONE)).toBe('visible');
+    expect(value('.packs-detail', 'overflow', COARSE, LANDSCAPE_PHONE)).toBe('visible');
+  });
 });
