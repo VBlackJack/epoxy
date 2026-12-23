@@ -757,6 +757,65 @@ body #viewport-overlay.end-win .action-btn.primary {
   }
 }
 
+/* A card taller than the board scrolls inside its own box, so that its first and last lines stay reachable */
+.viewport-overlay .overlay-card {
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.overlay-card > * {
+  flex-shrink: 0;
+}
+
+/* A small phone on its side: the board column is hardly wider than a button, so the card gives up its air */
+@media (orientation: landscape) and (max-height: 360px) and (max-width: 640px) {
+  body:not(.touch-overlay) #viewport-overlay {
+    padding: 4px;
+  }
+
+  body:not(.touch-overlay) #viewport-overlay .overlay-card {
+    gap: 0.2rem;
+    padding: 0.35rem;
+  }
+
+  body:not(.touch-overlay) #viewport-overlay h2 {
+    font-size: 1rem;
+  }
+
+  body:not(.touch-overlay) #viewport-overlay .overlay-card p {
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+
+  body:not(.touch-overlay) #viewport-overlay .overlay-actions {
+    gap: 0.25rem;
+    margin-top: 0.15rem;
+  }
+
+  body:not(.touch-overlay) #viewport-overlay .action-btn {
+    padding: 0.25rem 0.3rem;
+    font-size: 0.78rem;
+  }
+
+  /* The death card is held low to spare the fatal cell: its two buttons share one row */
+  body:not(.touch-overlay) #viewport-overlay.end-dead .action-btn {
+    flex-basis: 3.5rem;
+  }
+}
+
+/* The same phone in full screen: tighter edges let all the pause buttons stand in view */
+@media (orientation: landscape) and (max-height: 360px) {
+  body.touch-overlay .play-shell .lcd-screen #viewport-overlay {
+    padding: calc(6px + var(--safe-top)) calc(6px + var(--safe-right)) calc(6px + var(--safe-bottom))
+      calc(6px + var(--safe-left));
+  }
+
+  body.touch-overlay #viewport-overlay .overlay-card {
+    gap: 0.35rem;
+    padding: 0.6rem;
+  }
+}
+
 /* Death: a light veil and a small card on the side that leaves the fatal cell in view */
 body .viewport-overlay.end-dead {
   background: rgba(10, 12, 16, 0.35);
