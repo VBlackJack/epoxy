@@ -1545,6 +1545,9 @@
       }
     },
     "touch_overlay": {
+      "held": {
+        "label": "Objets portés : {items}"
+      },
       "hud": {
         "label": "État du niveau"
       },
@@ -1639,6 +1642,15 @@
       }
     },
     "messages": {
+      "press_resume_touch": {
+        "label": "Touchez Reprendre pour continuer"
+      },
+      "replaying_banner_touch": {
+        "label": "REPLAY EN COURS ({step}/{total}) - Touchez le plateau pour reprendre le contrôle"
+      },
+      "tws_replaying_banner_touch": {
+        "label": "REPLAY DE LA SOLUTION TILE WORLD ({step}/{total}) - Touchez le plateau pour reprendre la main"
+      },
       "storage_unavailable": {
         "label": "Votre progression et vos réglages ne peuvent pas être enregistrés : le stockage du navigateur est plein ou bloqué."
       },
@@ -2004,32 +2016,51 @@
       }
     },
     "onboarding_modal": {
+      "keys": {
+        "move": {
+          "label": "Déplacez-vous avec les flèches, WASD ou ZQSD, ou cliquez sur une case pour y aller."
+        },
+        "actions": {
+          "label": "U annule un pas, R recommence le niveau, H montre quoi faire ensuite."
+        },
+        "goal": {
+          "label": "Ramassez les puces, puis rejoignez la sortie. Les cases \"?\" donnent des conseils."
+        }
+      },
+      "touch": {
+        "move": {
+          "label": "Glissez le pouce sur le plateau pour marcher, ou touchez une case pour y aller."
+        },
+        "undo": {
+          "label": "Annuler revient d'un pas en arrière."
+        },
+        "goal": {
+          "label": "Ramassez les puces, puis rejoignez la sortie."
+        }
+      },
       "title": {
         "label": "Comment jouer"
-      },
-      "move_keys": {
-        "label": "Ordinateur : déplacez-vous avec les flèches, WASD ou ZQSD."
-      },
-      "move_touch": {
-        "label": "Téléphone : posez le pouce n'importe où sur le plateau et glissez pour diriger (maintenez pour continuer à marcher), touchez une case pour y aller. Une croix fixe à l'écran est disponible dans les options."
-      },
-      "undo": {
-        "label": "U : annuler votre dernier pas."
-      },
-      "restart": {
-        "label": "R : recommencer le niveau."
-      },
-      "objective": {
-        "label": "H : voir quoi faire ensuite (le bouton Indice sur téléphone)."
-      },
-      "goal": {
-        "label": "Le but de chaque niveau s'affiche dans le panneau latéral et dans les tuiles d'indice du plateau."
       },
       "close_btn": {
         "action": "Compris"
       }
     },
     "help_modal": {
+      "sec_touch": {
+        "label": "Au doigt"
+      },
+      "touch_slide": {
+        "label": "Glissez le pouce sur le plateau pour marcher ; maintenez pour continuer."
+      },
+      "touch_tap": {
+        "label": "Touchez une case pour y aller."
+      },
+      "touch_buttons": {
+        "label": "Annuler revient d'un pas, Recommencer relance le niveau, Indice montre quoi faire ensuite."
+      },
+      "touch_menu": {
+        "label": "En plein écran, Recommencer, Indice et Solution sont dans le menu du jeu."
+      },
       "title": {
         "label": "Raccourcis Clavier & Guide Tactique"
       },

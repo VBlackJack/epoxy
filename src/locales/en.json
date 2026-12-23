@@ -1545,6 +1545,9 @@
       }
     },
     "touch_overlay": {
+      "held": {
+        "label": "Items held: {items}"
+      },
       "hud": {
         "label": "Level status"
       },
@@ -1639,6 +1642,15 @@
       }
     },
     "messages": {
+      "press_resume_touch": {
+        "label": "Tap Resume to continue"
+      },
+      "replaying_banner_touch": {
+        "label": "REPLAYING ({step}/{total}) - Tap the board to take control"
+      },
+      "tws_replaying_banner_touch": {
+        "label": "REPLAYING TILE WORLD SOLUTION ({step}/{total}) - Tap the board to take control"
+      },
       "storage_unavailable": {
         "label": "Your progress and settings cannot be saved: browser storage is full or blocked."
       },
@@ -2004,32 +2016,51 @@
       }
     },
     "onboarding_modal": {
+      "keys": {
+        "move": {
+          "label": "Move with the arrow keys, WASD or ZQSD, or click a cell to walk there."
+        },
+        "actions": {
+          "label": "U undoes a step, R restarts the level, H shows what to do next."
+        },
+        "goal": {
+          "label": "Collect the chips, then reach the exit. The \"?\" tiles give advice."
+        }
+      },
+      "touch": {
+        "move": {
+          "label": "Slide your thumb on the board to walk, or tap a cell to go there."
+        },
+        "undo": {
+          "label": "Undo takes a step back."
+        },
+        "goal": {
+          "label": "Collect the chips, then reach the exit."
+        }
+      },
       "title": {
         "label": "How to play"
-      },
-      "move_keys": {
-        "label": "Computer: move with the arrow keys, WASD or ZQSD."
-      },
-      "move_touch": {
-        "label": "Phone: put your thumb anywhere on the board and slide to steer (hold to keep walking), tap a cell to walk there. A fixed on-screen pad is available in the options."
-      },
-      "undo": {
-        "label": "U: undo your last step."
-      },
-      "restart": {
-        "label": "R: restart the level."
-      },
-      "objective": {
-        "label": "H: show what to do next (the Hint button on a phone)."
-      },
-      "goal": {
-        "label": "The goal of each level is shown in the side panel and in the hint tiles on the board."
       },
       "close_btn": {
         "action": "Got it"
       }
     },
     "help_modal": {
+      "sec_touch": {
+        "label": "Touch controls"
+      },
+      "touch_slide": {
+        "label": "Slide your thumb on the board to walk; hold to keep walking."
+      },
+      "touch_tap": {
+        "label": "Tap a cell to walk there."
+      },
+      "touch_buttons": {
+        "label": "Undo takes a step back, Restart starts the level again, Hint shows what to do next."
+      },
+      "touch_menu": {
+        "label": "In full screen, Restart, Hint and Solution are in the game menu."
+      },
       "title": {
         "label": "Keyboard Shortcuts & Tactical Guide"
       },

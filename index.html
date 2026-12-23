@@ -97,6 +97,7 @@
                 <button id="btn-drawer-mode-play" class="nav-btn active" type="button" data-i18n="app.header.mode_play.action"></button>
                 <button id="btn-drawer-mode-editor" class="nav-btn" type="button" data-i18n="app.header.mode_editor.action"></button>
               </div>
+              <button id="mobile-btn-solution" class="nav-btn" type="button" data-i18n="hud.mobile.solution.action"></button>
             </div>
             <div id="drawer-seed-box" class="pack-box procedural-seed-box hidden">
               <span id="drawer-seed-label" class="procedural-seed-label"></span>
@@ -259,9 +260,7 @@
                   <div class="mobile-action-grid">
                     <button id="mobile-btn-undo" class="mobile-pad-btn" type="button" data-i18n="hud.mobile.undo.action"></button>
                     <button id="mobile-btn-objective" class="mobile-pad-btn accent" type="button" data-i18n="hud.mobile.objective.action"></button>
-                    <button id="mobile-btn-restart" class="mobile-pad-btn" type="button" data-i18n="hud.mobile.restart.action"></button>
-                    <button id="mobile-btn-fullscreen" class="mobile-pad-btn" type="button" data-i18n="hud.mobile.fullscreen.action"></button>
-                    <button id="mobile-btn-solution" class="mobile-pad-btn span-full" type="button" data-i18n="hud.mobile.solution.action"></button>
+                    <button id="mobile-btn-restart" class="mobile-pad-btn span-full" type="button" data-i18n="hud.mobile.restart.action"></button>
                   </div>
                   <div class="mobile-gesture-caption" data-i18n="hud.mobile.gesture_hint.label"></div>
                 </div>
@@ -272,11 +271,12 @@
 
               <!-- Status strip of the phone drawer layout (hidden elsewhere) -->
               <div id="touch-strip" class="touch-strip" role="group" data-i18n-aria-label="hud.touch_overlay.strip.label">
-                <button id="touch-tab-level" class="touch-strip-tab" type="button" aria-haspopup="dialog" data-i18n-aria-label="hud.touch_overlay.tab.level.label" data-i18n-title="hud.touch_overlay.tab.level.label"><svg class="touch-overlay-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M14 6l-6 6 6 6"/></svg></button>
+                <button id="touch-tab-level" class="touch-strip-tab" type="button" aria-haspopup="dialog" data-i18n-aria-label="hud.touch_overlay.tab.level.label" data-i18n-title="hud.touch_overlay.tab.level.label"><svg class="touch-overlay-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2M9 14h6"/></svg></button>
                 <span id="touch-strip-level" class="touch-strip-level"></span>
                 <span id="touch-strip-count" class="touch-strip-count" role="img"><span id="touch-strip-count-label" class="touch-strip-label" aria-hidden="true"></span> <span id="touch-strip-count-value" class="touch-strip-value led-green" aria-hidden="true"></span></span>
                 <span id="touch-strip-time" class="touch-strip-time" role="img"><span class="touch-strip-label" aria-hidden="true" data-i18n="hud.touch_overlay.time.short"></span> <span id="touch-strip-time-value" class="touch-strip-value led-amber" aria-hidden="true"></span></span>
                 <button id="touch-tab-menu" class="touch-strip-tab" type="button" aria-haspopup="dialog" data-i18n-aria-label="hud.touch_overlay.tab.menu.label" data-i18n-title="hud.touch_overlay.tab.menu.label"><svg class="touch-overlay-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+                <button id="touch-strip-held" class="touch-strip-held hidden" type="button" disabled></button>
               </div>
 
               <div id="touch-drawer-scrim" class="touch-drawer-scrim hidden"></div>
@@ -799,6 +799,15 @@
       <div id="help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
         <div class="modal-dialog wide-dialog">
           <h3 id="help-modal-title" data-i18n="hud.help_modal.title.label"></h3>
+          <div class="help-section touch-only">
+            <h4 data-i18n="hud.help_modal.sec_touch.label"></h4>
+            <ul class="help-list">
+              <li data-i18n="hud.help_modal.touch_slide.label"></li>
+              <li data-i18n="hud.help_modal.touch_tap.label"></li>
+              <li data-i18n="hud.help_modal.touch_buttons.label"></li>
+              <li data-i18n="hud.help_modal.touch_menu.label"></li>
+            </ul>
+          </div>
           <div class="help-section">
             <h4 data-i18n="hud.help_modal.sec_essentials.label"></h4>
             <ul class="help-list">
@@ -895,13 +904,15 @@
       <div id="onboarding-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-modal-title">
         <div class="modal-dialog">
           <h3 id="onboarding-modal-title" data-i18n="hud.onboarding_modal.title.label"></h3>
-          <ul class="help-list onboarding-list">
-            <li data-i18n="hud.onboarding_modal.move_keys.label"></li>
-            <li data-i18n="hud.onboarding_modal.move_touch.label"></li>
-            <li data-i18n="hud.onboarding_modal.undo.label"></li>
-            <li data-i18n="hud.onboarding_modal.restart.label"></li>
-            <li data-i18n="hud.onboarding_modal.objective.label"></li>
-            <li data-i18n="hud.onboarding_modal.goal.label"></li>
+          <ul class="help-list onboarding-list keys-only">
+            <li data-i18n="hud.onboarding_modal.keys.move.label"></li>
+            <li data-i18n="hud.onboarding_modal.keys.actions.label"></li>
+            <li data-i18n="hud.onboarding_modal.keys.goal.label"></li>
+          </ul>
+          <ul class="help-list onboarding-list touch-only">
+            <li data-i18n="hud.onboarding_modal.touch.move.label"></li>
+            <li data-i18n="hud.onboarding_modal.touch.undo.label"></li>
+            <li data-i18n="hud.onboarding_modal.touch.goal.label"></li>
           </ul>
           <div class="modal-actions">
             <button id="onboarding-tutorial-btn" class="action-btn primary hidden" type="button" data-onboarding-tutorial data-i18n="tutorial.ui.onboarding.start.action"></button>
