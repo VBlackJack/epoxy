@@ -224,4 +224,17 @@ describe('phone screens (text checks)', () => {
     const toolbar = 'body.fullscreen-mode.editor-mode .editor-toolbar';
     expect(value(toolbar, 'margin-top', '(pointer: coarse) and (min-height: 601px)')).toBe('calc(44px + 0.4rem)');
   });
+
+  it('keeps the full screen editor tools clear of that button on a short screen on its side', () => {
+    const toolbar = 'body.fullscreen-mode.editor-mode .editor-toolbar';
+    const short = [COARSE, 'orientation: landscape', LANDSCAPE_PHONE];
+    expect(value(toolbar, 'display', ...short)).toBe('block');
+    expect(value(`${toolbar}::before`, 'float', ...short)).toBe('right');
+    expect(value(`${toolbar}::before`, 'width', ...short)).toBe('10rem');
+    expect(value(`${toolbar} .editor-toolbar-group`, 'display', ...short)).toBe('contents');
+    expect(value(`${toolbar} .editor-toolbar-end`, 'display', ...short)).toBe('contents');
+    const menu = 'body.fullscreen-mode.editor-mode .editor-stamps-menu';
+    expect(value(menu, 'max-height', ...short)).toBe('calc(100dvh - 6rem)');
+    expect(value(menu, 'overflow-y', ...short)).toBe('auto');
+  });
 });

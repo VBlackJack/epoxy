@@ -5223,6 +5223,46 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
   }
 }
 
+/* On its side and short of height, the editor cannot give up that line: the tools flow around the button. Only
+   the first line is shortened, so every group is dissolved: kept whole, they cost lines the map needs */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
+  body.fullscreen-mode.editor-mode .editor-toolbar {
+    display: block;
+  }
+
+  body.fullscreen-mode.editor-mode .editor-toolbar::before {
+    content: '';
+    float: right;
+    width: 10rem;
+    height: 2rem;
+  }
+
+  body.fullscreen-mode.editor-mode .editor-toolbar .editor-toolbar-group,
+  body.fullscreen-mode.editor-mode .editor-toolbar .editor-toolbar-end {
+    display: contents;
+  }
+
+  body.fullscreen-mode.editor-mode .editor-toolbar .editor-toolbar-separator {
+    display: none;
+  }
+
+  body.fullscreen-mode.editor-mode .editor-toolbar .hud-btn {
+    margin: 0 0.25rem 0.25rem 0;
+    vertical-align: top;
+  }
+
+  body.fullscreen-mode.editor-mode .editor-toolbar .editor-stamps {
+    display: inline-block;
+    vertical-align: top;
+  }
+
+  /* Its button can sit on the second line: the menu then scrolls inside the screen */
+  body.fullscreen-mode.editor-mode .editor-stamps-menu {
+    max-height: calc(100dvh - 6rem);
+    overflow-y: auto;
+  }
+}
+
 /* The landscape column sizes the level title under 12px; elsewhere it is already larger */
 @media (pointer: coarse) and (orientation: landscape) and (max-width: 980px),
   (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
