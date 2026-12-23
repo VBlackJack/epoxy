@@ -44,6 +44,9 @@ import type { TileNeighbours } from '../../tileNeighbours';
 import type { RasterCells } from './atlasTypes';
 import { WALL_FRONT_SHARE, paintWallRelief, WALL_RELIEF } from './dungeonSurface';
 
+/** Cell whose presence says the terrain sheet is usable. */
+const DEFAULT_FLOOR_CELL = 'crypt_floor';
+
 type Art = Readonly<RunewardArtConfig>;
 type Ctx = CanvasRenderingContext2D;
 
@@ -67,6 +70,7 @@ const CREATURES: Readonly<Record<string, boolean>> = {
 /** The timid teeth has art of its own, so it replaces the dotted look-alike. */
 const TIMID_TEETH = { type: 'timid_teeth', cell: 'teeth_shy' } as const;
 const BLOCKS: readonly string[] = ['dirt_block', 'ice_block'];
+const THIN_WALL_PREFIX = 'thin_wall_';
 const MIRROR_PLAYER_TYPES: readonly string[] = ['mirror_chip', 'mirror_melinda'];
 const DORMANT_LURKER_TYPE = 'lurker_dormant';
 
@@ -85,6 +89,18 @@ const CRACK = {
   emberAlpha: 0.9
 } as const;
 const BLUE_FRONT_ALPHA = 0.45;
+/**
+ * The turning disc of a painted teleporter: the swirl inside its stone ring, clear of the glyph of a coloured one,
+ * as fractions of the tile, and how much slower it turns than the drawn vortex.
+ */
+const SWIRL = { radius: 0.34, glyphRadius: 0.2, periodFactor: 2 } as const;
+/** The light at the head of the painted stairs: where it is, how far it reaches, and its opacity around a mean. */
+const EXIT_BREATH = { x: 0.62, y: 0.22, radius: 0.6, mean: 0.2, swing: 0.16, color: '#ffd58a' } as const;
+/**
+ * An iron bar on a blocked edge, widths as fractions of the tile. Body against the floor, or its dark edge, stays at
+ * least 3:1 on every biome; the centre line takes the thin wall colour of the art.
+ */
+export const IRON_BAR = { thickness: 0.18, edge: 0.04, core: 0.03, coreAlpha: 0.7, body: '#9da6b3', outline: '#0b0908' } as const;
 /** The item of a forbidden sign: large enough to be named behind the bar, and only slightly faded. */
 const FORBIDDEN_ITEM = { scale: 0.8, alpha: 0.85 } as const;
 /** The forbidden markers that have an item cell, by the id of that item. */
@@ -110,6 +126,34 @@ function paintBadge(ctx: Ctx, size: number, art: Art, glyphKey: string, colour: 
   circle(ctx, x, y, size * BADGE.radius);
   ctx.fill();
   paintColorGlyph(ctx, glyphKey, x, y, size * BADGE.glyph, art.keys[colour].light);
+}
+
+/** A band along an edge, `from` and `to` tiles away from it, the full length of the cell so bars run on. */
+function edgeStrip(ctx: Ctx, size: number, edge: Direction, from: number, to: number): void {
+  const start = size * from;
+  const width = Math.max(1, size * to - start);
+  if (edge === 'N') ctx.fillRect(0, start, size, width);
+  else if (edge === 'S') ctx.fillRect(0, size - start - width, size, width);
+  else if (edge === 'W') ctx.fillRect(start, 0, width, size);
+  else ctx.fillRect(size - start - width, 0, width, size);
+}
+
+/** Iron bars on the blocked edges, layer by layer so two bars meet without an outline across the joint. */
+function paintIronBars(ctx: Ctx, size: number, art: Art, edges: readonly Direction[]): void {
+  const { thickness, edge, core } = IRON_BAR;
+  const rim = Math.max(1, size * edge) / size;
+  const layers: ReadonlyArray<readonly [string, number, number, number]> = [
+    [IRON_BAR.outline, 0, thickness, 1],
+    [IRON_BAR.body, rim, thickness - rim, 1],
+    [art.device.thinWall.base, (thickness - core) / 2, (thickness + core) / 2, IRON_BAR.coreAlpha]
+  ];
+  ctx.save();
+  for (const [colour, from, to, alpha] of layers) {
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = colour;
+    for (const side of edges) edgeStrip(ctx, size, side, from, to);
+  }
+  ctx.restore();
 }
 
 /** A tile drawn from the cached terrain only, moved to its cell. */
@@ -160,7 +204,38 @@ function compose(cells: RasterCells): RunewardPainters {
 
   full('dirt', 'earth');
   full('gravel', 'gravel');
-  full('exit', 'exit');
+  /** A painted cell that moves: the still picture is kept with the terrain, only the motion is drawn each frame. */
+  const living = (
+    id: string,
+    name: string,
+    picture: RunewardTilePainter,
+    motion: (ctx: Ctx, size: number, env: RunewardPaintEnv) => void
+  ): void => {
+    tile(id, [name], (ctx, x, y, size, pass, nb, env, isEditor, isClosedTrap) => {
+      picture(ctx, x, y, size, pass, nb, env, isEditor, isClosedTrap);
+      if (pass !== 'animated') return;
+      ctx.save();
+      ctx.translate(x, y);
+      motion(ctx, size, env);
+      ctx.restore();
+    });
+  };
+
+  living('exit', 'exit', still((ctx, size, art, nb) => {
+    whole(ctx, 'exit', size, nb);
+    castShadowIfNeeded(ctx, size, art, nb);
+  }), (ctx, size, env) => {
+    const breath = Math.sin((runewardClockMs(env) / env.art.animation.pulsePeriodMs) * TAU);
+    const cx = size * EXIT_BREATH.x;
+    const cy = size * EXIT_BREATH.y;
+    const light = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * EXIT_BREATH.radius);
+    light.addColorStop(0, EXIT_BREATH.color);
+    light.addColorStop(1, env.art.clear);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha *= EXIT_BREATH.mean + EXIT_BREATH.swing * breath;
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, size, size);
+  });
   for (const colour of CHANNELS) full(`door_${colour}`, `door_${colour}`);
   // Real and fake blue walls share one painter: nothing in it may tell them apart.
   const blueWall = still((ctx, size, art, nb) => {
@@ -209,11 +284,14 @@ function compose(cells: RasterCells): RunewardPainters {
   onFloor('flame_jet_on', 'grate_lit');
 
   for (const id of ['teleport', ...CHANNELS.map((colour) => `teleport_${colour}`)]) {
-    tile(id, ['teleport'], still((ctx, size, art, nb) => {
+    const colourOf = (): RunewardKeyColour | undefined => {
+      const key = teleporterGlyphKey(ConfigRegistry.getTile(id));
+      return CHANNELS.find((channel) => channel === key);
+    };
+    living(id, 'teleport', still((ctx, size, art, nb) => {
       paintFloor(ctx, size, art, nb);
       whole(ctx, 'teleport', size);
-      const key = teleporterGlyphKey(ConfigRegistry.getTile(id));
-      const colour = CHANNELS.find((channel) => channel === key);
+      const colour = colourOf();
       if (!colour) return;
       const centre = size / 2;
       const tint = art.keys[colour];
@@ -229,6 +307,22 @@ function compose(cells: RasterCells): RunewardPainters {
       circle(ctx, centre, centre, size * TELEPORT_RING.backRadius);
       ctx.fill();
       paintColorGlyph(ctx, colour, centre, centre, size * TELEPORT_GLYPH_RADIUS, tint.main);
+    }), (ctx, size, env) => {
+      const centre = size / 2;
+      circle(ctx, centre, centre, size * SWIRL.radius);
+      if (colourOf()) ctx.arc(centre, centre, size * SWIRL.glyphRadius, 0, TAU);
+      ctx.clip('evenodd');
+      ctx.translate(centre, centre);
+      ctx.rotate(-(runewardClockMs(env) / (env.art.animation.portalPeriodMs * SWIRL.periodFactor)) * TAU);
+      ctx.translate(-centre, -centre);
+      whole(ctx, 'teleport', size);
+    });
+  }
+
+  for (const id of Object.keys(base.tiles).filter((key) => key.startsWith(THIN_WALL_PREFIX))) {
+    tile(id, [DEFAULT_FLOOR_CELL], still((ctx, size, art, nb) => {
+      paintFloor(ctx, size, art, nb);
+      paintIronBars(ctx, size, art, ConfigRegistry.getTile(id).blockedEdges ?? []);
     }));
   }
 
@@ -357,9 +451,6 @@ function compose(cells: RasterCells): RunewardPainters {
 
   return { ...base, tiles: allTiles, items: allItems, entities: allEntities };
 }
-
-/** Cell whose presence says the terrain sheet is usable. */
-const DEFAULT_FLOOR_CELL = 'crypt_floor';
 
 const composed = new WeakMap<RasterCells, RunewardPainters>();
 

@@ -35,14 +35,116 @@ export const WALL_FRONT_SHARE = 0.42;
 export const WALL_RELIEF = {
   bevel: 0.09,
   lip: 0.05,
-  /** Added to the pixels of the top, so it stands out from every floor. */
-  lift: 'rgb(102, 96, 84)',
+  /**
+   * The light of the open sides: full up to `plateau` tiles from one, gone at `reach`. `reach` must not pass one tile,
+   * or a cell would depend on cells it does not know and a seam would show between two walls.
+   */
+  reach: 0.8,
+  plateau: 0.1,
+  /** Dodged over the painted top, so the texture keeps its contrast. */
+  blend: 'color-dodge' as GlobalCompositeOperation,
+  lift: 'rgb(190, 181, 162)',
+  /** Where the painted wall is much darker than the others it takes more light; on the pale frost floor, less. */
+  biomeLift: { forge: 'rgb(222, 212, 192)', frost: 'rgb(160, 155, 142)' } as Partial<Record<DungeonBiome, string>>,
   /** The same for a blue wall, which keeps its colour. */
-  blueLift: 'rgb(24, 58, 132)',
+  blueLift: 'rgb(70, 140, 205)',
   light: 'rgba(255, 240, 214, 0.55)',
   side: 'rgba(0, 0, 0, 0.45)',
   front: 'rgba(6, 4, 3, 0.3)'
-} as const;
+};
+
+/** Steps per tile of the light mask, and of the plain fills that stand in for it where no canvas exists. */
+const LIGHT_STEPS = { mask: 32, fill: 8 } as const;
+
+/** The eight neighbours of a cell as offsets from it. */
+const AROUND: ReadonlyArray<readonly [number, number, number]> = [
+  [0, -1, NEIGHBOUR.N],
+  [1, -1, NEIGHBOUR.NE],
+  [1, 0, NEIGHBOUR.E],
+  [1, 1, NEIGHBOUR.SE],
+  [0, 1, NEIGHBOUR.S],
+  [-1, 1, NEIGHBOUR.SW],
+  [-1, 0, NEIGHBOUR.W],
+  [-1, -1, NEIGHBOUR.NW]
+];
+
+const ALL_NEIGHBOURS = 255;
+
+/**
+ * Share of the light, 0 to 1, at (x, y) in tiles of a wall cell. An open neighbour reaches up over the front of the
+ * wall above it, so the top of a wall ends at that front; from below the reach is shortened to the height of the top,
+ * which keeps the value the same on both sides of every seam between two walls.
+ */
+export function wallLight(wallMask: number, x: number, y: number): number {
+  const { reach, plateau } = WALL_RELIEF;
+  const fromBelow = reach / (1 - WALL_FRONT_SHARE);
+  let distance = reach;
+  for (const [dx, dy, bit] of AROUND) {
+    if ((wallMask & bit) !== 0) continue;
+    const across = Math.max(dx - x, 0, x - dx - 1);
+    const above = Math.max(y - dy - 1, 0);
+    const below = Math.max(dy - WALL_FRONT_SHARE - y, 0) * fromBelow;
+    distance = Math.min(distance, Math.hypot(across, above + below));
+  }
+  const near = Math.min(1, (reach - distance) / (reach - plateau));
+  return near * near * (3 - 2 * near);
+}
+
+const lightMasks = new Map<string, HTMLCanvasElement>();
+
+/** A small picture of the light of one surrounding, in one colour; at most one per surrounding and colour. */
+function lightMask(wallMask: number, colour: string): HTMLCanvasElement | null {
+  const { reach, plateau } = WALL_RELIEF;
+  const key = `${wallMask}|${colour}|${reach}|${plateau}`;
+  const made = lightMasks.get(key);
+  if (made) return made;
+  if (typeof document === 'undefined') return null;
+  const side = LIGHT_STEPS.mask + 1;
+  const canvas = document.createElement('canvas');
+  canvas.width = side;
+  canvas.height = side;
+  const ctx = canvas.getContext('2d');
+  if (!ctx || typeof ctx.createImageData !== 'function') return null;
+  const image = ctx.createImageData(side, side);
+  if (!image?.data) return null;
+  const channels = (colour.match(/\d+/g) ?? []).map(Number);
+  for (let row = 0; row < side; row += 1) {
+    for (let column = 0; column < side; column += 1) {
+      const light = wallLight(wallMask, column / LIGHT_STEPS.mask, row / LIGHT_STEPS.mask);
+      image.data.set([channels[0], channels[1], channels[2], Math.round(light * 255)], (row * side + column) * 4);
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  lightMasks.set(key, canvas);
+  return canvas;
+}
+
+/** Lays the light of the open sides over the top of a wall, `topHeight` pixels high. */
+function paintWallLight(ctx: CanvasRenderingContext2D, size: number, wallMask: number, topHeight: number, colour: string): void {
+  if ((wallMask & ALL_NEIGHBOURS) === ALL_NEIGHBOURS) return;
+  ctx.save();
+  ctx.globalCompositeOperation = WALL_RELIEF.blend;
+  const mask = lightMask(wallMask, colour);
+  if (mask) {
+    ctx.imageSmoothingEnabled = true;
+    // The samples sit on the corners of the cell, so the source starts at the centre of the first one.
+    ctx.drawImage(mask, 0.5, 0.5, LIGHT_STEPS.mask, LIGHT_STEPS.mask * (topHeight / size), 0, 0, size, topHeight);
+  } else {
+    ctx.fillStyle = colour;
+    const step = size / LIGHT_STEPS.fill;
+    const alpha = ctx.globalAlpha;
+    for (let top = 0; top < topHeight; top += step) {
+      for (let left = 0; left < size; left += step) {
+        const height = Math.min(step, topHeight - top);
+        const light = wallLight(wallMask, (left + step / 2) / size, (top + height / 2) / size);
+        if (light <= 0) continue;
+        ctx.globalAlpha = alpha * light;
+        ctx.fillRect(left, top, step, height);
+      }
+    }
+  }
+  ctx.restore();
+}
 
 /** The second layer of a liquid: how far it is shifted, in tiles, and the most it shows. */
 const LIQUID_LAYER = { offsetTiles: 2, alpha: { water: 0.6, lava: 0.55 }, lavaPeriodFactor: 2 } as const;
@@ -57,18 +159,14 @@ function biomeCell(cells: RasterCells, biome: DungeonBiome, part: BiomePart): st
 
 /**
  * Lifts the painted cell of a wall into a raised block, lit from the north-west: without it a lone wall, dark
- * inside an even frame, reads as a hole. The top is brightened by adding light, which keeps its painted texture;
- * the front is darkened below the tone of the floor; only the sides open to the floor get a bevel.
+ * inside an even frame, reads as a hole. The top is lit along its open sides only, so a mass of walls stays dark
+ * stone; the front is darkened below the tone of the floor; only the sides open to the floor get a bevel.
  */
 export function paintWallRelief(ctx: CanvasRenderingContext2D, size: number, nb: Readonly<TileNeighbours>, frontTop: number | null, lift: string = WALL_RELIEF.lift): void {
   const bevel = Math.max(1, size * WALL_RELIEF.bevel);
   const topHeight = frontTop ?? size;
   const open = (side: number): boolean => (nb.wallMask & side) === 0;
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.fillStyle = lift;
-  ctx.fillRect(0, 0, size, topHeight);
-  ctx.restore();
+  paintWallLight(ctx, size, nb.wallMask, topHeight, lift);
   ctx.save();
   ctx.fillStyle = WALL_RELIEF.light;
   if (open(NEIGHBOUR.N)) ctx.fillRect(0, 0, size, bevel);
@@ -85,6 +183,11 @@ export function paintWallRelief(ctx: CanvasRenderingContext2D, size: number, nb:
   ctx.restore();
 }
 
+/** The colour that lights the walls of a biome. */
+export function wallLift(biome: DungeonBiome): string {
+  return WALL_RELIEF.biomeLift[biome] ?? WALL_RELIEF.lift;
+}
+
 export function createDungeonSurface(cells: RasterCells, biome: DungeonBiome, art: Art): RunewardSurface {
   return {
     paint(kind: RunewardSurfaceKind, ctx, size, nb, timeMs, part): boolean {
@@ -95,11 +198,8 @@ export function createDungeonSurface(cells: RasterCells, biome: DungeonBiome, ar
           return whole(biomeCell(cells, biome, 'floor'));
         case 'wall_top':
           if (!whole(biomeCell(cells, biome, 'wall_top'))) return false;
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.fillStyle = WALL_RELIEF.lift;
-          ctx.fillRect(0, 0, size, size);
-          ctx.restore();
+          // A piece of wall inside another tile: its neighbours are not walls of its own mass.
+          paintWallLight(ctx, size, 0, size, wallLift(biome));
           return true;
         case 'wall': {
           if (!whole(biomeCell(cells, biome, 'wall_top'))) return false;
@@ -112,7 +212,7 @@ export function createDungeonSurface(cells: RasterCells, biome: DungeonBiome, ar
             whole(biomeCell(cells, biome, 'wall_front'));
             ctx.restore();
           }
-          paintWallRelief(ctx, size, nb, frontTop);
+          paintWallRelief(ctx, size, nb, frontTop, wallLift(biome));
           return true;
         }
         case 'water':
