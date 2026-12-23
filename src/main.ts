@@ -80,6 +80,11 @@ import { ShareLinkFlow } from './ui/shareLinkFlow';
 import { showFatalErrorScreen } from './ui/fatalErrorScreen';
 import { PendingSwap, SWAP_DONE_KEY, SWAP_REFUSED_KEY, type SwapOutcome } from './ui/playerSwap';
 import { getMedalTier, medalLabelKey, MedalTier } from './ui/medals';
+import { progressLine, winActions, winFacts, winLines, type CardLine, type WinFacts, type WinSource } from './ui/endCard';
+import { campaignEnd, campaignOrderOf, type CampaignEnd } from './ui/campaignOrder';
+import { DelayedReveal } from './ui/delayedReveal';
+import { cellBox, cellStillAt, placeCard, type Box } from './ui/cardPlacement';
+import { ReplayScore } from './ui/replayScore';
 import { prefersReducedMotion, replayAnimation, watchReducedMotion } from './ui/motion';
 import { getEditorChordAction, hasCommandModifier, isUndoChord, keyInterruptsReplay } from './ui/inputGuards';
 import { isEditorHelpKey, revealEditorHelp } from './ui/editorHelp';
@@ -238,6 +243,12 @@ const EXPORT_NOTICE_SEPARATOR = ' ';
 /** Displacement that marks a two-finger gesture so it never ends as a tap. */
 const MULTI_TOUCH_SUPPRESSES_TAP = Number.POSITIVE_INFINITY;
 const NO_WARNED_SECOND = -1;
+/** How long the board stays in view after the winning step before the card covers it. */
+const WIN_CARD_DELAY_MS = 600;
+/** Space kept between the death card, the fatal cell and the edges of the board. */
+const DEATH_CARD_GAP_PX = 6;
+const DEATH_CARD_SIDES = ['top', 'bottom', 'left', 'right'] as const;
+const KEY_CODE_PREFIX = 'Key';
 /** Walk direction of the previous-level button, so levels without a start are skipped backwards. */
 const PREVIOUS_LEVEL_DIRECTION = -1;
 /** Where the seen flag lives, most durable first. */
@@ -291,7 +302,7 @@ class EpoxyApplication {
     showStatus: (message) => this.showTransientStatus(message),
     updateHUD: () => this.updateHUD(),
     startTwsReplay: (player) => this.startTwsReplay(player),
-    startReplay: (moves) => this.startReplay(moves),
+    startReplay: (moves) => this.startReplay(moves, 'solution'),
     playableSolution: () => this.playableSolution(),
     playtestSolutionViewed: () => this.playtest.solutionViewed()
   });
@@ -462,6 +473,14 @@ class EpoxyApplication {
     getMedalTierFor: (timeRemaining, timeLimit) => this.getMedalTierFor(timeRemaining, timeLimit)
   });
   private overlayState: OverlayState = 'none';
+  private readonly winReveal = new DelayedReveal(window, () => this.updateOverlay());
+  /** What the last win was, for its card. */
+  private lastWin: WinFacts | null = null;
+  /** The replay on screen: the game's solution or the player's record. */
+  private replaySource: Exclude<WinSource, 'player'> = 'record';
+  private readonly replayScore = new ReplayScore();
+  /** What the death card was placed for and where the fatal cell then showed; null while no death card is placed. */
+  private deathCardPlace: { signature: string; cell: Box | null } | null = null;
   /** Engine level the editor content was last synced with. */
   private editorSourceLevel: CompiledLevel | null = null;
   /** Block positions last checked for a dead end. */
@@ -728,6 +747,16 @@ class EpoxyApplication {
       const carriedTotal = this.twsRun.totalScoreToCarry();
       if (carriedTotal !== null) this.engine.carryTotalScore(carriedTotal);
       const tookOver = this.twsRun.seeded() && this.twsRun.player() === null && !this.replayRun.isRunning;
+      let source: WinSource = 'player';
+      if (this.twsRun.player() !== null) source = 'solution';
+      else if (this.replayRun.ownsRun(this.engine)) {
+        source = this.replaySource;
+        this.replayScore.won(this.engine);
+      }
+      const level = this.engine.getLevel();
+      const previous = this.highScores[levelId];
+      const moves = this.engine.getTimedMoveHistory();
+      let recorded = false;
       // Only a save attempted for this win may raise the unsaved note.
       this.highScoreStore.resetUnsaved();
       // A test play of an editor draft is not a record for the stored level that shares its id, and a run that started
@@ -739,13 +768,25 @@ class EpoxyApplication {
           timeRemaining,
           steps,
           score,
-          this.engine.getTimedMoveHistory(),
-          this.engine.getLevel()
+          moves,
+          level
         );
+        recorded = !this.highScoreStore.isUnsaved;
         this.playtest.won();
       } else if (tookOver) {
         this.showTransientStatus(t('hud.messages.tws_run_unscored.label'));
       }
+      this.lastWin = winFacts({
+        source,
+        steps,
+        timed: isTimedLevel(level.timeLimitSeconds),
+        timeRemaining,
+        recorded,
+        previous: this.isTestPlaying() ? undefined : previous,
+        stored: this.highScores[levelId],
+        moves
+      });
+      this.winReveal.start(prefersReducedMotion() ? 0 : WIN_CARD_DELAY_MS);
       this.stopAutoMoveAndReplay();
     });
     this.engineSelector.setOnVisualEventCallback((kind, x, y, colorKey) => {
@@ -1809,6 +1850,13 @@ class EpoxyApplication {
     const pressed = (idx: number): boolean => Boolean(pad.buttons[idx]?.pressed);
     const justPressed = (idx: number): boolean => pressed(idx) && !this.prevGamepadButtons[idx];
 
+    // Any button shows the card that is waiting, and does nothing else.
+    if (this.winReveal.pending && pad.buttons.some((_, idx) => justPressed(idx))) {
+      this.winReveal.revealNow();
+      this.prevGamepadButtons = pad.buttons.map((b) => b.pressed);
+      return;
+    }
+
     const config = gamepadConfigFrom(ConfigRegistry.getGame().gamepad);
     const replaying = this.replayActive();
     if (replaying) {
@@ -1865,6 +1913,7 @@ class EpoxyApplication {
   private loadRun(level: CompiledLevel, solution: TwsReplayPlayer | null): boolean {
     const engine = this.engineSelector.forLevel(level);
     const started = solution !== null && isTwsLoadTarget(engine);
+    this.replayScore.beforeLoad(engine, level.id);
     if (solution !== null && isTwsLoadTarget(engine)) {
       solution.load(engine, level);
       // Read after the load: a level loaded again starts from the total it had at its start.
@@ -1973,12 +2022,14 @@ class EpoxyApplication {
     this.updateHUD();
   }
 
-  private startReplay(moves: TimedMove[]): void {
+  private startReplay(moves: TimedMove[], source: Exclude<WinSource, 'player'> = 'record'): void {
     if (!moves || moves.length === 0) return;
     this.playtest.replayStarting();
     this.stopAutoMoveAndReplay();
     this.forgetWalkAids();
-    this.loadPlayLevel(this.engine.getLevel());
+    this.replaySource = source;
+    const level = this.engine.getLevel();
+    this.replayScore.begin(this.engine, level.id, () => this.loadPlayLevel(level));
     this.replayRun.start(moves);
     this.updateHUD();
   }
@@ -2993,6 +3044,14 @@ class EpoxyApplication {
       this.advanceToNextLevel();
     });
 
+    byId('overlay-btn-try')?.addEventListener('click', () => {
+      this.restartLevel();
+    });
+
+    byId('overlay-btn-continue')?.addEventListener('click', () => {
+      this.continueAfterCampaign();
+    });
+
     byId('overlay-btn-rate')?.addEventListener('click', () => {
       void this.playtest.rateWin().then(() => {
         this.updateOverlay();
@@ -3237,8 +3296,14 @@ class EpoxyApplication {
     } else if (kb.toggleHelp?.includes(e.code) || e.key === '?') {
       run(() => this.openHelpModal());
     } else if (e.code === 'Enter' && this.engine.isLevelCompleted()) {
-      run(() => this.advanceToNextLevel());
+      run(() => this.pressMainWinAction());
     }
+  }
+
+  /** Enter on a won level presses the main button of its card. */
+  private pressMainWinAction(): void {
+    const overlay = byId('viewport-overlay');
+    if (overlay) firstVisibleOverlayAction(overlay, 'complete')?.click();
   }
 
   // ---------------------------------------------------------------------------
@@ -4042,8 +4107,18 @@ class EpoxyApplication {
 
     const state = this.computeOverlayState();
     const lvl = this.engine.getLevel();
+    if (state !== 'complete') this.winReveal.cancel();
+    const waiting = this.winReveal.pending;
+    const win = state === 'complete' ? this.lastWin : null;
+    const solutionWatched = win?.source === 'solution';
+    const ending = state === 'complete' && !solutionWatched ? this.campaignEndNow() : null;
+    let details: CardLine[] = [];
 
-    if (state === 'complete') {
+    if (solutionWatched) {
+      setText(ovTitle, t('hud.messages.solution_done.label'));
+      setText(ovSub, t('hud.messages.solution_not_counted.label'));
+      setText(ovExtra, '');
+    } else if (state === 'complete') {
       const levels = ConfigRegistry.getLevels();
       const finalWin = !this.isTestPlaying() && !this.isEndlessActive() && this.isOnLastLevel() && this.isPackFullyCompleted(levels);
       setText(
@@ -4052,21 +4127,31 @@ class EpoxyApplication {
           ? t('hud.messages.all_levels_won.label', { name: this.activePackName() })
           : t('hud.messages.level_complete.label')
       );
+      // A replay of a record counts nothing: no bonus and no score.
+      const counted = win?.source !== 'record';
       const subtitleParts = [
-        isTimedLevel(lvl.timeLimitSeconds) ? t('hud.messages.time_bonus.label', { bonus: this.engine.getLastTimeBonus() }) : '',
+        counted && isTimedLevel(lvl.timeLimitSeconds)
+          ? t('hud.messages.time_bonus.label', { bonus: this.engine.getLastTimeBonus() })
+          : '',
         this.highScoreStore.isUnsaved ? t('hud.messages.high_scores_unsaved.label') : ''
       ];
       setText(ovSub, subtitleParts.filter((part) => part !== '').join(' '));
       const medalTier = this.getMedalTierFor(this.engine.getTimeRemainingSeconds(), lvl.timeLimitSeconds);
-      setText(
-        ovExtra,
-        medalTier
-          ? t('hud.messages.level_score.label', {
-              score: this.engine.getLastLevelScore(),
-              medal: t(medalLabelKey(medalTier))
-            })
-          : t('hud.messages.level_score_untimed.label', { score: this.engine.getLastLevelScore() })
-      );
+      const medal = medalTier ? t(medalLabelKey(medalTier)) : '';
+      const score = this.engine.getLastLevelScore();
+      if (!counted) setText(ovExtra, medal);
+      else {
+        setText(
+          ovExtra,
+          medal
+            ? t('hud.messages.level_score.label', { score, medal })
+            : t('hud.messages.level_score_untimed.label', { score })
+        );
+      }
+      if (win) details = winLines(win, this.winProgressLine(lvl));
+      if (ending && ending.kind !== 'remaining') {
+        details.push({ key: 'hud.messages.campaign_summary.label', params: { levels: ending.levels, steps: ending.steps } });
+      }
     } else if (state === 'dead') {
       const player = this.engine.getPlayer();
       setText(ovTitle, t('hud.messages.level_lost.label'));
@@ -4078,7 +4163,14 @@ class EpoxyApplication {
       setText(ovExtra, '');
     }
 
-    overlay.classList.toggle('hidden', state === 'none');
+    this.renderCardLines(details);
+    overlay.classList.toggle('hidden', state === 'none' || waiting);
+    overlay.classList.toggle('end-win', state === 'complete');
+    overlay.classList.toggle('end-dead', state === 'dead');
+    if (waiting) {
+      this.syncOverlayExtras();
+      return;
+    }
     const buttons = overlayButtons(
       state,
       this.isTestPlaying(),
@@ -4090,13 +4182,18 @@ class EpoxyApplication {
     // The last room of the tutorial hands over to the campaign: Next would wrap to room 1.
     const offerPlayEpoxy =
       state === 'complete' &&
+      !solutionWatched &&
       shouldOfferPlayEpoxy({
         activePackId: ConfigRegistry.getActivePackId(),
         onLastRoom: this.isOnLastLevel(),
         testPlaying: this.isTestPlaying(),
         endless: this.isEndlessActive()
       });
-    ovNextBtn.classList.toggle('hidden', !buttons.next || offerPlayEpoxy);
+    const actions = winActions(buttons, solutionWatched, ending !== null);
+    ovNextBtn.classList.toggle('hidden', !actions.next || offerPlayEpoxy);
+    ovNextBtn.classList.toggle('primary', actions.nextIsMain);
+    byId('overlay-btn-try')?.classList.toggle('hidden', !actions.tryIt);
+    this.syncContinueButton(actions.campaign ? ending : null);
     // On the last level of a pack the button goes round to level 1 and says so; data-i18n follows, so a language switch keeps it.
     const nextKeys = nextButtonKeys({
       onLastLevel: this.isOnLastLevel(),
@@ -4111,15 +4208,24 @@ class EpoxyApplication {
       ovNextBtn.textContent = t(nextKeys.label);
       ovNextBtn.title = t(nextKeys.hint);
     }
+    // The tooltip names Enter, which presses the main button only.
+    ovNextBtn.title = actions.nextIsMain ? t(nextKeys.hint) : '';
     const replayAvailable =
       this.engine.getTimedMoveHistory().length > 0 || this.storedReplayFor(this.engine.getLevel()) !== null;
-    ovReplayBtn?.classList.toggle('hidden', !buttons.replay || !replayAvailable);
+    ovReplayBtn?.classList.toggle('hidden', !actions.replay || !replayAvailable);
     ovUndoBtn.classList.toggle('hidden', !buttons.undo);
-    ovRetryBtn?.classList.toggle('hidden', !buttons.retry);
+    ovRetryBtn?.classList.toggle('hidden', !actions.retry);
+    const kb = ConfigRegistry.getGame().keybindings;
+    const keyHints = state === 'dead' && !isTouchInput(window);
+    ovUndoBtn.classList.toggle('primary', state === 'dead');
+    this.setKeyHint(ovUndoBtn, keyHints ? kb.undo[0] : null);
+    this.setKeyHint(ovRetryBtn, keyHints ? kb.restart[0] : null);
     byId('overlay-btn-back-to-editor')?.classList.toggle('hidden', !buttons.backToEditor);
-    byId('overlay-btn-rate')?.classList.toggle('hidden', !buttons.rate);
+    byId('overlay-btn-rate')?.classList.toggle('hidden', !actions.rate);
     byId('overlay-btn-play-epoxy')?.classList.toggle('hidden', !offerPlayEpoxy);
 
+    if (state === 'dead') this.placeDeathCard(overlay);
+    else if (this.deathCardPlace) this.resetCardPlace(overlay);
     if (state !== this.overlayState) {
       this.overlayState = state;
       if (state !== 'none' && this.activeMode === 'play' && !isDialogOpen()) {
@@ -4127,6 +4233,127 @@ class EpoxyApplication {
       }
     }
     this.syncOverlayExtras();
+  }
+
+  /** The progress line of a win; none for a test play or an endless run. */
+  private winProgressLine(level: CompiledLevel): CardLine | null {
+    if (this.isTestPlaying() || this.isEndlessActive()) return null;
+    return progressLine({
+      levels: ConfigRegistry.getLevels(),
+      chapters: ConfigRegistry.getActivePackChapters(),
+      levelId: level.id,
+      solved: this.highScores,
+      packName: this.activePackName(),
+      translate: (key) => t(key)
+    });
+  }
+
+  private renderCardLines(lines: readonly CardLine[]): void {
+    const list = byId('overlay-details');
+    if (!list) return;
+    const texts = lines.map((line) => t(line.key, line.params));
+    const signature = texts.join('\n');
+    list.classList.toggle('hidden', texts.length === 0);
+    if (list.dataset.signature === signature) return;
+    list.dataset.signature = signature;
+    list.replaceChildren(
+      ...texts.map((text, index) => {
+        const item = document.createElement('li');
+        item.textContent = text;
+        item.classList.toggle('highlight', Boolean(lines[index].highlight));
+        return item;
+      })
+    );
+  }
+
+  /** Where the card leads after the last level of an own campaign, null elsewhere. */
+  private campaignEndNow(): CampaignEnd | null {
+    if (this.isTestPlaying() || this.isEndlessActive() || !this.isOnLastLevel()) return null;
+    return campaignEnd({
+      order: campaignOrderOf(ConfigRegistry.getGame()),
+      packId: ConfigRegistry.getActivePackId(),
+      levels: ConfigRegistry.getLevels(),
+      records: this.highScores,
+      isAvailable: (packId) => ConfigRegistry.getAllPacks().some((pack) => pack.id === packId && pack.levels.length > 0)
+    });
+  }
+
+  private syncContinueButton(ending: CampaignEnd | null): void {
+    const button = byId('overlay-btn-continue');
+    if (!button) return;
+    button.classList.toggle('hidden', ending === null);
+    if (ending === null) return;
+    if (ending.kind === 'remaining') {
+      setText(button, t('hud.messages.finish_remaining.action', { count: ending.count }));
+      return;
+    }
+    const pack = ending.kind === 'nextPack' ? ConfigRegistry.getAllPacks().find((p) => p.id === ending.packId) : null;
+    const name = pack ? this.getPackDisplayName(pack) : t('hud.messages.endless_mode.label');
+    setText(button, t('hud.messages.continue_campaign.action', { name }));
+  }
+
+  private continueAfterCampaign(): void {
+    const ending = this.campaignEndNow();
+    if (!ending) return;
+    if (ending.kind === 'remaining') {
+      this.startLevelByIndex(ending.index);
+    } else if (ending.kind === 'endless') {
+      this.openProceduralModal();
+    } else {
+      ConfigRegistry.setActivePackId(ending.packId);
+      this.refreshPackSelector();
+      this.editorInstance?.refreshContext();
+      this.startLevelByIndex(firstUnsolvedIndex(ConfigRegistry.getLevels(), this.highScores));
+    }
+  }
+
+  /** Shows the key of an action on its button (drawn by the stylesheet, so a language switch keeps it). */
+  private setKeyHint(button: HTMLElement | null, code: string | null): void {
+    if (!button) return;
+    if (code === null) {
+      delete button.dataset.key;
+      button.removeAttribute('aria-keyshortcuts');
+      return;
+    }
+    const key = code.startsWith(KEY_CODE_PREFIX) ? code.slice(KEY_CODE_PREFIX.length) : code;
+    button.dataset.key = key;
+    button.setAttribute('aria-keyshortcuts', key);
+  }
+
+  private resetCardPlace(overlay: HTMLElement): void {
+    this.deathCardPlace = null;
+    for (const side of DEATH_CARD_SIDES) overlay.classList.remove(`card-${side}`);
+    overlay.querySelector<HTMLElement>('.overlay-card')?.removeAttribute('style');
+  }
+
+  /**
+   * Puts the death card away from the fatal cell, so that what killed the player stays in view. This runs every tick, and
+   * placing the card again sends its scroll back to the top: it is placed again only when something it depends on changed.
+   */
+  private placeDeathCard(overlay: HTMLElement): void {
+    const card = overlay.querySelector<HTMLElement>('.overlay-card');
+    if (!card) return;
+    const canvasRect = this.gameCanvas.getBoundingClientRect();
+    const canvas = { getBoundingClientRect: () => canvasRect } as HTMLCanvasElement;
+    const player = this.engine.getPlayer();
+    const toGrid = (x: number, y: number): { x: number; y: number } | null => this.renderer.screenToGrid(canvas, x, y);
+    const room = overlay.getBoundingClientRect();
+    const signature = [
+      canvasRect.left, canvasRect.top, canvasRect.width, canvasRect.height,
+      room.left, room.top, room.width, room.height,
+      player.x, player.y, card.innerHTML
+    ].join('|');
+    const placed = this.deathCardPlace;
+    // The camera may still be gliding to the player when the card is first placed.
+    if (placed?.signature === signature && (!placed.cell || cellStillAt(placed.cell, player, toGrid))) return;
+    const cell = cellBox(canvasRect, player, toGrid);
+    this.resetCardPlace(overlay);
+    this.deathCardPlace = { signature, cell };
+    if (!cell) return;
+    const { side, space } = placeCard(room, cell, card.offsetHeight, DEATH_CARD_GAP_PX);
+    overlay.classList.add(`card-${side}`);
+    if (side === 'left' || side === 'right') card.style.maxWidth = `${Math.floor(space)}px`;
+    else card.style.maxHeight = `${Math.floor(space)}px`;
   }
 
   // ---------------------------------------------------------------------------

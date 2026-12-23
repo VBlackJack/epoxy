@@ -141,7 +141,8 @@ export function levelNavigationBlocked(testPlaying: boolean, completed: boolean)
  * (or on the first visible action when Next is hidden).
  */
 export function focusAfterRating(overlay: ParentNode): void {
-  const next = overlay.querySelector<HTMLButtonElement>('#overlay-btn-next');
+  const main = overlay.querySelector<HTMLButtonElement>('#overlay-btn-continue:not(.hidden)');
+  const next = main ?? overlay.querySelector<HTMLButtonElement>('#overlay-btn-next');
   const target = next && !next.classList.contains('hidden') ? next : firstVisibleOverlayAction(overlay, 'complete');
   target?.focus();
 }

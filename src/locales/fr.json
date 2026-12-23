@@ -1926,6 +1926,42 @@
       "level_load_failed": {
         "label": "Ce niveau n'a pas pu être chargé et a été ignoré."
       },
+      "solution_done": {
+        "label": "SOLUTION TERMINÉE"
+      },
+      "solution_not_counted": {
+        "label": "Le niveau n'est pas compté : terminez-le vous-même pour le résoudre."
+      },
+      "your_turn_action": {
+        "action": "À vous de jouer"
+      },
+      "win_steps": {
+        "label": "Pas : {steps}"
+      },
+      "win_previous_best": {
+        "label": "Meilleur avant cette partie : {steps} pas"
+      },
+      "win_new_record": {
+        "label": "Nouveau record"
+      },
+      "win_progress": {
+        "label": "{name} {solved}/{total}"
+      },
+      "win_solution_saved": {
+        "label": "Solution enregistrée : {steps} pas"
+      },
+      "finish_remaining": {
+        "action": "Finir {count, plural, one {le niveau restant} other {les # niveaux restants}}"
+      },
+      "continue_campaign": {
+        "action": "Continuer : {name}"
+      },
+      "endless_mode": {
+        "label": "Mode infini"
+      },
+      "campaign_summary": {
+        "label": "Niveaux résolus : {levels}. Meilleurs pas au total : {steps}."
+      },
       "pack_wrapped": {
         "label": "Fin du pack atteinte : retour au niveau 1."
       }

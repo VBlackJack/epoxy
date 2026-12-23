@@ -1926,6 +1926,42 @@
       "level_load_failed": {
         "label": "This level could not be loaded and was skipped."
       },
+      "solution_done": {
+        "label": "SOLUTION COMPLETE"
+      },
+      "solution_not_counted": {
+        "label": "The level is not counted: finish it yourself to solve it."
+      },
+      "your_turn_action": {
+        "action": "Your turn"
+      },
+      "win_steps": {
+        "label": "Steps: {steps}"
+      },
+      "win_previous_best": {
+        "label": "Best before this run: {steps} steps"
+      },
+      "win_new_record": {
+        "label": "New record"
+      },
+      "win_progress": {
+        "label": "{name} {solved}/{total}"
+      },
+      "win_solution_saved": {
+        "label": "Solution saved: {steps} steps"
+      },
+      "finish_remaining": {
+        "action": "Finish the {count, plural, one {remaining level} other {# remaining levels}}"
+      },
+      "continue_campaign": {
+        "action": "Continue: {name}"
+      },
+      "endless_mode": {
+        "label": "Endless mode"
+      },
+      "campaign_summary": {
+        "label": "Levels solved: {levels}. Best steps in total: {steps}."
+      },
       "pack_wrapped": {
         "label": "End of pack reached: back to level 1."
       }
