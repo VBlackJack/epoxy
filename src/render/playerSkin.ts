@@ -16,16 +16,24 @@
 
 /**
  * Optional looks of the player character. A skin only changes how the player is drawn: the
- * sprite name for the sprite styles, the vector drawing for HD Neon, the character for Runeward.
- * The Runeward skins draw only in the Runeward style: in every other style they look like the default
- * skin, and the default skin is the mage in Runeward. Pure module: no DOM.
+ * sprite name for the sprite styles, the vector drawing for HD Neon, the character for Runeward, the
+ * painted hero in HD Neon and the dungeon style. A skin draws only in the styles of its family: in every
+ * other style it looks like the default skin. The default skin is the mage in Runeward and the knight in
+ * the dungeon style. Pure module: no DOM.
  */
 
 import type { RunewardCharacterId } from './styles/runeward/runewardCharacter';
 
+/** The painted heroes, in the order of the list. */
+export const HERO_SKIN_IDS = ['hero_knight', 'hero_sorceress', 'hero_rogue', 'hero_ranger', 'hero_cleric', 'hero_dwarf'] as const;
+export type HeroSkinId = (typeof HERO_SKIN_IDS)[number];
+
 /** Every skin the player can pick, the default first. */
-export const PLAYER_SKIN_IDS = ['default', 'julien', 'runeward_scribe', 'runeward_adventurer'] as const;
+export const PLAYER_SKIN_IDS = ['default', 'julien', 'runeward_scribe', 'runeward_adventurer', ...HERO_SKIN_IDS] as const;
 export type PlayerSkinId = (typeof PLAYER_SKIN_IDS)[number];
+
+/** Which skins of its own a style offers: the Runeward characters, the painted heroes or neither. */
+export type CharacterFamily = 'runeward' | 'heroes' | 'none';
 
 /** Skin used when nothing valid is stored. */
 export const DEFAULT_PLAYER_SKIN: PlayerSkinId = 'default';
@@ -35,28 +43,68 @@ export const PLAYER_SKIN_SPRITE_PREFIX: Readonly<Record<PlayerSkinId, string>> =
   default: '',
   julien: 'julien_',
   runeward_scribe: '',
-  runeward_adventurer: ''
+  runeward_adventurer: '',
+  hero_knight: '',
+  hero_sorceress: '',
+  hero_rogue: '',
+  hero_ranger: '',
+  hero_cleric: '',
+  hero_dwarf: ''
 };
 
-/** Skins that exist only in the Runeward style. */
-const RUNEWARD_ONLY_SKINS: ReadonlySet<PlayerSkinId> = new Set<PlayerSkinId>(['runeward_scribe', 'runeward_adventurer']);
+/** The family a skin belongs to; a skin without one is offered everywhere. */
+const SKIN_FAMILY: Readonly<Partial<Record<PlayerSkinId, CharacterFamily>>> = {
+  runeward_scribe: 'runeward',
+  runeward_adventurer: 'runeward',
+  ...Object.fromEntries(HERO_SKIN_IDS.map((skin) => [skin, 'heroes' as const]))
+};
 
 /** Character a skin draws in the Runeward style; the default skin is the mage, Julien keeps the shared drawing. */
 export const PLAYER_SKIN_RUNEWARD_CHARACTER: Readonly<Record<PlayerSkinId, RunewardCharacterId>> = {
   default: 'mage',
   julien: 'mage',
   runeward_scribe: 'scribe',
-  runeward_adventurer: 'adventurer'
+  runeward_adventurer: 'adventurer',
+  hero_knight: 'mage',
+  hero_sorceress: 'mage',
+  hero_rogue: 'mage',
+  hero_ranger: 'mage',
+  hero_cleric: 'mage',
+  hero_dwarf: 'mage'
 };
 
-/** The skins offered in a style: the Runeward ones only in the Runeward style. */
-export function playerSkinsForStyle(runeward: boolean): readonly PlayerSkinId[] {
-  return PLAYER_SKIN_IDS.filter((skin) => runeward || !RUNEWARD_ONLY_SKINS.has(skin));
+/** A flag stands for the Runeward family (true) or for no family (false). */
+function familyOf(family: boolean | CharacterFamily): CharacterFamily {
+  if (typeof family !== 'boolean') return family;
+  return family ? 'runeward' : 'none';
 }
 
-/** The skin that is drawn: a Runeward-only skin means the default skin in any other style. */
-export function effectivePlayerSkin(skin: PlayerSkinId, runeward: boolean): PlayerSkinId {
-  return !runeward && RUNEWARD_ONLY_SKINS.has(skin) ? DEFAULT_PLAYER_SKIN : skin;
+function isOffered(skin: PlayerSkinId, family: CharacterFamily): boolean {
+  const own = SKIN_FAMILY[skin];
+  return own === undefined || own === family;
+}
+
+/** The painted hero a skin is, or null. */
+export function heroSkinOf(skin: PlayerSkinId): HeroSkinId | null {
+  return (HERO_SKIN_IDS as readonly PlayerSkinId[]).includes(skin) ? (skin as HeroSkinId) : null;
+}
+
+/**
+ * The skins offered in a style. `stockHero` is the hero the default skin already draws there, which is
+ * therefore not listed a second time.
+ */
+export function playerSkinsForStyle(family: boolean | CharacterFamily, stockHero: HeroSkinId | null = null): readonly PlayerSkinId[] {
+  const shown = familyOf(family);
+  return PLAYER_SKIN_IDS.filter((skin) => skin !== stockHero && isOffered(skin, shown));
+}
+
+/** The skin that is drawn: one the style does not offer means the default skin. */
+export function effectivePlayerSkin(
+  skin: PlayerSkinId,
+  family: boolean | CharacterFamily,
+  stockHero: HeroSkinId | null = null
+): PlayerSkinId {
+  return skin !== stockHero && isOffered(skin, familyOf(family)) ? skin : DEFAULT_PLAYER_SKIN;
 }
 
 /** Reads a stored or selected skin; anything unknown means the default skin. */
@@ -67,8 +115,19 @@ export function parsePlayerSkin(value: unknown): PlayerSkinId {
 /** Locale name of the default skin in the Runeward style. */
 export const RUNEWARD_DEFAULT_LABEL = 'runeward_mage';
 
-/** Locale key of the label of a skin in the options drawer; in Runeward the default skin is called the mage. */
-export function playerSkinLabelKey(skin: PlayerSkinId, runeward = false): string {
-  const name = runeward && skin === DEFAULT_PLAYER_SKIN ? RUNEWARD_DEFAULT_LABEL : skin;
+/** Locale name of the default skin where it draws a hero. */
+export const STOCK_HERO_DEFAULT_LABEL = 'dungeon_default';
+
+/** Locale key of the label of a skin in the options drawer; the default skin is named after what it draws. */
+export function playerSkinLabelKey(
+  skin: PlayerSkinId,
+  family: boolean | CharacterFamily = false,
+  stockHero: HeroSkinId | null = null
+): string {
+  let name: string = skin;
+  if (skin === DEFAULT_PLAYER_SKIN) {
+    if (stockHero !== null) name = STOCK_HERO_DEFAULT_LABEL;
+    else if (familyOf(family) === 'runeward') name = RUNEWARD_DEFAULT_LABEL;
+  }
   return `app.player_skin.${name}.label`;
 }

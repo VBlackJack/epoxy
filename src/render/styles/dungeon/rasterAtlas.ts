@@ -31,6 +31,9 @@ export type CellCanvasFactory = (width: number, height: number) => HTMLCanvasEle
 /** Scaled cells kept for reuse; the oldest one leaves first. */
 export const RASTER_CELL_CACHE_LIMIT = 512;
 
+/** Cells of the hero sheet start with this and are usable as soon as that sheet is, whatever the ground does. */
+export const HERO_CELL_PREFIX = 'hero_';
+
 /** Developer log text for a sheet that failed to fetch or decode. */
 const ATLAS_LOAD_FAILED_REPORT = 'Painted sheet failed to load; the plain drawing is used until a later attempt:';
 
@@ -207,7 +210,8 @@ export interface DungeonSheets {
 /**
  * The painted art of the dungeon style over its three sheets. The board waits for the terrain sheet and for the
  * biome sheet to be settled, so it never changes biome art under the player; without the biome sheet every theme
- * shows the crypt, and a later load tries it again.
+ * shows the crypt, and a later load tries it again. The heroes wait for their own sheet only: they also stand on
+ * boards that are not painted.
  */
 export function createDungeonAtlasFrom(
   sheets: DungeonSheets,
@@ -222,17 +226,20 @@ export function createDungeonAtlasFrom(
   let settled = false;
   let announced = '';
   let onArrival: (() => void) | null = null;
+  const usable = (name: string): boolean => settled || name.startsWith(HERO_CELL_PREFIX);
   const announce = (): void => {
-    if (cache.version === announced) return;
-    announced = cache.version;
+    // Settling also changes what the board shows, even when every sheet had already arrived.
+    const state = `${cache.version}|${settled}`;
+    if (state === announced) return;
+    announced = state;
     onArrival?.();
   };
   const cells: RasterCells = {
     get version() {
       return cache.version;
     },
-    has: (name) => settled && cache.has(name),
-    draw: (ctx, name, x, y, size, options) => settled && cache.draw(ctx, name, x, y, size, options)
+    has: (name) => usable(name) && cache.has(name),
+    draw: (ctx, name, x, y, size, options) => usable(name) && cache.draw(ctx, name, x, y, size, options)
   };
   return {
     cells,
@@ -247,7 +254,7 @@ export function createDungeonAtlasFrom(
     },
     async loadHeroes() {
       await heroes.load();
-      if (heroes.ready && terrain.ready) announce();
+      if (heroes.ready) announce();
       return heroes.ready;
     },
     releaseCells() {

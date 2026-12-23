@@ -1,0 +1,202 @@
+/*
+ * Copyright 2026 Julien Bombled
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/** The painted heroes: which styles draw them, how the shared states apply, and when their sheet loads. */
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../../audio/AudioManager', () => ({
+  AudioManager: { playSfx: vi.fn() }
+}));
+
+import { ConfigRegistry } from '../../../config/ConfigRegistry';
+import type { Direction, GraphicsStyle } from '../../../core/types';
+import { loadTestConfigs } from '../../../test/loadTestConfigs';
+import { createRecordedContext } from '../../../test/runewardTestContext';
+import { PixelRenderer } from '../../PixelRenderer';
+import type { PlayerSkinId } from '../../playerSkin';
+import type { PlayerPoseExtras } from '../runeward/runewardCharacter';
+import type { DungeonAtlas, RasterCells } from './atlasTypes';
+import biomes from './assets/biomes.json';
+import heroes from './assets/heroes.json';
+import terrain from './assets/terrain.json';
+import { createDungeonAtlasFrom, type AtlasImage, type DungeonSheets } from './rasterAtlas';
+
+const TILE = 48;
+const DIRECTIONS: readonly Direction[] = ['N', 'E', 'S', 'W'];
+const MIRROR = 'scale(-1, 1)';
+
+/** An atlas whose cells record their name and tint; `ready` stands for the hero sheet. */
+function stubAtlas(ready = true) {
+  const tints: unknown[] = [];
+  const cells: RasterCells = {
+    version: '1',
+    has: () => ready,
+    draw: (ctx, name, x, y, size, options) => {
+      tints.push(options?.tint ?? null);
+      ctx.drawImage({ label: `cell:${name}` } as unknown as CanvasImageSource, x, y, size, size);
+      return true;
+    }
+  };
+  const atlas: DungeonAtlas = {
+    cells,
+    ready,
+    load: () => Promise.resolve(true),
+    loadHeroes: vi.fn(() => Promise.resolve(true)),
+    releaseCells: () => undefined,
+    setOnArrival: () => undefined
+  };
+  return { atlas, tints };
+}
+
+function renderer(style: GraphicsStyle, skin: PlayerSkinId, atlas = stubAtlas().atlas): PixelRenderer {
+  const made = new PixelRenderer();
+  made.setStyle(style);
+  made.setPlayerSkin(skin);
+  made.setDungeonAtlas(atlas);
+  return made;
+}
+
+interface Pose {
+  readonly dir?: Direction;
+  readonly frame?: number;
+  readonly alive?: boolean;
+  readonly extras?: PlayerPoseExtras;
+}
+
+function drawn(of: PixelRenderer, pose: Pose = {}): string[] {
+  const { ctx, lines } = createRecordedContext();
+  of.drawPlayer(ctx, 0, 0, TILE, pose.dir ?? 'S', false, pose.alive ?? true, pose.frame ?? 0, 0, pose.extras ?? {});
+  return lines;
+}
+
+const cellNames = (lines: readonly string[]): string[] => lines.flatMap((line) => /^drawImage\(cell:([a-zA-Z0-9_]+)/.exec(line)?.[1] ?? []);
+const mirrorsBeforeCell = (lines: readonly string[]): number =>
+  lines.slice(0, lines.findIndex((line) => line.startsWith('drawImage(cell:'))).filter((line) => line === MIRROR).length;
+
+describe('the painted heroes in the renderer', () => {
+  beforeEach(() => loadTestConfigs());
+
+  it('draws the knight for the default skin of the dungeon style, and the chosen hero in both hero styles', () => {
+    expect(cellNames(drawn(renderer('runeward_dungeon', 'default')))).toEqual(['hero_knight_S0']);
+    expect(cellNames(drawn(renderer('runeward_dungeon', 'runeward_scribe')))).toEqual(['hero_knight_S0']);
+    for (const style of ['runeward_dungeon', 'modern'] as const) {
+      expect(cellNames(drawn(renderer(style, 'hero_dwarf')))).toEqual(['hero_dwarf_S0']);
+    }
+    expect(cellNames(drawn(renderer('modern', 'default')))).toEqual([]);
+  });
+
+  it('takes the cell of the facing and the stride, the west one unmirrored', () => {
+    const of = renderer('modern', 'hero_ranger');
+    for (const dir of DIRECTIONS) {
+      for (const frame of [0, 1, 2]) {
+        const lines = drawn(of, { dir, frame });
+        expect(cellNames(lines)).toEqual([`hero_ranger_${dir}${frame}`]);
+        // The shared mirror of a west view is undone before the blit: an even number of them.
+        expect(mirrorsBeforeCell(lines)).toBe(dir === 'W' ? 2 : 0);
+      }
+    }
+    expect(cellNames(drawn(of, { dir: 'E', frame: 1, extras: { skating: true } }))).toEqual(['hero_ranger_E0']);
+  });
+
+  it('tints the painted figure only when dead, by the cause of death', () => {
+    const art = ConfigRegistry.getGame().runewardArt!;
+    const { atlas, tints } = stubAtlas();
+    const of = renderer('modern', 'hero_cleric', atlas);
+    drawn(of);
+    for (const deathCause of ['fire', 'water', 'other'] as const) drawn(of, { alive: false, extras: { deathCause } });
+    expect(tints).toEqual([
+      null,
+      { color: art.character.outline, amount: 0.62 },
+      { color: art.water.deep, amount: 0.45 },
+      { color: art.floor.light, amount: 0.35 }
+    ]);
+  });
+
+  it('lays worn boots over the figure except from behind', () => {
+    const of = renderer('modern', 'hero_rogue');
+    const extras: PlayerPoseExtras = { boots: ['ice'] };
+    expect(drawn(of, { extras }).length).toBeGreaterThan(drawn(of).length);
+    expect(drawn(of, { dir: 'N', extras })).toEqual(drawn(of, { dir: 'N' }));
+  });
+
+  it('draws no hero in the other styles, nor over the Julien skin', () => {
+    for (const style of ['runeward', 'runeward_parchment', 'retro', 'retro32', 'sepia'] as const) {
+      expect(cellNames(drawn(renderer(style, 'hero_dwarf'))), style).toEqual([]);
+      expect(renderer(style, 'hero_dwarf').characterFamily(), style).not.toBe('heroes');
+    }
+    for (const style of ['runeward_dungeon', 'modern'] as const) {
+      expect(cellNames(drawn(renderer(style, 'julien'))), style).toEqual([]);
+    }
+  });
+
+  it('keeps the vector hero of the style while the sheet is not there', () => {
+    const waiting = stubAtlas(false).atlas;
+    const plain = new PixelRenderer();
+    plain.setStyle('modern');
+    expect(drawn(renderer('modern', 'hero_dwarf', waiting))).toEqual(drawn(plain));
+    expect(cellNames(drawn(renderer('runeward_dungeon', 'default', waiting)))).toEqual([]);
+  });
+
+  it('asks for the sheet only once a hero can be on screen', () => {
+    const { atlas } = stubAtlas();
+    const of = renderer('modern', 'default', atlas);
+    expect(atlas.loadHeroes).not.toHaveBeenCalled();
+    of.setPlayerSkin('hero_sorceress');
+    expect(atlas.loadHeroes).toHaveBeenCalledTimes(1);
+    of.setPlayerSkin('julien');
+    of.setStyle('runeward_dungeon');
+    expect(atlas.loadHeroes).toHaveBeenCalledTimes(2);
+  });
+
+  it('changes what it looks like when the sheet arrives on the neon board', () => {
+    const { atlas } = stubAtlas(false);
+    const of = renderer('modern', 'hero_knight', atlas);
+    const before = of.getAppearanceKey();
+    of.setDungeonAtlas(stubAtlas().atlas);
+    expect(of.getAppearanceKey()).not.toBe(before);
+  });
+});
+
+describe('the hero sheet on its own', () => {
+  const sheets: DungeonSheets = {
+    terrain: { url: 'terrain', manifest: terrain },
+    biomes: { url: 'biomes', manifest: biomes },
+    heroes: { url: 'heroes', manifest: heroes }
+  };
+  const images = (): AtlasImage => ({ src: '', decode: () => Promise.resolve() });
+
+  it('is usable without the ground sheets and announces its arrival', async () => {
+    const arrived = vi.fn();
+    const atlas = createDungeonAtlasFrom(sheets, images);
+    atlas.setOnArrival(arrived);
+    await expect(atlas.loadHeroes()).resolves.toBe(true);
+    expect([atlas.ready, atlas.cells.has('hero_knight_S0'), atlas.cells.has('crypt_floor')]).toEqual([false, true, false]);
+    expect(arrived).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces the ground again when the heroes arrived while it was settling', async () => {
+    const readyAtEachArrival: boolean[] = [];
+    const atlas = createDungeonAtlasFrom(sheets, images);
+    atlas.setOnArrival(() => readyAtEachArrival.push(atlas.ready));
+    await Promise.all([atlas.load(), atlas.loadHeroes()]);
+    expect(readyAtEachArrival.at(-1)).toBe(true);
+    const announced = readyAtEachArrival.length;
+    await atlas.load();
+    await atlas.loadHeroes();
+    expect(readyAtEachArrival).toHaveLength(announced);
+  });
+});

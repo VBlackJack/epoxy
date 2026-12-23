@@ -127,13 +127,14 @@ export class DisplaySelectors {
     const select = byId<HTMLSelectElement>('player-skin-select');
     if (!select) return;
     select.innerHTML = '';
-    // The Runeward characters are offered in the Runeward style only; elsewhere they look like the default.
-    const runeward = this.host.renderer().usesRunewardCharacters();
-    const shown = effectivePlayerSkin(this.host.renderer().getPlayerSkin(), runeward);
-    for (const skin of playerSkinsForStyle(runeward)) {
+    // A style offers the skins of its family only; a saved skin of another one looks like the default.
+    const family = this.host.renderer().characterFamily();
+    const stockHero = this.host.renderer().stockHero();
+    const shown = effectivePlayerSkin(this.host.renderer().getPlayerSkin(), family, stockHero);
+    for (const skin of playerSkinsForStyle(family, stockHero)) {
       const opt = document.createElement('option');
       opt.value = skin;
-      opt.textContent = t(playerSkinLabelKey(skin, runeward));
+      opt.textContent = t(playerSkinLabelKey(skin, family, stockHero));
       opt.selected = skin === shown;
       select.appendChild(opt);
     }
@@ -141,6 +142,9 @@ export class DisplaySelectors {
       this.host.renderer().setPlayerSkin(parsePlayerSkin(select.value));
       this.host.syncBoardBackdrop();
       this.host.saveUserSettings();
+      // The HUD portrait is drawn with the skin.
+      this.host.rebuildHudIcons();
+      this.host.updateHUD();
       if (this.host.isEditorMode()) this.host.editor()?.render();
     };
   }

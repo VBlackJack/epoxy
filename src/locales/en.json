@@ -232,6 +232,27 @@
       },
       "runeward_adventurer": {
         "label": "Adventurer mage"
+      },
+      "dungeon_default": {
+        "label": "Standard (Knight)"
+      },
+      "hero_knight": {
+        "label": "Knight"
+      },
+      "hero_sorceress": {
+        "label": "Sorceress"
+      },
+      "hero_rogue": {
+        "label": "Rogue"
+      },
+      "hero_ranger": {
+        "label": "Ranger"
+      },
+      "hero_cleric": {
+        "label": "Priestess"
+      },
+      "hero_dwarf": {
+        "label": "Dwarf"
       }
     },
     "graphics_quality": {

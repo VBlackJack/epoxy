@@ -71,11 +71,15 @@ import {
 import type { SokobanSkinLoader } from './sokobanSkin';
 import type { DungeonAtlas } from './styles/dungeon/atlasTypes';
 import { composeDungeonPainters } from './styles/dungeon/dungeonPainters';
+import { heroFigure, heroStandingCell } from './styles/dungeon/heroFigure';
 import { withDungeonSurface } from './styles/dungeon/dungeonSurface';
 import {
   DEFAULT_PLAYER_SKIN,
   PLAYER_SKIN_RUNEWARD_CHARACTER,
   effectivePlayerSkin,
+  heroSkinOf,
+  type CharacterFamily,
+  type HeroSkinId,
   type PlayerSkinId
 } from './playerSkin';
 import { completePose, poseExtrasOf, type PlayerPoseExtras } from './styles/runeward/runewardCharacter';
@@ -233,6 +237,10 @@ const ANY_ANIMATED_TILES: ReadonlySet<string> = new Set([
 
 /** Player skin the Runeward style leaves to the shared drawing. */
 const RUNEWARD_DEFERRED_PLAYER_SKIN: PlayerSkinId = 'julien';
+/** The vector style that offers the painted heroes too. */
+const HERO_VECTOR_STYLE_ID: GraphicsStyle = 'modern';
+/** The hero the default skin draws in the painted style. */
+const PAINTED_STOCK_HERO: HeroSkinId = 'hero_knight';
 /** The fake blue wall, which the editor marks with a small square. */
 const FAKE_BLUE_WALL_TILE = 'blue_wall_fake';
 /** Square marking a fake blue wall in the editor: offset and side, as fractions of the tile. */
@@ -626,6 +634,7 @@ export class PixelRenderer {
       if (this.descriptor().rasterAtlas !== null) this.dungeonAtlas?.releaseCells();
     }
     this.style = style;
+    this.loadHeroArt();
   }
 
   public toggleStyle(): GraphicsStyle {
@@ -641,6 +650,46 @@ export class PixelRenderer {
   /** Installs the painted art the dungeon style draws with once it has loaded. */
   public setDungeonAtlas(atlas: DungeonAtlas | null): void {
     this.dungeonAtlas = atlas;
+    this.loadHeroArt();
+  }
+
+  /** Which skins of its own the active style offers. */
+  public characterFamily(): CharacterFamily {
+    const { id, rasterAtlas, painterSet } = this.descriptor();
+    if (rasterAtlas !== null) return 'heroes';
+    if (painterSet === 'runeward') return 'runeward';
+    return id === HERO_VECTOR_STYLE_ID ? 'heroes' : 'none';
+  }
+
+  /** The hero the default skin draws in the active style, or null where it draws the stock player. */
+  public stockHero(): HeroSkinId | null {
+    return this.descriptor().rasterAtlas !== null ? PAINTED_STOCK_HERO : null;
+  }
+
+  private shownPlayerSkin(): PlayerSkinId {
+    return effectivePlayerSkin(this.playerSkin, this.characterFamily(), this.stockHero());
+  }
+
+  /** The painted hero the active style draws for the chosen skin, whether or not its sheet has arrived. */
+  private shownHero(): HeroSkinId | null {
+    if (this.characterFamily() !== 'heroes') return null;
+    const skin = this.shownPlayerSkin();
+    return skin === DEFAULT_PLAYER_SKIN ? this.stockHero() : heroSkinOf(skin);
+  }
+
+  /** Asks for the hero sheet once a hero can be on screen; runs on a choice only, so a failed load is tried again. */
+  private loadHeroArt(): void {
+    if (this.descriptor().rasterAtlas === null && this.shownHero() === null) return;
+    void this.dungeonAtlas?.loadHeroes();
+  }
+
+  /** The hero to paint now: the one shown, once its sheet is usable and there are colours for the states. */
+  private usableHero(): { readonly hero: HeroSkinId; readonly art: RunewardArtConfig; readonly cells: DungeonAtlas['cells'] } | null {
+    const hero = this.shownHero();
+    const cells = this.dungeonAtlas?.cells;
+    if (hero === null || !cells?.has(heroStandingCell(hero))) return null;
+    const art = this.runewardArt();
+    return art ? { hero, art, cells } : null;
   }
 
   /** Forgets every picture made without the art that has just arrived. */
@@ -681,7 +730,8 @@ export class PixelRenderer {
    * a caller that keeps a picture of the map compares it to know the picture is stale.
    */
   public getAppearanceKey(): string {
-    return [this.getStyle(), this.getThemeId(), effectivePlayerSkin(this.playerSkin, this.usesRunewardCharacters()), this.getQuality(), this.rasterArtKey()].join('|');
+    const heroArt = this.usableHero() ? `hero${this.dungeonAtlas?.cells.version}` : '';
+    return [this.getStyle(), this.getThemeId(), this.shownPlayerSkin(), this.getQuality(), this.rasterArtKey(), heroArt].join('|');
   }
 
   public getPlayerSkin(): PlayerSkinId {
@@ -690,6 +740,7 @@ export class PixelRenderer {
 
   public setPlayerSkin(skin: PlayerSkinId): void {
     this.playerSkin = skin;
+    this.loadHeroArt();
   }
 
   public isSokobanSkinEnabled(): boolean {
@@ -1438,7 +1489,7 @@ export class PixelRenderer {
       player.alive,
       walkFrame,
       hop,
-      this.usesRunewardCharacters() ? this.playerPoseExtras(engine) : undefined
+      this.usesPosedPlayer() ? this.playerPoseExtras(engine) : undefined
     );
     // A held hurl stone is thrown the way the player faces: a chevron on that edge of his cell shows it (turn in place).
     if (player.alive && featuresFor(engine.getLevel()).turnInPlace && engine.holdsItem(STONE_ITEM_ID)) {
@@ -1461,7 +1512,7 @@ export class PixelRenderer {
           other.alive,
           0,
           0,
-          this.usesRunewardCharacters() ? poseExtrasOf(other, null) : undefined
+          this.usesPosedPlayer() ? poseExtrasOf(other, null) : undefined
         );
       }
     }
@@ -2493,6 +2544,11 @@ export class PixelRenderer {
     return this.descriptor().painterSet === 'runeward';
   }
 
+  /** True when the player is drawn by the character painter, which shows more than the walking pose. */
+  private usesPosedPlayer(): boolean {
+    return this.usesRunewardCharacters() || this.usableHero() !== null;
+  }
+
   /**
    * What the Runeward characters show beyond the walking pose, read from the state of the engine:
    * gliding, the boots held, a ward, and how the player died. Nothing here changes the engine.
@@ -2556,17 +2612,22 @@ export class PixelRenderer {
     hop: number,
     extras: PlayerPoseExtras
   ): void {
-    const runewardPlayer = this.runewardPainters()?.player;
+    const painted = this.usableHero();
+    const runewardPlayer = this.runewardPainters()?.player ?? (painted ? RUNEWARD_PAINTERS.player : null);
     // The Julien skin keeps its own drawing in every style.
     if (runewardPlayer && this.playerSkin !== RUNEWARD_DEFERRED_PLAYER_SKIN) {
       const pose = completePose(
         { dir, inWater, alive, frame, hop },
-        { ...extras, character: PLAYER_SKIN_RUNEWARD_CHARACTER[this.playerSkin] }
+        {
+          ...extras,
+          character: PLAYER_SKIN_RUNEWARD_CHARACTER[this.shownPlayerSkin()],
+          ...(painted ? { raster: heroFigure(painted.cells, painted.hero, size) } : {})
+        }
       );
-      runewardPlayer(ctx, x, y, size, pose, this.runewardEnv(this.runewardArt() as RunewardArtConfig));
+      runewardPlayer(ctx, x, y, size, pose, this.runewardEnv(painted?.art ?? (this.runewardArt() as RunewardArtConfig)));
       return;
     }
-    // Everywhere else a Runeward-only skin looks like the default one.
+    // Everywhere else a skin of another family looks like the default one.
     const skin = effectivePlayerSkin(this.playerSkin, false);
     if (!this.isHdVector() && this.retroSpritesReady()) {
       this.drawRetroLayers(ctx, [{ name: retroPlayerSprite(dir, inWater, alive, frame, skin) }], x, y, size);

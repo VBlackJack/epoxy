@@ -60,3 +60,37 @@ describe('theme change outside the board', () => {
     for (const call of [rebuildHudIcons, updateHUD, editor.buildUI, editor.render]) expect(call).not.toHaveBeenCalled();
   });
 });
+
+describe('character choice', () => {
+  beforeEach(() => loadTestConfigs());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('rebuilds the HUD icons, which hold the portrait, and keeps a saved skin the style does not offer', () => {
+    const options: { value?: string; selected?: boolean }[] = [];
+    const select = { innerHTML: '', value: '', appendChild: (option: object) => options.push(option), onchange: null as null | (() => void) };
+    vi.stubGlobal('document', { getElementById: () => select, createElement: () => ({}) });
+    const renderer = {
+      characterFamily: () => 'heroes',
+      stockHero: () => 'hero_knight',
+      getPlayerSkin: () => 'runeward_scribe',
+      setPlayerSkin: vi.fn()
+    };
+    const calls = { rebuildHudIcons: vi.fn(), updateHUD: vi.fn() };
+    const host = {
+      renderer: () => renderer,
+      isEditorMode: () => false,
+      syncBoardBackdrop: () => undefined,
+      saveUserSettings: () => undefined,
+      ...calls
+    } as unknown as DisplaySelectorsHost;
+    new DisplaySelectors(host).setupPlayerSkinSelector();
+    expect(options.filter((option) => option.selected).map((option) => option.value)).toEqual(['default']);
+    expect(options.map((option) => option.value)).not.toContain('hero_knight');
+    expect(renderer.setPlayerSkin).not.toHaveBeenCalled();
+    select.value = 'hero_dwarf';
+    select.onchange?.();
+    expect(renderer.setPlayerSkin).toHaveBeenCalledWith('hero_dwarf');
+    expect(calls.rebuildHudIcons).toHaveBeenCalledTimes(1);
+    expect(calls.updateHUD).toHaveBeenCalledTimes(1);
+  });
+});
