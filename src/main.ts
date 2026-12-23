@@ -101,7 +101,7 @@ import {
   testRunStatus
 } from './ui/testRun';
 import type { OverlayState } from './ui/testRun';
-import { bindButtonPointerBlur, bindSelectPointerBlur } from './ui/focusHandoff';
+import { bindButtonPointerBlur, bindSelectPointerBlur, dialogOpener, isPointerActivation } from './ui/focusHandoff';
 import { setToggleState } from './ui/toggleState';
 import { AimMode, turnDirectionForChord } from './ui/aimInput';
 import { HeldKeys, supportsHeldMove } from './ui/heldKeys';
@@ -1125,14 +1125,16 @@ class EpoxyApplication {
    * Opens the manager. Its opener is the control that stays visible when the Levels
    * dialog or the drawer closes, so focus returns somewhere the player can see.
    */
-  private openPackManager(): void {
+  private openPackManager(fromPointer: boolean): void {
     const active = document.activeElement as HTMLElement | null;
     const closing = active?.closest('#scores-modal, #options-drawer') ?? null;
     const visible = (el: HTMLElement | null): HTMLElement | null =>
       el && el.getClientRects().length > 0 ? el : null;
-    const opener = closing
+    const reachable = closing
       ? (visible(byId('btn-levels-modal')) ?? visible(byId('btn-options-menu')) ?? visible(byId('btn-mobile-menu')))
       : active;
+    // After a pointer click no header button takes focus back: Space stays with the game
+    const opener = fromPointer ? null : reachable;
     this.setDrawerOpen(false);
     this.closeModal(MODAL_IDS.SCORES);
     this.packManager.open(this.managerStartPackId(), opener);
@@ -2546,8 +2548,8 @@ class EpoxyApplication {
     });
 
     for (const id of ['btn-open-pack-manager', 'btn-header-packs', 'btn-drawer-packs']) {
-      byId(id)?.addEventListener('click', () => {
-        this.openPackManager();
+      byId(id)?.addEventListener('click', (e) => {
+        this.openPackManager(isPointerActivation(e.detail));
       });
     }
   }
@@ -2642,13 +2644,15 @@ class EpoxyApplication {
     const optionsBtn = byId('btn-options-menu');
     optionsBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
-      this.setDrawerOpen(!isDialogOpen(byId('options-drawer')), optionsBtn);
+      this.setDrawerOpen(!isDialogOpen(byId('options-drawer')), dialogOpener(optionsBtn, e.detail));
     });
 
     const hudOptionsBtn = byId('hud-btn-options-drawer');
-    hudOptionsBtn?.addEventListener('click', () => {
+    hudOptionsBtn?.addEventListener('click', (e) => {
       this.triggerHaptic();
-      this.setDrawerOpen(true, hudOptionsBtn);
+      // The board buttons are blurred after their handlers: let go first, the drawer must not remember this one
+      if (isPointerActivation(e.detail)) hudOptionsBtn.blur();
+      this.setDrawerOpen(true, dialogOpener(hudOptionsBtn, e.detail));
     });
 
     byId('btn-close-drawer')?.addEventListener('click', () => {
@@ -2683,10 +2687,11 @@ class EpoxyApplication {
   /** The header button, the drawer entry and the pause card open the Appearance panel. */
   private bindAppearance(): void {
     this.appearancePanel.bind();
-    for (const id of ['btn-appearance', 'overlay-btn-appearance']) {
-      const button = byId(id);
-      button?.addEventListener('click', () => this.appearancePanel.open(button));
-    }
+    const headerButton = byId('btn-appearance');
+    headerButton?.addEventListener('click', (e) => this.appearancePanel.open(dialogOpener(headerButton, e.detail)));
+    // The pause card keeps its focus: the panel returns to it, however it was opened
+    const cardButton = byId('overlay-btn-appearance');
+    cardButton?.addEventListener('click', () => this.appearancePanel.open(cardButton));
     byId('btn-drawer-appearance')?.addEventListener('click', () => {
       // Closing the drawer gives focus back to what opened it: the panel returns there too.
       this.setDrawerOpen(false);
@@ -3220,13 +3225,13 @@ class EpoxyApplication {
 
   /** Gives keyboard focus back to the game after a mouse or touch interaction only. */
   private bindFocusHandoff(): void {
-    for (const id of ['play-view', 'top-controls-drawer']) {
+    const playView = byId('play-view');
+    if (playView) bindButtonPointerBlur(playView);
+    // Early, because header and editor buttons open dialogs whose close gives focus back.
+    for (const id of ['top-controls-drawer', 'editor-view']) {
       const container = byId(id);
-      if (container) bindButtonPointerBlur(container);
+      if (container) bindButtonPointerBlur(container, true);
     }
-    // Early, because editor buttons open dialogs (test, new, import) whose close gives focus back.
-    const editorView = byId('editor-view');
-    if (editorView) bindButtonPointerBlur(editorView, true);
     // The fov, theme and locale selects, and the drawer copy of the pack select, live in a
     // modal dialog: blurring them would send focus outside it. Only the header pack select
     // sits outside any dialog.

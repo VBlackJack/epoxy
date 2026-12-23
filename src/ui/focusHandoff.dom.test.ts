@@ -1,0 +1,53 @@
+/*
+ * Copyright 2026 Julien Bombled
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// @vitest-environment happy-dom
+
+import { beforeEach, describe, expect, it } from 'vitest';
+import { stubLayout } from '../test/domFixture';
+import { closeDialog, openDialog } from './dialog';
+import { bindButtonPointerBlur, dialogOpener } from './focusHandoff';
+
+describe('focus after a dialog opened from a header button', () => {
+  let button: HTMLButtonElement;
+  let dialog: HTMLElement;
+
+  beforeEach(() => {
+    document.body.innerHTML = '<nav><button type="button">open</button></nav><div class="hidden"><button type="button">x</button></div>';
+    stubLayout();
+    const header = document.querySelector('nav') as HTMLElement;
+    button = header.querySelector('button') as HTMLButtonElement;
+    dialog = document.querySelector('div') as HTMLElement;
+    bindButtonPointerBlur(header, true);
+    button.addEventListener('click', (e) => openDialog(dialog, dialogOpener(button, e.detail)));
+  });
+
+  const activate = (detail: number): void => {
+    button.focus();
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+    closeDialog(dialog);
+  };
+
+  it('does not return to the button after a pointer click', () => {
+    activate(1);
+    expect(document.activeElement).not.toBe(button);
+  });
+
+  it('returns to the button for a keyboard user', () => {
+    activate(0);
+    expect(document.activeElement).toBe(button);
+  });
+});

@@ -28,6 +28,14 @@ export function isPointerActivation(clickDetail: number): boolean {
 }
 
 /**
+ * The place a dialog opened by `button` gives focus back to: the button for a keyboard user, nowhere after a
+ * pointer click, so that Space and Enter stay with the game.
+ */
+export function dialogOpener(button: HTMLElement | null, clickDetail: number): HTMLElement | null {
+  return isPointerActivation(clickDetail) ? null : button;
+}
+
+/**
  * Blurs a button after a pointer click on it, inside `container`. One
  * delegated listener covers every button, present or added later. Focus that
  * a click handler moved elsewhere (a dialog opening) is left alone.
