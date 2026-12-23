@@ -324,7 +324,10 @@ class EpoxyApplication {
     refreshEditorContext: () => this.editorInstance?.refreshContext(),
     switchMode: (mode) => this.switchMode(mode),
     startLevelByIndex: (index) => this.startLevelByIndex(index),
-    captureConfigBundle: () => this.captureConfigBundle()
+    captureConfigBundle: () => this.captureConfigBundle(),
+    isPlayMode: () => this.activeMode === 'play',
+    totalScore: () => this.engine.getTotalScore(),
+    restoreTotalScore: (total) => this.engine.carryTotalScore(total)
   });
 
   private readonly inventoryHud = new InventoryHud({
@@ -539,6 +542,8 @@ class EpoxyApplication {
     // Read before the first level starts: starting a level writes the save slot.
     const hadSavedProgress = this.hasSavedProgress();
     this.restoreSavedProgress();
+    // Read before that first level too: starting it forgets the endless run.
+    const savedRun = this.endlessFlow.loadSavedRun();
     this.startLevelByIndex(this.currentLevelIndex, true, hadSavedProgress ? 'other' : 'first-run');
 
     this.bindUIEvents();
@@ -574,8 +579,9 @@ class EpoxyApplication {
     this.maybeShowOnboarding(hadSavedProgress);
     this.announceStoredPackChanges();
     // A parked share link opens its own dialog: the notice would sit on top of it.
-    if (!this.parkedShareHash) this.maybeShowTutorialNotice();
+    if (!this.parkedShareHash && !savedRun) this.maybeShowTutorialNotice();
     this.bindShareLinks();
+    if (savedRun) void this.endlessFlow.resumeSavedRun(savedRun);
   }
 
   /** Playtest mode: recorder, storage and the rating form, all kept inside this browser. */
@@ -757,6 +763,7 @@ class EpoxyApplication {
       const previous = this.highScores[levelId];
       const moves = this.engine.getTimedMoveHistory();
       let recorded = false;
+      if (source === 'player' && !this.isTestPlaying()) this.endlessFlow.noteEndlessLevelWon(level);
       // Only a save attempted for this win may raise the unsaved note.
       this.highScoreStore.resetUnsaved();
       // A test play of an editor draft is not a record for the stored level that shares its id, and a run that started
@@ -2011,6 +2018,8 @@ class EpoxyApplication {
     this.heldDirection = null;
     this.lastWarnedSecond = NO_WARNED_SECOND;
     this.loadPlayLevel(this.engine.getLevel());
+    // A won level played again is the level of the run again.
+    if (!this.isTestPlaying()) this.noteEndlessLevelReached(this.engine.getLevel());
     this.updateHUD();
   }
 
@@ -2190,6 +2199,7 @@ class EpoxyApplication {
       this.endlessFlow.clearWaiting();
     } else {
       this.cancelEndlessPrefetch();
+      this.endlessFlow.forgetSavedRun();
     }
     // An endless run has no wrap-around: it stops at its first built level and at its last.
     this.currentLevelIndex = this.isEndlessActive()
