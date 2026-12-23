@@ -96,6 +96,8 @@ import {
   LEVEL_FIT_MAX_ZOOM,
   LEVEL_FIT_MIN_TILES_SHORT_SIDE,
   levelTilePixelSize,
+  floatingFitTilePixelSize,
+  FLOATING_FIT_MIN_TILE_CSS_PX,
   pointToGrid
 } from './viewMapping';
 import { Light, LightingLayer } from './LightingLayer';
@@ -1021,23 +1023,48 @@ export class PixelRenderer {
     let targetTiles = wantedRows;
     // Level fit: the tile size comes from the map and the canvas, so the zoom is expressed as rows.
     let levelSnap = false;
+    // Set when the whole level is shown in the area the phone overlay leaves free.
+    let wholeLevel = false;
     if (this.fitMode === 'level') {
       const fitW = ctx.canvas.width;
       const fitH = ctx.canvas.height;
       const fitSide = Math.max(1, Math.min(fitW, fitH));
-      const fitTile = levelTilePixelSize(
-        fitW,
-        fitH,
-        mapWidth,
-        mapHeight,
-        wantedRows,
-        this.fitReserve,
-        LEVEL_FIT_MAX_ZOOM,
-        LEVEL_FIT_MIN_TILES_SHORT_SIDE
-      );
+      const r = this.fitReserve;
+      // Only the floating joystick layout measures a strip on top. A closer row count than the
+      // default is the player's choice of large tiles and keeps them.
+      const floating = r.top > 0 && wantedRows >= gridCfg.viewportWidth;
+      // The canvas buffer is in device pixels; the smallest readable tile is stated in CSS pixels.
+      const cssWidth = ctx.canvas.clientWidth;
+      const pixelRatio = cssWidth > 0 ? fitW / cssWidth : 1;
+      const fitTile = floating
+        ? floatingFitTilePixelSize(
+            fitW,
+            fitH,
+            mapWidth,
+            mapHeight,
+            wantedRows,
+            r,
+            FLOATING_FIT_MIN_TILE_CSS_PX * pixelRatio,
+            LEVEL_FIT_MAX_ZOOM,
+            LEVEL_FIT_MIN_TILES_SHORT_SIDE
+          )
+        : levelTilePixelSize(
+            fitW,
+            fitH,
+            mapWidth,
+            mapHeight,
+            wantedRows,
+            r,
+            LEVEL_FIT_MAX_ZOOM,
+            LEVEL_FIT_MIN_TILES_SHORT_SIDE
+          );
+      // Half a pixel of tolerance: the contain size times the map is the free span up to rounding.
+      wholeLevel =
+        floating &&
+        mapWidth * fitTile <= fitW * (1 - r.left - r.right) + 0.5 &&
+        mapHeight * fitTile <= fitH * (1 - r.top - r.bottom) + 0.5;
       targetTiles = fitSide / fitTile;
       const mapFits = mapWidth * fitTile <= fitW && mapHeight * fitTile <= fitH;
-      const r = this.fitReserve;
       const key = [
         engine.getLevel().id, mapWidth, mapHeight, fitW, fitH, mapFits,
         r.left, r.right, r.top, r.bottom
@@ -1097,7 +1124,9 @@ export class PixelRenderer {
 
     const halfW = viewportWidth / 2 - 0.5;
     const halfH = viewportHeight / 2 - 0.5;
-    const insets = this.cameraInsets;
+    // A whole level is centred in the free area itself: the half tile of air of the camera insets
+    // would push an edge of a map that exactly fills it off the canvas.
+    const insets = wholeLevel ? this.fitReserve : this.cameraInsets;
     const insetLeft = insets.left * viewportWidth;
     const insetRight = insets.right * viewportWidth;
     const insetTop = insets.top * viewportHeight;
