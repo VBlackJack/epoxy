@@ -137,7 +137,15 @@ export class ScoresModal {
     });
   }
 
+  /** Forgets the search once a level starts, so that the next opening takes a new one. */
+  private clearSearch(): void {
+    const input = byId<HTMLInputElement>('scores-search-input');
+    if (input) input.value = '';
+    this.searchQuery = '';
+  }
+
   private play(index: number): void {
+    this.clearSearch();
     this.host.closeModal();
     this.host.switchMode('play');
     this.host.startLevelByIndex(index);
@@ -231,6 +239,7 @@ export class ScoresModal {
           'hud-btn small scores-replay-btn',
           'hud.scores_modal.replay_btn.action',
           () => {
+            this.clearSearch();
             this.host.closeModal();
             this.host.switchMode('play');
             this.host.startLevelByIndex(idx, false);
@@ -262,9 +271,9 @@ export class ScoresModal {
       const numberCell = cell(String(lvl.number));
       if (rec) numberCell.append(solvedMark());
       tr.addEventListener('click', (e) => {
-        // The action cell keeps its own controls, and a drag that selected a code is not a click.
+        // Controls and the text of an unavailable replay keep their clicks, and a drag that selected a code is not a click.
         const target = e.target as Element;
-        if (target.closest('button, a, input') || tdAction.contains(target)) return;
+        if (target.closest('button, a, input, .scores-replay-reason')) return;
         if (window.getSelection()?.toString()) return;
         this.play(idx);
       });

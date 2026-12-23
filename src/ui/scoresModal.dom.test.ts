@@ -138,7 +138,24 @@ describe('ScoresModal level choice (DOM)', () => {
     expect(started).toEqual([1, 2]);
     expect(closed).toBe(2);
     row(0).cells[row(0).cells.length - 1].click();
+    expect(started).toEqual([1, 2, 0]);
+  });
+
+  it('empties the search once a level starts, so that the next one is typed afresh', () => {
+    mount();
+    const input = document.getElementById('scores-search-input') as HTMLInputElement;
+    type('garden');
+    press('Enter');
+    expect(input.value).toBe('');
+    // Enter without a new search starts nothing.
+    press('Enter');
+    expect(started).toEqual([1]);
+    type('maze');
+    press('Enter');
     expect(started).toEqual([1, 2]);
+    type('garden');
+    row(0).querySelector('button')?.click();
+    expect(input.value).toBe('');
   });
 
   it('plays the first playable match on Enter in the search field, and nothing without a match or a search', () => {
