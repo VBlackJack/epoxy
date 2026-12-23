@@ -19,6 +19,27 @@
         "action": "Plus tard"
       }
     },
+    "appearance": {
+      "open": {
+        "action": "Apparence"
+      },
+      "title": {
+        "label": "Apparence"
+      },
+      "styles": {
+        "label": "Style"
+      },
+      "heroes": {
+        "label": "Héros"
+      },
+      "message": {
+        "style": "Style : {style}",
+        "hero_style": "{hero} : passage au style {style}."
+      },
+      "biome": {
+        "unused": "Le style {style} garde ses propres couleurs : le biome ne change pas le plateau."
+      }
+    },
     "header": {
       "title": {
         "label": "EPOXY"

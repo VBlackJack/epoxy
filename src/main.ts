@@ -112,6 +112,7 @@ import type { DungeonAtlas } from './render/styles/dungeon/atlasTypes';
 import { createDungeonAtlas } from './render/styles/dungeon/dungeonArt';
 import {
   buildGraphicsStyleOptions,
+  interfaceSkinFor,
   canvasClassesToRemove,
   isLcdAvailable,
   resolveInitialGraphicsStyle
@@ -160,6 +161,7 @@ import type { TouchDrawers } from './ui/touchDrawers';
 import { HintLinks } from './ui/hintLinks';
 import { presentStatus } from './ui/statusAnnounce';
 import { nextButtonKeys } from './ui/nextButtonLabel';
+import { AppearancePanel } from './ui/appearancePanel';
 import { admitPressOrStopReplay, ReplayRun } from './ui/replayRun';
 import type { PackMetadata } from './packs/packMetadata';
 import { cc2PlayBannerText } from './ui/cc2Display';
@@ -481,6 +483,13 @@ class EpoxyApplication {
     repairedReplayFor: (level) => this.highScoreStore.repairedReplayFor(level),
     getMedalTierFor: (timeRemaining, timeLimit) => this.getMedalTierFor(timeRemaining, timeLimit)
   });
+  private readonly appearancePanel = new AppearancePanel({
+    style: () => this.renderer.getStyle(),
+    playerSkin: () => this.renderer.getPlayerSkin(),
+    applyStyle: (style) => this.applyGraphicsStyle(style),
+    applySkin: (skin) => this.displaySelectors.applyPlayerSkin(skin),
+    applyTheme: (themeId) => this.displaySelectors.applyTheme(themeId)
+  });
   private overlayState: OverlayState = 'none';
   private readonly winReveal = new DelayedReveal(window, () => this.updateOverlay());
   /** What the last win was, for its card. */
@@ -558,6 +567,7 @@ class EpoxyApplication {
     this.bindKeyboardEvents();
     this.bindFocusHandoff();
     this.bindPlaytest();
+    this.bindAppearance();
     i18n.translateDOM();
     this.setupTouchOverlay(savedSettings);
     refreshPlaytestOptions(this.playtest);
@@ -568,6 +578,7 @@ class EpoxyApplication {
       this.displaySelectors.setupQualitySelector();
       this.displaySelectors.setupPlayerSkinSelector();
       this.setupGraphicsStyleSelector();
+      this.appearancePanel.refresh();
       this.audioControls.setupMusicControls();
       this.audioControls.syncSoundControls();
       this.syncHapticsControl();
@@ -2664,6 +2675,20 @@ class EpoxyApplication {
     });
   }
 
+  /** The header button, the drawer entry and the pause card open the Appearance panel. */
+  private bindAppearance(): void {
+    this.appearancePanel.bind();
+    for (const id of ['btn-appearance', 'overlay-btn-appearance']) {
+      const button = byId(id);
+      button?.addEventListener('click', () => this.appearancePanel.open(button));
+    }
+    byId('btn-drawer-appearance')?.addEventListener('click', () => {
+      // Closing the drawer gives focus back to what opened it: the panel returns there too.
+      this.setDrawerOpen(false);
+      this.appearancePanel.open(document.activeElement as HTMLElement | null);
+    });
+  }
+
   // -- Modals ------------------------------------------------------------------
 
   private openModal(id: string, initialFocus?: HTMLElement | null, onClose?: () => void): void {
@@ -3317,7 +3342,11 @@ class EpoxyApplication {
     } else if (kb.toggleMute.includes(e.code)) {
       run(() => this.audioControls.toggleSfx());
     } else if (kb.toggleGraphics?.includes(e.code)) {
-      run(() => this.applyGraphicsStyle(this.renderer.toggleStyle()));
+      run(() => {
+        const style = this.renderer.toggleStyle();
+        this.applyGraphicsStyle(style);
+        this.showTransientStatus(t('app.appearance.message.style', { style: t(getRenderStyle(style).labelKey) }), true);
+      });
     } else if (kb.cycleTheme?.includes(e.code)) {
       run(() => this.displaySelectors.applyTheme(this.renderer.cycleTheme()));
     } else if (kb.generateProcedural?.includes(e.code)) {
@@ -3691,6 +3720,7 @@ class EpoxyApplication {
     const pcPause = state === 'paused' && !isTouchInput(window);
     byId('overlay-btn-options')?.classList.toggle('hidden', !showExtras && !pcPause);
     byId('overlay-btn-levels')?.classList.toggle('hidden', !pcPause);
+    byId('overlay-btn-appearance')?.classList.toggle('hidden', state !== 'paused');
     byId('overlay-btn-exit-fullscreen')?.classList.toggle(
       'hidden',
       !(showExtras && document.body.classList.contains('fullscreen-mode'))
@@ -3780,6 +3810,9 @@ class EpoxyApplication {
     const touchSelect = byId<HTMLSelectElement>('touch-style-select');
     if (touchSelect) touchSelect.value = style;
     this.ensureDungeonArt();
+    const skin = interfaceSkinFor(style);
+    if (skin) document.documentElement.dataset.skin = skin;
+    else delete document.documentElement.dataset.skin;
     // The characters on offer depend on the style.
     this.displaySelectors.setupPlayerSkinSelector();
     // The LCD grid only renders where the style allows it: shown off and disabled elsewhere,

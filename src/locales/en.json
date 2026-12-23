@@ -19,6 +19,27 @@
         "action": "Later"
       }
     },
+    "appearance": {
+      "open": {
+        "action": "Appearance"
+      },
+      "title": {
+        "label": "Appearance"
+      },
+      "styles": {
+        "label": "Style"
+      },
+      "heroes": {
+        "label": "Hero"
+      },
+      "message": {
+        "style": "Style: {style}",
+        "hero_style": "{hero}: switched to the {style} style."
+      },
+      "biome": {
+        "unused": "The {style} style keeps its own colours: the biome does not change the board."
+      }
+    },
     "header": {
       "title": {
         "label": "EPOXY"
