@@ -1258,7 +1258,7 @@ body.fullscreen-mode #hud-btn-options-drawer {
 }
 
 /* A small button reaches the smallest target, and the comfortable one with a coarse pointer. :where keeps the
-   specificity at zero, so the compact landscape phone rule (32 px) stays in charge there. */
+   specificity at zero, so the compact landscape phone rules (32 px in the HUD panel and the editor) win there. */
 :where(.hud-btn.small),
 .hud-password-badge {
   min-height: var(--target-min);
@@ -1344,6 +1344,8 @@ body.editor-mode #app {
 .editor-toolbar-end {
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.3rem;
 }
 
@@ -5159,6 +5161,7 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
   #options-drawer summary,
   .modal-dialog button,
   .modal-dialog select,
+  .modal-dialog input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
   .appearance-card button,
   .appearance-card select {
     min-height: 44px;
@@ -5197,8 +5200,17 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
   #options-drawer .hud-btn,
   #options-drawer .drawer-section-title,
   #options-drawer .hint-text,
-  #options-drawer .import-formats-hint {
+  #options-drawer .import-formats-hint,
+  .modal-dialog .hud-btn,
+  #appearance-close {
     font-size: max(12px, 0.75rem);
+  }
+}
+
+/* The first line of a full screen editor belongs to the button that leaves full screen */
+@media (pointer: coarse) and (orientation: portrait) {
+  body.fullscreen-mode.editor-mode .editor-toolbar {
+    margin-top: calc(44px + 0.4rem);
   }
 }
 
@@ -5263,6 +5275,36 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
     position: sticky;
     bottom: 0;
     background: var(--panel-bg);
+  }
+
+  /* The panel is exactly as tall as its content needs: the pinned actions must not cover the last slots */
+  body:not(.touch-overlay) .play-shell .hud-panel .inventory-section {
+    padding-block: 0;
+  }
+
+  body:not(.touch-overlay) .play-shell .hud-panel :is(.hud-Quick-actions, .hud-action-grid) {
+    gap: 0.1rem;
+  }
+
+  /* The level list scrolls with its dialog, else the filters and footer leave no room for one row */
+  .scores-table-wrapper {
+    flex: none;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  /* Close stays in view at the bottom of the scrolling dialog, over its padding */
+  .scores-footer {
+    position: sticky;
+    bottom: -1.4rem;
+    margin-bottom: -1.4rem;
+    padding-block: 0.4rem;
+    background: inherit;
+  }
+
+  /* The editor keeps its compact buttons here, so the map keeps its height */
+  #editor-view .hud-btn {
+    min-height: 32px;
   }
 }
 

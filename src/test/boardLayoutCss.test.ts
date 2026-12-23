@@ -150,3 +150,51 @@ describe('landscape board layout (text checks)', () => {
     }
   });
 });
+
+describe('phone screens (text checks)', () => {
+  const inMedia = (selector: string, ...queries: string[]) =>
+    RULES.filter((r) => r.selectors.includes(selector) && queries.every((q) => r.media.some((m) => m.includes(q))));
+  const value = (selector: string, property: string, ...queries: string[]) =>
+    inMedia(selector, ...queries)
+      .map((r) => decl(r.body, property))
+      .filter((found) => found !== null)
+      .pop();
+
+  const COARSE = '(pointer: coarse)';
+  const LANDSCAPE_PHONE = '(max-height: 600px)';
+
+  it('lets the level list scroll with its dialog on a phone on its side, Close pinned', () => {
+    expect(value('.scores-table-wrapper', 'max-height', COARSE, LANDSCAPE_PHONE)).toBe('none');
+    expect(value('.scores-table-wrapper', 'overflow-y', COARSE, LANDSCAPE_PHONE)).toBe('visible');
+    expect(value('.scores-table-wrapper', 'flex', COARSE, LANDSCAPE_PHONE)).toBe('none');
+    expect(value('.scores-footer', 'position', COARSE, LANDSCAPE_PHONE)).toBe('sticky');
+  });
+
+  it('keeps the compact editor buttons on a phone on its side', () => {
+    expect(value('#editor-view .hud-btn', 'min-height', COARSE, LANDSCAPE_PHONE)).toBe('32px');
+  });
+
+  it('keeps the pinned actions off the inventory of a phone on its side', () => {
+    const panel = 'body:not(.touch-overlay) .play-shell .hud-panel';
+    expect(value(`${panel} .inventory-section`, 'padding-block', COARSE, LANDSCAPE_PHONE)).toBe('0');
+    expect(CSS.replace(/\s+/g, ' ')).toContain(`${panel} :is(.hud-Quick-actions, .hud-action-grid) { gap: 0.1rem; }`);
+  });
+
+  it('leaves the first line of a portrait full screen editor to the button that leaves full screen', () => {
+    const toolbar = 'body.fullscreen-mode.editor-mode .editor-toolbar';
+    expect(value(toolbar, 'margin-top', COARSE, 'orientation: portrait')).toBe('calc(44px + 0.4rem)');
+  });
+
+  it('wraps the last editor toolbar group', () => {
+    expect(value('.editor-toolbar-end', 'flex-wrap')).toBe('wrap');
+  });
+
+  it('gives dialog text fields the touch height and dialog buttons the 12px floor', () => {
+    const field = ".modal-dialog input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])";
+    // The selector list splitter breaks the :not() list, so the field is looked up in the source.
+    expect(CSS.replace(/\s+/g, ' ')).toContain(`.modal-dialog select, ${field}, .appearance-card button`);
+    for (const selector of ['.modal-dialog .hud-btn', '#appearance-close']) {
+      expect(value(selector, 'font-size', COARSE), selector).toBe('max(12px, 0.75rem)');
+    }
+  });
+});
