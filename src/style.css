@@ -5286,7 +5286,7 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
     background: var(--panel-bg);
   }
 
-  /* The panel is exactly as tall as its content needs: the pinned actions must not cover the last slots */
+  /* The pinned actions of a panel short of height must not cover the last slots: keep its content tight */
   body:not(.touch-overlay) .play-shell .hud-panel .inventory-section {
     padding-block: 0;
   }
@@ -5328,6 +5328,13 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
   /* The editor keeps its compact buttons here, so the map keeps its height */
   #editor-view .hud-btn {
     min-height: 32px;
+  }
+}
+
+/* Under 375px of height the panel is shorter than its content: pinned actions would sit on the inventory */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 374px) {
+  body:not(.touch-overlay) .play-shell .hud-panel .hud-Quick-actions {
+    position: static;
   }
 }
 

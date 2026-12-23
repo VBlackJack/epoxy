@@ -206,4 +206,11 @@ describe('phone screens (text checks)', () => {
     expect(value('.packs-layout', 'overflow', COARSE, LANDSCAPE_PHONE)).toBe('visible');
     expect(value('.packs-detail', 'overflow', COARSE, LANDSCAPE_PHONE)).toBe('visible');
   });
+
+  it('unpins the actions where the panel of a phone on its side is shorter than its content', () => {
+    const actions = 'body:not(.touch-overlay) .play-shell .hud-panel .hud-Quick-actions';
+    expect(value(actions, 'position', COARSE, 'orientation: landscape', '(max-height: 374px)')).toBe('static');
+    // The last rule wins: it has to come after the one that pins them.
+    expect(inMedia(actions, COARSE, 'orientation: landscape').map((r) => decl(r.body, 'position'))).toEqual(['sticky', 'static']);
+  });
 });
