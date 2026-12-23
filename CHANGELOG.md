@@ -9,6 +9,9 @@ versions follow Semantic Versioning.
 
 - Dungeon graphics style: a painted board with floors and walls in four biomes, one per theme, and painted blocks, objects and creatures. Choose it in Options > Essential or with `G`. Until its pictures have loaded, or if they cannot be, the board is drawn in the Runeward manner.
 - Six painted heroes (Knight, Sorceress, Rogue, Ranger, Priestess and Dwarf), chosen in Options > Advanced > Character with the Dungeon style or HD Neon. In Dungeon the standard character is the Knight.
+- Appearance panel, opened from the header, the Pause card or the phone menu: a picture for each graphics style, a portrait for each character and the biome, with the board in view. Choosing a character the current style does not draw switches to a style that does.
+- The Dungeon style dresses the interface in dark stone, old gold and parchment.
+- `G` now shows the name of the style it switches to.
 
 ### Fixed
 
