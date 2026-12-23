@@ -289,6 +289,17 @@ describe('beams and shots over a bridge', () => {
     expectUndo(scenario, 'EE');
   });
 
+  it('a robot beam crosses the bridge and kills the player who laid it, in the same tick in both engines', () => {
+    const glyphs = { C: colorBlock, B: { mob: { kind: 'bot_static' as const, dir: 'E' as const } } };
+    const scenario: EvidenceScenario = { rows: room('BWC@.'), glyphs, moves: '' };
+    const run = same(scenario, 'W');
+    for (const engine of [run.cc3d, run.epoxy]) {
+      expect(engine.findIndex((frame) => frame.player.endsWith('x'))).toBe(3);
+      expect(engine[3].beam.split(' ')).toEqual(expect.arrayContaining(['2,1', '3,1']));
+    }
+    expectUndo(scenario, 'W');
+  });
+
   const shooter = withMob(device('floor'), { kind: 'laser_shooter', dir: 'N' });
 
   it('a shot melts an ice block on it, which leaves the bridge, and the next shot passes over', () => {
