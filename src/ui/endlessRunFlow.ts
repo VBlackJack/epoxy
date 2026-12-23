@@ -67,6 +67,10 @@ export interface EndlessRunFlowHost {
   startLevelByIndex(index: number): void;
   /** False while the editor is on screen. */
   isPlayMode(): boolean;
+  /** True while the game on screen is paused or the page hidden. */
+  isOnHold?(): boolean;
+  /** Pauses the level on screen. */
+  pause?(): void;
   /** The configs the page loaded, for the generator worker. */
   captureConfigBundle(): ConfigBundle;
   /** Total score of the engine, as the HUD shows it. */
@@ -349,7 +353,10 @@ export class EndlessRunFlow {
     this.host.refreshPackSelector();
     this.host.refreshEditorContext();
     this.host.switchMode('play');
+    // A resume arrives unasked: a player who paused or left meanwhile must not find the clock running
+    const hold = resumed !== null && this.host.isOnHold?.() === true;
     this.host.startLevelByIndex(0);
+    if (hold) this.host.pause?.();
     const startKey = resumed ? 'app.packs.procedural_resumed.label' : 'app.packs.procedural_toast.label';
     this.host.showStatus(t(startKey, { seed, level: startLevel }));
   }

@@ -334,6 +334,11 @@ class EpoxyApplication {
     startLevelByIndex: (index) => this.startLevelByIndex(index),
     captureConfigBundle: () => this.captureConfigBundle(),
     isPlayMode: () => this.activeMode === 'play',
+    isOnHold: () => this.engine.isPaused() || document.hidden,
+    pause: () => {
+      this.engine.setPaused(true);
+      this.updateHUD();
+    },
     totalScore: () => this.engine.getTotalScore(),
     restoreTotalScore: (total) => this.engine.carryTotalScore(total)
   });

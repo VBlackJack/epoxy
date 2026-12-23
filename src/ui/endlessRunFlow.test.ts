@@ -200,6 +200,22 @@ describe('resuming the endless run', () => {
     expect(flow.loadSavedRun()).toEqual(saved);
   }, TIMEOUT_MS);
 
+  it.each([true, false])('starts the resumed level paused only when the game was on hold: %s', async (onHold) => {
+    const { host, calls } = fakeHost();
+    const order: string[] = [];
+    await new EndlessRunFlow({
+      ...host,
+      isOnHold: () => onHold,
+      pause: () => void order.push('pause'),
+      startLevelByIndex: (index) => {
+        host.startLevelByIndex(index);
+        order.push('start');
+      }
+    }).resumeSavedRun(saved);
+    expect(calls.started).toEqual([0]);
+    expect(order).toEqual(onHold ? ['start', 'pause'] : ['start']);
+  }, TIMEOUT_MS);
+
   it('plays on when storage refuses writes', async () => {
     vi.stubGlobal('localStorage', memoryStorage(true));
     const { host, calls } = fakeHost();
