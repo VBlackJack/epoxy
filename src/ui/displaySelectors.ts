@@ -156,7 +156,7 @@ export class DisplaySelectors {
     } else {
       this.showTheme(themeId);
     }
-    if (getRenderStyle(this.host.renderer().getStyle()).sprite) this.host.updateHUD();
+    if (this.drawsThemedPictures()) this.host.updateHUD();
     this.host.saveUserSettings();
   }
 
@@ -164,7 +164,7 @@ export class DisplaySelectors {
     this.host.renderer().setThemeId(themeId);
     this.syncThemeAccent();
     this.host.syncBoardBackdrop();
-    this.refreshRetroIcons();
+    this.refreshThemedIcons();
     AudioManager.setThemeTrack(this.currentThemeTrackId());
   }
 
@@ -173,9 +173,14 @@ export class DisplaySelectors {
     return ConfigRegistry.getGame().themes?.[this.host.renderer().getThemeId()]?.musicTrackId;
   }
 
-  /** Sprite-style icons (16-Bit and 32-Bit Retro) are drawn with the palette of the theme, so they are redrawn when it changes. */
-  private refreshRetroIcons(): void {
-    if (!getRenderStyle(this.host.renderer().getStyle()).sprite) return;
+  /** True for the styles whose icons follow the theme: sprites take its palette, painted art its biome. */
+  private drawsThemedPictures(): boolean {
+    const style = getRenderStyle(this.host.renderer().getStyle());
+    return style.sprite !== null || style.rasterAtlas !== null;
+  }
+
+  private refreshThemedIcons(): void {
+    if (!this.drawsThemedPictures()) return;
     this.host.rebuildHudIcons();
     if (this.host.isEditorMode()) {
       this.host.editor()?.buildUI();
