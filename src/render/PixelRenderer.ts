@@ -71,7 +71,7 @@ import {
 import type { SokobanSkinLoader } from './sokobanSkin';
 import type { DungeonAtlas } from './styles/dungeon/atlasTypes';
 import { composeDungeonPainters } from './styles/dungeon/dungeonPainters';
-import { heroFigure, heroStandingCell } from './styles/dungeon/heroFigure';
+import { heroFigure, heroStandingCell, paintPlayerRing } from './styles/dungeon/heroFigure';
 import { withDungeonSurface } from './styles/dungeon/dungeonSurface';
 import {
   DEFAULT_PLAYER_SKIN,
@@ -345,6 +345,14 @@ const NO_CAMERA_INSETS: CameraInsets = { left: 0, right: 0, top: 0, bottom: 0 };
 
 /** How the tile size is chosen: 'fov' is the short side over the wanted rows, 'level' also fits the map to the canvas. */
 export type FitMode = 'fov' | 'level';
+
+/** True when a canopy covers one of the cells a player at (x, y), maybe between two cells, is over. */
+function isUnderCanopy(canopies: ReadonlySet<number> | undefined, at: Readonly<GridPoint>, mapWidth: number): boolean {
+  if (!canopies || canopies.size === 0) return false;
+  return [Math.floor(at.y), Math.ceil(at.y)].some((y) =>
+    [Math.floor(at.x), Math.ceil(at.x)].some((x) => canopies.has(y * mapWidth + x))
+  );
+}
 
 /** Largest share of the canvas one side may be covered by. */
 const MAX_CAMERA_INSET = 0.5;
@@ -1481,24 +1489,38 @@ export class PixelRenderer {
     const spritePx = lowRes ? originX + Math.round((this.visualPlayerPos.x - region.x0) * unit) : playerPx;
     const spritePy = lowRes ? originY + Math.round((this.visualPlayerPos.y - region.y0) * unit) : playerPy;
     this.playerCharacter = engine.getPlayerCharacter?.() ?? engine.getLevel().character ?? DEFAULT_PLAYER_CHARACTER;
-    // With other players on the map, a ring under the controlled one tells which one the keys move.
-    if ((engine.getParkedPlayers?.()?.length ?? 0) > 0) drawControlledRing(this.art, sceneCtx, spritePx, spritePy, unit);
-    this.drawPlayer(
-      sceneCtx,
-      spritePx,
-      spritePy,
-      unit,
-      player.dir,
-      player.inWater,
-      player.alive,
-      walkFrame,
-      hop,
-      this.usesPosedPlayer() ? this.playerPoseExtras(engine) : undefined
-    );
-    // A held hurl stone is thrown the way the player faces: a chevron on that edge of his cell shows it (turn in place).
-    if (player.alive && featuresFor(engine.getLevel()).turnInPlace && engine.holdsItem(STONE_ITEM_ID)) {
-      this.drawAimChevron(sceneCtx, spritePx, spritePy - hop * unit, unit, player.dir, lowRes);
-    }
+    // The light around a painted hero lights the floor, not the figure: it is drawn once the light is down, unless a
+    // canopy, which is drawn before the light, has to stay over it.
+    const figureAboveLight =
+      lit &&
+      !lowRes &&
+      this.playerSkin !== RUNEWARD_DEFERRED_PLAYER_SKIN &&
+      this.usableHero() !== null &&
+      !isUnderCanopy(engine.getCanopyCells?.(), this.visualPlayerPos, mapWidth);
+    const controlledCharacter = this.playerCharacter;
+    const drawControlledPlayer = (): void => {
+      this.playerCharacter = controlledCharacter;
+      // With other players on the map, a ring under the controlled one tells which one the keys move.
+      if ((engine.getParkedPlayers?.()?.length ?? 0) > 0) drawControlledRing(this.art, sceneCtx, spritePx, spritePy, unit);
+      if (this.descriptor().rasterAtlas !== null && player.alive) paintPlayerRing(sceneCtx, spritePx, spritePy, unit);
+      this.drawPlayer(
+        sceneCtx,
+        spritePx,
+        spritePy,
+        unit,
+        player.dir,
+        player.inWater,
+        player.alive,
+        walkFrame,
+        hop,
+        this.usesPosedPlayer() ? this.playerPoseExtras(engine) : undefined
+      );
+      // A held hurl stone is thrown the way the player faces: a chevron on that edge of his cell shows it (turn in place).
+      if (player.alive && featuresFor(engine.getLevel()).turnInPlace && engine.holdsItem(STONE_ITEM_ID)) {
+        this.drawAimChevron(sceneCtx, spritePx, spritePy - hop * unit, unit, player.dir, lowRes);
+      }
+    };
+    if (!figureAboveLight) drawControlledPlayer();
     // The players not controlled stand where they are, each with its own character.
     const parked = engine.getParkedPlayers?.();
     if (parked !== undefined) {
@@ -1547,6 +1569,7 @@ export class PixelRenderer {
     } else if (this.isLcdEnabled()) {
       this.drawLcdGrid(ctx, spriteScale, settings);
     }
+    if (figureAboveLight) drawControlledPlayer();
     this.drawStyleOverlay(ctx, tilePixelSize, settings);
 
     drawMechanismLinksAndObjective(this.linkEnv, ctx, engine, camX, camY, tilePixelSize);
