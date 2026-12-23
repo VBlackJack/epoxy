@@ -634,7 +634,7 @@ export class PixelRenderer {
       if (this.descriptor().rasterAtlas !== null) this.dungeonAtlas?.releaseCells();
     }
     this.style = style;
-    this.loadHeroArt();
+    void this.ensureHeroArt();
   }
 
   public toggleStyle(): GraphicsStyle {
@@ -650,7 +650,7 @@ export class PixelRenderer {
   /** Installs the painted art the dungeon style draws with once it has loaded. */
   public setDungeonAtlas(atlas: DungeonAtlas | null): void {
     this.dungeonAtlas = atlas;
-    this.loadHeroArt();
+    void this.ensureHeroArt();
   }
 
   /** Which skins of its own the active style offers. */
@@ -677,10 +677,14 @@ export class PixelRenderer {
     return skin === DEFAULT_PLAYER_SKIN ? this.stockHero() : heroSkinOf(skin);
   }
 
-  /** Asks for the hero sheet once a hero can be on screen; runs on a choice only, so a failed load is tried again. */
-  private loadHeroArt(): void {
-    if (this.descriptor().rasterAtlas === null && this.shownHero() === null) return;
-    void this.dungeonAtlas?.loadHeroes();
+  /**
+   * Asks for the hero sheet once a hero can be on screen; a failed load is tried again by the next call. Resolves
+   * false only when the hero on screen is left without its sheet.
+   */
+  public ensureHeroArt(): Promise<boolean> {
+    const needed = this.shownHero() !== null;
+    if (!this.dungeonAtlas || (!needed && this.descriptor().rasterAtlas === null)) return Promise.resolve(true);
+    return this.dungeonAtlas.loadHeroes().then((loaded) => loaded || !needed);
   }
 
   /** The hero to paint now: the one shown, once its sheet is usable and there are colours for the states. */
@@ -740,7 +744,7 @@ export class PixelRenderer {
 
   public setPlayerSkin(skin: PlayerSkinId): void {
     this.playerSkin = skin;
-    this.loadHeroArt();
+    void this.ensureHeroArt();
   }
 
   public isSokobanSkinEnabled(): boolean {

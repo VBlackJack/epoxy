@@ -112,6 +112,14 @@ describe('the painted heroes in the renderer', () => {
     expect(cellNames(drawn(of, { dir: 'E', frame: 1, extras: { skating: true } }))).toEqual(['hero_ranger_E0']);
   });
 
+  it('undoes the west mirror after the skating lean, right before the blit', () => {
+    const lines = drawn(renderer('modern', 'hero_ranger'), { dir: 'W', extras: { skating: true } });
+    const blit = lines.findIndex((line) => line.startsWith('drawImage(cell:'));
+    const lean = lines.slice(0, blit).findIndex((line) => line.startsWith('rotate('));
+    expect(lean).toBeGreaterThanOrEqual(0);
+    expect(lines.slice(0, blit).lastIndexOf(MIRROR)).toBeGreaterThan(lean);
+  });
+
   it('tints the painted figure only when dead, by the cause of death', () => {
     const art = ConfigRegistry.getGame().runewardArt!;
     const { atlas, tints } = stubAtlas();
@@ -160,6 +168,31 @@ describe('the painted heroes in the renderer', () => {
     of.setPlayerSkin('julien');
     of.setStyle('runeward_dungeon');
     expect(atlas.loadHeroes).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again for a sheet that failed, and draws the hero once it is there', async () => {
+    let there = false;
+    const stub = stubAtlas();
+    const atlas: DungeonAtlas = {
+      ...stub.atlas,
+      cells: { ...stub.atlas.cells, has: () => there },
+      loadHeroes: vi.fn().mockResolvedValueOnce(false).mockImplementation(() => Promise.resolve((there = true)))
+    };
+    const of = renderer('modern', 'default', atlas);
+    await expect(of.ensureHeroArt()).resolves.toBe(true);
+    expect(atlas.loadHeroes).not.toHaveBeenCalled();
+    of.setPlayerSkin('hero_dwarf');
+    expect(cellNames(drawn(of))).toEqual([]);
+    await expect(of.ensureHeroArt()).resolves.toBe(true);
+    expect(atlas.loadHeroes).toHaveBeenCalledTimes(2);
+    expect(cellNames(drawn(of))).toEqual(['hero_dwarf_S0']);
+  });
+
+  it('reports a missing sheet only when a hero is on screen', async () => {
+    const atlas: DungeonAtlas = { ...stubAtlas(false).atlas, loadHeroes: () => Promise.resolve(false) };
+    await expect(renderer('modern', 'hero_dwarf', atlas).ensureHeroArt()).resolves.toBe(false);
+    await expect(renderer('runeward_dungeon', 'default', atlas).ensureHeroArt()).resolves.toBe(false);
+    await expect(renderer('runeward_dungeon', 'julien', atlas).ensureHeroArt()).resolves.toBe(true);
   });
 
   it('changes what it looks like when the sheet arrives on the neon board', () => {

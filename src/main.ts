@@ -3660,15 +3660,23 @@ class EpoxyApplication {
     byId('lcd-toggle-reason')?.classList.toggle('hidden', descriptor.lcdAllowed);
   }
 
-  /** Asks for the painted art while its style is active; a failed load is tried again, and told once. */
+  /** Asks for the painted art the screen needs; a failed load is tried again, and told once. */
   private ensureDungeonArt(): void {
+    // HD Neon draws the painted heroes too, so their sheet is asked for whatever the style.
+    void this.renderer.ensureHeroArt().then((loaded) => {
+      if (!loaded) this.tellPaintedArtUnavailable();
+    });
     if (!this.dungeonAtlas || getRenderStyle(this.renderer.getStyle()).rasterAtlas === null) return;
     void this.dungeonAtlas.load().then((loaded) => {
       // With the biome sheet alone missing the board is still painted, on the crypt, so there is nothing to tell.
-      if (loaded || this.dungeonAtlas?.ready || this.dungeonArtFailureTold) return;
-      this.dungeonArtFailureTold = true;
-      this.showTransientStatus(t('app.header.graphics_runeward_dungeon.unavailable'));
+      if (!loaded && !this.dungeonAtlas?.ready) this.tellPaintedArtUnavailable();
     });
+  }
+
+  private tellPaintedArtUnavailable(): void {
+    if (this.dungeonArtFailureTold) return;
+    this.dungeonArtFailureTold = true;
+    this.showTransientStatus(t('app.header.graphics_runeward_dungeon.unavailable'));
   }
 
   /** The painted art has arrived: everything drawn without it is redrawn, as after a change of style. */
