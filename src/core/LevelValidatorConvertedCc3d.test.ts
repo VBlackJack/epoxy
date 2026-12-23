@@ -23,7 +23,13 @@ import type { CompiledLevel, EntityPlacement } from './types';
 const UNREACHABLE_EXIT = 'validator.issues.unreachable_exit.label';
 const NO_MATCHING_KEY = 'validator.issues.no_matching_key.label';
 const KEYLESS_DOORS = 'validator.issues.keyless_doors.label';
+const UNREACHABLE_CHIPS = 'validator.issues.unreachable_chips.label';
+const UNGATED_CHIPS = 'validator.issues.unreachable_chips_ungated.label';
+const MISSING_CHIPS = 'validator.issues.missing_chips.label';
 const KEY_ITEM = 'key_red';
+const CHIP_ITEM = 'chip';
+const BOMB_ITEM = 'bomb';
+const PLAYER_UNREACHABLE_EXIT = 'validator.issues.player_unreachable_exit.label';
 
 const TERRAIN_CODES: Record<string, string> = {
   '#': 'wall',
@@ -41,12 +47,16 @@ const TERRAIN_CODES: Record<string, string> = {
   K: 'floor',
   H: 'thief_keys',
   I: 'ice',
-  g: 'gravel'
+  g: 'gravel',
+  W: 'water',
+  C: 'floor',
+  B: 'ice',
+  S: 'socket'
 };
 
 /**
  * Rows: # wall, . floor, P player, E exit, Y yellow button, y closed yellow wall, U blue button, u closed blue wall,
- * T turtle, F fire, D red door, G green door, K red key on floor, H key thief, I ice.
+ * T turtle, F fire, D red door, G green door, K red key on floor, H key thief, I ice, W water, C chip on floor, B bomb on ice, S socket.
  */
 function grid(rows: string[], entities: EntityPlacement[] = [], converted = false): CompiledLevel {
   let start = { x: 0, y: 0 };
@@ -56,7 +66,8 @@ function grid(rows: string[], entities: EntityPlacement[] = [], converted = fals
       return TERRAIN_CODES[ch];
     })
   );
-  const items = rows.map((row) => [...row].map((ch) => (ch === 'K' ? KEY_ITEM : null)));
+  const itemCodes: Record<string, string> = { K: KEY_ITEM, C: CHIP_ITEM, B: BOMB_ITEM };
+  const items = rows.map((row) => [...row].map((ch) => itemCodes[ch] ?? null));
   return {
     id: converted ? `grid${CONVERTED_ID_SUFFIX}` : 'grid',
     number: 1,
@@ -158,6 +169,77 @@ describe('LevelValidator reading of a converted CC3D level', () => {
     expect(unreachable(grid(rows, [block], true))).toBe(false);
     expect(unreachable(grid(rows, [], true))).toBe(true);
     expect(unreachable(grid(rows, [block]))).toBe(true);
+  });
+
+  it('counts the block that a deadly slide pushes into the hazard in a converted level only', () => {
+    // One press E pushes the block into the water and the player dies on no later try: nobody stops on the ice.
+    // The native assertion pins a known limit of the validator, which does not count that block.
+    const rows = ['PIIW.E'];
+    const block: EntityPlacement = { type: 'dirt_block', x: 2, y: 0, dir: 'N' };
+    expect(unreachable(grid(rows, [block], true))).toBe(false);
+    expect(unreachable(grid(rows, [block]))).toBe(true);
+  });
+
+  it('does not walk past a bomb that lies on the ice of a deadly slide', () => {
+    // The sealed blinky only makes the walk read the movers: nothing can set the bomb off.
+    const rows = ['#######', '#PIBE##', '#######', '#.#####', '#######'];
+    const blinky: EntityPlacement = { type: 'blinky', x: 1, y: 3, dir: 'N' };
+    expect(unreachable(grid(rows, [blinky], true))).toBe(true);
+  });
+
+  // One chip beside the player, one walled in: the walk reaches a single chip of the two asked for.
+  const shortOfChips = (rows: string[], converted: boolean, required = 2): CompiledLevel => ({
+    ...grid(rows, [], converted),
+    chipsRequired: required
+  });
+  const openExit = ['#######', '#PC.E##', '#######', '#C#####', '#######'];
+  const shutExit = ['#######', '#PC.#E#', '#######', '#C#####', '#######'];
+
+  it('only warns about unreachable chips in a converted level whose exit is reached', () => {
+    const level = shortOfChips(openExit, true);
+    expect(errorKeys(level)).toEqual([]);
+    expect(warningKeys(level)).toContain(UNGATED_CHIPS);
+  });
+
+  it('keeps the unreachable chips error when the exit of a converted level is not reached', () => {
+    const level = shortOfChips(shutExit, true);
+    expect(errorKeys(level)).toEqual(expect.arrayContaining([UNREACHABLE_CHIPS, UNREACHABLE_EXIT]));
+    expect(warningKeys(level)).not.toContain(UNGATED_CHIPS);
+  });
+
+  it('keeps the unreachable chips error outside converted CC3D levels', () => {
+    const native = shortOfChips(openExit, false);
+    const classic: CompiledLevel = { ...native, ruleset: 'lynx' };
+    const cc2: CompiledLevel = { ...native, cc2: {} as CompiledLevel['cc2'] };
+    for (const level of [native, classic, cc2]) {
+      expect(errorKeys(level)).toContain(UNREACHABLE_CHIPS);
+      expect(warningKeys(level)).not.toContain(UNGATED_CHIPS);
+    }
+  });
+
+  it('keeps both errors when a socket stands before the exit of a converted level', () => {
+    const level = shortOfChips(['#######', '#PCSE##', '#######', '#C#####', '#######'], true);
+    expect(errorKeys(level)).toEqual(expect.arrayContaining([UNREACHABLE_CHIPS, UNREACHABLE_EXIT]));
+    expect(warningKeys(level)).not.toContain(UNGATED_CHIPS);
+  });
+
+  it('only warns when one of two exits is reached and the other is shut off', () => {
+    const level = shortOfChips(['#######', '#PC.E##', '#######', '#C#.#E#', '#######'], true);
+    expect(errorKeys(level)).toEqual([]);
+    expect(warningKeys(level)).toContain(UNGATED_CHIPS);
+  });
+
+  it('keeps the errors when one of two players cannot reach the exit', () => {
+    const level: CompiledLevel = {
+      ...shortOfChips(['#######', '#PC.E##', '#######', '#C#.###', '#######'], true),
+      extraPlayers: [{ x: 3, y: 3, dir: 'S', character: 'melinda' }]
+    };
+    expect(errorKeys(level)).toEqual(expect.arrayContaining([UNREACHABLE_CHIPS, PLAYER_UNREACHABLE_EXIT]));
+    expect(warningKeys(level)).not.toContain(UNGATED_CHIPS);
+  });
+
+  it('keeps the error for a converted level that does not even place the chips it asks for', () => {
+    expect(errorKeys(shortOfChips(openExit, true, 3))).toContain(MISSING_CHIPS);
   });
 
   it('lets the movers use the walls the player opens in a converted level only', () => {

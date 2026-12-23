@@ -187,12 +187,19 @@ export class ConfigLoadError extends Error {
   }
 }
 
+/** Why a level was refused: its player start (or its size), or content that cannot be read at all. */
+export type InvalidLevelKind = 'start' | 'unreadable';
+
 /**
  * Raised when a level blueprint (built-in, imported or stored) cannot be
  * compiled into a playable level.
  */
 export class InvalidLevelError extends Error {
-  constructor(public readonly levelId: string, detail: string) {
+  constructor(
+    public readonly levelId: string,
+    detail: string,
+    public readonly kind: InvalidLevelKind = 'start'
+  ) {
     super(`${levelId}: ${detail}`);
     this.name = 'InvalidLevelError';
   }

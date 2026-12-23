@@ -28,13 +28,14 @@ import type { CompiledLevel, LevelBlueprint } from '../core/types';
 import { CC3D_XML_EXTENSION, decodeCc3dFiles } from '../formats/Cc3dXmlCodec';
 import { decodeXsbCollection, XSB_EXTENSIONS } from '../formats/XsbCodec';
 import { t } from '../i18n/I18nManager';
-import { decodeImportedDat } from '../packs/datProfiles';
+import { readImportedDat, type DatReadWarning } from '../packs/datProfiles';
 import { parsePackJson } from '../packs/packJson';
 import { Cc2SourceStorage } from '../storage/Cc2SourceStorage';
 import { packNameFromFile } from '../ui/cc3dImport';
 import { convertC2mBytes } from '../ui/cc2Import';
 import { choiceDialog } from '../ui/choiceDialog';
 import { formatMegabytes, isImportSizeAllowed } from '../ui/importLimits';
+import { invalidLevelMessage } from '../ui/invalidLevelMessage';
 import { EDITOR_GENERATOR_MAX_LEVEL, EDITOR_GENERATOR_MIN_LEVEL } from '../ui/uiConstants';
 import { isEditableRuleset } from './metadataFields';
 import type { LoadOptions } from './LevelEditor';
@@ -83,9 +84,10 @@ export class EditorFileImport {
     let levels: CompiledLevel[];
     let packName = baseName;
     let skipped = 0;
+    let datWarning: DatReadWarning | null = null;
     try {
       if (lower.endsWith('.dat') || lower.endsWith('.ccl')) {
-        levels = await decodeImportedDat(await file.arrayBuffer(), baseName);
+        ({ levels, warning: datWarning } = await readImportedDat(await file.arrayBuffer(), baseName));
       } else if (lower.endsWith(CC2_LEVEL_EXTENSION)) {
         const converted = await convertC2mBytes(new Uint8Array(await file.arrayBuffer()), { file: file.name, order: 1, bounds: ConfigRegistry.getLevelSizeBounds() });
         if (!(await Cc2SourceStorage.putAll([converted.source]))) {
@@ -119,7 +121,7 @@ export class EditorFileImport {
     } catch (err) {
       const message =
         err instanceof InvalidLevelError
-          ? t('editor.palette.status.invalid_level.label', { id: err.levelId })
+          ? invalidLevelMessage(err, 'editor.palette.status.invalid_level.label')
           : t('editor.palette.status.import_error');
       this.host.setStatusText(message);
       if (err instanceof InvalidLevelError) this.host.notify(message);
@@ -128,6 +130,15 @@ export class EditorFileImport {
     if (levels.length === 0) {
       this.host.setStatusText(t('editor.palette.status.import_error'));
       return;
+    }
+    if (datWarning) {
+      // Told before the player chooses what to open: the levels offered are not all the file announces.
+      await choiceDialog({
+        title: t('app.packs.dat_set.report.title.label'),
+        message: t(datWarning.key, datWarning.params),
+        cancelLabel: t('app.packs.manager.convert.saved.close.action'),
+        options: []
+      });
     }
     if (levels.length > 1) {
       const answer = await choiceDialog({

@@ -18,6 +18,7 @@ import { ConfigRegistry } from '../config/ConfigRegistry';
 import { CompiledLevel, LevelPack } from '../core/types';
 import type { LevelEditor } from '../editor/LevelEditor';
 import { serializePack } from '../packs/packJson';
+import { importedPackName } from './packImport';
 
 /** What the play side must do after the library changed. */
 export interface LibraryChangePlan {
@@ -116,7 +117,7 @@ export class PackFlows {
    * pack file path, so their ids are made unique across the whole library.
    */
   public async importLevelsAsPack(name: string, levels: CompiledLevel[], skipped: number): Promise<void> {
-    const result = await ConfigRegistry.importPackJson(serializePack(name, levels));
+    const result = await ConfigRegistry.importPackJson(serializePack(importedPackName(name), levels));
     if (result.ok) {
       this.host.announceImportedPack(result.pack, result.persisted, skipped + (result.dropped ?? 0), SKIPPED_TOAST_KEY);
       return;

@@ -28,7 +28,8 @@ import {
   SAVE_SLOT_PACK_SEPARATOR,
   UNORDERED_PACK_RANK,
   CCLP_IMPORT_RELEASE_MS,
-  CCLP_STORED_MOVE_VERSION
+  CCLP_STORED_MOVE_VERSION,
+  CUSTOM_PACK_FALLBACK_NAME
 } from './constants';
 import { FLAG_ON as PLAYTEST_FLAG_ON } from '../playtest/PlaytestStore';
 import {
@@ -80,6 +81,7 @@ import {
   findGamepadConfigErrors,
   isDirection,
   isFiniteNumber,
+  isRecord,
   isInBounds,
   isRuleset,
   isBlockBudget,
@@ -267,6 +269,38 @@ function parseLegacyCustomLevels(raw: string, bounds: LevelSizeBounds): { levels
   if (!Array.isArray(parsed)) return { levels: [], dropped: true };
   const kept = sanitizeStoredLevels(parsed, bounds);
   return { levels: ensureUniqueLevelIds(kept, BUILTIN_PACK_IDS.CUSTOM), dropped: kept.length !== parsed.length };
+}
+
+/** The lists of a blueprint whose entries the compiler reads as records. */
+const BLUEPRINT_RECORD_LISTS = ['entities', 'items', 'terrainOverrides', 'trapLinks', 'cloneLinks'] as const;
+/** The fields of a blueprint that must be lists when a file gives them. */
+const BLUEPRINT_LISTS = ['terrain', 'rows', 'entities', 'items'] as const;
+/** The lists of a blueprint whose entries are the rows of the map. */
+const BLUEPRINT_ROW_LISTS = ['terrain', 'rows'] as const;
+
+/**
+ * Refuses an imported level that is no record, or whose lists cannot be read, so the player is told which level it is:
+ * by its id, else its number, else its place in the list. Built-in and stored levels do not come through here.
+ */
+function assertImportedBlueprint(bp: LevelBlueprint, position: string): void {
+  if (!isRecord(bp)) throw new InvalidLevelError(position, 'not a level record', 'unreadable');
+  const hasId = typeof bp.id === 'string';
+  const hasNumber = isFiniteNumber(bp.number);
+  const named = hasId ? bp.id : hasNumber ? String(bp.number) : position;
+  const refuse = (detail: string) => new InvalidLevelError(named as string, detail, 'unreadable');
+  if (!hasId && !hasNumber) throw refuse('neither a text id nor a level number');
+  // The compiler reads `rows` only for a level with no `terrain`: beside one they are not looked at.
+  const isRead = (key: keyof LevelBlueprint) => key !== 'rows' || bp.terrain == null;
+  if (BLUEPRINT_LISTS.some((key) => isRead(key) && bp[key] != null && !Array.isArray(bp[key]))) throw refuse('a list that is no list');
+  const hasNoLength = (row: unknown) => typeof (row as { length?: unknown } | null | undefined)?.length !== 'number';
+  if (BLUEPRINT_ROW_LISTS.some((key) => isRead(key) && (bp[key] as unknown[] | null | undefined)?.some?.(hasNoLength))) {
+    throw refuse('a row that is no row');
+  }
+  // `items` may be a grid, where a row that is missing was always read as empty.
+  const holdsNull = BLUEPRINT_RECORD_LISTS.some(
+    (key) => !(key === 'items' && isItemGrid(bp.items)) && (bp[key] as unknown[] | undefined)?.includes?.(null)
+  );
+  if (holdsNull) throw refuse('a null where a record belongs');
 }
 
 class ConfigRegistryService {
@@ -1539,10 +1573,12 @@ class ConfigRegistryService {
    * is false and the caller tells the user it lasts for this session only.
    */
   public async registerImportedPack(
-    name: string,
+    rawName: string,
     levels: CompiledLevel[],
     options: { scopeIds?: boolean; metadata?: PackMetadata; sourceHash?: string } = {}
   ): Promise<{ pack: LevelPack; persisted: boolean }> {
+    // Every format is held to the limit of a pack name; only new packs are touched, stored ones keep their name and id.
+    const name = userPacks.normalizePackName(rawName) || CUSTOM_PACK_FALLBACK_NAME;
     const baseId = `pack_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
     const takenPacks = this.takenPackIds();
     let stamp = Date.now();
@@ -1819,7 +1855,7 @@ class ConfigRegistryService {
       throw new InvalidLevelError(levelId, 'player start missing or outside the grid');
     }
     if (!isFiniteNumber(bp.number)) {
-      throw new InvalidLevelError(levelId, 'level number is not a number');
+      throw new InvalidLevelError(levelId, 'level number is not a number', 'unreadable');
     }
     const terrain: string[][] = Array.from({ length: mapHeight }, () =>
       Array.from({ length: mapWidth }, () => 'floor')
@@ -1938,11 +1974,12 @@ class ConfigRegistryService {
   public compileImportedBlueprints(list: readonly LevelBlueprint[]): CompiledLevel[] {
     const max = this.gameConfig.import.maxLevels;
     if (list.length > max) throw new ImportLimitError(max);
-    return list.map((bp) => this.compileImportedBlueprint(bp));
+    return list.map((bp, index) => this.compileImportedBlueprint(bp, index));
   }
 
-  /** Compiles one imported blueprint, its text fields cut to the level text limits. */
-  public compileImportedBlueprint(bp: LevelBlueprint): CompiledLevel {
+  /** Compiles one imported blueprint at `index` of its file, its text fields cut to the level text limits. */
+  public compileImportedBlueprint(bp: LevelBlueprint, index = 0): CompiledLevel {
+    assertImportedBlueprint(bp, `#${index + 1}`);
     return clampLevelText(this.compileBlueprint(bp), this.gameConfig.levelText);
   }
 

@@ -565,7 +565,7 @@
         },
         "empty_library": {
           "message": {
-            "label": "Vous n'avez pas encore de pack. Un pack est une collection de niveaux que vous construisez et jouez."
+            "label": "Vous n'avez pas encore de pack. Un pack est une collection de niveaux que vous construisez et jouez, ou que vous importez d'un fichier."
           },
           "create": {
             "action": "Créer mon premier pack"
@@ -1116,6 +1116,21 @@
           "several_files": {
             "label": "Cette archive contient {count} fichiers de niveaux qui s'importent un par un. Extrayez-la et importez-les séparément. Rien n'a été importé."
           },
+          "accepted": {
+            "label": "Vous pouvez importer :\n{formats}"
+          },
+          "held": {
+            "label": "Elle contient, par type : {list}."
+          },
+          "held_more": {
+            "label": "{list} et {count, plural, one {# autre type} other {# autres types}}"
+          },
+          "nested": {
+            "label": "{count, plural, one {L'archive qu'elle contient n'est pas ouverte} other {Les archives qu'elle contient ne sont pas ouvertes}} : {list}. Extrayez d'abord, puis importez."
+          },
+          "nested_more": {
+            "label": "{list} et {count, plural, one {# autre} other {# autres}}"
+          },
           "mixed_formats": {
             "label": "Cette archive mêle des étages Diggy et d'autres fichiers de niveaux, qui s'importent séparément. Extrayez-la et importez-les séparément. Rien n'a été importé."
           }
@@ -1242,6 +1257,12 @@
           },
           "dac_missing_dat": {
             "label": "Le fichier {name} décrit {target}, introuvable, et a été ignoré."
+          },
+          "records_missing": {
+            "label": "Le fichier annonce {announced, plural, one {# niveau} other {# niveaux}} ; {read, plural, one {seul # a pu être lu} other {seuls # ont pu être lus}}."
+          },
+          "extra_data": {
+            "label": "Le fichier contient des données après {announced, plural, one {le seul niveau annoncé} other {ses # niveaux annoncés}}. Ces données n'ont pas été lues."
           }
         }
       },
@@ -1288,6 +1309,9 @@
       },
       "invalid_level_error": {
         "label": "Import annulé : le niveau \"{id}\" n'a pas de départ joueur valide sur la grille."
+      },
+      "unreadable_level_error": {
+        "label": "Import annulé : le niveau \"{id}\" est illisible."
       },
       "delete_confirm": {
         "label": "Supprimer le pack \"{name}\" et tous ses niveaux ? Cette action est définitive."
@@ -2212,6 +2236,9 @@
       },
       "unreachable_chips": {
         "label": "Erreur : Seulement {reachable}/{required, plural, one {# puce est accessible} other {# puces sont accessibles}} depuis le départ."
+      },
+      "unreachable_chips_ungated": {
+        "label": "Avertissement : seulement {reachable}/{required, plural, one {# puce est accessible} other {# puces sont accessibles}} depuis le départ. Un niveau CC3D converti ne demande aucune puce au portail de sortie, qui est accessible."
       },
       "unreachable_exit": {
         "label": "Erreur : Le portail de sortie est bloqué ou inaccessible."
@@ -4385,6 +4412,23 @@
           "label": "{kept, plural, one {# niveau n'a pas pu être converti et reste sur le moteur CC3D.} other {# niveaux n'ont pas pu être convertis et restent sur le moteur CC3D.}}"
         }
       },
+      "error_detail": {
+        "cut_file": {
+          "label": "le fichier est tronqué"
+        },
+        "tag": {
+          "label": "une balise est mal écrite"
+        },
+        "attribute": {
+          "label": "un attribut est mal écrit"
+        },
+        "character": {
+          "label": "un caractère spécial est mal écrit"
+        },
+        "structure": {
+          "label": "la structure du fichier n'est pas valide"
+        }
+      },
       "error": {
         "malformed_xml": {
           "label": "Le fichier n'est pas un XML valide : {detail} (à {position})."
@@ -4423,7 +4467,7 @@
           "label": "Deux éléments de sol partagent la case ({x}, {y}) : types {first} et {second}."
         },
         "unexpected": {
-          "label": "Le fichier n'a pas pu être lu : {detail}"
+          "label": "Le fichier n'a pas pu être lu : {detail}."
         }
       }
     },
@@ -7902,7 +7946,7 @@
           "label": "Rapport d'import CC2"
         },
         "summary": {
-          "label": "{count, plural, one {# niveau importé} other {# niveaux importés}} : {exact, plural, one {# exact} other {# exacts}}, {approx, plural, one {# approximatif} other {# approximatifs}}, {lost, plural, one {# injouable tel quel} other {# injouables tels quels}}."
+          "label": "{count, plural, one {# niveau importé} other {# niveaux importés}} : {exact, plural, one {# exact} other {# exacts}}, {approx, plural, one {# approché} other {# approchés}}, {lost, plural, one {# incomplet} other {# incomplets}}."
         },
         "verified": {
           "label": "Vérifié : Epoxy joue ce niveau exactement et la solution enregistrée atteint la sortie."
@@ -7918,9 +7962,6 @@
         },
         "too_large": {
           "label": "{count, plural, one {# fichier a été ignoré} other {# fichiers ont été ignorés}} car trop volumineux."
-        },
-        "warnings": {
-          "label": "{count, plural, one {# avertissement du convertisseur a été émis} other {# avertissements du convertisseur ont été émis}} pendant la conversion."
         },
         "mechanics": {
           "label": "Mécaniques qu'Epoxy ne joue pas : {mechanics}."
@@ -7944,10 +7985,10 @@
           "label": "Exact"
         },
         "approx": {
-          "label": "Approximatif"
+          "label": "Approché"
         },
         "lost": {
-          "label": "Injouable"
+          "label": "Incomplet"
         }
       },
       "title": {

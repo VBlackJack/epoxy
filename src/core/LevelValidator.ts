@@ -106,6 +106,9 @@ export type { BlockSearchMode, ValidateWorkMeter };
 export { DOOR_ORDER_MAX_WALKS, doorOrderAllowance } from './doorOrderSearch';
 export type { DoorOrderSearchMode } from './doorOrderSearch';
 
+/** Warning for chips out of reach on a level whose exit does not ask for them; tools count it apart. */
+export const UNGATED_CHIPS_ISSUE_KEY = 'validator.issues.unreachable_chips_ungated.label';
+
 /**
  * Upper bound on reachability passes. Each pass can unlock new cells (keys,
  * toggled walls, filled water); the loop stops earlier once a pass changes nothing.
@@ -751,19 +754,23 @@ export class LevelValidator {
           }
         };
 
+        /** Adds the block that lies on a cell to the stock, once. */
+        const collectBlockAt = (cx: number, cy: number): void => {
+          const bKey = `${cx},${cy}`;
+          const blockHere = uncollectedBlocks.get(bKey);
+          if (blockHere === undefined) return;
+          uncollectedBlocks.delete(bKey);
+          stockBlocks(blockHere, 1);
+          changed = true;
+        };
+
         /**
          * Picks up what lies on a cell. Chips, keys and blocks are shared by
          * every state; a boot only extends the mask of the state standing there,
          * and stays on the grid for the states that arrive without it.
          */
         const collectAt = (cx: number, cy: number, boots: number): number => {
-          const bKey = `${cx},${cy}`;
-          const blockHere = uncollectedBlocks.get(bKey);
-          if (blockHere !== undefined) {
-            uncollectedBlocks.delete(bKey);
-            stockBlocks(blockHere, 1);
-            changed = true;
-          }
+          collectBlockAt(cx, cy);
           const item = simItems[cy][cx];
           if (!item) return boots;
           const itemDef = ConfigRegistry.getTile(item);
@@ -1099,6 +1106,11 @@ export class LevelValidator {
               for (const slide of slides) {
                 if (meter) meter.cells += slide.path.length;
                 if (slide.fatal) {
+                  // A slide that dies still pushes the block on its path into the hazard, so that block is one the player can
+                  // use (read for CC3D levels only: they are built on that play).
+                  if (readsMoversOptimistically) {
+                    for (const cell of slide.path) collectBlockAt(cell.x, cell.y);
+                  }
                   // A slide that ends in a hazard a block can deal with is replayed on the next pass.
                   const lethal = slide.lethal;
                   if (lethal) {
@@ -1235,11 +1247,16 @@ export class LevelValidator {
     const missSeverity = provenSolvable ? 'warning' : 'error';
 
     if (chipsMissed) {
+      // A converted CC3D level asks for no chips at the exit, neither in CC3D nor in its play: with the exit reached,
+      // a chip miss does not stop the level from being finished.
+      const ungated = !provenSolvable && reachableExit && isConvertedCc3dLevel(level);
       issues.push({
-        severity: missSeverity,
+        severity: ungated ? 'warning' : missSeverity,
         i18nKey: provenSolvable
           ? 'validator.issues.unreachable_chips_proven.label'
-          : 'validator.issues.unreachable_chips.label',
+          : ungated
+            ? UNGATED_CHIPS_ISSUE_KEY
+            : 'validator.issues.unreachable_chips.label',
         params: { reachable: collectedChips, required: level.chipsRequired }
       });
     }
