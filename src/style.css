@@ -5405,7 +5405,7 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
     --tablet-column: 300px;
     --tablet-pad: 0.5rem;
     --tablet-slot: 44px;
-    --tablet-slot-many: 28px;
+    --tablet-slot-many: 44px;
   }
 
   body:not(.editor-mode):not(.fullscreen-mode) .top-bar {
@@ -5488,6 +5488,8 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
     overflow-y: auto;
     padding: var(--tablet-pad);
     gap: 0.35rem;
+    /* The blocks are reordered below: the keyboard follows what is seen */
+    reading-flow: flex-visual;
   }
 
   /* A panel too tall scrolls; it never squeezes its lines */
@@ -5550,10 +5552,10 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
   }
 }
 
-/* Short of height, the four key and boots slots are lower too */
-@media (pointer: coarse) and (orientation: landscape) and (min-width: 981px) and (min-height: 601px) and (max-height: 680px) {
+/* Shorter still, the slots of a level with many kinds are lower, so that the last row stays in view */
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 981px) and (min-height: 601px) and (max-height: 720px) {
   :root {
-    --tablet-slot: 32px;
+    --tablet-slot-many: 28px;
   }
 }
 
