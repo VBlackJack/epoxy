@@ -93,4 +93,23 @@ describe('character choice', () => {
     expect(calls.rebuildHudIcons).toHaveBeenCalledTimes(1);
     expect(calls.updateHUD).toHaveBeenCalledTimes(1);
   });
+
+  it('rebuilds the editor, whose palette shows the character', () => {
+    const select = { innerHTML: '', value: '', appendChild: () => undefined, onchange: null as null | (() => void) };
+    vi.stubGlobal('document', { getElementById: () => select, createElement: () => ({}) });
+    const editor = { buildUI: vi.fn(), render: vi.fn() };
+    const host = {
+      renderer: () => ({ characterFamily: () => 'heroes', stockHero: () => null, getPlayerSkin: () => 'default', setPlayerSkin: () => undefined }),
+      isEditorMode: () => true,
+      editor: () => editor,
+      syncBoardBackdrop: () => undefined,
+      saveUserSettings: () => undefined,
+      rebuildHudIcons: () => undefined,
+      updateHUD: () => undefined
+    };
+    new DisplaySelectors(host as unknown as DisplaySelectorsHost).setupPlayerSkinSelector();
+    select.value = 'hero_dwarf';
+    select.onchange?.();
+    expect(editor.buildUI).toHaveBeenCalledTimes(1);
+  });
 });

@@ -145,7 +145,8 @@ export class DisplaySelectors {
       // The HUD portrait is drawn with the skin.
       this.host.rebuildHudIcons();
       this.host.updateHUD();
-      if (this.host.isEditorMode()) this.host.editor()?.render();
+      // The palette buttons of the player start hold the character too.
+      if (this.host.isEditorMode()) this.host.editor()?.buildUI();
     };
   }
 
