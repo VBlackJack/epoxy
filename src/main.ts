@@ -101,7 +101,7 @@ import {
   testRunStatus
 } from './ui/testRun';
 import type { OverlayState } from './ui/testRun';
-import { bindButtonPointerBlur, bindSelectPointerBlur, dialogOpener, isPointerActivation } from './ui/focusHandoff';
+import { bindButtonPointerBlur, bindSelectPointerBlur, dialogOpener, isPointerActivation, pauseCardOpener } from './ui/focusHandoff';
 import { setToggleState } from './ui/toggleState';
 import { AimMode, turnDirectionForChord } from './ui/aimInput';
 import { HeldKeys, supportsHeldMove } from './ui/heldKeys';
@@ -2696,9 +2696,10 @@ class EpoxyApplication {
     this.appearancePanel.bind();
     const headerButton = byId('btn-appearance');
     headerButton?.addEventListener('click', (e) => this.appearancePanel.open(dialogOpener(headerButton, e.detail)));
-    // The pause card keeps its focus: the panel returns to it, however it was opened
     const cardButton = byId('overlay-btn-appearance');
-    cardButton?.addEventListener('click', () => this.appearancePanel.open(cardButton));
+    cardButton?.addEventListener('click', (e) => {
+      this.appearancePanel.open(pauseCardOpener(cardButton, byId('overlay-btn-resume'), e.detail));
+    });
     byId('btn-drawer-appearance')?.addEventListener('click', () => {
       // Closing the drawer gives focus back to what opened it: the panel returns there too.
       this.setDrawerOpen(false);
@@ -2708,10 +2709,15 @@ class EpoxyApplication {
 
   // -- Modals ------------------------------------------------------------------
 
-  private openModal(id: string, initialFocus?: HTMLElement | null, onClose?: () => void): void {
+  private openModal(
+    id: string,
+    initialFocus?: HTMLElement | null,
+    onClose?: () => void,
+    opener: HTMLElement | null = document.activeElement as HTMLElement | null
+  ): void {
     const modal = byId(id);
     if (!modal) return;
-    openDialog(modal, document.activeElement as HTMLElement | null, { initialFocus, onClose });
+    openDialog(modal, opener, { initialFocus, onClose });
   }
 
   private closeModal(id: string): void {
@@ -2732,11 +2738,11 @@ class EpoxyApplication {
     this.scoresModal.populate(scrollToActive);
   }
 
-  private openScoresModal(): void {
+  private openScoresModal(opener?: HTMLElement | null): void {
     this.populateScoresTable(true);
     // On a touch screen a focused search field opens the keyboard over the list.
     const initialFocus = isTouchInput(window) ? byId('scores-close-btn') : byId('scores-search-input');
-    this.openModal(MODAL_IDS.SCORES, initialFocus);
+    this.openModal(MODAL_IDS.SCORES, initialFocus, undefined, opener);
   }
 
   private openHelpModal(): void {
@@ -3463,11 +3469,13 @@ class EpoxyApplication {
     byId('overlay-btn-solution')?.addEventListener('click', () => {
       void this.showSolution();
     });
-    byId('overlay-btn-levels')?.addEventListener('click', () => {
-      this.openScoresModal();
+    const levelsBtn = byId('overlay-btn-levels');
+    levelsBtn?.addEventListener('click', (e) => {
+      this.openScoresModal(pauseCardOpener(levelsBtn, byId('overlay-btn-resume'), e.detail));
     });
-    byId('overlay-btn-options')?.addEventListener('click', (e) => {
-      this.setDrawerOpen(true, e.currentTarget as HTMLElement);
+    const cardOptionsBtn = byId('overlay-btn-options');
+    cardOptionsBtn?.addEventListener('click', (e) => {
+      this.setDrawerOpen(true, pauseCardOpener(cardOptionsBtn, byId('overlay-btn-resume'), e.detail));
     });
     byId('overlay-btn-exit-fullscreen')?.addEventListener('click', () => {
       this.toggleFullscreen();

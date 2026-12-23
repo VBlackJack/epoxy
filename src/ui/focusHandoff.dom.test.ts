@@ -20,7 +20,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import shellSource from '../main.ts?raw';
 import { stubLayout } from '../test/domFixture';
 import { closeDialog, openDialog } from './dialog';
-import { bindButtonPointerBlur, dialogOpener } from './focusHandoff';
+import { bindButtonPointerBlur, dialogOpener, pauseCardOpener } from './focusHandoff';
 
 describe('focus after a dialog opened from a header button', () => {
   let button: HTMLButtonElement;
@@ -60,5 +60,43 @@ describe('main.ts menu button of a narrow window', () => {
     expect(start).toBeGreaterThan(-1);
     expect(handler).toContain('if (isPointerActivation(e.detail)) mobileMenuBtn.blur();');
     expect(handler).toContain('this.setDrawerOpen(true, dialogOpener(mobileMenuBtn, e.detail));');
+  });
+});
+
+describe('focus after a window opened from the pause card', () => {
+  let resume: HTMLButtonElement;
+  let button: HTMLButtonElement;
+  let dialog: HTMLElement;
+
+  beforeEach(() => {
+    document.body.innerHTML = '<nav><button type="button">resume</button><button type="button">open</button></nav><div class="hidden"><button type="button">x</button></div>';
+    stubLayout();
+    const card = document.querySelector('nav') as HTMLElement;
+    [resume, button] = Array.from(card.querySelectorAll('button'));
+    dialog = document.querySelector('div') as HTMLElement;
+    bindButtonPointerBlur(card);
+    button.addEventListener('click', (e) => openDialog(dialog, pauseCardOpener(button, resume, e.detail)));
+  });
+
+  const activate = (detail: number): void => {
+    button.focus();
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+    closeDialog(dialog);
+  };
+
+  it('goes to Resume after a pointer click', () => {
+    activate(1);
+    expect(document.activeElement).toBe(resume);
+  });
+
+  it('goes back to the button used for a keyboard user', () => {
+    activate(0);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('is what the three window buttons of the card use', () => {
+    for (const name of ['cardButton', 'levelsBtn', 'cardOptionsBtn']) {
+      expect(shellSource).toContain(`pauseCardOpener(${name}, byId('overlay-btn-resume'), e.detail)`);
+    }
   });
 });
