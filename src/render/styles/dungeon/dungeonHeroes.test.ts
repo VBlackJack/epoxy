@@ -19,19 +19,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../audio/AudioManager', () => ({
-  AudioManager: { playSfx: vi.fn() }
+  AudioManager: { playSfx: vi.fn(), playStep: vi.fn() }
 }));
 
 import { ConfigRegistry } from '../../../config/ConfigRegistry';
-import type { Direction, GraphicsStyle } from '../../../core/types';
+import { GameEngine } from '../../../core/GameEngine';
+import type { CompiledLevel, Direction, GraphicsStyle } from '../../../core/types';
 import { loadTestConfigs } from '../../../test/loadTestConfigs';
 import { createRecordedContext } from '../../../test/runewardTestContext';
+import { LightingLayer } from '../../LightingLayer';
 import { PixelRenderer } from '../../PixelRenderer';
 import type { PlayerSkinId } from '../../playerSkin';
 import type { PlayerPoseExtras } from '../runeward/runewardCharacter';
 import type { DungeonAtlas, RasterCells } from './atlasTypes';
 import biomes from './assets/biomes.json';
 import heroes from './assets/heroes.json';
+import { PLAYER_RING } from './heroFigure';
 import terrain from './assets/terrain.json';
 import { createDungeonAtlasFrom, type AtlasImage, type DungeonSheets } from './rasterAtlas';
 
@@ -231,5 +234,102 @@ describe('the hero sheet on its own', () => {
     await atlas.load();
     await atlas.loadHeroes();
     expect(readyAtEachArrival).toHaveLength(announced);
+  });
+});
+
+const ROOM = 8;
+const FRAME = 240;
+/** Long enough for the gliding player to come to rest. */
+const SETTLING_FRAMES = 200;
+const FRAME_MS = 16;
+const RING = `strokeStyle = ${JSON.stringify(PLAYER_RING.color)}`;
+
+function room(canopyOverPlayer: boolean): CompiledLevel {
+  const grid = <T>(cell: (x: number, y: number) => T): T[][] =>
+    Array.from({ length: ROOM }, (_, y) => Array.from({ length: ROOM }, (_, x) => cell(x, y)));
+  return {
+    id: 'ring-room',
+    number: 1,
+    password: 'TEST',
+    timeLimitSeconds: 0,
+    chipsRequired: 0,
+    playerStart: { x: 3, y: 3, dir: 'S' },
+    terrain: grid((x, y) => (x === 0 || y === 0 || x === ROOM - 1 || y === ROOM - 1 ? 'wall' : 'floor')),
+    items: grid(() => null),
+    entities: [],
+    trapLinks: [],
+    cloneLinks: [],
+    ...(canopyOverPlayer ? { canopies: [{ x: 3, y: 3 }] } : {})
+  };
+}
+
+/** One frame of the game: its calls, with a line where the light is laid. */
+function frameOf(style: GraphicsStyle, skin: PlayerSkinId, canopy = false, stepEast = false): string[] {
+  const { ctx, lines } = createRecordedContext();
+  (ctx as unknown as { canvas: object }).canvas = { width: FRAME, height: FRAME, clientWidth: 0 };
+  vi.stubGlobal('document', {
+    createElement: () => {
+      const offscreen = createRecordedContext().ctx;
+      const canvas = { width: FRAME, height: FRAME, getContext: () => offscreen };
+      (offscreen as unknown as { canvas: object }).canvas = canvas;
+      return canvas;
+    }
+  });
+  vi.spyOn(LightingLayer.prototype, 'render').mockImplementation(() => void lines.push('light()'));
+  const engine = new GameEngine();
+  engine.loadLevel(room(canopy));
+  if (canopy) vi.spyOn(engine as { getCanopyCells(): ReadonlySet<number> }, 'getCanopyCells').mockReturnValue(new Set([3 * ROOM + 3]));
+  const board = renderer(style, skin);
+  board.renderViewport(ctx, engine);
+  if (stepEast) {
+    expect(engine.attemptPlayerMove('E')).toBe(true);
+    const start = performance.now();
+    // The glide follows the clock of the frames, so each one comes a frame later than the last.
+    const clock = vi.spyOn(performance, 'now');
+    for (let frame = 0; frame < SETTLING_FRAMES; frame += 1) {
+      clock.mockReturnValue(start + frame * FRAME_MS);
+      lines.length = 0;
+      board.renderViewport(ctx, engine);
+    }
+  }
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  return lines;
+}
+
+describe('the player on the board', () => {
+  beforeEach(() => loadTestConfigs());
+
+  const lightAt = (lines: readonly string[]): number => lines.indexOf('light()');
+  const heroAt = (lines: readonly string[]): number => lines.findIndex((line) => line.startsWith('drawImage(cell:hero_'));
+
+  it('draws a painted hero over the light, in both styles that have one', () => {
+    for (const style of ['runeward_dungeon', 'modern'] as const) {
+      const lines = frameOf(style, 'hero_cleric');
+      expect(lightAt(lines), style).toBeGreaterThanOrEqual(0);
+      expect(heroAt(lines), style).toBeGreaterThan(lightAt(lines));
+      expect(cellNames(lines).filter((name) => name.startsWith('hero_')), style).toHaveLength(1);
+    }
+  });
+
+  it('keeps a painted hero under the light where a canopy covers him', () => {
+    const lines = frameOf('runeward_dungeon', 'hero_cleric', true);
+    expect(heroAt(lines)).toBeGreaterThanOrEqual(0);
+    expect(heroAt(lines)).toBeLessThan(lightAt(lines));
+  });
+
+  it('draws him over the light again once he has stepped out from under the canopy', () => {
+    const lines = frameOf('runeward_dungeon', 'hero_cleric', true, true);
+    expect(heroAt(lines)).toBeGreaterThan(lightAt(lines));
+  });
+
+  it('marks the floor under the player of the dungeon style, before the figure, whoever it is', () => {
+    const painted = frameOf('runeward_dungeon', 'default');
+    expect(painted.indexOf(RING)).toBeGreaterThan(lightAt(painted));
+    expect(painted.indexOf(RING)).toBeLessThan(heroAt(painted));
+    const julien = frameOf('runeward_dungeon', 'julien');
+    expect(julien.indexOf(RING)).toBeGreaterThanOrEqual(0);
+    expect(julien.indexOf(RING)).toBeLessThan(lightAt(julien));
+    for (const style of ['modern', 'runeward'] as const) expect(frameOf(style, 'default'), style).not.toContain(RING);
   });
 });

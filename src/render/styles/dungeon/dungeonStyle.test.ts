@@ -37,14 +37,14 @@ import { addLight, type FxEnv } from '../../pixelFxArt';
 import { resolveRenderSettings } from '../../renderSettings';
 import { isRunewardArtValid } from '../runeward/runewardArtGuard';
 import { RUNEWARD_PAINTERS, type RunewardPaintEnv, type RunewardPainters } from '../runeward/runewardTiles';
-import { composeDungeonPainters } from './dungeonPainters';
+import { composeDungeonPainters, IRON_BAR } from './dungeonPainters';
 import { DUNGEON_BIOMES, findGraphicsConfigErrors, resolveDungeonBiome } from '../../renderSettings';
-import { NEIGHBOUR, type TileNeighbours } from '../../tileNeighbours';
+import { NEIGHBOUR, neighbourMask, type TileNeighbours } from '../../tileNeighbours';
 import type { AtlasManifest, DungeonAtlas, RasterCells } from './atlasTypes';
 import biomes from './assets/biomes.json';
 import heroes from './assets/heroes.json';
 import terrain from './assets/terrain.json';
-import { WALL_RELIEF } from './dungeonSurface';
+import { WALL_FRONT_SHARE, WALL_RELIEF, wallLift, wallLight } from './dungeonSurface';
 import { createDungeonAtlasFrom, RasterAtlasLoader, RasterCellCache, type AtlasImage, type DungeonSheets } from './rasterAtlas';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
@@ -59,6 +59,7 @@ const PAINTED_MEANS = { water: [10, 68, 77], lava: [139, 69, 29], forcePlate: [7
 const MIN_COLOUR_DISTANCE = 60;
 const MIN_EDGE_CONTRAST = 3;
 const MIN_TOP_CONTRAST = 1.6;
+const MIN_NARROW_TOP_CONTRAST = 1.2;
 
 const SHEETS: DungeonSheets = {
   terrain: { url: 'sheets/terrain.webp', manifest: terrain },
@@ -334,14 +335,106 @@ describe('dungeon style in the renderer', () => {
     for (const floor of floors) expect(contrast(iron, floor)).toBeGreaterThanOrEqual(MIN_EDGE_CONTRAST);
   });
 
-  it('keeps the lifted wall top apart from the four floors', () => {
+  it('lights a lone wall apart from the four floors and leaves the inside of a mass darker than them', () => {
     const encode = (light: number): number => (light <= 0.0031308 ? light * 12.92 : 1.055 * light ** (1 / 2.4) - 0.055);
-    const lift = /\((\d+), (\d+), (\d+)\)/.exec(WALL_RELIEF.lift)!.slice(1).map((part) => Number(part) / 255);
+    const decode = (value: number): number => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    expect(WALL_RELIEF.blend).toBe('color-dodge');
+    // The centre of the top of a lone wall, above its front, then the middle of a wall one cell wide running north-south.
+    const lights = [wallLight(0, 0.5, (1 - WALL_FRONT_SHARE) / 2), wallLight(NEIGHBOUR.N | NEIGHBOUR.S, 0.5, 0.5)];
     for (const biome of DUNGEON_BIOMES) {
       const sheet = (biome === 'crypt' ? terrain : biomes).luminance as Record<string, number>;
+      const floor = sheet[`${biome}_floor`];
       const grey = encode(sheet[`${biome}_wall_top`]);
-      const lifted = `#${lift.map((added) => Math.round(Math.min(1, grey + added) * 255).toString(16).padStart(2, '0')).join('')}`;
-      expect(contrast(luminanceOf(lifted), sheet[`${biome}_floor`]), biome).toBeGreaterThanOrEqual(MIN_TOP_CONTRAST);
+      const channels = /\((\d+), (\d+), (\d+)\)/.exec(wallLift(biome))!.slice(1).map((part) => Number(part) / 255);
+      const [lone, narrow] = lights.map((light) => {
+        const [r, g, b] = channels.map((added) => decode((1 - light) * grey + light * Math.min(1, grey / (1 - added))));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      });
+      expect(narrow, biome).toBeGreaterThan(floor);
+      expect(contrast(narrow, floor), biome).toBeGreaterThanOrEqual(MIN_NARROW_TOP_CONTRAST);
+      expect(lone, biome).toBeGreaterThan(floor);
+      expect(contrast(lone, floor), biome).toBeGreaterThanOrEqual(MIN_TOP_CONTRAST);
+      // Nothing is laid over a cell surrounded by walls: it keeps the painted tone.
+      expect(sheet[`${biome}_wall_top`], biome).toBeLessThan(floor);
+      expect(contrast(sheet[`${biome}_wall_top`], floor), biome).toBeGreaterThanOrEqual(MIN_TOP_CONTRAST);
+    }
+  });
+
+  it('lights a wall from its open sides only, inner corners included', () => {
+    const enclosed = 255;
+    for (const [x, y] of [[0, 0], [0.5, 0.5], [1, 1]]) expect(wallLight(enclosed, x, y)).toBe(0);
+    const corner = enclosed & ~NEIGHBOUR.NE;
+    expect(wallLight(corner, 1, 0)).toBe(1);
+    expect(wallLight(corner, 0, 1)).toBe(0);
+    const west = enclosed & ~NEIGHBOUR.W;
+    expect(wallLight(west, 0, 0.3)).toBe(1);
+    expect(wallLight(west, 0.4, 0.3)).toBeGreaterThan(wallLight(west, 0.7, 0.3));
+    expect(wallLight(west, 1, 0.3)).toBe(0);
+  });
+
+  it('shows no seam between two walls, whatever stands around them', () => {
+    const size = 6;
+    let seed = 1;
+    const chance = (): boolean => (seed = (seed * 48271) % 2147483647) % 3 === 0;
+    for (let round = 0; round < 40; round += 1) {
+      const map = Array.from({ length: size }, () => Array.from({ length: size }, () => (chance() ? 'floor' : 'wall')));
+      const mask = (x: number, y: number): number => neighbourMask(map, x, y, new Set(['wall']), true);
+      for (let y = 0; y < size - 1; y += 1) {
+        for (let x = 0; x < size - 1; x += 1) {
+          if (map[y][x] !== 'wall') continue;
+          for (const at of [0, 0.2, 0.45, 0.58, 0.8, 1]) {
+            if (map[y][x + 1] === 'wall') expect(wallLight(mask(x, y), 1, at)).toBeCloseTo(wallLight(mask(x + 1, y), 0, at), 6);
+            if (map[y + 1][x] === 'wall') expect(wallLight(mask(x, y), at, 1)).toBeCloseTo(wallLight(mask(x, y + 1), at, 0), 6);
+          }
+        }
+      }
+    }
+  });
+
+  it('draws thin walls as iron bars, readable and thinner than a wall', () => {
+    const floors = DUNGEON_BIOMES.map((biome) => ((biome === 'crypt' ? terrain : biomes).luminance as Record<string, number>)[`${biome}_floor`]);
+    for (const floor of floors) {
+      expect(Math.max(contrast(luminanceOf(IRON_BAR.body), floor), contrast(luminanceOf(IRON_BAR.outline), floor))).toBeGreaterThanOrEqual(MIN_EDGE_CONTRAST);
+    }
+    expect(luminanceOf(IRON_BAR.body)).toBeLessThan(luminanceOf(dungeonArt().device.thinWall!.base));
+    expect(IRON_BAR.thickness).toBeLessThanOrEqual(0.2);
+    const lines = drawn(renderer(stubAtlas()), 'thin_wall_n');
+    for (const colour of [IRON_BAR.outline, IRON_BAR.body, dungeonArt().device.thinWall!.base]) {
+      expect(lines).toContain(`fillStyle = ${JSON.stringify(colour)}`);
+    }
+  });
+
+  it('draws a thin wall kept as cell edges with the same iron as the thin wall tile', () => {
+    const { ctx, lines } = createRecordedContext();
+    renderer(stubAtlas()).drawPanelBars(ctx, ['N'], 0, 0, TILE);
+    for (const colour of [IRON_BAR.outline, IRON_BAR.body, dungeonArt().device.thinWall!.base]) {
+      expect(lines).toContain(`fillStyle = ${JSON.stringify(colour)}`);
+    }
+  });
+
+  it('keeps thin walls as translucent as the caller asks', () => {
+    const { ctx, lines } = createRecordedContext();
+    ctx.globalAlpha = 0.5;
+    renderer(stubAtlas()).drawTile(ctx, 'thin_wall_n', 0, 0, TILE, false, true, 'all', PLAIN);
+    const alphas = lines.filter((line) => line.startsWith('globalAlpha = ')).map((line) => Number(line.slice('globalAlpha = '.length)));
+    expect(alphas.length).toBeGreaterThan(0);
+    expect(Math.max(...alphas)).toBeLessThanOrEqual(0.5);
+  });
+
+  it('moves the swirl of a teleporter and the light of the stairs, and freezes them under reduced motion', () => {
+    for (const tileId of ['teleport', 'teleport_red', 'exit']) {
+      const frame = (timeTick: number, reduced: boolean, pass: 'static' | 'animated' = 'animated'): string => {
+        const of = renderer(stubAtlas());
+        (of as unknown as { timeTick: number }).timeTick = timeTick;
+        of.setReducedMotion(reduced);
+        const { ctx, lines } = createRecordedContext();
+        ctx.globalAlpha = 1;
+        of.drawTile(ctx, tileId, 0, 0, TILE, false, true, pass, PLAIN);
+        return lines.join();
+      };
+      expect(frame(400, false), tileId).not.toBe(frame(0, false));
+      expect(frame(400, true), tileId).toBe(frame(0, true));
+      expect(frame(400, false, 'static'), tileId).toBe(frame(0, false, 'static'));
     }
   });
 

@@ -12,9 +12,29 @@ versions follow Semantic Versioning.
 - Appearance panel, opened from the header, the Pause card or the phone menu: a picture for each graphics style, a portrait for each character and the biome, with the board in view. Choosing a character the current style does not draw switches to a style that does.
 - The Dungeon style dresses the interface in dark stone, old gold and parchment.
 - `G` now shows the name of the style it switches to.
+- The card of a won level now gives your steps, your best before this run, "New record" when you beat it, your progress in the chapter or pack and the length of the solution just saved.
+- After the last level of an Epoxy campaign, the card leads on: to the first level you have not solved, else to the next campaign, then to the endless mode.
+- An endless run survives a reload: the same seed, level and score come back, at the start of the level.
+- `Escape` pauses and resumes, and on a computer the pause card also opens the level list and the options.
+- Level list: click anywhere on a row to play it, press `Enter` in the search field to play the first match, and solved levels show a check mark.
+
+### Changed
+
+- On a computer the board takes the room the window leaves, without page scrolling on common screen sizes. Items in the side panel have a thin light edge instead of a grey square, and the key line names the pause key.
+- The win card waits a moment so you see the last step (a key or a press shows it at once; no wait with reduced motion). The death card stays clear of the fatal cell, with "Step back" as its main button.
+- Phone: level, chips and time stand above the board in portrait, items you pick up show with them, and the side panel fits a landscape screen.
+- Phone full screen with the floating joystick: at the default zoom the whole level is shown when its tiles stay large enough to read.
+- Phone: the first card, the help, the pause and replay messages speak of taps instead of keys, and the level list no longer opens the keyboard by itself.
+- Phone: "Solution" moved into the options menu, its buttons are taller, and one "Fullscreen" button is left instead of two.
+- Easier to see: in HD Neon and the Retro HD styles, bombs have a light rim, the hero seen from behind stands out and boots carry a mark besides their colour; Sepia, Pastel and Runeward Parchment are less veiled.
+- An app update no longer downloads again the pictures and other bundled files that did not change.
 
 ### Fixed
 
+- Watching a solution is no longer a win: no medal, no score, and the card offers to play the level.
+- Watching your own record no longer changes the total score, and a level won again after a replay counts once.
+- Pinching the board on a phone no longer plays a step.
+- Endless mode: after a reload, playing a lower level no longer overwrites the highest level reached.
 - The character picture in the panel of levels with several players now follows a change of character at once.
 
 ## [2.84.0] - 2026-12-23
