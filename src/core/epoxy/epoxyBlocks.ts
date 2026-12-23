@@ -17,11 +17,12 @@
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
-import { CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK_SLIDE_COOLDOWN_TICKS, BLUE_REVERSE_ACTION, CC2_EJECTED_BLOCK_BLUE_PRESS_PASSES, DIRT_BLOCK_ENTITY_ID, FLOOR_TILE_ID, OPPOSITE_DIRECTION, SUNK_BLOCK_TILE_ID, spentBombItem } from '../coreConstants';
+import { BLUE_WALL_FAKE_TILE_ID, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_MONSTERS_ACTION, CC_BLOCK_SLIDE_COOLDOWN_TICKS, BLUE_REVERSE_ACTION, CC2_EJECTED_BLOCK_BLUE_PRESS_PASSES, DIRT_BLOCK_ENTITY_ID, FLOOR_TILE_ID, GRAVEL_TILE_ID, OPPOSITE_DIRECTION, SUNK_BLOCK_TILE_ID, spentBombItem } from '../coreConstants';
 import { turnClockwise } from '../lynx/directions';
 import { Direction, EntityDefinition, RuntimeEntity, TileDefinition } from '../types';
 import { isPushAllowed } from './epoxyArrowBlocks';
-import { padHoldsExit, placeEntity } from './epoxyWorld';
+import { padHoldsExit, placeEntity, slowsCountdowns } from './epoxyWorld';
+import { clearCooldown, countDown, raiseCooldown, setCountdown } from './cc3dCountdown';
 import { CC1_CHIP_ONLY_ITEMS, usesCc2Engine } from './ccRules';
 import { forceCycleArrival, rffActive, rffDefer, rffStepStart } from './epoxyForceCycle';
 import { markYellowButtonArrival } from './epoxySteering';
@@ -175,6 +176,8 @@ function revealBump(w: EpoxyWorld, refusal: PushRefusal): void {
 
 /** Ticks a CC3D block the player pushes takes to finish its step before its cell acts on it (Cc3d STEP_TICKS.normal). */
 const CC3D_PUSH_STEP_TICKS = 4;
+/** A CC3D block that leaves ice or a force floor takes a fast step before the cell it reaches acts on it (Cc3dSimulation STEP_TICKS.fast). */
+const CC3D_SLIDE_OFF_STEP_TICKS = 2;
 /** Ticks a pushed block of the CC2 engine takes to finish its step (the same four as the CC3D push). */
 const CC2_PUSH_STEP_TICKS = 4;
 /** CC2 engine: passes sooner a block arrival on the yellow button is due than the block's step end (as for a monster). */
@@ -286,7 +289,8 @@ function planPushLine(
       if (movesInSlide(w, next) || (bends && leavesSlideModeBlock(w, current, next)) || !canBeShoved(w, next, dir, memberEndsFirst?.(next) ?? false)) return undefined;
       // CC2: the pusher must be let into the cell's terrain before the block standing there is pushed (Lexy can_actor_enter_cell
       // checks the cell's tiles before its pushables, game.js:1813-1935). The item layer is not read: Lexy mines items (game.js:1895-1905).
-      if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, current, destX, destY, dir)) return undefined;
+      // A converted CC3D level asks the same, so a block is never pushed out of a clone machine (Cc3dSimulation planStep).
+      if ((usesCc2Engine(w.level) || w.cc3dPace) && !terrainLetsBlockIn(w, current, destX, destY, dir)) return undefined;
       // A thin wall, closed swivel side or closed rail side between two blocks of the chain stops the whole push.
       if (isEdgeBlocked(w, current.x, current.y, destX, destY, dir, false, 'block')) return undefined;
       line.push(next);
@@ -405,12 +409,12 @@ export function attemptPushBlock(
     // A converted CC3D level: a block the player pushed onto ice or a force floor takes a pushed step (two ticks) before
     // its first slide step; the slide goes on at one tick per wait.
     if (w.cc3dPace && byPlayer && member.isSliding && member.arrivalTicks === undefined) {
-      member.cooldownTicks = Math.max(member.cooldownTicks, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS);
+      raiseCooldown(member, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS);
     } else if (w.cc3dPace && slider !== undefined && member !== slider && member.isSliding && member.arrivalTicks === undefined && !w.entityPassSeen.has(member.uid)) {
       // A block a sliding block pushed onto ice or a force floor starts a slide step of its own, counted from this tick on (Cc3dSimulation
-      // startStep advances it at once). Its own turn comes later in this pass and counts the same tick down again, so it starts one tick
+      // beginStep advances it at once). Its own turn comes later in this pass and counts the same tick down again, so it starts one tick
       // longer; a member the pass has already visited needs no help.
-      member.cooldownTicks = Math.max(member.cooldownTicks, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS);
+      raiseCooldown(member, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS);
     }
     // The frame of a block the player or a sliding block pushed (Lexy out-of-turn step, game.js:2218-2242).
     // A push of a monster's own decision (the frame-2 decision phase of a yellow tank or a rover, Lexy game.js 1753-1767) times the block
@@ -453,10 +457,9 @@ function turnFacingWithTrack(facing: Direction, from: Direction, to: Direction):
 }
 
 /**
- * Whether the step of a block the player pushes ends later than the push: a CC3D block (Cc3dSimulation.startStep gives it
+ * Whether the step of a block the player pushes ends later than the push: a CC3D block (Cc3dSimulation.beginStep gives it
  * the player's four ticks) or a block of a CC2-engine level onto a cell that is not ice or a force floor (a teleporter
- * included: the block goes through when its step ends), which are the cells it enters at the fast pace. The CC3D pace is the exception
- * (a teleporter acts at once there; see arrivesAtStepEnd).
+ * included: the block goes through when its step ends), which are the cells it enters at the fast pace.
  */
 function defersArrival(w: EpoxyWorld, block: RuntimeEntity, destX: number, destY: number): boolean {
   if (!usesCc2Engine(w.level) && !playsAsCc3dBlock(w, block.type)) return false;
@@ -464,14 +467,17 @@ function defersArrival(w: EpoxyWorld, block: RuntimeEntity, destX: number, destY
 }
 
 /**
- * Whether a block that reaches this cell takes a whole step to do so: not onto ice or a force floor, which act at once. On the CC2
- * engine a teleporter is a step-end cell too (Lexy on_arrive, game.js 2177-2194: only ice and force floors shorten a step): the block
- * teleports when the step ends, the unpowered red pad (teleportsToSelf) included. Every other engine, and the CC3D pace, keep the old
- * timing: a teleporter acts at once.
+ * Whether a block that reaches this cell takes a whole step to do so: not onto ice or a force floor, which act at once. On the CC3D
+ * pace a bomb lying on the cell covers that floor, so it acts when the step ends (cc3dEvidenceBombAndWall.test.ts). On the CC2
+ * engine (Lexy on_arrive, game.js 2177-2194: only ice and force floors shorten a step) and on the CC3D pace
+ * (cc3dEvidenceCloneTiming.test.ts) a teleporter is a step-end cell too: the block teleports when the step ends, the unpowered red
+ * pad (teleportsToSelf) included. Every other engine keeps the old timing: a teleporter acts at once.
  */
 export function arrivesAtStepEnd(w: EpoxyWorld, x: number, y: number): boolean {
+  const item = w.items[y][x];
+  if (w.cc3dPace && item !== null && ConfigRegistry.getTile(item).hazard === 'bomb') return true;
   const tile = ConfigRegistry.getTile(w.terrain[y][x]);
-  if (usesCc2Engine(w.level) && !w.cc3dPace) return tile.slideType === undefined;
+  if (usesCc2Engine(w.level) || w.cc3dPace) return tile.slideType === undefined;
   return tile.slideType === undefined && tile.isTeleporter !== true && tile.teleportsToSelf !== true;
 }
 
@@ -486,7 +492,16 @@ export function isCc3dPush(w: EpoxyWorld, block: RuntimeEntity): boolean {
  */
 function playsAsCc3dBlock(w: EpoxyWorld, type: string): boolean {
   const def = ConfigRegistry.getEntityDef(type);
-  return def?.stopsAtWall === true || (w.cc3dPace && def?.turretBeam !== undefined);
+  return def?.stopsAtWall === true || (w.cc3dPace && def?.turretBeam !== undefined) || isCc3dReflector(w, type);
+}
+
+/**
+ * Whether a type is a reflector of a converted CC3D level, a one-sided mirror there: CC3D plays it as a block that stops at what
+ * refuses it, takes a step to arrive, refuses items, fire, dirt and gravel, and crushes a monster it slides into. The native
+ * one-sided mirrors keep the Epoxy rules (cc3dEvidenceReflector.test.ts).
+ */
+function isCc3dReflector(w: EpoxyWorld, type: string): boolean {
+  return w.cc3dPace && ConfigRegistry.getEntityDef(type)?.mirrorFrontCorner !== undefined;
 }
 
 /**
@@ -511,17 +526,39 @@ function isCc3dTurret(w: EpoxyWorld, type: string): boolean {
  * converted CC3D level is the exception on a tile a block clears (the dirt): CC3D bars the reflector only (cc3dTerrainRules.hazardAdmits).
  */
 function barsBlock(w: EpoxyWorld, destTile: TileDefinition, block: RuntimeEntity): boolean {
+  // CC3D gravel refuses a reflector; the tile itself admits the native mirrors, so the rule is here and not in tiles.json.
+  if (destTile.id === GRAVEL_TILE_ID && isCc3dReflector(w, block.type)) return true;
   if (destTile.barsBlocks?.includes(block.type) !== true) return false;
   return !(isCc3dTurret(w, block.type) && destTile.blockClearsTo !== undefined);
 }
 
-/** The hazards a CC3D bot refuses besides the ones its definition lists: it never enters fire (only the ice block does). */
-const CC3D_TURRET_REFUSED_HAZARD = 'fire';
+/** The hazard a CC3D bot or reflector refuses besides the ones its definition lists: neither enters fire (only the ice block does). */
+const CC3D_UNLISTED_REFUSED_HAZARD = 'fire';
 
 /** Whether a block refuses to enter a hazard cell. */
 function refusesHazard(w: EpoxyWorld, type: string, hazard: NonNullable<TileDefinition['hazard']>): boolean {
   if (ConfigRegistry.getEntityDef(type)?.refusesHazards?.includes(hazard) === true) return true;
-  return isCc3dTurret(w, type) && hazard === CC3D_TURRET_REFUSED_HAZARD;
+  return (isCc3dTurret(w, type) || isCc3dReflector(w, type)) && hazard === CC3D_UNLISTED_REFUSED_HAZARD;
+}
+
+/**
+ * On a converted CC3D level a bomb on top of its cell acts for the whole cell (cc3dTerrainRules.terrainAdmits), so the floor
+ * under it refuses no block and no monster: what steps in sets it off. A bomb kept under a door, a gate or a false wall does not act:
+ * the cover, which is then the terrain, decides (cc3dEvidenceBombAndWall.test.ts).
+ */
+export function holdsCc3dBomb(w: EpoxyWorld, x: number, y: number): boolean {
+  const item = w.items[y][x];
+  if (!w.cc3dPace || item === null || ConfigRegistry.getTile(item).hazard !== 'bomb') return false;
+  const cover = ConfigRegistry.getTile(w.terrain[y][x]);
+  return cover.requiredKey === undefined && cover.requiresAllChips !== true && cover.id !== BLUE_WALL_FAKE_TILE_ID;
+}
+
+/**
+ * Whether the tile of a cell keeps every block out. The bridge a colour block left does on a native level; on a converted
+ * CC3D level it is plain floor, where a further block rests and is pushed on (cc3dEvidenceBridge.test.ts).
+ */
+function tileBarsEveryBlock(w: EpoxyWorld, tile: TileDefinition): boolean {
+  return tile.blocksBlocks === true && !(w.cc3dPace && tile.floatingBlockColor !== undefined);
 }
 
 /** Whether the terrain of a cell (tile, thin walls, swivel edges) lets a block in, with its items and occupants left aside. */
@@ -532,7 +569,7 @@ function terrainLetsBlockIn(w: EpoxyWorld, block: RuntimeEntity, destX: number, 
   const slidesOver = ConfigRegistry.getEntityDef(block.type)?.slidesOverTiles?.includes(destTile.id) === true;
   if (!destTile.passableByBlock && !isOpenFishGate(w, destTile) && !slidesOver && !cc2AdmitsBlock(w, destTile, block)) return false;
   if (barsBlock(w, destTile, block)) return false;
-  return destTile.blocksBlocks !== true;
+  return !tileBarsEveryBlock(w, destTile);
 }
 
 export function isCanBlockEnter(
@@ -541,18 +578,21 @@ export function isCanBlockEnter(
   destX: number,
   destY: number,
   dir: Direction,
-  crushable?: RuntimeEntity
+  crushable?: RuntimeEntity,
+  sidesJudged = false
 ): boolean {
   if (!isInBounds(w, destX, destY)) return false;
-  if (isEdgeBlocked(w, block.x, block.y, destX, destY, dir, false, 'block')) return false;
+  // `sidesJudged`: the caller has checked the sides of the two cells by its own rule.
+  if (!sidesJudged && isEdgeBlocked(w, block.x, block.y, destX, destY, dir, false, 'block')) return false;
 
   const destTile = ConfigRegistry.getTile(w.terrain[destY][destX]);
   const destItem = w.items[destY][destX];
+  const onBomb = holdsCc3dBomb(w, destX, destY);
   // A block of the CC3D ice kind slides over some tiles that refuse the others (the thieves), without changing them.
   const slidesOver = ConfigRegistry.getEntityDef(block.type)?.slidesOverTiles?.includes(destTile.id) === true;
-  if (!destTile.passableByBlock && !isOpenFishGate(w, destTile) && !slidesOver && !cc2AdmitsBlock(w, destTile, block)) return false;
+  if (!onBomb && !destTile.passableByBlock && !isOpenFishGate(w, destTile) && !slidesOver && !cc2AdmitsBlock(w, destTile, block)) return false;
   // A tile may bar some blocks although it admits the others (the CC3D dirt and slime bar mirrors and turrets).
-  if (barsBlock(w, destTile, block)) return false;
+  if (!onBomb && barsBlock(w, destTile, block)) return false;
   // CC2 engine: a hint bars the dirt block only (Lexy: hint blocks_collision holds block_cc1, which the other blocks lack).
   if (destTile.showsHint === true && block.type === CC2_DIRT_BLOCK_TYPE && usesCc2Engine(w.level)) return false;
   // Classic CC1 import (Lynx tileRules): the hint admits Chip only, so every block is barred from it.
@@ -575,18 +615,18 @@ export function isCanBlockEnter(
   ) {
     return false;
   }
-  // A block of the CC3D rules keeps out of any item except a bomb, which it sets off; a floating colour block bars every block.
+  // A block of the CC3D rules keeps out of any item except a bomb, which it sets off.
   if (
     destItem !== null &&
-    (ConfigRegistry.getEntityDef(block.type)?.refusesItems === true || isCc3dTurret(w, block.type)) &&
+    (ConfigRegistry.getEntityDef(block.type)?.refusesItems === true || isCc3dTurret(w, block.type) || isCc3dReflector(w, block.type)) &&
     ConfigRegistry.getTile(destItem).hazard !== 'bomb' &&
     // A lit charge blocks nothing outside the CC2 engine and the CC3D pace.
     !(ConfigRegistry.getTile(destItem).litCharge === true && !usesCc2Engine(w.level) && !w.cc3dPace && !w.ccRules)
   ) {
     return false;
   }
-  if (destTile.blocksBlocks === true) return false;
-  if (destTile.hazard && refusesHazard(w, block.type, destTile.hazard)) {
+  if (!onBomb && tileBarsEveryBlock(w, destTile)) return false;
+  if (!onBomb && destTile.hazard && refusesHazard(w, block.type, destTile.hazard)) {
     return false;
   }
 
@@ -607,7 +647,8 @@ export function moveBlockTo(
   destY: number,
   dir: Direction,
   allowTeleport = true,
-  deferArrival = false
+  deferArrival = false,
+  stepTicks?: number
 ): void {
   const w = ctx.world;
   // A clone spawns in place and leaves no cell behind.
@@ -617,6 +658,9 @@ export function moveBlockTo(
   }
   placeEntity(w, block, destX, destY);
   block.dir = dir;
+  // A block that steps before it left its teleport pad by itself (a push) owes that exit no longer.
+  // Only a converted CC3D level leaves a block resting on a pad with an exit due (see teleportEntity's landOnPad).
+  if (w.cc3dPace) delete block.teleportExit;
   faceTurretStep(w, block, dir);
   // A new step forgets the frame the last one ended at (a clone path sets it again after this call).
   delete block.cc2Frame;
@@ -643,7 +687,12 @@ export function moveBlockTo(
   // A block of the CC3D rules takes its step to finish: it holds its cell now and the cell acts on it when the step ends.
   if (deferArrival) {
     // A block the running pass has already visited has missed this tick's countdown: it counts the tick of its push now.
-    block.arrivalTicks = (usesCc2Engine(w.level) ? CC2_PUSH_STEP_TICKS : CC3D_PUSH_STEP_TICKS) - (w.entityPassSeen.has(block.uid) ? 1 : 0);
+    const ticks = stepTicks ?? (usesCc2Engine(w.level) ? CC2_PUSH_STEP_TICKS : CC3D_PUSH_STEP_TICKS);
+    const seen = w.entityPassSeen.has(block.uid);
+    if (w.cc3dPace) setCountdown(slowsCountdowns(w), block, 'arrivalTicks', ticks, seen);
+    else block.arrivalTicks = ticks - (seen ? 1 : 0);
+    // A converted CC3D level: the blue control works as the step onto it starts (Cc3dSimulation onStartEntering).
+    if (w.cc3dPace && ConfigRegistry.getTile(w.terrain[destY][destX]).buttonAction === BLUE_REVERSE_ACTION) ctx.triggerButton(destX, destY, BLUE_REVERSE_ACTION);
     return;
   }
   settleBlockArrival(ctx, block, dir, allowTeleport, false);
@@ -658,6 +707,16 @@ export function moveBlockTo(
  */
 function blockSlideCooldown(w: EpoxyWorld, type: string): number {
   return w.ccRules || playsAsCc3dBlock(w, type) ? CC_BLOCK_SLIDE_COOLDOWN_TICKS : ConfigRegistry.getGame().timing.slideCooldownTicks;
+}
+
+/**
+ * The wait of a block that has reached a slide cell, before its next slide step. On the CC3D pace it is what is left of a
+ * step one tick longer whose first tick is the one the block moved in (cc3dCountdown).
+ */
+function startSlideWait(w: EpoxyWorld, block: RuntimeEntity): void {
+  const wait = blockSlideCooldown(w, block.type);
+  if (w.cc3dPace) setCountdown(slowsCountdowns(w), block, 'cooldownTicks', wait + 1, true);
+  else block.cooldownTicks = wait;
 }
 
 /**
@@ -802,7 +861,9 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
   }
 
   // A button worked by the player alone (a steering pad) does nothing when a block slides onto it.
-  if (tile.buttonAction && tile.buttonWorkedBy !== 'player') {
+  // A converted CC3D block whose step ends on a blue control has worked it as the step started (moveBlockTo).
+  const workedAtStart = w.cc3dPace && stepEnded && tile.buttonAction === BLUE_REVERSE_ACTION;
+  if (tile.buttonAction && tile.buttonWorkedBy !== 'player' && !workedAtStart) {
     // CC2 engine: the block is guarded from a push while its press runs; re-entrant, a nested arrival restores the outer uid.
     const outerPressing = w.cc2PressingBlockUid;
     if (usesCc2Engine(w.level) && !w.cc3dPace) w.cc2PressingBlockUid = block.uid;
@@ -831,7 +892,8 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
     // destination pad by the push (Lexy pending_push, game.js:1703-1710).
     const queued = usesCc2Engine(w.level) && !w.cc3dPace ? block.cc2PendingPush : undefined;
     if (queued !== undefined) delete block.cc2PendingPush;
-    if (ctx.teleportEntity(block, destX, destY, dir, false, queued)) return;
+    // CC3D: the block lands on the destination pad and steps out on its next turn (see stepSlidingBlock).
+    if (ctx.teleportEntity(block, destX, destY, dir, w.cc3dPace, queued)) return;
     if (queued === undefined && padHoldsExit(w, destX, destY) && w.entities.includes(block)) {
       holdBlockOnPad(w, block, dir);
       return;
@@ -842,7 +904,7 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
   if (updatedTile.slideType === 'ice' && blockDef?.slidesOnIce) {
     block.dir = updatedTile.deflectionMap?.[dir] || dir;
     block.isSliding = true;
-    block.cooldownTicks = blockSlideCooldown(w, block.type);
+    startSlideWait(w, block);
   } else if (updatedTile.slideType === 'force' && blockDef?.slidesOnForce) {
     // Wave 35 (RFB): on a one-player CC2 level a block's step onto a turning floor draws when it ends (Lexy on_stand at the arrival frame).
     const rffDeferred = updatedTile.forceCycle === true && rffActive(w);
@@ -855,7 +917,7 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
           ? dir
           : updatedTile.forceDirection);
     block.isSliding = true;
-    block.cooldownTicks = blockSlideCooldown(w, block.type);
+    startSlideWait(w, block);
   } else {
     block.isSliding = false;
   }
@@ -879,7 +941,8 @@ export function slidePushesAhead(ctx: EpoxyContext, slider: RuntimeEntity, nx: n
   if (!ahead || ahead.kind !== 'block' || movesInSlide(w, ahead) || !chainsInto(slider, ahead)) return false;
   // CC2 engine: the slider must be let into the cell's terrain before the block standing there is pushed (a block resting on a closed
   // toggle wall stays: Lexy can_actor_enter_cell is refused by the terrain before it reaches the pushables, game.js:1813-1935).
-  if (usesCc2Engine(w.level) && !w.cc3dPace && !terrainLetsBlockIn(w, slider, nx, ny, dir)) return false;
+  // A converted CC3D level asks the same of a slide.
+  if ((usesCc2Engine(w.level) || w.cc3dPace) && !terrainLetsBlockIn(w, slider, nx, ny, dir)) return false;
   // CC2 engine: the slide refuses a block ahead that is in a slide mode itself (it is refused, not queued: Lexy can_actor_enter_cell).
   if (usesCc2Engine(w.level) && !w.cc3dPace && leavesSlideModeBlock(w, slider, ahead)) return false;
   const flagBefore = w.rejectedPushMovedBlocks;
@@ -939,14 +1002,14 @@ function takeForceFloorDrift(w: EpoxyWorld, entity: RuntimeEntity): void {
   if (dir === undefined) return;
   entity.isSliding = true;
   entity.dir = dir;
-  entity.cooldownTicks = 0;
+  clearCooldown(entity);
 }
 
 /** CC2 engine: the block stays on the pad with its forced exit, tried from the frame after the refusal (frame 2 is the main pass). */
 function holdBlockOnPad(w: EpoxyWorld, block: RuntimeEntity, dir: Direction): void {
   block.dir = dir;
   block.isSliding = true;
-  block.cooldownTicks = 0;
+  clearCooldown(block);
   delete block.cc2SlideFrame;
   delete block.cc2SlideDue;
   if (w.cc2SettleFrame === 1) return;
@@ -965,7 +1028,16 @@ export function queueOnHeldBlock(block: RuntimeEntity, dir: Direction): void {
   if (block.arrivalTicks !== undefined) return;
   delete block.cc2SlideFrame;
   delete block.cc2SlideDue;
-  block.cooldownTicks = 0;
+  clearCooldown(block);
+}
+
+/**
+ * Whether a slide step from a cell of tile `from` is the last one of a CC3D slide: the block leaves ice or a force floor for a plain
+ * cell, which acts on it only when this fast step ends. Until then it refuses a push, a chain and a melt
+ * (cc3dEvidenceSlideOff.test.ts).
+ */
+function slidesOffCc3d(w: EpoxyWorld, block: RuntimeEntity, destX: number, destY: number, from: TileDefinition): boolean {
+  return w.cc3dPace && from.slideType !== undefined && defersArrival(w, block, destX, destY);
 }
 
 /** Advances one block of the entity loop by a tick: a block moves only while it slides. */
@@ -985,7 +1057,8 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   }
   // A pushed CC3D block finishing its step: the cell acts on it when the step ends.
   if (entity.arrivalTicks !== undefined) {
-    entity.arrivalTicks--;
+    if (w.cc3dPace) countDown(slowsCountdowns(w), entity, 'arrivalTicks');
+    else entity.arrivalTicks--;
     if (usesCc2Engine(w.level)) w.turnSpent.set(entity.uid, w.ccMonsterClock);
     if (entity.arrivalTicks <= 0) {
       delete entity.arrivalTicks;
@@ -1011,15 +1084,23 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   const takesQueue = entity.cooldownTicks <= 0 || (!entity.isSliding && !fixedForceFloor(w, entity));
   const pending = usesCc2Engine(w.level) && !w.cc3dPace && takesQueue ? entity.cc2PendingPush : undefined;
   const wasSliding = entity.isSliding;
+  // CC3D: a block a teleporter put on its destination pad takes its exit as a forced step on its next turn; refused, it rests there.
+  const padExit = entity.teleportExit;
+  if (padExit !== undefined) {
+    delete entity.teleportExit;
+    entity.dir = padExit;
+    entity.isSliding = true;
+  }
   if (pending !== undefined) {
     delete entity.cc2PendingPush;
     entity.dir = pending;
     entity.isSliding = true;
-    entity.cooldownTicks = 0;
+    clearCooldown(entity);
   } else if (!entity.isSliding && usesCc2Engine(w.level)) takeForceFloorDrift(w, entity);
   if (!entity.isSliding) return BLOCK_STEP_DONE;
   if (entity.cooldownTicks > 0) {
-    entity.cooldownTicks--;
+    if (w.cc3dPace) countDown(slowsCountdowns(w), entity, 'cooldownTicks');
+    else entity.cooldownTicks--;
     return BLOCK_STEP_DONE;
   }
   const tile = ConfigRegistry.getTile(w.terrain[entity.y][entity.x]);
@@ -1053,7 +1134,7 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
   if (
     ahead !== undefined &&
     ahead.kind === 'monster' &&
-    ConfigRegistry.getEntityDef(entity.type)?.crushesMonsters === true &&
+    (ConfigRegistry.getEntityDef(entity.type)?.crushesMonsters === true || isCc3dReflector(w, entity.type)) &&
     isCanBlockEnter(w, entity, nx, ny, slideDir, ahead)
   ) {
     removeEntity(w, ahead.uid);
@@ -1061,13 +1142,16 @@ export function stepSlidingBlock(ctx: EpoxyContext, entity: RuntimeEntity): Bloc
     w.beamDirty = true;
     AudioManager.playSfx('bomb');
     ctx.emitVisual('explosion', nx, ny);
-    moveBlockTo(ctx, entity, nx, ny, slideDir);
+    const lateCrush = padExit !== undefined ? defersArrival(w, entity, nx, ny) : slidesOffCc3d(w, entity, nx, ny, tile);
+    moveBlockTo(ctx, entity, nx, ny, slideDir, true, lateCrush, CC3D_SLIDE_OFF_STEP_TICKS);
     return BLOCK_STEP_DONE;
   }
 
   if (isCanBlockEnter(w, entity, nx, ny, slideDir)) {
     // CC2 engine: a block sliding off ice or a force floor onto a plain cell takes a full step; that cell acts at its end.
-    moveBlockTo(ctx, entity, nx, ny, slideDir, true, usesCc2Engine(w.level) && arrivesAtStepEnd(w, nx, ny));
+    const offCc3d = padExit !== undefined ? defersArrival(w, entity, nx, ny) : slidesOffCc3d(w, entity, nx, ny, tile);
+    const deferred = offCc3d || (usesCc2Engine(w.level) && arrivesAtStepEnd(w, nx, ny));
+    moveBlockTo(ctx, entity, nx, ny, slideDir, true, deferred, offCc3d ? CC3D_SLIDE_OFF_STEP_TICKS : undefined);
     return BLOCK_STEP_DONE;
   }
   // A slide that runs into an appearing wall any mover reveals shows it.

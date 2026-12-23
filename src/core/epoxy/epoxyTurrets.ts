@@ -19,6 +19,7 @@ import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { BeamCell, CloneLink, Direction, RuntimeEntity, TurretBeamDefinition } from '../types';
 import type { Cc3dLevel } from '../cc3d/model';
 import { isCanBlockEnter } from './epoxyBlocks';
+import { shotEdgeBlocked } from './epoxyShots';
 import { EpoxyWorld, NO_PLAY_START_TICK, getEntityAt, isEdgeBlocked, isInBounds, mapWidth, playerAtCell } from './epoxyWorld';
 
 /** The terrain kind of a CC3D clone machine, whose direction a bot standing on it faces at load. */
@@ -57,6 +58,14 @@ function isArmed(w: EpoxyWorld, def: TurretBeamDefinition): boolean {
   return !(def.firesAfterFirstStep ?? DEFAULT_FIRES_AFTER_FIRST_STEP) || hasPlayStarted(w);
 }
 
+/** Whether an armed turning turret of this definition turns at this tick of the level. */
+function turnsAt(w: EpoxyWorld, def: TurretBeamDefinition, ticksElapsed: number): boolean {
+  if (def.turn === 0 || !isArmed(w, def)) return false;
+  const origin = (def.firesAfterFirstStep ?? DEFAULT_FIRES_AFTER_FIRST_STEP) ? w.playStartTick : 0;
+  const elapsed = ticksElapsed - origin;
+  return elapsed > 0 && elapsed % def.turnPeriodTicks === 0;
+}
+
 /**
  * Turns every turning turret a quarter turn when a whole number of periods has passed since its clock
  * started: the player's first step for a turret that waits for it, the load of the level otherwise.
@@ -66,10 +75,7 @@ export function turnTurrets(w: EpoxyWorld, ticksElapsed: number): void {
   if (!w.hasTurrets) return;
   for (const entity of w.entities) {
     const def = getTurretDef(entity.type);
-    if (!def || def.turn === 0 || !isArmed(w, def)) continue;
-    const origin = (def.firesAfterFirstStep ?? DEFAULT_FIRES_AFTER_FIRST_STEP) ? w.playStartTick : 0;
-    const elapsed = ticksElapsed - origin;
-    if (elapsed <= 0 || elapsed % def.turnPeriodTicks !== 0) continue;
+    if (!def || !turnsAt(w, def, ticksElapsed)) continue;
     entity.facing = turnedBy(turretFacing(entity), def.turn);
     w.beamDirty = true;
   }
@@ -82,12 +88,15 @@ function turnedBy(dir: Direction, quarterTurns: number): Direction {
 }
 
 /**
- * A converted CC3D bot faces the way of every step it takes, pushed, slid or carried (Cc3dSimulation.startStep gives the
+ * A converted CC3D bot faces the way of every step it takes, pushed, slid or carried (Cc3dSimulation.beginStep gives the
  * mob the direction of the step), refused or not. Does nothing for a native turret, which is turned by the player's push only.
  */
 export function faceTurretStep(w: EpoxyWorld, entity: RuntimeEntity, dir: Direction): void {
-  if (!w.cc3dPace || getTurretDef(entity.type) === undefined) return;
-  entity.facing = dir;
+  const def = getTurretDef(entity.type);
+  if (!w.cc3dPace || def === undefined) return;
+  // A push made between two ticks comes before the turn of the coming tick. CC3D turns first, then the push wins, so
+  // the turn still to come is taken off here (cc3dEvidenceBotTurns.test.ts).
+  entity.facing = !w.inTick && turnsAt(w, def, w.cc2TickSerial ?? 0) ? turnedBy(dir, -def.turn) : dir;
   w.beamDirty = true;
 }
 
@@ -124,7 +133,7 @@ export function faceCc3dCloneTemplatesAtLoad(w: EpoxyWorld, links: readonly Clon
   }
 }
 
-/** The player's first step of a converted CC3D level: every rotating bot turns once (Cc3dSimulation.startBots). */
+/** The start of play of a converted CC3D level: every rotating bot turns once (Cc3dSimulation.startBots). */
 export function startCc3dTurrets(w: EpoxyWorld): void {
   if (!w.cc3dPace) return;
   for (const entity of w.entities) {
@@ -160,8 +169,11 @@ export function traceTurretBeams(w: EpoxyWorld): BeamCell[] {
       for (let step = 0; step < def.length; step++) {
         const nx = x + vec.dx;
         const ny = y + vec.dy;
-        if (!isInBounds(w, nx, ny) || isEdgeBlocked(w, x, y, nx, ny, dir, true)) break;
-        if (w.cc3dPace ? blocksCc3dBeam(w, turret, x, y, nx, ny, dir) : blocksTurretBeam(w, def, nx, ny)) break;
+        if (!isInBounds(w, nx, ny)) break;
+        // A converted CC3D level: a beam passes the closed sides of a corner of ice, as a shot does (Cc3dSimulation beams).
+        const atCorner = w.cc3dPace && (isIceCorner(w, x, y) || isIceCorner(w, nx, ny));
+        if (atCorner ? shotEdgeBlocked(w, x, y, nx, ny, dir) : isEdgeBlocked(w, x, y, nx, ny, dir, true)) break;
+        if (w.cc3dPace ? blocksCc3dBeam(w, turret, x, y, nx, ny, dir, atCorner) : blocksTurretBeam(w, def, nx, ny)) break;
         const index = ny * width + nx;
         const cell = crossed.get(index) ?? { x: nx, y: ny, horizontal: false, vertical: false };
         crossed.set(index, cell);
@@ -194,11 +206,15 @@ function blocksTurretBeam(w: EpoxyWorld, def: TurretBeamDefinition, x: number, y
  * enter (fire, any item but a bomb, a closed gate, a wall, a thin wall) and any block. A monster or the player in the
  * cell does not stop it, but the terrain they stand on is judged all the same.
  */
-function blocksCc3dBeam(w: EpoxyWorld, turret: RuntimeEntity, x: number, y: number, nx: number, ny: number, dir: Direction): boolean {
+function blocksCc3dBeam(w: EpoxyWorld, turret: RuntimeEntity, x: number, y: number, nx: number, ny: number, dir: Direction, sidesJudged: boolean): boolean {
   const occupant = getEntityAt(w, nx, ny);
   if (occupant !== undefined && occupant.kind === 'block') return true;
   const probe: RuntimeEntity = { ...turret, type: CC3D_BEAM_PROBE_TYPE, x, y };
-  return !isCanBlockEnter(w, probe, nx, ny, dir, occupant);
+  return !isCanBlockEnter(w, probe, nx, ny, dir, occupant, sidesJudged);
+}
+
+function isIceCorner(w: EpoxyWorld, x: number, y: number): boolean {
+  return ConfigRegistry.getTile(w.terrain[y][x]).cc3dCornerBounce === true;
 }
 
 function isPlayerOrMonsterAt(w: EpoxyWorld, x: number, y: number): boolean {

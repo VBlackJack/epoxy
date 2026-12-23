@@ -287,24 +287,26 @@ describe('speed orb [U]', () => {
     const rig = new Cc3dRig(cc3dLevel(corridor('#M....###'), { glyphs: { M: mob('bouncer') } }));
     rig.press('E');
     rig.afterTick(4);
+    expect(rig.entities[0]).toMatchObject({ x: 2, cooldownTicks: 3 });
+    rig.afterTick(8);
     expect(rig.entities[0]).toMatchObject({ x: 3, cooldownTicks: 7 });
   });
 
   it('doubles the rest of a Snappy too', () => {
     const rig = new Cc3dRig(cc3dLevel(corridor('#...M..##'), { glyphs: { M: mob('snappy') } }));
     rig.press('E');
-    rig.afterTick(11);
+    rig.afterTick(15);
     expect(rig.entities[0].x).toBe(3);
-    rig.afterTick(12);
+    rig.afterTick(16);
     expect(rig.entities[0].x).toBe(2);
   });
 
-  it('does not slow a block the player pushes', () => {
+  it('slows a block the player pushes [P]', () => {
     const rig = new Cc3dRig(cc3dLevel(['#@sK..#']));
     rig.walk('E');
     rig.press('E');
     rig.tick(1);
-    expect(rig.entities[0]).toMatchObject({ x: 4, cooldownTicks: 3 });
+    expect(rig.entities[0]).toMatchObject({ x: 4, cooldownTicks: 7 });
   });
 
   it('slows a block a golem pushes', () => {
@@ -335,18 +337,19 @@ describe('review fixes', () => {
     expect(rig.entities.some((e) => e.x === 3 && e.y === 3)).toBe(true);
   });
 
-  it('the speed orb slows a monster released from a clone machine, not a block', () => {
+  it('the speed orb slows a monster and a block released from a clone machine (the block: not observed)', () => {
     const monster = new Cc3dRig(cc3dLevel(['#@sbm...#'], { glyphs: { b: sw, m: machine('bouncer') } }));
     monster.walk('E', 'E');
     expect(monster.entities.find((e) => e.x === 5)?.cooldownTicks).toBe(7);
     const block = new Cc3dRig(cc3dLevel(['#@sbm...#'], { glyphs: { b: sw, m: machine('block_ice') } }));
     block.walk('E', 'E');
-    expect(block.entities.find((e) => e.x === 5)?.cooldownTicks).toBe(3);
+    expect(block.entities.find((e) => e.x === 5)?.cooldownTicks).toBe(7);
   });
 
   it('a player killed while arriving takes nothing from his cell', () => {
     // Items stop golems and shots alike, but a shot fired by the controller he is arriving on still hits the player there.
-    const control: GlyphMeaning = { stack: [{ kind: 'floor' }, { kind: 'laser_controller' }], item: { kind: 'key', color: 'red' } };
+    // A fish: it is the one item he has not taken yet when his step ends.
+    const control: GlyphMeaning = { stack: [{ kind: 'floor' }, { kind: 'laser_controller' }], item: { kind: 'fish' } };
     const model = cc3dModel(['#@cS#'], { c: control, S: { mob: { kind: 'laser_shooter', dir: 'W' } } });
     const world = buildWorld(model, 1);
     const sim = new Cc3dSimulation(world, { visual: () => undefined, sound: () => undefined, step: () => undefined }, 0);
@@ -355,7 +358,7 @@ describe('review fixes', () => {
     onArrival(sim, world.player);
     expect(world.player.alive).toBe(false);
     expect(world.cells[2].item).not.toBeNull();
-    expect(world.player.keys.red).toBe(0);
+    expect(world.fishRemaining).toBe(1);
   });
 
   it('an Omni that starts on slime leaves a trail from its first step', () => {

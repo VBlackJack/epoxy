@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { padHoldsExit, placeEntity } from './epoxyWorld';
+import { padHoldsExit, placeEntity, slowsCountdowns } from './epoxyWorld';
+import { clearCooldown, countDown, holdsStepThisTurn, setCountdown, setOneTurnWait, setRestAfterStep } from './cc3dCountdown';
 import { entityByUid, isListed } from './epoxyEntityIndex';
 import { usesCc2Engine } from './ccRules';
 import { foilBumpedWall } from './epoxyCc2Items';
@@ -37,6 +38,7 @@ import {
   CC3D_MONSTER_FLOOR_STEP_TICKS,
   CC3D_MONSTER_STEP_TICKS,
   CC3D_REST_PHASE_TICKS,
+  CC3D_LEGS_PATTERNS,
   CC3D_RESTING_TYPES,
   ccStepTicks,
   CC_GHOST_TYPE,
@@ -67,7 +69,7 @@ import { ButtonAction, CcArrival, Direction, EntityDefinition, PlayerState, Rela
 import { isCc2YellowTank, markYellowButtonArrival } from './epoxySteering';
 import { CC2_BLOB_BEHAVIOR_DEFAULT, CcGenerators, drawBlobDirection, drawCc2BlobDirection, drawWalkerByte, drawWalkerTurn } from './ccGenerators';
 import { actorAtRest } from './epoxySignals';
-import { attemptPushBlock, canPushBlock, eraseSplash, leaveBlockSplash, leaveSplash, pruneSplashes, stepSlidingBlock } from './epoxyBlocks';
+import { holdsCc3dBomb, attemptPushBlock, canPushBlock, eraseSplash, leaveBlockSplash, leaveSplash, pruneSplashes, stepSlidingBlock } from './epoxyBlocks';
 import { isLitChargeItem } from './epoxyCharges';
 import { advanceEmulation, emulatedDef } from './epoxyEmulation';
 import { CC2_FRAMES_PER_TICK, PRE_PASS_END_FRAME_SHIFT, drawRffEntity, forceCycleArrival, isRffYellowTank, rffActive, rffDefer, rffHolds, rffStepStart } from './epoxyForceCycle';
@@ -77,7 +79,7 @@ import { railRedirect } from './epoxyRailsCc2';
 import { pulledIntoPlayer } from './epoxyWorld';
 import { absorbMonsterContact, shieldedFromContact, shieldedPlayerAt, wardBootsHeld } from './epoxyWard';
 import { bumpRollingBall, checkBallWay, droppedActorId, isRollingBallDef, launchRollingBall } from './epoxyRollingBall';
-import { consumeShotAt, killMonsterByShot } from './epoxyShots';
+import { consumeShotAt, killMonsterByShot, meltChangesFloor } from './epoxyShots';
 import { enterSwivel, leaveSwivel } from './epoxySwivels';
 import {
   EpoxyContext,
@@ -86,6 +88,7 @@ import {
   consumeFishGate,
   currentEntityPass,
   getEntityAt,
+  shotAt,
   isCellClosedTrap,
   isEdgeBlocked,
   isInBounds,
@@ -104,6 +107,7 @@ import {
   CC2_PARK_FRAME,
   isClassicCc1,
   isCc2FloorLike,
+  isDrawnForceFloor,
   fixedForceWay,
   forceWayAt
 } from './epoxyWorld';
@@ -501,19 +505,15 @@ function applyQueuedArrivals(
 /**
  * CC3D: a monster whose step ended on a teleporter is moved onto the destination pad when that step ends, then makes
  * a fast exit step of its own (the speed orb factor applies to it). Returns false when the exit cell killed the player.
- * Cooldown arithmetic. A floor step that starts in the pass it moves sets `ticks * slowdown - 1` (stepMonster): the
- * move pass is tick one, the countdown covers the other ticks-1. The exit step is different in two ways: it starts on
- * the tick after the teleport pass (the teleport is the last tick of the entry step), which adds one tick, and the
- * pass that applies the teleport also runs stepMonsterCore, which spends one tick of the countdown at once, which
- * adds another. So `ticks * slowdown - 1 + 1 + 1`, that is `ticks * slowdown + 1`; the monster decides again
- * three ticks after the teleport (the fast step's two ticks, counted from the tick after the teleport).
+ * Timing. A floor step counts the pass it starts in as its first tick (stepMonster). The exit step is taken on the pass
+ * after the teleport: the one-turn wait set here is taken by this very pass, and the step follows on the next one.
  */
 function applyQueuedTeleport(ctx: EpoxyContext, monster: RuntimeEntity, arrival: CcArrival, pass: number): boolean {
   const w = ctx.world;
   if (!ctx.teleportEntity(monster, arrival.x, arrival.y, monster.dir, true)) return true;
   // The monster stands on the destination pad now and leaves by the forced fast step on the next tick: the cooldown
   // of 1 is spent by this very pass, so the next pass takes the step (see stepMonsterCore).
-  monster.cooldownTicks = 1;
+  setOneTurnWait(slowsCountdowns(w), monster);
   const queued = w.ccArrivals.length;
   if (!resolveMonsterArrival(ctx, monster, false)) return false;
   // What the pad does to the monster acts at the end of the arrival tick, with the exit step still to come.
@@ -881,6 +881,11 @@ function runEntityPass(ctx: EpoxyContext): void {
     if (!playerActed) w.cc2TurnSeen?.add(entity.uid);
     if (w.cc3dPace) {
       w.entityPassSeen.add(entity.uid);
+      // A turn that only takes half a tick off the step moves what waits for the end of that step one pass on. It is judged
+      // once, before the arrivals of this turn.
+      if (holdsStepThisTurn(slowsCountdowns(w), entity)) {
+        for (const arrival of w.ccArrivals) if (arrival.uid === entity.uid) arrival.due += 1;
+      }
       // CC3D fires a monster's button press inside that monster's own turn, so the monsters ahead of it in the list
       // acted on the old state of what the button works.
       if (!applyQueuedArrivals(ctx, entity.uid, clock)) return;
@@ -1083,7 +1088,7 @@ function stepClassicMonster(ctx: EpoxyContext, entity: RuntimeEntity, clock: num
   if (entity.cc2Frame !== undefined && usesCc2Engine(ctx.world.level) && !ctx.world.cc3dPace && (entity.x !== x || entity.y !== y)) delete entity.cc2Frame;
   // Like the original, a creature that could not move (a blocked decision, a held trap, a blocked forced move on a
   // slide tile) tries again on the next tick.
-  if (ready && entity.x === x && entity.y === y && entity.cooldownTicks > 0) entity.cooldownTicks = 0;
+  if (ready && entity.x === x && entity.y === y && entity.cooldownTicks > 0) clearCooldown(entity);
   else if (ready && alive && usesCc2Engine(ctx.world.level) && entity.cooldownTicks > 0 && !ctx.world.removedUids.has(entity.uid)) {
     // CC2 takes the step time from the destination: a step onto ice or a force floor lasts a share of the plain step.
     // Off a slide, a monster holding the speed boots steps twice as fast (Lexy attempt_step, the hasty trait, game.js:2188-2192).
@@ -1153,45 +1158,62 @@ export function stepClassicMonsterOutOfTurn(ctx: EpoxyContext, entity: RuntimeEn
  */
 function stepMonster(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   const w = ctx.world;
+  const fromLoadFloor = isOnLoadFloor(w, entity);
   if (!w.cc3dPace) return stepMonsterCore(ctx, entity);
   const def = ConfigRegistry.getEntityDef(entity.type);
   const floorFree = def?.ignoresSlidingFloors === true || def?.ignoresFloorEffects === true;
-  const slowdown = monsterSlowdown(w);
   const resting = (entity.restTicks ?? 0) > 0;
-  if (resting && --(entity.restTicks as number) === 0) delete entity.restTicks;
+  if (resting) {
+    countDown(slowsCountdowns(w), entity, 'restTicks');
+    if (entity.restTicks === 0) delete entity.restTicks;
+  }
   const ready = entity.cooldownTicks === 0;
   const fromX = entity.x;
   const fromY = entity.y;
-  const leftSlide = !floorFree && ConfigRegistry.getTile(w.terrain[fromY]?.[fromX]).slideType !== undefined;
-  // A resting monster decides nothing, but the floor still carries it.
-  if (ready && resting && !leftSlide) return true;
+  const leftSlide = !floorFree && !fromLoadFloor && ConfigRegistry.getTile(w.terrain[fromY]?.[fromX]).slideType !== undefined;
+  // A resting monster decides nothing, but the floor still carries it, and it leaves a teleport pad it was sent to.
+  if (ready && resting && !leftSlide && entity.teleportExit === undefined) return true;
   const queuedBefore = w.ccArrivals.length;
   const exitWanted = ready ? entity.teleportExit : undefined;
-  const alive = stepMonsterCore(ctx, entity);
+  let revealed = false;
+  const alive = stepMonsterCore(ctx, entity, () => (revealed = true));
   // A forced teleport exit that was blocked rests nothing (Cc3dSimulation forceStep does not call waitAfterNoMove).
   const exitBlocked = exitWanted !== undefined && entity.x === fromX && entity.y === fromY;
   if (!ready || !alive || entity.cooldownTicks === 0 || w.removedUids.has(entity.uid)) return alive;
   const rests = CC3D_RESTING_TYPES.includes(entity.type);
   if (entity.x === fromX && entity.y === fromY) {
     // A blocked or held monster tries again at once; a snappy and a nibble rest a step's worth first.
-    entity.cooldownTicks = 0;
-    if (rests && !exitBlocked) entity.restTicks = CC3D_REST_PHASE_TICKS * slowdown - 1;
+    clearCooldown(entity);
+    // A refused forced step (a teleport exit, the floor carrying it) starts no rest (cc3dEvidenceSpeedOrb.test.ts), and
+    // neither does a step that revealed a wall: the way was chosen (cc3dPlayStart.test.ts).
+    if (rests && !exitBlocked && !leftSlide && !revealed) setCountdown(slowsCountdowns(w), entity, 'restTicks', CC3D_REST_PHASE_TICKS, true);
     return alive;
   }
   // The forced exit step off a teleporter pad is the fast floor step.
   if (exitWanted !== undefined && entity.dir === exitWanted) {
-    entity.cooldownTicks = CC3D_MONSTER_FLOOR_STEP_TICKS * slowdown - 1;
+    setCountdown(slowsCountdowns(w), entity, 'cooldownTicks', CC3D_MONSTER_FLOOR_STEP_TICKS, true);
     retimeQueuedPresses(w, entity, queuedBefore);
     return alive;
   }
-  const enteredSlide = !floorFree && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined;
+  const enteredSlide = !floorFree && !holdsCc3dBomb(w, entity.x, entity.y) && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined;
   // A step the floor carried, or one that enters ice or a force floor, lasts the fast floor step.
-  if (leftSlide || enteredSlide) entity.cooldownTicks = CC3D_MONSTER_FLOOR_STEP_TICKS * slowdown - 1;
-  else if (rests) entity.cooldownTicks = CC3D_MONSTER_STEP_TICKS * slowdown - 1;
+  if (leftSlide || enteredSlide) setCountdown(slowsCountdowns(w), entity, 'cooldownTicks', CC3D_MONSTER_FLOOR_STEP_TICKS, true);
+  else if (rests) setCountdown(slowsCountdowns(w), entity, 'cooldownTicks', CC3D_MONSTER_STEP_TICKS, true);
   // A step they chose starts the rest, counted from the end of that step; a step the floor carried does not.
-  if (rests && !leftSlide) entity.restTicks = entity.cooldownTicks + CC3D_REST_PHASE_TICKS * slowdown;
+  if (rests && !leftSlide) setRestAfterStep(entity, CC3D_REST_PHASE_TICKS);
   retimeQueuedPresses(w, entity, queuedBefore);
   return alive;
+}
+
+/**
+ * A converted CC3D level: whether the monster still stands on the ice or the drawn force floor it was loaded on. As on the CC3D
+ * engine, that floor has no hold on it: it decides and steps as on plain floor until it has left the cell (cc3dPlayStart.test.ts).
+ * Never observed in the game.
+ */
+function isOnLoadFloor(w: EpoxyWorld, entity: RuntimeEntity): boolean {
+  if (!w.cc3dPace || entity.atLoadCell !== true) return false;
+  const tile = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
+  return tile.slideType === 'ice' || isDrawnForceFloor(tile);
 }
 
 /** The presses the monster queued in this step (from index `first` on) are applied when its step ends: the pass its cooldown runs out in. */
@@ -1202,7 +1224,7 @@ function retimeQueuedPresses(w: EpoxyWorld, entity: RuntimeEntity, first: number
   }
 }
 
-function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
+function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity, onReveal?: () => void): boolean {
   const w = ctx.world;
   // The record of a step end matters for the pass it happened in and the next one only; dropping it keeps the state key small.
   if (entity.stepEndedPass !== undefined && entity.stepEndedPass < currentEntityPass(w) - 1) {
@@ -1214,7 +1236,8 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   const yellowTank = isCc2YellowTank(w, entity);
   if (yellowTank) {
     if (entity.cooldownTicks > 0) {
-      entity.cooldownTicks--;
+      if (w.cc3dPace) countDown(slowsCountdowns(w), entity, 'cooldownTicks');
+      else entity.cooldownTicks--;
       // CC2 engine: a yellow tank's step end is recorded as any monster's, so a hazard removal and a button it stepped on find it.
       if (entity.cooldownTicks === 0 && usesCc2Engine(w.level) && !w.cc3dPace) {
         entity.stepEndedPass = currentEntityPass(w);
@@ -1223,13 +1246,14 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
       return true;
     }
     if (!w.ccPlans.has(entity.uid) && (entity.teleportExit === undefined || w.cc3dPace)) return true;
-  } else if (ConfigRegistry.getEntityDef(entity.type)?.steeredBy !== undefined) return true;
+  } else if (ConfigRegistry.getEntityDef(entity.type)?.steeredBy !== undefined && !(w.cc3dPace && (entity.cooldownTicks > 0 || entity.teleportExit !== undefined))) return true;
   // A mirror player moves with the player; on its own it is only carried by the floor (ice, a force floor).
   if (ConfigRegistry.getEntityDef(entity.type)?.mirrorsCharacter !== undefined) return stepMirrorFloor(ctx, entity);
   // A sleeping lurker never moves by itself; only the player's arrival next to it changes it.
   if (ConfigRegistry.getEntityDef(entity.type)?.movementPattern === STATIONARY_PATTERN) return true;
   if (entity.cooldownTicks > 0) {
-    entity.cooldownTicks--;
+    if (w.cc3dPace) countDown(slowsCountdowns(w), entity, 'cooldownTicks');
+    else entity.cooldownTicks--;
     // CC2 engine: the pass in which the countdown ends is the pass its step ends in (see RuntimeEntity.stepEndedPass).
     if (entity.cooldownTicks === 0 && usesCc2Engine(w.level) && !w.cc3dPace) {
       entity.stepEndedPass = currentEntityPass(w);
@@ -1239,10 +1263,13 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   }
 
   const def = ConfigRegistry.getEntityDef(entity.type);
-  // A step lasts interval + 1 ticks (the countdown, then the move); slow-time boots stretch the whole step.
+  // A step lasts interval + 1 ticks (the countdown, then the move); slow-time boots stretch the whole step. On the CC3D
+  // pace the speed orb stretches it as it counts down instead (cc3dCountdown).
   const interval = def?.moveIntervalTicks || DEFAULT_MONSTER_MOVE_INTERVAL_TICKS;
   const stepTicks = yellowTank || (w.ccRules && followsCcCadence(entity.type, usesCc2Engine(w.level))) ? ccStepTicks(entity.type) : interval + 1;
-  entity.cooldownTicks = stepTicks * monsterSlowdown(w) - 1;
+  // A CC3D pace step starts in the monster's own turn, which is its first tick.
+  if (w.cc3dPace) setCountdown(slowsCountdowns(w), entity, 'cooldownTicks', stepTicks, true);
+  else entity.cooldownTicks = stepTicks * monsterSlowdown(w) - 1;
 
   // A phasing monster (a wisp) is not held by a closed trap and touches no tile: terrain has no effect on it.
   const phases = def?.movementPattern === PHASE_LINE_PATTERN;
@@ -1262,7 +1289,7 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   // A rover decides each step with the behaviour of the monster it is imitating just now. Each decision is counted,
   // except while it slides (Lexy decides nothing then).
   const slideTileAt = ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]);
-  const sliding = slideTileAt.slideType !== undefined && !slideImmune(w, entity, slideTileAt);
+  const sliding = slideTileAt.slideType !== undefined && !slideImmune(w, entity, slideTileAt) && !isOnLoadFloor(w, entity);
   // On a CC2-engine level the decision pass has already counted a rover's decision (it holds a plan): not counted twice.
   const behaviour = sliding || w.ccPlans.has(entity.uid) ? emulatedDef(entity, def) : advanceEmulation(entity, def);
   let chosenDir: Direction | null;
@@ -1271,7 +1298,8 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   delete entity.teleportExit;
   // Wave 37 (PFPMT, actor order): the exit step out of a teleport pad carries the pre-pass frame of the step that put the monster there.
   delete entity.cc2ExitFrame;
-  if (exitDir !== undefined && canStep(w, entity, exitDir)) {
+  // A forced exit is no choice: on a converted CC3D level it takes a monster into a shot, and the arrival kills it.
+  if (exitDir !== undefined && canStep(w, entity, exitDir, !w.cc3dPace)) {
     chosenDir = exitDir;
     if (entity.cc2PadFrame !== undefined && usesCc2Engine(w.level) && !w.cc3dPace && w.cc2ActorOrder === true) entity.cc2ExitFrame = entity.cc2PadFrame;
   } else if (exitDir !== undefined && (usesCc2Engine(w.level) || w.cc3dPace)) {
@@ -1333,7 +1361,7 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
     // Lexy re-decides every tic a blocked rover waits, so a blocked rover counts one decision per tick.
     // A monster that draws its way at random (the CC3D omni) draws again next tick when the draw is blocked.
     if (def?.emulates !== undefined || def?.movementPattern === RANDOM_DRAW_PATTERN || def?.movementPattern === FORWARD_ELSE_DRAW_PATTERN) {
-      entity.cooldownTicks = 0;
+      clearCooldown(entity);
     }
     return true;
   }
@@ -1372,6 +1400,9 @@ function stepMonsterCore(ctx: EpoxyContext, entity: RuntimeEntity): boolean {
   if (!phases && revealOnAttempt(w, def, nx, ny)) {
     // No step: the exit frame is spent with the decision.
     delete entity.cc2ExitFrame;
+    // As on the CC3D engine, which turns a monster to its way before it judges the step (cc3dPlayStart.test.ts).
+    if (w.cc3dPace) entity.dir = moveDir;
+    onReveal?.();
     return true;
   }
   if (!phases && !floorFree) leaveSwivel(w, entity.x, entity.y, moveDir);
@@ -1634,6 +1665,8 @@ export function resolveMonsterArrival(
   if (rffDeferred) rffDefer(entity, rffStepStart(w, w.cc2PrePassMonsterFrame));
   const cycleDir = !rffSubject || rffDeferred ? undefined : forceCycleArrival(w, destTile);
   if (cycleDir) entity.dir = cycleDir;
+  // A converted CC3D level: every monster that arrives takes a turn of the shared counter, one the floor does not carry too.
+  if (w.cc3dPace && !rffSubject) forceCycleArrival(w, destTile);
 
   // CC2 engine: a monster arriving on the yellow button sets the pending decision of the yellow tanks, at its step end.
   if (destTile.buttonAction === STEER_MONSTERS_ACTION && entity.kind === 'monster' && usesCc2Engine(w.level)) {
@@ -1802,16 +1835,15 @@ function markStepEndFrames(
 }
 
 /**
- * The cooldown of a monster that a clone machine lets out onto the cell it stands on now, as CC3D's pushed step lasts: the
- * fast floor step onto ice or a force floor, the step of its kind otherwise (four ticks, eight for the omni), scaled by slow time.
+ * The ticks of the step of a monster that a clone machine lets out onto the cell it stands on now, as CC3D's pushed step
+ * lasts: the fast floor step onto ice or a force floor, the step of its kind otherwise (four ticks, eight for the omni).
  */
-export function cc3dReleaseCooldown(w: EpoxyWorld, entity: RuntimeEntity): number {
+export function cc3dReleaseStepTicks(w: EpoxyWorld, entity: RuntimeEntity): number {
   const def = ConfigRegistry.getEntityDef(entity.type);
   const floorFree = def?.ignoresSlidingFloors === true || def?.ignoresFloorEffects === true;
-  const slowdown = monsterSlowdown(w);
-  if (!floorFree && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined) return CC3D_MONSTER_FLOOR_STEP_TICKS * slowdown - 1;
-  if (CC3D_RESTING_TYPES.includes(entity.type)) return CC3D_MONSTER_STEP_TICKS * slowdown - 1;
-  return ((def?.moveIntervalTicks || DEFAULT_MONSTER_MOVE_INTERVAL_TICKS) + 1) * slowdown - 1;
+  if (!floorFree && !holdsCc3dBomb(w, entity.x, entity.y) && ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).slideType !== undefined) return CC3D_MONSTER_FLOOR_STEP_TICKS;
+  if (CC3D_RESTING_TYPES.includes(entity.type)) return CC3D_MONSTER_STEP_TICKS;
+  return (def?.moveIntervalTicks || DEFAULT_MONSTER_MOVE_INTERVAL_TICKS) + 1;
 }
 
 /** The collectible kind that an entity takes but never holds as a tool: keys are not tools (a mirror player keeps every key it takes, its own colour too). */
@@ -2120,7 +2152,8 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
   // A monster that ice and force floors do not carry (a blinky, a screamer) treats them as plain floor.
   // CC2 engine: Lexy ice has no on_ready, so a monster still on its ice load cell decides as on plain ground (make_actor_decision).
   // The wall followers and the ball keep their own load-cell decision (see LOAD_CELL_ICE_PATTERNS at the decision pass).
-  const loadIce = usesCc2Engine(w.level) && !w.cc3dPace && currentTile.slideType === 'ice' && monster.atLoadCell === true && !LOAD_CELL_ICE_PATTERNS.has(def.movementPattern ?? '');
+  const cc2LoadIce = usesCc2Engine(w.level) && !w.cc3dPace && currentTile.slideType === 'ice' && monster.atLoadCell === true && !LOAD_CELL_ICE_PATTERNS.has(def.movementPattern ?? '');
+  const loadIce = cc2LoadIce || isOnLoadFloor(w, monster);
   const slidesFree = ownDef?.ignoresSlidingFloors === true || slideImmune(w, monster, currentTile) || loadIce;
   // CC2 engine: an actor that slides (ice, force floor, a ghost on ice) decides its way with no collision check (Lexy game.js 1713-1722),
   // so these probes kill nobody (killCell false); the step probe of its move still does.
@@ -2148,6 +2181,12 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
     const native = !w.ccRules && !w.cc3dPace && !usesCc2Engine(w.level);
     const bounce = native && currentTile.cc3dCornerBounce !== true ? ((currentTile.deflectionMap?.[back] || back) as Direction) : back;
     if (canStep(w, monster, bounce, false)) return bounce;
+    // A converted CC3D level: shut in both ways, the monster stops sliding, faces the way back and from its next turn decides as
+    // on plain floor until it leaves the cell (Cc3dSimulation forceStep; cc3dEvidenceIceShut.test.ts).
+    if (w.cc3dPace) {
+      monster.dir = bounce;
+      monster.atLoadCell = true;
+    }
     return null;
   }
 
@@ -2236,6 +2275,8 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
     return null;
   }
 
+  if (w.cc3dPace && (monster.type === 'legs_green' || monster.type === 'legs_red')) return chooseCc3dLegsDirection(w, monster, monster.type);
+
   const turnOrder = def.turnOrder || ['FORWARD'];
   for (const rel of turnOrder) {
     const candidateDir = applyRelativeTurn(monster.dir, rel);
@@ -2252,6 +2293,25 @@ export function chooseMonsterDirection(w: EpoxyWorld, monster: RuntimeEntity, de
   // A classic monster boxed in turns to face its last candidate (every classic-rules level, CC2 imports included).
   if (w.ccRules && followsCcCadence(monster.type, usesCc2Engine(w.level)) && turnOrder.length > 0) {
     monster.dir = applyRelativeTurn(monster.dir, turnOrder[turnOrder.length - 1]);
+  }
+  return null;
+}
+
+/** The plate tiles of a converted CC3D level, one per colour, and the turns of CC3D_LEGS_PATTERNS. */
+const CC3D_PLATE_PREFIX = 'pressure_plate_';
+const CC3D_PLATE_COLORS = ['red', 'green', 'blue', 'yellow'] as const;
+const CC3D_LEGS_TURNS = { F: 'FORWARD', R: 'RIGHT', L: 'LEFT', B: 'BACK' } as const;
+
+/**
+ * A converted CC3D level: the legs try the ways of the plate under them, as on the CC3D engine (CC3D_LEGS_PATTERNS,
+ * cc3dPlayStart.test.ts); '?' is one draw among the four ways, and a blocked draw is a wait.
+ */
+function chooseCc3dLegsDirection(w: EpoxyWorld, monster: RuntimeEntity, type: 'legs_green' | 'legs_red'): Direction | null {
+  const under = w.terrain[monster.y][monster.x];
+  const colour = CC3D_PLATE_COLORS.find((c) => under === `${CC3D_PLATE_PREFIX}${c}`) ?? 'none';
+  for (const way of CC3D_LEGS_PATTERNS[type][colour]) {
+    const dir = way === '?' ? ORDERED_DIRECTIONS[w.rng.nextInt(0, ORDERED_DIRECTIONS.length - 1)] : applyRelativeTurn(monster.dir, CC3D_LEGS_TURNS[way]);
+    if (canStep(w, monster, dir)) return dir;
   }
   return null;
 }
@@ -2287,12 +2347,15 @@ function meltIceBlockAhead(w: EpoxyWorld, monster: RuntimeEntity, dir: Direction
   const ny = monster.y + vec.dy;
   if (!isInBounds(w, nx, ny) || isEdgeBlocked(w, monster.x, monster.y, nx, ny, dir)) return false;
   const block = getEntityAt(w, nx, ny);
-  if (block === undefined || block.kind !== 'block' || (block.isSliding && !cc2)) return false;
+  // CC3D melts a sliding block too while it rests: between two steps of its slide, or held by a force floor against a wall.
+  if (block === undefined || block.kind !== 'block' || (block.isSliding && !cc2 && !(w.cc3dPace && block.cooldownTicks === 0))) return false;
+  // CC3D melts a block that rests (remaining 0): one still taking its pushed step (arrivalTicks) is not melted yet.
+  if (w.cc3dPace && block.arrivalTicks !== undefined) return false;
   const melted = ConfigRegistry.getEntityDef(block.type)?.meltsInFireTo;
   if (melted === undefined) return false;
   const terrainId = w.terrain[ny][nx];
   if (cc2 && !isCc2FloorLike(w, terrainId) && ConfigRegistry.getTile(terrainId).forbiddenItem === undefined) return false;
-  if (cc2 || terrainId === FLOOR_TILE_ID) w.terrain[ny][nx] = melted;
+  if (cc2 || meltChangesFloor(w, nx, ny)) w.terrain[ny][nx] = melted;
   removeEntity(w, block.uid);
   if (cc2) leaveSplash(w, nx, ny);
   if (cc2 && !w.cc3dPace) (w.cc2IceMelters ??= new Set<number>()).add(monster.uid);
@@ -2312,9 +2375,6 @@ function meltIceWhileHeld(w: EpoxyWorld, entity: RuntimeEntity, from: Direction)
   if (def?.meltsIceBlocks !== true) return;
   for (const rel of def.turnOrder || ['FORWARD']) {
     const dir = applyRelativeTurn(from, rel);
-    // CC3D melts a block that rests (remaining 0): one still taking its pushed step (arrivalTicks) is not melted yet.
-    const vec = DIRECTION_VECTORS[dir];
-    if (getEntityAt(w, entity.x + vec.dx, entity.y + vec.dy)?.arrivalTicks !== undefined) continue;
     if (meltIceBlockAhead(w, entity, dir, false)) return;
   }
 }
@@ -2360,6 +2420,11 @@ function canopyStopsStep(w: EpoxyWorld, def: EntityDefinition | undefined, fromX
 
 /** A step the monster takes on its own: a block in the way counts as free when the monster pushes and the push would succeed. */
 function canStep(w: EpoxyWorld, monster: RuntimeEntity, wanted: Direction, killCell = true): boolean {
+  // CC3D: a monster never chooses a cell that holds a shot; a forced step into one (killCell false for its probes) still kills.
+  if (killCell && w.cc3dPace && w.shots.length > 0) {
+    const vec = DIRECTION_VECTORS[wanted];
+    if (shotAt(w, monster.x + vec.dx, monster.y + vec.dy)) return false;
+  }
   // CC2 engine: a monster that considers stepping onto a block splash erases it (Lexy: any non-player actor). On CC2 pace it must be
   // able to leave its own cell first (Lexy check_movement runs can_actor_leave_cell before can_actor_enter_cell: thin walls, closed
   // traps, track redirect) and no canopy may stop the entry (the canopy layer comes before the actor layer holding the splash).
@@ -2511,7 +2576,8 @@ export function canMonsterEnter(
   // CC2 engine: a monster holding the steel foil that probes a wall turns it to steel, as the player does (Lexy wall.on_bumped fires in
   // the decision, move and teleport checks, game.js:1765, 2166, 2439; tiletypes.js:393-400). The terrain is read after the bump.
   if (usesCc2Engine(w.level) && !w.cc3dPace && monster.heldTools !== undefined) foilBumpedWall(w, nx, ny, monster.heldTools);
-  const destTileId = w.terrain[ny][nx];
+  // A converted CC3D level: a bomb lying on top of the cell is all a monster reads there (holdsCc3dBomb).
+  const destTileId = holdsCc3dBomb(w, nx, ny) ? FLOOR_TILE_ID : w.terrain[ny][nx];
   const destTile = ConfigRegistry.getTile(destTileId);
   // CC2 engine: a hint bars every monster but the ghost, the rover, the rolling ball and the mirrors (Lexy hint blocks_collision
   // holds block_cc1 and monster_typical, which those lack).

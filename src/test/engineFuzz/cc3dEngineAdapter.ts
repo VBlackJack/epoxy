@@ -346,11 +346,11 @@ export class Cc3dFuzzAdapter implements FuzzEngineAdapter {
       seen.add(mob.uid);
       if (mob.uid >= w.nextUid) violations.push(`mob ${mob.uid} ${mob.kind} is not below the next id ${w.nextUid}`);
       if (!onBoard(mob.x, mob.y)) violations.push(`mob ${mob.uid} ${mob.kind} is off the board at ${mob.x},${mob.y}`);
-      if (!Number.isInteger(mob.remaining) || mob.remaining < 0) violations.push(`mob ${mob.uid} ${mob.kind} has ${mob.remaining} ticks left in its step`);
+      if (!Number.isInteger(mob.remaining) || mob.remaining < 0) violations.push(`mob ${mob.uid} ${mob.kind} has ${mob.remaining} half ticks left in its step`);
     }
     const player = w.player;
     if (!onBoard(player.x, player.y)) violations.push(`the player is off the board at ${player.x},${player.y}`);
-    if (!Number.isInteger(player.remaining) || player.remaining < 0 || player.remaining > player.duration) violations.push(`the player has ${player.remaining} of ${player.duration} ticks left in its step`);
+    if (!Number.isInteger(player.remaining) || player.remaining < 0 || player.remaining > player.duration) violations.push(`the player has ${player.remaining} of ${player.duration} half ticks left in its step`);
     for (const color of KEY_COLORS) {
       const count = player.keys[color];
       if (!Number.isInteger(count) || count < 0) violations.push(`the player holds ${count} ${color} key(s)`);

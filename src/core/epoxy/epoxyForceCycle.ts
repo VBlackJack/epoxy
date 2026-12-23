@@ -17,6 +17,7 @@
 import { FORCE_CYCLE_ORDER } from '../../config/constants';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import type { Direction, PlayerState, RuntimeEntity, TileDefinition } from '../types';
+import { clearCooldown } from './cc3dCountdown';
 import { usesCc2Engine } from './ccRules';
 import type { EpoxyWorld } from './epoxyWorld';
 
@@ -161,7 +162,7 @@ export function drawRffLoadEntity(w: EpoxyWorld, e: RuntimeEntity, subject: bool
   delete e.atLoadCell;
   if (e.kind === 'block') {
     e.isSliding = true;
-    e.cooldownTicks = 0;
+    clearCooldown(e);
     e.cc2RffStuck = true;
   }
 }

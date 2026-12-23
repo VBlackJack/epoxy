@@ -120,6 +120,19 @@ describe('monster loaded on ice (IL)', () => {
     expect(monsterOf(engine, BUG).atLoadCell).toBeUndefined();
   });
 
+  // The mark is for ice alone on a CC2-engine level: a turning or random floor under a loaded monster carries it at once.
+  it.each(['force_cycle', 'force_random'])('marks nothing for a monster loaded on %s, which leaves it from the first tick', (floor) => {
+    const engine = load('cc2', { terrain: { [`${START_X},${ROOM_ROW}`]: floor }, entities: [{ type: BUG, x: START_X, y: ROOM_ROW, dir: 'E' }] });
+    expect(monsterOf(engine, BUG).atLoadCell).toBeUndefined();
+    const cells: string[] = [];
+    for (let i = 0; i < 16; i++) {
+      engine.tick();
+      const bug = monsterOf(engine, BUG);
+      if (i % 4 === 0) cells.push(`${bug.x},${bug.y}${bug.dir}`);
+    }
+    expect(cells).toEqual(['7,5E', '7,4N', '6,4W', '6,5S']);
+  });
+
   it('leaves a classic level and a native level without the mark', () => {
     for (const mode of ['cc', 'native'] as const) {
       const engine = load(mode, placed('N'));

@@ -19,12 +19,13 @@ import { DIRECTION_VECTORS } from '../../config/constants';
 import { STEER_MONSTERS_ACTION } from '../coreConstants';
 import { Direction, RuntimeEntity } from '../types';
 import { attemptPushBlock } from './epoxyBlocks';
+import { returnSpentTick, setCountdown } from './cc3dCountdown';
 import { CC2_FRAMES_PER_TICK } from './epoxyForceCycle';
 import { railRedirect } from './epoxyRailsCc2';
 import { leaveSwivel } from './epoxySwivels';
 import { usesCc2Engine } from './ccRules';
-import { canMonsterEnter, resolveMonsterArrival } from './epoxyMonsters';
-import { EpoxyContext, EpoxyWorld, getEntityAt, isCellClosedTrap, monsterLeavesCell, placeEntity, playerAtCell } from './epoxyWorld';
+import { canMonsterEnter, cc3dReleaseStepTicks, resolveMonsterArrival } from './epoxyMonsters';
+import { EpoxyContext, EpoxyWorld, getEntityAt, isCellClosedTrap, monsterLeavesCell, placeEntity, playerAtCell, slowsCountdowns } from './epoxyWorld';
 
 /** Whether the entity is a monster that moves only when a steering pad is worked. */
 function isSteered(entity: RuntimeEntity): boolean {
@@ -97,6 +98,10 @@ function steeringOrder(w: EpoxyWorld, dir: Direction): RuntimeEntity[] {
  * One steered step of `entity` in `dir`, as a normal monster step with two differences: the block in the
  * way is pushed (when the definition says so, one block, never onto the live player) and the step is
  * taken at once. Returns 'killed' when the arrival killed the player, 'moved' or 'stayed' otherwise.
+ *
+ * On a converted CC3D level the step takes time as any monster's does: a golem still in a step, or waiting to leave a
+ * teleport pad, ignores the control, and it pushes a whole line of blocks as the player does (Cc3dSimulation stepMob;
+ * cc3dEvidenceGolemStep.test.ts).
  */
 function stepSteered(ctx: EpoxyContext, entity: RuntimeEntity, wanted: Direction): 'moved' | 'stayed' | 'killed' {
   const w = ctx.world;
@@ -104,6 +109,7 @@ function stepSteered(ctx: EpoxyContext, entity: RuntimeEntity, wanted: Direction
   const dir = railRedirect(w, entity.x, entity.y, wanted, 'walker');
   if (ConfigRegistry.getTile(w.terrain[entity.y]?.[entity.x]).isCloneMachine) return 'stayed';
   if (isCellClosedTrap(w, entity.x, entity.y)) return 'stayed';
+  if (w.cc3dPace && (entity.cooldownTicks > 0 || entity.teleportExit !== undefined)) return 'stayed';
   if (!canMonsterEnter(w, entity, dir, true)) return 'stayed';
 
   const vec = DIRECTION_VECTORS[dir];
@@ -116,7 +122,7 @@ function stepSteered(ctx: EpoxyContext, entity: RuntimeEntity, wanted: Direction
     const behindX = nx + vec.dx;
     const behindY = ny + vec.dy;
     if (playerAtCell(w, behindX, behindY) !== undefined) return 'stayed';
-    if (!attemptPushBlock(ctx, occupant, dir, false)) return 'stayed';
+    if (!attemptPushBlock(ctx, occupant, dir, w.cc3dPace, false, undefined, w.cc3dPace)) return 'stayed';
     if (!w.player.alive) return 'killed';
     // The pushed block may have sunk, burned or slid on, but it never stays in the cell.
     // The push may also have closed the cell (a toggle wall from a green button): judge it again, occupant included.
@@ -128,7 +134,22 @@ function stepSteered(ctx: EpoxyContext, entity: RuntimeEntity, wanted: Direction
   monsterLeavesCell(w, entity);
   placeEntity(w, entity, nx, ny);
   entity.dir = dir;
-  return resolveMonsterArrival(ctx, entity, true) ? 'moved' : 'killed';
+  if (!w.cc3dPace) return resolveMonsterArrival(ctx, entity, true) ? 'moved' : 'killed';
+  // The step starts now, so what it queues is timed from now; the golem that has not had its turn yet in this pass
+  // then counts that turn down, so its first tick is given back (as for a monster a clone machine lets out).
+  const seen = w.entityPassSeen.has(entity.uid);
+  setCountdown(slowsCountdowns(w), entity, 'cooldownTicks', cc3dReleaseStepTicks(w, entity), true);
+  const queued = w.ccArrivals.length;
+  const alive = resolveMonsterArrival(ctx, entity, true);
+  if (alive && !seen && w.entities.includes(entity) && entity.cooldownTicks > 0) {
+    returnSpentTick(slowsCountdowns(w), entity);
+    // At half speed that turn only takes half a tick and moves what the arrival queued one pass on (runEntityPass),
+    // so it is queued one pass sooner.
+    if (slowsCountdowns(w)) {
+      for (let i = queued; i < w.ccArrivals.length; i++) if (w.ccArrivals[i].uid === entity.uid) w.ccArrivals[i].due -= 1;
+    }
+  }
+  return alive ? 'moved' : 'killed';
 }
 
 /**

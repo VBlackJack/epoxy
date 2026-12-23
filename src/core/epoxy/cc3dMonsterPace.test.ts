@@ -25,7 +25,7 @@ import { pressesPlate } from './epoxyWorld';
 import type { EpoxyWorld } from './epoxyWorld';
 
 /**
- * The monsters of a CC3D level converted to Epoxy keep the CC3D cadence: they decide at tick 0, a step lasts four ticks
+ * The monsters of a CC3D level converted to Epoxy keep the CC3D cadence: once play has started they decide on the next tick, a step lasts four ticks
  * (two when the floor carries the monster or it enters ice or a force floor), a blocked monster tries again at once, a
  * monster works a plate only once its step has ended, its button press takes effect when the step ends, and a block that
  * rests on a force floor at the start is carried as play starts. Native levels and levels of the classic rules are unchanged.
@@ -76,6 +76,7 @@ function corridor(cells: string[], entities: EntityPlacement[], flavor: Flavor, 
 function start(cells: string[], entities: EntityPlacement[], flavor: Flavor, playerX = PLAYER_X): { engine: GameEngine; w: EpoxyWorld } {
   const engine = new GameEngine();
   engine.loadLevel(corridor(cells, entities, flavor, playerX));
+  engine.beginPlayForTests();
   return { engine, w: (engine as unknown as { w: EpoxyWorld }).w };
 }
 
@@ -108,7 +109,7 @@ const FORCE_LANE = [FLOOR, ...Array.from({ length: 24 }, () => 'force_e')];
 const BOUNCER_AT = (x: number, dir: Direction = 'E'): EntityPlacement[] => [{ type: 'bouncer', x, y: ROW_Y, dir }];
 
 describe('the first step', () => {
-  it('is taken at tick 0 on a converted level, after the first interval on a native one', () => {
+  it('is taken on the first tick once play has started on a converted level, after the first interval on a native one', () => {
     const converted = start(OPEN_FLOOR, BOUNCER_AT(4), 'converted');
     expect(monsterOf(converted.w).cooldownTicks).toBe(0);
     expect(stepTicks(converted.engine, converted.w)[0]).toBe(1);
@@ -205,7 +206,9 @@ describe('a blocked monster', () => {
     const { engine, w } = start(cells, [{ type: 'snappy', x: 3, y: ROW_Y, dir: 'W' }], 'converted', 1);
     w.player.boots.add(SLOW_TIME);
     engine.tick();
-    expect(monsterOf(w).restTicks).toBe(REST_PHASE_TICKS * SLOW_FACTOR - 1);
+    // Seven half ticks of the rest are left, one taken a tick: four ticks of countdown, the first half of them spent.
+    expect(monsterOf(w).restTicks).toBe(REST_PHASE_TICKS);
+    expect(monsterOf(w).cc3dHalfRest).toBe(true);
   });
 });
 

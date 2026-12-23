@@ -122,7 +122,7 @@ export function toMarkdown(report: FuzzReport): string {
     `Seeds ${report.seedStart} to ${report.seedStart + report.seedCount - 1}${maps.some((map) => map.family) ? ' of each family' : ''}, ${report.moves} moves per map.`,
     ...(modes.some((mode) => NON_BLOCKING_MODES.has(mode)) ? [`A comparison lists ${[...NON_BLOCKING_MODES].join(', ')} without blocking on it.`] : []),
     ...(modes.includes('midstep')
-      ? ['In midstep Epoxy is given a press made during a step when the CC3D engine uses it: that Epoxy would refuse it before is not compared.']
+      ? ['In midstep Epoxy is handed a press made during a step when the CC3D engine uses it: its own keeping of a press is not exercised here (cc3dEvidenceKeptPress.test.ts does).']
       : []),
     'Mismatches leave out `end_tick` (Epoxy ends the level at the start of the last step, same end), counted apart.',
     '',

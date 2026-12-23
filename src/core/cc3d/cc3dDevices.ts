@@ -81,7 +81,7 @@ function isPressed(world: World, index: number, color: Cc3dColor | undefined): b
   const at = pointOf(world, index);
   if (player.alive && player.remaining === 0 && player.x === at.x && player.y === at.y) return true;
   const mob = world.occupancy.get(index);
-  return mob !== undefined && !mob.floating && mob.remaining === 0 && pressesPlate(mob, color);
+  return mob !== undefined && mob.remaining === 0 && pressesPlate(mob, color);
 }
 
 // -------------------------------------------------------------- hold doors
@@ -178,10 +178,16 @@ function activateMachine(ctx: RuleContext, machineIndex: number): void {
 
 /**
  * Every blue golem turns round and moves again when a switch-pressing mob STARTS its step onto a blue control;
- * a golem doing so reverses too [S; U for the golem itself, 10.1 item 2].
+ * a golem doing so reverses too [S; U for the golem itself, 10.1 item 2]. A golem sliding on ice turns its slide
+ * round with it, or the control would have no effect on it [U].
  */
 function reverseGolems(world: World): void {
-  for (const mob of world.mobs) if (mob.kind === 'golem_blue') mob.dir = opposite(mob.dir);
+  for (const mob of world.mobs) {
+    if (mob.kind !== 'golem_blue') continue;
+    mob.dir = opposite(mob.dir);
+    const under = actingTerrain(world.cells[mob.y * world.width + mob.x]).kind;
+    if (mob.drift && (under === 'ice' || under === 'ice_corner')) mob.drift = mob.dir;
+  }
 }
 
 /**
@@ -194,7 +200,7 @@ function moveYellowGolems(ctx: RuleContext, dir: Direction): void {
   const along = (g: MobState): number => (dir === 'E' ? -g.x : dir === 'W' ? g.x : dir === 'S' ? -g.y : g.y);
   const golems = ctx.world.mobs.filter((m) => m.kind === 'golem_yellow').sort((a, b) => along(a) - along(b));
   for (const golem of golems) {
-    if (golem.remaining === 0 && !golem.floating) ctx.stepMob(golem, dir);
+    if (golem.remaining === 0) ctx.stepMob(golem, dir);
   }
 }
 

@@ -76,6 +76,7 @@ function build(layout: Layout, flavor: Flavor): { engine: GameEngine; w: EpoxyWo
   const flavored = flavor === 'converted' ? ({ ...level, cc3dSource: {} } as unknown as CompiledLevel) : flavor === 'cc' ? { ...level, rulesFlavor: 'cc' as const } : level;
   const engine = new GameEngine();
   engine.loadLevel(flavored);
+  engine.beginPlayForTests();
   return { engine, w: (engine as unknown as { w: EpoxyWorld }).w };
 }
 

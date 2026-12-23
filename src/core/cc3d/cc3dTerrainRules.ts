@@ -74,11 +74,20 @@ export function playerSurvivesSlime(player: PlayerData): boolean {
 }
 
 /**
+ * Whether a monster steps onto the bridge a colour block left in water [U: not observed]. Bridges are plain floor for
+ * every mover; this is the one place that answers for monsters.
+ */
+export function monsterMayEnterBridge(): boolean {
+  return true;
+}
+
+/**
  * The terrain a monster enters [U genre default, one table in cc3dMonsterTraits]:
  * never gravel, sand, dirt, slime, bombs or the exit; water and fire only
  * with the matching immunity.
  */
 export function monsterMayEnterTerrain(monster: MobState, terrain: Cc3dTerrain): boolean {
+  if (terrain.kind === 'bridge') return monsterMayEnterBridge();
   if (MONSTER_TRAITS[monster.kind]?.entersTerrain.includes(terrain.kind)) return true;
   if (terrain.kind === 'slime') return isImmune(monster, 'slime');
   if (TERRAIN_REFUSED_BY_MONSTERS.includes(terrain.kind)) return false;
@@ -101,7 +110,7 @@ function classOf(actor: Actor): MoverClass {
   return isBlockKind(actor.kind) ? 'block' : 'monster';
 }
 
-/** Blocks that fill water: a dirt block makes dirt, an ice block ice, a colour block floats [P]/[U]. */
+/** Blocks that fill water: a dirt block makes dirt, an ice block ice, a colour block a bridge [P]/[U]. */
 const BLOCKS_THAT_ENTER_WATER: readonly string[] = ['block_dirt', 'block_ice', 'block_color'];
 /** Only an ice block enters fire, and melts into water [U]. */
 const BLOCKS_THAT_ENTER_FIRE: readonly string[] = ['block_ice'];

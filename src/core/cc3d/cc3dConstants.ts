@@ -39,8 +39,14 @@ export const STEP_TICKS = {
   slow: 8
 } as const;
 
-/** While the player holds the speed orb, monster-started steps and rests take this many times longer. */
-export const SPEED_ORB_SLOWDOWN = 2;
+/**
+ * Step and rest countdowns are held in units, so that the speed orb's half speed stays in whole numbers: a tick takes
+ * two units, and one unit from every mob (never the player) while he holds the orb. The orb is read on every tick, so
+ * it also acts in the middle of a step [P, play log session 6; cc3dSpeedOrb.test.ts].
+ * The player takes it as his step onto it starts, so it slows the steps already running from that tick [P].
+ */
+export const UNITS_PER_TICK = 2;
+export const SLOWED_UNITS_PER_TICK = 1;
 
 /** Cells a security bot's beam covers [U guess; the free run in front of regular bots peaks at 3 in the data]. */
 export const BOT_BEAM_LENGTH = 3;

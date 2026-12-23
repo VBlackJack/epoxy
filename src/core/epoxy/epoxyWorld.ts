@@ -17,7 +17,7 @@
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
-import { BLOCK_TARGET_TILE_ID, BLUE_REVERSE_ACTION, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, toggleParityBitOf, toggleWallOtherForm } from '../coreConstants';
+import { BLOCK_TARGET_TILE_ID, BLUE_REVERSE_ACTION, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, toggleParityBitOf, toggleWallOtherForm, RECESSED_WALL_TILE_ID } from '../coreConstants';
 import { cellEdgeMask, isEdgeBlockedAt } from '../EdgeRules';
 import { SeededRandom } from '../Random';
 import { underlayAt, underlayMap } from '../Underlays';
@@ -57,6 +57,14 @@ import {
 export const DEFAULT_TELEPORT_GROUP = '';
 /** The world's play start tick while the player has not taken a first step. */
 export const NO_PLAY_START_TICK = -1;
+
+/**
+ * Whether a converted CC3D level still waits for play to start. Until then no monster, block or shot takes a turn
+ * (cc3dPlayStart.test.ts). Always false on every other level.
+ */
+export function awaitsCc3dPlayStart(w: EpoxyWorld): boolean {
+  return w.cc3dPace && w.playStartTick === NO_PLAY_START_TICK;
+}
 /** Level score factor before any multiplier item is picked up. */
 export const BASE_LEVEL_SCORE_MULTIPLIER = 1;
 
@@ -257,7 +265,7 @@ export interface EpoxyWorld {
    * exit step. Transient: set and deleted inside one call (settleFrameArrival), never saved in a snapshot nor read by the hidden key.
    */
   cc2SettleFrame?: 0 | 1;
-  /** CC2 engine: the tick counter, kept by GameEngine (set at every tick and restored by undo); read by the pad jump marks (Cc2PadJump). */
+  /** The tick counter, kept by GameEngine (set at every tick and restored by undo); read by the CC2 pad jump marks (Cc2PadJump) and by the push of a converted CC3D bot. */
   cc2TickSerial?: number;
   /**
    * CC2 engine, wave 30: true while a monster is ejected out of turn from a trap, so its button press is queued to its step end like a
@@ -447,7 +455,7 @@ export interface EpoxyWorld {
   cc2BallLaunchUid?: number;
   /** The launchers (by cell key) that already fired in this tick; a launcher fires at most once per tick. Transient. */
   firedLaunchers: Set<string>;
-  /** Tick of the player's first step (NO_PLAY_START_TICK until then); only turret levels read it. */
+  /** Tick play started at (NO_PLAY_START_TICK until then); only turret levels and converted CC3D levels read it. */
   playStartTick: number;
   /** The level's signal network; undefined on a level without one, which every signal step then skips. */
   signals: SignalRuntime | undefined;
@@ -807,6 +815,11 @@ export function monsterSlowdown(w: EpoxyWorld): number {
     factor = Math.max(factor, ConfigRegistry.getTile(bootId).slowsMonsters ?? NORMAL_MONSTER_SLOWDOWN);
   }
   return factor;
+}
+
+/** Whether the countdowns of a converted CC3D level (cc3dCountdown) run at half speed now. */
+export function slowsCountdowns(w: EpoxyWorld): boolean {
+  return w.cc3dPace && monsterSlowdown(w) > NORMAL_MONSTER_SLOWDOWN;
 }
 
 /** Player step factor when no held boots haste the player. */
@@ -1678,9 +1691,11 @@ export function monsterLeavesCell(w: EpoxyWorld, entity: RuntimeEntity): void {
   const def = ConfigRegistry.getEntityDef(entity.type);
   const afloat = def?.leavesTurtlesAfloat === true;
   const tile = ConfigRegistry.getTile(w.terrain[entity.y][entity.x]);
+  // CC3D raises a push-up wall behind any monster that leaves it, not only one that walks turtles (cc3dEvidenceBombAndWall.test.ts).
+  const raisesWall = w.cc3dPace && w.terrain[entity.y][entity.x] === RECESSED_WALL_TILE_ID;
   if (tile.barsMonsters !== undefined || tile.heldWhileOccupied === true || tile.buttonAction === 'hold_trap') {
     leaveCell(w, entity.x, entity.y, { leaver: entity, afloat });
-  } else if (def?.entersTurtles === true && !afloat) {
+  } else if (raisesWall || (def?.entersTurtles === true && !afloat)) {
     leaveCell(w, entity.x, entity.y);
   }
 }
@@ -1748,6 +1763,11 @@ export function isTrapOpenedByWireOnly(w: EpoxyWorld, tx: number, ty: number): b
   if (ConfigRegistry.getTile(w.terrain[ty]?.[tx]).wiredTrap !== true || !isWiredTrapPowered(w, tx, ty)) return false;
   const links = w.trapLinksByTrap.get(cellKey(tx, ty));
   return !(links !== undefined && links.some((link) => isButtonPressed(w, link.buttonX, link.buttonY)));
+}
+
+/** A force floor whose way is drawn: random or turning. On a converted CC3D level it has none before something enters it. */
+export function isDrawnForceFloor(tile: TileDefinition): boolean {
+  return tile.slideType === 'force' && (tile.forceDirection === 'RANDOM' || tile.forceCycle === true);
 }
 
 export function isCellClosedTrap(w: EpoxyWorld, tx: number, ty: number): boolean {

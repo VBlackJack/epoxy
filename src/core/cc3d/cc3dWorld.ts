@@ -17,7 +17,7 @@
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
 import type { VisualEventKind } from '../PlayEngine';
 import type { BeamCell, Direction } from '../types';
-import { DeathCause, PLAYER_START_FACING, RANDOM_FORCE_ORDER, SPEED_ORB_SLOWDOWN } from './cc3dConstants';
+import { DeathCause, PLAYER_START_FACING, RANDOM_FORCE_ORDER, SLOWED_UNITS_PER_TICK, UNITS_PER_TICK } from './cc3dConstants';
 import { indicesWithLayer, trapTargets } from './cc3dLinks';
 import type { Cc3dCell, Cc3dColor, Cc3dItemKind, Cc3dLevel, Cc3dMobKind, Cc3dTerrain } from './model';
 import { CC3D_FLOOR_LIKE_KINDS, cellIndex, topTerrain } from './model';
@@ -38,9 +38,9 @@ export interface Mover {
   x: number;
   y: number;
   dir: Direction;
-  /** Ticks left in the step in progress; 0 at rest. */
+  /** Units left in the step in progress (see unitsPerTick); 0 at rest. */
   remaining: number;
-  /** Length in ticks of the step in progress. */
+  /** Length in units of the step in progress. */
   duration: number;
   /** The step in progress was forced (ice, force floor, teleport exit), not chosen. */
   carried: boolean;
@@ -59,10 +59,11 @@ export interface MobState extends Mover {
   kind: Cc3dMobKind;
   color?: Cc3dColor;
   mirror?: string;
-  /** A colour block that floats on water as a bridge: it no longer moves. */
-  floating: boolean;
-  /** The mob decides no new chosen step before this world tick (Snappy, Nibble rests; Omni blocked draws). */
-  restUntilTick: number;
+  /**
+   * Units left before the mob decides a new chosen step (Snappy, Nibble rests). It counts down on every turn of the mob,
+   * also during a step of the floor.
+   */
+  rest: number;
   /** Omni only: it has stood on slime and now leaves slime behind. Clones do not inherit it. */
   slimed?: boolean;
 }
@@ -74,6 +75,8 @@ export interface PlayerData extends Mover {
   keys: Record<Cc3dColor, number>;
   /** Oldest first, at most MAX_TOOLS. */
   tools: Cc3dItemKind[];
+  /** The step in progress took the item of its cell as it started (takeOnEntry); absent otherwise. */
+  tookOnEntry?: boolean;
 }
 
 export type Actor = PlayerData | MobState;
@@ -170,9 +173,25 @@ export function isBlockKind(kind: Cc3dMobKind): boolean {
   return BLOCK_KINDS.includes(kind);
 }
 
-/** 2 while the player holds the speed orb, else 1: how much longer monster-started steps and rests take [U, 07 section 7.7]. */
-export function speedOrbFactor(world: World): number {
-  return world.player.tools.includes('orb_speed') ? SPEED_ORB_SLOWDOWN : 1;
+/** The units of a length given in ticks at normal speed. */
+export function stepUnits(ticks: number): number {
+  return ticks * UNITS_PER_TICK;
+}
+
+/**
+ * The units one tick takes from a countdown of the actor. While the player holds the speed orb every mob loses half as
+ * much: monsters, the blocks he pushes and blocks on ice or force floors [P]; shots, mobs let out of a clone machine and
+ * ice block chains by the same rule, not observed. The player keeps his pace [P]. He holds it from the start of his step
+ * onto it, so running steps slow in mid-step [P]. Not observed: whether that is this tick or the next, a pickup while he
+ * already walks or slides, losing the orb, the order on a tools gate, a device under the orb, a block pushed off it.
+ */
+export function unitsPerTick(world: World, actor: Actor): number {
+  return actor.kind !== 'player' && world.player.tools.includes('orb_speed') ? SLOWED_UNITS_PER_TICK : UNITS_PER_TICK;
+}
+
+/** The ticks a countdown still takes at the speed it runs at now; what is left over takes a whole tick. */
+export function ticksLeft(world: World, actor: Actor): number {
+  return Math.ceil(actor.remaining / unitsPerTick(world, actor));
 }
 
 export function neighbour(cell: Cell, dir: Direction): Cell {
@@ -241,11 +260,6 @@ export function mobAt(world: World, at: Cell, except?: Actor): MobState | undefi
   return found !== undefined && found !== except ? found : undefined;
 }
 
-/** True when a floating colour block lies on the cell (water there is a bridge). */
-export function hasFloatingBlock(world: World, at: Cell): boolean {
-  return world.occupancy.get(cellIndex(world, at.x, at.y))?.floating === true;
-}
-
 /** The direction of the next entry onto a random force floor; every entry by any mob counts. */
 export function nextRandomForceDirection(world: World): Direction {
   const dir = RANDOM_FORCE_ORDER[world.randomForceCounter % RANDOM_FORCE_ORDER.length];
@@ -269,8 +283,7 @@ export function spawnShot(world: World, shooter: Cell, dir: Direction): MobState
     ...newMover(shooter.x, shooter.y, dir),
     uid: world.nextUid++,
     kind: 'shot',
-    floating: false,
-    restUntilTick: 0
+    rest: 0
   };
   world.mobs.push(shot);
   world.shots.push(shot);
@@ -290,8 +303,7 @@ export function spawnCopy(world: World, template: MobState, dir: Direction): Mob
     kind: template.kind,
     color: template.color,
     mirror: template.mirror,
-    floating: false,
-    restUntilTick: 0
+    rest: 0
   };
   world.mobs.push(copy);
   world.occupancy.set(cellIndex(world, copy.x, copy.y), copy);
@@ -366,8 +378,7 @@ export function buildWorld(level: Cc3dLevel, seed: number): World {
     kind: m.kind,
     color: m.color,
     mirror: m.mirror,
-    floating: false,
-    restUntilTick: 0,
+    rest: 0,
     // An Omni that starts on slime has stood on it already [U, 07 section 7.9 item 3].
     ...(m.kind === 'omni' && topTerrain(level.cells[cellIndex(level, m.x, m.y)]).kind === 'slime' ? { slimed: true } : {})
   }));

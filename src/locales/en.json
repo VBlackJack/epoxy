@@ -4576,13 +4576,9 @@
         "name": "Gravel",
         "label": "Epoxy plays plain gravel as CC3D does: the player and every block may enter it, monsters may not."
       },
-      "gravel_with_reflector": {
-        "name": "Gravel in a level with a reflector",
-        "label": "Epoxy gravel admits mirrors, where CC3D gravel refuses reflectors."
-      },
       "bomb_buried": {
         "name": "Bomb buried under a clearable layer",
-        "label": "A bomb layer lies under a door, a socket or a false wall: inert in CC3D until that layer is cleared, then live. Epoxy holds the bomb as an item of the cell from the start, so it is live under the cover (when the cell also holds an item, only the item stays, see the bomb and item entry). A bomb under a layer that is never cleared (a wall, a plate, a device) is inert in CC3D and is dropped without a loss."
+        "label": "A bomb layer lies under a door, a socket or a false wall: inert in CC3D until that layer is cleared, then live. Epoxy holds the bomb as an item of the cell from the start, and a closed cover keeps blocks and robot beams out, as in CC3D (when the cell also holds an item, only the item stays, see the bomb and item entry). A bomb under a layer that is never cleared (a wall, a plate, a device) is inert in CC3D and is dropped without a loss. With no chip left, a block pushed onto a blue socket kept over a bomb stands there in CC3D and is destroyed in Epoxy."
       },
       "socket_red_stacked": {
         "name": "Red socket over another layer",
@@ -4590,19 +4586,19 @@
       },
       "orb_speed": {
         "name": "Speed orb",
-        "label": "Epoxy slow-time boots slow the monsters only, where the CC3D speed orb also slows the blocks monsters push."
+        "label": "Epoxy slow-time boots run monsters, blocks, cloned mobs and shots at half speed, as the CC3D speed orb does. Observed in the real game: monsters and the blocks the player pushes, sliding ones included, run at half speed from the start of the step onto the orb. Following the game summary only: blocks pushed by others, lasers, clone machines, bots, reflectors and losing the orb. What may differ here: a laser shooter, a reflector, a block or bot on a clone machine, a yellow golem with its control, a teleporter beside pushable blocks, an ice block that can push another, or a way to lose the orb (a tool gate, or a fifth tool), which Epoxy takes away when the step that loses it starts and CC3D when it ends."
       },
       "water": {
         "name": "Water",
-        "label": "A dirt block makes dirt, an ice block ice and a colour block a bridge, as in CC3D. The Epoxy walker and golems walk into water and drown, where the CC3D ones refuse it, and Epoxy lets a second block be pushed onto a floating colour block."
+        "label": "A dirt block makes dirt, an ice block ice and a colour block a bridge you can walk on, as in CC3D. Another block can be pushed onto the bridge and on from it. The walker and the blue golem keep out of water, and a yellow golem steered into it is lost, as in CC3D."
       },
       "force_random": {
         "name": "Random force floor",
-        "label": "Epoxy draws the direction at random instead of a fixed cycle."
+        "label": "Epoxy plays it as its turning force floor, with one counter shared by the whole level for every arrival. It takes the turn as the step onto the floor starts, CC3D as it ends, so two arrivals close together can take each other's way."
       },
       "socket": {
         "name": "Blue socket",
-        "label": "Epoxy plays the blue socket as its fish gate: shut while a chip is left, then open to the player, a block or a monster, and the first to enter turns it into floor, as in CC3D."
+        "label": "Epoxy plays the blue socket as its fish gate: shut while a chip is left, then open to the player, a block or a monster, and the first to enter turns it into floor, as in CC3D. A monster that enters it turns it into floor as its step starts in Epoxy, as it ends in CC3D."
       },
       "slime": {
         "name": "Slime",
@@ -4618,23 +4614,27 @@
       },
       "teleport_blue": {
         "name": "Blue teleport",
-        "label": "Epoxy plays the blue teleporter as its forward teleporter: the target is the previous blue teleporter in reading order, and the exit of the player, a block or a monster is forward only, as in CC3D."
+        "label": "Epoxy plays the blue teleporter as its forward teleporter: the target is the previous blue teleporter in reading order, and the exit of the player, a block or a monster is forward only, as in CC3D. With two pads of this colour side by side, a block or a monster that leaves one onto the other goes through again in CC3D and stops there in Epoxy."
       },
       "teleport_red": {
         "name": "Red teleport",
-        "label": "Epoxy plays the red teleporter as its turning teleporter: the target is the previous red teleporter in reading order, and the exit of the player, a block or a monster is forward, then right, then left, then back, as in CC3D."
+        "label": "Epoxy plays the red teleporter as its turning teleporter: the target is the previous red teleporter in reading order, and the exit of the player, a block or a monster is forward, then right, then left, then back, as in CC3D. With two pads of this colour side by side, a block or a monster that leaves one onto the other goes through again in CC3D and stops there in Epoxy."
       },
       "appearing_wall": {
         "name": "Appearing wall",
-        "label": "The player bumping an appearing wall, a block pushed into it, or a dirt or ice block sliding into it, makes a wall, as in CC3D."
+        "label": "The player bumping an appearing wall, a block pushed into it, or a dirt or ice block sliding into it, makes a wall, as in CC3D. A monster that slides over ice into it turns back one tick later in Epoxy."
       },
       "appearing_wall_with_monster": {
         "name": "Appearing wall in a level with a yellow golem, a walker, an omni, a limpa or a limpy",
-        "label": "A yellow golem, which Epoxy steers, leaves an appearing wall as it is where the CC3D golem makes it a wall. A walker or an omni draws its way at random once the wall is revealed, and a limpa or a limpy takes a different side than the CC3D one at a junction before the wall, so their walk afterwards cannot be matched. Every other walking monster reveals the wall as the CC3D one does."
+        "label": "A yellow golem, which Epoxy steers, leaves an appearing wall as it is where the CC3D golem makes it a wall. A walker or an omni draws its way at random once it is a wall, so their walk afterwards cannot always be matched. A limpa and a limpy reveal it and walk on as in our CC3D engine in every layout tried, but this was never observed in the game. The other walking monsters agree with our CC3D engine, except that one carried into the wall by ice turns back one tick later in Epoxy."
       },
       "monsters_meet": {
         "name": "Walking monsters that meet",
-        "label": "The level has two or more walking monsters, and one of them is a walker or an omni, which draw their way at random in CC3D: two of them meeting head-on cannot be matched."
+        "label": "The level has two or more walking monsters, and one of them is a walker or an omni, which draw their way at random: how two of them meet head-on was not measured."
+      },
+      "start_at_load": {
+        "name": "No safe first step",
+        "label": "Every first step is refused or deadly, so play starts as the level loads instead of at the first step. This was not observed in the game: this is so that a level where waiting helps can be played."
       },
       "time_limit": {
         "name": "Time limit",
@@ -4662,7 +4662,7 @@
       },
       "bomb": {
         "name": "Bomb",
-        "label": "Epoxy plays the bomb as CC3D does: it kills the player who steps on it and is spent with any block or monster that enters it."
+        "label": "Epoxy plays the bomb as CC3D does: it kills the player who steps on it and is spent with any block or monster that enters it. A block that explodes on a bomb over dirt leaves the dirt in CC3D and bare floor in Epoxy."
       },
       "gate_tools": {
         "name": "Tool gate",
@@ -4730,55 +4730,55 @@
       },
       "reflector": {
         "name": "Reflector",
-        "label": "Epoxy plays a reflector as a one-sided mirror: it turns shots and beams from its two reflecting faces and destroys a shot coming from behind. Mirrors are turned to match their reflecting faces. Bounce timing differs from CC3D."
+        "label": "Epoxy plays a reflector as a one-sided mirror: it turns shots from its two reflecting faces and destroys a shot coming from behind. Mirrors are turned to match their reflecting faces. What still differs: a monster that kills the player ends in his cell in Epoxy only (drawing); a teleporter exit whose cell holds a shot is refused by CC3D and can be taken in Epoxy; a shot on the destination pad spares whoever lands there in CC3D and kills him in Epoxy; the floor left by an ice block melted over a cell with a thin wall; a monster a clone machine lets out onto a shot lives in CC3D and dies in Epoxy, and one let out after the shot was fired can meet it at another moment. The reflector was not observed at play, and no shot was ever seen in the real game."
       },
       "walker": {
         "name": "Walker",
-        "label": "Epoxy plays the walker as a monster of its own: straight on, one random draw when blocked, a four-tick step, refusing water, fire and slime. Its random draws cannot be matched step by step with CC3D."
+        "label": "Epoxy plays the walker as a monster of its own: straight on, one random draw when blocked, a four-tick step, refusing water, fire and slime. Epoxy uses the same rule and, from the same seed, makes the same moves as our CC3D engine, except in a level where a walker or an omni is held on a clone machine or in a closed trap: CC3D keeps drawing for it. The order of the draws in the original game is not known, so the walk may differ from it."
       },
       "legs_green": {
         "name": "Green legs",
-        "label": "Epoxy plays the green legs as a monster of their own, with the CC3D turn order (straight, right, left, back) and pace. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. The real game switches the legs' pattern with the plates; neither CC3D nor Epoxy reproduces it."
+        "label": "Epoxy plays the green legs as a monster of their own, with the CC3D turn order (straight, right, left, back) and pace. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. A coloured plate under the legs changes the ways they try, in CC3D and in Epoxy: this comes from the game summary. Not observed at play: the comparison is with our CC3D engine, not with the real game."
       },
       "legs_red": {
         "name": "Red legs",
-        "label": "Epoxy plays the red legs as a monster of their own, with the CC3D turn order (straight, left, right, back) and pace. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. The real game switches the legs' pattern with the plates; neither CC3D nor Epoxy reproduces it."
+        "label": "Epoxy plays the red legs as a monster of their own, with the CC3D turn order (straight, left, right, back) and pace. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. A coloured plate under the legs changes the ways they try, in CC3D and in Epoxy: this comes from the game summary. Not observed at play: the comparison is with our CC3D engine, not with the real game."
       },
       "blinky": {
         "name": "Blinky",
-        "label": "Epoxy plays the blinky as a monster of its own: same turn order and pace, immune to water, not carried by ice or force floors, crossing turtles without sinking them, pressing no plate. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the blinky as a monster of its own: same turn order and pace, immune to water, not carried by ice or force floors, crossing turtles without sinking them, pressing no plate. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "baby_blinky": {
         "name": "Baby blinky",
-        "label": "Epoxy plays the baby blinky as a monster of its own: same turn order and pace, immune to water only, crossing turtles without sinking them, pressing plates. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the baby blinky as a monster of its own: same turn order and pace, immune to water only, crossing turtles without sinking them, pressing plates. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "limpa": {
         "name": "Limpa",
-        "label": "Epoxy plays the limpa as a monster of its own: same turn order and pace as in CC3D, refusing water, fire and slime. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the limpa as a monster of its own: same turn order and pace as in CC3D, refusing water, fire and slime. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. Not observed at play: the comparison is with our CC3D engine, not with the real game."
       },
       "limpy": {
         "name": "Limpy",
-        "label": "Epoxy plays the limpy as a monster of its own: same turn order and pace as in CC3D, refusing water, fire and slime. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the limpy as a monster of its own: same turn order and pace as in CC3D, refusing water, fire and slime. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D. Not observed at play: the comparison is with our CC3D engine, not with the real game."
       },
       "bouncer": {
         "name": "Bouncer",
-        "label": "Epoxy plays the bouncer as a monster of its own: same path and pace as in CC3D, refusing water, fire and slime. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the bouncer as a monster of its own: same path and pace as in CC3D, refusing water, fire and slime. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "omni": {
         "name": "Omni",
-        "label": "Epoxy plays the omni as a monster of its own: one random draw per step, a wait when blocked, an eight-tick step, immune to slime, leaving slime behind once it has stood on slime. Its random draws cannot be matched step by step with CC3D."
+        "label": "Epoxy plays the omni as a monster of its own: one random draw per step, a wait when blocked, an eight-tick step, immune to slime, leaving slime behind once it has stood on slime. Epoxy uses the same rule and, from the same seed, makes the same moves as our CC3D engine, except in a level where a walker or an omni is held on a clone machine or in a closed trap: CC3D keeps drawing for it. The order of the draws in the original game is not known, so the walk may differ from it."
       },
       "screamer": {
         "name": "Screamer",
-        "label": "Epoxy plays the screamer as a monster of its own: immune to fire, not carried by ice or force floors, melting the ice blocks in its way, pressing no plate. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the screamer as a monster of its own: immune to fire, not carried by ice or force floors, melting the ice blocks in its way, pressing no plate. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "baby_screamer": {
         "name": "Baby screamer",
-        "label": "Epoxy plays the baby screamer as a monster of its own: immune to fire only, melting the ice blocks in its way, pressing plates. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the baby screamer as a monster of its own: immune to fire only, melting the ice blocks in its way, pressing plates. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "snappy": {
         "name": "Snappy",
-        "label": "Epoxy plays the snappy as a monster of its own: it chases along the axis of the greater distance, with its rest folded into an eight-tick step. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the snappy as a monster of its own: it chases along the axis of the greater distance, with its rest folded into an eight-tick step. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "bot_static": {
         "name": "Static bot",
@@ -4802,7 +4802,7 @@
       },
       "golem_yellow": {
         "name": "Yellow golem",
-        "label": "Epoxy plays the yellow golem as a monster of its own, steered by the puppet control, with the path, the stops and the pushes of CC3D. A CC3D golem walks its cell in four ticks, from a tick after the player settles, where the Epoxy one steps at once, and a CC3D golem makes an appearing wall a wall where Epoxy leaves it. The blocks it pushes carry the gaps of the Epoxy blocks."
+        "label": "Epoxy plays the yellow golem as a monster of its own, steered by the puppet control, with the path, the pace, the stops and the pushes of CC3D. A CC3D golem makes an appearing wall a wall where Epoxy leaves it. The blocks it pushes carry the gaps of the Epoxy blocks."
       },
       "golem_control_yellow": {
         "name": "Yellow golem control",
@@ -4810,19 +4810,19 @@
       },
       "nibble": {
         "name": "Nibble",
-        "label": "Epoxy plays the nibble as a monster of its own: it runs away along the axis of the greater distance, with its rest folded into an eight-tick step. Entering ice or a force floor is a normal step in Epoxy and a fast one in CC3D, and a monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
+        "label": "Epoxy plays the nibble as a monster of its own: it runs away along the axis of the greater distance, with its rest folded into an eight-tick step. A monster that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "golem_blue": {
         "name": "Blue golem",
-        "label": "The path, the stops and the turn at the control match CC3D. A CC3D golem is faster (4 ticks per cell against 6), stops before water and slime where an Epoxy golem is lost, enters an open blue gate, and stops next to the player instead of stepping onto him."
+        "label": "Epoxy plays the blue golem as CC3D does: straight on, stopping at what blocks a monster, turning round at its control, four ticks per cell. A golem that reaches the player stands on his cell in Epoxy and next to him in CC3D."
       },
       "laser_controller": {
         "name": "Laser controller",
-        "label": "Epoxy plays the laser controller as a shot trigger linked to the shooters it fires (CC3D uses the nearest shooter). In CC3D any monster works it; in Epoxy anything that steps on it does. A trigger hidden under a removable top acts only once revealed."
+        "label": "Epoxy plays the laser controller as a shot trigger linked to the shooters it fires (CC3D uses the nearest shooter). In CC3D any monster works it; in Epoxy anything that steps on it does. A trigger hidden under a removable top acts only once revealed. No shot was ever seen in the real game."
       },
       "laser_shooter": {
         "name": "Laser shooter",
-        "label": "Epoxy plays the shooter as a shot launcher: a wall-like tile that fires the way it faces, so the terrain under the shooter is flattened. A shot crosses cells at the CC3D pace, but its opacity follows Epoxy laser transparency, and the exit and the first cell hit can differ."
+        "label": "Epoxy plays the shooter as a shot launcher: a wall-like tile that fires the way it faces, so the terrain under the shooter is flattened. A shot crosses cells at the CC3D pace. What still differs: a monster that kills the player ends in his cell in Epoxy only (drawing); a teleporter exit whose cell holds a shot is refused by CC3D and can be taken in Epoxy; a shot on the destination pad spares whoever lands there in CC3D and kills him in Epoxy; the floor left by an ice block melted over a cell with a thin wall; a monster a clone machine lets out onto a shot lives in CC3D and dies in Epoxy, and one let out after the shot was fired can meet it at another moment. No shot was ever seen in the real game."
       },
       "trap_unworked": {
         "name": "Trap without a control",

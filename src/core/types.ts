@@ -1410,7 +1410,7 @@ export interface TileDefinition {
   togglesTimer?: boolean;
   /**
    * An item that a block cannot be pushed onto, as monsters cannot enter a cell holding an item (the toggle clock); or
-   * a floating colour block tile, which no second block is pushed onto.
+   * a floating colour block tile, which no second block is pushed onto on a native level (a converted CC3D level admits it).
    */
   blocksBlocks?: boolean;
   /** An item a dirt block cannot be pushed onto on a CC2-engine level (the chips, the yellow and green keys, the score bonuses and the stopwatches); other blocks still enter. */
@@ -1989,6 +1989,8 @@ export interface Shot {
   dir: Direction;
   /** Ticks left to wait before the shot crosses its next cell. */
   cooldown: number;
+  /** Converted CC3D level, speed orb held: half a tick is already taken from the wait (cc3dCountdown). */
+  cc3dHalfStep?: boolean;
   /** What the shot is when it is not a launcher's: a stone the player threw. Absent on a launcher shot. */
   payload?: 'hurl_stone';
 }
@@ -2608,6 +2610,10 @@ export interface RuntimeEntity {
   arrivalTicks?: number;
   /** Snappy and nibble of a converted CC3D level: the ticks left of the rest after a step they chose (or a blocked try), in which they decide nothing; runs beside the step and outlasts a slide. */
   restTicks?: number;
+  /** Converted CC3D level, speed orb held: half a tick is already taken from the step or arrival countdown (cc3dCountdown). */
+  cc3dHalfStep?: boolean;
+  /** The same for the rest countdown. */
+  cc3dHalfRest?: boolean;
   /** Turrets only: the way the turret fires; `dir` stays the way it was pushed or slides. */
   facing?: Direction;
   /** Rovers only: index, in the `emulates` list of the definition, of the monster whose behaviour it follows now. */
@@ -3018,7 +3024,7 @@ export interface UndoSnapshot {
   nextEntityUid: number;
   moveHistoryLength: number;
   timedMoveHistoryLength: number;
-  /** Tick of the player's first step; written only on a level with turrets, absent otherwise. */
+  /** Tick play started at; written only on a level with turrets and on a converted CC3D level, absent otherwise. */
   playStartTick?: number;
   /** The shots in flight; written only on a level with shot launchers, absent otherwise. */
   shots?: Shot[];

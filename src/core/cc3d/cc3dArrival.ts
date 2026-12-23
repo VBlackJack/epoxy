@@ -28,14 +28,13 @@ import {
   RuleContext,
   actingTerrain,
   cellOf,
-  hasFloatingBlock,
   isBlockKind,
   meltIceBlock,
   nextRandomForceDirection,
   removeMob,
   removeTop,
-  speedOrbFactor,
   replaceTop,
+  stepUnits,
   touch
 } from './cc3dWorld';
 import type { Cc3dItem } from './model';
@@ -92,18 +91,34 @@ export function onArrival(ctx: RuleContext, actor: Actor): void {
   }
   // Snappy and Nibble rest for a step's worth after a step they chose (not one forced or released from a clone machine); ice, force floors and teleports still act [U, 07 section 7.9 item 5].
   if (chosen && MONSTER_TRAITS[actor.kind]?.restsBetweenSteps) {
-    actor.restUntilTick = ctx.world.tick + 1 + STEP_TICKS.normal * speedOrbFactor(ctx.world);
+    actor.rest = stepUnits(STEP_TICKS.normal);
   }
   arriveMob(ctx, actor);
 }
 
+/**
+ * The player takes a key, a tool or an orb as his step onto its cell starts. The speed orb was seen taken then [P: play log
+ * session 6]; for keys, tools and the other orbs it is [U]. What community maps that offer an orb on its own hazard show is
+ * only that an item protects before the hazard of its cell is judged. So a monster can step onto the cell of the key he is
+ * taking and kill him. A fish is taken when the step ends, where both of our engines take it; when the real game does is
+ * not observed (cc3dEvidenceStepStartItems.test.ts).
+ */
+export function takeOnEntry(ctx: RuleContext, at: Cell): void {
+  const kind = cellOf(ctx.world, at).item?.kind;
+  if (kind === undefined || kind === 'fish' || kind === 'fish_extra') return;
+  pickUp(ctx, at);
+  ctx.world.player.tookOnEntry = true;
+}
+
 function arrivePlayer(ctx: RuleContext, player: PlayerData): void {
   const { world } = ctx;
+  const tookOnEntry = player.tookOnEntry === true;
+  delete player.tookOnEntry;
   const at: Cell = { x: player.x, y: player.y };
   const terrain = actingTerrain(cellOf(world, at));
   switch (terrain.kind) {
     case 'water':
-      if (!isImmune(player, 'water') && !hasFloatingBlock(world, at)) ctx.killPlayer('water');
+      if (!isImmune(player, 'water')) ctx.killPlayer('water');
       break;
     case 'fire':
       if (!isImmune(player, 'fire')) ctx.killPlayer('fire');
@@ -135,7 +150,8 @@ function arrivePlayer(ctx: RuleContext, player: PlayerData): void {
       applyDrift(ctx, player);
   }
   if (player.alive) {
-    pickUp(ctx, at);
+    // What the cell holds after a pickup on entry is the tool a full belt dropped there: it stays.
+    if (!tookOnEntry) pickUp(ctx, at);
     // A teleport moved the player: the item of the cell he now stands on is his too [U].
     if (player.x !== at.x || player.y !== at.y) pickUp(ctx, { x: player.x, y: player.y });
   }
@@ -162,7 +178,7 @@ function arriveMob(ctx: RuleContext, mob: MobState): void {
   switch (terrain.kind) {
     case 'water':
       if (block) sinkInWater(ctx, mob, at);
-      else if (!isImmune(mob, 'water') && !hasFloatingBlock(world, at)) monsterDies(ctx, mob, 'splash');
+      else if (!isImmune(mob, 'water')) monsterDies(ctx, mob, 'splash');
       break;
     case 'fire':
       if (block && mob.kind === 'block_ice') {
@@ -210,12 +226,16 @@ function monsterDies(ctx: RuleContext, mob: MobState, form: 'splash' | 'explosio
   ctx.emitVisual(form, mob.x, mob.y);
 }
 
-/** Dirt block: water becomes dirt. Ice block: water becomes ice. Colour block: floats as a bridge [P]. */
+/**
+ * A block in water is gone and the water becomes ground: dirt under a dirt block, ice under an ice block, a bridge of
+ * its colour under a colour block, which the player walks on [P]. A further block rests on the bridge and is pushed on
+ * from it [D: community maps cannot be finished otherwise].
+ */
 function sinkInWater(ctx: RuleContext, mob: MobState, at: Cell): void {
   const { world } = ctx;
   if (mob.kind === 'block_color') {
-    mob.floating = true;
-    touch(world, at);
+    removeMob(world, mob);
+    replaceTop(world, at, { kind: 'bridge', color: mob.color });
   } else if (mob.kind === 'block_dirt' || mob.kind === 'block_ice') {
     removeMob(world, mob);
     replaceTop(world, at, { kind: mob.kind === 'block_dirt' ? 'dirt' : 'ice' });
@@ -233,7 +253,7 @@ function addTool(player: PlayerData, cell: { item: Cc3dItem | null }, kind: Cc3d
   }
 }
 
-/** The player takes the item of the cell he arrived on. */
+/** The player takes the item of a cell he stands on. */
 function pickUp(ctx: RuleContext, at: Cell): void {
   const { world } = ctx;
   const cell = cellOf(world, at);

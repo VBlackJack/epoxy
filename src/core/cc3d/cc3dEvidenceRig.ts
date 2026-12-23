@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 
+import { ConfigRegistry } from '../../config/ConfigRegistry';
+import { toolBeltOf } from '../epoxy/epoxyPlayer';
 import type { Direction } from '../types';
 import { STEP_TICKS } from './cc3dConstants';
 import { cc3dLevel } from './cc3dTestMaps';
 import type { GlyphMeaning } from './cc3dTestMaps';
 import { convertCc3dLevel } from './cc3dToEpoxy';
-import { DifferentialPair, ITEM_ID_MAP, displayTerrainWithoutBomb, epoxyEngineIdOf, epoxyIdOf } from './cc3dToEpoxyDifferential';
+import { DifferentialPair, EPOXY_TOOL_IDS, ITEM_ID_MAP, displayTerrainWithoutBomb, epoxyEngineIdOf, epoxyIdOf } from './cc3dToEpoxyDifferential';
 import type { DiffMismatch } from './cc3dToEpoxyDifferential';
 import { normalizeCell } from './model';
 import { cellAt } from './cc3dWorld';
@@ -237,7 +239,7 @@ export function playSettled(scenario: EvidenceScenario, presses: string, spacing
   return { cc3d, epoxy, pair, same: JSON.stringify(cc3d) === JSON.stringify(epoxy) };
 }
 
-/** How a bot run is compared: tick by tick (with the one tick lag of a press), or once per press window. */
+/** How a bot run is compared: tick by tick, once per press window, or at the end only. */
 export type BotCompare = 'ticks' | 'settled' | 'final';
 
 /** What one engine shows of the bots and their beams at one tick. */
@@ -270,14 +272,15 @@ const BOT_TYPE_PREFIX = 'turret_';
 /** The CC3D mob kind prefix of a bot (bot_static, bot_cw...). */
 const CC3D_BOT_KIND_PREFIX = 'bot_';
 const SHOOTER_DISPLAY_ID = 'cc3d_laser_shooter';
-/** Ticks CC3D lags Epoxy by: a press is taken at once by Epoxy and at the next tick by CC3D. */
-const BOT_FRAME_LAG = 1;
+/** Ticks CC3D takes a press after Epoxy does: at the next tick, where Epoxy takes it at once. */
+const PRESS_LAG = 1;
 const BEAM_AXES = (cell: { horizontal: boolean; vertical: boolean }): string => `${cell.horizontal ? 'h' : ''}${cell.vertical ? 'v' : ''}`;
 
 /**
  * Plays both engines tick by tick and compares, after every tick, the facing of every bot, the cells their beams cover
  * and the player. `presses` is one letter per press, the first at tick 0 (before any tick), then one every `spacing`
- * ticks; the first press begins play in both engines.
+ * ticks; the first press begins play in both engines. A frame is read before the press of its tick: Epoxy takes a press
+ * at once and CC3D at the next tick, and the two are compared at the same absolute tick.
  */
 export function playBots(scenario: EvidenceScenario, presses: string, ticks: number, mode: BotCompare = 'ticks', spacing = PRESS_SPACING_TICKS): BotRun {
   const source = cc3dLevel(scenario.rows, { glyphs: scenario.glyphs });
@@ -322,26 +325,23 @@ export function playBots(scenario: EvidenceScenario, presses: string, ticks: num
       pair.rig.tick(1);
       pair.epoxy.tick();
     }
+    frames.push(frame());
     const pressIndex = tick / spacing;
     if (Number.isInteger(pressIndex) && pressIndex < presses.length) {
       const dir = presses[pressIndex] as Direction;
       pair.rig.press(dir);
       pair.epoxy.attemptPlayerMove(dir);
     }
-    const f = frame();
-    frames.push(f);
   }
-  // 'ticks': Epoxy acts on a press at once and CC3D on the next tick, so CC3D shows at frame k + BOT_FRAME_LAG what Epoxy shows at frame k.
   // 'settled': the frames at the end of each press window, so that the pace of a slide does not count.
-  const lag = mode === 'ticks' ? BOT_FRAME_LAG : 0;
-  for (let tick = 0; tick + lag < frames.length; tick++) {
+  for (let tick = 0; tick < frames.length; tick++) {
     if (mode === 'settled' && (tick === 0 || tick % spacing !== spacing - 1)) continue;
-    if (mode === 'final' && tick + lag !== frames.length - 1) continue;
-    let cc3d = frames[tick + lag].cc3d;
-    let epoxy = frames[tick].epoxy;
+    if (mode === 'final' && tick !== frames.length - 1) continue;
+    let { cc3d, epoxy } = frames[tick];
     // The tick something dies in a beam: CC3D still shows the beam it traced before the kill, Epoxy traces it again at once. Only the drawing
     // differs, and the next tick agrees, so the beam is not compared on that tick.
-    if ((frames[tick + lag].cc3d.others !== frames[tick + lag - 1].cc3d.others || frames[tick + lag].cc3d.player !== frames[tick + lag - 1].cc3d.player)) {
+    const before = frames[Math.max(0, tick - 1)].cc3d;
+    if (cc3d.others !== before.others || cc3d.player !== before.player) {
       cc3d = { ...cc3d, beam: '' };
       epoxy = { ...epoxy, beam: '' };
     }
@@ -404,7 +404,6 @@ const SHOT_KIND = 'shot';
 const LAUNCHER_PREFIX = 'shot_launcher_';
 const FLOOR_TERRAIN_ID = 'floor';
 const BOMB_ITEM_ID = 'bomb';
-const FLOATING_BLOCK_PREFIX = 'floating_block_';
 /** The CC3D display id of a laser controller, and the shot trigger the converter plays it as. */
 const CONTROLLER_DISPLAY_ID = 'cc3d_laser_controller';
 const SHOT_TRIGGER_ID = 'shot_trigger';
@@ -415,15 +414,13 @@ interface ShotWorldMob {
   y: number;
   dir: Direction;
   drift: Direction | null;
-  floating?: boolean;
-  color?: string;
 }
 
 /**
  * Plays both engines tick by tick on a level with shooters and compares, after every tick, the shots in flight (a
  * multiset: no ids), the bodies, the terrain, the items and the player. `presses` is one letter per press, the first at
  * tick 0, then one every `spacing` ticks. The modes are those of playBots: every tick, the end of each press window
- * (`settled`), or the last tick (`final`). Unlike playBots there is no lag between the frames: what the world does by
+ * (`settled`), or the last tick (`final`). There is no lag between the frames: what the world does by
  * itself (a monster, a shot) is at the same tick in both engines, and a press is aligned instead, by `timing`.
  *
  * Both engines work a device when the player's step ends, and both press at the same tick: Epoxy takes a press at once,
@@ -465,7 +462,6 @@ export function playShots(
       })
       .sort();
     const shooters = new Map<string, Direction>(mobs.filter((m) => m.kind === SHOOTER_KIND).map((m) => [`${m.x},${m.y}`, m.dir]));
-    const floating = new Map<string, string>(mobs.filter((m) => m.floating && m.color !== undefined).map((m) => [`${m.x},${m.y}`, m.color as string]));
     const terrainA = pair.rig.engine.getTerrain();
     const cc3dTerrain: string[] = [];
     for (let y = 0; y < terrainA.length; y++) {
@@ -475,7 +471,7 @@ export function playShots(
         const cell = cellAt(world, x, y);
         // A top bomb is an item in the converted level: its ground is the cell without the bomb layer.
         const ground = terrainA[y][x] === BOMB_ITEM_ID && cell ? displayTerrainWithoutBomb(cell) : terrainA[y][x];
-        const id = shooterDir !== undefined ? `${LAUNCHER_PREFIX}${shooterDir.toLowerCase()}` : floating.has(key) ? `${FLOATING_BLOCK_PREFIX}${floating.get(key)}` : ground === CONTROLLER_DISPLAY_ID ? SHOT_TRIGGER_ID : epoxyIdOf(ground);
+        const id = shooterDir !== undefined ? `${LAUNCHER_PREFIX}${shooterDir.toLowerCase()}` : ground === CONTROLLER_DISPLAY_ID ? SHOT_TRIGGER_ID : epoxyIdOf(ground);
         if (id !== FLOOR_TERRAIN_ID) addCell(cc3dTerrain, key, id);
       }
     }
@@ -537,7 +533,7 @@ export function playShots(
     if (mode === 'final' && tick !== frames.length - 1) continue;
     const { cc3d, epoxy } = frames[tick];
     // A press is pending for one tick by default: CC3D takes it at the next tick, Epoxy at once.
-    const pending = epoxyPressTicks.some((pressTick) => tick >= pressTick && tick < pressTick + (timing.pendingTicks ?? BOT_FRAME_LAG));
+    const pending = epoxyPressTicks.some((pressTick) => tick >= pressTick && tick < pressTick + (timing.pendingTicks ?? PRESS_LAG));
     const stepping = epoxyPressTicks.some((pressTick) => tick >= pressTick && tick < pressTick + STEP_TICKS.normal);
     const differing = fields.filter((field) => cc3d[field] !== epoxy[field] && !(pending && skipPending.includes(field)) && !(stepping && skipStep.includes(field)));
     if (differing.length > 0) {
@@ -551,4 +547,98 @@ export function playShots(
 /** Appends `key:id` to a list kept in reading order of its keys (rows then columns, as the callers walk them). */
 function addCell(list: string[], key: string, id: string): void {
   list.push(`${key}:${id}`);
+}
+
+/** What one engine shows at one tick of a tick run. */
+export interface TickFrame {
+  /** The player's cell, `x` once dead, `W` once the level is won. */
+  player: string;
+  /** Blocks and monsters as `type@x,y`, bots with their facing, sorted. */
+  bodies: string;
+  /** Every cell that is not plain floor as `x,y:id`. */
+  terrain: string;
+  /** Every item as `x,y:id`. */
+  items: string;
+  /** Keys held and the tool belt, oldest first. */
+  inventory: string;
+  /** Every cell a bot beam covers as `x,y`, sorted. */
+  beam: string;
+}
+
+export interface TickRun {
+  pair: DifferentialPair;
+  cc3d: TickFrame[];
+  epoxy: TickFrame[];
+}
+
+/** A press of a tick run: the direction letter and the tick it is made before, as `E0`. */
+const PRESS_PATTERN = /^([NESW])(\d+)$/;
+
+/**
+ * Plays both engines tick by tick from a level that still waits for its first step. `presses` is a list such as
+ * `E0 S4`: each direction is pressed on both engines before that tick. Frame k of either engine is the state after
+ * tick k, so equal lists mean the two agree at every absolute tick.
+ */
+export function playTicks(scenario: EvidenceScenario, presses: string, ticks: number): TickRun {
+  const source = cc3dLevel(scenario.rows, { glyphs: scenario.glyphs });
+  const pair = new DifferentialPair(source, convertCc3dLevel(source).level, SEED, false);
+  const planned = presses.split(' ').filter(Boolean).map((token) => {
+    const match = PRESS_PATTERN.exec(token);
+    if (!match) throw new Error(`Unknown press "${token}"`);
+    return { dir: match[1] as Direction, tick: Number(match[2]) };
+  });
+  const cc3d: TickFrame[] = [];
+  const epoxy: TickFrame[] = [];
+  const cellList = (grid: ReadonlyArray<ReadonlyArray<string | null>>, id: (value: string | null, x: number, y: number) => string | null): string =>
+    grid.flatMap((row, y) => row.flatMap((value, x) => {
+      const found = id(value, x, y);
+      return found === null || found === FLOOR_TERRAIN_ID ? [] : [`${x},${y}:${found}`];
+    })).join(' ');
+  const beamOf = (cells: ReadonlyArray<{ x: number; y: number }>): string => [...new Set(cells.map((c) => `${c.x},${c.y}`))].sort().join(' ');
+  const playerOf = (p: { x: number; y: number; alive: boolean }, won: boolean): string => `${p.x},${p.y}${p.alive ? '' : 'x'}${won ? 'W' : ''}`;
+  for (let tick = 0; tick < ticks; tick++) {
+    for (const press of planned.filter((q) => q.tick === tick)) {
+      pair.rig.press(press.dir);
+      pair.epoxy.attemptPlayerMove(press.dir);
+    }
+    pair.epoxy.holdPlayerDirection?.(null);
+    pair.rig.tick(1);
+    pair.epoxy.tick();
+    const world = (pair.rig.engine as unknown as { sim: { world: World } }).sim.world;
+    const kinds = new Map(world.mobs.map((m) => [`${m.x},${m.y}`, m.kind as string]));
+    const a = pair.rig.player;
+    const b = pair.epoxy.getPlayer();
+    const terrainA = pair.rig.engine.getTerrain();
+    cc3d.push({
+      player: playerOf(a, pair.rig.engine.isLevelCompleted()),
+      bodies: pair.rig.entities
+        .map((e) => {
+          const type = pair.epoxyTypeOf(e);
+          const kind = kinds.get(`${e.x},${e.y}`);
+          return `${type}@${e.x},${e.y}${kind?.startsWith(CC3D_BOT_KIND_PREFIX) ? `:${e.dir}` : ''}`;
+        })
+        .sort()
+        .join(' '),
+      terrain: cellList(terrainA, (value, x, y) => {
+        const cell = cellAt(world, x, y);
+        return epoxyIdOf(value === BOMB_ITEM_ID && cell ? displayTerrainWithoutBomb(cell) : (value as string));
+      }),
+      items: cellList(pair.rig.engine.getItems(), (value, x, y) => (value === null ? (terrainA[y][x] === BOMB_ITEM_ID ? BOMB_ITEM_ID : null) : (ITEM_ID_MAP[value] ?? value))),
+      inventory: `${Object.entries(a.keys).filter(([, n]) => n > 0).sort().join()} ${pair.rig.engine.getToolKinds().map((kind) => EPOXY_TOOL_IDS[kind] ?? kind).join()}`,
+      beam: beamOf(pair.rig.engine.getBeamCells())
+    });
+    epoxy.push({
+      player: playerOf(b, pair.epoxy.isLevelCompleted()),
+      bodies: pair.epoxy
+        .getEntities()
+        .map((e) => `${e.type}@${e.x},${e.y}${e.type.startsWith(BOT_TYPE_PREFIX) ? `:${e.facing ?? e.dir}` : ''}`)
+        .sort()
+        .join(' '),
+      terrain: cellList(pair.epoxy.getTerrain(), (value) => epoxyEngineIdOf(value as string)),
+      items: cellList(pair.epoxy.getItems(), (value) => value),
+      inventory: `${Object.entries(b.keys).filter(([id, n]) => n > 0 && ConfigRegistry.getTile(id).collectible !== 'boot').sort().join()} ${toolBeltOf(b).join()}`,
+      beam: beamOf(pair.epoxy.getBeamCells())
+    });
+  }
+  return { pair, cc3d, epoxy };
 }

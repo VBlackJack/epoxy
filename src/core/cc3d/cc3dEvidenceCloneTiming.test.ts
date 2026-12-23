@@ -31,9 +31,8 @@ import { DifferentialPair, epoxyEngineIdOf, epoxyIdOf } from './cc3dToEpoxyDiffe
 
 /**
  * Clone machines and the cells their copies land on, compared tick by tick in ABSOLUTE ticks: frame k of the CC3D engine against
- * frame k of the converted level. The settle-based evidence (cc3dEvidenceDevices) cannot see timing, and the lag-aligned bot rig
- * (cc3dEvidenceRig playBots, BOT_FRAME_LAG) shows every step-end event one tick apart because Epoxy moves the player's logical cell
- * at the press and CC3D at the next tick. Here the player, and the block he pushes, are left out for the tick of each press (and the
+ * frame k of the converted level. The settle-based evidence (cc3dEvidenceDevices) cannot see timing, and the player's cell differs for a
+ * tick after a press, because Epoxy moves it at the press and CC3D at the next tick. Here the player, and the block he pushes, are left out for the tick of each press (and the
  * next one); every other body and the terrain are compared on each tick.
  */
 
@@ -53,7 +52,6 @@ const DIRECTION_STEP: Record<Direction, { dx: number; dy: number }> = { N: { dx:
 const BOT_PREFIX = 'turret_';
 const SHOOTER_DISPLAY_ID = 'cc3d_laser_shooter';
 const BOMB_ID = 'bomb';
-const FLOATING_PREFIX = 'floating_block_';
 const BLOCK_LIKE = /block|mirror|^turret_/;
 
 type Mob = NonNullable<GlyphMeaning['mob']>;
@@ -107,7 +105,7 @@ interface Divergence {
 }
 
 interface SimProbe {
-  world: { mobs: Array<{ kind: string; x: number; y: number; dir: Direction; floating?: boolean; color?: string }> };
+  world: { mobs: Array<{ kind: string; x: number; y: number; dir: Direction }> };
 }
 
 const simOf = (pair: DifferentialPair): SimProbe | null => (pair.rig.engine as unknown as { sim: SimProbe | null }).sim;
@@ -116,21 +114,18 @@ const bodyText = (b: Body): string => `${b.type}@${b.x},${b.y}`;
 
 function frameOf(pair: DifferentialPair): { cc3d: Frame; epoxy: Frame } {
   const sim = simOf(pair);
-  const floating = new Map<string, string>();
-  for (const mob of sim?.world.mobs ?? []) if (mob.floating === true && mob.color !== undefined) floating.set(cellKey(mob.x, mob.y), mob.color);
   const grid = pair.rig.engine.getTerrain();
   const terrainA: string[] = [];
   const bombsA: string[] = [];
   grid.forEach((row, y) =>
     row.forEach((id, x) => {
-      const color = floating.get(cellKey(x, y));
-      terrainA.push(color === undefined ? epoxyIdOf(id) : `${FLOATING_PREFIX}${color}`);
+      terrainA.push(epoxyIdOf(id));
       if (id === BOMB_ID) bombsA.push(cellKey(x, y));
     })
   );
   const mobAt = new Map((sim?.world.mobs ?? []).map((m) => [cellKey(m.x, m.y), m] as const));
   const bodiesA: Body[] = pair.rig.entities
-    .filter((e) => e.type !== SHOOTER_DISPLAY_ID && !floating.has(cellKey(e.x, e.y)))
+    .filter((e) => e.type !== SHOOTER_DISPLAY_ID)
     .map((e) => ({ type: pair.epoxyTypeOf(e), x: e.x, y: e.y }));
   const facingsA = bodiesA
     .filter((b) => b.type.startsWith(BOT_PREFIX))
@@ -259,7 +254,7 @@ const ICE_BLOCK: Mob = { kind: 'block_ice' };
 const DIRT_BLOCK: Mob = { kind: 'block_dirt' };
 
 const BLOCK_TEMPLATES = TEMPLATES.slice(0, 3);
-/** Templates whose copy agrees with CC3D when it leaves onto ice or a force floor (the reflector is pinned apart, see below). */
+/** Templates compared with facings onto ice and a force floor (the reflector has its own cases below, without facings). */
 const SLIDE_EXIT_TEMPLATES = TEMPLATES.filter(([name]) => name !== 'reflector');
 
 /** Ticks at which a copy appears: the press takes four ticks, whether play had begun or not. */
@@ -297,14 +292,6 @@ function expectPinned(setup: Setup, tick: number, field: Divergence['field'], la
   expect(found, `${label}: the engines no longer differ here`).not.toBeNull();
   expect({ tick: found?.tick, field: found?.field }, `${label}: ${describeDivergence(found)}`).toEqual({ tick, field });
   return run;
-}
-
-/** The settled state (bodies, terrain, bombs) of the last frame is the same in both engines. */
-function expectSettledEqual(run: TickRun, label: string): void {
-  const { cc3d, epoxy } = run.frames[lastTick(run)];
-  expect(epoxy.bodies.map(bodyText).sort(), label).toEqual(cc3d.bodies.map(bodyText).sort());
-  expect(epoxy.terrain.join(','), label).toBe(cc3d.terrain.join(','));
-  expect(epoxy.bombs, label).toEqual(cc3d.bombs);
 }
 
 // ------------------------------------------------- 1. copy timing (guard)
@@ -580,7 +567,7 @@ describe('a rotating bot template goes back to the machine way after each copy',
     }
   });
 
-  it.each(['bot_cw', 'bot_ccw'] as const)('%s: from the copy frame to the end, the template faces what CC3D shows a tick later, and the copy appears on the same tick', (kind) => {
+  it.each(['bot_cw', 'bot_ccw'] as const)('%s: from the copy frame to the end, the template faces what CC3D shows, and the copy appears on the same tick', (kind) => {
     for (const spacing of spacings) {
       const run = play(kind, spacing);
       const frames = run.frames;
@@ -588,10 +575,10 @@ describe('a rotating bot template goes back to the machine way after each copy',
       expect(copyFrame('cc3d'), `${kind} spacing ${spacing}`).toBeGreaterThan(0);
       // Same absolute tick (the copy cell, same-tick frames) ...
       expect(copyFrame('epoxy'), `${kind} spacing ${spacing}: copy tick`).toBe(copyFrame('cc3d'));
-      // ... and the template, lag-aligned (BOT_FRAME_LAG: CC3D frame k + 1 against Epoxy frame k).
+      // ... and the template, on the same tick.
       const mismatches: string[] = [];
-      for (let k = copyFrame('epoxy'); k + 1 < frames.length; k++) {
-        const cc3d = facingAt(frames[k + 1].cc3d.bots, TEMPLATE_CELL);
+      for (let k = copyFrame('epoxy'); k < frames.length; k++) {
+        const cc3d = facingAt(frames[k].cc3d.bots, TEMPLATE_CELL);
         const epoxy = facingAt(frames[k].epoxy.bots, TEMPLATE_CELL);
         if (cc3d !== epoxy) mismatches.push(`${k}:${String(epoxy)}/${String(cc3d)}`);
       }
@@ -645,65 +632,66 @@ describe('a native level keeps its pace: nothing of the CC3D clone rules reaches
   });
 });
 
-// ------------------------------------------------------- 6. pinned differences
+// ------------------------------------------------- 6. the slide-off of a block
 
-describe('known differences, pinned (the engines differ here; none of them is fixed by the clone timing work)', () => {
-  describe('a block that slides off ice or a force floor onto a cell acts one tick early in Epoxy (CC3D: a slide step is a fast step of two ticks)', () => {
-    const TICK = 5;
-    const CASES: ReadonlyArray<readonly [string, string, Divergence['field']]> = [
-      ['a clone switch', 'x', 'bodies'],
-      ['a plate', 'P', 'terrain'],
-      ['a toggle control', 'Y', 'terrain'],
-      ['water', 'W', 'bodies']
-    ];
-    for (const floor of ['II', '>>']) {
-      it.each(CASES)(`${floor === 'II' ? 'ice' : 'force floor'}: onto %s`, (_name, cell, field) => {
-        const glyphs = { x: device('clone_switch'), P: PLATE_GREEN, Y: TOGGLE_CONTROL_GREEN, h: HOLD_DOOR_GREEN, J: TOGGLE_DOOR_GREEN, M: machine(DIRT_BLOCK) };
-        expectPinned({ rows: room(`@K${floor}${cell}...`, '...hJ.M.'), glyphs, presses: PRESS_E, ticks: LONG_RUN_TICKS }, TICK, field, `${floor} ${cell}`);
-      });
-    }
-  });
-
-  describe('a block onto a teleporter goes through at once in Epoxy, at the end of its step in CC3D; the settled state is the same', () => {
-    it('a pushed block', () => {
-      const run = expectPinned({ rows: room('@Kk.....', '.......k.'), glyphs: {}, presses: PRESS_E, ticks: 30 }, 0, 'bodies', 'pushed');
-      expectSettledEqual(run, 'pushed');
+describe('a block that slides off ice or a force floor onto a cell acts on it at the end of its fast step in both engines', () => {
+  const CASES: ReadonlyArray<readonly [string, string]> = [
+    ['a clone switch', 'x'],
+    ['a plate', 'P'],
+    ['a toggle control', 'Y'],
+    ['water', 'W']
+  ];
+  for (const floor of ['II', '>>']) {
+    it.each(CASES)(`${floor === 'II' ? 'ice' : 'force floor'}: onto %s`, (_name, cell) => {
+      const glyphs = { x: device('clone_switch'), P: PLATE_GREEN, Y: TOGGLE_CONTROL_GREEN, h: HOLD_DOOR_GREEN, J: TOGGLE_DOOR_GREEN, M: machine(DIRT_BLOCK) };
+      const run = expectSameEveryTick({ rows: room(`@K${floor}${cell}...`, '...hJ.M.'), glyphs, presses: PRESS_E, ticks: LONG_RUN_TICKS }, `${floor} ${cell}`);
+      expect(changedSomething(run) || copyTick(run, 'cc3d') > 0, `${floor} ${cell}: the cell never acted`).toBe(true);
     });
+  }
+});
 
-    it('a cloned block', () => {
-      const run = expectPinned({ rows: room('@xMk....', '.......k.'), glyphs: { x: device('clone_switch'), M: machine(DIRT_BLOCK) }, presses: PRESS_E, ticks: 30 }, COPY_TICK, 'bodies', 'cloned');
-      expectSettledEqual(run, 'cloned');
-    });
-  });
-
-  it('a reflector let out onto ice, or onto a force floor, slides on in CC3D and stays in Epoxy', () => {
+describe('a reflector let out of a machine plays as the CC3D block it is', () => {
+  it('a reflector let out onto ice, or onto a force floor, slides on in both engines', () => {
     for (const floor of ['I', '>']) {
       const glyphs = roomGlyphs({ kind: 'reflector', dir: 'N', mirror: 'LU' });
-      expectPinned({ rows: room('@x#######', '###......', `###M${floor}....`, '###......'), glyphs, presses: PRESS_E, ticks: LONG_RUN_TICKS }, COPY_TICK + 2, 'bodies', `reflector onto ${floor}`);
+      const run = expectSameEveryTick({ rows: room('@x#######', '###......', `###M${floor}....`, '###......'), glyphs, presses: PRESS_E, ticks: LONG_RUN_TICKS }, `reflector onto ${floor}`);
+      expect(copyTick(run, 'cc3d')).toBe(COPY_TICK);
     }
   });
 
-  it('a reflector template onto fire: CC3D lets no copy out, Epoxy does', () => {
-    const run = expectPinned(
+  it('a reflector template onto fire: no copy comes out in either engine', () => {
+    const run = expectSameEveryTick(
       { rows: room('@x#####', '###..H.', '###MY..', '###....'), glyphs: { x: device('clone_switch'), M: machine({ kind: 'reflector', dir: 'N', mirror: 'LU' }), Y: { stack: [{ kind: 'fire' }] }, H: TOGGLE_DOOR_GREEN }, presses: PRESS_E, ticks: SHORT_RUN_TICKS },
-      COPY_TICK,
-      'bodies',
       'reflector onto fire'
     );
     expect(copyTick(run, 'cc3d')).toBe(-1);
-    expect(copyTick(run, 'epoxy')).toBe(COPY_TICK);
+    expect(copyTick(run, 'epoxy')).toBe(-1);
+  });
+});
+
+describe('a block onto a teleporter goes through at the end of its step in both engines', () => {
+  it('a pushed block', () => {
+    expectSameEveryTick({ rows: room('@Kk.....', '.......k.'), glyphs: {}, presses: PRESS_E, ticks: 30 }, 'pushed');
   });
 
-  it('a yellow golem copy that walks onto a plate: the door opens at tick 7 in CC3D, later in Epoxy', () => {
-    const run = expectPinned(
+  it('a cloned block', () => {
+    expectSameEveryTick({ rows: room('@xMk....', '.......k.'), glyphs: { x: device('clone_switch'), M: machine(DIRT_BLOCK) }, presses: PRESS_E, ticks: 30 }, 'cloned');
+  });
+});
+
+describe('a yellow golem copy takes its step as the control asks', () => {
+  it('a yellow golem copy that walks onto a plate: the door opens on the same tick in both engines', () => {
+    const run = expectSameEveryTick(
       { rows: room('@x#####', '###..H.', '###MY..', '###....'), glyphs: { x: device('clone_switch'), M: machine({ kind: 'golem_yellow', dir: 'N' }), Y: PLATE_GREEN, H: HOLD_DOOR_GREEN }, presses: PRESS_E, ticks: SHORT_RUN_TICKS },
-      COPY_TICK + 3,
-      'terrain',
       'golem_yellow onto a plate'
     );
     expect(copyTick(run, 'epoxy')).toBe(COPY_TICK);
   });
+});
 
+// ------------------------------------------------------- 7. pinned differences
+
+describe('known differences, pinned (the engines differ here; none of them is fixed by the clone timing work)', () => {
   describe('a held screamer and a thin wall', () => {
     it('a thin wall between a template screamer and the ice: CC3D melts through it, Epoxy does not (it checks the cell edge)', () => {
       const cells = room('@....', '.....', '..MZ.', '.....', '....x');

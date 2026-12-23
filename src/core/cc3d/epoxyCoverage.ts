@@ -15,7 +15,11 @@
  */
 
 import { cc3dLinks } from './cc3dLinks';
+import { MAX_TOOLS } from './cc3dConstants';
 import { isSupportedMonster } from './cc3dMonsterTraits';
+import { updateDevices } from './cc3dDevices';
+import { mustStartAtLoad } from './cc3dStart';
+import { buildWorld, isBlockKind } from './cc3dWorld';
 import { CC3D_COLORS, topTerrain } from './model';
 import type { Cc3dCell, Cc3dColor, Cc3dLevel, Cc3dMobKind, Cc3dTerrain, Cc3dTerrainKind } from './model';
 
@@ -47,8 +51,6 @@ export const KEY_SOCKET_RED = 'socket_red';
 export const KEY_SOCKET_RED_STACKED = 'socket_red_stacked';
 /** A trap no trap control works, on a map that has trap controls: CC3D keeps it shut for good, and Epoxy plays it as the sealed trap (format 17). */
 export const KEY_TRAP_UNWORKED = 'trap_unworked';
-/** A level with plain gravel and a reflector: CC3D gravel refuses reflectors, the Epoxy one admits mirrors. */
-export const KEY_GRAVEL_WITH_REFLECTOR = 'gravel_with_reflector';
 /** An appearing wall on a map with a walking monster: the monster that reveals it turns round a step apart from the CC3D one. */
 export const KEY_APPEARING_WALL_WITH_MONSTER = 'appearing_wall_with_monster';
 /** Two or more walking monsters on a map, one of a kind whose head-on meeting differs between the engines. */
@@ -65,12 +67,15 @@ export const KEY_BOT_ON_CLONE_MACHINE = 'bot_on_clone_machine';
 export const KEY_LASER_SHOOTER_COVERED = 'laser_shooter_covered';
 /** A level with a time limit: both engines count it in seconds of ticks from tick 0, but Epoxy ends the run one tick earlier. */
 export const KEY_TIME_LIMIT = 'time_limit';
+/** A level with no first step that leaves the player alive: play starts as it loads (cc3dStart.mustStartAtLoad). */
+export const KEY_START_AT_LOAD = 'start_at_load';
 
 const KEY_SEPARATOR = '_';
 const STACK_SEPARATOR = '+';
 const MIN_STACKED_ENTRIES = 2;
 const MIN_MEETING_MONSTERS = 2;
 const PLAIN_FLOOR = 'floor';
+const COVERAGE_SEED = 0;
 /** Terrain kinds whose colour is part of the key. */
 const COLOR_KEY_KINDS: readonly string[] = ['plate', 'hold_door', 'toggle_door', 'toggle_control'];
 const COLOR_MOB_KIND = 'block_color';
@@ -83,7 +88,9 @@ const EXACT_REASON = 'Epoxy plays this element as CC3D does.';
 const MONSTER_EVIDENCE =
   ' Measured in cc3dEvidenceMonsters.test.ts against the CC3D engine, state by state, in a maze and at water, fire, slime, dirt, gravel, sand, the exit, the gates, items, turtles, bombs, ice blocks, toggle controls, ice and force floors.';
 const MONSTER_PACE_GAP =
-  ' What differs without changing the path: entering ice or a force floor is a fast step in CC3D and a normal one in Epoxy, and a monster that reaches the player stands next to him in CC3D and on his cell in Epoxy.';
+  ' What differs without changing the path: a monster that reaches the player stands next to him in CC3D and on his cell in Epoxy.';
+/** The legs, the limpa and the limpy: what the comparison above does not tell. */
+const NOT_OBSERVED_NOTE = ' Not observed at play: the comparison is with the CC3D engine of this repository, not with the real game.';
 const ORB_CAP_NOTE =
   'The player holds at most four tools in CC3D (the speed orb is one of them) and a fifth drops the oldest on the cell; Epoxy does the same on a converted level, in every order and for a repeated kind (cc3dEvidenceOrbs.test.ts).';
 const ORB_ICE_REASON = `Ice and force floors, fire and water behave as in CC3D with the orb in hand or not (cc3dEvidenceOrbs.test.ts). ${ORB_CAP_NOTE}`;
@@ -92,27 +99,29 @@ const SLIME_ORBS_NOTE =
   'A player holding the fire and the water orb together is not hurt by slime and cleans it, as in CC3D (slime_3d, cc3dEvidenceTerrain.test.ts, cc3dEvidenceOrbs.test.ts).';
 const ORB_FIRE_REASON = `The orb protects from fire and not from water, as in CC3D. ${ORB_CAP_NOTE} ${SLIME_ORBS_NOTE}`;
 const ORB_WATER_REASON = `The orb protects from water and not from fire, as in CC3D. ${ORB_CAP_NOTE} ${SLIME_ORBS_NOTE}`;
+const START_AT_LOAD_REASON =
+  'Every first step is refused or deadly, so play starts as the level loads, in both engines (cc3dPlayStart.test.ts). Not observed in the game: this is so that a level where waiting helps can be played.';
 const PLATE_REASON =
   'Measured in cc3dEvidenceDevices.test.ts: the plates and hold doors of each colour agree with CC3D for the player, the dirt, ice and colour blocks (a colour block only on its own colour), every plate of the colour needed at once, a door closing on its occupant, and a golem walking over a plate, with the same door changes in the same order. At rest the walker, limpa, limpy, bouncer, omni, snappy, nibble, the baby blinky, the baby screamer, both legs, both golems and the four bots press as in CC3D, and the blinky and the screamer press in neither.' +
   ' The timing is measured too: a monster crossing a plate, walking on into the door cell, or stopped on the plate by a wall changes the door in the same order in both engines (a monster presses a plate only at rest in both engines), and a dirt or ice block pushed across a plate, at the three paces sampled (4, 8 and 16 ticks between presses), leaves the same state after every press. The player crossing without stopping, sliding over a plate on ice or a force floor, an item on a plate, a block sliding across, the snappy and the four colours were measured to agree too, and the yellow golem is measured in cc3dEvidenceYellowGolem.test.ts. Two monsters meeting head-on agree too, in a bare corridor and in the corpus walks of maps with several walking monsters, except the walker and the omni, which draw their way at random and cannot be matched; the key monsters_meet stays for a map with several walking monsters, one of them a walker or an omni.';
 const MONSTER_MEET_GAP =
-  ' This monster draws its way at random in CC3D and cannot be matched, so a map with several walking monsters, one of them of this kind, is the key monsters_meet (the other kinds agree, see cc3dEvidenceDevices.test.ts).';
+  ' This monster draws its way at random and its head-on meetings were not measured, so a map with several walking monsters, one of them of this kind, is the key monsters_meet (the other kinds agree, see cc3dEvidenceDevices.test.ts).';
 const MONSTERS_MEET_REASON =
-  'The map has two or more walking monsters, one of them a walker or an omni: those draw their way at random in CC3D and cannot be matched. Head-on meetings of every other kind were measured to agree (cc3dEvidenceDevices.test.ts and the corpus walks), so they do not count.';
+  'The map has two or more walking monsters, one of them a walker or an omni, which draw their way at random: their meetings were not measured. Head-on meetings of every other kind were measured to agree (cc3dEvidenceDevices.test.ts and the corpus walks), so they do not count.';
 const TIME_LIMIT_REASON =
   'The time limit carries over in seconds and both clocks count the same ticks from the start of the level (cc3dEvidenceTimeLimit.test.ts), but Epoxy kills the player one tick (50 ms) before CC3D does: CC3D shows 0 for one more tick.';
 const BLOCK_GAPS =
   'The dirt block is dirt_block_3d, which refuses fire and items and makes dirt_3d in water, as the CC3D one does.';
 const PUSH_TIMING_NOTE =
-  ' A block the player pushes takes four ticks to reach its cell, the cell it leaves acts at once and the one it reaches when the step ends, the player follows it in, and a block still in motion is not pushed again, as in CC3D (cc3dEvidencePushTiming.test.ts). One difference of pace remains: a player sliding on ice steps every three ticks in Epoxy and every two in CC3D, so a slide that runs into a block arrives at a different moment (map 18572, three walks).';
+  ' A block the player pushes takes four ticks to reach its cell, the cell it leaves acts at once and the one it reaches when the step ends, the player follows it in, and a block still in motion is not pushed again, as in CC3D (cc3dEvidencePushTiming.test.ts).';
 const COLOR_BLOCK_REASON =
-  'Epoxy plays the CC3D colour block as color_block_3d_<colour> (pack format 17), the colour block that stops against a wall on ice instead of bouncing back. Plates (its own colour only), fire and items (both refused), dirt (entered and cleared, dirt_3d), slime, bombs, gravel, sand, ice, force floors, water (it floats, and no second block is pushed onto it), the open blue gate (it clears it) and the exit behave as in CC3D (cc3dEvidenceBlocks.test.ts, cc3dEvidenceTerrain.test.ts).' + PUSH_TIMING_NOTE;
+  'Epoxy plays the CC3D colour block as color_block_3d_<colour> (pack format 17), the colour block that stops against a wall on ice instead of bouncing back. Plates (its own colour only), fire and items (both refused), dirt (entered and cleared, dirt_3d), slime, bombs, gravel, sand, ice, force floors, water (it becomes a bridge the player walks over, onto which another block is pushed), the open blue gate (it clears it) and the exit behave as in CC3D (cc3dEvidenceBlocks.test.ts, cc3dEvidenceTerrain.test.ts).' + PUSH_TIMING_NOTE;
 const BLOCK_DIRT_REASON =
   'Epoxy plays the CC3D dirt block as dirt_block_3d. Plates, dirt (entered and cleared, dirt_3d), slime, bombs, gravel, sand, ice, force floors, the open blue gate (it clears it), the exit and the security gates behave as in CC3D. Water makes dirt_3d, which a second block enters and clears, and fire and any item cell refuse the block (cc3dEvidenceBlocks.test.ts, cc3dEvidenceTerrain.test.ts).' + PUSH_TIMING_NOTE;
 const BLOCK_ICE_REASON =
   'Epoxy plays the CC3D ice block as ice_block_3d. Fire (it melts into water), water (it freezes), slime, bombs, gravel, sand, ice, force floors, plates, the exit and items behave as in CC3D, and so do the rules that set it apart: it slides over dirt without clearing it, over both security gates, pushes a whole chain of blocks (dirt and colour blocks included), and the open blue gate is entered and cleared (cc3dEvidenceBlocks.test.ts, cc3dEvidenceTerrain.test.ts).' + PUSH_TIMING_NOTE;
 const WATER_REASON =
-  'A dirt block makes dirt_3d, an ice block ice and a colour block a bridge the player walks over, and the player drowns unless he holds the water orb, as in CC3D (cc3dEvidenceTerrain.test.ts). A second block pushed onto the dirt_3d enters it and clears it, and is refused onto a floating colour block, as in CC3D. The Epoxy walker and the blue golem refuse water, as the CC3D ones do, and the yellow golem steered into it is lost, as in CC3D (cc3dEvidenceMonsters.test.ts, cc3dEvidenceDevices.test.ts, cc3dEvidenceYellowGolem.test.ts).';
+  'A dirt block makes dirt_3d, an ice block ice and a colour block a bridge the player walks over, and the player drowns unless he holds the water orb, as in CC3D (cc3dEvidenceTerrain.test.ts). A second block pushed onto the dirt_3d enters it and clears it, and it rests on a colour block bridge and is pushed on from it, in both engines (cc3dEvidenceBridge.test.ts). Monsters cross a bridge in both engines, and beams and shots pass over it; none of this was observed in the real game. The Epoxy walker and the blue golem refuse water, as the CC3D ones do, and the yellow golem steered into it is lost, as in CC3D (cc3dEvidenceMonsters.test.ts, cc3dEvidenceDevices.test.ts, cc3dEvidenceYellowGolem.test.ts).';
 const TURTLE_REASON =
   'The turtle sinks into water behind the player or the block that leaves it, as in CC3D (cc3dEvidenceTerrain.test.ts). The Epoxy walker and both golems cross a turtle and sink it, as the CC3D ones do (cc3dEvidenceMonsters.test.ts, cc3dEvidenceDevices.test.ts, cc3dEvidenceYellowGolem.test.ts).';
 const DIRT_REASON =
@@ -120,25 +129,24 @@ const DIRT_REASON =
 const SLIME_REASON =
   'Epoxy plays CC3D slime as slime_3d: it kills the player and is cleaned away with any block that enters it, and a player holding the fire and the water orb together survives it and cleans it, as in CC3D (cc3dEvidenceTerrain.test.ts). The Epoxy walker and the blue golem refuse slime, as the CC3D ones do (cc3dEvidenceMonsters.test.ts, cc3dEvidenceDevices.test.ts). The trail an omni leaves is slime_3d too.';
 const APPEARING_WALL_REASON =
-  'Epoxy plays CC3D appearing wall as appearing_wall_any: the player bumping it, the player sliding into it and a block pushed into it turn it into a wall, from any side, as in CC3D (cc3dEvidenceTerrain.test.ts). A block sliding into it over ice or a force floor turns it into a wall too (dirt and ice blocks: cc3dEvidenceTerrain.test.ts; colour blocks too). One case differs and is a key of its own: a yellow golem, a walker, an omni, a limpa or a limpy on the map (appearing_wall_with_monster).';
+  'Epoxy plays CC3D appearing wall as appearing_wall_any: the player bumping it, the player sliding into it and a block pushed into it turn it into a wall, from any side, as in CC3D (cc3dEvidenceTerrain.test.ts). A block sliding into it over ice or a force floor turns it into a wall too (dirt and ice blocks: cc3dEvidenceTerrain.test.ts; colour blocks too). One case differs and is a key of its own: a yellow golem, a walker, an omni, a limpa or a limpy on the map (appearing_wall_with_monster). A monster that slides over ice into it turns back one tick later in Epoxy.';
 const APPEARING_WALL_WITH_MONSTER_REASON =
-  'Epoxy plays CC3D appearing wall as appearing_wall_any (cc3dEvidenceTerrain.test.ts). The walking monsters that reveal it agree with CC3D state by state, from each of the four sides, with their walk going on after the reveal, at a T-junction just before the wall where their turn preference chooses, and carried into it by ice or a force floor or sent by a teleporter (bouncer only for these last three): bouncer, baby blinky, baby screamer, blue golem, blinky, screamer, snappy, nibble and both legs; the clone machine case agrees too for every kind but snappy, whose copy walks toward the player and away from the wall (unmeasured for snappy) (cc3dEvidenceAppearingWall.test.ts). Five kinds differ and raise this key. The yellow golem, which Epoxy steers rather than lets walk, leaves the wall as it is where the CC3D golem makes it a wall, on the map or as a clone machine template (cc3dEvidenceAppearingWall.test.ts, cc3dEvidenceYellowGolem.test.ts). Limpa and limpy reveal the wall in phase but, at a T-junction before it, take a different side the second time they come back to the junction, which they do not with a plain wall (cc3dEvidenceAppearingWall.test.ts). The walker and the omni reveal the wall in phase too, but draw their way at random once it is a wall, and the walk of the copy that leaves a clone machine diverges from the CC3D one when two or more floor cells lie between the machine and the wall (cc3dEvidenceAppearingWall.test.ts); they agree in a bare corridor at the one random draw the rig uses, which proves nothing for another draw. Carried by ice, a force floor or a teleporter is unmeasured for the kinds other than the bouncer.';
+  'Epoxy plays CC3D appearing wall as appearing_wall_any (cc3dEvidenceTerrain.test.ts). The yellow golem, which Epoxy steers, leaves the wall as it is where the CC3D golem makes it a wall, on the map or as a clone machine template (cc3dEvidenceAppearingWall.test.ts, cc3dEvidenceYellowGolem.test.ts). The walker and the omni reveal the wall as in our CC3D engine but draw their way at random once it is a wall: they agree in a bare corridor at the one draw of the rig, and the walk of the copy that leaves a clone machine diverges when two or more floor cells lie between the machine and the wall (cc3dEvidenceAppearingWall.test.ts). Limpa and limpy now reveal it and walk on as in our CC3D engine in every layout tried, and keep this key because this was never observed in the game (cc3dEvidenceAppearingWall.test.ts, cc3dPlayStart.test.ts). The other walking monsters agree with our CC3D engine, except that one carried into the wall by ice turns back one tick later in Epoxy (cc3dPlayStart.test.ts). The clone machine case is unmeasured for snappy, whose copy walks toward the player and away from the wall (cc3dEvidenceAppearingWall.test.ts).';
 const GATE_TOOLS_REASON =
   'The gate takes every tool of the player who enters it, nothing from an empty-handed one, refuses ordinary blocks and monsters and is slid over by the ice block (ice_block_3d), as in CC3D (cc3dEvidenceTerrain.test.ts).';
 const GATE_KEYS_REASON =
   'The gate takes every key of the player who enters it, the green one included, refuses ordinary blocks and is slid over by the ice block (ice_block_3d), as in CC3D (cc3dEvidenceTerrain.test.ts).';
 const GOLEM_BLUE_REASON =
   'Epoxy plays the blue golem as a monster of its own: straight on, never turning by itself, stopping at walls and at everything that blocks a monster, turning round at its control, a four-tick step, carried by ice and force floors, refusing water, fire and slime, entering turtles and sinking the one it leaves, pressing plates and switches.' +
-  ' Measured in cc3dEvidenceDevices.test.ts against the CC3D engine, state by state, in corridors with each of these, with a second golem, a golem control, an open blue gate and a clone machine. What differs without changing the path: a golem reaching the player stands next to him in CC3D and on his cell in Epoxy, and entering ice or a force floor is a fast step in CC3D and a normal one in Epoxy, and the Epoxy golem makes its first step three ticks after the CC3D one.' +
+  ' Measured in cc3dEvidenceDevices.test.ts against the CC3D engine, state by state, in corridors with each of these, with a second golem, a golem control, an open blue gate and a clone machine. What differs without changing the path: a golem reaching the player stands next to him in CC3D and on his cell in Epoxy.' +
   ' A golem trying to enter an appearing wall makes it a wall, as in CC3D (appearing_wall_any).';
 const SAND_REASON =
   'Epoxy plays CC3D sand as its own sand floor: the player, every block and the yellow golem may enter it, other monsters may not (cc3dEvidenceYellowGolem.test.ts, cc3dEvidenceMonsters.test.ts).';
 const SOCKET_RED_REASON = 'Epoxy plays the CC3D red socket as its socket: the player only, open at no chips left, floor once entered.';
 const SOCKET_RED_STACKED_REASON = 'CC3D re-plans a red socket against the layer below it, which Epoxy does not model [unverified].';
 const FISH_EXTRA_REASON = 'Epoxy plays the extra fish as a chip. The chips needed count the plain fish only, and every fish of either kind lowers the count, as CC3D does [unverified].';
-const GRAVEL_REASON = 'Epoxy gravel admits mirrors, where CC3D gravel refuses reflectors (cc3dEvidenceTerrain.test.ts).';
 const BOT_REASON =
-  'Epoxy plays a bot as a turret of a converted CC3D level, measured against the CC3D engine tick by tick in cc3dEvidenceBots.test.ts: it turns once at the first step and every three seconds after, in the same phase, and faces the way of every step it takes (pushed, slid, carried by a force floor, refused or not), the first push turning it after the push. Its beam is three cells long, stops, uncovered, at a thin wall, a closed gate or door, a wall, fire, any item, the exit, a block, a shooter or another bot, goes through water, dirt, gravel, sand, ice, force floors, slime, teleporters, plates and the other floors, and covers the first cell holding the player or a monster, which dies (a monster, tick by tick, at the pace of its own walk). It enters the ground a CC3D bot enters (dirt, gravel, sand, plates, teleporters, a bomb) and refuses the rest (water, fire, slime, items, the exit), slides on ice and stops at a wall without bouncing back. A fixed bot (bot_static) standing on a clone machine agrees too (cc3dEvidenceBotClone.test.ts, cc3dEvidenceCloneTiming.test.ts); a clockwise, counter-clockwise or multi bot there stays approximate (bot_on_clone_machine).';
+  'Epoxy plays a bot as a turret of a converted CC3D level, measured against the CC3D engine tick by tick in cc3dEvidenceBots.test.ts: it turns once at the first step and every three seconds after (on the same tick as CC3D), and faces the way of every step it takes (pushed, slid, carried by a force floor, refused or not), the first push turning it after the push. Its beam is three cells long, stops, uncovered, at a thin wall, a closed gate or door, a wall, fire, any item, the exit, a block, a shooter or another bot, goes through water, dirt, gravel, sand, ice, force floors, slime, teleporters, plates and the other floors, and covers the first cell holding the player or a monster, which dies (a monster, tick by tick, at the pace of its own walk). It enters the ground a CC3D bot enters (dirt, gravel, sand, plates, teleporters, a bomb) and refuses the rest (water, fire, slime, items, the exit), slides on ice and stops at a wall without bouncing back. A fixed bot (bot_static) standing on a clone machine agrees too (cc3dEvidenceBotClone.test.ts, cc3dEvidenceCloneTiming.test.ts); a clockwise, counter-clockwise or multi bot there stays approximate (bot_on_clone_machine).';
 const BOT_ON_CLONE_MACHINE_REASON =
   'A fixed bot template (bot_static) on a clone machine plays as in CC3D and raises no key: it faces the way of the machine at load, the copy leaves in the way of the machine and appears at the same absolute tick, and a block let out of the machine arrives at the same tick (cc3dEvidenceBotClone.test.ts, cc3dEvidenceCloneTiming.test.ts, cc3dEvidenceBots.test.ts), tick by tick.' +
   ' A clockwise or counter-clockwise bot template stays approximate: its copies and the arrivals of what leaves the machine are not measured tick by tick (only the sweeps of the rotating template after a copy, in cc3dEvidenceBotClone.test.ts and section 4 of cc3dEvidenceCloneTiming.test.ts), and on a machine that has no direction CC3D lets the copy out in the current facing of the template while Epoxy lets it out in the direction of the file (pinned in cc3dEvidenceBotClone.test.ts).' +
@@ -146,14 +154,23 @@ const BOT_ON_CLONE_MACHINE_REASON =
 const GOLEM_YELLOW_REASON =
   'Epoxy plays the yellow golem as a monster of its own, steered by the puppet control: it stands still and, each time the player ends a move on a control, takes one step the way he moved, front first along that direction, pushing one block, stopped by walls, dirt, gravel, the exit, the gates, items, monsters and a second block, not carried by ice or force floors (a random force floor does not turn it), walking over sand and turtles (sinking the one it leaves), lost in water, fire, slime and bombs, pressing plates and switches.' +
   ' Measured in cc3dEvidenceYellowGolem.test.ts against the CC3D engine, state by state after each press, in corridors with each of these, with a line of golems, a golem on another row, a clone machine copy, a teleport and a plate, and with a player pressing every 4 to 8 ticks.' +
-  ' What differs without changing the path: a CC3D golem walks its cell in four ticks, from a tick after the player settles, where the Epoxy one steps in the tick of the press; a CC3D yellow golem trying to enter an appearing wall makes it a wall, where Epoxy leaves the wall as it is (see the appearing wall).' +
+  ' The golem takes its step when the player arrives on the control and walks its cell in four ticks, as in CC3D (cc3dEvidenceGolemStep.test.ts). What differs: a CC3D yellow golem trying to enter an appearing wall makes it a wall, where Epoxy leaves the wall as it is (see the appearing wall).' +
   ` The blocks it pushes carry the gaps of the Epoxy blocks: ${BLOCK_GAPS} The CC3D engine reads some of these rules from play only [unverified].`;
 const GOLEM_CONTROL_YELLOW_REASON =
   'Epoxy plays the yellow golem control as the puppet control: only the player works it, and a golem or block entering it does nothing, as in CC3D (cc3dEvidenceYellowGolem.test.ts). The control is the puppet control, so it also steers the Epoxy puppets.';
 const LASER_AGREEING =
   ' Measured against the CC3D engine tick by tick in cc3dEvidenceShots.test.ts, these agree: what stops a shot (the exit and a recessed wall let it pass, an ice corner does not stop it), the first thing a shot hits (the player, then an item, then the occupant), a controller worked by the player at the end of his step, a controller worked by a pushed block, a bot or a walking monster, a shooter that nothing works as an obstacle, and reflectors alone or in a chain.';
 const LASER_REMAINING =
-  ' What still differs: a press made while the player\'s step is under way is kept by CC3D and dropped by Epoxy; a monster crossing the lane at some phases (CC3D acts a shot and a monster in mob-list order, Epoxy moves every shot after the entities); a block sliding on ice works the controller one tick sooner in Epoxy; a pushed reflector works the controller at the start of the push in Epoxy, at its end in CC3D; some monster targets at distance 1 to 3 (walker, bouncer, omni) re-enter the shot cell sooner in Epoxy and die in it, where CC3D lets them cross after the shot left (monster pace).';
+  ' What still differs: a monster that kills the player ends in his cell in Epoxy only (drawing); a teleporter exit whose cell holds a shot is refused by CC3D and can be taken in Epoxy;' +
+  ' a shot on the destination pad spares whoever lands there in CC3D and kills him in Epoxy; the floor left by an ice block melted over a cell with a thin wall;' +
+  ' a monster a clone machine lets out onto a shot lives in CC3D and dies in Epoxy, and one let out after the shot was fired can meet it at another moment.' +
+  ' No shot was ever seen in the real game [unverified].';
+/**
+ * The speed orb is exact except on a map that holds something of orbSpeedMayDiffer (coverageEntryOf): this text is for
+ * those maps, and is the one shown to the player (locales).
+ */
+const ORB_SPEED_REASON =
+  'Epoxy slow-time boots run monsters, blocks, cloned mobs and shots at half speed, as the CC3D speed orb does. Observed in the real game: monsters and the blocks the player pushes, sliding ones included, run at half speed from the start of the step onto the orb. Following the game summary only: blocks pushed by others, lasers, clone machines, bots, reflectors and losing the orb. What may differ here: a laser shooter, a reflector, a block or bot on a clone machine, a yellow golem with its control, a teleporter beside pushable blocks, an ice block that can push another, or a way to lose the orb (a tool gate, or a fifth tool), which Epoxy takes away when the step that loses it starts and CC3D when it ends.';
 const LASER_CONTROLLER_REASON =
   'Epoxy plays the laser controller as its shot trigger, linked to the shooters it fires (the nearest shooter in CC3D); any mob works it in CC3D, and Epoxy lets whatever steps on it work it.' +
   LASER_AGREEING +
@@ -169,23 +186,25 @@ const NIBBLE_REASON =
   MONSTER_PACE_GAP +
   ' The rest rule of the CC3D engine is itself [unverified].';
 const TELEPORT_RED_REASON =
-  'Epoxy plays the red teleporter as its turning teleporter: the target is the previous red teleporter in reading order, and the exit of the player, a block or a monster is forward, then right, then left, then back, as in CC3D (cc3dEvidenceMovers.test.ts).';
+  'Epoxy plays the red teleporter as its turning teleporter: the target is the previous red teleporter in reading order, and the exit of the player, a block or a monster is forward, then right, then left, then back, as in CC3D (cc3dEvidenceMovers.test.ts). With two pads of this colour side by side, a block or a monster that leaves one onto the other goes through again in CC3D and stops there in Epoxy.';
 const TELEPORT_BLUE_REASON =
-  'Epoxy plays the blue teleporter as its forward teleporter: the target is the previous blue teleporter in reading order, and the exit of the player, a block or a monster is forward only, as in CC3D (cc3dEvidenceMovers.test.ts).';
+  'Epoxy plays the blue teleporter as its forward teleporter: the target is the previous blue teleporter in reading order, and the exit of the player, a block or a monster is forward only, as in CC3D (cc3dEvidenceMovers.test.ts). With two pads of this colour side by side, a block or a monster that leaves one onto the other goes through again in CC3D and stops there in Epoxy.';
 const FISH_GATE_REASON =
-  'Epoxy plays the blue socket as its fish gate: shut while a chip is left, then open to the player, a block or a monster, and the first to enter turns it into floor, as in CC3D (cc3dEvidenceMovers.test.ts).';
+  'Epoxy plays the blue socket as its fish gate: shut while a chip is left, then open to the player, a block or a monster, and the first to enter turns it into floor, as in CC3D (cc3dEvidenceMovers.test.ts). A monster that enters it turns it into floor as its step starts in Epoxy, as it ends in CC3D.';
 const LEGS_PATTERN_GAP =
-  ' The real game switches the pattern of the legs with the plates; neither the CC3D engine nor Epoxy models it, both play the base pattern [unverified].';
+  ' A coloured plate under the legs changes the ways they try, in both engines (cc3dPlayStart.test.ts): from the game summary, never observed in the game.';
 const LEGS_GREEN_REASON =
   'Epoxy plays the green legs as a monster of their own: the fireball turn order (straight, right, left, back), a four-tick step, no immunity, and they press plates and switches.' +
   MONSTER_EVIDENCE +
   MONSTER_PACE_GAP +
-  LEGS_PATTERN_GAP;
+  LEGS_PATTERN_GAP +
+  NOT_OBSERVED_NOTE;
 const LEGS_RED_REASON =
   'Epoxy plays the red legs as a monster of their own: the glider turn order (straight, left, right, back), a four-tick step, no immunity, and they press plates and switches.' +
   MONSTER_EVIDENCE +
   MONSTER_PACE_GAP +
-  LEGS_PATTERN_GAP;
+  LEGS_PATTERN_GAP +
+  NOT_OBSERVED_NOTE;
 const BOUNCER_REASON =
   'Epoxy plays the bouncer as a monster of its own: straight on, back when blocked, a four-tick step, refusing water, fire and slime, pressing plates and switches.' + MONSTER_EVIDENCE + MONSTER_PACE_GAP;
 const BLINKY_REASON =
@@ -197,9 +216,9 @@ const BABY_BLINKY_REASON =
   MONSTER_EVIDENCE +
   MONSTER_PACE_GAP;
 const LIMPY_REASON =
-  'Epoxy plays the limpy as a monster of its own: right, straight, left, back, a four-tick step, refusing water, fire and slime, pressing plates and switches.' + MONSTER_EVIDENCE + MONSTER_PACE_GAP;
+  'Epoxy plays the limpy as a monster of its own: right, straight, left, back, a four-tick step, refusing water, fire and slime, pressing plates and switches.' + MONSTER_EVIDENCE + MONSTER_PACE_GAP + NOT_OBSERVED_NOTE;
 const LIMPA_REASON =
-  'Epoxy plays the limpa as a monster of its own: left, straight, right, back, a four-tick step, refusing water, fire and slime, pressing plates and switches.' + MONSTER_EVIDENCE + MONSTER_PACE_GAP;
+  'Epoxy plays the limpa as a monster of its own: left, straight, right, back, a four-tick step, refusing water, fire and slime, pressing plates and switches.' + MONSTER_EVIDENCE + MONSTER_PACE_GAP + NOT_OBSERVED_NOTE;
 const SCREAMER_REASON =
   'Epoxy plays the screamer as a monster of its own: straight, right, left, back, a four-tick step, immune to fire, not carried by ice or force floors, melting the ice blocks it meets (the floor becomes water), pressing no plate and working no switch.' +
   MONSTER_EVIDENCE +
@@ -214,15 +233,15 @@ const SNAPPY_REASON =
   MONSTER_PACE_GAP +
   ' The rest rule of the CC3D engine is itself [unverified].';
 const WALKER_REASON =
-  'Epoxy plays the walker as a monster of its own: straight on, and when blocked one draw among the four ways with a blocked draw a wait, a four-tick step, refusing water, fire and slime, pressing plates and switches, crossing turtles and sinking them. Measured in cc3dEvidenceMonsters.test.ts on corridors, where the path is fixed whatever is drawn: the same cells in the same order at water, fire, slime, dirt, gravel, sand, the exit, turtles, bombs and toggle controls. The draws of the two engines come from different random sequences, so a walker in an open room cannot be matched step by step [unverified].';
+  'Epoxy plays the walker as a monster of its own: straight on, and when blocked one draw among the four ways with a blocked draw a wait, a four-tick step, refusing water, fire and slime, pressing plates and switches, crossing turtles and sinking them. Measured in cc3dEvidenceMonsters.test.ts on corridors, where the path is fixed whatever is drawn: the same cells in the same order at water, fire, slime, dirt, gravel, sand, the exit, turtles, bombs and toggle controls. Epoxy uses the same rule and, from the same seed, makes the same moves as our CC3D engine, except in a level where a walker or an omni is held on a clone machine or in a closed trap: CC3D keeps drawing for it (cc3dEvidenceDraws.test.ts). The order of the draws in the original game is not known, so the walk may differ from it [unverified].';
 const OMNI_REASON =
-  'Epoxy plays the omni as a monster of its own: it draws one direction at random, waits when the draw is blocked, steps in eight ticks, refuses water and fire, is not hurt by slime and leaves slime on the bare floor it steps out of once it has stood on slime (cc3dEvidenceMonsters.test.ts agrees on a corridor it cannot leave, the trail included). The trail is slime_3d, so a player holding the fire and the water orb together survives it as in CC3D. The draws of the two engines come from different random sequences, so a roaming omni cannot be matched step by step [unverified].';
+  'Epoxy plays the omni as a monster of its own: it draws one direction at random, waits when the draw is blocked, steps in eight ticks, refuses water and fire, is not hurt by slime and leaves slime on the bare floor it steps out of once it has stood on slime (cc3dEvidenceMonsters.test.ts agrees on a corridor it cannot leave, the trail included). The trail is slime_3d, so a player holding the fire and the water orb together survives it as in CC3D. Epoxy uses the same rule and, from the same seed, makes the same moves as our CC3D engine, except in a level where a walker or an omni is held on a clone machine or in a closed trap: CC3D keeps drawing for it (cc3dEvidenceDraws.test.ts). The order of the draws in the original game is not known, so the walk may differ from it [unverified].';
 const TRAP_UNWORKED_REASON =
   'Epoxy plays a trap no control works, on a map that has trap controls, as the sealed trap (trap_sealed, pack format 17): no button ever opens it, and the player, a block or a monster that enters it stays held for good, as in CC3D (cc3dEvidenceDevices.test.ts). A map without any trap control has no brown button either, and the plain trap stays shut in both engines (cc3dEvidenceDevices.test.ts).';
 const CLONE_SWITCH_EMPTY_REASON =
   'The nearest clone machine of this switch holds no template Epoxy can clone (none, or a laser shooter): CC3D does nothing, and a switch left unlinked would fire every machine in Epoxy, so the converter drops the switch link.';
 const BOMB_BURIED_REASON =
-  'A bomb layer lies under a door, a socket or a false wall: inert in CC3D until that layer is cleared, then live. Epoxy holds the bomb as an item of the cell from the start, so it is live under the cover (when the cell also holds an item, only the item stays, see bomb_with_item). A bomb under a layer that is never cleared (a wall, a plate, a device) is inert in CC3D and is dropped without a loss.';
+  'A bomb layer lies under a door, a socket or a false wall: inert in CC3D until that layer is cleared, then live. Epoxy holds the bomb as an item of the cell from the start, and a closed cover keeps blocks and robot beams out, as in CC3D (when the cell also holds an item, only the item stays, see bomb_with_item). A bomb under a layer that is never cleared (a wall, a plate, a device) is inert in CC3D and is dropped without a loss. With no chip left, a block pushed onto a blue socket kept over a bomb stands there in CC3D and is destroyed in Epoxy.';
 const BOMB_WITH_ITEM_REASON =
   'A bomb layer shares its cell with an item: Epoxy holds one item per cell, so the bomb is dropped and the item stays.';
 const LASER_SHOOTER_COVERED_REASON =
@@ -230,7 +249,7 @@ const LASER_SHOOTER_COVERED_REASON =
 const GRAVEL_PLAIN_REASON =
   'Epoxy plays plain gravel as CC3D does: the player and every block may enter it, monsters may not (cc3dEvidenceTerrain.test.ts).';
 const BOMB_REASON =
-  'Epoxy plays the bomb as CC3D does: it kills the player who steps on it, boots or not, and is spent with any block or monster that enters it (cc3dEvidenceTerrain.test.ts). A monster is drawn on the bomb cell for a step in CC3D before it goes, where the Epoxy one goes as it enters.';
+  'Epoxy plays the bomb as CC3D does: it kills the player who steps on it, boots or not, and is spent with any block or monster that enters it (cc3dEvidenceTerrain.test.ts). A monster is drawn on the bomb cell for a step in CC3D before it goes, where the Epoxy one goes as it enters. A block that explodes on a bomb over dirt leaves the dirt in CC3D and bare floor in Epoxy.';
 const TRAP_REASON =
   'Epoxy plays the trap as CC3D does: it holds the player or the block that enters it until a control works it, each control works the next trap after it in reading order, wrapping from the last cell to the first, and any of several controls before a trap opens it (cc3dEvidenceDevices.test.ts). A trap no control works is its own key (trap_unworked).';
 const TRAP_CONTROL_REASON =
@@ -274,7 +293,7 @@ const EXACT_REASONS: Readonly<Record<string, string>> = {
   orb_fire: ORB_FIRE_REASON,
   orb_water: ORB_WATER_REASON,
   force_random:
-    'Epoxy plays the CC3D random force floor as the Turning Force Floor: one counter per level, advanced by every arrival of the player, a block or a monster (boots included), pushing east, south, west, north in turn from the start. Epoxy turns every monster on arrival, where the CC3D monsters immune to force are not turned: the blinky, the screamer and the yellow golem are not turned in Epoxy either (cc3dEvidenceMonsters.test.ts, cc3dEvidenceYellowGolem.test.ts). One walk of map 18910 differs: the CC3D player carried onto the floor may not press the way opposite to the one the floor then draws for him, where Epoxy lets him (thought to come from the moment the way is drawn; not confirmed).',
+    'Epoxy plays the CC3D random force floor as the Turning Force Floor: one counter per level, advanced by every arrival of the player, a block or a monster (boots included), pushing east, south, west, north in turn from the start. Epoxy takes the turn as the step onto the floor starts, CC3D as it ends, so two arrivals close together can take each other\'s way. Epoxy turns every monster on arrival, where the CC3D monsters immune to force are not turned: the blinky, the screamer and the yellow golem are not turned in Epoxy either (cc3dEvidenceMonsters.test.ts, cc3dEvidenceYellowGolem.test.ts). One walk of map 18910 differs: the CC3D player carried onto the floor may not press the way opposite to the one the floor then draws for him, where Epoxy lets him (thought to come from the moment the way is drawn; not confirmed).',
   sand: SAND_REASON,
   fish_extra: FISH_EXTRA_REASON,
   socket: FISH_GATE_REASON,
@@ -319,15 +338,15 @@ const EXACT_REASONS: Readonly<Record<string, string>> = {
 };
 
 const APPROX_ENTRIES: Record<string, string> = {
-  [KEY_GRAVEL_WITH_REFLECTOR]: GRAVEL_REASON,
   [KEY_BOMB_BURIED]: BOMB_BURIED_REASON,
   [KEY_SOCKET_RED_STACKED]: SOCKET_RED_STACKED_REASON,
-  orb_speed: 'Epoxy slow-time boots slow the monsters only, where the CC3D speed orb also slows the blocks monsters push.',
+  orb_speed: ORB_SPEED_REASON,
   [KEY_APPEARING_WALL_WITH_MONSTER]: APPEARING_WALL_WITH_MONSTER_REASON,
   [KEY_MONSTERS_MEET]: MONSTERS_MEET_REASON,
   [KEY_TIME_LIMIT]: TIME_LIMIT_REASON,
+  [KEY_START_AT_LOAD]: START_AT_LOAD_REASON,
   reflector:
-    'Epoxy plays a reflector as a one-sided mirror that turns shots and beams from its two reflecting faces and destroys the shot from behind (the converter maps it by its reflecting faces, not by reading the letters: LU to one_sided_mirror_sw, DL to one_sided_mirror_nw, UR to one_sided_mirror_se, RD to one_sided_mirror_ne); the existing Epoxy mirrors are two-faced. Single reflectors and chains of two turn a shot as in CC3D (cc3dEvidenceShots.test.ts); a pushed reflector works a shot controller at the start of the push, where CC3D does at its end.',
+    'Epoxy plays a reflector as a one-sided mirror that turns shots from its two reflecting faces and destroys the shot from behind (the converter maps it by its reflecting faces, not by reading the letters: LU to one_sided_mirror_sw, DL to one_sided_mirror_nw, UR to one_sided_mirror_se, RD to one_sided_mirror_ne); the existing Epoxy mirrors are two-faced. Single reflectors and chains of two turn a shot as in CC3D (cc3dEvidenceShots.test.ts); a pushed or sliding reflector moves as the CC3D block it is (cc3dEvidenceReflector.test.ts). Not observed at play, and no shot was ever seen in the real game [unverified].',
   walker: WALKER_REASON,
   legs_green: LEGS_GREEN_REASON,
   legs_red: LEGS_RED_REASON,
@@ -431,7 +450,13 @@ const SHOOTER_KIND = 'laser_shooter';
 /** The bots whose template on a clone machine is not measured exact: only the fixed bot is (bot_static). */
 const BOT_TEMPLATE_APPROX_KINDS: readonly Cc3dMobKind[] = ['bot_cw', 'bot_ccw', 'bot_multi'];
 const CLONE_MACHINE_KIND = 'clone_machine';
-const GRAVEL_KIND: Cc3dTerrainKind = 'gravel';
+const ORB_SPEED_KIND = 'orb_speed';
+const ORB_KIND_PREFIX = 'orb_';
+const TOOL_GATE_KIND = 'gate_tools';
+const YELLOW_GOLEM_KIND: Cc3dMobKind = 'golem_yellow';
+const ICE_BLOCK_KIND: Cc3dMobKind = 'block_ice';
+const BOT_KINDS: readonly Cc3dMobKind[] = ['bot_static', 'bot_cw', 'bot_ccw', 'bot_multi'];
+const TELEPORTER_KINDS: readonly Cc3dTerrain['kind'][] = ['teleport_red', 'teleport_blue'];
 const REFLECTOR_KIND = 'reflector';
 const APPEARING_WALL_KIND: Cc3dTerrainKind = 'appearing_wall';
 /** Monsters that do not play an appearing wall as CC3D does: the yellow golem, which Epoxy steers rather than lets walk, the two that draw their way at random and limpa and limpy at a junction (cc3dEvidenceAppearingWall.test.ts). A clone machine template is a mob of the map too. */
@@ -514,10 +539,19 @@ export function isShooterCovered(cell: Cc3dCell | undefined): boolean {
 }
 
 /**
+ * Whether the simulation starts this level as it loads: the rule reads the world with its devices settled, as there.
+ * No draw is made, so the seed does not matter.
+ */
+function startsAtLoad(level: Cc3dLevel): boolean {
+  const world = buildWorld(level, COVERAGE_SEED);
+  updateDevices(world);
+  return mustStartAtLoad(world);
+}
+
+/**
  * The keys that come from how elements relate to one another rather than from one element: a trap nobody works (played
  * as the sealed trap),
- * a clone switch with nothing to clone, a bomb sharing its cell with an item, a covered shooter, gravel in a level
- * with a reflector.
+ * a clone switch with nothing to clone, a bomb sharing its cell with an item, a covered shooter.
  */
 function relationKeys(level: Cc3dLevel): string[] {
   const keys: string[] = [];
@@ -551,10 +585,6 @@ function relationKeys(level: Cc3dLevel): string[] {
   if (level.mobs.some((mob) => BOT_TEMPLATE_APPROX_KINDS.includes(mob.kind) && level.cells[mob.y * level.width + mob.x]?.terrain.some((layer) => layer.kind === CLONE_MACHINE_KIND))) {
     keys.push(KEY_BOT_ON_CLONE_MACHINE);
   }
-  // A reflector may be pushed toward any gravel of the level, so the pair is enough to put the difference in play.
-  if (level.mobs.some((mob) => mob.kind === REFLECTOR_KIND) && level.cells.some((cell) => cell.terrain.some((layer) => layer.kind === GRAVEL_KIND))) {
-    keys.push(KEY_GRAVEL_WITH_REFLECTOR);
-  }
   if (
     level.cells.some((cell) => cell.terrain.some((layer) => layer.kind === APPEARING_WALL_KIND)) &&
     level.mobs.some((mob) => APPEARING_WALL_DIFFERS_KINDS.includes(mob.kind))
@@ -562,7 +592,31 @@ function relationKeys(level: Cc3dLevel): string[] {
     keys.push(KEY_APPEARING_WALL_WITH_MONSTER);
   }
   if (meetingMonstersDiffer(level, links.cloneMachines)) keys.push(KEY_MONSTERS_MEET);
+  if (startsAtLoad(level)) keys.push(KEY_START_AT_LOAD);
   return keys;
+}
+
+/**
+ * True when a map with the speed orb also holds what the two engines may play differently while it is held: a laser
+ * shooter or a reflector, a block or bot on a clone machine, a yellow golem with its control (cc3dEvidenceSpeedOrb.test.ts),
+ * a teleporter beside pushable blocks, an ice block that can push another, or a way to lose the orb (a tool gate, or
+ * more tools than the belt holds).
+ */
+function orbSpeedMayDiffer(level: Cc3dLevel): boolean {
+  const holds = (kind: Cc3dTerrain['kind']): boolean => level.cells.some((cell) => cell.terrain.some((layer) => layer.kind === kind));
+  if (level.mobs.some((mob) => mob.kind === SHOOTER_KIND || mob.kind === REFLECTOR_KIND)) return true;
+  const onCloneMachine = level.mobs.some(
+    (mob) =>
+      (isBlockKind(mob.kind) || BOT_KINDS.includes(mob.kind)) &&
+      level.cells[mob.y * level.width + mob.x]?.terrain.some((layer) => layer.kind === CLONE_MACHINE_KIND)
+  );
+  if (onCloneMachine) return true;
+  if (level.mobs.some((mob) => mob.kind === YELLOW_GOLEM_KIND) && holds('golem_control_yellow')) return true;
+  const blocks = level.mobs.filter((mob) => isBlockKind(mob.kind));
+  if (blocks.length > 0 && TELEPORTER_KINDS.some(holds)) return true;
+  if (blocks.length > 1 && blocks.some((mob) => mob.kind === ICE_BLOCK_KIND)) return true;
+  const tools = level.cells.filter((cell) => cell.item?.kind.startsWith(ORB_KIND_PREFIX)).length;
+  return tools > MAX_TOOLS || holds(TOOL_GATE_KIND);
 }
 
 /**
@@ -603,12 +657,21 @@ export function elementKeys(level: Cc3dLevel, timeLimitSeconds = 0): Set<string>
   return keys;
 }
 
+/**
+ * What the table says of a key on this level, or undefined for a key it does not know. The speed orb is the one key
+ * whose verdict depends on what else the map holds (orbSpeedMayDiffer).
+ */
+export function coverageEntryOf(level: Cc3dLevel, key: string): CoverageEntry | undefined {
+  if (key === ORB_SPEED_KIND && !orbSpeedMayDiffer(level)) return entry('exact', EXACT_REASON);
+  return EPOXY_COVERAGE[key];
+}
+
 /** Classifies a level; throws on a key the table does not know. */
 export function classifyLevel(level: Cc3dLevel, timeLimitSeconds = 0): LevelCoverage {
   const lostKeys: string[] = [];
   const approxKeys: string[] = [];
   for (const key of [...elementKeys(level, timeLimitSeconds)].sort()) {
-    const found = EPOXY_COVERAGE[key];
+    const found = coverageEntryOf(level, key);
     if (!found) throw new Error(`CC3D coverage: no entry for ${key}`);
     if (found.level === 'lost') lostKeys.push(key);
     else if (found.level === 'approx') approxKeys.push(key);

@@ -23,6 +23,8 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
+import en from '../../locales/en.json';
+import fr from '../../locales/fr.json';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { CC3D_XML_EXTENSION, decodeCc3dFiles } from '../../formats/Cc3dXmlCodec';
 import { cc3dModel, stacked, terrain } from './cc3dTestMaps';
@@ -31,7 +33,8 @@ import type { CoverageLevel } from './epoxyCoverage';
 import { CC3D_COLORS, CC3D_ITEM_KINDS, CC3D_MOB_KINDS } from './model';
 import type { Cc3dColor, Cc3dItemKind, Cc3dMobKind, Cc3dTerrainKind } from './model';
 
-const TERRAIN_KINDS: Record<Cc3dTerrainKind, true> = {
+// The bridge a colour block leaves is not an element of a level: it comes into being during play.
+const TERRAIN_KINDS: Record<Exclude<Cc3dTerrainKind, 'bridge'>, true> = {
   floor: true, wall: true, water: true, fire: true, ice: true, ice_corner: true, force: true, force_random: true,
   exit: true, socket: true, socket_red: true, slime: true, turtle: true, dirt: true, gravel: true, sand: true,
   teleport_blue: true, teleport_red: true, push_up_wall: true, appearing_wall: true, false_wall: true, door: true,
@@ -74,10 +77,10 @@ describe('epoxy coverage table', () => {
     check('bomb_buried');
     check('laser_shooter_covered');
     check('bot_on_clone_machine');
-    check('gravel_with_reflector');
     check('appearing_wall_with_monster');
     check('monsters_meet');
     check('time_limit');
+    check('start_at_load');
     expect(missing).toEqual([]);
   });
 
@@ -94,8 +97,8 @@ describe('epoxy coverage table', () => {
     }
     for (const key of [
       'stacked_terrain', 'stacked_runtime', 'panels_on_nonfloor', 'socket_red_stacked', 'trap_unworked',
-      'clone_switch_empty', 'bomb_with_item', 'bomb_buried', 'laser_shooter_covered', 'gravel_with_reflector', 'bot_on_clone_machine',
-      'appearing_wall_with_monster', 'monsters_meet', 'time_limit'
+      'clone_switch_empty', 'bomb_with_item', 'bomb_buried', 'laser_shooter_covered', 'bot_on_clone_machine',
+      'appearing_wall_with_monster', 'monsters_meet', 'time_limit', 'start_at_load'
     ]) named.add(key);
     expect(Object.keys(EPOXY_COVERAGE).filter((key) => !named.has(key))).toEqual([]);
   });
@@ -132,7 +135,7 @@ describe('classifyLevel', () => {
   });
 
   it('calls a level with a water cell exact now that the dirt block makes dirt_3d', () => {
-    const result = classifyLevel(levelOf(['#####', '#@WX#', '#####']));
+    const result = classifyLevel(levelOf(['######', '#.@WX#', '######']));
     expect(result).toEqual({ verdict: 'exact', lost: [], approx: [] });
   });
 
@@ -177,13 +180,13 @@ describe('classifyLevel', () => {
     expect(EPOXY_COVERAGE.laser_controller.level).toBe('approx');
   });
 
-  it('plays sand, the extra fish and plain gravel exactly, and gravel in a level with a reflector approximately', () => {
+  it('plays sand, the extra fish and plain gravel exactly, and gravel in a level with a reflector with the reflector key alone', () => {
     expect(classifyLevel(levelOf(['######', '#@AeX#', '######']))).toEqual({ verdict: 'exact', lost: [], approx: [] });
     expect(EPOXY_COVERAGE.sand.level).toBe('exact');
     expect(EPOXY_COVERAGE.fish_extra.level).toBe('exact');
     expect(classifyLevel(levelOf(['#####', '#@GX#', '#####']))).toEqual({ verdict: 'exact', lost: [], approx: [] });
     const withReflector = levelOf(['######', '#@GrX#', '######'], { r: { mob: { kind: 'reflector', mirror: 'LU' } } });
-    expect(classifyLevel(withReflector)).toEqual({ verdict: 'approx', lost: [], approx: ['gravel_with_reflector', 'reflector'] });
+    expect(classifyLevel(withReflector)).toEqual({ verdict: 'approx', lost: [], approx: ['reflector'] });
   });
 
   it('plays a red socket on plain floor exactly, and one on any other layer approximately', () => {
@@ -318,7 +321,7 @@ describe('classifyLevel', () => {
   });
 
   it('detects panels on water, which cell edges now carry exactly', () => {
-    const onWater = levelOf(['####', '#@W#', '####'], { W: { stack: [{ kind: 'water' }], panels: ['N'] } });
+    const onWater = levelOf(['#####', '#.@W#', '#####'], { W: { stack: [{ kind: 'water' }], panels: ['N'] } });
     expect(elementKeys(onWater).has('panels_on_nonfloor')).toBe(true);
     expect(classifyLevel(onWater).lost).toEqual([]);
     expect(classifyLevel(onWater).approx).toEqual([]);
@@ -335,6 +338,32 @@ describe('classifyLevel', () => {
   it('throws on a coloured plate without a colour', () => {
     const level = levelOf(['###', '#@#', '###'], { '@': terrain('plate') });
     expect(() => elementKeys(level)).toThrow(/no colour/);
+  });
+});
+
+describe('the monster texts', () => {
+  const LEGS = ['legs_green', 'legs_red'] as const;
+  const UNOBSERVED = [...LEGS, 'limpa', 'limpy'] as const;
+
+  it.each(LEGS)('%s raises its key with and without a coloured plate', (legs) => {
+    for (const under of [terrain('floor'), stacked({ kind: 'plate', color: 'red' })]) {
+      const result = classifyLevel(levelOf(['#####', '#@.M#', '##P##'], { M: { mob: { kind: legs, dir: 'W' } }, P: under }));
+      expect(result.approx).toContain(legs);
+    }
+  });
+
+  it('claims no difference of pace on ice or a force floor (epoxy/cc3dMonsterPace.test.ts)', () => {
+    for (const [key, entry] of Object.entries(EPOXY_COVERAGE)) expect(entry.reason, key).not.toMatch(/fast step in CC3D/);
+    expect(JSON.stringify(en.cc3d.coverage)).not.toMatch(/Entering ice or a force floor/);
+    expect(JSON.stringify(fr.cc3d.coverage)).not.toMatch(/Entrer sur la glace ou un tapis de force/);
+  });
+
+  it('says of the legs, the limpa and the limpy that they were not observed at play', () => {
+    for (const key of UNOBSERVED) {
+      expect(EPOXY_COVERAGE[key].reason, key).toContain('Not observed at play');
+      expect(en.cc3d.coverage[key].label, key).toContain('Not observed at play');
+      expect(fr.cc3d.coverage[key].label, key).toContain('pas été observé');
+    }
   });
 });
 

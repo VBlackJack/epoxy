@@ -259,6 +259,25 @@ describe.skipIf(!CORPUS_DIR)('cc3d to epoxy conversion of the corpus', () => {
     expect(mismatches).toEqual([]);
   });
 
+  it('plays them the same from a real start, where nothing moves before the first press', { timeout: TEST_TIMEOUT_MS }, () => {
+    const mismatches: string[] = [];
+    let walks = 0;
+    for (const source of loadLevels()) {
+      const cc3d = source.cc3d;
+      if (!cc3d || classifyLevel(cc3d, source.timeLimitSeconds).verdict !== 'exact') continue;
+      const { level } = convertCc3dLevel(source);
+      for (const seed of WALK_SEEDS) {
+        const walk = differentialWalk(source, level, seed, undefined, false);
+        walks += 1;
+        if (walk.mismatch) mismatches.push(`${source.id}/${seed}: move ${walk.mismatch.move} ${walk.mismatch.field} ${walk.mismatch.detail}`);
+      }
+    }
+    console.info(`differential from a real start: ${walks} walks, ${mismatches.length} mismatches`);
+    for (const line of mismatches) console.info(`  mismatch ${line}`);
+    expect(walks).toBeGreaterThan(0);
+    expect(mismatches).toEqual([]);
+  });
+
   it('opens the red hold doors of map 17381 at load: the golems stand on the red plates', { timeout: TEST_TIMEOUT_MS }, () => {
     const source = loadLevels().find((level) => level.id.endsWith(PLATE_REGRESSION_MAP_ID));
     if (!source) throw new Error('map 17381 is missing from the corpus');

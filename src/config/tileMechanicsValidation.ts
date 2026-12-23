@@ -123,6 +123,7 @@ export function findCharacterItemConfigErrors(tiles: Record<string, TileDefiniti
       }
     }
     if (tile.togglesTimer !== undefined && tile.layer !== 'item') errors.push(`${id}.togglesTimer: only an item can toggle the timer`);
+    // On the floating colour block tile the bar holds on native levels only (epoxyBlocks).
     if (tile.blocksBlocks !== undefined) {
       if (typeof tile.blocksBlocks !== 'boolean') errors.push(`${id}.blocksBlocks: expected a boolean`);
       if (tile.layer !== 'item' && tile.floatingBlockColor === undefined) {

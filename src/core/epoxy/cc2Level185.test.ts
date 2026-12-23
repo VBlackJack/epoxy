@@ -357,7 +357,10 @@ describe('a mirror whose slide is blocked keeps no cooldown (commit 4)', () => {
 
   // Not Lexy: the values the parent commit gave on these paces, which the rule does not touch.
   it.each<[Pace]>([['cc'], ['native'], ['cc3d']])('%s pace: the mirror ends where the parent left it', async (pace) => {
-    const seen = play(await load('mirror_blocked_slide', pace), repeat(2, 17), mirrorCell);
+    const engine = await load('mirror_blocked_slide', pace);
+    // Play is begun: on a converted CC3D level nothing acts before the first step.
+    if (pace === 'cc3d') engine.beginPlayForTests();
+    const seen = play(engine, repeat(2, 17), mirrorCell);
     expect(seen[seen.length - 1]).toEqual(PARENT_SLIDE_END);
   });
 });

@@ -18,9 +18,10 @@ import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS } from '../../config/constants';
 import { isEdgeBlockedBetween } from '../EdgeRules';
 import { AudioManager } from '../../audio/AudioManager';
-import { EXIT_TILE_ID, FLOOR_TILE_ID, STONE_DEATH_REASON_KEY, STONE_SHOT_PAYLOAD, reflectOnMirror, spentBombItem } from '../coreConstants';
+import { EXIT_TILE_ID, FLOOR_TILE_ID, STONE_DEATH_REASON_KEY, STONE_SHOT_PAYLOAD, reflectOnMirror, spentBombItem, RECESSED_WALL_TILE_ID } from '../coreConstants';
 import { Direction, PlayerState, RuntimeEntity, Shot, ShotEffect } from '../types';
 import { isLitChargeItem } from './epoxyCharges';
+import { countDownShot, setShotCooldown } from './cc3dCountdown';
 import {
   EpoxyContext,
   EpoxyWorld,
@@ -32,7 +33,8 @@ import {
   releaseButtonUnder,
   shotAt,
   killPlayerAt,
-  playerAtCell
+  playerAtCell,
+  slowsCountdowns
 } from './epoxyWorld';
 
 /** Reason shown when a shot kills the player. */
@@ -58,6 +60,9 @@ export function shotEffectOf(entity: RuntimeEntity): ShotEffect {
   return entity.kind === 'monster' ? DEFAULT_MONSTER_SHOT_EFFECT : DEFAULT_BLOCK_SHOT_EFFECT;
 }
 
+/** Marks, in a shot's state key, the half tick already taken from its wait (cc3dCountdown). */
+const HALF_TICK_KEY_MARK = 'h';
+
 /**
  * Identity of the shots in flight for the exhaustive searches: empty when there are none (or the level has
  * no launchers, `undefined`), so every other key stays as it was.
@@ -65,7 +70,7 @@ export function shotEffectOf(entity: RuntimeEntity): ShotEffect {
 export function shotsStateKey(shots: readonly Shot[] | undefined): string {
   if (shots === undefined || shots.length === 0) return '';
   // The payload is written only on a shot that has one, so a launcher shot keeps the key it always had.
-  return `S${shots.map((s) => `${s.x},${s.y},${s.dir},${s.cooldown}${s.payload === undefined ? '' : `,${s.payload}`}`).sort().join(';')}`;
+  return `S${shots.map((s) => `${s.x},${s.y},${s.dir},${s.cooldown}${s.cc3dHalfStep === true ? HALF_TICK_KEY_MARK : ''}${s.payload === undefined ? '' : `,${s.payload}`}`).sort().join(';')}`;
 }
 
 /** Ticks the shot takes to cross one cell: a thrown stone has its own pace, a launcher shot the level's. */
@@ -112,14 +117,13 @@ type ShotEntry = { flies: true; dir: Direction } | { flies: false };
 const ENDED: ShotEntry = { flies: false };
 
 /** The tiles a CC3D shot passes although Epoxy's native shot stops at them (CC3D stops a shot only at the blockers listed in cc3dLasers). */
-const RECESSED_WALL_TILE_ID = 'recessed_wall';
 const CC3D_SHOT_PASSES_TILES: readonly string[] = [EXIT_TILE_ID, RECESSED_WALL_TILE_ID];
 
 /**
  * Whether a thin wall or a closed tile side stops the shot leaving (fromX, fromY) for the next cell. On a converted CC3D
  * level a corner of ice closes none of its sides to a shot (only a thin wall does, as in CC3D), so it is read as plain floor.
  */
-function shotEdgeBlocked(w: EpoxyWorld, fromX: number, fromY: number, toX: number, toY: number, dir: Direction): boolean {
+export function shotEdgeBlocked(w: EpoxyWorld, fromX: number, fromY: number, toX: number, toY: number, dir: Direction): boolean {
   if (!w.cc3dPace) return isEdgeBlocked(w, fromX, fromY, toX, toY, dir, true);
   const idOf = (x: number, y: number): string => (ConfigRegistry.getTile(w.terrain[y][x]).cc3dCornerBounce === true ? FLOOR_TILE_ID : w.terrain[y][x]);
   return isEdgeBlockedBetween(idOf(fromX, fromY), idOf(toX, toY), w.edgeMask, w.terrain[0].length, fromX, fromY, toX, toY, dir, true);
@@ -185,6 +189,21 @@ function enterCell(ctx: EpoxyContext, fromX: number, fromY: number, dir: Directi
   return { flies: true, dir };
 }
 
+/**
+ * The tiles a converted level plays the floor-like CC3D terrains as (CC3D_FLOOR_LIKE_KINDS): the CC3D engine writes the water of a
+ * melted ice block over any of them.
+ */
+const CC3D_MELTABLE_TILES: ReadonlySet<string> = new Set([
+  FLOOR_TILE_ID, 'water', 'fire', 'ice', 'ice_corner_3d_nw', 'ice_corner_3d_ne', 'ice_corner_3d_sw', 'ice_corner_3d_se',
+  'force_n', 'force_e', 'force_s', 'force_w', 'force_cycle', EXIT_TILE_ID, 'slime_3d', 'turtle', 'dirt_3d', 'gravel', 'sand',
+  'teleport_forward', 'teleport_turning'
+]);
+
+/** Whether melting the block on this cell (by a shot, or by a monster of a converted CC3D level) leaves what it melts into as the floor. */
+export function meltChangesFloor(w: EpoxyWorld, x: number, y: number): boolean {
+  return w.cc3dPace ? CC3D_MELTABLE_TILES.has(w.terrain[y][x]) : w.terrain[y][x] === FLOOR_TILE_ID;
+}
+
 /** The effect of a shot entering the cell of an entity. */
 function enterEntityCell(ctx: EpoxyContext, entity: RuntimeEntity, dir: Direction): ShotEntry {
   const w = ctx.world;
@@ -200,8 +219,9 @@ function enterEntityCell(ctx: EpoxyContext, entity: RuntimeEntity, dir: Directio
   }
   if (effect === 'melt') {
     const melted = ConfigRegistry.getEntityDef(entity.type)?.meltsInFireTo;
-    // Only a block standing on plain floor leaves what it melts into; elsewhere the terrain stays.
-    if (melted !== undefined && w.terrain[entity.y][entity.x] === FLOOR_TILE_ID) w.terrain[entity.y][entity.x] = melted;
+    // Only a block standing on plain floor leaves what it melts into (on a converted CC3D level, on any floor); elsewhere the
+    // terrain stays.
+    if (melted !== undefined && meltChangesFloor(w, entity.x, entity.y)) w.terrain[entity.y][entity.x] = melted;
   }
   destroyEntityByShot(ctx, entity);
   return ENDED;
@@ -242,12 +262,9 @@ export function fireLauncherAt(ctx: EpoxyContext, lx: number, ly: number): boole
   if (!entry.flies) return true;
   const vec = DIRECTION_VECTORS[launcher.dir];
   // Fired during a tick, the shot is advanced by that same tick: it starts one tick later to keep its pace.
-  w.shots.push({
-    x: lx + vec.dx,
-    y: ly + vec.dy,
-    dir: entry.dir,
-    cooldown: w.inTick ? w.shotStepTicks : w.shotStepTicks - 1
-  });
+  const shot: Shot = { x: lx + vec.dx, y: ly + vec.dy, dir: entry.dir, cooldown: 0 };
+  setShotCooldown(slowsCountdowns(w), shot, w.shotStepTicks, !w.inTick);
+  w.shots.push(shot);
   return true;
 }
 
@@ -300,7 +317,7 @@ export function advanceShots(ctx: EpoxyContext): void {
   for (const shot of [...w.shots]) {
     if (!w.shots.includes(shot)) continue;
     if (shot.cooldown > 0) {
-      shot.cooldown--;
+      countDownShot(slowsCountdowns(w), shot);
       continue;
     }
     const entry = enterCell(ctx, shot.x, shot.y, shot.dir, shot.payload);
@@ -309,7 +326,7 @@ export function advanceShots(ctx: EpoxyContext): void {
       shot.x += vec.dx;
       shot.y += vec.dy;
       shot.dir = entry.dir;
-      shot.cooldown = shotStepTicksOf(w, shot.payload) - 1;
+      setShotCooldown(slowsCountdowns(w), shot, shotStepTicksOf(w, shot.payload), true);
     } else {
       w.shots = w.shots.filter((s) => s !== shot);
     }

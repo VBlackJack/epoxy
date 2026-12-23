@@ -59,8 +59,8 @@ const RANDOM_KINDS: readonly Cc3dMobKind[] = ['walker', 'omni'];
 const STRAIGHT_KIND: Cc3dMobKind = 'golem_blue';
 const YELLOW_KIND: Cc3dMobKind = 'golem_yellow';
 const AXIS_KINDS: readonly Cc3dMobKind[] = ['snappy', 'nibble'];
-/** Limpa and limpy choose a side at a junction by turning left (limpa) or right (limpy) first: after a reveal at a T-junction their walk leaves the CC3D one. */
-const JUNCTION_DIFFERS_KINDS: readonly Cc3dMobKind[] = ['limpa', 'limpy'];
+/** Limpa and limpy choose a side at a junction by turning left (limpa) or right (limpy) first: after a reveal at a T-junction they take the CC3D side. */
+const JUNCTION_TURNING_KINDS: readonly Cc3dMobKind[] = ['limpa', 'limpy'];
 /** Kinds with a turn preference that choose a side at the T-junction, and agree. */
 const JUNCTION_AGREEING_KINDS: readonly Cc3dMobKind[] = ['bouncer', 'baby_blinky', 'baby_screamer', 'blinky', 'screamer', 'legs_green', 'legs_red'];
 const WALKING_KINDS: readonly Cc3dMobKind[] = [...BOUNCING_KINDS, ...RANDOM_KINDS, STRAIGHT_KIND, ...AXIS_KINDS];
@@ -84,8 +84,6 @@ const CORRIDOR = ['@#######', '#.m.Q...'];
 const CHASE_ARENA = ['.......', '.m.Q.#.', '.....#@', '.....#.'];
 /** A T-junction just before the wall: the cell in front of it opens to both sides, so the turn preference chooses at the reveal. */
 const T_JUNCTION = ['@##.####', '#.m.Q...', '###.####'];
-/** The first state at which limpa and limpy leave CC3D at the T-junction: back at the junction after the first side branch, CC3D takes the same branch again and Epoxy the other one. */
-const JUNCTION_FIRST_DIFFERENT_STATE = 4;
 /** A bouncer one cell from ice, a force floor east, before the wall. */
 /** The force floor glyph that pushes toward the wall from each side. */
 const FORCE_GLYPH: Record<Side, string> = { E: '>', S: 'v', W: '<', N: '^' };
@@ -170,16 +168,12 @@ describe('a walking monster that chooses a side at a T-junction just before the 
     });
   }
 
-  for (const kind of JUNCTION_DIFFERS_KINDS) {
-    it.each(SIDES)(`${kind} differs from the %s: both reveal the wall, then the side taken at the junction is not the same`, (side) => {
-      const t = playTimeline({ rows: layout(T_JUNCTION, side), moves: '', glyphs: walking(kind, side) });
-      expect(t.cc3d.terrain, `${kind} ${side}`).toHaveLength(TERRAIN_STATES_WITH_REVEAL);
-      expect(t.epoxy.terrain, `${kind} ${side}`).toEqual(t.cc3d.terrain);
-      expect(t.sameSequence, `${kind} ${side}`).toBe(false);
-      expect(t.cc3d.bodies.findIndex((frame, i) => frame !== t.epoxy.bodies[i]), `${kind} ${side}`).toBe(JUNCTION_FIRST_DIFFERENT_STATE);
+  for (const kind of JUNCTION_TURNING_KINDS) {
+    it.each(SIDES)(`${kind} reveals the wall in phase from the %s and takes the same side at the junction`, (side) => {
+      expectSameReveal(playTimeline({ rows: layout(T_JUNCTION, side), moves: '', glyphs: walking(kind, side) }), `${kind} ${side}`);
     });
 
-    it(`${kind} agrees with CC3D at the same junction when the wall is a plain wall: the difference is the reveal`, () => {
+    it(`${kind} agrees with CC3D at the same junction when the wall is a plain wall`, () => {
       const rows = room(...T_JUNCTION.map((row) => row.replace('Q', '#')));
       const t = playTimeline({ rows, moves: '', glyphs: walking(kind, 'E') });
       expect(t.sameSequence).toBe(true);
@@ -298,13 +292,13 @@ describe('the coverage key that rests on this evidence', () => {
   const WALL_ROW = '@..Q..';
   const levelWith = (kind: Cc3dMobKind) => classifyLevel(cc3dModel(room(`${WALL_ROW}${MONSTER}.`), walking(kind, 'W')));
 
-  it.each(WALKING_KINDS.filter((kind) => !RANDOM_KINDS.includes(kind) && !JUNCTION_DIFFERS_KINDS.includes(kind)))('does not raise it for a %s, which reveals the wall as CC3D does', (kind) => {
+  it.each(WALKING_KINDS.filter((kind) => !RANDOM_KINDS.includes(kind) && !JUNCTION_TURNING_KINDS.includes(kind)))('does not raise it for a %s, which reveals the wall as CC3D does', (kind) => {
     // The monster kind may carry keys of its own; the one for the appearing wall is not among them.
     expect(levelWith(kind).approx).not.toContain('appearing_wall_with_monster');
     expect(levelWith(kind).lost).toEqual([]);
   });
 
-  it.each([...RANDOM_KINDS, ...JUNCTION_DIFFERS_KINDS, YELLOW_KIND])('raises it for a %s on the map', (kind) => {
+  it.each([...RANDOM_KINDS, ...JUNCTION_TURNING_KINDS, YELLOW_KIND])('raises it for a %s on the map', (kind) => {
     expect(levelWith(kind).approx).toContain('appearing_wall_with_monster');
   });
 

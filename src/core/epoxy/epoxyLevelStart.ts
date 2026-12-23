@@ -20,7 +20,7 @@ import { defaultLevelSeed } from '../levelSeed';
 import { SeededRandom } from '../Random';
 import { compileSignalSpec } from '../signalLinks';
 import { buildRailCells } from './epoxyRailsCc2';
-import { CompiledLevel, Direction, PlayerCharacter, PlayerState } from '../types';
+import { CompiledLevel, Direction, PlayerCharacter, PlayerState, TileDefinition } from '../types';
 import { usesCc2Engine, usesCcRules } from './ccRules';
 import { isConvertedCc3dLevel } from '../cc3d/cc3dConstants';
 import { CC2_BLOB_BEHAVIOR_DEFAULT, initialBlobModifier, newCcGenerators } from './ccGenerators';
@@ -36,8 +36,18 @@ import {
   EpoxyContext,
   NO_PLAY_START_TICK,
   buildLevelLookups,
+  isDrawnForceFloor,
   refreshTrapLatch
 } from './epoxyWorld';
+
+/**
+ * Whether the floor a monster is loaded on has no hold on it until it leaves: ice on a CC2-engine or converted CC3D level, and on
+ * the latter a drawn force floor, which has no way before something enters it.
+ */
+function hasNoHoldAtLoad(tile: TileDefinition, cc2Level: boolean, cc3dLevel: boolean): boolean {
+  if (tile.slideType === 'ice') return cc2Level || cc3dLevel;
+  return cc3dLevel && isDrawnForceFloor(tile);
+}
 
 /** The terrain ids a picked-up yellow pad is set down as (the pad terrain named by each cc2YellowPadItem tile). */
 function yellowPadTerrainIds(): Set<string> {
@@ -132,8 +142,9 @@ export function startLevelWorld(ctx: EpoxyContext, level: CompiledLevel, seed?: 
       ...initialEmulationState(def),
       // A monster with a trail that starts on slime has stood on it already.
       ...(def?.trailTile !== undefined && def.immuneToSlime === true && ConfigRegistry.getTile(w.terrain[e.y]?.[e.x]).hazard === 'slime' ? { slimed: true } : {}),
-      // CC2 engine: a monster loaded on ice has no pending slide there until it has left its load cell (see planClassicDecisions).
-      ...(usesCc2Engine(level) && (def?.kind ?? 'monster') === 'monster' && ConfigRegistry.getTile(w.terrain[e.y]?.[e.x]).slideType === 'ice' ? { atLoadCell: true as const } : {})
+      // CC2 engine and a converted CC3D level: a monster loaded on ice has no pending slide there until it has left its load cell,
+      // nor, on a converted CC3D level, has a drawn force floor given it a way (see planClassicDecisions and isOnLoadFloor).
+      ...((def?.kind ?? 'monster') === 'monster' && hasNoHoldAtLoad(ConfigRegistry.getTile(w.terrain[e.y]?.[e.x]), usesCc2Engine(level), cc3dLevel) ? { atLoadCell: true as const } : {})
     };
   });
 

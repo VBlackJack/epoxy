@@ -21,6 +21,7 @@ vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 import type { Direction } from '../types';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { device, playBots, room, withMob } from './cc3dEvidenceRig';
+import { expectSameDeath } from './cc3dEvidenceAsserts';
 import type { BotCompare, BotRun } from './cc3dEvidenceRig';
 import type { GlyphMeaning } from './cc3dTestMaps';
 
@@ -38,10 +39,6 @@ beforeEach(() => {
 const SPACING = 16;
 /** Ticks of a run that only needs the first moves. */
 const SHORT_TICKS = 60;
-/** Ticks a copy appears after the press that put the player on the switch. */
-const COPY_DELAY_TICKS = 4;
-/** Ticks after the press at which the first compared frame differs when the copy appears: the CC3D frame is one tick ahead. */
-const COPY_MISMATCH_TICK = COPY_DELAY_TICKS - 1;
 /** Ticks one full turn of the rotating bots takes: they turn every three seconds. */
 const ROTATION_PERIOD_TICKS = 60;
 /** First press spacing and step of the sweep over one rotation period, and the number of its steps. */
@@ -128,11 +125,13 @@ describe('the beam of a bot on a clone machine', () => {
   // no beam of the file way (north 3,1; south 3,3 to 3,5; west 2,2 and 1,2) covers.
   const ROOM = room('.....', '..M..', '.....', '....@');
   const KILL_PRESSES = 'NN';
+  /** The frame the second press's tick kills in. */
+  const KILL_FRAME = 17;
   const SPARED_PRESSES = 'WW';
 
   it.each(FILE_DIRECTIONS)('kills the player who crosses the beam of the machine way, whatever the file way %s', (dir) => {
     const run = play(ROOM, glyphs('bot_static', dir, { linked: false }), KILL_PRESSES, SHORT_TICKS);
-    expect(run.mismatch).toBeNull();
+    expectSameDeath(run, KILL_FRAME);
     expect(last(run).cc3d.player).toContain('x:');
     expect(last(run).epoxy.player).toBe(last(run).cc3d.player);
   });
@@ -169,17 +168,11 @@ describe('the copies of a bot on a clone machine', () => {
     expect(new Set(lists.cc3d).size).toBe(2);
   });
 
-  it.each(FIXED_KINDS)('%s: the lag-aligned compare still sees the copy one tick apart (the playBots lag, not an engine difference), pinned', (kind) => {
-    // Both engines show the copy at the same absolute tick (cc3dEvidenceCloneTiming.test.ts compares them in absolute ticks), but the Epoxy
-    // player arrives on the switch one tick before the CC3D one (BOT_FRAME_LAG), so the lag-aligned frames show the copy one tick apart.
-    // Nothing else differs.
+  it.each(FIXED_KINDS)('%s: the copy appears on the same tick in both engines, with nothing else apart', (kind) => {
     const run = play(ROOM, glyphs(kind, 'N'), 'EE', SPACING + SHORT_TICKS);
-    expect(run.mismatch).not.toBeNull();
-    expect(run.mismatch?.tick).toBe(SPACING + COPY_MISMATCH_TICK);
-    const m = run.mismatch!;
-    expect(m.cc3d.bots).toMatch(BOTS);
-    expect(m.epoxy.bots).toMatch(new RegExp(`^(fixed|multi)@4,1:${MACHINE_DIR}$`));
-    expect(m.cc3d.player).toBe(m.epoxy.player);
+    expect(run.mismatch).toBeNull();
+    expect(last(run).cc3d.bots).toMatch(BOTS);
+    expect(last(run).epoxy.bots).toBe(last(run).cc3d.bots);
   });
 });
 

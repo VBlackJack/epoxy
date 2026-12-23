@@ -82,7 +82,11 @@ async function load(lane: string, pace: Pace = 'cc2'): Promise<GameEngine> {
   const level: CompiledLevel = pace === 'cc' ? { ...lanes, cc2: undefined, rulesFlavor: 'cc' } : pace === 'native' ? { ...lanes, cc2: undefined } : lanes;
   const engine = new GameEngine();
   engine.loadLevel(level, SEED);
-  if (pace === 'cc3d') (engine as unknown as { w: { cc3dPace: boolean } }).w.cc3dPace = true;
+  // Play is begun: on a converted CC3D level nothing acts before the first step.
+  if (pace === 'cc3d') {
+    (engine as unknown as { w: { cc3dPace: boolean } }).w.cc3dPace = true;
+    engine.beginPlayForTests();
+  }
   return engine;
 }
 
@@ -207,8 +211,14 @@ describe('a push on a block that reaches a teleporter sends it out that way (com
   });
 
   // Not Lexy: the values the parent commit gave on these paces, which the rule does not touch.
-  it.each<[Pace, string]>([['cc', '4,4'], ['native', '4,4'], ['cc3d', '11,8']])('%s pace keeps the parent track of the pushed block', async (pace, cell) => {
-    expect(await trackOf(arrive('blue', false, []), pace)).toEqual([[0, cell]]);
+  it.each<Pace>(['cc', 'native'])('%s pace keeps the parent track of the pushed block', async (pace) => {
+    expect(await trackOf(arrive('blue', false, []), pace)).toEqual([[0, '4,4']]);
+  });
+
+  // Not Lexy: the CC3D pace takes the block through at the end of its step and out of the pad on its next turn, as the CC3D engine
+  // does (cc3dEvidenceTeleportBlock.test.ts).
+  it('cc3d pace takes the pushed block onto the pad, then out of it', async () => {
+    expect(await trackOf(arrive('blue', false, []), 'cc3d')).toEqual([[0, '5,4'], [1, '10,8'], [2, '11,8']]);
   });
 });
 

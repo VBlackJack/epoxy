@@ -82,7 +82,6 @@ export const MONSTER_TRAITS: Partial<Record<Cc3dMobKind, MonsterTraits>> = {
   // P2 (07-p2-decisions): one row per kind.
   snappy: { ...PLAIN_TRAITS, restsBetweenSteps: true },
   nibble: { ...PLAIN_TRAITS, restsBetweenSteps: true },
-  // Legs: plate-driven pattern switching is an open play question; only the base patterns exist (07 section 7.5).
   legs_green: PLAIN_TRAITS,
   legs_red: PLAIN_TRAITS,
   omni: { ...PLAIN_TRAITS, immunities: ['slime'] },

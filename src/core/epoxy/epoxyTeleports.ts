@@ -15,6 +15,7 @@
  */
 
 import { arrivesAtStepEnd } from './epoxyBlocks';
+import { clearCooldown } from './cc3dCountdown';
 import { holdFrameArrival, PLAIN_STEP_FRAMES } from './epoxyFrames';
 import { playerRailActor } from './epoxyRailsCc2';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
@@ -90,7 +91,7 @@ function takeYellowPad(w: EpoxyWorld, x: number, y: number, item: TileDefinition
  * that follows the landing is a regular move, which spends the key and opens the door. Undefined for any other cell.
  */
 function doorOpenedByHeldKey(w: EpoxyWorld, exitTile: TileDefinition): TileDefinition | undefined {
-  if (!usesCc2Engine(w.level) || exitTile.requiredKey === undefined) return undefined;
+  if (!(usesCc2Engine(w.level) || w.cc3dPace) || exitTile.requiredKey === undefined) return undefined;
   if ((w.player.keys[exitTile.requiredKey] || 0) <= 0) return undefined;
   return ConfigRegistry.getTile(exitTile.transformsToOnUnlock || FLOOR_TILE_ID);
 }
@@ -101,7 +102,7 @@ function doorOpenedByHeldKey(w: EpoxyWorld, exitTile: TileDefinition): TileDefin
  * Undefined for any other cell, and while a chip is missing. Mirrors doorOpenedByHeldKey.
  */
 function socketOpenedByChips(w: EpoxyWorld, exitTile: TileDefinition): TileDefinition | undefined {
-  if (!usesCc2Engine(w.level) || exitTile.requiresAllChips !== true || w.chipsRemaining > 0) return undefined;
+  if (!(usesCc2Engine(w.level) || w.cc3dPace) || exitTile.requiresAllChips !== true || w.chipsRemaining > 0) return undefined;
   return ConfigRegistry.getTile(exitTile.transformsToOnUnlock ?? FLOOR_TILE_ID);
 }
 
@@ -535,6 +536,11 @@ export function teleportEntity(
         placeEntity(w, entity, candidate.x, candidate.y);
         entity.dir = exitDir;
         entity.teleportExit = exitDir;
+        // A block rests on the pad until that step: the slide or push that brought it is over.
+        if (entity.kind === 'block') {
+          entity.isSliding = false;
+          clearCooldown(entity);
+        }
         if (entity.kind === 'monster') markPadJump(w, entity, { x: fromX, y: fromY }, monsterLandingFrame(entity));
         return true;
       }

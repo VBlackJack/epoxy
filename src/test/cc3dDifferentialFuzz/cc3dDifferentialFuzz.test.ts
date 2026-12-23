@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cc3dLevel, type GlyphMeaning } from '../../core/cc3d/cc3dTestMaps';
+import { STEP_TICKS } from '../../core/cc3d/cc3dConstants';
 import { convertCc3dLevel } from '../../core/cc3d/cc3dToEpoxy';
 import { DifferentialPair } from '../../core/cc3d/cc3dToEpoxyDifferential';
 import { Cc3dEngine } from '../../core/cc3d/Cc3dEngine';
@@ -270,16 +271,26 @@ describe('CC3D differential fuzz', () => {
     expect(runMode(orbs, other, SEED, 'plain', ['E']).mismatch?.kind).toBe('tools');
   });
 
-  it('lockstep: compares the end of the last step, after the last press', () => {
-    const source = cc3dLevel(['######', '#@r.X#', '######']);
+  /**
+   * An Epoxy that takes what it steps onto as the step starts, on a fish: both real engines take a fish as the step ends.
+   * With `blueKey` it also gains a key nothing in the level gives.
+   */
+  function takeFishEarly(blueKey = false): CompiledLevel {
     const move = GameEngine.prototype.attemptPlayerMove;
-    // A second key taken with the first one: hidden while the step is under way, as an early pickup is.
     vi.spyOn(GameEngine.prototype, 'attemptPlayerMove').mockImplementation(function (this: GameEngine, dir: Direction) {
       const accepted = move.call(this, dir);
-      this.getPlayer().keys.key_blue = 1;
+      const { x, y } = this.getPlayer();
+      this.getItems()[y][x] = null;
+      if (blueKey) this.getPlayer().keys.key_blue = 1;
       return accepted;
     });
-    expect(runMode(source, convert(source), SEED, 'lockstep', ['E']).mismatch?.kind).toBe('keys');
+    return cc3dLevel(['######', '#@i.X#', '######']);
+  }
+
+  it('lockstep: compares the end of the last step, after the last press', () => {
+    // The extra key shows from the first tick, and is hidden only while an early pickup is under way: hence the fish.
+    const source = takeFishEarly(true);
+    expect(runMode(source, convert(source), SEED, 'lockstep', ['E']).mismatch).toMatchObject({ kind: 'keys', at: STEP_TICKS.normal });
   });
 
   it('lockstep: reports one engine ready before the other', () => {
@@ -325,8 +336,14 @@ describe('CC3D differential fuzz', () => {
     expect(errors).toHaveLength(1);
   });
 
-  it('lockstep: marks a key taken at the start of the step, and goes on comparing', () => {
+  it('lockstep: takes a key in both engines together, as the step starts', () => {
     const source = cc3dLevel(['######', '#@r.X#', '######']);
+    const result = runMode(source, convert(source), SEED, 'lockstep', ['E', 'E', 'E']);
+    expect(result).toEqual({ mismatch: expect.objectContaining({ kind: END_TICK_KIND }), presses: 3 });
+  });
+
+  it('lockstep: marks an item one engine takes before the other, and goes on comparing', () => {
+    const source = takeFishEarly();
     const result = runMode(source, convert(source), SEED, 'lockstep', ['E', 'E', 'E']);
     expect(result).toEqual({ mismatch: expect.objectContaining({ kind: END_TICK_KIND }), presses: 3, earlyPickup: true });
   });
@@ -349,23 +366,6 @@ describe('CC3D differential fuzz', () => {
     expect(earlyStartOf(source, convert(source), SEED)).toContain(`${WRONG_WALL.x},${WRONG_WALL.y}`);
   });
 
-  /**
-   * Makes the Epoxy clock stand still until the player's first step, as a conversion that gates the start would; with
-   * `anyPress` a refused press starts it too, which is wrong.
-   */
-  function gateEpoxyStart(anyPress = false): void {
-    const { tick, attemptPlayerMove } = GameEngine.prototype;
-    const started = new WeakSet<GameEngine>();
-    vi.spyOn(GameEngine.prototype, 'attemptPlayerMove').mockImplementation(function (this: GameEngine, dir: Direction) {
-      const accepted = attemptPlayerMove.call(this, dir);
-      if (anyPress || this.getPlayer().moveCooldown > 0) started.add(this);
-      return accepted;
-    });
-    vi.spyOn(GameEngine.prototype, 'tick').mockImplementation(function (this: GameEngine) {
-      if (started.has(this)) tick.call(this);
-    });
-  }
-
   it('records a late start that moves too soon, and blocks a gate that a refused press opens', () => {
     const source = cc3dLevel(['#########', '#@.....X#', '#.......#', '#...M...#', '#.......#', '#########'], {
       glyphs: { M: { mob: { kind: 'walker', dir: 'E' } } }
@@ -375,16 +375,27 @@ describe('CC3D differential fuzz', () => {
       const lateStart = lateStartOf(source, convert(source), SEED, moves);
       return record(1, {}, lateStart ? { lateStart } : {});
     };
-    const today = play();
-    gateEpoxyStart();
-    const gated = play();
+    const { tick, attemptPlayerMove } = GameEngine.prototype;
+    // An Epoxy that does not wait for the first step.
+    vi.spyOn(GameEngine.prototype, 'tick').mockImplementation(function (this: GameEngine) {
+      this.beginPlayForTests();
+      tick.call(this);
+    });
+    const ungated = play();
     vi.restoreAllMocks();
-    gateEpoxyStart(true);
+    const gated = play();
+    // An Epoxy that a refused press starts too.
+    vi.spyOn(GameEngine.prototype, 'attemptPlayerMove').mockImplementation(function (this: GameEngine, dir: Direction) {
+      const accepted = attemptPlayerMove.call(this, dir);
+      if (!accepted) this.beginPlayForTests();
+      return accepted;
+    });
     const wrong = play();
+    expect(ungated.lateStart).toBeDefined();
     expect(gated.lateStart).toBeUndefined();
-    const gains = compareReports(plainReport([today]), plainReport([gated]));
+    const gains = compareReports(plainReport([ungated]), plainReport([gated]));
     expect(blockingOf(gains)).toEqual([]);
-    expect(gains.goneLateStart).toEqual(today.lateStart ? [1] : []);
+    expect(gains.goneLateStart).toEqual([1]);
     expect(wrong.lateStart).toBeDefined();
     expect(blockingOf(compareReports(plainReport([gated]), plainReport([wrong])))).toEqual(['late-start 1']);
   });

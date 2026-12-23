@@ -71,6 +71,7 @@ function level(rows: string[], flavor: Flavor, entities: Parameters<typeof build
 function start(rows: string[], flavor: Flavor, entities: Parameters<typeof buildTestLevel>[1] = {}, seed?: number): { engine: GameEngine; w: TestWorld } {
   const engine = new GameEngine();
   engine.loadLevel(level(rows, flavor, entities), seed);
+  engine.beginPlayForTests();
   return { engine, w: (engine as unknown as { w: TestWorld }).w };
 }
 

@@ -32,6 +32,8 @@ const SIDE_ORDER: readonly Direction[] = ['N', 'E', 'S', 'W'];
 const THIN_WALL_SPELLING: Readonly<Record<string, string>> = { es: 'se' };
 
 const FLOOR_ID = 'floor';
+/** The tile of Epoxy's own floating colour block, so both engines show the same bridge. */
+const BRIDGE_PREFIX = 'floating_block_';
 const THIN_WALL_PREFIX = 'thin_wall_';
 const GREEN: Cc3dColor = 'green';
 
@@ -153,6 +155,8 @@ function toggleControlId(terrain: Cc3dTerrain): string {
 /** The id of one terrain entry, ignoring panels. */
 function terrainId(terrain: Cc3dTerrain): string {
   switch (terrain.kind) {
+    case 'bridge':
+      return `${BRIDGE_PREFIX}${need(terrain.color, 'color', terrain.kind)}`;
     case 'ice_corner':
       return cornerId(terrain);
     case 'force':

@@ -49,7 +49,8 @@ import { CC2_FRAMES_PER_TICK, rffDueFromTag } from './epoxyForceCycle';
 import { holdFrameArrival, tagSlideFrame } from './epoxyFrames';
 import { deferHazardToStepEnd, judgesHazardsAtStepEnd, stepStillRuns } from './epoxyPlayer';
 import { usesCc2Engine } from './ccRules';
-import { canMonsterEnter, cc2EntryStepTicks, cc3dReleaseCooldown, resolveMonsterArrival } from './epoxyMonsters';
+import { canMonsterEnter, cc2EntryStepTicks, cc3dReleaseStepTicks, resolveMonsterArrival } from './epoxyMonsters';
+import { returnSpentTick, setCountdown } from './cc3dCountdown';
 import { fireLauncherAt, fireLaunchers } from './epoxyShots';
 import { steerMonsters } from './epoxySteering';
 import { mirrorDefOf, takeItemUnder } from './epoxyMirrors';
@@ -72,7 +73,8 @@ import {
   placeEntity,
   holdForceWay,
   type HeldFrame,
-  type HoldScope
+  type HoldScope,
+  slowsCountdowns
 } from './epoxyWorld';
 
 /** Hard cap on live entities off the CC2 engine, so a cloner wired to a held button cannot flood the grid. */
@@ -115,6 +117,10 @@ export function triggerButton(ctx: EpoxyContext, bx: number, by: number, action:
     markTanksToTurn(w, atStepEnd);
   } else if (action === 'reverse_tanks') {
     for (const ent of w.entities) {
+      // A converted CC3D level: the control does not turn the way a turning force floor gave the golem standing on it, as CC3D
+      // turns the way a golem is carried on ice only. A golem still on the cell it started on was given no way by the
+      // floor and turns (cc3dEvidenceBlockControl.test.ts).
+      if (w.cc3dPace && ent.atLoadCell !== true && ConfigRegistry.getTile(w.terrain[ent.y]?.[ent.x]).forceCycle === true) continue;
       if (ConfigRegistry.getEntityDef(ent.type)?.reversedByButton) {
         ent.dir = OPPOSITE_DIRECTION[ent.dir];
       }
@@ -802,13 +808,22 @@ function spawnFromClonerOneWay(
     placeEntity(w, template, spawnX, spawnY);
     template.dir = templateDir;
     delete template.restTicks;
+    delete template.cc3dHalfRest;
     // The step starts now, so what it queues is timed from now; a template that has not had its turn yet in this pass
-    // then counts that turn down, which the extra tick makes up for.
-    template.cooldownTicks = cc3dReleaseCooldown(w, template);
+    // then counts that turn down, so its first tick is given back.
+    setCountdown(slowsCountdowns(w), template, 'cooldownTicks', cc3dReleaseStepTicks(w, template), true);
     addClonedEntity(w, fresh);
     w.entityPassSeen.add(fresh.uid);
+    const queued = w.ccArrivals.length;
     const alive = resolveMonsterArrival(ctx, template, true);
-    if (alive && !seen && w.entities.includes(template) && template.cooldownTicks > 0) template.cooldownTicks += 1;
+    if (alive && !seen && w.entities.includes(template) && template.cooldownTicks > 0) {
+      returnSpentTick(slowsCountdowns(w), template);
+      // At half speed that turn only takes half a tick and moves what the arrival queued one pass on (runEntityPass),
+      // so it is queued one pass sooner (cc3dEvidenceSpeedOrb.test.ts).
+      if (slowsCountdowns(w)) {
+        for (let i = queued; i < w.ccArrivals.length; i++) if (w.ccArrivals[i].uid === template.uid) w.ccArrivals[i].due -= 1;
+      }
+    }
     return alive;
   }
   // CC2 engine: a classic monster let out takes its step time from the cell it enters (the out-of-turn step reads the destination, Lexy
@@ -860,6 +875,8 @@ function spawnFromClonerOneWay(
     if (spawned.facing !== undefined) template.facing = spawned.facing;
     else delete template.facing;
     delete template.restTicks;
+    delete template.cc3dHalfRest;
+    delete template.cc3dHalfStep;
     // A cloned rover starts afresh on the first behaviour of its list, whatever the template has reached.
     Object.assign(template, initialEmulationState(def));
     w.entities.push(fresh);
@@ -903,7 +920,7 @@ function spawnFromClonerOneWay(
     // CC2 engine: a cloned block takes a real step out of the cloner, unless it comes out onto a sliding tile.
     const cc2Step = usesCc2Engine(w.level) && ConfigRegistry.getTile(w.terrain[spawnY][spawnX]).slideType === undefined;
     // A converted CC3D level: the copy is a block let out by releaseMob, a pushed step of four ticks that counts the tick of its release
-    // (Cc3dSimulation startStep), so the cell it lands on acts three ticks after the copy appears. A slide cell, a force floor and a
+    // (Cc3dSimulation beginStep), so the cell it lands on acts three ticks after the copy appears. A slide cell, a force floor and a
     // teleporter keep the arrival at once (arrivesAtStepEnd).
     const cc3dStep = w.cc3dPace && isCc3dPush(w, spawned) && arrivesAtStepEnd(w, spawnX, spawnY);
     // A release made inside the entity pass (a monster or a block that works the switch) has the copy missed by this tick's countdown,
@@ -911,9 +928,9 @@ function spawnFromClonerOneWay(
     if (cc3dStep && w.ccPassOpen) w.entityPassSeen.add(spawned.uid);
     moveBlockTo(ctx, spawned, spawnX, spawnY, templateDir, true, cc2Step || cc3dStep);
     // A converted CC3D level: a block let out before the entity pass (the player's step end worked the clone switch) is counted down by
-    // that pass in the tick of its release, where Cc3dSimulation startStep counts that tick once and the mob's own turn not again, so
+    // that pass in the tick of its release, where Cc3dSimulation beginStep counts that tick once and the mob's own turn not again, so
     // the slide step it takes onto ice lasts a tick less than the two it should. One tick more makes up for it.
-    if (w.cc3dPace && !w.ccPassOpen && spawned.isSliding && spawned.arrivalTicks === undefined && w.entities.includes(spawned)) spawned.cooldownTicks += 1;
+    if (w.cc3dPace && !w.ccPassOpen && spawned.isSliding && spawned.arrivalTicks === undefined && w.entities.includes(spawned)) returnSpentTick(slowsCountdowns(w), spawned);
     // The same for a block: its first wait is counted down by the pass that follows.
     if (beforePass && w.entities.includes(spawned)) spawned.cooldownTicks += CC2_CLONE_BEFORE_PASS_TICKS;
     // The wire phase that released the clone is frame p of the tic; the out-of-turn step spends a frame at once, so a frame-2

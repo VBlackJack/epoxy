@@ -17,7 +17,8 @@
 import type { Direction } from '../types';
 import { MONSTER_TRAITS } from './cc3dMonsterTraits';
 import { planStep } from './cc3dMovement';
-import { MobState, RuleContext, meltIceBlock, mobAt, neighbour, opposite, turnClockwise } from './cc3dWorld';
+import { CC3D_LEGS_PATTERNS } from '../coreConstants';
+import { MobState, RuleContext, actingTerrain, cellOf, meltIceBlock, mobAt, neighbour, opposite, turnClockwise } from './cc3dWorld';
 import type { Cc3dMobKind } from './model';
 
 /**
@@ -39,11 +40,21 @@ const PREFERENCES: Partial<Record<Cc3dMobKind, readonly number[]>> = {
   bouncer: [FORWARD, BACK],
   screamer: [FORWARD, RIGHT, LEFT, BACK],
   baby_screamer: [FORWARD, RIGHT, LEFT, BACK],
-  golem_blue: [FORWARD],
-  // Plate-driven switching of the pattern is an open play question (07 section 7.5): base patterns only.
-  legs_green: [FORWARD, RIGHT, LEFT, BACK],
-  legs_red: [FORWARD, LEFT, RIGHT, BACK]
+  golem_blue: [FORWARD]
 };
+
+const LEGS_TURNS = { F: FORWARD, R: RIGHT, B: BACK, L: LEFT } as const;
+
+/** The legs try the ways of the plate under them (CC3D_LEGS_PATTERNS); '?' is one draw among the four ways. */
+function legsChoice(ctx: RuleContext, mob: MobState, kind: 'legs_green' | 'legs_red'): Direction | null {
+  const under = actingTerrain(cellOf(ctx.world, mob));
+  const ways = CC3D_LEGS_PATTERNS[kind][(under.kind === 'plate' && under.color) || 'none'];
+  for (const way of ways) {
+    const dir = way === '?' ? ctx.randomDirection() : turnClockwise(mob.dir, LEGS_TURNS[way]);
+    if (canMove(ctx, mob, dir)) return dir;
+  }
+  return null;
+}
 
 /** The walker goes straight on; when blocked it draws a random direction [U]. */
 function walkerChoice(ctx: RuleContext, mob: MobState): Direction | null {
@@ -109,6 +120,7 @@ export function chooseMonsterDirection(ctx: RuleContext, mob: MobState): Directi
   if (mob.kind === 'snappy') return axisChoice(ctx, mob, false);
   if (mob.kind === 'nibble') return axisChoice(ctx, mob, true);
   if (mob.kind === 'omni') return omniChoice(ctx, mob);
+  if (mob.kind === 'legs_green' || mob.kind === 'legs_red') return legsChoice(ctx, mob, mob.kind);
   const order = PREFERENCES[mob.kind];
   if (!order) return null;
   for (const turns of order) {

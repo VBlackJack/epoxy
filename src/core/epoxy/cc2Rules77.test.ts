@@ -324,6 +324,8 @@ describe('the levels that keep the direct reading', () => {
 
   it('plays the CC3D pace of a CC2 level without a kept source', () => {
     const engine = load({ startOn: true, readers: ['counter'], paced: true });
+    // Play is begun: on a converted CC3D level nothing acts before the first step.
+    engine.beginPlayForTests();
     settle(engine);
     expect(engine.attemptPlayerMove('E')).toBe(true);
     expect(emitted(engine)).toBe(false);

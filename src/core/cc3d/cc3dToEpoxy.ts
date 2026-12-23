@@ -34,16 +34,16 @@ import {
   classifyStack,
   settleBombs,
   elementKeys,
-  EPOXY_COVERAGE,
+  coverageEntryOf,
   isShooterCovered,
   KEY_APPEARING_WALL_WITH_MONSTER,
   KEY_BOMB_BURIED,
   KEY_BOMB_WITH_ITEM,
   KEY_CLONE_SWITCH_EMPTY,
   KEY_BOT_ON_CLONE_MACHINE,
-  KEY_GRAVEL_WITH_REFLECTOR,
   KEY_LASER_SHOOTER_COVERED,
   KEY_MONSTERS_MEET,
+  KEY_START_AT_LOAD,
   KEY_TIME_LIMIT,
   KEY_PANELS_ON_NONFLOOR,
   KEY_SOCKET_RED_STACKED,
@@ -163,8 +163,11 @@ function toggleDoorId(layer: Cc3dTerrain): string {
   return color === GREEN ? `${TOGGLE_PREFIX}${state}` : `${TOGGLE_PREFIX}${color}_${state}`;
 }
 
-/** Every CC3D terrain kind and the Epoxy tile it becomes. Typed over the whole kind list, so a new kind cannot be forgotten. */
-const TERRAIN_RULES: Record<Cc3dTerrainKind, TerrainRule> = {
+/** A terrain kind a level file can hold: a bridge only comes into being during play. */
+type ConvertibleTerrainKind = Exclude<Cc3dTerrainKind, 'bridge'>;
+
+/** Every CC3D terrain kind of a level and the Epoxy tile it becomes. Typed over the whole kind list, so a new kind cannot be forgotten. */
+const TERRAIN_RULES: Record<ConvertibleTerrainKind, TerrainRule> = {
   floor: { id: fixed(FLOOR_ID) },
   wall: { id: fixed('wall') },
   water: { id: fixed('water') },
@@ -294,9 +297,9 @@ const STRUCTURAL_RULE_KEYS: readonly string[] = [
   KEY_LASER_SHOOTER_COVERED,
   KEY_BOT_ON_CLONE_MACHINE,
   KEY_TRAP_UNWORKED,
-  KEY_GRAVEL_WITH_REFLECTOR,
   KEY_APPEARING_WALL_WITH_MONSTER,
-  KEY_MONSTERS_MEET
+  KEY_MONSTERS_MEET,
+  KEY_START_AT_LOAD
 ];
 
 /** Every coverage key the converter has a rule for (drift-tested against EPOXY_COVERAGE). */
@@ -317,7 +320,7 @@ export function converterRuleKeys(): string[] {
 // ---------------------------------------------------------------------- helpers
 
 function terrainOf(layer: Cc3dTerrain, context: RuleContext): string {
-  return TERRAIN_RULES[layer.kind].id(layer, context);
+  return TERRAIN_RULES[layer.kind as ConvertibleTerrainKind].id(layer, context);
 }
 
 function entityTypeOf(mob: Cc3dMob): string {
@@ -547,7 +550,7 @@ function buildReport(source: Cc3dLevel, timeLimitSeconds: number, drops: readonl
   const approx: ConversionReportEntry[] = [];
   const lost: ConversionReportEntry[] = [];
   for (const key of [...keys].sort()) {
-    const found = EPOXY_COVERAGE[key];
+    const found = coverageEntryOf(source, key);
     if (!found) throw new Error(`CC3D converter: no coverage entry for ${key}`);
     if (found.level === 'exact') exact.push(key);
     else if (found.level === 'approx') approx.push({ key, reason: found.reason });

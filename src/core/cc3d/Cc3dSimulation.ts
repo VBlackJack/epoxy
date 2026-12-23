@@ -17,11 +17,12 @@
 import type { VisualEventKind } from '../PlayEngine';
 import { SeededRandom } from '../Random';
 import type { Direction, TimedMove } from '../types';
-import { onArrival, openOnEntry } from './cc3dArrival';
+import { onArrival, openOnEntry, takeOnEntry } from './cc3dArrival';
 import { onStartEntering, updateDevices } from './cc3dDevices';
 import { killMob, resolveShotStep, rotateBots, startBots, updateBeams } from './cc3dLasers';
 import { chooseMonsterDirection } from './cc3dMonsters';
 import { MONSTER_TRAITS, isSupportedMonster } from './cc3dMonsterTraits';
+import { mustStartAtLoad } from './cc3dStart';
 import { BOT_ROTATION_SECONDS, CARDINAL_DIRECTIONS, DEATH_KEY, DeathCause, FALLBACK_TICKS_PER_SECOND, SFX, STEP_TICKS, VISUAL_COLOR } from './cc3dConstants';
 import { StepPlan, planStep } from './cc3dMovement';
 import { ForcedMove, entersFast, forcedMoveOf, inputAllowed, onLeave } from './cc3dTerrainRules';
@@ -38,8 +39,9 @@ import {
   neighbour,
   opposite,
   reindexMobs,
-  speedOrbFactor,
-  replaceTop
+  replaceTop,
+  stepUnits,
+  unitsPerTick
 } from './cc3dWorld';
 import type { Cc3dCell } from './model';
 
@@ -106,6 +108,8 @@ export class Cc3dSimulation implements RuleContext {
   ) {
     this.world = world;
     updateDevices(world);
+    // A level with no first step that leaves the player alive starts at once (cc3dStart).
+    if (mustStartAtLoad(world)) this.beginPlay();
     updateBeams(this, false);
   }
 
@@ -120,7 +124,8 @@ export class Cc3dSimulation implements RuleContext {
   }
 
   public releaseMob(mob: MobState, dir: Direction): void {
-    this.startStep(mob, dir, 'pushed', !isBlockKind(mob.kind));
+    this.beginStep(mob, dir, 'pushed');
+    this.advance(mob);
   }
 
   /** A shot's step: the entry rule of the cell in front (cc3dLasers), then it flies one cell at the fast step, or vanishes. */
@@ -132,7 +137,7 @@ export class Cc3dSimulation implements RuleContext {
     }
     moveActor(this.world, shot, result.to.x, result.to.y);
     shot.drift = result.turn;
-    shot.duration = STEP_TICKS.fast;
+    shot.duration = stepUnits(STEP_TICKS.fast);
     shot.remaining = shot.duration;
     shot.startedTick = this.world.tick;
     this.advance(shot);
@@ -255,16 +260,23 @@ export class Cc3dSimulation implements RuleContext {
   }
 
   private turnOf(actor: Actor): void {
+    // Whether it rests is read before this turn's count, and counted once per turn, also in mid-step: a rest that
+    // starts at the arrival of this turn is not counted until the next one.
+    let resting = false;
+    if (actor.kind !== 'player' && actor.rest > 0) {
+      resting = true;
+      actor.rest = Math.max(0, actor.rest - unitsPerTick(this.world, actor));
+    }
     if (actor.remaining > 0) {
       if (actor.startedTick !== this.world.tick) this.advance(actor);
       return;
     }
     if (actor.kind === 'player') this.decidePlayer(actor);
-    else this.decideMob(actor);
+    else this.decideMob(actor, resting);
   }
 
   private advance(actor: Actor): void {
-    actor.remaining -= 1;
+    actor.remaining = Math.max(0, actor.remaining - unitsPerTick(this.world, actor));
     if (actor.remaining === 0) onArrival(this, actor);
   }
 
@@ -275,13 +287,13 @@ export class Cc3dSimulation implements RuleContext {
    * first (ice, force floors), else their preference list; the other kinds
    * stand still and kill on contact until P2.
    */
-  private decideMob(mob: MobState): void {
+  private decideMob(mob: MobState, resting: boolean): void {
     if (mob.kind === 'shot') {
       this.stepShot(mob);
       return;
     }
     const block = isBlockKind(mob.kind);
-    if (mob.floating || (!block && !isSupportedMonster(mob.kind))) return; // shooters stand still
+    if (!block && !isSupportedMonster(mob.kind)) return; // shooters stand still
     const forced = forcedMoveOf(this.world, mob);
     if (forced) {
       this.forceStep(mob, forced);
@@ -289,7 +301,7 @@ export class Cc3dSimulation implements RuleContext {
     }
     // Yellow golems never move on their own; their control moves them (cc3dDevices).
     if (block || mob.kind === 'golem_yellow') return;
-    if (this.world.tick < mob.restUntilTick) return;
+    if (resting) return;
     const dir = chooseMonsterDirection(this, mob);
     if (dir) this.tryStep(mob, dir, 'chosen');
     else this.waitAfterNoMove(mob);
@@ -300,8 +312,8 @@ export class Cc3dSimulation implements RuleContext {
    */
   private waitAfterNoMove(mob: MobState): void {
     const traits = MONSTER_TRAITS[mob.kind];
-    // An Omni whose draw is blocked simply draws again next tick [S, 10.1 item 3].
-    if (traits?.restsBetweenSteps) mob.restUntilTick = this.world.tick + STEP_TICKS.normal * speedOrbFactor(this.world);
+    // An Omni whose draw is blocked simply draws again next tick [S, 10.1 item 3]. The blocked tick is the first of the rest.
+    if (traits?.restsBetweenSteps) mob.rest = stepUnits(STEP_TICKS.normal) - unitsPerTick(this.world, mob);
   }
 
   /** The player's first chosen step starts play: the monsters, golems and bots wake up; the rotating bots turn once [P, 10.1 items 0, 13]. */
@@ -384,10 +396,11 @@ export class Cc3dSimulation implements RuleContext {
       return true;
     }
     if (plan.crushes) killMob(this, plan.crushes);
-    // Steps started by monsters, and blocks they push, are slowed by the speed orb; the player's pushes are not.
-    const byMonster = actor.kind !== 'player' && !isBlockKind(actor.kind);
-    for (const block of plan.pushes) this.startStep(block, dir, 'pushed', byMonster);
-    this.startStep(actor, dir, intent, byMonster);
+    // Every step begins before any of them counts its first tick: what the player takes on entering slows the blocks he pushes.
+    for (const block of plan.pushes) this.beginStep(block, dir, 'pushed');
+    this.beginStep(actor, dir, intent);
+    for (const block of plan.pushes) this.advance(block);
+    this.advance(actor);
     this.blockedLatch = false;
     return true;
   }
@@ -402,22 +415,23 @@ export class Cc3dSimulation implements RuleContext {
     this.events.sound(SFX.blocked);
   }
 
-  /** Leaves the cell and claims the next one; the step then runs its duration. */
-  private startStep(actor: Actor, dir: Direction, intent: StepIntent, byMonster: boolean): void {
+  /** Leaves the cell and claims the next one; the caller then counts the first tick of the step (advance). */
+  private beginStep(actor: Actor, dir: Direction, intent: StepIntent): void {
     onLeave(this.world, actor, actor);
     if (actor.kind === 'omni' && actor.slimed) this.leaveSlime(actor);
     actor.dir = dir;
     const to = neighbour(actor, dir);
     onStartEntering(this, actor, to);
-    const fast = intent === 'forced' || entersFast(this.world, actor, to);
     moveActor(this.world, actor, to.x, to.y);
+    if (actor.kind === 'player') takeOnEntry(this, to);
+    // Judged after what the player takes: an ice or force orb on its own floor makes this a normal step.
+    const fast = intent === 'forced' || entersFast(this.world, actor, to);
     actor.exitDir = null;
     actor.carried = intent === 'forced';
     actor.chose = intent === 'chosen';
-    actor.duration = this.baseTicks(actor, fast) * (byMonster ? speedOrbFactor(this.world) : 1);
+    actor.duration = stepUnits(this.baseTicks(actor, fast));
     actor.remaining = actor.duration;
     actor.startedTick = this.world.tick;
-    this.advance(actor);
   }
 
   private baseTicks(actor: Actor, fast: boolean): number {

@@ -52,6 +52,7 @@ interface MonsterView {
   dir: Direction;
   cooldownTicks: number;
   teleportExit?: Direction;
+  cc3dHalfStep?: boolean;
 }
 
 interface WorldView {
@@ -71,6 +72,7 @@ function build(
   for (const [x, id] of terrainAt) terrain[ROW][x] = id;
   const engine = new GameEngine();
   engine.loadLevel({ ...level, terrain, id: converted ? `lane${CONVERTED_ID_SUFFIX}` : 'lane' });
+  engine.beginPlayForTests();
   return { engine, w: (engine as unknown as { w: WorldView }).w };
 }
 
@@ -181,8 +183,10 @@ describe('a monster stepping onto a teleporter', () => {
       expect(monsterOf(w).cooldownTicks).toBe(0);
       engine.tick();
       expect(monsterOf(w).x).toBe(EXIT_X);
-      // The fast step the way a floor step is written: `ticks * slowdown - 1`.
-      expect(monsterOf(w).cooldownTicks).toBe(CC3D_MONSTER_FLOOR_STEP_TICKS * slowdown - 1);
+      // Turns left of the fast step after the one it starts in: one at full speed, three at half speed (two ticks of
+      // countdown, half of the first already taken).
+      expect(monsterOf(w).cooldownTicks).toBe(slowdown === 2 ? CC3D_MONSTER_FLOOR_STEP_TICKS : CC3D_MONSTER_FLOOR_STEP_TICKS - 1);
+      expect(monsterOf(w).cc3dHalfStep).toBe(slowdown === 2 ? true : undefined);
     }
   });
 

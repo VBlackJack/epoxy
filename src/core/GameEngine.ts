@@ -113,11 +113,13 @@ import { refreshBeams, resolveLasers } from './epoxy/epoxyLasers';
 import { droppedActorId, launchRollingBall } from './epoxy/epoxyRollingBall';
 import { advanceShots, canThrowStone, shotsStateKey, throwStone } from './epoxy/epoxyShots';
 import { mergeBeamCells, startCc3dTurrets, turnTurrets, turretPhaseKey } from './epoxy/epoxyTurrets';
+import { mustStartCc3dAtLoad } from './epoxy/epoxyCc3dStart';
 import {
   EpoxyContext,
   EpoxyVisualKind,
   EpoxyWorld,
   NO_PLAY_START_TICK,
+  awaitsCc3dPlayStart,
   playerCharacterOf,
   rotatePlayers,
   revealedTerrain,
@@ -255,6 +257,12 @@ export class GameEngine {
   private moveDepth = 0;
   /** The win of a move in progress, waiting until that move has its step count and its history entry. */
   private winToTell: (() => void) | undefined;
+  // A converted CC3D level, as on its own engine: the direction the page holds, the press kept until the player is free, and a
+  // press refused because he was busy, which becomes the kept one only if a page reports its held direction before the next
+  // tick (a replay, a tapped walk and a prover press without doing so). None of the three is part of the undo state.
+  private heldDirection: Direction | null = null;
+  private keptPress: Direction | null = null;
+  private refusedPress: Direction | null = null;
   private timedMoveHistory: TimedMove[] = [];
   /** CC2 engine, actor order: the running tick's own state; undefined between ticks and on any other level. */
   private actorTick: ActorTick | undefined;
@@ -332,6 +340,8 @@ export class GameEngine {
     const isRestart = this.w.level !== undefined && this.w.level.id === level.id;
     // The score is committed once the world has started: a level that fails to start leaves the score where it was.
     startLevelWorld(this.ctx, level, seed);
+    this.forgetPresses();
+    this.heldDirection = null;
     if (isRestart) {
       this.totalScore = this.scoreAtLevelStart;
     } else {
@@ -354,6 +364,12 @@ export class GameEngine {
     this.playingStored = false;
     this.deferredUndo = undefined;
     this.lastPlayerTurn = undefined;
+    // A converted CC3D level with no first step that leaves the player alive starts at once (epoxyCc3dStart).
+    if (mustStartCc3dAtLoad(this.w)) {
+      this.startPlayClock(this.ticksElapsed);
+      refreshBeams(this.w);
+      this.w.beamDirty = true;
+    }
   }
 
   /**
@@ -1019,8 +1035,8 @@ export class GameEngine {
       nextEntityUid: this.w.nextEntityUid,
       moveHistoryLength: this.moveHistory.length,
       timedMoveHistoryLength: this.timedMoveHistory.length,
-      // Only a level with turrets reads the play start; the other snapshots stay as they were.
-      ...(this.w.hasTurrets ? { playStartTick: this.w.playStartTick } : {}),
+      // Only a level with turrets and a converted CC3D level read the play start; the other snapshots stay as they were.
+      ...(this.w.hasTurrets || this.w.cc3dPace ? { playStartTick: this.w.playStartTick } : {}),
       // Only a moment inside a tick that already fired a launcher has fired launchers to put back.
       ...(this.w.firedLaunchers.size > 0 ? { firedLaunchers: [...this.w.firedLaunchers] } : {}),
       // Only a level with shot launchers or hurl stones has shots to put back.
@@ -1165,6 +1181,7 @@ export class GameEngine {
     }
     const snap = this.undoStack.pop();
     if (!snap) return false;
+    this.forgetPresses();
     this.restoreState(snap);
     AudioManager.playStep(null);
     return true;
@@ -1315,7 +1332,52 @@ export class GameEngine {
     return this.w.player.alive && !this.w.levelCompleted;
   }
 
+  /**
+   * The page's report of the direction held down, once before each tick (see PlayEngine). Only a converted CC3D level reads it: it
+   * then takes the held direction and keeps a press made during a step, as the CC3D engine does (cc3dEvidenceKeptPress.test.ts).
+   */
+  public get holdPlayerDirection(): ((dir: Direction | null) => void) | undefined {
+    return this.w.cc3dPace ? this.holdDirection : undefined;
+  }
+
+  private readonly holdDirection = (dir: Direction | null): void => {
+    this.heldDirection = dir;
+    this.keptPress = this.refusedPress ?? this.keptPress;
+    this.refusedPress = null;
+  };
+
+  private forgetPresses(): void {
+    this.keptPress = null;
+    this.refusedPress = null;
+  }
+
+  /** A press is dropped, not kept, while ice slides the player or a teleporter pad holds his exit (Cc3dSimulation.inputAllowed). */
+  private dropsCc3dPress(): boolean {
+    const p = this.w.player;
+    return p.teleportExit !== undefined || (p.isSliding && ConfigRegistry.getTile(this.w.terrain[p.y][p.x]).slideType === 'ice');
+  }
+
+  /** Whether the player of a converted CC3D level is in a step: a force floor's step is timed by the slide, any other by the move. */
+  private isCc3dPlayerBusy(): boolean {
+    const p = this.w.player;
+    return p.isSliding ? p.slideCooldown > 0 : p.moveCooldown > 0 || p.cc3dArrival !== undefined;
+  }
+
+  /** Before a tick of a converted CC3D level: the free player takes the kept press, or else the held direction. */
+  private playPageInput(): void {
+    this.refusedPress = null;
+    if (!this.w.player.alive || this.w.levelCompleted || this.dropsCc3dPress()) {
+      this.keptPress = null;
+      return;
+    }
+    const dir = this.keptPress ?? this.heldDirection;
+    if (dir === null || this.isCc3dPlayerBusy()) return;
+    this.keptPress = null;
+    this.attemptPlayerMove(dir);
+  }
+
   public tick(): void {
+    if (this.w.cc3dPace && !this.paused) this.playPageInput();
     if (this.paused || !this.w.player.alive || this.w.levelCompleted) {
       return;
     }
@@ -1330,6 +1392,8 @@ export class GameEngine {
     this.ticksElapsed++;
     this.w.cc2TickSerial = this.ticksElapsed;
     countPausedTick(this.w);
+    // A converted CC3D level: the bots turn as the tick starts, before anything moves (Cc3dSimulation.tickOnce).
+    if (this.w.cc3dPace) turnTurrets(this.w, this.ticksElapsed - 1);
     // CC2 engine: the last player's step onto the exit has ended (applyCc3dStepEnd). Lexy wins in the action phase of that tic and its
     // cleanup still counts the tic (game.js 1040-1043, 1503-1514), while its time-out comes after (1508-1511): the win goes before the
     // time-out check, and a failure after a win is refused (3009-3011). Hence the level is won here, right after the clock advance.
@@ -1356,6 +1420,8 @@ export class GameEngine {
     if (actorOrder) {
       this.openActorTick();
     } else {
+      // A converted CC3D level that has not started: where the player stands, to see whether the floor carries him this tick.
+      const carriedFrom = awaitsCc3dPlayStart(this.w) ? { x: this.w.player.x, y: this.w.player.y } : undefined;
       // No actor order (CC1, Lynx, native, CC3D pace): the player's own cooldown and slide run before the pass. Every CC2-engine level off
       // the CC3D pace has the actor order, with one player or several (Lexy keeps every player in the actor list, game.js 531-541).
       if (this.w.player.moveCooldown > 0) {
@@ -1389,6 +1455,10 @@ export class GameEngine {
         this.w.firedLaunchers.clear();
         this.w.inTick = false;
         return;
+      }
+      // A forced step starts play as a chosen one does, at the number of the tick it is made in, before anything else acts.
+      if (carriedFrom !== undefined && awaitsCc3dPlayStart(this.w) && (this.w.player.x !== carriedFrom.x || this.w.player.y !== carriedFrom.y)) {
+        this.startPlayClock(this.ticksElapsed - 1);
       }
     }
     // The players not controlled finish their forced moves (slides, force floors); they take no voluntary move.
@@ -1427,7 +1497,8 @@ export class GameEngine {
         this.markTrappedPlayers(this.w.parked);
       }
     }
-    updateEntities(this.ctx);
+    // A converted CC3D level: nothing but the player, the doors, the traps and the clock acts before play starts.
+    if (!awaitsCc3dPlayStart(this.w)) updateEntities(this.ctx);
     // A pass that never reached the player's place (nothing listed after him, or no pass at all) plays his turn now.
     if (actorOrder) this.closeActorTick();
     advanceShots(this.ctx);
@@ -1458,7 +1529,8 @@ export class GameEngine {
     // A new tick lets every launcher fire again; a move made before it counts with it. Cleared only now, so a launcher
     // fired by a signal in this pass counts with the buttons of the pass.
     this.w.firedLaunchers.clear();
-    turnTurrets(this.w, this.ticksElapsed);
+    // A converted CC3D level turned its bots as the tick started.
+    if (!this.w.cc3dPace) turnTurrets(this.w, this.ticksElapsed);
     resolveLasers(this.ctx);
     // A converted CC3D level recomputes its traps once, at the end of the tick (after the signals and lasers settled).
     refreshTrapLatch(this.w);
@@ -2107,6 +2179,17 @@ export class GameEngine {
     return moved;
   }
 
+  /** Starts play at the tick `origin`: the turrets' clock runs from it, and the rotating bots of a CC3D level turn once. */
+  private startPlayClock(origin: number): void {
+    this.w.playStartTick = origin;
+    startCc3dTurrets(this.w);
+  }
+
+  /** Test hook: begins play on a converted CC3D level as if the player had taken his first step. */
+  public beginPlayForTests(): void {
+    if (awaitsCc3dPlayStart(this.w)) this.startPlayClock(this.ticksElapsed);
+  }
+
   /**
    * One step of the player. CC2 engine, actor order (cc2ActorOrder): the input is stored and played by the player's turn in the
    * entity pass, so the return is not the step's outcome: false for what the input alone decides (paused, dead or done, a step
@@ -2127,7 +2210,18 @@ export class GameEngine {
     const softOverride = softPadOverrideDue(this.w);
     // A converted CC3D level: the player decides only once his step is over, so one still waiting to act (a chip, a clone
     // switch, a jump) bars the input. It always acts at the true end of the step (see applyCc3dStepEnd), so this never sticks.
-    if (isLockedByIce || this.w.player.moveCooldown > 0 || (this.w.player.teleportExit !== undefined && !softOverride) || (this.w.cc3dPace && this.w.player.cc3dArrival !== undefined)) {
+    if (this.w.cc3dPace) {
+      if (this.dropsCc3dPress()) {
+        this.forgetPresses();
+        return false;
+      }
+      if (this.isCc3dPlayerBusy()) {
+        this.refusedPress = dir;
+        return false;
+      }
+      // A free player plays this press, refused or not: an older kept one is not played after it (cc3dEvidenceKeptPress.test.ts).
+      this.forgetPresses();
+    } else if (isLockedByIce || this.w.player.moveCooldown > 0 || (this.w.player.teleportExit !== undefined && !softOverride)) {
       return false;
     }
 
@@ -2139,12 +2233,10 @@ export class GameEngine {
         currentTile.forceDirection && currentTile.forceDirection !== 'RANDOM'
           ? currentTile.forceDirection
           : this.w.player.slideDir;
-      // A converted CC3D level: the player resting on a force floor whose forced step was refused keeps its drift, and his
-      // input along that axis is refused both ways (Cc3dSimulation.inputAllowed).
-      const keptDrift = this.w.cc3dPace && !this.w.player.isSliding;
       // CC2 engine: a player with the choice may walk against the floor (Lexy: any direction overrides a force floor).
-      const refusesOpposite = !usesCc2Engine(this.w.level);
-      if (activeForceDir && ((refusesOpposite && dir === OPPOSITE_DIRECTION[activeForceDir]) || (keptDrift && dir === activeForceDir))) {
+      // A converted CC3D level: he steps off a force floor sideways only, never along it either way (Cc3dSimulation.inputAllowed).
+      const refusesOpposite = !usesCc2Engine(this.w.level) || this.w.cc3dPace;
+      if (activeForceDir && ((refusesOpposite && dir === OPPOSITE_DIRECTION[activeForceDir]) || (this.w.cc3dPace && dir === activeForceDir))) {
         AudioManager.playSfx('blocked');
         return false;
       }
@@ -2221,11 +2313,8 @@ export class GameEngine {
         fireSignalSinks(this.ctx, edges, SIGNAL_PHASE_MOVE);
       }
       this.stepsCount++;
-      // The turrets' clock starts with the first step.
-      if (this.w.hasTurrets && this.w.playStartTick === NO_PLAY_START_TICK) {
-        this.w.playStartTick = tickAtMove;
-        startCc3dTurrets(this.w);
-      }
+      // Play starts with the first step: the turrets' clock, and on a converted CC3D level everything that moves.
+      if ((this.w.hasTurrets || this.w.cc3dPace) && this.w.playStartTick === NO_PLAY_START_TICK) this.startPlayClock(tickAtMove);
       this.moveHistory.push(dir);
       this.timedMoveHistory.push({ tick: tickAtMove, dir });
       if (mover.exited !== true) {
@@ -2256,7 +2345,9 @@ export class GameEngine {
           }
         }
       }
-      resolveLasers(this.ctx);
+      // On the CC3D pace the monsters step before a beam reaches anyone, so an accepted press leaves the beams to the end of its
+      // tick (cc3dPlayStart.test.ts).
+      if (!this.w.cc3dPace) resolveLasers(this.ctx);
       this.checkTargetsWin();
     } else {
       // A move that revealed an underlay and was then rejected still spends the key and drops its undo

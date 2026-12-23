@@ -94,20 +94,22 @@ describe('water', () => {
 
   it('floats a colour block as a bridge the player walks over, and which is not pushed again', () => {
     expectAgree({ rows: room('@CW..'), moves: 'E' }, (pair) => {
-      expect(pair.rig.terrainAt(3, 1)).toBe('water');
-      expect(pair.rig.entities.map((e) => [e.x, e.y])).toEqual([[3, 1]]);
+      expect(pair.rig.terrainAt(3, 1)).toBe('floating_block_blue');
+      expect(pair.rig.entities).toEqual([]);
     });
     expectAgree({ rows: room('@CW..'), moves: 'EEEE' }, (pair) => {
       expect(pair.rig.player.x).toBe(5);
-      expect(pair.rig.entities.map((e) => [e.x, e.y])).toEqual([[3, 1]]);
+      expect(pair.rig.terrainAt(3, 1)).toBe('floating_block_blue');
+      expect(pair.rig.entities).toEqual([]);
     });
   });
 
-  it('refuses a second block onto a floating colour block, as CC3D does', () => {
+  it('admits a second block onto a colour block bridge, where it rests', () => {
     const rows = room('@CW.', '..K.', '....');
     expectAgree({ rows, moves: 'ESSEN' }, (pair) => {
-      expect(pair.rig.player.y).toBe(3);
-      expect(pair.rig.entities.map((e) => `${e.type}@${e.x},${e.y}`).sort()).toEqual(['cc3d_block_blue@3,1', 'dirt_block@3,2']);
+      expect(pair.rig.player.y).toBe(2);
+      expect(pair.rig.entities.map((e) => `${e.type}@${e.x},${e.y}`)).toEqual(['dirt_block@3,1']);
+      expect(pair.rig.terrainAt(3, 1)).toBe('floating_block_blue');
     });
   });
 
@@ -449,9 +451,9 @@ describe('gravel', () => {
     expect(t.cc3d.final).toContain('bouncer');
   });
 
-  it('differs for a reflector: CC3D refuses it, Epoxy admits the mirror', () => {
+  it('refuses a reflector, in both engines', () => {
     const glyphs = { r: { mob: { kind: 'reflector', mirror: 'LU' } } } as const;
-    expectDisagree({ rows: room('@rG.'), moves: 'E', glyphs }, 'player', (pair) => {
+    expectAgree({ rows: room('@rG.'), moves: 'E', glyphs }, (pair) => {
       expect(pair.rig.player.x).toBe(1);
     });
   });
@@ -468,9 +470,8 @@ describe('gravel', () => {
 });
 
 describe('coverage verdicts that rest on this evidence', () => {
-  it('keeps gravel beside a reflector approximate, its reason citing this file', () => {
-    expect(EPOXY_COVERAGE.gravel_with_reflector.level).toBe('approx');
-    expect(EPOXY_COVERAGE.gravel_with_reflector.reason).toContain('cc3dEvidenceTerrain.test.ts');
+  it('holds no key for gravel beside a reflector: both engines refuse it, as above', () => {
+    expect(EPOXY_COVERAGE).not.toHaveProperty('gravel_with_reflector');
   });
 
   it('plays the appearing wall as CC3D does when no walking monster is on the map: the player and a pushed block agree above', () => {

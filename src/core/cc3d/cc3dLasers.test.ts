@@ -439,12 +439,12 @@ describe('review fixes (P3)', () => {
     expect(rig.entities.some((e) => e.type === 'cc3d_laser_shooter')).toBe(true);
   });
 
-  it('a beam covers a player standing on a floating colour block', () => {
+  it('a beam passes over a floating colour block and kills the player behind it', () => {
     const rig = new Cc3dRig(cc3dLevel(['#BWC@.#'], { glyphs: { B: bot('bot_static', 'E') } }));
     rig.walk('W');
-    expect(rig.player.alive).toBe(true);
-    rig.walk('W');
     expect(rig.player.alive).toBe(false);
+    const covered = rig.engine.getBeamCells().map((c) => `${c.x},${c.y}`);
+    expect(covered).toEqual(expect.arrayContaining(['2,0', '3,0']));
   });
 
   it('a monster covered by two beams dies once', () => {

@@ -4576,13 +4576,9 @@
         "name": "Gravier",
         "label": "Epoxy joue le gravier simple comme CC3D : le joueur et tous les blocs peuvent y entrer, pas les monstres."
       },
-      "gravel_with_reflector": {
-        "name": "Gravier dans un niveau avec un réflecteur",
-        "label": "Le gravier d'Epoxy admet les miroirs, là où celui de CC3D refuse les réflecteurs."
-      },
       "bomb_buried": {
         "name": "Bombe enfouie sous une couche retirable",
-        "label": "Une couche bombe se trouve sous une porte, une prise ou un faux mur : inerte dans CC3D tant que cette couche n'est pas retirée, puis active. Epoxy tient la bombe comme un objet de la case dès le départ : elle est donc active sous la couche (si la case porte aussi un objet, seul l'objet reste, voir l'entrée bombe et objet). Une bombe sous une couche jamais retirée (un mur, une plaque, un appareil) est inerte dans CC3D et abandonnée sans perte."
+        "label": "Une couche bombe se trouve sous une porte, une prise ou un faux mur : inerte dans CC3D tant que cette couche n'est pas retirée, puis active. Epoxy tient la bombe comme un objet de la case dès le départ, et une couche fermée arrête les blocs et les faisceaux des robots, comme dans CC3D (si la case porte aussi un objet, seul l'objet reste, voir l'entrée bombe et objet). Une bombe sous une couche jamais retirée (un mur, une plaque, un appareil) est inerte dans CC3D et abandonnée sans perte. Quand il ne reste aucune puce, un bloc poussé sur une prise bleue posée sur une bombe y reste dans CC3D et est détruit dans Epoxy."
       },
       "socket_red_stacked": {
         "name": "Prise rouge sur une autre couche",
@@ -4590,19 +4586,19 @@
       },
       "orb_speed": {
         "name": "Orbe de vitesse",
-        "label": "Les bottes de ralentissement d'Epoxy ne ralentissent que les monstres, alors que l'orbe de vitesse de CC3D ralentit aussi les blocs que poussent les monstres."
+        "label": "Les bottes de ralentissement d'Epoxy font avancer à demi-vitesse les monstres, les blocs, les êtres clonés et les tirs, comme l'orbe de vitesse de CC3D. Observé dans le vrai jeu : les monstres et les blocs que pousse le joueur, glissants compris, vont à demi-vitesse dès le début du pas sur l'orbe. D'après le seul résumé du jeu : les blocs poussés par d'autres, les lasers, les machines à cloner, les bots, les réflecteurs et la perte de l'orbe. Ce qui peut différer ici : un tireur laser, un réflecteur, un bloc ou un bot sur une machine à cloner, un golem jaune avec sa commande, un téléporteur avec des blocs poussables, un bloc de glace pouvant en pousser un autre, ou un moyen de perdre l'orbe (une porte à outils, ou un cinquième outil), qu'Epoxy retire au début du pas qui le fait perdre et CC3D à sa fin."
       },
       "water": {
         "name": "Eau",
-        "label": "Un bloc de terre fait de la terre, un bloc de glace de la glace et un bloc de couleur un pont, comme dans CC3D. Le marcheur et les golems d'Epoxy entrent dans l'eau et se noient, là où ceux de CC3D la refusent, et Epoxy laisse pousser un second bloc sur un bloc de couleur flottant."
+        "label": "Un bloc de terre fait de la terre, un bloc de glace de la glace et un bloc de couleur un pont sur lequel vous pouvez marcher, comme dans CC3D. Un autre bloc peut être poussé sur le pont puis plus loin. Le marcheur et le golem bleu n'entrent pas dans l'eau, et un golem jaune qu'on y dirige est perdu, comme dans CC3D."
       },
       "force_random": {
         "name": "Tapis de force aléatoire",
-        "label": "Epoxy tire la direction au hasard au lieu d'un cycle fixe."
+        "label": "Epoxy le joue comme son tapis tournant, avec un compteur commun à tout le niveau pour toutes les arrivées. Il prend le tour au début du pas qui mène sur le tapis, CC3D à la fin : deux arrivées proches peuvent donc échanger leurs directions."
       },
       "socket": {
         "name": "Prise bleue",
-        "label": "Epoxy joue la prise bleue comme sa porte des poissons : fermée tant qu'il reste une puce, puis ouverte au joueur, à un bloc ou à un monstre, et le premier qui entre la change en sol, comme dans CC3D."
+        "label": "Epoxy joue la prise bleue comme sa porte des poissons : fermée tant qu'il reste une puce, puis ouverte au joueur, à un bloc ou à un monstre, et le premier qui entre la change en sol, comme dans CC3D. Un monstre qui y entre la change en sol au début de son pas dans Epoxy, à la fin dans CC3D."
       },
       "slime": {
         "name": "Gelée",
@@ -4618,23 +4614,27 @@
       },
       "teleport_blue": {
         "name": "Téléporteur bleu",
-        "label": "Epoxy joue le téléporteur bleu comme son téléporteur avant : la cible est le téléporteur bleu précédent dans l'ordre de lecture, et la sortie du joueur, d'un bloc ou d'un monstre se fait uniquement vers l'avant, comme dans CC3D."
+        "label": "Epoxy joue le téléporteur bleu comme son téléporteur avant : la cible est le téléporteur bleu précédent dans l'ordre de lecture, et la sortie du joueur, d'un bloc ou d'un monstre se fait uniquement vers l'avant, comme dans CC3D. Quand deux téléporteurs de cette couleur sont côte à côte, un bloc ou un monstre qui sort de l'un sur l'autre est téléporté de nouveau dans CC3D et s'arrête dessus dans Epoxy."
       },
       "teleport_red": {
         "name": "Téléporteur rouge",
-        "label": "Epoxy joue le téléporteur rouge comme son téléporteur tournant : la cible est le téléporteur rouge précédent dans l'ordre de lecture, et la sortie du joueur, d'un bloc ou d'un monstre se fait vers l'avant, puis la droite, puis la gauche, puis l'arrière, comme dans CC3D."
+        "label": "Epoxy joue le téléporteur rouge comme son téléporteur tournant : la cible est le téléporteur rouge précédent dans l'ordre de lecture, et la sortie du joueur, d'un bloc ou d'un monstre se fait vers l'avant, puis la droite, puis la gauche, puis l'arrière, comme dans CC3D. Quand deux téléporteurs de cette couleur sont côte à côte, un bloc ou un monstre qui sort de l'un sur l'autre est téléporté de nouveau dans CC3D et s'arrête dessus dans Epoxy."
       },
       "appearing_wall": {
         "name": "Mur apparaissant",
-        "label": "Le joueur qui se cogne à un mur apparaissant, un bloc poussé dedans, ou un bloc de terre ou de glace qui glisse contre lui, en fait un mur, comme dans CC3D."
+        "label": "Le joueur qui se cogne à un mur apparaissant, un bloc poussé dedans, ou un bloc de terre ou de glace qui glisse contre lui, en fait un mur, comme dans CC3D. Un monstre qui glisse sur la glace contre lui fait demi-tour un tic plus tard dans Epoxy."
       },
       "appearing_wall_with_monster": {
         "name": "Mur apparaissant dans un niveau avec un golem jaune, un marcheur, un omni, un limpa ou un limpy",
-        "label": "Un golem jaune, qu'Epoxy dirige, laisse un mur apparaissant tel quel là où celui de CC3D en fait un mur. Un marcheur ou un omni tire sa direction au hasard une fois le mur révélé, et un limpa ou un limpy prend un autre côté que celui de CC3D à un carrefour avant le mur : leur marche ensuite ne peut pas être reproduite. Tous les autres monstres qui marchent révèlent le mur comme ceux de CC3D."
+        "label": "Un golem jaune, qu'Epoxy dirige, laisse un mur apparaissant tel quel là où celui de CC3D en fait un mur. Un marcheur ou un omni tire sa direction au hasard une fois que c'est un mur : leur marche ensuite ne peut pas toujours être reproduite. Un limpa et un limpy le révèlent et poursuivent leur marche comme dans notre moteur CC3D dans toutes les dispositions essayées, mais cela n'a jamais été observé dans le jeu. Les autres monstres qui marchent concordent avec notre moteur CC3D, sauf qu'un monstre emporté dans le mur par la glace fait demi-tour un tick plus tard dans Epoxy."
       },
       "monsters_meet": {
         "name": "Monstres qui se rencontrent",
-        "label": "Le niveau a deux monstres qui marchent ou plus, et l'un d'eux est un marcheur ou un omni, qui tirent leur direction au hasard dans CC3D : deux d'entre eux qui se croisent de face ne peuvent pas être reproduits."
+        "label": "Le niveau a deux monstres qui marchent ou plus, et l'un d'eux est un marcheur ou un omni, qui tirent leur direction au hasard : leurs rencontres de face n'ont pas été mesurées."
+      },
+      "start_at_load": {
+        "name": "Aucun premier pas sans danger",
+        "label": "Tous les premiers pas sont refusés ou mortels : le jeu démarre donc au chargement du niveau et non au premier pas. Cela n'a pas été observé dans le jeu : c'est pour qu'un niveau où attendre aide puisse être joué."
       },
       "time_limit": {
         "name": "Temps limité",
@@ -4662,7 +4662,7 @@
       },
       "bomb": {
         "name": "Bombe",
-        "label": "Epoxy joue la bombe comme CC3D : elle tue le joueur qui marche dessus et disparaît avec tout bloc ou monstre qui y entre."
+        "label": "Epoxy joue la bombe comme CC3D : elle tue le joueur qui marche dessus et disparaît avec tout bloc ou monstre qui y entre. Un bloc qui explose sur une bombe posée sur de la terre laisse la terre dans CC3D et un sol nu dans Epoxy."
       },
       "gate_tools": {
         "name": "Portail à outils",
@@ -4730,55 +4730,55 @@
       },
       "reflector": {
         "name": "Réflecteur",
-        "label": "Epoxy joue un réflecteur comme un miroir à une face : il dévie les tirs et les faisceaux venant de ses deux faces réfléchissantes et détruit un tir venu de derrière. Les miroirs sont orientés d'après leurs faces réfléchissantes. Le rythme du rebond diffère de CC3D."
+        "label": "Epoxy joue un réflecteur comme un miroir à une face : il dévie les tirs venant de ses deux faces réfléchissantes et détruit un tir venu de derrière. Les miroirs sont orientés d'après leurs faces réfléchissantes. Ce qui diffère encore : un monstre qui tue le joueur finit sur sa case dans Epoxy seulement (affichage) ; une sortie de téléporteur dont la case porte un tir est refusée par CC3D et peut être prise dans Epoxy ; un tir sur la case d'arrivée épargne l'arrivant dans CC3D et le tue dans Epoxy ; le sol laissé par un bloc de glace fondu sur une case à cloison fine ; un monstre qu'une machine à cloner fait sortir sur un tir survit dans CC3D et meurt dans Epoxy, et un monstre sorti après le départ du tir peut le rencontrer à un autre moment. Le réflecteur n'a pas été observé en jeu, et aucun tir n'a jamais été vu dans le vrai jeu."
       },
       "walker": {
         "name": "Marcheur",
-        "label": "Epoxy joue le marcheur comme un monstre à part entière : tout droit, un tirage au hasard quand il est bloqué, un pas de quatre tics, il refuse l'eau, le feu et la vase. Ses tirages ne peuvent pas être alignés pas à pas sur ceux de CC3D."
+        "label": "Epoxy joue le marcheur comme un monstre à part entière : tout droit, un tirage au hasard quand il est bloqué, un pas de quatre tics, il refuse l'eau, le feu et la vase. Epoxy suit la même règle et, à graine égale, fait les mêmes déplacements que notre moteur CC3D, sauf dans un niveau où un marcheur ou un omni est retenu sur une machine à cloner ou dans un piège fermé : CC3D continue de tirer pour lui. L'ordre des tirages du jeu d'origine n'est pas connu, le trajet peut donc y être différent."
       },
       "legs_green": {
         "name": "Jambes vertes",
-        "label": "Epoxy joue les jambes vertes comme un monstre à part entière, avec l'ordre de virage de CC3D (tout droit, droite, gauche, demi-tour) et son rythme. Entrer sur la glace ou un tapis de force est un pas normal dans Epoxy et un pas rapide dans CC3D, et un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D. Le vrai jeu change le motif des jambes avec les plaques ; ni CC3D ni Epoxy ne le reproduisent."
+        "label": "Epoxy joue les jambes vertes comme un monstre à part entière, avec l'ordre de virage de CC3D (tout droit, droite, gauche, demi-tour) et son rythme. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D. Une plaque de couleur sous les jambes change les directions qu'elles essaient, dans CC3D comme dans Epoxy : cela vient du résumé du jeu. Cela n'a pas été observé dans le jeu : la comparaison porte sur notre moteur CC3D, pas sur le vrai jeu."
       },
       "legs_red": {
         "name": "Jambes rouges",
-        "label": "Epoxy joue les jambes rouges comme un monstre à part entière, avec l'ordre de virage de CC3D (tout droit, gauche, droite, demi-tour) et son rythme. Entrer sur la glace ou un tapis de force est un pas normal dans Epoxy et un pas rapide dans CC3D, et un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D. Le vrai jeu change le motif des jambes avec les plaques ; ni CC3D ni Epoxy ne le reproduisent."
+        "label": "Epoxy joue les jambes rouges comme un monstre à part entière, avec l'ordre de virage de CC3D (tout droit, gauche, droite, demi-tour) et son rythme. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D. Une plaque de couleur sous les jambes change les directions qu'elles essaient, dans CC3D comme dans Epoxy : cela vient du résumé du jeu. Cela n'a pas été observé dans le jeu : la comparaison porte sur notre moteur CC3D, pas sur le vrai jeu."
       },
       "blinky": {
         "name": "Blinky",
-        "label": "Epoxy joue le blinky comme un monstre à part entière : même ordre de virage et même rythme, insensible à l'eau, non entraîné par la glace ni les tapis de force, il traverse les tortues sans les couler et n'appuie sur aucune plaque. Entrer sur la glace ou un tapis de force est un pas normal dans Epoxy et un pas rapide dans CC3D, et un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
+        "label": "Epoxy joue le blinky comme un monstre à part entière : même ordre de virage et même rythme, insensible à l'eau, non entraîné par la glace ni les tapis de force, il traverse les tortues sans les couler et n'appuie sur aucune plaque. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
       },
       "baby_blinky": {
         "name": "Bébé blinky",
-        "label": "Epoxy joue le bébé blinky comme un monstre à part entière : même ordre de virage et même rythme, insensible à l'eau seulement, il traverse les tortues sans les couler et appuie sur les plaques. Entrer sur la glace ou un tapis de force est un pas normal dans Epoxy et un pas rapide dans CC3D, et un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
+        "label": "Epoxy joue le bébé blinky comme un monstre à part entière : même ordre de virage et même rythme, insensible à l'eau seulement, il traverse les tortues sans les couler et appuie sur les plaques. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
       },
       "limpa": {
         "name": "Limpa",
-        "label": "Epoxy joue le limpa comme un monstre à part entière : même ordre de virage et même rythme que dans CC3D, il refuse l'eau, le feu et la vase. Entrer sur la glace ou un tapis de force est un pas normal dans Epoxy et un pas rapide dans CC3D, et un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
+        "label": "Epoxy joue le limpa comme un monstre à part entière : même ordre de virage et même rythme que dans CC3D, il refuse l'eau, le feu et la vase. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D. Cela n'a pas été observé dans le jeu : la comparaison porte sur notre moteur CC3D, pas sur le vrai jeu."
       },
       "limpy": {
         "name": "Limpy",
-        "label": "Epoxy joue le limpy comme un monstre à part entière : même ordre de virage et même rythme que dans CC3D, il refuse l'eau, le feu et la vase. Entrer sur la glace ou un tapis de force est un pas normal dans Epoxy et un pas rapide dans CC3D, et un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
+        "label": "Epoxy joue le limpy comme un monstre à part entière : même ordre de virage et même rythme que dans CC3D, il refuse l'eau, le feu et la vase. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D. Cela n'a pas été observé dans le jeu : la comparaison porte sur notre moteur CC3D, pas sur le vrai jeu."
       },
       "bouncer": {
         "name": "Rebondisseur",
-        "label": "Epoxy joue le rebondisseur comme un monstre à part entière : même trajet et même rythme que dans CC3D, il refuse l'eau, le feu et la vase. Entrer sur la glace ou un tapis de force est un pas normal dans Epoxy et un pas rapide dans CC3D, et un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
+        "label": "Epoxy joue le rebondisseur comme un monstre à part entière : même trajet et même rythme que dans CC3D, il refuse l'eau, le feu et la vase. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
       },
       "omni": {
         "name": "Omni",
-        "label": "Epoxy joue l'omni comme un monstre à part entière : un tirage au hasard par pas, une attente quand il est bloqué, un pas de huit tics, insensible à la vase, il en laisse derrière lui une fois qu'il en a traversé. Ses tirages ne peuvent pas être alignés pas à pas sur ceux de CC3D."
+        "label": "Epoxy joue l'omni comme un monstre à part entière : un tirage au hasard par pas, une attente quand il est bloqué, un pas de huit tics, insensible à la vase, il en laisse derrière lui une fois qu'il en a traversé. Epoxy suit la même règle et, à graine égale, fait les mêmes déplacements que notre moteur CC3D, sauf dans un niveau où un marcheur ou un omni est retenu sur une machine à cloner ou dans un piège fermé : CC3D continue de tirer pour lui. L'ordre des tirages du jeu d'origine n'est pas connu, le trajet peut donc y être différent."
       },
       "screamer": {
         "name": "Hurleur",
-        "label": "Epoxy joue le hurleur comme un monstre à part entière : insensible au feu, non entraîné par la glace ni les tapis de force, il fait fondre les blocs de glace sur son chemin et n'appuie sur aucune plaque. Entrer sur la glace ou un tapis de force est un pas normal dans Epoxy et un pas rapide dans CC3D, et un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
+        "label": "Epoxy joue le hurleur comme un monstre à part entière : insensible au feu, non entraîné par la glace ni les tapis de force, il fait fondre les blocs de glace sur son chemin et n'appuie sur aucune plaque. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
       },
       "baby_screamer": {
         "name": "Bébé hurleur",
-        "label": "Epoxy joue le bébé hurleur comme un monstre à part entière : insensible au feu seulement, il fait fondre les blocs de glace sur son chemin et appuie sur les plaques. Entrer sur la glace ou un tapis de force est un pas normal dans Epoxy et un pas rapide dans CC3D, et un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
+        "label": "Epoxy joue le bébé hurleur comme un monstre à part entière : insensible au feu seulement, il fait fondre les blocs de glace sur son chemin et appuie sur les plaques. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
       },
       "snappy": {
         "name": "Snappy",
-        "label": "Epoxy joue le snappy comme un monstre à part entière : il poursuit le joueur sur l'axe de la plus grande distance, son repos replié dans un pas de huit tics. Entrer sur la glace ou un tapis de force est un pas normal dans Epoxy et un pas rapide dans CC3D, et un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
+        "label": "Epoxy joue le snappy comme un monstre à part entière : il poursuit le joueur sur l'axe de la plus grande distance, son repos replié dans un pas de huit tics. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
       },
       "bot_static": {
         "name": "Robot fixe",
@@ -4802,7 +4802,7 @@
       },
       "golem_yellow": {
         "name": "Golem jaune",
-        "label": "Epoxy joue le golem jaune comme un monstre à part entière, dirigé par la commande de marionnette, avec le trajet, les arrêts et les poussées de CC3D. Un golem de CC3D franchit sa case en quatre tics, un tic après que le joueur s'est posé, là où celui d'Epoxy avance aussitôt, et un golem de CC3D transforme un mur apparent en mur là où Epoxy le laisse tel quel. Les blocs qu'il pousse portent les écarts des blocs d'Epoxy."
+        "label": "Epoxy joue le golem jaune comme un monstre à part entière, dirigé par la commande de marionnette, avec le trajet, l'allure, les arrêts et les poussées de CC3D. Un golem de CC3D transforme un mur apparaissant en mur, Epoxy le laisse tel quel. Les blocs qu'il pousse gardent les écarts des blocs d'Epoxy."
       },
       "golem_control_yellow": {
         "name": "Commande de golem jaune",
@@ -4810,19 +4810,19 @@
       },
       "nibble": {
         "name": "Grignoteur",
-        "label": "Epoxy joue le nibble comme un monstre à part entière : il fuit le joueur sur l'axe de la plus grande distance, son repos replié dans un pas de huit tics. Entrer sur la glace ou un tapis de force est un pas normal dans Epoxy et un pas rapide dans CC3D, et un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
+        "label": "Epoxy joue le nibble comme un monstre à part entière : il fuit le joueur sur l'axe de la plus grande distance, son repos replié dans un pas de huit tics. Un monstre qui atteint le joueur se tient sur sa case dans Epoxy et à côté de lui dans CC3D."
       },
       "golem_blue": {
         "name": "Golem bleu",
-        "label": "Le trajet, les arrêts et le demi-tour à la commande correspondent à CC3D. Un golem de CC3D est plus rapide (4 tics par case contre 6), s'arrête devant l'eau et la vase là où celui d'Epoxy est perdu, entre dans une porte bleue ouverte, et s'arrête à côté du joueur au lieu de marcher sur sa case."
+        "label": "Epoxy joue le golem bleu comme CC3D : tout droit, arrêté par ce qui bloque un monstre, demi-tour à sa commande, quatre tics par case. Un golem qui atteint le joueur s'arrête sur la case du joueur dans Epoxy, et sur la case voisine dans CC3D."
       },
       "laser_controller": {
         "name": "Contrôleur laser",
-        "label": "Epoxy joue le contrôleur laser comme une gâchette de tir reliée aux tireurs qu'elle déclenche (CC3D prend le tireur le plus proche). Dans CC3D tout monstre l'actionne ; dans Epoxy, tout ce qui marche dessus l'actionne. Une gâchette cachée sous une couche amovible n'agit qu'une fois découverte."
+        "label": "Epoxy joue le contrôleur laser comme une gâchette de tir reliée aux tireurs qu'elle déclenche (CC3D prend le tireur le plus proche). Dans CC3D tout monstre l'actionne ; dans Epoxy, tout ce qui marche dessus l'actionne. Une gâchette cachée sous une couche amovible n'agit qu'une fois découverte. Aucun tir n'a jamais été vu dans le vrai jeu."
       },
       "laser_shooter": {
         "name": "Tireur laser",
-        "label": "Epoxy joue le tireur comme un lanceur de tirs : une case semblable à un mur qui tire dans sa direction, si bien que le terrain sous le tireur est aplati. Un tir traverse les cases au rythme de CC3D, mais son opacité suit la transparence laser d'Epoxy, et la sortie et la première case touchée peuvent différer."
+        "label": "Epoxy joue le tireur comme un lanceur de tirs : une case semblable à un mur qui tire dans sa direction, si bien que le terrain sous le tireur est aplati. Un tir traverse les cases au rythme de CC3D. Ce qui diffère encore : un monstre qui tue le joueur finit sur sa case dans Epoxy seulement (affichage) ; une sortie de téléporteur dont la case porte un tir est refusée par CC3D et peut être prise dans Epoxy ; un tir sur la case d'arrivée épargne l'arrivant dans CC3D et le tue dans Epoxy ; le sol laissé par un bloc de glace fondu sur une case à cloison fine ; un monstre qu'une machine à cloner fait sortir sur un tir survit dans CC3D et meurt dans Epoxy, et un monstre sorti après le départ du tir peut le rencontrer à un autre moment. Aucun tir n'a jamais été vu dans le vrai jeu."
       },
       "trap_unworked": {
         "name": "Piège sans commande",

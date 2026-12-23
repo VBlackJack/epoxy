@@ -88,18 +88,17 @@ function planOccupancy(world: World, actor: Actor, to: Cell, dir: Direction, sli
   const occupant = mobAt(world, to, actor);
   if (!occupant) return ALLOWED;
   if (actor.kind === 'player') {
-    if (occupant.floating) return ALLOWED;
     if (isBlockKind(occupant.kind)) return planPush(world, occupant, to, dir);
     if (occupant.kind === 'laser_shooter') return refused();
     return { ...ALLOWED, hits: occupant };
   }
   // A yellow golem pushes a block the way the player does (07 section 7.4 and 7.9, 12).
-  if (actor.kind === 'golem_yellow' && isBlockKind(occupant.kind) && !occupant.floating) {
+  if (actor.kind === 'golem_yellow' && isBlockKind(occupant.kind)) {
     return planPush(world, occupant, to, dir);
   }
   // An ice block pushes a chain of any blocks, reflectors and bots [S, 10 item 23].
   // Every block of the chain pushes the next one along.
-  if ((actor.kind === 'block_ice' || chain) && isBlockKind(occupant.kind) && !occupant.floating) {
+  if ((actor.kind === 'block_ice' || chain) && isBlockKind(occupant.kind)) {
     return planPush(world, occupant, to, dir, true);
   }
   // A sliding ordinary block crushes a monster in its way [U, 10 item 24]; a pushed one is refused.
@@ -110,7 +109,7 @@ function planOccupancy(world: World, actor: Actor, to: Cell, dir: Direction, sli
 }
 
 function planPush(world: World, block: MobState, at: Cell, dir: Direction, chain = false): StepPlan {
-  if (block.remaining > 0 || block.floating) return refused();
+  if (block.remaining > 0) return refused();
   const ahead = planStep(world, block, at, dir, false, false, chain);
   if (!ahead.ok || ahead.hits) return refused(ahead.bump);
   return { ...ALLOWED, pushes: [...ahead.pushes, block] };

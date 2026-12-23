@@ -308,6 +308,13 @@ const STRUCTURAL_CASES: StructuralCase[] = [
     }
   },
   {
+    key: 'start_at_load',
+    build: () => convertRows(['#######', '#@!...#', '#######'], { '!': { mob: { kind: 'screamer', dir: 'E' } } }),
+    check: (result) => {
+      expect(result.report.approx.map((e) => e.key)).toContain('start_at_load');
+    }
+  },
+  {
     key: 'clone_switch_empty',
     build: () => convertRows(['######', '#@xc.#', '######'], { x: stackOf({ kind: 'clone_switch' }), c: stackOf({ kind: 'clone_machine', dir: 'E' }) }),
     check: (result) => {
@@ -350,16 +357,6 @@ const STRUCTURAL_CASES: StructuralCase[] = [
       convertRows(['#######', '#@bM..#', '#######'], { b: stackOf({ kind: 'clone_switch' }), M: { stack: [{ kind: 'floor' }, { kind: 'clone_machine', dir: 'E' }], mob: { kind: 'bot_multi', dir: 'N' } } }),
     check: (result) => {
       expect(result.report.approx.map((e) => e.key)).toContain('bot_on_clone_machine');
-    }
-  },
-  {
-    key: 'gravel_with_reflector',
-    build: () => convertRows(['#######', '#@Gr..#', '#######'], { r: { mob: { kind: 'reflector', mirror: 'LU' } } }),
-    check: (result) => {
-      expect(result.level.terrain[CELL_Y][CELL_X]).toBe('gravel');
-      expect(result.level.entities.map((e) => e.type)).toEqual(['one_sided_mirror_sw']);
-      expect(result.report.approx.map((e) => e.key)).toContain('gravel_with_reflector');
-      expect(result.report.exact).toContain('gravel');
     }
   }
 ];
@@ -652,6 +649,7 @@ describe('arbitration rules', () => {
     });
     const engine = new GameEngine();
     engine.loadLevel(result.level, 1);
+    engine.beginPlayForTests();
     for (let i = 0; i < SETTLE_TICKS; i++) engine.tick();
     expect(engine.getEntities().map((e) => [e.type, e.x, e.y])).toEqual([
       ['dirt_block_3d', 2, 1],

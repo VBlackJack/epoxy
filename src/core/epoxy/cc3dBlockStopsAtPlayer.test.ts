@@ -65,6 +65,7 @@ function level(blockType: string, playerY = ROW): CompiledLevel {
 function slidingWest(blockType: string, playerY = ROW): GameEngine {
   const engine = new GameEngine();
   engine.loadLevel(level(blockType, playerY));
+  engine.beginPlayForTests();
   const block = engine.getEntities().find((e) => e.kind === 'block');
   if (!block) throw new Error('no block');
   block.isSliding = true;

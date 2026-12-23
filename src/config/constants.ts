@@ -783,13 +783,13 @@ export const CCLP_STORED_MOVE_VERSION = 1;
 export const CCLP_IMPORT_RELEASE_MS = 1795733334000;
 
 /** Rules version of the CC3D engine, for replays recorded on CC3D levels. */
-export const CC3D_RULES_VERSION = 1;
+export const CC3D_RULES_VERSION = 5;
 
 /**
  * Pace version of a CC3D level converted to Epoxy, for replays recorded on those levels (they sign as
  * "epoxy-3d:<version>"); bump it when a change alters how recorded moves play out on them.
  */
-export const CC3D_PACE_VERSION = 9;
+export const CC3D_PACE_VERSION = 14;
 
 /**
  * Feature switches. `foreignAuthoring` brings back the editing and export

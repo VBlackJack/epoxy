@@ -135,6 +135,8 @@ describe('Epoxy rules and the CC3D pace leave no explosion', () => {
 
   it.each([['native'], ['cc3d']] as Array<[Flavor]>)('%s: the bug that steps onto the bomb leaves nothing', (flavor) => {
     const engine = bugBeforeBomb(flavor);
+    // Play is begun: on a converted CC3D level nothing acts before the first step.
+    if (flavor === 'cc3d') engine.beginPlayForTests();
     for (let t = 0; t < WATCH_TICKS; t++) engine.tick();
     expect(world(engine).blockSplashes.size).toBe(0);
     expect(barred(engine)).toBe(false);
