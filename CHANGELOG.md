@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.85.0] - 2026-12-23
+
 ### Added
 
 - Dungeon graphics style: a painted board with floors and walls in four biomes, one per theme, and painted blocks, objects and creatures. Choose it in the Appearance panel, in Options > Essential or with `G`. Until its pictures have loaded, or if they cannot be, the board is drawn in the Runeward manner.
