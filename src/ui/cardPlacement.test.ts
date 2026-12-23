@@ -15,7 +15,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { cellBox, placeCard } from './cardPlacement';
+import { cellBox, cellStillAt, placeCard } from './cardPlacement';
 
 const BOARD = { left: 0, top: 0, right: 600, bottom: 400 };
 
@@ -38,5 +38,13 @@ describe('where the death card goes', () => {
     const box = cellBox({ left: 0, top: 0, right: 300, bottom: 300 }, { x: 2, y: 1 }, toGrid);
     expect(box).toEqual({ left: 120, top: 60, right: 180, bottom: 120 });
     expect(cellBox({ left: 0, top: 0, right: 100, bottom: 100 }, { x: 9, y: 9 }, toGrid)).toBeNull();
+  });
+
+  it('tells when the camera moved the cell out of the box it was found in', () => {
+    const at = (shift: number) => (x: number, y: number) => ({ x: Math.floor((x + shift) / 60), y: Math.floor(y / 60) });
+    const box = { left: 120, top: 60, right: 180, bottom: 120 };
+    expect(cellStillAt(box, { x: 2, y: 1 }, at(0))).toBe(true);
+    expect(cellStillAt(box, { x: 2, y: 1 }, at(30))).toBe(false);
+    expect(cellStillAt(box, { x: 2, y: 1 }, () => null)).toBe(false);
   });
 });

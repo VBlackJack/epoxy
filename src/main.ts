@@ -83,7 +83,8 @@ import { getMedalTier, medalLabelKey, MedalTier } from './ui/medals';
 import { progressLine, winActions, winFacts, winLines, type CardLine, type WinFacts, type WinSource } from './ui/endCard';
 import { campaignEnd, campaignOrderOf, type CampaignEnd } from './ui/campaignOrder';
 import { DelayedReveal } from './ui/delayedReveal';
-import { cellBox, placeCard } from './ui/cardPlacement';
+import { cellBox, cellStillAt, placeCard, type Box } from './ui/cardPlacement';
+import { ReplayScore } from './ui/replayScore';
 import { prefersReducedMotion, replayAnimation, watchReducedMotion } from './ui/motion';
 import { getEditorChordAction, hasCommandModifier, isUndoChord, keyInterruptsReplay } from './ui/inputGuards';
 import { isEditorHelpKey, revealEditorHelp } from './ui/editorHelp';
@@ -475,9 +476,11 @@ class EpoxyApplication {
   private readonly winReveal = new DelayedReveal(window, () => this.updateOverlay());
   /** What the last win was, for its card. */
   private lastWin: WinFacts | null = null;
-  /** The replay on screen: the game's solution or the player's record, and the total score it must not change. */
+  /** The replay on screen: the game's solution or the player's record. */
   private replaySource: Exclude<WinSource, 'player'> = 'record';
-  private totalBeforeReplay = 0;
+  private readonly replayScore = new ReplayScore();
+  /** What the death card was placed for and where the fatal cell then showed; null while no death card is placed. */
+  private deathCardPlace: { signature: string; cell: Box | null } | null = null;
   /** Engine level the editor content was last synced with. */
   private editorSourceLevel: CompiledLevel | null = null;
   /** Block positions last checked for a dead end. */
@@ -748,7 +751,7 @@ class EpoxyApplication {
       if (this.twsRun.player() !== null) source = 'solution';
       else if (this.replayRun.ownsRun(this.engine)) {
         source = this.replaySource;
-        this.engine.carryTotalScore(this.totalBeforeReplay);
+        this.replayScore.won(this.engine);
       }
       const level = this.engine.getLevel();
       const previous = this.highScores[levelId];
@@ -779,7 +782,7 @@ class EpoxyApplication {
         timed: isTimedLevel(level.timeLimitSeconds),
         timeRemaining,
         recorded,
-        previous,
+        previous: this.isTestPlaying() ? undefined : previous,
         stored: this.highScores[levelId],
         moves
       });
@@ -1910,6 +1913,7 @@ class EpoxyApplication {
   private loadRun(level: CompiledLevel, solution: TwsReplayPlayer | null): boolean {
     const engine = this.engineSelector.forLevel(level);
     const started = solution !== null && isTwsLoadTarget(engine);
+    this.replayScore.beforeLoad(engine, level.id);
     if (solution !== null && isTwsLoadTarget(engine)) {
       solution.load(engine, level);
       // Read after the load: a level loaded again starts from the total it had at its start.
@@ -2024,8 +2028,8 @@ class EpoxyApplication {
     this.stopAutoMoveAndReplay();
     this.forgetWalkAids();
     this.replaySource = source;
-    this.totalBeforeReplay = this.engine.getTotalScore();
-    this.loadPlayLevel(this.engine.getLevel());
+    const level = this.engine.getLevel();
+    this.replayScore.begin(this.engine, level.id, () => this.loadPlayLevel(level));
     this.replayRun.start(moves);
     this.updateHUD();
   }
@@ -4221,7 +4225,7 @@ class EpoxyApplication {
     byId('overlay-btn-play-epoxy')?.classList.toggle('hidden', !offerPlayEpoxy);
 
     if (state === 'dead') this.placeDeathCard(overlay);
-    else this.resetCardPlace(overlay);
+    else if (this.deathCardPlace) this.resetCardPlace(overlay);
     if (state !== this.overlayState) {
       this.overlayState = state;
       if (state !== 'none' && this.activeMode === 'play' && !isDialogOpen()) {
@@ -4317,21 +4321,36 @@ class EpoxyApplication {
   }
 
   private resetCardPlace(overlay: HTMLElement): void {
+    this.deathCardPlace = null;
     for (const side of DEATH_CARD_SIDES) overlay.classList.remove(`card-${side}`);
     overlay.querySelector<HTMLElement>('.overlay-card')?.removeAttribute('style');
   }
 
-  /** Puts the death card away from the fatal cell, so that what killed the player stays in view. */
+  /**
+   * Puts the death card away from the fatal cell, so that what killed the player stays in view. This runs every tick, and
+   * placing the card again sends its scroll back to the top: it is placed again only when something it depends on changed.
+   */
   private placeDeathCard(overlay: HTMLElement): void {
     const card = overlay.querySelector<HTMLElement>('.overlay-card');
     if (!card) return;
     const canvasRect = this.gameCanvas.getBoundingClientRect();
     const canvas = { getBoundingClientRect: () => canvasRect } as HTMLCanvasElement;
     const player = this.engine.getPlayer();
-    const cell = cellBox(canvasRect, player, (x, y) => this.renderer.screenToGrid(canvas, x, y));
+    const toGrid = (x: number, y: number): { x: number; y: number } | null => this.renderer.screenToGrid(canvas, x, y);
+    const room = overlay.getBoundingClientRect();
+    const signature = [
+      canvasRect.left, canvasRect.top, canvasRect.width, canvasRect.height,
+      room.left, room.top, room.width, room.height,
+      player.x, player.y, card.innerHTML
+    ].join('|');
+    const placed = this.deathCardPlace;
+    // The camera may still be gliding to the player when the card is first placed.
+    if (placed?.signature === signature && (!placed.cell || cellStillAt(placed.cell, player, toGrid))) return;
+    const cell = cellBox(canvasRect, player, toGrid);
     this.resetCardPlace(overlay);
+    this.deathCardPlace = { signature, cell };
     if (!cell) return;
-    const { side, space } = placeCard(overlay.getBoundingClientRect(), cell, card.offsetHeight, DEATH_CARD_GAP_PX);
+    const { side, space } = placeCard(room, cell, card.offsetHeight, DEATH_CARD_GAP_PX);
     overlay.classList.add(`card-${side}`);
     if (side === 'left' || side === 'right') card.style.maxWidth = `${Math.floor(space)}px`;
     else card.style.maxHeight = `${Math.floor(space)}px`;

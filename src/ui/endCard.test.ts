@@ -55,9 +55,9 @@ describe('what the end card says', () => {
     expect(winFacts(input({ steps: 60, previous: PREVIOUS, timed: false, timeRemaining: 101 })).newRecord).toBe(false);
   });
 
-  it('names the earlier solution when this run did not replace it', () => {
+  it('names no solution when this run did not replace the stored one', () => {
     const kept = { minSteps: 54, bestTimeRemaining: 0, replayTimedMoves: [{ tick: 9, dir: 'N' as const }] };
-    expect(winFacts(input({ steps: 70, stored: kept, previous: PREVIOUS })).savedSteps).toBe(54);
+    expect(winFacts(input({ steps: 70, stored: kept, previous: PREVIOUS })).savedSteps).toBeNull();
   });
 
   it('claims nothing of a run that was not recorded', () => {

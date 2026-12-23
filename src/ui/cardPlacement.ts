@@ -56,6 +56,20 @@ export function cellBox(
   return box.right > box.left ? box : null;
 }
 
+/** True while the corners of a box found by `cellBox`, one search step inside it, still show the cell. */
+export function cellStillAt(
+  box: Box,
+  cell: { x: number; y: number },
+  toGrid: (clientX: number, clientY: number) => { x: number; y: number } | null
+): boolean {
+  return [box.left + SAMPLE_STEP_PX, box.right - SAMPLE_STEP_PX].every((x) =>
+    [box.top + SAMPLE_STEP_PX, box.bottom - SAMPLE_STEP_PX].every((y) => {
+      const at = toGrid(x, y);
+      return at !== null && at.x === cell.x && at.y === cell.y;
+    })
+  );
+}
+
 /**
  * The side of the overlay the card goes to so that it leaves the cell in view: the roomier of top and bottom,
  * or beside the cell when neither half can hold the card and a side can.

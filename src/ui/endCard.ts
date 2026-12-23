@@ -57,11 +57,8 @@ export function winFacts(input: WinInput): WinFacts {
   const beaten =
     previous !== undefined &&
     (steps < previous.minSteps || (input.timed && input.timeRemaining > previous.bestTimeRemaining));
-  let savedSteps: number | null = null;
-  if (own && recorded && stored?.replayTimedMoves?.length) {
-    // The stored replay is this run's, or an earlier one that stayed: then it is the best step count.
-    savedSteps = stored.replayTimedMoves === input.moves ? steps : stored.minSteps;
-  }
+  // The step count of a replay that stayed from an earlier run is not stored, so only this run's can be named.
+  const savedSteps = own && recorded && input.moves.length > 0 && stored?.replayTimedMoves === input.moves ? steps : null;
   return {
     source,
     steps,
