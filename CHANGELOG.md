@@ -39,6 +39,7 @@ versions follow Semantic Versioning.
 - Keyboard: after Options, Help, the level list or "My packs" was used with the mouse, `Space` pauses again instead of reopening it.
 - Phone editor: in portrait full screen the button that leaves it no longer covers the toolbar, and "Test" stays on screen on a narrow phone.
 - Phone: the buttons of dialogs are written at 12 px at least, and their text fields are tall enough to tap.
+- Tablet held sideways: the level panel no longer falls outside the screen and the page no longer scrolls; the panel now stands above the touch pad, in one column beside a larger board.
 
 ## [2.84.0] - 2026-12-23
 
