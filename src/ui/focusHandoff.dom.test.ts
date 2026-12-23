@@ -17,6 +17,7 @@
 // @vitest-environment happy-dom
 
 import { beforeEach, describe, expect, it } from 'vitest';
+import shellSource from '../main.ts?raw';
 import { stubLayout } from '../test/domFixture';
 import { closeDialog, openDialog } from './dialog';
 import { bindButtonPointerBlur, dialogOpener } from './focusHandoff';
@@ -49,5 +50,15 @@ describe('focus after a dialog opened from a header button', () => {
   it('returns to the button for a keyboard user', () => {
     activate(0);
     expect(document.activeElement).toBe(button);
+  });
+});
+
+describe('main.ts menu button of a narrow window', () => {
+  it('lets go of a pointer click and gives the drawer no place to return to', () => {
+    const start = shellSource.indexOf("mobileMenuBtn?.addEventListener('click'");
+    const handler = shellSource.slice(start, shellSource.indexOf("byId('mobile-btn-undo')", start));
+    expect(start).toBeGreaterThan(-1);
+    expect(handler).toContain('if (isPointerActivation(e.detail)) mobileMenuBtn.blur();');
+    expect(handler).toContain('this.setDrawerOpen(true, dialogOpener(mobileMenuBtn, e.detail));');
   });
 });

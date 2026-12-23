@@ -3045,8 +3045,10 @@ class EpoxyApplication {
 
   private bindMobileControls(): void {
     const mobileMenuBtn = byId('btn-mobile-menu');
-    mobileMenuBtn?.addEventListener('click', () => {
-      this.setDrawerOpen(true, mobileMenuBtn);
+    mobileMenuBtn?.addEventListener('click', (e) => {
+      // Let go first, as for the board options button: the drawer must not remember this one
+      if (isPointerActivation(e.detail)) mobileMenuBtn.blur();
+      this.setDrawerOpen(true, dialogOpener(mobileMenuBtn, e.detail));
     });
 
     byId('mobile-btn-undo')?.addEventListener('click', () => {
