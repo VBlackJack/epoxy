@@ -17,7 +17,7 @@
 import { t } from '../i18n/I18nManager';
 import { ConfigBundle, ConfigRegistry } from '../config/ConfigRegistry';
 import { BUILTIN_PACK_IDS } from '../config/constants';
-import { ProceduralGenerator } from '../core/ProceduralGenerator';
+import { GENERATOR_VERSION, ProceduralGenerator } from '../core/ProceduralGenerator';
 import type { CompiledLevel } from '../core/types';
 import { EndlessGenerator, EndlessWorkerLike } from './endlessGenerator';
 import {
@@ -31,6 +31,13 @@ import {
   SEED_MAX_VALUE,
   suggestStartLevel
 } from './proceduralPack';
+import {
+  contentKeyOf,
+  readSavedRun,
+  SAVED_RUN_KEY_SUFFIX,
+  SavedEndlessRun,
+  serializeSavedRun
+} from './endlessSavedRun';
 import { byId } from './domLookup';
 
 /** The endless run: its dialog, its generator, the levels built so far and the resume point. */
@@ -59,6 +66,9 @@ export interface EndlessRunFlowHost {
   startLevelByIndex(index: number): void;
   /** The configs the page loaded, for the generator worker. */
   captureConfigBundle(): ConfigBundle;
+  /** Total score of the engine, as the HUD shows it. */
+  totalScore(): number;
+  restoreTotalScore(total: number): void;
 }
 
 export class EndlessRunFlow {
@@ -129,6 +139,75 @@ export class EndlessRunFlow {
       // Storage blocked: keep the in-memory value only.
       this.host.noteStorageFailure();
     }
+  }
+
+  private savedRunKey(): string {
+    return ConfigRegistry.getStorageKey(`${ConfigRegistry.getGame().storage.lastEndlessKey}${SAVED_RUN_KEY_SUFFIX}`);
+  }
+
+  /** The run that was being played when the page was left, null when there is none. */
+  loadSavedRun(): SavedEndlessRun | null {
+    try {
+      return readSavedRun(localStorage.getItem(this.savedRunKey()));
+    } catch {
+      return null;
+    }
+  }
+
+  private writeSavedRun(run: SavedEndlessRun): void {
+    try {
+      localStorage.setItem(this.savedRunKey(), serializeSavedRun(run));
+    } catch {
+      // A record left behind by a failed write would bring back an older level.
+      this.forgetSavedRun();
+      this.host.noteStorageFailure();
+    }
+  }
+
+  /** The run is no longer what the player plays: a reload must not bring it back. */
+  forgetSavedRun(): void {
+    try {
+      localStorage.removeItem(this.savedRunKey());
+    } catch {
+      // Storage blocked: nothing was saved either.
+    }
+  }
+
+  private saveRunAt(level: CompiledLevel, levelNumber: number): void {
+    if (!this.isEndlessActive() || this.proceduralSeed === null) return;
+    this.writeSavedRun({
+      seed: this.proceduralSeed,
+      levelNumber,
+      totalScore: this.host.totalScore(),
+      generatorVersion: GENERATOR_VERSION,
+      contentKey: contentKeyOf(level.id)
+    });
+  }
+
+  /** A level of the run was won: the run goes on at the next one, even if the page is left on the win card. */
+  noteEndlessLevelWon(level: CompiledLevel): void {
+    this.saveRunAt(level, level.number + 1);
+  }
+
+  /**
+   * Brings back the run of the last visit, at the start of its level. The caller has a level on screen: it stays
+   * playable while the run's level is built.
+   */
+  async resumeSavedRun(saved: SavedEndlessRun): Promise<void> {
+    if (saved.generatorVersion !== GENERATOR_VERSION) {
+      this.dropOutdatedRun(saved);
+      return;
+    }
+    // Starting the level on screen forgot the run: keep it while its level is built.
+    this.writeSavedRun(saved);
+    await this.startEndlessRun(saved.seed, saved.levelNumber, saved);
+  }
+
+  private dropOutdatedRun(saved: SavedEndlessRun): void {
+    this.forgetSavedRun();
+    this.host.showStatus(
+      t('app.packs.procedural_outdated.label', { seed: saved.seed, level: saved.levelNumber })
+    );
   }
 
   /** Highest start level the endless dialog accepts (validated when the configs are installed). */
@@ -227,7 +306,7 @@ export class EndlessRunFlow {
   }
 
   /** Builds only the start level, plays it, and prefetches the next ones as the player advances. */
-  private async startEndlessRun(seed: number, startLevel: number): Promise<void> {
+  private async startEndlessRun(seed: number, startLevel: number, resumed: SavedEndlessRun | null = null): Promise<void> {
     if (this.generatingPack) return;
     this.generatingPack = true;
     // Prefetches of the run being left would keep the worker busy: drop them.
@@ -248,6 +327,14 @@ export class EndlessRunFlow {
       this.generatingPack = false;
     }
     if (run !== this.endlessRun) return;
+    if (resumed) {
+      // Changed settings or pieces build another level from the same seed, with the generator version unchanged.
+      if (contentKeyOf(first.id) !== resumed.contentKey) {
+        this.dropOutdatedRun(resumed);
+        return;
+      }
+      this.host.restoreTotalScore(resumed.totalScore);
+    }
     this.proceduralSeed = seed;
     this.rememberProceduralSeed(seed);
     this.endlessLevels = [first];
@@ -256,7 +343,8 @@ export class EndlessRunFlow {
     this.host.refreshEditorContext();
     this.host.switchMode('play');
     this.host.startLevelByIndex(0);
-    this.host.showStatus(t('app.packs.procedural_toast.label', { seed, level: startLevel }));
+    const startKey = resumed ? 'app.packs.procedural_resumed.label' : 'app.packs.procedural_toast.label';
+    this.host.showStatus(t(startKey, { seed, level: startLevel }));
   }
 
   /** Requests the level after the last built one, once the player stands on that last level. */
@@ -307,9 +395,12 @@ export class EndlessRunFlow {
     this.prefetchNextEndlessLevel();
   }
 
-  /** Keeps the resume point: highest level number reached in this endless run. */
+  /** Keeps the run in progress and the highest level number reached in it. */
   noteEndlessLevelReached(level: CompiledLevel): void {
     if (!this.isEndlessActive() || this.proceduralSeed === null) return;
+    this.saveRunAt(level, level.number);
+    // After a reload the dialog has not read the record yet: a lower level must not overwrite it.
+    this.endlessProgress ??= this.loadEndlessProgress();
     const next = recordReachedLevel(this.endlessProgress, this.proceduralSeed, level.number);
     if (next.seed !== this.endlessProgress?.seed || next.reachedLevel !== this.endlessProgress.reachedLevel) {
       this.saveEndlessProgress(next);

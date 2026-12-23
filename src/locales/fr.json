@@ -922,6 +922,12 @@
       "procedural_toast": {
         "label": "Mode infini, graine {seed} : départ au niveau {level}. Les niveaux suivants se construisent pendant que vous jouez, chacun prouvé solvable !"
       },
+      "procedural_resumed": {
+        "label": "Votre partie en mode infini reprend : graine {seed}, niveau {level}."
+      },
+      "procedural_outdated": {
+        "label": "Votre partie en mode infini (graine {seed}, niveau {level}) ne peut pas continuer, car une mise à jour a changé les niveaux que cette graine construit."
+      },
       "procedural_progress": {
         "label": "Construction du niveau {level}..."
       },
