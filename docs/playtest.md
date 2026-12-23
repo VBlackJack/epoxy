@@ -6,7 +6,7 @@ Thank you for testing Epoxy. Playtest mode records, on your device only, how you
 
 ## 1. Turn it on
 
-- [ ] Open the **Options** menu.
+- [ ] Open the **Options** menu (**Menu & Packs** on a phone).
 - [ ] Open the **Advanced** section.
 - [ ] Press **Playtest mode**. The button lights up.
 - [ ] Check that a small **Playtest** badge shows in the level panel.
