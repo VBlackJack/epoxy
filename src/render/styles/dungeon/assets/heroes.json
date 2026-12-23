@@ -1,0 +1,369 @@
+{
+ "cell": 96,
+ "width": 1248,
+ "height": 624,
+ "cells": {
+  "hero_knight_S0": [
+   4,
+   4
+  ],
+  "hero_knight_N0": [
+   108,
+   4
+  ],
+  "hero_knight_W0": [
+   212,
+   4
+  ],
+  "hero_knight_E0": [
+   316,
+   4
+  ],
+  "hero_knight_S1": [
+   420,
+   4
+  ],
+  "hero_knight_N1": [
+   524,
+   4
+  ],
+  "hero_knight_W1": [
+   628,
+   4
+  ],
+  "hero_knight_E1": [
+   732,
+   4
+  ],
+  "hero_knight_S2": [
+   836,
+   4
+  ],
+  "hero_knight_N2": [
+   940,
+   4
+  ],
+  "hero_knight_W2": [
+   1044,
+   4
+  ],
+  "hero_knight_E2": [
+   1148,
+   4
+  ],
+  "hero_sorceress_S0": [
+   4,
+   108
+  ],
+  "hero_sorceress_N0": [
+   108,
+   108
+  ],
+  "hero_sorceress_W0": [
+   212,
+   108
+  ],
+  "hero_sorceress_E0": [
+   316,
+   108
+  ],
+  "hero_sorceress_S1": [
+   420,
+   108
+  ],
+  "hero_sorceress_N1": [
+   524,
+   108
+  ],
+  "hero_sorceress_W1": [
+   628,
+   108
+  ],
+  "hero_sorceress_E1": [
+   732,
+   108
+  ],
+  "hero_sorceress_S2": [
+   836,
+   108
+  ],
+  "hero_sorceress_N2": [
+   940,
+   108
+  ],
+  "hero_sorceress_W2": [
+   1044,
+   108
+  ],
+  "hero_sorceress_E2": [
+   1148,
+   108
+  ],
+  "hero_rogue_S0": [
+   4,
+   212
+  ],
+  "hero_rogue_N0": [
+   108,
+   212
+  ],
+  "hero_rogue_W0": [
+   212,
+   212
+  ],
+  "hero_rogue_E0": [
+   316,
+   212
+  ],
+  "hero_rogue_S1": [
+   420,
+   212
+  ],
+  "hero_rogue_N1": [
+   524,
+   212
+  ],
+  "hero_rogue_W1": [
+   628,
+   212
+  ],
+  "hero_rogue_E1": [
+   732,
+   212
+  ],
+  "hero_rogue_S2": [
+   836,
+   212
+  ],
+  "hero_rogue_N2": [
+   940,
+   212
+  ],
+  "hero_rogue_W2": [
+   1044,
+   212
+  ],
+  "hero_rogue_E2": [
+   1148,
+   212
+  ],
+  "hero_ranger_S0": [
+   4,
+   316
+  ],
+  "hero_ranger_N0": [
+   108,
+   316
+  ],
+  "hero_ranger_W0": [
+   212,
+   316
+  ],
+  "hero_ranger_E0": [
+   316,
+   316
+  ],
+  "hero_ranger_S1": [
+   420,
+   316
+  ],
+  "hero_ranger_N1": [
+   524,
+   316
+  ],
+  "hero_ranger_W1": [
+   628,
+   316
+  ],
+  "hero_ranger_E1": [
+   732,
+   316
+  ],
+  "hero_ranger_S2": [
+   836,
+   316
+  ],
+  "hero_ranger_N2": [
+   940,
+   316
+  ],
+  "hero_ranger_W2": [
+   1044,
+   316
+  ],
+  "hero_ranger_E2": [
+   1148,
+   316
+  ],
+  "hero_dwarf_S0": [
+   4,
+   420
+  ],
+  "hero_dwarf_N0": [
+   108,
+   420
+  ],
+  "hero_dwarf_W0": [
+   212,
+   420
+  ],
+  "hero_dwarf_E0": [
+   316,
+   420
+  ],
+  "hero_dwarf_S1": [
+   420,
+   420
+  ],
+  "hero_dwarf_N1": [
+   524,
+   420
+  ],
+  "hero_dwarf_W1": [
+   628,
+   420
+  ],
+  "hero_dwarf_E1": [
+   732,
+   420
+  ],
+  "hero_dwarf_S2": [
+   836,
+   420
+  ],
+  "hero_dwarf_N2": [
+   940,
+   420
+  ],
+  "hero_dwarf_W2": [
+   1044,
+   420
+  ],
+  "hero_dwarf_E2": [
+   1148,
+   420
+  ],
+  "hero_cleric_S0": [
+   4,
+   524
+  ],
+  "hero_cleric_N0": [
+   108,
+   524
+  ],
+  "hero_cleric_W0": [
+   212,
+   524
+  ],
+  "hero_cleric_E0": [
+   316,
+   524
+  ],
+  "hero_cleric_S1": [
+   420,
+   524
+  ],
+  "hero_cleric_N1": [
+   524,
+   524
+  ],
+  "hero_cleric_W1": [
+   628,
+   524
+  ],
+  "hero_cleric_E1": [
+   732,
+   524
+  ],
+  "hero_cleric_S2": [
+   836,
+   524
+  ],
+  "hero_cleric_N2": [
+   940,
+   524
+  ],
+  "hero_cleric_W2": [
+   1044,
+   524
+  ],
+  "hero_cleric_E2": [
+   1148,
+   524
+  ]
+ },
+ "luminance": {
+  "hero_knight_S0": 0.2079,
+  "hero_knight_N0": 0.179,
+  "hero_knight_W0": 0.2157,
+  "hero_knight_E0": 0.2106,
+  "hero_knight_S1": 0.2107,
+  "hero_knight_N1": 0.1751,
+  "hero_knight_W1": 0.2214,
+  "hero_knight_E1": 0.2132,
+  "hero_knight_S2": 0.207,
+  "hero_knight_N2": 0.1785,
+  "hero_knight_W2": 0.2201,
+  "hero_knight_E2": 0.2117,
+  "hero_sorceress_S0": 0.1102,
+  "hero_sorceress_N0": 0.124,
+  "hero_sorceress_W0": 0.1193,
+  "hero_sorceress_E0": 0.1198,
+  "hero_sorceress_S1": 0.1124,
+  "hero_sorceress_N1": 0.12,
+  "hero_sorceress_W1": 0.1221,
+  "hero_sorceress_E1": 0.1227,
+  "hero_sorceress_S2": 0.1128,
+  "hero_sorceress_N2": 0.1185,
+  "hero_sorceress_W2": 0.1282,
+  "hero_sorceress_E2": 0.1236,
+  "hero_rogue_S0": 0.1069,
+  "hero_rogue_N0": 0.0747,
+  "hero_rogue_W0": 0.1027,
+  "hero_rogue_E0": 0.1012,
+  "hero_rogue_S1": 0.1104,
+  "hero_rogue_N1": 0.0762,
+  "hero_rogue_W1": 0.1016,
+  "hero_rogue_E1": 0.1088,
+  "hero_rogue_S2": 0.1134,
+  "hero_rogue_N2": 0.0784,
+  "hero_rogue_W2": 0.103,
+  "hero_rogue_E2": 0.1039,
+  "hero_ranger_S0": 0.1169,
+  "hero_ranger_N0": 0.0783,
+  "hero_ranger_W0": 0.1037,
+  "hero_ranger_E0": 0.1034,
+  "hero_ranger_S1": 0.1144,
+  "hero_ranger_N1": 0.0794,
+  "hero_ranger_W1": 0.1057,
+  "hero_ranger_E1": 0.1085,
+  "hero_ranger_S2": 0.1209,
+  "hero_ranger_N2": 0.0782,
+  "hero_ranger_W2": 0.1058,
+  "hero_ranger_E2": 0.1086,
+  "hero_dwarf_S0": 0.1247,
+  "hero_dwarf_N0": 0.1038,
+  "hero_dwarf_W0": 0.1264,
+  "hero_dwarf_E0": 0.1206,
+  "hero_dwarf_S1": 0.1231,
+  "hero_dwarf_N1": 0.1067,
+  "hero_dwarf_W1": 0.1277,
+  "hero_dwarf_E1": 0.1229,
+  "hero_dwarf_S2": 0.1233,
+  "hero_dwarf_N2": 0.1074,
+  "hero_dwarf_W2": 0.1279,
+  "hero_dwarf_E2": 0.1216,
+  "hero_cleric_S0": 0.1624,
+  "hero_cleric_N0": 0.2333,
+  "hero_cleric_W0": 0.1789,
+  "hero_cleric_E0": 0.1687,
+  "hero_cleric_S1": 0.1503,
+  "hero_cleric_N1": 0.2325,
+  "hero_cleric_W1": 0.1835,
+  "hero_cleric_E1": 0.1833,
+  "hero_cleric_S2": 0.1474,
+  "hero_cleric_N2": 0.2298,
+  "hero_cleric_W2": 0.1871,
+  "hero_cleric_E2": 0.1869
+ }
+}

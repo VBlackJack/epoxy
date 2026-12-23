@@ -74,6 +74,10 @@
       "graphics_runeward_parchment": {
         "action": "Runeward Parchemin"
       },
+      "graphics_runeward_dungeon": {
+        "action": "Donjon",
+        "unavailable": "Les dessins peints n'ont pas pu être chargés : affichage simplifié pour le moment."
+      },
       "graphics_style": {
         "label": "Style graphique :"
       },

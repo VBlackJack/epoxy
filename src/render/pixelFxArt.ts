@@ -80,11 +80,16 @@ export interface FxEnv extends PixelArtEnv {
 export function addLight(env: FxEnv, id: string, gx: number, gy: number, tilePixelSize: number, settings: RenderSettings): void {
   const source = settings.lightSources[id];
   if (!source) return;
+  const art = env.runewardPainters() ? env.runewardArt() : null;
+  // An art variant may light an id in its own way, or not at all.
+  const own = art?.lights && Object.prototype.hasOwnProperty.call(art.lights, id) ? art.lights[id] : undefined;
+  if (own === null) return;
   // An ink-on-paper Runeward variant gives the player a torch of its own.
-  const torch = id === PLAYER_LIGHT_ID && env.runewardPainters() ? env.runewardArt()?.ink?.torch : undefined;
-  const color = torch ? torch.color : env.pal()[source.colorKey];
+  const torch = id === PLAYER_LIGHT_ID ? art?.ink?.torch : undefined;
+  const override = torch ?? own;
+  const color = override ? override.color : env.pal()[source.colorKey];
   if (!color) return;
-  let radius = (torch ? torch.radiusTile : source.radiusTile) * tilePixelSize;
+  let radius = (override ? override.radiusTile : source.radiusTile) * tilePixelSize;
   if ((FLICKERING_LIGHTS.has(id) || torch) && !env.reducedMotion()) {
     // Each light flickers on its own phase, taken from where it is.
     const phase = env.timeTick() * LIGHT_FLICKER_SPEED + gx * LIGHT_PHASE_X + gy * LIGHT_PHASE_Y;

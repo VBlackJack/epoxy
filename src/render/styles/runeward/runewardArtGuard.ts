@@ -135,6 +135,18 @@ function valueAt(root: unknown, path: string): unknown {
   return node;
 }
 
+/** The optional lights of a variant: each one off (null), or a reach above zero and a colour. */
+function areLightsValid(lights: unknown): boolean {
+  if (lights === undefined) return true;
+  if (typeof lights !== 'object' || lights === null) return false;
+  return Object.values(lights).every((light: unknown) => {
+    if (light === null) return true;
+    const radius = valueAt(light, 'radiusTile');
+    const color = valueAt(light, 'color');
+    return typeof radius === 'number' && radius > 0 && typeof color === 'string' && parseCssColour(color) !== null;
+  });
+}
+
 /** True when every section, colour and number the painters read is present and usable. */
 export function isRunewardArtValid(art: unknown): art is RunewardArtConfig {
   if (typeof art !== 'object' || art === null) return false;
@@ -147,6 +159,7 @@ export function isRunewardArtValid(art: unknown): art is RunewardArtConfig {
     if (typeof value !== 'number' || !Number.isFinite(value)) return false;
     if (POSITIVE_PATHS.has(path) && value <= 0) return false;
   }
+  if (!areLightsValid(valueAt(art, 'lights'))) return false;
   if (valueAt(art, 'ink') !== undefined) {
     for (const path of INK_COLOUR_PATHS) {
       const value = valueAt(art, path);

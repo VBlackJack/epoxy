@@ -103,6 +103,8 @@ import { HeldKeys, supportsHeldMove } from './ui/heldKeys';
 import { gamepadConfigFrom, heldSetForTick, PadKeyOrder, padKeys, padSteer, singlePadDirection } from './ui/padDirections';
 import { TouchKeySteer, type TouchAction, type TouchGate } from './ui/touchDirections';
 import { SokobanSkinLoader } from './render/sokobanSkin';
+import type { DungeonAtlas } from './render/styles/dungeon/atlasTypes';
+import { createDungeonAtlas } from './render/styles/dungeon/dungeonArt';
 import {
   buildGraphicsStyleOptions,
   canvasClassesToRemove,
@@ -268,6 +270,9 @@ class EpoxyApplication {
   private renderer: PixelRenderer = new PixelRenderer();
   /** Built on first need (see ensureEditor): most players never open the editor. */
   private editorInstance: LevelEditor | null = null;
+  /** Painted art of the dungeon style, and whether its failure to load was already told. */
+  private dungeonAtlas: DungeonAtlas | null = null;
+  private dungeonArtFailureTold = false;
   /** Canvas of the editor view, kept until the editor is built. */
   private editorCanvas: HTMLCanvasElement | null = null;
   private packManager!: PackManager;
@@ -702,6 +707,9 @@ class EpoxyApplication {
     const skinLoader = new SokobanSkinLoader(resolveSokobanSkin(gameCfg.graphics));
     this.renderer.setSkinLoader(skinLoader);
     void skinLoader.load();
+    this.dungeonAtlas = createDungeonAtlas();
+    this.dungeonAtlas.setOnArrival(() => this.onDungeonArtArrived());
+    this.renderer.setDungeonAtlas(this.dungeonAtlas);
     this.syncGraphicsControls(defaultStyle);
     this.renderer.setReducedMotion(prefersReducedMotion());
     // The preference can change while the page is open.
@@ -1878,6 +1886,7 @@ class EpoxyApplication {
     // Same for a joystick still under the thumb (the keys it reported belong to the last level).
     this.touchKeySteer.requireRelease();
     this.syncSokobanSkinControl(level.winRule);
+    this.ensureDungeonArt();
     this.syncCc2Banner(level);
     return started;
   }
@@ -1902,7 +1911,8 @@ class EpoxyApplication {
   private syncSokobanSkinControl(winRule: WinRule | undefined): void {
     const skinBtn = byId<HTMLButtonElement>('btn-sokoban-skin-toggle');
     if (!skinBtn) return;
-    const applicable = isSokobanSkinApplicable(winRule);
+    // The painted dungeon art has crates of its own, so the image skin has no say there.
+    const applicable = isSokobanSkinApplicable(winRule) && !this.renderer.isRasterArtActive();
     skinBtn.classList.toggle('hidden', !applicable);
     setToggleState(skinBtn, this.renderer.isSokobanSkinEnabled());
   }
@@ -3636,6 +3646,7 @@ class EpoxyApplication {
     if (select) select.value = style;
     const touchSelect = byId<HTMLSelectElement>('touch-style-select');
     if (touchSelect) touchSelect.value = style;
+    this.ensureDungeonArt();
     // The characters on offer depend on the style.
     this.displaySelectors.setupPlayerSkinSelector();
     // The LCD grid only renders where the style allows it: shown off and disabled elsewhere,
@@ -3649,17 +3660,42 @@ class EpoxyApplication {
     byId('lcd-toggle-reason')?.classList.toggle('hidden', descriptor.lcdAllowed);
   }
 
-  private applyGraphicsStyle(style: GraphicsStyle): void {
-    if (this.renderer.getStyle() !== style) this.renderer.setStyle(style);
-    this.syncGraphicsControls(style);
+  /** Asks for the painted art while its style is active; a failed load is tried again, and told once. */
+  private ensureDungeonArt(): void {
+    if (!this.dungeonAtlas || getRenderStyle(this.renderer.getStyle()).rasterAtlas === null) return;
+    void this.dungeonAtlas.load().then((loaded) => {
+      // With the biome sheet alone missing the board is still painted, on the crypt, so there is nothing to tell.
+      if (loaded || this.dungeonAtlas?.ready || this.dungeonArtFailureTold) return;
+      this.dungeonArtFailureTold = true;
+      this.showTransientStatus(t('app.header.graphics_runeward_dungeon.unavailable'));
+    });
+  }
+
+  /** The painted art has arrived: everything drawn without it is redrawn, as after a change of style. */
+  private onDungeonArtArrived(): void {
+    this.renderer.onRasterArtChanged();
+    this.syncSokobanSkinControl(this.engine.getLevel().winRule);
+    this.refreshStyleVisuals();
+  }
+
+  /** Redraws what is painted in the look of the current style outside the board. */
+  private refreshStyleVisuals(): void {
     this.syncBoardBackdrop();
     this.rebuildHudIcons();
-    this.saveUserSettings();
     this.updateHUD();
     if (this.activeMode === 'editor') {
       this.editorInstance?.buildUI();
       this.editorInstance?.render();
     }
+  }
+
+  private applyGraphicsStyle(style: GraphicsStyle): void {
+    if (this.renderer.getStyle() !== style) this.renderer.setStyle(style);
+    this.syncGraphicsControls(style);
+    this.saveUserSettings();
+    // The image skin toggle is hidden where the painted art is in use.
+    this.syncSokobanSkinControl(this.engine.getLevel().winRule);
+    this.refreshStyleVisuals();
   }
 
   // ---------------------------------------------------------------------------

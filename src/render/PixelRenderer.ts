@@ -65,9 +65,12 @@ import {
   RenderSettings,
   resolveFrameBudget,
   resolveQualitySettings,
-  resolveTheme
+  resolveTheme,
+  resolveDungeonBiome
 } from './renderSettings';
 import type { SokobanSkinLoader } from './sokobanSkin';
+import type { DungeonAtlas } from './styles/dungeon/atlasTypes';
+import { withDungeonSurface } from './styles/dungeon/dungeonSurface';
 import {
   DEFAULT_PLAYER_SKIN,
   PLAYER_SKIN_RUNEWARD_CHARACTER,
@@ -562,6 +565,7 @@ export class PixelRenderer {
 
   /** Sokoban skin images, once the app has installed them; null in tests that do not. */
   private skinLoader: SokobanSkinLoader | null = null;
+  private dungeonAtlas: DungeonAtlas | null = null;
   /** The player's choice; the skin also needs a Sokoban level and loaded images. */
   private skinEnabled = true;
   /** Skin in use for the scene being drawn; read only by the scene path, never by public draw calls. */
@@ -632,12 +636,50 @@ export class PixelRenderer {
     this.skinLoader = loader;
   }
 
+  /** Installs the painted art the dungeon style draws with once it has loaded. */
+  public setDungeonAtlas(atlas: DungeonAtlas | null): void {
+    this.dungeonAtlas = atlas;
+  }
+
+  /** Forgets every picture made without the art that has just arrived. */
+  public onRasterArtChanged(): void {
+    this.runewardCache?.clear();
+    this.terrainCacheKey = '';
+    this.restartFrameBudget();
+  }
+
+  /** True while the active style draws with painted art. */
+  public isRasterArtActive(): boolean {
+    return this.rasterAtlas() !== null;
+  }
+
+  /** The painted art of the active style once it is usable, else null. */
+  private rasterAtlas(): DungeonAtlas | null {
+    return this.descriptor().rasterAtlas !== null && this.dungeonAtlas?.ready ? this.dungeonAtlas : null;
+  }
+
+  /** Part of the cache keys that changes when painted art arrives; empty without it. */
+  private rasterArtKey(): string {
+    const atlas = this.rasterAtlas();
+    return atlas ? `art${atlas.cells.version}` : '';
+  }
+
+  /**
+   * The surroundings of a cell for a caller outside a frame (the level editor), when the style needs them to draw
+   * continuous textures and walls; undefined for every other style, which keeps the free-standing tile.
+   */
+  public editorNeighbours(terrain: readonly (readonly string[])[], x: number, y: number): TileNeighbours | undefined {
+    if (this.descriptor().rasterAtlas === null) return undefined;
+    this.syncTileSets(this.getSettings());
+    return tileNeighbours(terrain, x, y, this.wallJoinTiles, this.shadowCasterTiles);
+  }
+
   /**
    * One string that changes whenever how the same cells look changes (style, theme, player skin, quality):
    * a caller that keeps a picture of the map compares it to know the picture is stale.
    */
   public getAppearanceKey(): string {
-    return [this.getStyle(), this.getThemeId(), effectivePlayerSkin(this.playerSkin, this.usesRunewardCharacters()), this.getQuality()].join('|');
+    return [this.getStyle(), this.getThemeId(), effectivePlayerSkin(this.playerSkin, this.usesRunewardCharacters()), this.getQuality(), this.rasterArtKey()].join('|');
   }
 
   public getPlayerSkin(): PlayerSkinId {
@@ -705,7 +747,9 @@ export class PixelRenderer {
   private runewardArt(): RunewardArtConfig | null {
     const game = ConfigRegistry.getGame();
     const variant = this.descriptor().artVariant;
-    return validRunewardArt(variant === null ? game.runewardArt : game.runewardArtVariants?.[variant]);
+    const art = validRunewardArt(variant === null ? game.runewardArt : game.runewardArtVariants?.[variant]);
+    const atlas = art && this.rasterAtlas();
+    return atlas ? withDungeonSurface(art, atlas.cells, resolveDungeonBiome(game.graphics, this.themeId)) : art;
   }
 
   /** True for the vector HD Neon drawing, false for the sprite styles and the flat retro fallback look. */
@@ -998,8 +1042,9 @@ export class PixelRenderer {
     const startMs = performance.now();
     this.inFrame = true;
     this.frameSprite = undefined;
+    // A style with painted art of its own keeps its own crates: the image skin stays off there.
     this.skinActive =
-      this.skinEnabled && engine.getLevel().winRule === 'targets' && (this.skinLoader?.ready ?? false);
+      this.skinEnabled && engine.getLevel().winRule === 'targets' && (this.skinLoader?.ready ?? false) && !this.isRasterArtActive();
     this.frameRevealsHiddenWalls = bootsRevealHiddenWalls(engine.getPlayer().boots);
     this.frameImportedLevel = isImportedLevel(engine.getLevel());
     try {
@@ -1600,7 +1645,7 @@ export class PixelRenderer {
       (this.poweredSignalCells === undefined ? '' : [...this.poweredSignalCells].sort((a, b) => a - b).join(',')) + (counterKey === '' ? '' : `|${counterKey}`);
     const skinKey = this.skinActive ? `skin${this.skinLoader?.version ?? 0}` : '';
     const revealKey = (this.frameRevealsHiddenWalls ? REVEAL_KEY : '') + (this.frameImportedLevel ? 'imp' : '');
-    const cacheKey = `${this.style}|${this.getSpriteStyle()?.spec.id ?? ''}|${this.themeId}|${tilePixelSize}|${skinKey}|${revealKey}`;
+    const cacheKey = `${this.style}|${this.getSpriteStyle()?.spec.id ?? ''}|${this.themeId}|${tilePixelSize}|${skinKey}|${revealKey}|${this.rasterArtKey()}`;
     const region = this.cacheRegion;
     const covered =
       this.terrainCache !== null &&
@@ -1828,20 +1873,21 @@ export class PixelRenderer {
   }
 
   /** A track cell of a level being edited: the floor of the style with the real segments of the cell over it (the editor has no engine to ask). */
-  public drawTrackCell(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, mask: number, active: number): void {
-    this.drawTile(ctx, FLOOR_TILE_ID, x, y, size, true, true);
+  public drawTrackCell(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, mask: number, active: number, neighbours?: Readonly<TileNeighbours>): void {
+    this.drawTile(ctx, FLOOR_TILE_ID, x, y, size, true, true, 'all', neighbours);
     paintJunctionSegments(this.cellOverlayEnv, ctx, x, y, size, mask, active);
   }
 
   /** The live count of the counter gate being drawn; undefined in the editor and for any other cell. */
   private counterCountAt(neighbours: Readonly<TileNeighbours>): number | undefined {
-    if (neighbours.cx === undefined || neighbours.cy === undefined) return undefined;
+    // The editor gives cell positions too, so only a frame of a running level may read the counts.
+    if (!this.inFrame || neighbours.cx === undefined || neighbours.cy === undefined) return undefined;
     return this.counterValues?.get(neighbours.cy * this.blockCellsWidth + neighbours.cx);
   }
 
   /** Whether the signal node of the cell being drawn is on; false in the editor, which has no running level. */
   private isSignalPowered(neighbours: Readonly<TileNeighbours>): boolean {
-    if (neighbours.cx === undefined || neighbours.cy === undefined) return false;
+    if (!this.inFrame || neighbours.cx === undefined || neighbours.cy === undefined) return false;
     return this.poweredSignalCells?.has(neighbours.cy * this.blockCellsWidth + neighbours.cx) === true;
   }
 

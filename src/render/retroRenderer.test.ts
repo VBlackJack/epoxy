@@ -441,7 +441,7 @@ describe('32-Bit Retro scene', () => {
     expect(renderer.getStyle()).toBe('modern');
     expect(renderer.toggleStyle()).toBe('retro');
     expect(renderer.toggleStyle()).toBe('retro32');
-    for (const id of ['pocket', 'pastel', 'blueprint', 'sepia', 'classic90', 'runeward', 'runeward_parchment']) expect(renderer.toggleStyle()).toBe(id);
+    for (const id of ['pocket', 'pastel', 'blueprint', 'sepia', 'classic90', 'runeward', 'runeward_parchment', 'runeward_dungeon']) expect(renderer.toggleStyle()).toBe(id);
     expect(renderer.toggleStyle()).toBe('modern');
   });
 

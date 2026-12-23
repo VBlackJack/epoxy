@@ -47,6 +47,9 @@ export const CLASSIC90_GRADIENT_BANDS = 2;
 /** Painter set a style draws tiles, items, entities and the player with, besides the shared drawing. */
 export type PainterSetId = 'runeward';
 
+/** Set of painted sheets a style draws with. */
+export type RasterAtlasId = 'dungeon';
+
 /** Texture laid over the finished board by a Retro HD style. */
 export type OverlayKind = 'lcdDots' | 'gridLines' | 'vignetteGrain' | 'scanlines';
 
@@ -98,6 +101,8 @@ export interface RenderStyleDescriptor {
   readonly painterSet: PainterSetId | null;
   /** Name of the game.json runewardArtVariants entry the style draws with, or null for the default Runeward art. */
   readonly artVariant: string | null;
+  /** Painted art sheets the style draws over its painters once they have loaded, or null for none. */
+  readonly rasterAtlas: RasterAtlasId | null;
   /** False keeps the style out of the choices offered to players (Options list, G key); saved settings may still load it. */
   readonly selectable: boolean;
 }
@@ -123,6 +128,7 @@ const MODERN_STYLE: RenderStyleDescriptor = {
   lowResScene: false,
   painterSet: null,
   artVariant: null,
+  rasterAtlas: null,
   selectable: true
 };
 
@@ -147,6 +153,7 @@ const RETRO16_STYLE: RenderStyleDescriptor = {
   lowResScene: true,
   painterSet: null,
   artVariant: null,
+  rasterAtlas: null,
   selectable: true
 };
 
@@ -171,6 +178,7 @@ const RETRO32_STYLE: RenderStyleDescriptor = {
   lowResScene: true,
   painterSet: null,
   artVariant: null,
+  rasterAtlas: null,
   selectable: true
 };
 
@@ -209,6 +217,7 @@ function retroHdStyle(options: RetroHdStyleOptions): RenderStyleDescriptor {
     lowResScene: false,
     painterSet: null,
     artVariant: null,
+    rasterAtlas: null,
     selectable: true
   };
 }
@@ -254,6 +263,7 @@ const RUNEWARD_STYLE: RenderStyleDescriptor = {
   lowResScene: false,
   painterSet: 'runeward',
   artVariant: null,
+  rasterAtlas: null,
   selectable: true
 };
 
@@ -270,6 +280,20 @@ const RUNEWARD_PARCHMENT_STYLE: RenderStyleDescriptor = {
   artVariant: RUNEWARD_PARCHMENT_ART_VARIANT
 };
 
+/** Id of the painted dungeon style, and of the art variant its painters draw with until the sheets have loaded. */
+export const RUNEWARD_DUNGEON_STYLE_ID: RenderStyleId = 'runeward_dungeon';
+const RUNEWARD_DUNGEON_ART_VARIANT = 'dungeon';
+
+/** Painted dungeon look: the Runeward painters in warm stone, under painted sheets once they have loaded. */
+const RUNEWARD_DUNGEON_STYLE: RenderStyleDescriptor = {
+  ...RUNEWARD_STYLE,
+  id: RUNEWARD_DUNGEON_STYLE_ID,
+  labelKey: `${LABEL_KEY_PREFIX}${RUNEWARD_DUNGEON_STYLE_ID}${LABEL_KEY_SUFFIX}`,
+  transformKey: RUNEWARD_DUNGEON_STYLE_ID,
+  artVariant: RUNEWARD_DUNGEON_ART_VARIANT,
+  rasterAtlas: 'dungeon'
+};
+
 /** Every style, in registration order (the G key cycles through the selectable ones). */
 export const RENDER_STYLES: readonly RenderStyleDescriptor[] = [
   MODERN_STYLE,
@@ -281,7 +305,8 @@ export const RENDER_STYLES: readonly RenderStyleDescriptor[] = [
   SEPIA_STYLE,
   CLASSIC90_STYLE,
   RUNEWARD_STYLE,
-  RUNEWARD_PARCHMENT_STYLE
+  RUNEWARD_PARCHMENT_STYLE,
+  RUNEWARD_DUNGEON_STYLE
 ];
 
 /** The styles offered to players: the Options list and the G key. */

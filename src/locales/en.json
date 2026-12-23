@@ -74,6 +74,10 @@
       "graphics_runeward_parchment": {
         "action": "Runeward Parchment"
       },
+      "graphics_runeward_dungeon": {
+        "action": "Dungeon",
+        "unavailable": "The painted art did not load: plain drawing for now."
+      },
       "graphics_style": {
         "label": "Graphics style:"
       },

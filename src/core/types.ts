@@ -224,7 +224,8 @@ export type GraphicsStyle =
   | 'sepia'
   | 'classic90'
   | 'runeward'
-  | 'runeward_parchment';
+  | 'runeward_parchment'
+  | 'runeward_dungeon';
 
 /** Colour families of the Retro HD recolour: every palette and theme colour belongs to exactly one. */
 export type ColourFamily =
@@ -351,11 +352,22 @@ export type RunewardBootsKind = 'water' | 'fire' | 'ice' | 'force' | 'speed' | '
 /** Button colours that are not a key channel. */
 export type RunewardButtonColour = 'orange' | 'gray';
 
+/** A light of an art variant: its reach in tiles and its colour. */
+export interface RunewardLightConfig {
+  radiusTile: number;
+  color: string;
+}
+
 /**
  * Colours and timings the Runeward painters draw with (game.json runewardArt). The proportions of the
  * drawings live in the painters; everything a theme could change lives here.
  */
 export interface RunewardArtConfig {
+  /**
+   * Lights the variant gives in its own colours instead of the shared light table, by light id; null turns
+   * the light of that id off. An id the shared table does not light stays unlit.
+   */
+  lights?: Record<string, RunewardLightConfig | null>;
   /** Transparent end of the fades, in the colour notation the gradients use. */
   clear: string;
   floor: {
@@ -612,6 +624,8 @@ export interface GraphicsConfig {
   defaultStyle: GraphicsStyle;
   sokobanSkin?: SokobanSkinConfig;
   defaultTheme?: string;
+  /** Biome of the painted dungeon art shown for each theme, by theme id; a theme with none shows the crypt. */
+  dungeonBiomes?: Record<string, string>;
   entityLerpFactor: number;
   cameraLerpFactor: number;
   teleportSnapDistance: number;
