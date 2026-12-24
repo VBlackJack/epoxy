@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.87.0] - 2026-12-24
+
 ### Changed
 
 - Dungeon is now the default graphics style; players who have saved settings keep the style they had, and any style can still be chosen in the Appearance panel, in Menu > Essential or with `G`.
