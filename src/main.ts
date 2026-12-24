@@ -374,6 +374,7 @@ class EpoxyApplication {
     syncBoardBackdrop: () => this.syncBoardBackdrop(),
     syncCameraInsets: () => this.syncCameraInsets(),
     rebuildHudIcons: () => this.rebuildHudIcons(),
+    ensurePaintedArt: () => this.ensurePaintedArt(),
     isEditorMode: () => this.activeMode === 'editor',
     editor: () => this.editorInstance
   });
