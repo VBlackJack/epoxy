@@ -69,15 +69,19 @@ import {
   resolveDungeonBiome
 } from './renderSettings';
 import type { SokobanSkinLoader } from './sokobanSkin';
-import type { DungeonAtlas } from './styles/painted/atlasTypes';
-import { composeDungeonPainters, paintIronBars } from './styles/painted/painters';
+import type { PaintedAtlas, RasterCells } from './styles/painted/atlasTypes';
+import { PAINTED_KITS } from './styles/painted/kits';
+import type { PaintedKit } from './styles/painted/kitTypes';
+import { composePaintedPainters, paintIronBars } from './styles/painted/painters';
 import { heroFigure, heroStandingCell, paintPlayerRing } from './styles/painted/heroFigure';
-import { withDungeonSurface } from './styles/painted/surface';
+import { withPaintedSurface } from './styles/painted/surface';
 import {
   DEFAULT_PLAYER_SKIN,
   PLAYER_SKIN_RUNEWARD_CHARACTER,
   effectivePlayerSkin,
+  heroAtlasOf,
   heroSkinOf,
+  PAINTED_ATLAS_HEROES,
   type CharacterFamily,
   type HeroSkinId,
   type PlayerSkinId
@@ -142,7 +146,7 @@ import {
   SpriteStyleSpec
 } from './retroSprites';
 import { RETRO_SPRITE } from './retroSpriteNames';
-import { getRenderStyle, nextRenderStyle, RenderStyleDescriptor } from './styles/renderStyles';
+import { getRenderStyle, nextRenderStyle, type RasterAtlasId, RenderStyleDescriptor } from './styles/renderStyles';
 import {
   findRunewardPainter,
   RUNEWARD_PAINTERS,
@@ -239,8 +243,6 @@ const ANY_ANIMATED_TILES: ReadonlySet<string> = new Set([
 const RUNEWARD_DEFERRED_PLAYER_SKIN: PlayerSkinId = 'julien';
 /** The vector style that offers the painted heroes too. */
 const HERO_VECTOR_STYLE_ID: GraphicsStyle = 'modern';
-/** The hero the default skin draws in the painted style. */
-const PAINTED_STOCK_HERO: HeroSkinId = 'hero_knight';
 /** The fake blue wall, which the editor marks with a small square. */
 const FAKE_BLUE_WALL_TILE = 'blue_wall_fake';
 /** Square marking a fake blue wall in the editor: offset and side, as fractions of the tile. */
@@ -582,7 +584,8 @@ export class PixelRenderer {
 
   /** Sokoban skin images, once the app has installed them; null in tests that do not. */
   private skinLoader: SokobanSkinLoader | null = null;
-  private dungeonAtlas: DungeonAtlas | null = null;
+  /** The painted sheets by id; each is loaded only once its style or its hero is on screen. */
+  private paintedAtlases: Partial<Record<RasterAtlasId, PaintedAtlas>> = {};
   /** The player's choice; the skin also needs a Sokoban level and loaded images. */
   private skinEnabled = true;
   /** Skin in use for the scene being drawn; read only by the scene path, never by public draw calls. */
@@ -639,9 +642,13 @@ export class PixelRenderer {
       this.restartFrameBudget();
       // The Runeward cache holds drawings made with the art of the previous style.
       this.runewardCache?.clear();
-      if (this.descriptor().rasterAtlas !== null) this.dungeonAtlas?.releaseCells();
     }
+    const left = this.descriptor().rasterAtlas;
     this.style = style;
+    if (left !== null && left !== this.descriptor().rasterAtlas) {
+      const hero = this.shownHero();
+      if (hero === null || heroAtlasOf(hero) !== left) this.paintedAtlases[left]?.releaseCells();
+    }
     void this.ensureHeroArt();
   }
 
@@ -655,9 +662,9 @@ export class PixelRenderer {
     this.skinLoader = loader;
   }
 
-  /** Installs the painted art the dungeon style draws with once it has loaded. */
-  public setDungeonAtlas(atlas: DungeonAtlas | null): void {
-    this.dungeonAtlas = atlas;
+  /** Installs the painted art the painted styles and heroes draw with once it has loaded. */
+  public setPaintedAtlases(atlases: Partial<Record<RasterAtlasId, PaintedAtlas>>): void {
+    this.paintedAtlases = atlases;
     void this.ensureHeroArt();
   }
 
@@ -671,7 +678,8 @@ export class PixelRenderer {
 
   /** The hero the default skin draws in the active style, or null where it draws the stock player. */
   public stockHero(): HeroSkinId | null {
-    return this.descriptor().rasterAtlas !== null ? PAINTED_STOCK_HERO : null;
+    const atlas = this.descriptor().rasterAtlas;
+    return atlas === null ? null : PAINTED_ATLAS_HEROES[atlas].stockHero;
   }
 
   private shownPlayerSkin(): PlayerSkinId {
@@ -690,16 +698,20 @@ export class PixelRenderer {
    * false only when the hero on screen is left without its sheet.
    */
   public ensureHeroArt(): Promise<boolean> {
-    const needed = this.shownHero() !== null;
-    if (!this.dungeonAtlas || (!needed && this.descriptor().rasterAtlas === null)) return Promise.resolve(true);
-    return this.dungeonAtlas.loadHeroes().then((loaded) => loaded || !needed);
+    const hero = this.shownHero();
+    const needed = hero !== null;
+    const id = hero === null ? this.descriptor().rasterAtlas : heroAtlasOf(hero);
+    const atlas = id === null ? undefined : this.paintedAtlases[id];
+    if (!atlas) return Promise.resolve(true);
+    return atlas.loadHeroes().then((loaded) => loaded || !needed);
   }
 
   /** The hero to paint now: the one shown, once its sheet is usable and there are colours for the states. */
-  private usableHero(): { readonly hero: HeroSkinId; readonly art: RunewardArtConfig; readonly cells: DungeonAtlas['cells'] } | null {
+  private usableHero(): { readonly hero: HeroSkinId; readonly art: RunewardArtConfig; readonly cells: RasterCells } | null {
     const hero = this.shownHero();
-    const cells = this.dungeonAtlas?.cells;
-    if (hero === null || !cells?.has(heroStandingCell(hero))) return null;
+    if (hero === null) return null;
+    const cells = this.paintedAtlases[heroAtlasOf(hero)]?.cells;
+    if (!cells?.has(heroStandingCell(hero))) return null;
     const art = this.runewardArt();
     return art ? { hero, art, cells } : null;
   }
@@ -717,8 +729,11 @@ export class PixelRenderer {
   }
 
   /** The painted art of the active style once it is usable, else null. */
-  private rasterAtlas(): DungeonAtlas | null {
-    return this.descriptor().rasterAtlas !== null && this.dungeonAtlas?.ready ? this.dungeonAtlas : null;
+  private rasterAtlas(): { readonly cells: RasterCells; readonly kit: PaintedKit } | null {
+    const id = this.descriptor().rasterAtlas;
+    if (id === null) return null;
+    const atlas = this.paintedAtlases[id];
+    return atlas?.ready ? { cells: atlas.cells, kit: PAINTED_KITS[id] } : null;
   }
 
   /** Part of the cache keys that changes when painted art arrives; empty without it. */
@@ -742,7 +757,8 @@ export class PixelRenderer {
    * a caller that keeps a picture of the map compares it to know the picture is stale.
    */
   public getAppearanceKey(): string {
-    const heroArt = this.usableHero() ? `hero${this.dungeonAtlas?.cells.version}` : '';
+    const painted = this.usableHero();
+    const heroArt = painted ? `hero${painted.cells.version}` : '';
     return [this.getStyle(), this.getThemeId(), this.shownPlayerSkin(), this.getQuality(), this.rasterArtKey(), heroArt].join('|');
   }
 
@@ -801,7 +817,7 @@ export class PixelRenderer {
     if (this.descriptor().painterSet !== 'runeward') return null;
     if (!this.runewardArt()) return null;
     const atlas = this.rasterAtlas();
-    return atlas ? composeDungeonPainters(atlas.cells) : RUNEWARD_PAINTERS;
+    return atlas ? composePaintedPainters(atlas.cells, atlas.kit) : RUNEWARD_PAINTERS;
   }
 
   /** What a Runeward painter may use besides its arguments; the cache is created on first use. */
@@ -816,7 +832,7 @@ export class PixelRenderer {
     const variant = this.descriptor().artVariant;
     const art = validRunewardArt(variant === null ? game.runewardArt : game.runewardArtVariants?.[variant]);
     const atlas = art && this.rasterAtlas();
-    return atlas ? withDungeonSurface(art, atlas.cells, resolveDungeonBiome(game.graphics, this.themeId)) : art;
+    return atlas ? withPaintedSurface(art, atlas.cells, atlas.kit, resolveDungeonBiome(game.graphics, this.themeId)) : art;
   }
 
   /** True for the vector HD Neon drawing, false for the sprite styles and the flat retro fallback look. */
@@ -1984,14 +2000,15 @@ export class PixelRenderer {
     y: number,
     size: number
   ): void {
-    const art = this.rasterAtlas() === null ? null : this.runewardArt();
-    if (!art) {
+    const painted = this.rasterAtlas();
+    const art = painted && this.runewardArt();
+    if (!painted || !art) {
       drawPanelBarsOf(this.cellOverlayEnv, ctx, edges, x, y, size);
       return;
     }
     ctx.save();
     ctx.translate(x, y);
-    paintIronBars(ctx, size, art, edges);
+    paintIronBars(ctx, size, art, edges, painted.kit.marks.ironBar);
     ctx.restore();
   }
 

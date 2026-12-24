@@ -51,12 +51,12 @@ export interface RasterCells {
   draw(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, size: number, options?: RasterDrawOptions): boolean;
 }
 
-/** The painted art of the dungeon style: its cells and the loading of its sheets. */
-export interface DungeonAtlas {
+/** The painted art of one style: its cells and the loading of its sheets. */
+export interface PaintedAtlas {
   readonly cells: RasterCells;
   /** True once the board can be drawn with the painted art. */
   readonly ready: boolean;
-  /** Loads the terrain and biome sheets, again after a failure; resolves true when both are usable. Never rejects. */
+  /** Loads the terrain sheet and the biome sheet where there is one, again after a failure; resolves true when they are usable. Never rejects. */
   load(): Promise<boolean>;
   /** Loads the hero sheet; resolves true when it is usable. Never rejects. */
   loadHeroes(): Promise<boolean>;

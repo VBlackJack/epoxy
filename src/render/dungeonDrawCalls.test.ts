@@ -33,7 +33,7 @@ import type { Direction } from '../core/types';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { createRecordedContext } from '../test/runewardTestContext';
 import { PixelRenderer } from './PixelRenderer';
-import type { DungeonAtlas, RasterCells } from './styles/painted/atlasTypes';
+import type { PaintedAtlas, RasterCells } from './styles/painted/atlasTypes';
 import biomes from './styles/dungeon/assets/biomes.json';
 import heroes from './styles/dungeon/assets/heroes.json';
 import terrain from './styles/dungeon/assets/terrain.json';
@@ -51,7 +51,7 @@ const WALLED: TileNeighbours = {
 const CELLS: ReadonlySet<string> = new Set([terrain, biomes, heroes].flatMap((sheet) => Object.keys(sheet.cells)));
 
 /** Cells that record their name in place of pixels, holding exactly what the shipped sheets hold. */
-function stubAtlas(): DungeonAtlas {
+function stubAtlas(): PaintedAtlas {
   const cells: RasterCells = {
     version: '1',
     has: (name) => CELLS.has(name),
@@ -75,7 +75,7 @@ function stubAtlas(): DungeonAtlas {
 function renderer(): PixelRenderer {
   const made = new PixelRenderer();
   made.setStyle('runeward_dungeon');
-  made.setDungeonAtlas(stubAtlas());
+  made.setPaintedAtlases({ dungeon: stubAtlas() });
   return made;
 }
 

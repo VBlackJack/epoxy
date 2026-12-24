@@ -31,12 +31,12 @@ import { LightingLayer } from '../../LightingLayer';
 import { PixelRenderer } from '../../PixelRenderer';
 import type { PlayerSkinId } from '../../playerSkin';
 import type { PlayerPoseExtras } from '../runeward/runewardCharacter';
-import type { DungeonAtlas, RasterCells } from '../painted/atlasTypes';
+import type { PaintedAtlas, RasterCells } from '../painted/atlasTypes';
 import biomes from './assets/biomes.json';
 import heroes from './assets/heroes.json';
 import { PLAYER_RING } from '../painted/heroFigure';
 import terrain from './assets/terrain.json';
-import { createDungeonAtlasFrom, type AtlasImage, type DungeonSheets } from '../painted/rasterAtlas';
+import { createPaintedAtlasFrom, type AtlasImage, type PaintedSheets } from '../painted/rasterAtlas';
 
 const TILE = 48;
 const DIRECTIONS: readonly Direction[] = ['N', 'E', 'S', 'W'];
@@ -54,7 +54,7 @@ function stubAtlas(ready = true) {
       return true;
     }
   };
-  const atlas: DungeonAtlas = {
+  const atlas: PaintedAtlas = {
     cells,
     ready,
     load: () => Promise.resolve(true),
@@ -69,7 +69,7 @@ function renderer(style: GraphicsStyle, skin: PlayerSkinId, atlas = stubAtlas().
   const made = new PixelRenderer();
   made.setStyle(style);
   made.setPlayerSkin(skin);
-  made.setDungeonAtlas(atlas);
+  made.setPaintedAtlases({ dungeon: atlas });
   return made;
 }
 
@@ -176,7 +176,7 @@ describe('the painted heroes in the renderer', () => {
   it('asks again for a sheet that failed, and draws the hero once it is there', async () => {
     let there = false;
     const stub = stubAtlas();
-    const atlas: DungeonAtlas = {
+    const atlas: PaintedAtlas = {
       ...stub.atlas,
       cells: { ...stub.atlas.cells, has: () => there },
       loadHeroes: vi.fn().mockResolvedValueOnce(false).mockImplementation(() => Promise.resolve((there = true)))
@@ -192,7 +192,7 @@ describe('the painted heroes in the renderer', () => {
   });
 
   it('reports a missing sheet only when a hero is on screen', async () => {
-    const atlas: DungeonAtlas = { ...stubAtlas(false).atlas, loadHeroes: () => Promise.resolve(false) };
+    const atlas: PaintedAtlas = { ...stubAtlas(false).atlas, loadHeroes: () => Promise.resolve(false) };
     await expect(renderer('modern', 'hero_dwarf', atlas).ensureHeroArt()).resolves.toBe(false);
     await expect(renderer('runeward_dungeon', 'default', atlas).ensureHeroArt()).resolves.toBe(false);
     await expect(renderer('runeward_dungeon', 'julien', atlas).ensureHeroArt()).resolves.toBe(true);
@@ -202,13 +202,13 @@ describe('the painted heroes in the renderer', () => {
     const { atlas } = stubAtlas(false);
     const of = renderer('modern', 'hero_knight', atlas);
     const before = of.getAppearanceKey();
-    of.setDungeonAtlas(stubAtlas().atlas);
+    of.setPaintedAtlases({ dungeon: stubAtlas().atlas });
     expect(of.getAppearanceKey()).not.toBe(before);
   });
 });
 
 describe('the hero sheet on its own', () => {
-  const sheets: DungeonSheets = {
+  const sheets: PaintedSheets = {
     terrain: { url: 'terrain', manifest: terrain },
     biomes: { url: 'biomes', manifest: biomes },
     heroes: { url: 'heroes', manifest: heroes }
@@ -217,7 +217,7 @@ describe('the hero sheet on its own', () => {
 
   it('is usable without the ground sheets and announces its arrival', async () => {
     const arrived = vi.fn();
-    const atlas = createDungeonAtlasFrom(sheets, images);
+    const atlas = createPaintedAtlasFrom(sheets, images);
     atlas.setOnArrival(arrived);
     await expect(atlas.loadHeroes()).resolves.toBe(true);
     expect([atlas.ready, atlas.cells.has('hero_knight_S0'), atlas.cells.has('crypt_floor')]).toEqual([false, true, false]);
@@ -226,7 +226,7 @@ describe('the hero sheet on its own', () => {
 
   it('announces the ground again when the heroes arrived while it was settling', async () => {
     const readyAtEachArrival: boolean[] = [];
-    const atlas = createDungeonAtlasFrom(sheets, images);
+    const atlas = createPaintedAtlasFrom(sheets, images);
     atlas.setOnArrival(() => readyAtEachArrival.push(atlas.ready));
     await Promise.all([atlas.load(), atlas.loadHeroes()]);
     expect(readyAtEachArrival.at(-1)).toBe(true);

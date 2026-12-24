@@ -1981,6 +1981,87 @@
           "#ece2d0"
         ]
       }
+    },
+    "circuit": {
+      "overrides": {
+        "modernJulienHair": "#8a5a44",
+        "yellow": "#7a5000",
+        "wallBase": "#1f6b2c"
+      },
+      "families": {
+        "red": [
+          "#3a0c18",
+          "#5e1424",
+          "#9e243c",
+          "#e8304e",
+          "#ff6b84",
+          "#ffa8b5"
+        ],
+        "orange": [
+          "#4a1606",
+          "#a3200b",
+          "#ff6a14",
+          "#ffa04a",
+          "#ffd2a8"
+        ],
+        "yellow": [
+          "#4e3306",
+          "#7a520a",
+          "#c48a18",
+          "#ffd23f",
+          "#ffe08a",
+          "#fff0c2"
+        ],
+        "green": [
+          "#0b2a12",
+          "#144a1e",
+          "#1f6b2c",
+          "#4fbf63",
+          "#9dffc4",
+          "#d4fff0"
+        ],
+        "cyan": [
+          "#0b2a38",
+          "#124561",
+          "#1d6c94",
+          "#2fc4e8",
+          "#78ebff",
+          "#e9fdff"
+        ],
+        "blue": [
+          "#0a1440",
+          "#143a94",
+          "#2f6ee0",
+          "#6f9cf0",
+          "#a9cbff",
+          "#dce9ff"
+        ],
+        "purple": [
+          "#241338",
+          "#3f1b70",
+          "#6b30b8",
+          "#9b4dff",
+          "#d46eff",
+          "#fce6ff"
+        ],
+        "skin": [
+          "#3d2210",
+          "#7a4a2a",
+          "#b8804e",
+          "#d9a070",
+          "#f2c79b",
+          "#fbe3cc"
+        ],
+        "neutral": [
+          "#10141e",
+          "#1b2436",
+          "#33415a",
+          "#5d6c8c",
+          "#8d97ad",
+          "#c3c9d8",
+          "#eef1f8"
+        ]
+      }
     }
   },
   "runewardArt": {
@@ -3510,6 +3591,509 @@
           "radiusTile": 2.2,
           "color": "#ffd58a"
         }
+      }
+    },
+    "circuit": {
+      "clear": "rgba(0, 0, 0, 0)",
+      "floor": {
+        "base": "#cfd3df",
+        "light": "#dde1ea",
+        "dark": "#c3c8d6",
+        "grout": "#9aa0b2",
+        "sheen": "rgba(255, 255, 255, 0.35)",
+        "variants": 4
+      },
+      "wall": {
+        "top": "#1f6b2c",
+        "topLight": "#2c8339",
+        "topDark": "#144a1e",
+        "front": "#1f6b2c",
+        "frontDark": "#12401a",
+        "edge": "#4fbf63"
+      },
+      "blueWall": {
+        "tint": "rgba(47, 110, 224, 0.55)",
+        "line": "#c4dbff"
+      },
+      "shadow": {
+        "color": "rgba(28, 40, 72, 0.3)",
+        "depth": 0.24,
+        "side": 0.12
+      },
+      "seal": {
+        "base": "#33415a",
+        "glyph": "#78ebff",
+        "glow": "rgba(120, 235, 255, 0)"
+      },
+      "exit": {
+        "base": "#08201a",
+        "ring": "#2fd99a",
+        "core": "#d4fff0",
+        "glow": "rgba(47, 217, 154, 0)"
+      },
+      "water": {
+        "deep": "#1d6fc4",
+        "light": "#3a9be8",
+        "crest": "#d9f3ff"
+      },
+      "lava": {
+        "deep": "#d9480f",
+        "light": "#ff7a1a",
+        "crest": "#ffe066"
+      },
+      "mage": {
+        "robe": "#3550d0",
+        "robeLight": "#6f86ff",
+        "hat": "#2b2878",
+        "hatLight": "#4a46b8",
+        "band": "#ffd23f",
+        "skin": "#f2c79b",
+        "eyes": "#1a1428",
+        "staff": "#8a5a2b",
+        "orb": "#9fe8ff",
+        "orbCore": "#ffffff",
+        "shadow": "rgba(28, 40, 72, 0.28)"
+      },
+      "character": {
+        "outline": "#10141e",
+        "hair": "#6b4a2a",
+        "skinShade": "#a98b6c",
+        "leather": "#5a3a1e",
+        "leatherDark": "#36220f",
+        "scroll": "#f1e3bf",
+        "scrollInk": "#7a4a22",
+        "satchel": "#8a5a2b",
+        "satchelLight": "#a8733a",
+        "strap": "#7a4a22",
+        "feather": "#e8304e",
+        "hoodInner": "#120d24",
+        "trouser": "#252262",
+        "cloak": {
+          "main": "#4a46b8",
+          "light": "#6a66d8",
+          "dark": "#2b2878",
+          "edge": "#0d0a1a"
+        },
+        "lantern": {
+          "glassTop": "#fff3b0",
+          "glassBottom": "#ffb24a",
+          "rib": "rgba(80, 40, 0, 0.55)"
+        },
+        "halo": {
+          "ring": "#fff8c8",
+          "inner": "#64c8ff",
+          "rune": "#fff6c8"
+        }
+      },
+      "keys": {
+        "red": {
+          "main": "#b3122f",
+          "light": "#ff9dac",
+          "glyph": "#ffffff"
+        },
+        "blue": {
+          "main": "#1748b8",
+          "light": "#a8c4ff",
+          "glyph": "#ffffff"
+        },
+        "yellow": {
+          "main": "#7a5000",
+          "light": "#ffd861",
+          "glyph": "#ffffff"
+        },
+        "green": {
+          "main": "#0f6633",
+          "light": "#9dffc4",
+          "glyph": "#ffffff"
+        }
+      },
+      "door": {
+        "frame": "#33415a",
+        "keyhole": "#10141e"
+      },
+      "gate": {
+        "bar": "#4a566f",
+        "barLight": "#8d97ad",
+        "frame": "#1b2436"
+      },
+      "plate": {
+        "rim": "#1b2436",
+        "face": "#8d97ad",
+        "pressed": "#5d6c8c",
+        "highlight": "rgba(255, 255, 255, 0.25)"
+      },
+      "rune": {
+        "stone": "#33415a",
+        "glow": "#12628a",
+        "core": "#78ebff",
+        "halo": "#12628a",
+        "haloClear": "rgba(18, 98, 138, 0)"
+      },
+      "trap": {
+        "pit": "#0a0d14",
+        "jaw": "#8d97ad",
+        "jawLight": "#dfe6f5"
+      },
+      "portal": {
+        "base": "#1b2436",
+        "ring": "#8f3ee8",
+        "core": "#f3e6ff",
+        "glow": "rgba(120, 235, 255, 0)"
+      },
+      "ice": {
+        "base": "#a6dcf2",
+        "light": "#effbff",
+        "line": "#74bddf",
+        "edge": "rgba(255, 255, 255, 0.35)"
+      },
+      "force": {
+        "base": "#2b3550",
+        "arrow": "#78ebff",
+        "arrowLight": "#e9fdff"
+      },
+      "block": {
+        "dirt": {
+          "base": "#9a7a52",
+          "light": "#c4a173",
+          "dark": "#4a3820",
+          "edge": "#10141e"
+        },
+        "ice": {
+          "base": "#a6dcf2",
+          "light": "#effbff",
+          "dark": "#74bddf",
+          "edge": "#10141e"
+        },
+        "arrow": {
+          "base": "#8272b8",
+          "light": "#a898d8",
+          "dark": "#4a3d78",
+          "edge": "#10141e",
+          "glyph": "#10141e"
+        },
+        "colour": {
+          "red": {
+            "base": "#e8304e",
+            "light": "#ffa8b5",
+            "dark": "#1b2436",
+            "edge": "#10141e"
+          },
+          "blue": {
+            "base": "#2f6cf0",
+            "light": "#a8c4ff",
+            "dark": "#1b2436",
+            "edge": "#10141e"
+          },
+          "yellow": {
+            "base": "#f0a020",
+            "light": "#ffe08a",
+            "dark": "#1b2436",
+            "edge": "#10141e"
+          },
+          "green": {
+            "base": "#22b866",
+            "light": "#9dffc4",
+            "dark": "#1b2436",
+            "edge": "#10141e"
+          }
+        }
+      },
+      "mirror": {
+        "frame": {
+          "base": "#8d8fa3",
+          "light": "#d6d8e8",
+          "dark": "#33415a",
+          "edge": "#10141e"
+        },
+        "glass": "#a9cbff",
+        "glassLight": "#effbff"
+      },
+      "monster": {
+        "bug": {
+          "body": "#7d869e",
+          "light": "#b4bbd0",
+          "dark": "#3a4157",
+          "eye": "#ffd23f"
+        },
+        "paramecium": {
+          "body": "#9fd6e0",
+          "light": "#e9fdff",
+          "dark": "#3f7f93",
+          "eye": "#124561"
+        },
+        "pink_ball": {
+          "body": "#e8879b",
+          "light": "#ffc4d0",
+          "dark": "#7a1f38",
+          "eye": "#3a1020"
+        },
+        "walker": {
+          "body": "#a8793a",
+          "light": "#d6ad6a",
+          "dark": "#5a3d16",
+          "eye": "#ffe9a8"
+        },
+        "teeth": {
+          "body": "#9a78d0",
+          "light": "#c4aaf0",
+          "dark": "#2a1b3d",
+          "eye": "#ffd23f"
+        },
+        "glider": {
+          "body": "#5a7cff",
+          "light": "#bcd0ff",
+          "dark": "#2b2878",
+          "eye": "#e9fdff"
+        },
+        "fireball": {
+          "body": "#ff7a1a",
+          "light": "#ffd23f",
+          "dark": "#a3200b",
+          "eye": "#fff8d6"
+        },
+        "tank": {
+          "body": "#8a7fb5",
+          "light": "#b4aadc",
+          "dark": "#352b52",
+          "eye": "#5fd8ef"
+        },
+        "blob": {
+          "body": "#2fd99a",
+          "light": "#d4fff0",
+          "dark": "#0f6a4b",
+          "eye": "#08201a"
+        },
+        "puppet": {
+          "body": "#8fa078",
+          "light": "#c2d1a6",
+          "dark": "#434f39",
+          "eye": "#ffd23f"
+        },
+        "skitter": {
+          "body": "#5a86e6",
+          "light": "#9ab8ff",
+          "dark": "#1f2f7a",
+          "eye": "#e9fdff"
+        },
+        "lurker": {
+          "body": "#8e93b4",
+          "light": "#c4c8e4",
+          "dark": "#25283a",
+          "eye": "#ff9a3c"
+        },
+        "wisp": {
+          "body": "#7ff0d8",
+          "light": "#d8fff6",
+          "dark": "#1d5a52",
+          "eye": "#0c2b2e"
+        },
+        "shot": {
+          "body": "#5fd8ef",
+          "light": "#e9fdff",
+          "dark": "#26324a",
+          "eye": "#e9fdff"
+        }
+      },
+      "device": {
+        "thinWall": {
+          "base": "#33415a",
+          "light": "#8d97ad",
+          "dark": "#1b2436",
+          "edge": "#10141e"
+        },
+        "swivel": {
+          "base": "#b4663a",
+          "light": "#d98a55",
+          "dark": "#7a3f1f",
+          "edge": "#10141e"
+        },
+        "turnPlate": {
+          "base": "#33415a",
+          "glow": "#78ebff",
+          "core": "#e9fdff"
+        },
+        "transmogrifier": {
+          "base": "#1b2436",
+          "glow": "#d46eff",
+          "core": "#fce6ff"
+        },
+        "cloneMachine": {
+          "base": "#241a40",
+          "glow": "#9b4dff",
+          "core": "#c18cff"
+        },
+        "flameJet": {
+          "base": "#33415a",
+          "glow": "#ff6a14",
+          "core": "#ffd23f"
+        },
+        "laser": {
+          "base": "#33415a",
+          "glow": "#ff6b84",
+          "core": "#fff8d6"
+        },
+        "laserChannel": {
+          "red": {
+            "main": "#d9173a",
+            "light": "#ff9dac"
+          },
+          "blue": {
+            "main": "#1f5fe0",
+            "light": "#a8c4ff"
+          }
+        },
+        "shotLauncher": {
+          "base": "#33415a",
+          "light": "#5d6c8c",
+          "dark": "#1b2436",
+          "edge": "#10141e"
+        },
+        "puppetControl": {
+          "base": "#33415a",
+          "glow": "#78ebff",
+          "core": "#e9fdff"
+        },
+        "turret": {
+          "base": "#8d97ad",
+          "light": "#dfe6f5",
+          "dark": "#33415a",
+          "edge": "#10141e"
+        }
+      },
+      "item": {
+        "boots": {
+          "water": {
+            "main": "#2f6ee0",
+            "light": "#a9cbff"
+          },
+          "fire": {
+            "main": "#ff6a14",
+            "light": "#ffd23f"
+          },
+          "ice": {
+            "main": "#a6dcf2",
+            "light": "#effbff"
+          },
+          "force": {
+            "main": "#2fd99a",
+            "light": "#d4fff0"
+          },
+          "speed": {
+            "main": "#ffd23f",
+            "light": "#fff8d6"
+          },
+          "eye": {
+            "main": "#d46eff",
+            "light": "#fce6ff"
+          },
+          "pull": {
+            "main": "#d97828",
+            "light": "#ffe0a3"
+          },
+          "ward": {
+            "main": "#4aa8ff",
+            "light": "#d6ecff"
+          }
+        },
+        "bomb": {
+          "base": "#7b7599",
+          "glow": "#ff6a14",
+          "core": "#ffd23f"
+        },
+        "score": {
+          "base": "#b87a14",
+          "light": "#ffd23f",
+          "dark": "#6e4608",
+          "edge": "#10141e"
+        },
+        "stopwatch": {
+          "face": "#effbff",
+          "rim": "#8d8fa3",
+          "bonus": "#2fd99a",
+          "penalty": "#ff6b84"
+        },
+        "forbid": {
+          "ring": "#e01b3c",
+          "slash": "#e01b3c",
+          "backing": "rgba(16, 20, 30, 0.78)"
+        },
+        "slowTime": {
+          "base": "#8573c4",
+          "glow": "#9fe8ff",
+          "core": "#e9fdff"
+        }
+      },
+      "signal": {
+        "box": "#33415a",
+        "idle": "#8d97ad",
+        "lit": "#78ebff",
+        "glyph": "#e9fdff"
+      },
+      "mark": {
+        "gravel": {
+          "base": "#8d93a5",
+          "light": "#b4bacb",
+          "dark": "#5d6478",
+          "edge": "#10141e"
+        },
+        "dirt": {
+          "base": "#7a5a3c",
+          "light": "#a07c55",
+          "dark": "#46321f",
+          "edge": "#10141e"
+        },
+        "hint": {
+          "base": "#33415a",
+          "glow": "#78ebff",
+          "core": "#e9fdff"
+        },
+        "recessedWall": {
+          "base": "#8a91a6",
+          "light": "#2b3a55",
+          "dark": "#10141e",
+          "edge": "#10141e"
+        },
+        "blockTarget": {
+          "base": "#aab1c4",
+          "glow": "#7a5000",
+          "core": "#ffd861"
+        },
+        "slime": {
+          "base": "#144f35",
+          "glow": "#4cd495",
+          "core": "#d4fff0"
+        },
+        "turtle": {
+          "base": "#1e7a52",
+          "light": "#4cd495",
+          "dark": "#144f35",
+          "edge": "#10141e"
+        },
+        "thief": {
+          "base": "#1b2436",
+          "light": "#8aa2ff",
+          "dark": "#10141e",
+          "edge": "#10141e"
+        },
+        "button": {
+          "orange": {
+            "main": "#ff6a14",
+            "light": "#ffd23f"
+          },
+          "gray": {
+            "main": "#8d8fa3",
+            "light": "#d6d8e8"
+          }
+        }
+      },
+      "animation": {
+        "bobAmplitude": 0.035,
+        "bobPeriodMs": 1500,
+        "flowPeriodMs": 2600,
+        "portalPeriodMs": 3200,
+        "pulsePeriodMs": 1800,
+        "forceScrollPeriodMs": 1200,
+        "monsterStepMs": 240
       }
     }
   },

@@ -15,7 +15,7 @@
  */
 
 /**
- * The painted objects, items and creatures of the dungeon style, composed over the Runeward tables. Every painter
+ * The painted objects, items and creatures of a painted style, composed over the Runeward tables. Every painter
  * here falls back to the Runeward painter of its id while its cell is not usable, and every id the sheet has no
  * cell for keeps its Runeward painter, over the painted ground carried by the art.
  */
@@ -29,7 +29,7 @@ import { CC2_ITEM_VARIANTS } from '../../cc2Variants';
 import { itemEntityPainters, variantEntityPainters, variantItemPainters, variantTilePainters } from '../runeward/runewardCc2';
 import { paintForbidBacking, paintForbidRing } from '../runeward/runewardItems';
 import { TELEPORT_GLYPH_RADIUS } from '../runeward/runewardHazards';
-import { castShadowIfNeeded, paintFloor, wallHasFront } from '../runeward/runewardPainters';
+import { castShadowIfNeeded, paintFloor, paintWater, wallHasFront } from '../runeward/runewardPainters';
 import {
   RUNEWARD_PAINTERS,
   runewardClockMs,
@@ -42,10 +42,8 @@ import {
 import { withWiredMark } from '../runeward/runewardWired';
 import type { TileNeighbours } from '../../tileNeighbours';
 import type { RasterCells } from './atlasTypes';
+import type { IronBarColours, PaintedKit } from './kitTypes';
 import { WALL_FRONT_SHARE, paintWallRelief, WALL_RELIEF } from './surface';
-
-/** Cell whose presence says the terrain sheet is usable. */
-const DEFAULT_FLOOR_CELL = 'crypt_floor';
 
 type Art = Readonly<RunewardArtConfig>;
 type Ctx = CanvasRenderingContext2D;
@@ -62,11 +60,18 @@ const ITEM_CELLS: readonly string[] = [
   'hurl_stone', 'ward', 'pocket_gate'
 ];
 
+/** Items only a sheet with extra cells paints. */
+const EXTRA_ITEM_CELLS: readonly string[] = ['slow_time', 'boots_eye', 'charge', 'charge_lit', 'toll_token'];
+
 /** Creatures with a cell per facing, by entity type; true where the facing needs a mark to be read. */
 const CREATURES: Readonly<Record<string, boolean>> = {
   bug: true, paramecium: true, tank: true, lurker: true,
   walker: false, glider: false, pink_ball: false, teeth: false, fireball: false, blob: false, wisp: false
 };
+/** Creatures only a sheet with extra cells paints, as CREATURES. */
+const EXTRA_CREATURES: Readonly<Record<string, boolean>> = { skitter: false };
+/** The monster drawn as a look-alike that has art of its own on a sheet with extra cells. */
+const ROVER_TYPE = 'rover';
 /** The timid teeth has art of its own, so it replaces the dotted look-alike. */
 const TIMID_TEETH = { type: 'timid_teeth', cell: 'teeth_shy' } as const;
 const BLOCKS: readonly string[] = ['dirt_block', 'ice_block'];
@@ -94,8 +99,6 @@ const BLUE_FRONT_ALPHA = 0.45;
  * as fractions of the tile, and how much slower it turns than the drawn vortex.
  */
 const SWIRL = { radius: 0.34, glyphRadius: 0.2, periodFactor: 2 } as const;
-/** The light at the head of the painted stairs: where it is, how far it reaches, and its opacity around a mean. */
-const EXIT_BREATH = { x: 0.62, y: 0.22, radius: 0.6, mean: 0.2, swing: 0.16, color: '#ffd58a' } as const;
 /**
  * An iron bar on a blocked edge, widths as fractions of the tile. Body against the floor, or its dark edge, stays at
  * least 3:1 on every biome; the centre line takes the thin wall colour of the art.
@@ -138,14 +141,17 @@ function edgeStrip(ctx: Ctx, size: number, edge: Direction, from: number, to: nu
   else ctx.fillRect(size - start - width, 0, width, size);
 }
 
-/** Iron bars on the blocked edges, layer by layer so two bars meet without an outline across the joint. */
-export function paintIronBars(ctx: Ctx, size: number, art: Art, edges: readonly Direction[]): void {
+/**
+ * Iron bars on the blocked edges, layer by layer so two bars meet without an outline across the joint. The centre line
+ * takes the thin wall colour of the art unless the colours name one.
+ */
+export function paintIronBars(ctx: Ctx, size: number, art: Art, edges: readonly Direction[], colours: IronBarColours = IRON_BAR): void {
   const { thickness, edge, core } = IRON_BAR;
   const rim = Math.max(1, size * edge) / size;
   const layers: ReadonlyArray<readonly [string, number, number, number]> = [
-    [IRON_BAR.outline, 0, thickness, 1],
-    [IRON_BAR.body, rim, thickness - rim, 1],
-    [art.device.thinWall.base, (thickness - core) / 2, (thickness + core) / 2, IRON_BAR.coreAlpha]
+    [colours.outline, 0, thickness, 1],
+    [colours.body, rim, thickness - rim, 1],
+    [colours.line ?? art.device.thinWall.base, (thickness - core) / 2, (thickness + core) / 2, IRON_BAR.coreAlpha]
   ];
   ctx.save();
   // The caller may draw the whole cell translucent, as the paste preview of the editor does.
@@ -171,10 +177,13 @@ function still(
   };
 }
 
-function compose(cells: RasterCells): RunewardPainters {
+function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
   const base = RUNEWARD_PAINTERS;
   const whole = (ctx: Ctx, name: string, size: number, nb?: Readonly<TileNeighbours>): boolean =>
     cells.draw(ctx, name, 0, 0, size, { column: nb?.cx ?? 0, row: nb?.cy ?? 0 });
+
+  const bob = (env: RunewardPaintEnv, size: number): number =>
+    Math.sin((runewardClockMs(env) / env.art.animation.bobPeriodMs) * TAU) * size * env.art.animation.bobAmplitude;
 
   const tiles: Record<string, RunewardTilePainter> = {};
   /** Painted where every cell it needs is usable, the Runeward painter of the id otherwise. */
@@ -223,18 +232,20 @@ function compose(cells: RasterCells): RunewardPainters {
     });
   };
 
-  living('exit', 'exit', still((ctx, size, art, nb) => {
+  const breathing = kit.exitBreath;
+  if (!breathing) full('exit', 'exit');
+  else living('exit', 'exit', still((ctx, size, art, nb) => {
     whole(ctx, 'exit', size, nb);
     castShadowIfNeeded(ctx, size, art, nb);
   }), (ctx, size, env) => {
     const breath = Math.sin((runewardClockMs(env) / env.art.animation.pulsePeriodMs) * TAU);
-    const cx = size * EXIT_BREATH.x;
-    const cy = size * EXIT_BREATH.y;
-    const light = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * EXIT_BREATH.radius);
-    light.addColorStop(0, EXIT_BREATH.color);
+    const cx = size * breathing.x;
+    const cy = size * breathing.y;
+    const light = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * breathing.radius);
+    light.addColorStop(0, breathing.color);
     light.addColorStop(1, env.art.clear);
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha *= EXIT_BREATH.mean + EXIT_BREATH.swing * breath;
+    ctx.globalAlpha *= breathing.mean + breathing.swing * breath;
     ctx.fillStyle = light;
     ctx.fillRect(0, 0, size, size);
   });
@@ -242,6 +253,7 @@ function compose(cells: RasterCells): RunewardPainters {
   // Real and fake blue walls share one painter: nothing in it may tell them apart.
   const blueWall = still((ctx, size, art, nb) => {
     whole(ctx, 'blue_wall', size, nb);
+    if (kit.walls === 'block') return;
     const front = wallHasFront(nb);
     const top = size - size * WALL_FRONT_SHARE;
     paintWallRelief(ctx, size, nb, front ? top : null, WALL_RELIEF.blueLift);
@@ -301,14 +313,14 @@ function compose(cells: RasterCells): RunewardPainters {
       ctx.lineWidth = lineWidth(size, TELEPORT_RING.edge);
       circle(ctx, centre, centre, size * TELEPORT_RING.radius);
       ctx.stroke();
-      ctx.strokeStyle = tint.main;
+      ctx.strokeStyle = tint[kit.marks.ringTone];
       ctx.lineWidth = lineWidth(size, TELEPORT_RING.width);
       circle(ctx, centre, centre, size * TELEPORT_RING.radius);
       ctx.stroke();
       ctx.fillStyle = art.portal.base;
       circle(ctx, centre, centre, size * TELEPORT_RING.backRadius);
       ctx.fill();
-      paintColorGlyph(ctx, colour, centre, centre, size * TELEPORT_GLYPH_RADIUS, tint.main);
+      paintColorGlyph(ctx, colour, centre, centre, size * TELEPORT_GLYPH_RADIUS, tint[kit.marks.ringTone]);
     }), (ctx, size, env) => {
       const centre = size / 2;
       circle(ctx, centre, centre, size * SWIRL.radius);
@@ -322,9 +334,9 @@ function compose(cells: RasterCells): RunewardPainters {
   }
 
   for (const id of Object.keys(base.tiles).filter((key) => key.startsWith(THIN_WALL_PREFIX))) {
-    tile(id, [DEFAULT_FLOOR_CELL], still((ctx, size, art, nb) => {
+    tile(id, [kit.sheetCell], still((ctx, size, art, nb) => {
       paintFloor(ctx, size, art, nb);
-      paintIronBars(ctx, size, art, ConfigRegistry.getTile(id).blockedEdges ?? []);
+      paintIronBars(ctx, size, art, ConfigRegistry.getTile(id).blockedEdges ?? [], kit.marks.ironBar);
     }));
   }
 
@@ -342,8 +354,32 @@ function compose(cells: RasterCells): RunewardPainters {
     }));
   }
 
+  // Cells only some sheets carry; set before the look-alikes so these inherit them.
+  if (kit.extraCells) {
+    full('slime', 'slime');
+    full('sand', 'sand');
+    onFloor('transmogrifier', 'transmogrifier');
+    onFloor('thief_keys', 'thief_keys');
+    // The water moves under the turtle, so both passes draw them.
+    tile('turtle', ['turtle', 'water'], (ctx, x, y, size, pass, nb, env) => {
+      ctx.save();
+      ctx.translate(x, y);
+      paintWater(ctx, size, env.art, nb, pass === 'static' ? 0 : runewardClockMs(env), pass);
+      cells.draw(ctx, 'turtle', 0, pass === 'static' ? 0 : bob(env, size), size);
+      ctx.restore();
+    });
+  }
+
   const terrain = { ...base.tiles, ...tiles };
   const allTiles: Record<string, RunewardTilePainter> = { ...terrain, ...variantTilePainters(terrain) };
+  // A look-alike with art of its own replaces the marked copy of the tile it resembles.
+  if (kit.extraCells) {
+    const marked = allTiles.steel_wall;
+    allTiles.steel_wall = (ctx, x, y, size, pass, nb, env, isEditor, isClosedTrap) => {
+      if (!cells.has('steel_wall')) return marked(ctx, x, y, size, pass, nb, env, isEditor, isClosedTrap);
+      if (pass !== 'animated') cells.draw(ctx, 'steel_wall', x, y, size);
+    };
+  }
   // A wired trap or jet is the plain device under the plug, so the plug goes over the painted device.
   for (const [id, baseId] of Object.entries(WIRED_BASE_TILE)) {
     allTiles[id] = withWiredMark(allTiles[baseId], base.animatedTiles.has(baseId));
@@ -356,11 +392,9 @@ function compose(cells: RasterCells): RunewardPainters {
     ctx.ellipse(size / 2, size * SHADOW.y, size * SHADOW.rx, size * SHADOW.ry, 0, 0, TAU);
     ctx.fill();
   };
-  const bob = (env: RunewardPaintEnv, size: number): number =>
-    Math.sin((runewardClockMs(env) / env.art.animation.bobPeriodMs) * TAU) * size * env.art.animation.bobAmplitude;
 
   const items: Record<string, RunewardItemPainter> = {};
-  for (const id of ITEM_CELLS) {
+  for (const id of kit.extraCells ? [...ITEM_CELLS, ...EXTRA_ITEM_CELLS] : ITEM_CELLS) {
     const fallback = base.items[id];
     items[id] = (ctx, x, y, size, env) => {
       if (!cells.has(id)) return fallback(ctx, x, y, size, env);
@@ -411,7 +445,7 @@ function compose(cells: RasterCells): RunewardPainters {
     };
 
   const creatures: Record<string, RunewardEntityPainter> = {};
-  for (const [type, marked] of Object.entries(CREATURES)) creatures[type] = creature(type, type, marked, base.entities[type]);
+  for (const [type, marked] of Object.entries(kit.extraCells ? { ...CREATURES, ...EXTRA_CREATURES } : CREATURES)) creatures[type] = creature(type, type, marked, base.entities[type]);
   for (const type of BLOCKS) {
     const fallback = base.entities[type];
     creatures[type] = (ctx, dir, x, y, size, env) => {
@@ -427,10 +461,12 @@ function compose(cells: RasterCells): RunewardPainters {
   // Applied after the look-alikes: the ghost stays one, drawn from the wisp; the timid teeth have art of their own.
   allEntities[TIMID_TEETH.type] = creature(TIMID_TEETH.type, TIMID_TEETH.cell, false, allEntities[TIMID_TEETH.type]);
 
+  if (kit.extraCells) allEntities[ROVER_TYPE] = creature(ROVER_TYPE, ROVER_TYPE, false, allEntities[ROVER_TYPE]);
+
   // The sleeping lurker stays a code drawing: a crack with two dim embers, readable on every painted floor.
   const crackFallback = base.entities[DORMANT_LURKER_TYPE];
   allEntities[DORMANT_LURKER_TYPE] = (ctx, dir, x, y, size, env) => {
-    if (!cells.has(DEFAULT_FLOOR_CELL)) return crackFallback(ctx, dir, x, y, size, env);
+    if (!cells.has(kit.sheetCell)) return crackFallback(ctx, dir, x, y, size, env);
     const { art } = env;
     ctx.save();
     ctx.translate(x, y);
@@ -454,11 +490,13 @@ function compose(cells: RasterCells): RunewardPainters {
   return { ...base, tiles: allTiles, items: allItems, entities: allEntities };
 }
 
-const composed = new WeakMap<RasterCells, RunewardPainters>();
+const composed = new WeakMap<RasterCells, Map<PaintedKit, RunewardPainters>>();
 
-/** The Runeward tables with the painted art over them; built once per set of cells. */
-export function composeDungeonPainters(cells: RasterCells): RunewardPainters {
-  let painters = composed.get(cells);
-  if (!painters) composed.set(cells, (painters = compose(cells)));
+/** The Runeward tables with the painted art of a kit over them; built once per set of cells. */
+export function composePaintedPainters(cells: RasterCells, kit: PaintedKit): RunewardPainters {
+  let byKit = composed.get(cells);
+  if (!byKit) composed.set(cells, (byKit = new Map()));
+  let painters = byKit.get(kit);
+  if (!painters) byKit.set(kit, (painters = compose(cells, kit)));
   return painters;
 }
