@@ -16,7 +16,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { RENDER_STYLES } from '../render/styles/renderStyles';
-import { emptyHighScores, parseGraphicsStyle, resolveSavedLevel, resolveSavedLevelIndex, resumeLevelIndex, resumeTotalScore, sanitizeHighScores, totalScoreAtStart } from './persistedState';
+import { emptyHighScores, parseGraphicsStyle, resolveSavedLevel, resolveSavedLevelIndex, resumeLevelIndex, resumeTotalScore, sanitizeHighScores, totalScoreAtStart, levelIndexAfterWin } from './persistedState';
 import { formatMegabytes, isImportSizeAllowed } from '../ui/importLimits';
 
 const GOOD = { bestTimeRemaining: 50, minSteps: 12, bestScore: 900 };
@@ -239,5 +239,59 @@ describe('totalScoreAtStart', () => {
   it('takes the save slot without an endless run, else zero', () => {
     expect(totalScoreAtStart(null, 900)).toBe(900);
     expect(totalScoreAtStart(null, null)).toBe(0);
+  });
+});
+
+describe('levelIndexAfterWin', () => {
+  const levels = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const screen = (currentIndex: number, list: { id: string; missingStart?: boolean }[] = levels) => ({
+    levels: list,
+    currentIndex,
+    levelId: list[currentIndex].id,
+    playedPackId: 'p',
+    activePackId: 'p'
+  });
+
+  it('goes to the next level', () => {
+    expect(levelIndexAfterWin(screen(1), null)).toBe(2);
+  });
+
+  it('wraps from the last level to the first', () => {
+    expect(levelIndexAfterWin(screen(2), null)).toBe(0);
+  });
+
+  it('skips a level without a start', () => {
+    const list = [{ id: 'a' }, { id: 'b', missingStart: true }, { id: 'c' }];
+    expect(levelIndexAfterWin(screen(0, list), null)).toBe(2);
+  });
+
+  it('writes nothing for a one-level pack', () => {
+    expect(levelIndexAfterWin(screen(0, [{ id: 'a' }]), null)).toBeNull();
+  });
+
+  it('writes nothing when no other level can be played', () => {
+    const list = [{ id: 'a' }, { id: 'b', missingStart: true }];
+    expect(levelIndexAfterWin(screen(0, list), null)).toBeNull();
+  });
+
+  it('goes to the remaining unsolved level when there is one', () => {
+    expect(levelIndexAfterWin(screen(2), 1)).toBe(1);
+    expect(levelIndexAfterWin(screen(2), 2)).toBeNull();
+  });
+
+  it('writes nothing when the active pack is not the one on screen', () => {
+    expect(levelIndexAfterWin({ ...screen(1), activePackId: 'other' }, null)).toBeNull();
+  });
+
+  it('writes nothing when the level at the index is not the won one', () => {
+    expect(levelIndexAfterWin({ ...screen(1), levelId: 'z' }, null)).toBeNull();
+    expect(levelIndexAfterWin({ ...screen(1), currentIndex: 7 }, 0)).toBeNull();
+  });
+
+  it('gives a slot that resumes at the next level with the total after the win', () => {
+    const index = levelIndexAfterWin(screen(1), null) as number;
+    const slot = JSON.stringify({ packId: 'p', levelIndex: index, levelId: levels[index].id, totalScore: 2400 });
+    expect(resumeLevelIndex('p', levels, slot, null)).toBe(2);
+    expect(resumeTotalScore('p', slot, null)).toBe(2400);
   });
 });

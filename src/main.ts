@@ -188,6 +188,9 @@ import {
   pickSavedRaw,
   resumeLevelIndex,
   resumeTotalScore,
+  isActivePackLevel,
+  levelIndexAfterWin,
+  type LevelOnScreen,
   totalScoreAtStart,
   StoredHighScore
 } from './storage/persistedState';
@@ -841,6 +844,7 @@ class EpoxyApplication {
       } else if (tookOver) {
         this.showTransientStatus(t('hud.messages.tws_run_unscored.label'));
       }
+      if (source === 'player' && !this.isTestPlaying() && !this.isEndlessActive()) this.saveWonProgress(level);
       this.lastWin = winFacts({
         source,
         steps,
@@ -2082,6 +2086,10 @@ class EpoxyApplication {
     this.loadPlayLevel(this.engine.getLevel());
     // A won level played again is the level of the run again.
     if (!this.isTestPlaying()) this.noteEndlessLevelReached(this.engine.getLevel());
+    // The restart took the points of a won level back, so the slot goes back to this level too.
+    if (!this.isTestPlaying() && !this.isEndlessActive() && isActivePackLevel(this.levelOnScreen(this.engine.getLevel()))) {
+      this.saveProgress();
+    }
     this.updateHUD();
   }
 
@@ -4567,15 +4575,32 @@ class EpoxyApplication {
     return this.highScoreStore.records;
   }
 
-  private saveProgress(): void {
+  private levelOnScreen(level: CompiledLevel): LevelOnScreen {
+    return {
+      levels: ConfigRegistry.getLevels(),
+      currentIndex: this.currentLevelIndex,
+      levelId: level.id,
+      playedPackId: this.playedPackId,
+      activePackId: ConfigRegistry.getActivePackId()
+    };
+  }
+
+  /** The slot gets the level the win card leads to (Next, or Continue at a campaign end with unsolved levels) and the new total. */
+  private saveWonProgress(level: CompiledLevel): void {
+    const ending = this.campaignEndNow();
+    const index = levelIndexAfterWin(this.levelOnScreen(level), ending?.kind === 'remaining' ? ending.index : null);
+    if (index !== null) this.saveProgress(index);
+  }
+
+  private saveProgress(levelIndex: number = this.currentLevelIndex): void {
     try {
       const key = ConfigRegistry.getSaveSlotKey(ConfigRegistry.getActivePackId());
       localStorage.setItem(
         key,
         JSON.stringify({
           packId: ConfigRegistry.getActivePackId(),
-          levelIndex: this.currentLevelIndex,
-          levelId: ConfigRegistry.getLevels()[this.currentLevelIndex]?.id,
+          levelIndex,
+          levelId: ConfigRegistry.getLevels()[levelIndex]?.id,
           totalScore: this.engine.getTotalScore()
         })
       );
