@@ -97,6 +97,13 @@ const CRACK = {
 const BLUE_FRONT_ALPHA = 0.45;
 const BLUE_CELL_MARK = { inset: 0.14, width: 0.03, alpha: 0.4 } as const;
 /**
+ * The rare decorations of the grey walls: a cell is decorated when its hash, modulo `range`, reaches `from`. On a
+ * front face the art is drawn at `frontScale` of the cell, so it fits the face.
+ */
+export const FITTING = { range: 100, from: 96, frontScale: 0.85 } as const;
+/** A sheet without this cell draws no decoration. */
+const FITTING_WALL_CELL = 'wall_top';
+/**
  * The turning disc of a painted teleporter: the swirl inside its stone ring, clear of the glyph of a coloured one,
  * as fractions of the tile, and how much slower it turns than the drawn vortex.
  */
@@ -182,6 +189,36 @@ function still(
   };
 }
 
+/** Shades the front face of a raised cell that has no picture of its own for it. */
+function darkenFront(ctx: Ctx, size: number, top: number, art: Art): void {
+  ctx.save();
+  ctx.globalAlpha *= BLUE_FRONT_ALPHA;
+  ctx.fillStyle = art.character.outline;
+  ctx.fillRect(0, top, size, size - top);
+  ctx.restore();
+}
+
+/**
+ * A grey wall with a decoration on some cells, chosen by the hash of the cell alone and centred on the front face
+ * where one shows, on the top otherwise. A cell of unknown place, as a palette swatch, stays plain.
+ */
+function withFittings(under: RunewardTilePainter, cells: RasterCells, fittings: readonly string[]): RunewardTilePainter {
+  return (ctx, x, y, size, pass, nb, env, isEditor, isClosedTrap) => {
+    under(ctx, x, y, size, pass, nb, env, isEditor, isClosedTrap);
+    if (pass === 'animated' || nb.cx === undefined || !cells.has(FITTING_WALL_CELL)) return;
+    const roll = nb.hash % FITTING.range;
+    if (roll < FITTING.from) return;
+    const name = fittings[(roll - FITTING.from) % fittings.length];
+    if (!wallHasFront(nb)) {
+      cells.draw(ctx, name, x, y, size);
+      return;
+    }
+    const drawn = size * FITTING.frontScale;
+    const faceCentre = y + size - (size * WALL_FRONT_SHARE) / 2;
+    cells.draw(ctx, name, x + (size - drawn) / 2, faceCentre - drawn / 2, drawn);
+  };
+}
+
 function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
   const base = RUNEWARD_PAINTERS;
   const whole = (ctx: Ctx, name: string, size: number, nb?: Readonly<TileNeighbours>): boolean =>
@@ -261,8 +298,17 @@ function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
     if (kit.walls === 'block') return;
     const front = wallHasFront(nb);
     const top = size - size * WALL_FRONT_SHARE;
+    const frontCell = front && kit.blueWallFront !== undefined && cells.has(kit.blueWallFront) ? kit.blueWallFront : null;
+    if (frontCell !== null) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, top, size, size - top);
+      ctx.clip();
+      whole(ctx, frontCell, size, nb);
+      ctx.restore();
+    }
     // Lit as a lone wall: an unlit mass of blue would darken until it read as grey stone.
-    paintWallRelief(ctx, size, nb, front ? top : null, WALL_RELIEF.blueLift, 0);
+    paintWallRelief(ctx, size, nb, front ? top : null, kit.relief?.blueLift ?? WALL_RELIEF.blueLift, 0, kit.relief);
     // The painted stone runs on from cell to cell: a faint frame keeps the joined cells countable.
     if ((nb.wallMask & (NEIGHBOUR.N | NEIGHBOUR.E | NEIGHBOUR.S | NEIGHBOUR.W)) !== 0) {
       const inset = size * BLUE_CELL_MARK.inset;
@@ -274,11 +320,7 @@ function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
       ctx.restore();
     }
     if (!front) return;
-    ctx.save();
-    ctx.globalAlpha *= BLUE_FRONT_ALPHA;
-    ctx.fillStyle = art.character.outline;
-    ctx.fillRect(0, top, size, size - top);
-    ctx.restore();
+    if (frontCell === null) darkenFront(ctx, size, top, art);
     ctx.fillStyle = art.blueWall.line;
     ctx.fillRect(0, top, size, lineWidth(size, CHEVRON.edge));
   });
@@ -393,7 +435,16 @@ function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
     const marked = allTiles.steel_wall;
     allTiles.steel_wall = (ctx, x, y, size, pass, nb, env, isEditor, isClosedTrap) => {
       if (!cells.has('steel_wall')) return marked(ctx, x, y, size, pass, nb, env, isEditor, isClosedTrap);
-      if (pass !== 'animated') cells.draw(ctx, 'steel_wall', x, y, size);
+      if (pass === 'animated') return;
+      cells.draw(ctx, 'steel_wall', x, y, size);
+      if (kit.walls !== 'relief') return;
+      // Raised like the other walls and lit as a lone one; it never takes a fitting.
+      const top = wallHasFront(nb) ? size - size * WALL_FRONT_SHARE : null;
+      ctx.save();
+      ctx.translate(x, y);
+      paintWallRelief(ctx, size, nb, top, kit.relief?.lift ?? WALL_RELIEF.lift, 0, kit.relief);
+      if (top !== null) darkenFront(ctx, size, top, env.art);
+      ctx.restore();
     };
   }
   // A wired trap or jet is the plain device under the plug, so the plug goes over the painted device.
@@ -404,6 +455,8 @@ function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
   // On a light floor the wire is cased like the links, so both its states read.
   const { linkCasing, wireIdle } = kit.marks;
   if (linkCasing) allTiles[WIRE_FLOOR_TILE] = signalTile(WIRE_FLOOR_TILE, linkCasing, wireIdle);
+  // Wrapped after the look-alikes are built, so no other id inherits a decoration.
+  if (kit.fittings) allTiles.wall = withFittings(allTiles.wall, cells, kit.fittings);
 
   /** A soft oval under something that stands on the floor. */
   const groundShadow = (ctx: Ctx, size: number, art: Art): void => {

@@ -229,16 +229,18 @@ describe('the painted heroes as skins', () => {
 
   it('keeps the heroes in order and names the stock hero and sheets of each painted style', () => {
     expect(HERO_SKIN_IDS).toEqual([
-      'hero_knight', 'hero_sorceress', 'hero_rogue', 'hero_ranger', 'hero_cleric', 'hero_dwarf', 'hero_explorer', 'hero_astronaut'
+      'hero_knight', 'hero_sorceress', 'hero_rogue', 'hero_ranger', 'hero_cleric', 'hero_dwarf', 'hero_explorer', 'hero_astronaut', 'hero_pilgrim'
     ]);
     expect(PAINTED_ATLAS_HEROES).toEqual({
       dungeon: { stockHero: 'hero_knight', defaultLabel: 'dungeon_default' },
       circuit: { stockHero: 'hero_explorer', defaultLabel: 'circuit_default' },
-      toy: { stockHero: 'hero_astronaut', defaultLabel: 'toy_default' }
+      toy: { stockHero: 'hero_astronaut', defaultLabel: 'toy_default' },
+      saga: { stockHero: 'hero_pilgrim', defaultLabel: 'saga_default' }
     });
-    for (const skin of HERO_SKIN_IDS) expect(heroAtlasOf(skin), skin).toBe(skin === 'hero_explorer' ? 'circuit' : skin === 'hero_astronaut' ? 'toy' : 'dungeon');
+    for (const skin of HERO_SKIN_IDS) expect(heroAtlasOf(skin), skin).toBe(skin === 'hero_explorer' ? 'circuit' : skin === 'hero_astronaut' ? 'toy' : skin === 'hero_pilgrim' ? 'saga' : 'dungeon');
     expect(playerSkinLabelKey('default', 'heroes', 'hero_explorer')).toBe('app.player_skin.circuit_default.label');
     expect(playerSkinLabelKey('default', 'heroes', 'hero_astronaut')).toBe('app.player_skin.toy_default.label');
+    expect(playerSkinLabelKey('default', 'heroes', 'hero_pilgrim')).toBe('app.player_skin.saga_default.label');
   });
 
   it('names every hero and the knight as default, in both languages', () => {
@@ -246,7 +248,7 @@ describe('the painted heroes as skins', () => {
     expect(playerSkinLabelKey('default', 'heroes')).toBe('app.player_skin.default.label');
     for (const locale of [en, fr]) {
       const labels = locale.app.player_skin as Record<string, { label: string }>;
-      for (const name of ['dungeon_default', 'circuit_default', 'toy_default', ...HERO_SKIN_IDS]) expect(labels[name]?.label, name).toBeTruthy();
+      for (const name of ['dungeon_default', 'circuit_default', 'toy_default', 'saga_default', ...HERO_SKIN_IDS]) expect(labels[name]?.label, name).toBeTruthy();
     }
   });
 });

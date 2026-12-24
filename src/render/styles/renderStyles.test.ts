@@ -36,7 +36,7 @@ const THIRTY_TWO_BIT_TILE = 32;
 describe('render style registry', () => {
   it('lists the styles in G key order', () => {
     expect(SELECTABLE_RENDER_STYLES.map((s) => s.id)).toEqual([
-      'modern', 'retro', 'retro32', 'pocket', 'pastel', 'blueprint', 'sepia', 'classic90', 'runeward', 'runeward_parchment', 'runeward_dungeon', 'circuit', 'toy'
+      'modern', 'retro', 'retro32', 'pocket', 'pastel', 'blueprint', 'sepia', 'classic90', 'runeward', 'runeward_parchment', 'runeward_dungeon', 'circuit', 'toy', 'saga'
     ]);
     expect(RENDER_STYLES.map((s) => s.id)).toEqual(SELECTABLE_RENDER_STYLES.map((s) => s.id));
   });
@@ -111,7 +111,8 @@ describe('render style registry', () => {
     expect(nextRenderStyle('runeward_parchment').id).toBe('runeward_dungeon');
     expect(nextRenderStyle('runeward_dungeon').id).toBe('circuit');
     expect(nextRenderStyle('circuit').id).toBe('toy');
-    expect(nextRenderStyle('toy').id).toBe('modern');
+    expect(nextRenderStyle('toy').id).toBe('saga');
+    expect(nextRenderStyle('saga').id).toBe('modern');
   });
 
   it('recolours exactly the styles that name a palette entry, and only the Retro HD styles also set a finish', () => {
@@ -145,7 +146,8 @@ describe('render style registry', () => {
       ['runeward_parchment', null, 'runeward_parchment', true],
       ['runeward_dungeon', null, 'runeward_dungeon', true],
       ['circuit', null, 'circuit', true],
-      ['toy', null, 'toy', true]
+      ['toy', null, 'toy', true],
+      ['saga', null, 'saga', true]
     ]);
   });
 
@@ -214,8 +216,15 @@ describe('render style registry', () => {
     expect(DEFAULT_RENDER_STYLE_ID).not.toBe('toy');
   });
 
+  it('describes the Space Saga style: the Runeward painters under their own sheets, without lighting', () => {
+    const saga = getRenderStyle('saga');
+    expect([saga.painterSet, saga.artVariant, saga.transformKey, saga.rasterAtlas, saga.finish]).toEqual(['runeward', 'saga', 'saga', 'saga', null]);
+    expect([saga.lighting, saga.themedBoard, saga.interfaceSkin, saga.selectable]).toEqual([false, false, null, true]);
+    expect(DEFAULT_RENDER_STYLE_ID).not.toBe('saga');
+  });
+
   it('leaves the board as it is when the theme changes in the styles without themed art', () => {
-    expect(RENDER_STYLES.filter((s) => !s.themedBoard).map((s) => s.id)).toEqual(['runeward', 'runeward_parchment', 'circuit', 'toy']);
+    expect(RENDER_STYLES.filter((s) => !s.themedBoard).map((s) => s.id)).toEqual(['runeward', 'runeward_parchment', 'circuit', 'toy', 'saga']);
   });
 
   it('parses only known ids', () => {

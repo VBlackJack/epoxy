@@ -1,0 +1,34 @@
+/*
+ * Copyright 2026 Julien Bombled
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/** The painted sheets of the space saga style. The only module that imports its images: workers must never reach it. */
+
+import heroesManifest from './assets/heroes.json';
+import heroesUrl from './assets/heroes.webp';
+import terrainManifest from './assets/terrain.json';
+import terrainUrl from './assets/terrain.webp';
+import type { PaintedAtlas } from '../painted/atlasTypes';
+import { createPaintedAtlasFrom, type PaintedSheets } from '../painted/rasterAtlas';
+
+export const SAGA_SHEETS: PaintedSheets = {
+  terrain: { url: terrainUrl, manifest: terrainManifest },
+  heroes: { url: heroesUrl, manifest: heroesManifest }
+};
+
+/** The painted art of the space saga style; nothing is fetched until it is asked to load. */
+export function createSagaAtlas(): PaintedAtlas {
+  return createPaintedAtlasFrom(SAGA_SHEETS);
+}

@@ -102,6 +102,9 @@
       "graphics_toy": {
         "action": "Toy"
       },
+      "graphics_saga": {
+        "action": "Space Saga"
+      },
       "graphics_style": {
         "label": "Graphics style:"
       },
@@ -260,6 +263,9 @@
       "toy_default": {
         "label": "Standard (Astronaut)"
       },
+      "saga_default": {
+        "label": "Standard (Pilgrim)"
+      },
       "hero_knight": {
         "label": "Knight"
       },
@@ -283,6 +289,9 @@
       },
       "hero_astronaut": {
         "label": "Astronaut"
+      },
+      "hero_pilgrim": {
+        "label": "Pilgrim"
       }
     },
     "graphics_quality": {

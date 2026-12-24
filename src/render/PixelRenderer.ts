@@ -1350,6 +1350,7 @@ export class PixelRenderer {
         ? RETRO_SPRITE_ANIMATED_TILES
         : RETRO_ANIMATED_TILES;
     const runewardAnimated = this.runewardPainters()?.animatedTiles;
+    const hiddenCells = this.hiddenWallCells();
     const animNeighbours = this.animNeighbours;
     for (const cell of this.terrainFeatures.animatedCells) {
       if (cell.x < startTileX || cell.x > endTileX || cell.y < startTileY || cell.y > endTileY) continue;
@@ -1362,7 +1363,7 @@ export class PixelRenderer {
       animNeighbours.cx = cell.x;
       animNeighbours.cy = cell.y;
       // A retro or Runeward animated tile redraws its floor shadow, which the frame would otherwise cover.
-      animNeighbours.shadowMask = lowRes || runewardAnimated !== undefined ? neighbourMask(terrain, cell.x, cell.y, this.shadowCasterTiles, false) : 0;
+      animNeighbours.shadowMask = lowRes || runewardAnimated !== undefined ? neighbourMask(terrain, cell.x, cell.y, this.shadowCasterTiles, false, hiddenCells) : 0;
       this.drawTile(sceneCtx, cell.tileId, px, py, drawSize, false, false, 'animated', animNeighbours);
     }
 
@@ -1806,11 +1807,13 @@ export class PixelRenderer {
 
     const drawSize = Math.ceil(tilePixelSize);
     const blueJoin: BlueWallJoin = { tileIds: this.blueWallJoinTiles, isCovered: (x, y) => this.isBlockCovered(x, y) };
+    const hiddenCells = this.hiddenWallCells();
     for (let my = region.y0; my <= region.y1; my++) {
       for (let mx = region.x0; mx <= region.x1; mx++) {
         const px = Math.floor((mx - region.x0) * tilePixelSize);
         const py = Math.floor((my - region.y0) * tilePixelSize);
-        // A block hides the terrain under it; neighbours still read the real terrain for shadows.
+        // A block hides the terrain under it. Neighbours still read the real terrain for shadows, except in a style
+        // whose kit sets hidesCoveredWalls: there a covered wall is left out of their wall and shadow masks.
         const tileId = this.isBlockCovered(mx, my) ? 'floor' : terrain[my]?.[mx] || 'floor';
         if (this.skinActive) {
           const skinLayers = this.skinLoader?.getTerrain(tileId);
@@ -1823,7 +1826,7 @@ export class PixelRenderer {
           }
         }
         const isClosedTrap = tileId === 'trap' || tileId === WIRED_TRAP_TILE || tileId === SEALED_TRAP_TILE ? engine.isCellClosedTrap(mx, my) : false;
-        const neighbours = tileNeighbours(terrain, mx, my, this.wallJoinTiles, this.shadowCasterTiles, blueJoin);
+        const neighbours = tileNeighbours(terrain, mx, my, this.wallJoinTiles, this.shadowCasterTiles, blueJoin, hiddenCells);
         this.drawTile(cacheCtx, tileId, px, py, drawSize, false, isClosedTrap, 'static', neighbours);
       }
     }
@@ -1851,6 +1854,13 @@ export class PixelRenderer {
     this.blueWallJoinTiles = new Set(settings.blueWallJoinTiles);
     this.shadowCasterTiles = new Set(settings.shadowCasterTiles);
     this.litTiles = new Set(Object.keys(settings.lightSources));
+  }
+
+  /** The cells no neighbourhood may see, in a style that hides the walls under blocks; undefined in every other. */
+  private hiddenWallCells(): ((x: number, y: number) => boolean) | undefined {
+    // Read from the style rather than the loaded art: the drawn stand-in has walls with a front and shadows too.
+    const id = this.descriptor().rasterAtlas;
+    return id !== null && PAINTED_KITS[id].hidesCoveredWalls ? (x, y) => this.isBlockCovered(x, y) : undefined;
   }
 
   /** True when a pushable block currently sits on the cell. */
