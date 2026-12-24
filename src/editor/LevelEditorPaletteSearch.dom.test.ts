@@ -24,6 +24,7 @@ import { LevelPackStorage } from '../storage/LevelPackStorage';
 import { FakeIndexedDb } from '../test/FakeIndexedDb';
 import { mountModals } from '../test/domFixture';
 import { loadTestConfigs } from '../test/loadTestConfigs';
+import { COARSE_POINTER_QUERY } from '../ui/touchOverlay';
 import { EDITOR_PALETTE_SEARCH_COUNT_DELAY_MS } from '../ui/uiConstants';
 import { smallCc3dLevel } from './cc3dEditorFixtures';
 import { isPaletteSearchKey } from './editorKeyboard';
@@ -440,5 +441,49 @@ describe('Palette search: CC3D levels', () => {
     expect(document.activeElement).toBe(byId(CANVAS_ID));
     const picked = gridButtons().find((btn) => keyOf(btn) === keyOf(buttons[0]));
     expect(picked?.getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('Palette on a finger screen', () => {
+  it.each([
+    [false, 'editor.palette.search.placeholder.label'],
+    [true, 'editor.palette.search.placeholder_touch.label']
+  ])('names the "/" key only where there are keys (touch: %s)', (touch, key) => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: touch && query === COARSE_POINTER_QUERY }) as MediaQueryList);
+    editor.buildUI();
+    expect(input().getAttribute('data-i18n-placeholder')).toBe(key);
+    expect(input().placeholder).toBe(t(key));
+    i18n.setLocale('fr');
+    i18n.translateDOM();
+    expect(input().placeholder).toBe(t(key));
+  });
+
+  it('names the "/" key again once a mouse is there and the editor is entered', () => {
+    const media = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({ matches: query === COARSE_POINTER_QUERY }) as MediaQueryList);
+    editor.buildUI();
+    media.mockImplementation(() => ({ matches: false }) as MediaQueryList);
+    editor.onEnter();
+    expect(input().getAttribute('data-i18n-placeholder')).toBe('editor.palette.search.placeholder.label');
+    expect(input().placeholder).toBe(t('editor.palette.search.placeholder.label'));
+  });
+
+  it.each([
+    ['right of the row', 150, 210, 50 + 110],
+    ['left of the row', -30, 30, 50 - 30],
+    ['already visible', 20, 80, 50]
+  ])('scrolls only the tab row to an active tab %s when the category changes from the map', (_where, left, right, expected) => {
+    const rect = (from: number, to: number): DOMRect => ({ left: from, right: to }) as DOMRect;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('active') ? rect(left, right) : rect(0, 100);
+    });
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, writable: true, value: scrollIntoView });
+    editor.loadCompiledLevel(lynxRoom());
+    tabButtons()[tabButtons().length - 1].click();
+    byId(TABS_ID).scrollLeft = 50;
+    (editor as unknown as { pickAt(x: number, y: number): void }).pickAt(0, 0);
+    expect(byId(TABS_ID).scrollLeft).toBe(expected);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
   });
 });

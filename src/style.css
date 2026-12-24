@@ -308,6 +308,13 @@ body.fullscreen-mode .drawer-section-navigation {
   display: flex;
 }
 
+/* A label that wraps shares its words between the lines, so its colon is never alone on one */
+@media (pointer: coarse) {
+  .drawer-section .lang-box label {
+    text-wrap: balance;
+  }
+}
+
 .drawer-section .lang-box {
   justify-content: space-between;
   width: 100%;
@@ -1280,7 +1287,9 @@ body.fullscreen-mode #hud-btn-options-drawer {
   --editor-stage-compact-height: 50dvh;
   --editor-tile-min-width: 4.4rem;
   --editor-strip-tile-width: 5rem;
-  --editor-description-height: 7.5rem;
+  /* The height of the tile description box, and of the box a finger opened */
+  --editor-description-open-height: 7.5rem;
+  --editor-description-height: var(--editor-description-open-height);
 }
 
 /* A portrait tablet (single column layout, tall screen) gives the stage more height than a phone does. */
@@ -2090,6 +2099,77 @@ button.editor-issue-row:focus-visible {
 
 #editor-view[data-layout='one'] .editor-tab-btn {
   flex: 0 0 auto;
+}
+
+/* Finger screens: the palette gives its room to the tiles. These override the editor defaults and rules above. */
+@media (pointer: coarse) {
+  /* Hidden to the eye only: still the heading of the panel for a screen reader */
+  .editor-palette-panel .editor-panel-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* With no button to show, the header takes no room */
+  .editor-palette-panel .editor-panel-header:has(> #editor-switch-epoxy-btn.hidden) {
+    position: absolute;
+  }
+
+  /* Name and explanation share one flow */
+  .editor-tile-description strong,
+  .editor-tile-description p {
+    display: inline;
+  }
+
+  .editor-tile-description strong {
+    margin: 0 0.4em 0 0;
+  }
+
+  /* A short box that a tap opens (the box takes the focus) */
+  #editor-view:not([data-layout='one']) {
+    --editor-description-height: 4.2rem;
+  }
+
+  #editor-view:not([data-layout='one']) .editor-tile-description:focus {
+    height: var(--editor-description-open-height);
+  }
+
+  /* One column: the box scrolls with the page instead of covering the tiles */
+  #editor-view[data-layout='one'] .editor-tile-description {
+    position: static;
+  }
+}
+
+@media (pointer: coarse) and (orientation: portrait) and (min-width: 600px) {
+  :root {
+    --editor-stage-compact-height: 52dvh;
+  }
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
+  #editor-view:not([data-layout='one']) {
+    --editor-description-height: 3.2rem;
+  }
+
+  .editor-tile-description {
+    padding-block: 0.2rem;
+  }
+
+  /* The category tabs take one line that scrolls sideways */
+  .editor-category-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    /* The panel height is bounded here: a row that scrolls would otherwise shrink to nothing */
+    flex-shrink: 0;
+  }
+
+  .editor-tab-btn {
+    flex: 0 0 auto;
+  }
 }
 
 /* Modal */
@@ -3456,8 +3536,20 @@ body.touch-overlay .play-shell .lcd-screen .cc2-banner {
   gap: 0.3rem;
 }
 
+/* Finger screens: the name field of a new pack opens at the top of the column, above the on-screen keyboard */
+@media (pointer: coarse) {
+  .packs-library > h4 {
+    order: -2;
+  }
+
+  .packs-library > .packs-new-form {
+    order: -1;
+  }
+}
+
 .packs-library-actions,
-.packs-detail-actions {
+.packs-detail-actions,
+.packs-new-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
@@ -3952,6 +4044,14 @@ p.packs-empty,
 @media (max-width: 980px), (pointer: coarse) {
   .drawer-section .touch-setting-row {
     display: flex;
+  }
+}
+
+/* The pad side and the control type only act in the phone overlay (resolveTouchOverlay): a finger, and a short side
+   of at most TOUCH_OVERLAY_MAX_SHORT_SIDE_PX (600). After the rules above, which it overrides. */
+@media (pointer: coarse) and (min-width: 601px) and (min-height: 601px) {
+  .drawer-section .phone-control-row {
+    display: none;
   }
 }
 
