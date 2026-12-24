@@ -22,8 +22,8 @@ import heroesManifest from './assets/heroes.json';
 import heroesUrl from './assets/heroes.webp';
 import terrainManifest from './assets/terrain.json';
 import terrainUrl from './assets/terrain.webp';
-import type { DungeonAtlas } from './atlasTypes';
-import { createDungeonAtlasFrom, type DungeonSheets } from './rasterAtlas';
+import type { DungeonAtlas } from '../painted/atlasTypes';
+import { createDungeonAtlasFrom, type DungeonSheets } from '../painted/rasterAtlas';
 
 export const DUNGEON_SHEETS: DungeonSheets = {
   terrain: { url: terrainUrl, manifest: terrainManifest },

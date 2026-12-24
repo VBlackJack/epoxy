@@ -33,7 +33,7 @@ import type { Direction } from '../core/types';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { createRecordedContext } from '../test/runewardTestContext';
 import { PixelRenderer } from './PixelRenderer';
-import type { DungeonAtlas, RasterCells } from './styles/dungeon/atlasTypes';
+import type { DungeonAtlas, RasterCells } from './styles/painted/atlasTypes';
 import biomes from './styles/dungeon/assets/biomes.json';
 import heroes from './styles/dungeon/assets/heroes.json';
 import terrain from './styles/dungeon/assets/terrain.json';

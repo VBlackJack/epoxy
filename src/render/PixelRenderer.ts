@@ -69,10 +69,10 @@ import {
   resolveDungeonBiome
 } from './renderSettings';
 import type { SokobanSkinLoader } from './sokobanSkin';
-import type { DungeonAtlas } from './styles/dungeon/atlasTypes';
-import { composeDungeonPainters, paintIronBars } from './styles/dungeon/dungeonPainters';
-import { heroFigure, heroStandingCell, paintPlayerRing } from './styles/dungeon/heroFigure';
-import { withDungeonSurface } from './styles/dungeon/dungeonSurface';
+import type { DungeonAtlas } from './styles/painted/atlasTypes';
+import { composeDungeonPainters, paintIronBars } from './styles/painted/painters';
+import { heroFigure, heroStandingCell, paintPlayerRing } from './styles/painted/heroFigure';
+import { withDungeonSurface } from './styles/painted/surface';
 import {
   DEFAULT_PLAYER_SKIN,
   PLAYER_SKIN_RUNEWARD_CHARACTER,

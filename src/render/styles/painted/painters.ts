@@ -42,7 +42,7 @@ import {
 import { withWiredMark } from '../runeward/runewardWired';
 import type { TileNeighbours } from '../../tileNeighbours';
 import type { RasterCells } from './atlasTypes';
-import { WALL_FRONT_SHARE, paintWallRelief, WALL_RELIEF } from './dungeonSurface';
+import { WALL_FRONT_SHARE, paintWallRelief, WALL_RELIEF } from './surface';
 
 /** Cell whose presence says the terrain sheet is usable. */
 const DEFAULT_FLOOR_CELL = 'crypt_floor';

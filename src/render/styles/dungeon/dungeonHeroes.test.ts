@@ -31,12 +31,12 @@ import { LightingLayer } from '../../LightingLayer';
 import { PixelRenderer } from '../../PixelRenderer';
 import type { PlayerSkinId } from '../../playerSkin';
 import type { PlayerPoseExtras } from '../runeward/runewardCharacter';
-import type { DungeonAtlas, RasterCells } from './atlasTypes';
+import type { DungeonAtlas, RasterCells } from '../painted/atlasTypes';
 import biomes from './assets/biomes.json';
 import heroes from './assets/heroes.json';
-import { PLAYER_RING } from './heroFigure';
+import { PLAYER_RING } from '../painted/heroFigure';
 import terrain from './assets/terrain.json';
-import { createDungeonAtlasFrom, type AtlasImage, type DungeonSheets } from './rasterAtlas';
+import { createDungeonAtlasFrom, type AtlasImage, type DungeonSheets } from '../painted/rasterAtlas';
 
 const TILE = 48;
 const DIRECTIONS: readonly Direction[] = ['N', 'E', 'S', 'W'];
