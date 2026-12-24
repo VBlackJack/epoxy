@@ -9,13 +9,15 @@ versions follow Semantic Versioning.
 
 - Circuit graphics style: a bright painted circuit board with its own blocks, objects and creatures, and a seventh painted hero, the Explorer. Choose it in the Appearance panel, in Menu > Essential or with `G`.
 - Toy graphics style: a warm painted board of moulded plastic and painted wood with its own blocks, objects and creatures, and an eighth painted hero, the Astronaut. Choose it the same way.
-- Space Saga graphics style: a hand painted space adventure of sand floors and worn metal walls with its own blocks, objects and creatures, and a ninth painted hero, the Pilgrim. Choose it the same way.
+- Space Saga graphics style: a painted space adventure of sand floors and worn metal walls with its own blocks, objects and creatures, and a ninth painted hero, the Pilgrim. Choose it the same way.
 
 ### Changed
 
 - Dungeon, Runeward and HD Neon (and the styles built on it): blue walls side by side now join into one mass, as grey walls do, also join the grey walls beside them, and each cell keeps a faint mark of its own. In HD Neon, a blue wall is now drawn as a raised block.
 - The title bar holds on one row on every screen: pack, Levels, Play or Editor, full screen, help and Menu. On a phone held upright it keeps Levels, full screen and Menu.
 - "Options" is now "Menu", on the title bar, the Pause card and the board in full screen. Appearance, My packs, Endless mode, Import a pack and the seed of an endless run are there.
+- "Level Editor" is now "Editor" on the title bar, joined to "Play" as one switch.
+- Tablet: the Pause card also opens the level list and the Menu, as on a computer.
 
 ### Fixed
 
