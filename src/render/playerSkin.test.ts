@@ -23,10 +23,12 @@ import type { Direction } from '../core/types';
 import {
   DEFAULT_PLAYER_SKIN,
   HERO_SKIN_IDS,
+  PAINTED_ATLAS_HEROES,
   PLAYER_SKIN_IDS,
   PLAYER_SKIN_RUNEWARD_CHARACTER,
   PLAYER_SKIN_SPRITE_PREFIX,
   effectivePlayerSkin,
+  heroAtlasOf,
   parsePlayerSkin,
   playerSkinLabelKey,
   playerSkinsForStyle
@@ -202,7 +204,7 @@ describe('the Runeward characters as skins', () => {
 describe('the painted heroes as skins', () => {
   const STOCK = 'hero_knight';
 
-  it('offers the six heroes to the hero family only, without the Runeward characters', () => {
+  it('offers the painted heroes to the hero family only, without the Runeward characters', () => {
     expect(playerSkinsForStyle('heroes')).toEqual(['default', 'julien', ...HERO_SKIN_IDS]);
     expect(playerSkinsForStyle('runeward')).toEqual(playerSkinsForStyle(true));
     expect(playerSkinsForStyle('none')).toEqual(playerSkinsForStyle(false));
@@ -225,12 +227,24 @@ describe('the painted heroes as skins', () => {
     expect(effectivePlayerSkin('julien', 'heroes', STOCK)).toBe('julien');
   });
 
+  it('keeps the explorer last and names the stock hero and sheets of each painted style', () => {
+    expect(HERO_SKIN_IDS).toEqual([
+      'hero_knight', 'hero_sorceress', 'hero_rogue', 'hero_ranger', 'hero_cleric', 'hero_dwarf', 'hero_explorer'
+    ]);
+    expect(PAINTED_ATLAS_HEROES).toEqual({
+      dungeon: { stockHero: 'hero_knight', defaultLabel: 'dungeon_default' },
+      circuit: { stockHero: 'hero_explorer', defaultLabel: 'circuit_default' }
+    });
+    for (const skin of HERO_SKIN_IDS) expect(heroAtlasOf(skin), skin).toBe(skin === 'hero_explorer' ? 'circuit' : 'dungeon');
+    expect(playerSkinLabelKey('default', 'heroes', 'hero_explorer')).toBe('app.player_skin.circuit_default.label');
+  });
+
   it('names every hero and the knight as default, in both languages', () => {
     expect(playerSkinLabelKey('default', 'heroes', STOCK)).toBe('app.player_skin.dungeon_default.label');
     expect(playerSkinLabelKey('default', 'heroes')).toBe('app.player_skin.default.label');
     for (const locale of [en, fr]) {
       const labels = locale.app.player_skin as Record<string, { label: string }>;
-      for (const name of ['dungeon_default', ...HERO_SKIN_IDS]) expect(labels[name]?.label, name).toBeTruthy();
+      for (const name of ['dungeon_default', 'circuit_default', ...HERO_SKIN_IDS]) expect(labels[name]?.label, name).toBeTruthy();
     }
   });
 });
