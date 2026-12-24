@@ -5,6 +5,11 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Dungeon is now the default graphics style; players who have saved settings keep the style they had, and any style can still be chosen in the Appearance panel, in Menu > Essential or with `G`.
+- The help and the first card describe keys, doors and hint tiles in words that hold in every graphics style.
+
 ### Fixed
 
 - The total score is kept when the game is closed and opened again, as it was when the current level started. Outside endless mode, it went back to 0.

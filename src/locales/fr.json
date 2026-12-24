@@ -2134,7 +2134,7 @@
           "label": "U annule un pas, R recommence le niveau, H montre quoi faire ensuite."
         },
         "goal": {
-          "label": "Ramassez les puces, puis rejoignez la sortie. Les cases \"?\" donnent des conseils."
+          "label": "Ramassez les puces, puis rejoignez la sortie. Les cases d'indice donnent des conseils."
         }
       },
       "touch": {
@@ -2307,10 +2307,10 @@
         "label": "Mécanismes & Symboles"
       },
       "rule_keys": {
-        "label": "Clés & Portes : Rouge (◆), Bleue (▲), Jaune (+) à usage unique. La Clé Verte (◯) est infinie."
+        "label": "Clés & Portes : une clé et sa porte portent le même signe. Les clés Rouge, Bleue et Jaune sont à usage unique. La Clé Verte est infinie."
       },
       "rule_buttons": {
-        "label": "Boutons : Vert (◯) inverse les murs bascules | Bleu (▲) inverse les Tanks | Brun (+) ouvre un piège | Rouge (◆) active un cloneur."
+        "label": "Boutons : Vert (◯) inverse les murs bascules | Bleu (▲) inverse les Tanks | Brun ouvre un piège | Rouge (◆) active un cloneur."
       },
       "rule_targets": {
         "label": "Cibles de bloc : sur un niveau qui affiche un compteur CIBLES, poussez des blocs jusqu'à ce que chaque case cible en porte un. Il n'y a pas de sortie à atteindre."
