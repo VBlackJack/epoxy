@@ -604,6 +604,9 @@
           },
           "create": {
             "action": "Create"
+          },
+          "cancel": {
+            "action": "Cancel"
           }
         },
         "import": {
@@ -649,7 +652,8 @@
           },
           "description": {
             "label": "Description",
-            "hint": "Enter adds a line, Ctrl+Enter saves, Escape cancels."
+            "hint": "Enter adds a line, Ctrl+Enter saves, Escape cancels.",
+            "hint_touch": "Saved when you leave the field."
           },
           "optional": {
             "label": "Optional"
@@ -942,22 +946,22 @@
         "label": "Community introduction (Tile World)"
       },
       "ccup_cclp1": {
-        "label": "Community levels 1 (CCLP)"
+        "label": "CCLP 1: community levels"
       },
       "ccup_cclp2": {
-        "label": "Community levels 2 (CCLP)"
+        "label": "CCLP 2: community levels"
       },
       "ccup_cclxp2": {
-        "label": "Community levels 2, Lynx version (CCLXP2)"
+        "label": "CCLXP2: community levels, Lynx version"
       },
       "ccup_cclp3": {
-        "label": "Community levels 3 (CCLP)"
+        "label": "CCLP 3: community levels"
       },
       "ccup_cclp4": {
-        "label": "Community levels 4 (CCLP)"
+        "label": "CCLP 4: community levels"
       },
       "ccup_cclp5": {
-        "label": "Community levels 5 (CCLP)"
+        "label": "CCLP 5: community levels"
       },
       "custom": {
         "label": "Custom Levels"
@@ -4336,6 +4340,9 @@
       "search": {
         "placeholder": {
           "label": "Search (/)"
+        },
+        "placeholder_touch": {
+          "label": "Search"
         },
         "aria": {
           "label": "Search the palette by name or description"
