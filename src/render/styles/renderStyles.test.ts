@@ -36,7 +36,7 @@ const THIRTY_TWO_BIT_TILE = 32;
 describe('render style registry', () => {
   it('lists the styles in G key order', () => {
     expect(SELECTABLE_RENDER_STYLES.map((s) => s.id)).toEqual([
-      'modern', 'retro', 'retro32', 'pocket', 'pastel', 'blueprint', 'sepia', 'classic90', 'runeward', 'runeward_parchment', 'runeward_dungeon'
+      'modern', 'retro', 'retro32', 'pocket', 'pastel', 'blueprint', 'sepia', 'classic90', 'runeward', 'runeward_parchment', 'runeward_dungeon', 'circuit'
     ]);
     expect(RENDER_STYLES.map((s) => s.id)).toEqual(SELECTABLE_RENDER_STYLES.map((s) => s.id));
   });
@@ -109,12 +109,13 @@ describe('render style registry', () => {
     expect(nextRenderStyle('classic90').id).toBe('runeward');
     expect(nextRenderStyle('runeward').id).toBe('runeward_parchment');
     expect(nextRenderStyle('runeward_parchment').id).toBe('runeward_dungeon');
-    expect(nextRenderStyle('runeward_dungeon').id).toBe('modern');
+    expect(nextRenderStyle('runeward_dungeon').id).toBe('circuit');
+    expect(nextRenderStyle('circuit').id).toBe('modern');
   });
 
   it('recolours exactly the styles that name a palette entry, and only the Retro HD styles also set a finish', () => {
     for (const style of RENDER_STYLES) {
-      expect(style.finish !== null, style.id).toBe(style.transformKey !== null && !style.id.startsWith('runeward'));
+      expect(style.finish !== null, style.id).toBe(style.transformKey !== null && style.painterSet !== 'runeward');
     }
     const runeward = getRenderStyle('runeward');
     expect([runeward.transformKey, runeward.finish, runeward.painterSet, runeward.artVariant]).toEqual(['runeward', null, 'runeward', null]);
@@ -122,7 +123,7 @@ describe('render style registry', () => {
     expect([parchment.transformKey, parchment.finish, parchment.painterSet, parchment.artVariant]).toEqual([
       'runeward_parchment', null, 'runeward', 'parchment'
     ]);
-    for (const style of RENDER_STYLES.filter((s) => !s.id.startsWith('runeward'))) {
+    for (const style of RENDER_STYLES.filter((s) => s.painterSet !== 'runeward')) {
       expect(style.painterSet, style.id).toBeNull();
       expect(style.artVariant, style.id).toBeNull();
     }
@@ -141,7 +142,8 @@ describe('render style registry', () => {
       ['classic90', null, 'classic90', false],
       ['runeward', null, 'runeward', true],
       ['runeward_parchment', null, 'runeward_parchment', true],
-      ['runeward_dungeon', null, 'runeward_dungeon', true]
+      ['runeward_dungeon', null, 'runeward_dungeon', true],
+      ['circuit', null, 'circuit', true]
     ]);
   });
 
@@ -192,6 +194,19 @@ describe('render style registry', () => {
       expect(getRenderStyle(id).finish, id).toBeNull();
       expect(getRenderStyle(id).glow, id).toBe(true);
     }
+  });
+
+  it('describes the Circuit style: the Runeward painters under their own sheets, without lighting', () => {
+    const circuit = getRenderStyle('circuit');
+    expect([circuit.painterSet, circuit.artVariant, circuit.transformKey, circuit.rasterAtlas, circuit.finish]).toEqual([
+      'runeward', 'circuit', 'circuit', 'circuit', null
+    ]);
+    expect([circuit.lighting, circuit.themedBoard, circuit.interfaceSkin, circuit.selectable]).toEqual([false, false, null, true]);
+    expect(DEFAULT_RENDER_STYLE_ID).not.toBe('circuit');
+  });
+
+  it('leaves the board as it is when the theme changes in the styles without themed art', () => {
+    expect(RENDER_STYLES.filter((s) => !s.themedBoard).map((s) => s.id)).toEqual(['runeward', 'runeward_parchment', 'circuit']);
   });
 
   it('parses only known ids', () => {

@@ -23,7 +23,9 @@ import type { Cc3dCell, Cc3dLevel } from '../core/cc3d/model';
 import { LYNX_RULESET } from './paletteAvailability';
 import type { CloneLink, CompiledLevel, Ruleset } from '../core/types';
 import { t } from '../i18n/I18nManager';
+import { strokeCased } from '../render/linkCasing';
 import type { PixelRenderer } from '../render/PixelRenderer';
+import type { LinkCasing } from '../render/styles/painted/kitTypes';
 import {
   EDITOR_BEAM_DIM_ALPHA,
   EDITOR_BEAM_GATE_COLOR,
@@ -302,7 +304,7 @@ export function drawPastePreview(
 }
 
 /** An arrow from the centre of one cell to the centre of another, head at the target. */
-export function drawArrow(ctx: CanvasRenderingContext2D, color: string, from: { x: number; y: number }, to: { x: number; y: number }, s: number): void {
+export function drawArrow(ctx: CanvasRenderingContext2D, color: string, from: { x: number; y: number }, to: { x: number; y: number }, s: number, casing?: LinkCasing): void {
   const c = EDITOR_TILE_CENTER_OFFSET;
   const x0 = (from.x + c) * s;
   const y0 = (from.y + c) * s;
@@ -316,7 +318,7 @@ export function drawArrow(ctx: CanvasRenderingContext2D, color: string, from: { 
   ctx.beginPath();
   ctx.moveTo(x0, y0);
   ctx.lineTo(x1, y1);
-  ctx.stroke();
+  strokeCased(ctx, casing, s);
   const baseX = x1 - Math.cos(angle) * head;
   const baseY = y1 - Math.sin(angle) * head;
   ctx.beginPath();
@@ -324,6 +326,14 @@ export function drawArrow(ctx: CanvasRenderingContext2D, color: string, from: { 
   ctx.lineTo(baseX - Math.sin(angle) * spread, baseY + Math.cos(angle) * spread);
   ctx.lineTo(baseX + Math.sin(angle) * spread, baseY - Math.cos(angle) * spread);
   ctx.closePath();
+  if (casing) {
+    // Under the fill, so the head keeps its colour with a dark rim.
+    const width = ctx.lineWidth;
+    ctx.strokeStyle = casing.color;
+    ctx.lineWidth = s * casing.extraWidthTile;
+    ctx.stroke();
+    ctx.lineWidth = width;
+  }
   ctx.fill();
 }
 
@@ -381,20 +391,25 @@ export function drawPortTags(ctx: CanvasRenderingContext2D, from: { x: number; y
   ctx.restore();
 }
 
-export function outlineCell(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, s: number, width: number = EDITOR_OVERLAY_LINE_WIDTH): void {
+export function outlineCell(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, s: number, width: number = EDITOR_OVERLAY_LINE_WIDTH, casing?: LinkCasing): void {
   const inset = width / 2;
+  if (casing) {
+    ctx.lineWidth = width + s * casing.extraWidthTile;
+    ctx.strokeStyle = casing.color;
+    ctx.strokeRect(x * s + inset, y * s + inset, s - width, s - width);
+  }
   ctx.lineWidth = width;
   ctx.strokeStyle = color;
   ctx.strokeRect(x * s + inset, y * s + inset, s - width, s - width);
 }
 
-export function drawLinkLine(ctx: CanvasRenderingContext2D, color: string, fromX: number, fromY: number, toX: number, toY: number, s: number): void {
+export function drawLinkLine(ctx: CanvasRenderingContext2D, color: string, fromX: number, fromY: number, toX: number, toY: number, s: number, casing?: LinkCasing): void {
   const c = EDITOR_TILE_CENTER_OFFSET;
   ctx.strokeStyle = color;
   ctx.beginPath();
   ctx.moveTo((fromX + c) * s, (fromY + c) * s);
   ctx.lineTo((toX + c) * s, (toY + c) * s);
-  ctx.stroke();
+  strokeCased(ctx, casing, s);
 }
 
 /** What the CC3D link overlay reads from the editor, filled when the overlay is painted. */
@@ -403,6 +418,8 @@ export interface Cc3dOverlayView {
   level: Cc3dLevel | undefined;
   cursorCell: { x: number; y: number } | null;
   hoverCell: { x: number; y: number } | null;
+  /** The dark line under the arrows and outlines, where the style needs one. */
+  casing?: LinkCasing;
   /** The links derived from a level version (the editor keeps them once per version). */
   linksOf(level: Cc3dLevel): Cc3dLinks;
 }
@@ -427,8 +444,8 @@ export function paintCc3dOverlay(ctx: CanvasRenderingContext2D, view: Cc3dOverla
     if (drawn.has(key)) continue;
     drawn.add(key);
     const overlay: LinkOverlay = linkOverlayFor(level, cell, links);
-    for (const target of overlay.highlights) outlineCell(ctx, target.x, target.y, EDITOR_CC3D_LINK_COLORS.group, s);
-    for (const arrow of overlay.arrows) drawArrow(ctx, colors[arrow.kind], arrow.from, arrow.to, s);
+    for (const target of overlay.highlights) outlineCell(ctx, target.x, target.y, EDITOR_CC3D_LINK_COLORS.group, s, undefined, view.casing);
+    for (const arrow of overlay.arrows) drawArrow(ctx, colors[arrow.kind], arrow.from, arrow.to, s, view.casing);
     for (const badge of overlay.badges) drawBadge(ctx, EDITOR_CC3D_LINK_COLORS.template, badge, s);
   }
   ctx.restore();
@@ -444,6 +461,8 @@ export interface DeviceOverlayView {
   hoverCell: { x: number; y: number } | null;
   /** The cell of the connections row under the pointer or the focus. */
   rowCell: { x: number; y: number } | null;
+  /** The dark line under the arrows and outlines, where the style needs one. */
+  casing?: LinkCasing;
 }
 
 /**
@@ -453,7 +472,7 @@ export interface DeviceOverlayView {
  * partners the device can link to are outlined and the links it holds are arrows, button to target.
  */
 export function paintDeviceOverlay(ctx: CanvasRenderingContext2D, view: DeviceOverlayView, s: number): void {
-  const { doc, session, partners, rowCell } = view;
+  const { doc, session, partners, rowCell, casing } = view;
   const cells = session ? [] : [view.cursorCell, view.hoverCell].filter((cell): cell is { x: number; y: number } => cell !== null);
   if (cells.length === 0 && !rowCell && !partners) return;
   ctx.save();
@@ -461,10 +480,10 @@ export function paintDeviceOverlay(ctx: CanvasRenderingContext2D, view: DeviceOv
   ctx.lineWidth = EDITOR_LINK_LINE_WIDTH;
   if (session && partners) {
     const color = EDITOR_RELATION_COLORS[session.system];
-    for (const candidate of partners.candidates) outlineCell(ctx, candidate.x, candidate.y, color, s);
+    for (const candidate of partners.candidates) outlineCell(ctx, candidate.x, candidate.y, color, s, undefined, casing);
     for (const linked of partners.linked) {
-      if (session.end === 'button') drawArrow(ctx, color, session, linked, s);
-      else drawArrow(ctx, color, linked, session, s);
+      if (session.end === 'button') drawArrow(ctx, color, session, linked, s, casing);
+      else drawArrow(ctx, color, linked, session, s, casing);
     }
   }
   const drawn = new Set<string>();
@@ -473,20 +492,20 @@ export function paintDeviceOverlay(ctx: CanvasRenderingContext2D, view: DeviceOv
     if (drawn.has(key)) continue;
     drawn.add(key);
     const overlay = deviceOverlayFor(deviceRelations(doc, cell.x, cell.y), cell, (point) => gateKindOfTile(doc.terrain[point.y]?.[point.x]));
-    for (const target of overlay.highlights) outlineCell(ctx, target.x, target.y, EDITOR_RELATION_COLORS[target.system], s);
+    for (const target of overlay.highlights) outlineCell(ctx, target.x, target.y, EDITOR_RELATION_COLORS[target.system], s, undefined, casing);
     for (const arrow of overlay.arrows) {
       if (arrow.ignored) {
         ctx.save();
         ctx.setLineDash([...EDITOR_IGNORED_LINK_DASH]);
         ctx.globalAlpha = EDITOR_IGNORED_LINK_ALPHA;
-        drawArrow(ctx, EDITOR_RELATION_COLORS[arrow.system], arrow.from, arrow.to, s);
+        drawArrow(ctx, EDITOR_RELATION_COLORS[arrow.system], arrow.from, arrow.to, s, casing);
         ctx.restore();
       } else {
-        drawArrow(ctx, EDITOR_RELATION_COLORS[arrow.system], arrow.from, arrow.to, s);
+        drawArrow(ctx, EDITOR_RELATION_COLORS[arrow.system], arrow.from, arrow.to, s, casing);
       }
       if (arrow.tags) drawPortTags(ctx, arrow.from, arrow.to, arrow.tags, arrow.lane ?? 0, s);
     }
   }
-  if (rowCell) outlineCell(ctx, rowCell.x, rowCell.y, EDITOR_HOVER_OUTLINE_COLOR, s, EDITOR_CONNECTIONS_ROW_OUTLINE_WIDTH);
+  if (rowCell) outlineCell(ctx, rowCell.x, rowCell.y, EDITOR_HOVER_OUTLINE_COLOR, s, EDITOR_CONNECTIONS_ROW_OUTLINE_WIDTH, casing);
   ctx.restore();
 }

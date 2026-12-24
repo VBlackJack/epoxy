@@ -99,6 +99,9 @@
         "action": "Donjon",
         "unavailable": "Les dessins peints n'ont pas pu être chargés : affichage simplifié pour le moment."
       },
+      "graphics_circuit": {
+        "action": "Circuit"
+      },
       "graphics_style": {
         "label": "Style graphique :"
       },
@@ -257,6 +260,9 @@
       "dungeon_default": {
         "label": "Standard (Chevalier)"
       },
+      "circuit_default": {
+        "label": "Standard (Explorateur)"
+      },
       "hero_knight": {
         "label": "Chevalier"
       },
@@ -274,6 +280,9 @@
       },
       "hero_dwarf": {
         "label": "Nain"
+      },
+      "hero_explorer": {
+        "label": "Explorateur"
       }
     },
     "graphics_quality": {

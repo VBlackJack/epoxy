@@ -22,16 +22,16 @@ import heroesManifest from './assets/heroes.json';
 import heroesUrl from './assets/heroes.webp';
 import terrainManifest from './assets/terrain.json';
 import terrainUrl from './assets/terrain.webp';
-import type { DungeonAtlas } from './atlasTypes';
-import { createDungeonAtlasFrom, type DungeonSheets } from './rasterAtlas';
+import type { PaintedAtlas } from '../painted/atlasTypes';
+import { createPaintedAtlasFrom, type PaintedSheets } from '../painted/rasterAtlas';
 
-export const DUNGEON_SHEETS: DungeonSheets = {
+export const DUNGEON_SHEETS: PaintedSheets = {
   terrain: { url: terrainUrl, manifest: terrainManifest },
   biomes: { url: biomesUrl, manifest: biomesManifest },
   heroes: { url: heroesUrl, manifest: heroesManifest }
 };
 
 /** The painted art of the dungeon style; nothing is fetched until it is asked to load. */
-export function createDungeonAtlas(): DungeonAtlas {
-  return createDungeonAtlasFrom(DUNGEON_SHEETS);
+export function createDungeonAtlas(): PaintedAtlas {
+  return createPaintedAtlasFrom(DUNGEON_SHEETS);
 }

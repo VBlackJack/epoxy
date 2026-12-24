@@ -25,6 +25,7 @@ import {
   SELECTABLE_RENDER_STYLES,
   getRenderStyle,
   parseRenderStyleId,
+  type InterfaceSkinId,
   type RenderStyleDescriptor,
   type RenderStyleId
 } from '../render/styles/renderStyles';
@@ -52,8 +53,8 @@ export function isLcdAvailable(style: RenderStyleId): boolean {
 }
 
 /** Name of the interface skin the style dresses the page in, or null for the usual interface. */
-export function interfaceSkinFor(style: RenderStyleId): 'dungeon' | null {
-  return getRenderStyle(style).rasterAtlas;
+export function interfaceSkinFor(style: RenderStyleId): InterfaceSkinId | null {
+  return getRenderStyle(style).interfaceSkin;
 }
 
 /** Canvas classes to remove so that only the class of `style` remains. */

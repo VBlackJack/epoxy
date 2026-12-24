@@ -17,16 +17,33 @@
 /**
  * Optional looks of the player character. A skin only changes how the player is drawn: the
  * sprite name for the sprite styles, the vector drawing for HD Neon, the character for Runeward, the
- * painted hero in HD Neon and the dungeon style. A skin draws only in the styles of its family: in every
- * other style it looks like the default skin. The default skin is the mage in Runeward and the knight in
- * the dungeon style. Pure module: no DOM.
+ * painted hero in HD Neon and the painted styles. A skin draws only in the styles of its family: in every
+ * other style it looks like the default skin. The default skin is the mage in Runeward and the stock hero
+ * of its sheets in a painted style. Pure module: no DOM.
  */
 
+import type { RasterAtlasId } from './styles/renderStyles';
 import type { RunewardCharacterId } from './styles/runeward/runewardCharacter';
 
 /** The painted heroes, in the order of the list. */
-export const HERO_SKIN_IDS = ['hero_knight', 'hero_sorceress', 'hero_rogue', 'hero_ranger', 'hero_cleric', 'hero_dwarf'] as const;
+export const HERO_SKIN_IDS = ['hero_knight', 'hero_sorceress', 'hero_rogue', 'hero_ranger', 'hero_cleric', 'hero_dwarf', 'hero_explorer'] as const;
 export type HeroSkinId = (typeof HERO_SKIN_IDS)[number];
+
+/** The hero each set of painted sheets draws for the default skin, and the locale name of that skin. */
+export const PAINTED_ATLAS_HEROES: Readonly<Record<RasterAtlasId, { readonly stockHero: HeroSkinId; readonly defaultLabel: string }>> = {
+  dungeon: { stockHero: 'hero_knight', defaultLabel: 'dungeon_default' },
+  circuit: { stockHero: 'hero_explorer', defaultLabel: 'circuit_default' }
+};
+
+/** Sheets that hold a hero, when they are not the Dungeon ones. */
+const HERO_ATLAS: Readonly<Partial<Record<HeroSkinId, RasterAtlasId>>> = {
+  hero_explorer: 'circuit'
+};
+
+/** The set of painted sheets a hero is drawn from. */
+export function heroAtlasOf(hero: HeroSkinId): RasterAtlasId {
+  return HERO_ATLAS[hero] ?? 'dungeon';
+}
 
 /** Every skin the player can pick, the default first. */
 export const PLAYER_SKIN_IDS = ['default', 'julien', 'runeward_scribe', 'runeward_adventurer', ...HERO_SKIN_IDS] as const;
@@ -49,7 +66,8 @@ export const PLAYER_SKIN_SPRITE_PREFIX: Readonly<Record<PlayerSkinId, string>> =
   hero_rogue: '',
   hero_ranger: '',
   hero_cleric: '',
-  hero_dwarf: ''
+  hero_dwarf: '',
+  hero_explorer: ''
 };
 
 /** The family a skin belongs to; a skin without one is offered everywhere. */
@@ -70,7 +88,8 @@ export const PLAYER_SKIN_RUNEWARD_CHARACTER: Readonly<Record<PlayerSkinId, Runew
   hero_rogue: 'mage',
   hero_ranger: 'mage',
   hero_cleric: 'mage',
-  hero_dwarf: 'mage'
+  hero_dwarf: 'mage',
+  hero_explorer: 'mage'
 };
 
 /** A flag stands for the Runeward family (true) or for no family (false). */
@@ -115,9 +134,6 @@ export function parsePlayerSkin(value: unknown): PlayerSkinId {
 /** Locale name of the default skin in the Runeward style. */
 export const RUNEWARD_DEFAULT_LABEL = 'runeward_mage';
 
-/** Locale name of the default skin where it draws a hero. */
-export const STOCK_HERO_DEFAULT_LABEL = 'dungeon_default';
-
 /** Locale key of the label of a skin in the options drawer; the default skin is named after what it draws. */
 export function playerSkinLabelKey(
   skin: PlayerSkinId,
@@ -126,7 +142,8 @@ export function playerSkinLabelKey(
 ): string {
   let name: string = skin;
   if (skin === DEFAULT_PLAYER_SKIN) {
-    if (stockHero !== null) name = STOCK_HERO_DEFAULT_LABEL;
+    const painted = Object.values(PAINTED_ATLAS_HEROES).find((atlas) => atlas.stockHero === stockHero);
+    if (painted) name = painted.defaultLabel;
     else if (familyOf(family) === 'runeward') name = RUNEWARD_DEFAULT_LABEL;
   }
   return `app.player_skin.${name}.label`;

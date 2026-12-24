@@ -37,15 +37,16 @@ import { addLight, type FxEnv } from '../../pixelFxArt';
 import { resolveRenderSettings } from '../../renderSettings';
 import { isRunewardArtValid } from '../runeward/runewardArtGuard';
 import { RUNEWARD_PAINTERS, type RunewardPaintEnv, type RunewardPainters } from '../runeward/runewardTiles';
-import { composeDungeonPainters, IRON_BAR } from './dungeonPainters';
+import { PAINTED_KITS } from '../painted/kits';
+import { composePaintedPainters, IRON_BAR } from '../painted/painters';
 import { DUNGEON_BIOMES, findGraphicsConfigErrors, resolveDungeonBiome } from '../../renderSettings';
 import { NEIGHBOUR, neighbourMask, type TileNeighbours } from '../../tileNeighbours';
-import type { AtlasManifest, DungeonAtlas, RasterCells } from './atlasTypes';
+import type { AtlasManifest, PaintedAtlas, RasterCells } from '../painted/atlasTypes';
 import biomes from './assets/biomes.json';
 import heroes from './assets/heroes.json';
 import terrain from './assets/terrain.json';
-import { WALL_FRONT_SHARE, WALL_RELIEF, wallLift, wallLight } from './dungeonSurface';
-import { createDungeonAtlasFrom, RasterAtlasLoader, RasterCellCache, type AtlasImage, type DungeonSheets } from './rasterAtlas';
+import { WALL_FRONT_SHARE, WALL_RELIEF, wallLift, wallLight } from '../painted/surface';
+import { createPaintedAtlasFrom, RasterAtlasLoader, RasterCellCache, type AtlasImage, type PaintedSheets } from '../painted/rasterAtlas';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const SRC_ROOT = resolve(DIR, '../../..');
@@ -61,11 +62,13 @@ const MIN_EDGE_CONTRAST = 3;
 const MIN_TOP_CONTRAST = 1.6;
 const MIN_NARROW_TOP_CONTRAST = 1.2;
 
-const SHEETS: DungeonSheets = {
+const composeDungeonPainters = (cells: RasterCells): RunewardPainters => composePaintedPainters(cells, PAINTED_KITS.dungeon);
+
+const SHEETS = {
   terrain: { url: 'sheets/terrain.webp', manifest: terrain },
   biomes: { url: 'sheets/biomes.webp', manifest: biomes },
   heroes: { url: 'sheets/heroes.webp', manifest: heroes }
-};
+} satisfies PaintedSheets;
 
 function images(failing: () => readonly string[] = () => []): () => AtlasImage {
   return () => {
@@ -78,7 +81,7 @@ function images(failing: () => readonly string[] = () => []): () => AtlasImage {
 }
 
 /** Cells that record their name in place of pixels, and an atlas over them that a test can switch and bump. */
-function stubAtlas(): DungeonAtlas & { ready: boolean; bump(): void } {
+function stubAtlas(): PaintedAtlas & { ready: boolean; bump(): void } {
   let version = 1;
   const cells: RasterCells = {
     get version() {
@@ -105,11 +108,11 @@ function stubAtlas(): DungeonAtlas & { ready: boolean; bump(): void } {
 
 const PLAIN: TileNeighbours = { wallMask: 0, shadowMask: 0, hash: 7, cx: 2, cy: 3 };
 
-function renderer(atlas: DungeonAtlas | null, theme = 'cyber_neon'): PixelRenderer {
+function renderer(atlas: PaintedAtlas | null, theme = 'cyber_neon'): PixelRenderer {
   const made = new PixelRenderer();
   made.setStyle(STYLE);
   made.setThemeId(theme);
-  if (atlas) made.setDungeonAtlas(atlas);
+  if (atlas) made.setPaintedAtlases({ dungeon: atlas });
   return made;
 }
 
@@ -208,7 +211,7 @@ describe('dungeon loading', () => {
 
   it('shows nothing until terrain and biomes have both settled', async () => {
     const arrived = vi.fn();
-    const atlas = createDungeonAtlasFrom(SHEETS, images());
+    const atlas = createPaintedAtlasFrom(SHEETS, images());
     atlas.setOnArrival(arrived);
     expect([atlas.ready, atlas.cells.has('crypt_floor')]).toEqual([false, false]);
     await expect(atlas.load()).resolves.toBe(true);
@@ -221,7 +224,7 @@ describe('dungeon loading', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     let failing: string[] = [SHEETS.biomes.url];
     const arrived = vi.fn();
-    const atlas = createDungeonAtlasFrom(SHEETS, images(() => failing));
+    const atlas = createPaintedAtlasFrom(SHEETS, images(() => failing));
     atlas.setOnArrival(arrived);
     await expect(atlas.load()).resolves.toBe(false);
     expect([atlas.ready, atlas.cells.has('crypt_floor'), atlas.cells.has('frost_floor')]).toEqual([true, true, false]);
@@ -477,7 +480,7 @@ describe('dungeon style in the renderer', () => {
 
   it('makes a scaled cell again after they are freed', async () => {
     const made = vi.fn(() => ({ getContext: () => ({ drawImage: () => undefined }) }) as unknown as HTMLCanvasElement);
-    const atlas = createDungeonAtlasFrom(SHEETS, images(), made);
+    const atlas = createPaintedAtlasFrom(SHEETS, images(), made);
     await atlas.load();
     const { ctx } = createRecordedContext();
     atlas.cells.draw(ctx, 'ice', 0, 0, TILE);
@@ -709,8 +712,9 @@ describe('workers and the painted art', () => {
     for (const worker of workers) {
       const files = reached(`workers/${worker}`);
       expect(files.length, worker).toBeGreaterThan(1);
-      expect(files.filter((file) => file.includes('styles/dungeon/dungeonArt')), worker).toEqual([]);
+      expect(files.filter((file) => /styles\/(dungeon\/dungeonArt|circuit\/circuitArt)/.test(file)), worker).toEqual([]);
     }
     expect(reached('main.ts')).toContain('render/styles/dungeon/dungeonArt.ts');
+    expect(reached('main.ts')).toContain('render/styles/circuit/circuitArt.ts');
   });
 });

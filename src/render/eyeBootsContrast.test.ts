@@ -88,6 +88,13 @@ describe('hidden wall marker contrast', () => {
     }
   }
 
+  // Circuit keeps one board whatever the theme: its markers are compared with the floor of its own art.
+  it('circuit: both markers part from every floor colour of the board', () => {
+    const palette = createRetroHdRecolour(game.renderStylePalettes!.circuit, game.renderStyleFamilies!).palette(game.palette);
+    const floor = game.runewardArtVariants!.circuit.floor;
+    expect(tooClose([palette.wallBase, palette.yellow], [floor.base, floor.light, floor.dark])).toEqual([]);
+  });
+
   it('flat drawing: both markers part from the floor', () => {
     expect(tooClose([game.palette.wallBase, game.palette.yellow], [game.palette.floorBase])).toEqual([]);
   });

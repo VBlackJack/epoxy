@@ -15,9 +15,9 @@
  */
 
 /**
- * The painted ground of the dungeon style: floor, walls, liquids and ice of one biome. It is handed to the Runeward
- * painters inside their art, so every painter that lays a floor or a wall stands on painted stone, and the hidden
- * walls, drawn by the floor painter, stay hidden.
+ * The painted ground of a painted style: floor, walls, liquids and ice. It is handed to the Runeward painters inside
+ * their art, so every painter that lays a floor or a wall stands on painted ground, and the hidden walls, drawn by
+ * the floor painter, stay hidden.
  */
 
 import type { RunewardArtConfig } from '../../../core/types';
@@ -25,6 +25,7 @@ import { DEFAULT_DUNGEON_BIOME, type DungeonBiome } from '../../renderSettings';
 import { wallHasFront, type RunewardSurface, type RunewardSurfaceKind } from '../runeward/runewardPainters';
 import { NEIGHBOUR, type TileNeighbours } from '../../tileNeighbours';
 import type { RasterCells } from './atlasTypes';
+import type { PaintedKit } from './kitTypes';
 
 type Art = Readonly<RunewardArtConfig>;
 
@@ -151,7 +152,7 @@ const LIQUID_LAYER = { offsetTiles: 2, alpha: { water: 0.6, lava: 0.55 }, lavaPe
 /** The biome sheets hold floor and walls; every other ground cell is shared by all biomes. */
 type BiomePart = 'floor' | 'wall_top' | 'wall_front';
 
-function biomeCell(cells: RasterCells, biome: DungeonBiome, part: BiomePart): string {
+export function biomeCell(cells: RasterCells, biome: DungeonBiome, part: BiomePart): string {
   const own = `${biome}_${part}`;
   return cells.has(own) ? own : `${DEFAULT_DUNGEON_BIOME}_${part}`;
 }
@@ -187,28 +188,33 @@ export function wallLift(biome: DungeonBiome): string {
   return WALL_RELIEF.biomeLift[biome] ?? WALL_RELIEF.lift;
 }
 
-export function createDungeonSurface(cells: RasterCells, biome: DungeonBiome, art: Art): RunewardSurface {
+export function createPaintedSurface(cells: RasterCells, kit: PaintedKit, biome: DungeonBiome, art: Art): RunewardSurface {
+  const relief = kit.walls === 'relief';
   return {
     paint(kind: RunewardSurfaceKind, ctx, size, nb, timeMs, part): boolean {
       const at = { column: nb.cx ?? 0, row: nb.cy ?? 0 };
       const whole = (name: string): boolean => cells.draw(ctx, name, 0, 0, size, at);
+      const ground = kit.ground(cells, biome);
       switch (kind) {
         case 'floor':
-          return whole(biomeCell(cells, biome, 'floor'));
+          return whole(ground.floor);
         case 'wall_top':
-          if (!whole(biomeCell(cells, biome, 'wall_top'))) return false;
+          if (!whole(ground.wallTop)) return false;
+          if (!relief) return true;
           // A piece of wall inside another tile: its neighbours are not walls of its own mass.
           paintWallLight(ctx, size, 0, size, wallLift(biome));
           return true;
         case 'wall': {
-          if (!whole(biomeCell(cells, biome, 'wall_top'))) return false;
+          if (!whole(ground.wallTop)) return false;
+          // A block wall is its cell alone: no front face and no relief.
+          if (!relief) return true;
           const frontTop = wallHasFront(nb) ? size - size * WALL_FRONT_SHARE : null;
           if (frontTop !== null) {
             ctx.save();
             ctx.beginPath();
             ctx.rect(0, frontTop, size, size - frontTop);
             ctx.clip();
-            whole(biomeCell(cells, biome, 'wall_front'));
+            whole(ground.wallFront);
             ctx.restore();
           }
           paintWallRelief(ctx, size, nb, frontTop, wallLift(biome));
@@ -242,14 +248,14 @@ export function createDungeonSurface(cells: RasterCells, biome: DungeonBiome, ar
 const wrapped = new WeakMap<RasterCells, WeakMap<Art, Map<DungeonBiome, Art>>>();
 
 /** The art with the painted ground of a biome in it; the same object for the same cells, art and biome. */
-export function withDungeonSurface(art: Art, cells: RasterCells, biome: DungeonBiome): Art {
+export function withPaintedSurface(art: Art, cells: RasterCells, kit: PaintedKit, biome: DungeonBiome): Art {
   let byArt = wrapped.get(cells);
   if (!byArt) wrapped.set(cells, (byArt = new WeakMap()));
   let byBiome = byArt.get(art);
   if (!byBiome) byArt.set(art, (byBiome = new Map()));
   let painted = byBiome.get(biome);
   if (!painted) {
-    painted = { ...art, surface: createDungeonSurface(cells, biome, art) } as Art;
+    painted = { ...art, surface: createPaintedSurface(cells, kit, biome, art) } as Art;
     byBiome.set(biome, painted);
   }
   return painted;

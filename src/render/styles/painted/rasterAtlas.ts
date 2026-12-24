@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { AtlasManifest, DungeonAtlas, RasterCells, RasterDrawOptions, RasterTint } from './atlasTypes';
+import type { AtlasManifest, PaintedAtlas, RasterCells, RasterDrawOptions, RasterTint } from './atlasTypes';
 
 /** Something the loader can fetch and decode: an HTMLImageElement, or a stand-in in tests. */
 export interface AtlasImage {
@@ -201,28 +201,29 @@ export interface SheetSource {
   readonly manifest: AtlasManifest;
 }
 
-export interface DungeonSheets {
+export interface PaintedSheets {
   readonly terrain: SheetSource;
-  readonly biomes: SheetSource;
+  /** Absent for a style whose board is the same in every theme. */
+  readonly biomes?: SheetSource;
   readonly heroes: SheetSource;
 }
 
 /**
- * The painted art of the dungeon style over its three sheets. The board waits for the terrain sheet and for the
- * biome sheet to be settled, so it never changes biome art under the player; without the biome sheet every theme
- * shows the crypt, and a later load tries it again. The heroes wait for their own sheet only: they also stand on
- * boards that are not painted.
+ * The painted art of one style over its sheets. The board waits for the terrain sheet and for the biome sheet, where
+ * there is one, to be settled, so it never changes biome art under the player; without the biome sheet every theme
+ * shows the default biome, and a later load tries it again. The heroes wait for their own sheet only: they also stand
+ * on boards that are not painted.
  */
-export function createDungeonAtlasFrom(
-  sheets: DungeonSheets,
+export function createPaintedAtlasFrom(
+  sheets: PaintedSheets,
   createImage?: AtlasImageFactory,
   createCanvas?: CellCanvasFactory
-): DungeonAtlas {
+): PaintedAtlas {
   const loader = (source: SheetSource): RasterAtlasLoader => new RasterAtlasLoader(source.url, source.manifest, createImage);
   const terrain = loader(sheets.terrain);
-  const biomes = loader(sheets.biomes);
+  const biomes = sheets.biomes ? loader(sheets.biomes) : null;
   const heroes = loader(sheets.heroes);
-  const cache = new RasterCellCache([terrain, biomes, heroes], createCanvas);
+  const cache = new RasterCellCache(biomes ? [terrain, biomes, heroes] : [terrain, heroes], createCanvas);
   let settled = false;
   let announced = '';
   let onArrival: (() => void) | null = null;
@@ -247,10 +248,10 @@ export function createDungeonAtlasFrom(
       return settled && terrain.ready;
     },
     async load() {
-      await Promise.all([terrain.load(), biomes.load()]);
+      await Promise.all([terrain.load(), biomes?.load()]);
       settled = true;
       if (terrain.ready) announce();
-      return terrain.ready && biomes.ready;
+      return terrain.ready && biomes?.ready !== false;
     },
     async loadHeroes() {
       await heroes.load();

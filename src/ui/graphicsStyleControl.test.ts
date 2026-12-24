@@ -27,7 +27,7 @@ describe('graphics style control helpers', () => {
   it('lists every style in cycle order with its label key', () => {
     const options = buildGraphicsStyleOptions();
     expect(options.map((o) => o.value)).toEqual([
-      'modern', 'retro', 'retro32', 'pocket', 'pastel', 'blueprint', 'sepia', 'classic90', 'runeward', 'runeward_parchment', 'runeward_dungeon'
+      'modern', 'retro', 'retro32', 'pocket', 'pastel', 'blueprint', 'sepia', 'classic90', 'runeward', 'runeward_parchment', 'runeward_dungeon', 'circuit'
     ]);
     expect(options[2].labelKey).toBe('app.header.graphics_retro32.action');
     expect(options[7].labelKey).toBe('app.header.graphics_classic90.action');

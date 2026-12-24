@@ -18,8 +18,10 @@ import { ConfigRegistry } from '../config/ConfigRegistry';
 import { channelOfButtonAction } from '../core/coreConstants';
 import type { PlayEngine } from '../core/PlayEngine';
 import type { GridPoint, ThemePalette } from '../core/types';
+import { strokeCased } from './linkCasing';
 import { FULL_TURN, type PixelArtEnv } from './pixelArtEnv';
 import type { RenderSettings } from './renderSettings';
+import type { LinkCasing } from './styles/painted/kitTypes';
 import { teleportGroupKey, type TerrainFeatures } from './terrainState';
 
 /** Mechanism wires and objective beacon styling. */
@@ -59,6 +61,8 @@ const LINK_STYLE = {
 export interface LinkOverlayEnv extends PixelArtEnv {
   /** The A* click-to-move path being shown. */
   plannedPath(): readonly GridPoint[];
+  /** The dark line stroked under links and the path, where the style needs one. */
+  linkCasing(): LinkCasing | undefined;
   hoveredGridPoint(): GridPoint | null;
   showMechanismLinks(): boolean;
   objectivePoint(): GridPoint | null;
@@ -158,14 +162,14 @@ export function drawPlannedPath(
       ctx.lineTo(cx, cy);
     }
   }
-  ctx.stroke();
+  strokeCased(ctx, env.linkCasing(), tilePixelSize);
 
   const lastPt = env.plannedPath()[env.plannedPath().length - 1];
   const tx = (lastPt.x + 0.5 - camX) * tilePixelSize;
   const ty = (lastPt.y + 0.5 - camY) * tilePixelSize;
   ctx.beginPath();
   ctx.arc(tx, ty, tilePixelSize * 0.22, 0, FULL_TURN);
-  ctx.stroke();
+  strokeCased(ctx, env.linkCasing(), tilePixelSize);
   ctx.restore();
 }
 
@@ -185,7 +189,7 @@ export function strokeGridLink(
   ctx.beginPath();
   ctx.moveTo((ax + 0.5 - camX) * tilePixelSize, (ay + 0.5 - camY) * tilePixelSize);
   ctx.lineTo((bx + 0.5 - camX) * tilePixelSize, (by + 0.5 - camY) * tilePixelSize);
-  ctx.stroke();
+  strokeCased(ctx, env.linkCasing(), tilePixelSize);
 }
 
 /** Strokes a wire from every button to every target with the current stroke style. */
@@ -358,7 +362,7 @@ export function drawMechanismLinksAndObjective(
     ctx.globalAlpha = LINK_STYLE.objectiveAlpha;
     ctx.beginPath();
     ctx.arc(ox, oy, tilePixelSize * pulse, 0, FULL_TURN);
-    ctx.stroke();
+    strokeCased(ctx, env.linkCasing(), tilePixelSize);
 
     ctx.strokeStyle = pal.objectiveHalo;
     ctx.lineWidth = Math.max(1, tilePixelSize * LINK_STYLE.objectiveHaloWidthTile);

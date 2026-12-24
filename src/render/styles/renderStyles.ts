@@ -48,7 +48,10 @@ export const CLASSIC90_GRADIENT_BANDS = 2;
 export type PainterSetId = 'runeward';
 
 /** Set of painted sheets a style draws with. */
-export type RasterAtlasId = 'dungeon';
+export type RasterAtlasId = 'dungeon' | 'circuit';
+
+/** Interface skin a style dresses the pages in, besides the usual one. */
+export type InterfaceSkinId = 'dungeon';
 
 /** Texture laid over the finished board by a Retro HD style. */
 export type OverlayKind = 'lcdDots' | 'gridLines' | 'vignetteGrain' | 'scanlines';
@@ -103,6 +106,10 @@ export interface RenderStyleDescriptor {
   readonly artVariant: string | null;
   /** Painted art sheets the style draws over its painters once they have loaded, or null for none. */
   readonly rasterAtlas: RasterAtlasId | null;
+  /** The colour theme changes the board: its palette, or the biome of the painted art. */
+  readonly themedBoard: boolean;
+  /** Skin the interface wears while this style is active, or null for the usual interface. */
+  readonly interfaceSkin: InterfaceSkinId | null;
   /** False keeps the style out of the choices offered to players (Options list, G key); saved settings may still load it. */
   readonly selectable: boolean;
 }
@@ -129,6 +136,8 @@ const MODERN_STYLE: RenderStyleDescriptor = {
   painterSet: null,
   artVariant: null,
   rasterAtlas: null,
+  themedBoard: true,
+  interfaceSkin: null,
   selectable: true
 };
 
@@ -154,6 +163,8 @@ const RETRO16_STYLE: RenderStyleDescriptor = {
   painterSet: null,
   artVariant: null,
   rasterAtlas: null,
+  themedBoard: true,
+  interfaceSkin: null,
   selectable: true
 };
 
@@ -179,6 +190,8 @@ const RETRO32_STYLE: RenderStyleDescriptor = {
   painterSet: null,
   artVariant: null,
   rasterAtlas: null,
+  themedBoard: true,
+  interfaceSkin: null,
   selectable: true
 };
 
@@ -218,6 +231,8 @@ function retroHdStyle(options: RetroHdStyleOptions): RenderStyleDescriptor {
     painterSet: null,
     artVariant: null,
     rasterAtlas: null,
+    themedBoard: true,
+    interfaceSkin: null,
     selectable: true
   };
 }
@@ -264,6 +279,8 @@ const RUNEWARD_STYLE: RenderStyleDescriptor = {
   painterSet: 'runeward',
   artVariant: null,
   rasterAtlas: null,
+  themedBoard: false,
+  interfaceSkin: null,
   selectable: true
 };
 
@@ -291,7 +308,23 @@ const RUNEWARD_DUNGEON_STYLE: RenderStyleDescriptor = {
   labelKey: `${LABEL_KEY_PREFIX}${RUNEWARD_DUNGEON_STYLE_ID}${LABEL_KEY_SUFFIX}`,
   transformKey: RUNEWARD_DUNGEON_STYLE_ID,
   artVariant: RUNEWARD_DUNGEON_ART_VARIANT,
-  rasterAtlas: 'dungeon'
+  rasterAtlas: 'dungeon',
+  themedBoard: true,
+  interfaceSkin: 'dungeon'
+};
+
+/** Id of the painted circuit board style; also the art variant, palette entry and sheets it draws with. */
+export const CIRCUIT_STYLE_ID = 'circuit' satisfies RenderStyleId;
+
+/** Painted circuit board look: one bright board whatever the theme, in the usual interface. */
+const CIRCUIT_STYLE: RenderStyleDescriptor = {
+  ...RUNEWARD_STYLE,
+  id: CIRCUIT_STYLE_ID,
+  labelKey: `${LABEL_KEY_PREFIX}${CIRCUIT_STYLE_ID}${LABEL_KEY_SUFFIX}`,
+  transformKey: CIRCUIT_STYLE_ID,
+  artVariant: CIRCUIT_STYLE_ID,
+  rasterAtlas: CIRCUIT_STYLE_ID,
+  lighting: false
 };
 
 /** Every style, in registration order (the G key cycles through the selectable ones). */
@@ -306,7 +339,8 @@ export const RENDER_STYLES: readonly RenderStyleDescriptor[] = [
   CLASSIC90_STYLE,
   RUNEWARD_STYLE,
   RUNEWARD_PARCHMENT_STYLE,
-  RUNEWARD_DUNGEON_STYLE
+  RUNEWARD_DUNGEON_STYLE,
+  CIRCUIT_STYLE
 ];
 
 /** The styles offered to players: the Options list and the G key. */

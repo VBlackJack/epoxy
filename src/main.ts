@@ -109,8 +109,9 @@ import { HeldKeys, supportsHeldMove } from './ui/heldKeys';
 import { gamepadConfigFrom, heldSetForTick, PadKeyOrder, padKeys, padSteer, singlePadDirection } from './ui/padDirections';
 import { TouchKeySteer, type TouchAction, type TouchGate } from './ui/touchDirections';
 import { SokobanSkinLoader } from './render/sokobanSkin';
-import type { DungeonAtlas } from './render/styles/dungeon/atlasTypes';
+import type { PaintedAtlas } from './render/styles/painted/atlasTypes';
 import { createDungeonAtlas } from './render/styles/dungeon/dungeonArt';
+import { createCircuitAtlas } from './render/styles/circuit/circuitArt';
 import {
   buildGraphicsStyleOptions,
   interfaceSkinFor,
@@ -118,9 +119,15 @@ import {
   isLcdAvailable,
   resolveInitialGraphicsStyle
 } from './ui/graphicsStyleControl';
-import { getRenderStyle, parseRenderStyleId } from './render/styles/renderStyles';
+import { getRenderStyle, parseRenderStyleId, type RasterAtlasId } from './render/styles/renderStyles';
 import { resolveSokobanSkin } from './render/renderSettings';
-import { parsePlayerSkin } from './render/playerSkin';
+import {
+  DEFAULT_PLAYER_SKIN,
+  effectivePlayerSkin,
+  heroAtlasOf,
+  heroSkinOf,
+  parsePlayerSkin
+} from './render/playerSkin';
 import { watchTopBarHeight } from './ui/boardFit';
 import { watchDevicePixelRatio } from './ui/displayWatchers';
 import {
@@ -292,9 +299,9 @@ class EpoxyApplication {
   private renderer: PixelRenderer = new PixelRenderer();
   /** Built on first need (see ensureEditor): most players never open the editor. */
   private editorInstance: LevelEditor | null = null;
-  /** Painted art of the dungeon style, and whether its failure to load was already told. */
-  private dungeonAtlas: DungeonAtlas | null = null;
-  private dungeonArtFailureTold = false;
+  /** Painted sheets of each painted style, and those whose failure to load was already told. */
+  private paintedAtlases: Partial<Record<RasterAtlasId, PaintedAtlas>> = {};
+  private readonly paintedArtFailureTold = new Set<RasterAtlasId>();
   /** Canvas of the editor view, kept until the editor is built. */
   private editorCanvas: HTMLCanvasElement | null = null;
   private packManager!: PackManager;
@@ -367,6 +374,7 @@ class EpoxyApplication {
     syncBoardBackdrop: () => this.syncBoardBackdrop(),
     syncCameraInsets: () => this.syncCameraInsets(),
     rebuildHudIcons: () => this.rebuildHudIcons(),
+    ensurePaintedArt: () => this.ensurePaintedArt(),
     isEditorMode: () => this.activeMode === 'editor',
     editor: () => this.editorInstance
   });
@@ -772,9 +780,9 @@ class EpoxyApplication {
     const skinLoader = new SokobanSkinLoader(resolveSokobanSkin(gameCfg.graphics));
     this.renderer.setSkinLoader(skinLoader);
     void skinLoader.load();
-    this.dungeonAtlas = createDungeonAtlas();
-    this.dungeonAtlas.setOnArrival(() => this.onDungeonArtArrived());
-    this.renderer.setDungeonAtlas(this.dungeonAtlas);
+    this.paintedAtlases = { dungeon: createDungeonAtlas(), circuit: createCircuitAtlas() };
+    for (const atlas of Object.values(this.paintedAtlases)) atlas.setOnArrival(() => this.onPaintedArtArrived());
+    this.renderer.setPaintedAtlases(this.paintedAtlases);
     this.syncGraphicsControls(defaultStyle);
     this.renderer.setReducedMotion(prefersReducedMotion());
     // The preference can change while the page is open.
@@ -1988,7 +1996,7 @@ class EpoxyApplication {
     // Same for a joystick still under the thumb (the keys it reported belong to the last level).
     this.touchKeySteer.requireRelease();
     this.syncSokobanSkinControl(level.winRule);
-    this.ensureDungeonArt();
+    this.ensurePaintedArt();
     this.syncCc2Banner(level);
     return started;
   }
@@ -2013,7 +2021,7 @@ class EpoxyApplication {
   private syncSokobanSkinControl(winRule: WinRule | undefined): void {
     const skinBtn = byId<HTMLButtonElement>('btn-sokoban-skin-toggle');
     if (!skinBtn) return;
-    // The painted dungeon art has crates of its own, so the image skin has no say there.
+    // The painted art has crates of its own, so the image skin has no say there.
     const applicable = isSokobanSkinApplicable(winRule) && !this.renderer.isRasterArtActive();
     skinBtn.classList.toggle('hidden', !applicable);
     setToggleState(skinBtn, this.renderer.isSokobanSkinEnabled());
@@ -3859,7 +3867,7 @@ class EpoxyApplication {
     if (select) select.value = style;
     const touchSelect = byId<HTMLSelectElement>('touch-style-select');
     if (touchSelect) touchSelect.value = style;
-    this.ensureDungeonArt();
+    this.ensurePaintedArt();
     const skin = interfaceSkinFor(style);
     if (skin) document.documentElement.dataset.skin = skin;
     else delete document.documentElement.dataset.skin;
@@ -3876,27 +3884,40 @@ class EpoxyApplication {
     byId('lcd-toggle-reason')?.classList.toggle('hidden', descriptor.lcdAllowed);
   }
 
-  /** Asks for the painted art the screen needs; a failed load is tried again, and told once. */
-  private ensureDungeonArt(): void {
-    // HD Neon draws the painted heroes too, so their sheet is asked for whatever the style.
+  /** Asks for the painted art the screen needs; a failed load is tried again, and told once per set of sheets. */
+  private ensurePaintedArt(): void {
+    // HD Neon draws the painted heroes too, so the sheet of the shown hero is asked for whatever the style.
+    const heroAtlas = this.shownHeroAtlas();
     void this.renderer.ensureHeroArt().then((loaded) => {
-      if (!loaded) this.tellPaintedArtUnavailable();
+      if (!loaded && heroAtlas) this.tellPaintedArtUnavailable(heroAtlas);
     });
-    if (!this.dungeonAtlas || getRenderStyle(this.renderer.getStyle()).rasterAtlas === null) return;
-    void this.dungeonAtlas.load().then((loaded) => {
-      // With the biome sheet alone missing the board is still painted, on the crypt, so there is nothing to tell.
-      if (!loaded && !this.dungeonAtlas?.ready) this.tellPaintedArtUnavailable();
+    const styleAtlas = getRenderStyle(this.renderer.getStyle()).rasterAtlas;
+    const atlas = styleAtlas ? this.paintedAtlases[styleAtlas] : undefined;
+    if (!styleAtlas || !atlas) return;
+    void atlas.load().then((loaded) => {
+      // With a biome sheet alone missing the board is still painted, on the crypt, so there is nothing to tell.
+      if (!loaded && !atlas.ready) this.tellPaintedArtUnavailable(styleAtlas);
     });
   }
 
-  private tellPaintedArtUnavailable(): void {
-    if (this.dungeonArtFailureTold) return;
-    this.dungeonArtFailureTold = true;
+  /** Sheets of the painted hero on screen, or null when none is shown. */
+  private shownHeroAtlas(): RasterAtlasId | null {
+    const family = this.renderer.characterFamily();
+    if (family !== 'heroes') return null;
+    const stockHero = this.renderer.stockHero();
+    const skin = effectivePlayerSkin(this.renderer.getPlayerSkin(), family, stockHero);
+    const hero = skin === DEFAULT_PLAYER_SKIN ? stockHero : heroSkinOf(skin);
+    return hero ? heroAtlasOf(hero) : null;
+  }
+
+  private tellPaintedArtUnavailable(atlas: RasterAtlasId): void {
+    if (this.paintedArtFailureTold.has(atlas)) return;
+    this.paintedArtFailureTold.add(atlas);
     this.showTransientStatus(t('app.header.graphics_runeward_dungeon.unavailable'));
   }
 
-  /** The painted art has arrived: everything drawn without it is redrawn, as after a change of style. */
-  private onDungeonArtArrived(): void {
+  /** Painted art has arrived: everything drawn without it is redrawn, as after a change of style. */
+  private onPaintedArtArrived(): void {
     this.renderer.onRasterArtChanged();
     this.syncSokobanSkinControl(this.engine.getLevel().winRule);
     this.refreshStyleVisuals();

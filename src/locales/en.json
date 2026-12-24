@@ -99,6 +99,9 @@
         "action": "Dungeon",
         "unavailable": "The painted art did not load: plain drawing for now."
       },
+      "graphics_circuit": {
+        "action": "Circuit"
+      },
       "graphics_style": {
         "label": "Graphics style:"
       },
@@ -257,6 +260,9 @@
       "dungeon_default": {
         "label": "Standard (Knight)"
       },
+      "circuit_default": {
+        "label": "Standard (Explorer)"
+      },
       "hero_knight": {
         "label": "Knight"
       },
@@ -274,6 +280,9 @@
       },
       "hero_dwarf": {
         "label": "Dwarf"
+      },
+      "hero_explorer": {
+        "label": "Explorer"
       }
     },
     "graphics_quality": {

@@ -225,7 +225,8 @@ export type GraphicsStyle =
   | 'classic90'
   | 'runeward'
   | 'runeward_parchment'
-  | 'runeward_dungeon';
+  | 'runeward_dungeon'
+  | 'circuit';
 
 /** Colour families of the Retro HD recolour: every palette and theme colour belongs to exactly one. */
 export type ColourFamily =

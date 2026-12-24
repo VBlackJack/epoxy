@@ -38,6 +38,8 @@ export interface DisplaySelectorsHost {
   syncBoardBackdrop(): void;
   syncCameraInsets(): void;
   rebuildHudIcons(): void;
+  /** Asks for the sheets the screen needs, and says so when the chosen hero's cannot load. */
+  ensurePaintedArt(): void;
   isEditorMode(): boolean;
   /** The editor when it was built, null before that. */
   editor(): LevelEditor | null;
@@ -145,6 +147,7 @@ export class DisplaySelectors {
 
   applyPlayerSkin(skin: PlayerSkinId): void {
     this.host.renderer().setPlayerSkin(skin);
+    this.host.ensurePaintedArt();
     this.setupPlayerSkinSelector();
     this.host.syncBoardBackdrop();
     this.host.saveUserSettings();
@@ -186,7 +189,7 @@ export class DisplaySelectors {
   /** True for the styles whose icons follow the theme: sprites take its palette, painted art its biome. */
   private drawsThemedPictures(): boolean {
     const style = getRenderStyle(this.host.renderer().getStyle());
-    return style.sprite !== null || style.rasterAtlas !== null;
+    return style.sprite !== null || (style.rasterAtlas !== null && style.themedBoard);
   }
 
   private refreshThemedIcons(): void {

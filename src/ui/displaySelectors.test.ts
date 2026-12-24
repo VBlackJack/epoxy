@@ -59,6 +59,11 @@ describe('theme change outside the board', () => {
     const { rebuildHudIcons, updateHUD, editor } = themeChanged('runeward');
     for (const call of [rebuildHudIcons, updateHUD, editor.buildUI, editor.render]) expect(call).not.toHaveBeenCalled();
   });
+
+  it('leaves them alone in the Circuit style, whose painted art has no biome', () => {
+    const { rebuildHudIcons, updateHUD, editor } = themeChanged('circuit');
+    for (const call of [rebuildHudIcons, updateHUD, editor.buildUI, editor.render]) expect(call).not.toHaveBeenCalled();
+  });
 });
 
 describe('character choice', () => {
@@ -81,6 +86,7 @@ describe('character choice', () => {
       isEditorMode: () => false,
       syncBoardBackdrop: () => undefined,
       saveUserSettings: () => undefined,
+      ensurePaintedArt: () => undefined,
       ...calls
     } as unknown as DisplaySelectorsHost;
     new DisplaySelectors(host).setupPlayerSkinSelector();
@@ -105,11 +111,29 @@ describe('character choice', () => {
       syncBoardBackdrop: () => undefined,
       saveUserSettings: () => undefined,
       rebuildHudIcons: () => undefined,
-      updateHUD: () => undefined
+      updateHUD: () => undefined,
+      ensurePaintedArt: () => undefined
     };
     new DisplaySelectors(host as unknown as DisplaySelectorsHost).setupPlayerSkinSelector();
     select.value = 'hero_dwarf';
     select.onchange?.();
     expect(editor.buildUI).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for the sheets of the hero once it is applied', () => {
+    vi.stubGlobal('document', { getElementById: () => null });
+    let applied = 'default';
+    const asked: string[] = [];
+    const host = {
+      renderer: () => ({ setPlayerSkin: (skin: string) => (applied = skin) }),
+      isEditorMode: () => false,
+      syncBoardBackdrop: () => undefined,
+      saveUserSettings: () => undefined,
+      rebuildHudIcons: () => undefined,
+      updateHUD: () => undefined,
+      ensurePaintedArt: () => asked.push(applied)
+    };
+    new DisplaySelectors(host as unknown as DisplaySelectorsHost).applyPlayerSkin('hero_explorer');
+    expect(asked).toEqual(['hero_explorer']);
   });
 });

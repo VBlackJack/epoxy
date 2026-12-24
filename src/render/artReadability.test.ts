@@ -89,7 +89,8 @@ describe('bomb and hero against the floor', () => {
   // The Runeward styles have their own characters; only Julien is drawn with the shared hero there.
   for (const [style, art] of [
     ['runeward', game.runewardArt],
-    ['runeward_parchment', game.runewardArtVariants!.parchment]
+    ['runeward_parchment', game.runewardArtVariants!.parchment],
+    ['circuit', game.runewardArtVariants!.circuit]
   ] as const) {
     it(`${style}: the hair of Julien is at least ${HAIR_CONTRAST}:1 on its floor`, () => {
       const hair = coloursOf(style, 'cyber_neon').palette.modernJulienHair;
