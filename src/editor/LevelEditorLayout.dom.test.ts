@@ -39,6 +39,7 @@ const DESKTOP = { width: 1280, height: 800 };
 const HIDDEN = { width: 0, height: 0 };
 
 const fake = new FakeIndexedDb();
+let editor: LevelEditor;
 let view: HTMLElement;
 let fireResize: () => void;
 let size = { width: 0, height: 0 };
@@ -101,10 +102,13 @@ beforeEach(() => {
     drawCellOverlay: vi.fn(),
     setHiddenLayerMarkers: vi.fn()
   };
-  new LevelEditor(canvas, renderer as never, hooks as never).buildUI();
+  editor = new LevelEditor(canvas, renderer as never, hooks as never);
+  editor.buildUI();
 });
 
 afterEach(async () => {
+  // Stops the debounced check, which would otherwise fire once the DOM is gone.
+  editor.dispose();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   await LevelPackStorage.closeConnection();

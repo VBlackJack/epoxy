@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CompiledLevel } from "../core/types";
 import { LevelValidator } from "../core/LevelValidator";
 import { storedSolutionWins } from "../generator/SolutionReplay";
@@ -65,6 +65,11 @@ describe("LevelEditor.exportCompiledLevel", () => {
     canvas.getContext = (() =>
       noop()) as unknown as HTMLCanvasElement["getContext"];
     editor = new LevelEditor(canvas, noop() as never, noop() as never);
+  });
+
+  afterEach(() => {
+    // Stops the debounced check, which would otherwise fire once the DOM is gone.
+    editor.dispose();
   });
 
   it("keeps the stored solution while the map is untouched", () => {
