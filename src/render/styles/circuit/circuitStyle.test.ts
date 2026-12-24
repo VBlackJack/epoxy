@@ -31,6 +31,9 @@ import { ConfigRegistry } from '../../../config/ConfigRegistry';
 import type { GraphicsStyle } from '../../../core/types';
 import { loadTestConfigs } from '../../../test/loadTestConfigs';
 import { createRecordedContext } from '../../../test/runewardTestContext';
+import type { PlayEngine } from '../../../core/PlayEngine';
+import { drawArrow, drawLinkLine } from '../../../editor/editorOverlayPaint';
+import { drawMechanismLinksAndObjective, drawPlannedPath, type LinkOverlayEnv } from '../../pixelLinkOverlays';
 import { PixelRenderer } from '../../PixelRenderer';
 import { NEIGHBOUR, type TileNeighbours } from '../../tileNeighbours';
 import type { PaintedAtlas, RasterCells } from '../painted/atlasTypes';
@@ -324,5 +327,152 @@ describe('painted sheets by style and hero', () => {
     of.setPlayerSkin('hero_explorer');
     of.setStyle('modern');
     expect(atlases.circuit.releaseCells).not.toHaveBeenCalled();
+  });
+});
+
+interface Stroked {
+  readonly color: string;
+  readonly alpha: number;
+  readonly width: number;
+}
+
+/** Every stroke of a recorded drawing with the colour, opacity and width in force when it was made. */
+function strokedWith(lines: readonly string[]): Stroked[] {
+  const made: Stroked[] = [];
+  let color = '';
+  let alpha = 1;
+  let width = 1;
+  for (const line of lines) {
+    const set = /^(strokeStyle|globalAlpha|lineWidth) = "?([^"]+)"?$/.exec(line);
+    if (set?.[1] === 'strokeStyle') color = set[2];
+    else if (set?.[1] === 'globalAlpha') alpha = Number(set[2]);
+    else if (set?.[1] === 'lineWidth') width = Number(set[2]);
+    else if (line === 'stroke()') made.push({ color, alpha, width });
+  }
+  return made;
+}
+
+/** The mechanism links, the objective and the planned path of a board that has one of each kind. */
+function overlayLines(of: PixelRenderer, casing = true): string[] {
+  const at = (x: number, y: number) => ({ x, y });
+  const inner = (of as unknown as { linkEnv: LinkOverlayEnv }).linkEnv;
+  const env: LinkOverlayEnv = {
+    ...inner,
+    ...(casing ? {} : { linkCasing: () => undefined }),
+    plannedPath: () => [at(0, 0), at(1, 0), at(2, 0)],
+    showMechanismLinks: () => true,
+    hoveredGridPoint: () => null,
+    objectivePoint: () => at(2, 2),
+    isBlockCovered: () => false,
+    terrainFeatures: () => ({
+      toggleButtons: [at(0, 1)],
+      toggleWalls: [at(1, 1)],
+      channelButtons: new Map([['red', [at(0, 2)]]]),
+      channelWalls: new Map([['red', [at(1, 2)]]]),
+      flameButtons: [at(0, 3)],
+      flameTargets: [at(1, 3)],
+      teleporterGroups: new Map([['a', [at(0, 4), at(1, 4)]]])
+    }) as unknown as ReturnType<LinkOverlayEnv['terrainFeatures']>
+  };
+  const engine = {
+    getTerrain: () => [['floor', 'floor', 'floor']],
+    getTrapLinks: () => [{ buttonX: 0, buttonY: 5, trapX: 1, trapY: 5 }],
+    getCloneLinks: () => [{ buttonX: 0, buttonY: 6, clonerX: 1, clonerY: 6 }],
+    getSignalLinks: () => [{ fromX: 0, fromY: 7, toX: 1, toY: 7 }]
+  } as unknown as PlayEngine;
+  const { ctx, lines } = createRecordedContext();
+  (ctx as unknown as { canvas: object }).canvas = { width: TILE * 10, height: TILE * 10 };
+  drawPlannedPath(env, ctx, 0, 0, TILE, env.settings());
+  drawMechanismLinksAndObjective(env, ctx, engine, 0, 0, TILE);
+  return lines.filter((line) => !line.startsWith('canvas ='));
+}
+
+type Rgb = readonly number[];
+const rgbOf = (hex: string): Rgb => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+const over = (top: Rgb, alpha: number, under: Rgb): Rgb => top.map((channel, i) => alpha * channel + (1 - alpha) * under[i]);
+function contrastOf(a: Rgb, b: Rgb): number {
+  const lum = (rgb: Rgb): number => luminanceOf(`#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`);
+  const [high, low] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+}
+/** The grey of the floor's measured luminance. */
+function floorGrey(): Rgb {
+  const channel = 255 * (1.055 * terrain.luminance.floor ** (1 / 2.4) - 0.055);
+  return [channel, channel, channel];
+}
+
+describe('circuit links and path on the light floor', () => {
+  beforeEach(() => loadTestConfigs());
+
+  it('cases every link, the path and the objective ring at 3:1 on both sides, in every theme', () => {
+    const casingColour = PAINTED_KITS.circuit.marks.linkCasing!.color;
+    const of = renderer();
+    for (const theme of Object.keys(ConfigRegistry.getGame().themes!)) {
+      of.setThemeId(theme);
+      const made = strokedWith(overlayLines(of));
+      const casings = made.flatMap((stroke, i) => (stroke.color === casingColour && made[i + 1]?.width < stroke.width ? [i] : []));
+      // Path and ring; trap, cloner, toggle, channel, flame, two teleport wires, signal; objective ring.
+      expect(casings, theme).toHaveLength(11);
+      for (const at of casings) {
+        const [dark, light] = [made[at], made[at + 1]];
+        expect(light.alpha, theme).toBe(dark.alpha);
+        const under = over(rgbOf(dark.color), dark.alpha, floorGrey());
+        expect(contrastOf(under, floorGrey()), `casing ${theme} ${light.color}`).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST);
+        expect(contrastOf(over(rgbOf(light.color), light.alpha, under), under), `line ${theme} ${light.color}`).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST);
+      }
+    }
+  });
+
+  it('adds the casing strokes and nothing else to the overlays', () => {
+    const casing = PAINTED_KITS.circuit.marks.linkCasing!;
+    const of = renderer();
+    const plain = strokedWith(overlayLines(of, false));
+    expect(plain.length).toBeGreaterThan(0);
+    expect(strokedWith(overlayLines(of)).filter((stroke) => stroke.color !== casing.color || stroke.width < TILE * casing.extraWidthTile)).toEqual(plain);
+  });
+
+  it.each<GraphicsStyle>(['runeward_dungeon', 'modern', 'runeward'])('leaves the overlay calls of %s as they were', (style) => {
+    const of = renderer(style);
+    expect(of.linkCasing()).toBeUndefined();
+    expect(overlayLines(of)).toEqual(overlayLines(of, false));
+    expect(overlayLines(of).join('\n')).not.toContain(PAINTED_KITS.circuit.marks.linkCasing!.color);
+  });
+
+  it('keeps the objective halo dark and its ring light', () => {
+    const palette = (renderer() as unknown as { pal(): Record<string, string> }).pal();
+    expectReadable(palette.objectiveHalo, 'halo');
+    expect(luminanceOf(palette.objectiveRing)).toBeGreaterThan(terrain.luminance.floor);
+  });
+
+  it('marks a fake blue wall of the editor in its own bright yellow', () => {
+    const mark = PAINTED_KITS.circuit.marks.fakeWall!;
+    expect((luminanceOf(mark) + 0.05) / (terrain.luminance.blue_wall + 0.05)).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST);
+    const of = renderer();
+    expect(drawn(of, 'blue_wall_fake', PLAIN, 'all', true)).toContain(`fillStyle = "${mark}"`);
+    expect(drawn(of, 'blue_wall_real', PLAIN, 'all', true)).not.toContain(`fillStyle = "${mark}"`);
+    expect(drawn(of, 'blue_wall_fake')).toEqual(drawn(of, 'blue_wall_real'));
+    expect(drawn(renderer('runeward_dungeon'), 'blue_wall_fake', PLAIN, 'all', true).join()).not.toContain(mark);
+  });
+});
+
+describe('circuit links of the editor', () => {
+  beforeEach(() => loadTestConfigs());
+
+  it('cases the link lines and arrows, and leaves them as they were without a casing', () => {
+    const casing = renderer().linkCasing()!;
+    expect(renderer('runeward_dungeon').linkCasing()).toBeUndefined();
+    for (const draw of [
+      (ctx: CanvasRenderingContext2D, made?: typeof casing) => drawLinkLine(ctx, '#ffb300', 0, 0, 1, 1, TILE, made),
+      (ctx: CanvasRenderingContext2D, made?: typeof casing) => drawArrow(ctx, '#ffb300', { x: 0, y: 0 }, { x: 1, y: 1 }, TILE, made)
+    ]) {
+      const [plain, cased] = [undefined, casing].map((made) => {
+        const { ctx, lines } = createRecordedContext();
+        ctx.lineWidth = 2;
+        draw(ctx, made);
+        return lines;
+      });
+      expect(cased).toContain(`strokeStyle = "${casing.color}"`);
+      expect(plain).not.toContain(`strokeStyle = "${casing.color}"`);
+    }
   });
 });
