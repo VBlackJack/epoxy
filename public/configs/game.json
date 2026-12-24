@@ -1986,7 +1986,13 @@
       "overrides": {
         "modernJulienHair": "#8a5a44",
         "yellow": "#7a5000",
-        "wallBase": "#1f6b2c"
+        "wallBase": "#1f6b2c",
+        "objectiveHalo": "#10141e",
+        "pathLine": "#9beeff",
+        "linkTrap": "#ffb86b",
+        "linkCloner": "#ff8a9c",
+        "linkToggle": "#7df29a",
+        "linkTeleport": "#ecb8ff"
       },
       "families": {
         "red": [

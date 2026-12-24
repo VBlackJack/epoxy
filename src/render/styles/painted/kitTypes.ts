@@ -46,6 +46,12 @@ export interface ExitBreath {
   readonly color: string;
 }
 
+/** The line stroked under the link and path overlays: its colour and how much wider than them it is, in tiles. */
+export interface LinkCasing {
+  readonly color: string;
+  readonly extraWidthTile: number;
+}
+
 export interface PaintedKit {
   readonly walls: WallMode;
   ground(cells: RasterCells, biome: DungeonBiome): GroundCells;
@@ -58,6 +64,10 @@ export interface PaintedKit {
     readonly ironBar: IronBarColours;
     /** Which tone of a key colour rings a coloured teleport. */
     readonly ringTone: 'main' | 'light';
+    /** Dark casing under the light overlay lines; absent where the board is dark enough without one. */
+    readonly linkCasing?: LinkCasing;
+    /** Colour of the editor's mark on a fake blue wall; the palette yellow when absent. */
+    readonly fakeWall?: string;
   };
   /** Null where the exit is a still picture. */
   readonly exitBreath: ExitBreath | null;

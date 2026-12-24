@@ -40,7 +40,13 @@ export const PAINTED_KITS: Readonly<Record<RasterAtlasId, PaintedKit>> = {
     sheetCell: 'floor',
     extraCells: true,
     // The floor is light and the plates are dark: bars are dark steel with a light centre, rings take the light tone.
-    marks: { ironBar: { body: '#3d4962', outline: '#10141e', line: '#c9d4ea' }, ringTone: 'light' },
+    marks: {
+      ironBar: { body: '#3d4962', outline: '#10141e', line: '#c9d4ea' },
+      ringTone: 'light',
+      // Light lines vanish on the floor, and dark ones on the walls and plates: a dark line under a light one.
+      linkCasing: { color: '#10141e', extraWidthTile: 0.08 },
+      fakeWall: '#ffe14a'
+    },
     exitBreath: null
   }
 };

@@ -71,7 +71,7 @@ import {
 import type { SokobanSkinLoader } from './sokobanSkin';
 import type { PaintedAtlas, RasterCells } from './styles/painted/atlasTypes';
 import { PAINTED_KITS } from './styles/painted/kits';
-import type { PaintedKit } from './styles/painted/kitTypes';
+import type { LinkCasing, PaintedKit } from './styles/painted/kitTypes';
 import { composePaintedPainters, paintIronBars } from './styles/painted/painters';
 import { heroFigure, heroStandingCell, paintPlayerRing } from './styles/painted/heroFigure';
 import { withPaintedSurface } from './styles/painted/surface';
@@ -498,6 +498,7 @@ export class PixelRenderer {
     isHdVector: () => this.isHdVector(),
     glow: () => this.descriptor().glow,
     plannedPath: () => this.plannedPath,
+    linkCasing: () => this.linkCasing(),
     hoveredGridPoint: () => this.hoveredGridPoint,
     showMechanismLinks: () => this.showMechanismLinks,
     objectivePoint: () => this.objectivePoint,
@@ -506,7 +507,8 @@ export class PixelRenderer {
     blockCellsWidth: () => this.blockCellsWidth,
     timeTick: () => this.timeTick,
     isBlockCovered: (x, y) => this.isBlockCovered(x, y),
-    activeTheme: () => this.getActiveTheme(),
+    // A board with cased lines ignores the theme, and so does its path: theme accents are not made for the casing.
+    activeTheme: () => (this.linkCasing() ? undefined : this.getActiveTheme()),
     drawWiredMark: (ctx, x, y, size) => this.drawWiredMark(ctx, x, y, size)
   };
   /** The LCD grid and style textures, with their canvases. */
@@ -734,6 +736,11 @@ export class PixelRenderer {
     if (id === null) return null;
     const atlas = this.paintedAtlases[id];
     return atlas?.ready ? { cells: atlas.cells, kit: PAINTED_KITS[id] } : null;
+  }
+
+  /** The dark line the active style strokes under links and the path, on the board and in the editor. */
+  public linkCasing(): LinkCasing | undefined {
+    return this.rasterAtlas()?.kit.marks.linkCasing;
   }
 
   /** Part of the cache keys that changes when painted art arrives; empty without it. */
@@ -1875,7 +1882,7 @@ export class PixelRenderer {
       const env = this.runewardEnv(this.runewardArt() as RunewardArtConfig, this.isSignalPowered(neighbours), this.counterCountAt(neighbours));
       runewardPaint(ctx, x, y, size, pass, neighbours, env, isEditor, isClosedTrap);
       if (isEditor && tileId === FAKE_BLUE_WALL_TILE) {
-        ctx.fillStyle = this.pal().yellow;
+        ctx.fillStyle = this.rasterAtlas()?.kit.marks.fakeWall ?? this.pal().yellow;
         ctx.fillRect(
           x + size * FAKE_WALL_MARK_OFFSET_TILE,
           y + size * FAKE_WALL_MARK_OFFSET_TILE,
