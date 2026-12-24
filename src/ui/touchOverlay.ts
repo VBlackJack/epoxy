@@ -44,8 +44,12 @@ export const ORIENTATION_CLASSES = { landscape: 'orientation-landscape', portrai
 
 /** Media queries the decision reads. */
 export const COARSE_POINTER_QUERY = '(pointer: coarse)';
-export const FINE_POINTER_QUERY = '(any-pointer: fine)';
-/** Body class while the player only has fingers: the texts speak of taps, not keys (.touch-only / .keys-only). */
+/**
+ * A mouse or trackpad is there. Both features: a built-in pen digitizer reports a fine pointer all the time
+ * (measured on tablets and pen phones), with no hover reported: `any-hover: hover` does not match.
+ */
+export const MOUSE_QUERY = '(any-pointer: fine) and (any-hover: hover)';
+/** Body class while the player has fingers and no mouse, built-in pen or not: the texts speak of taps, not keys (.touch-only / .keys-only). */
 export const TOUCH_INPUT_CLASS = 'input-touch';
 /** The held items line of the status strip. */
 export const HELD_STRIP_ID = 'touch-strip-held';
@@ -162,14 +166,33 @@ export function touchStripTimeLabel(seconds: number | null, translate: StripTran
   return translate('hud.touch_overlay.count.time.label', { seconds });
 }
 
-/** True when the primary pointer is a finger and no mouse or pen is there: a phone or a tablet on its own. */
+/** True when the primary pointer is a finger and no mouse is there: a phone or a tablet, pen or not. */
 export function isTouchInput(win: Window): boolean {
   if (typeof win.matchMedia !== 'function') return false;
-  return win.matchMedia(COARSE_POINTER_QUERY).matches && !win.matchMedia(FINE_POINTER_QUERY).matches;
+  return win.matchMedia(COARSE_POINTER_QUERY).matches && !win.matchMedia(MOUSE_QUERY).matches;
 }
 
 export function syncInputClass(win: Window, body: HTMLElement): void {
   body.classList.toggle(TOUCH_INPUT_CLASS, isTouchInput(win));
+}
+
+/**
+ * Whether the pause card shows Levels and Options. Never in the overlay layout; elsewhere with keys or a
+ * mouse, and on a touch tablet too, whose card has the room.
+ */
+export function pauseCardLeadsToMenus(input: { overlayActive: boolean; touchInput: boolean; shortSide: number }): boolean {
+  if (input.overlayActive) return false;
+  return !input.touchInput || input.shortSide > TOUCH_OVERLAY_MAX_SHORT_SIDE_PX;
+}
+
+/**
+ * The game menu offers to leave full screen only when there is one to leave: an installed app holds the
+ * overlay layout without the class, where the toggle would enter full screen instead.
+ */
+export function syncMenuExitFullscreen(doc: Document): void {
+  doc
+    .getElementById('touch-menu-exit-fullscreen')
+    ?.classList.toggle('hidden', !doc.body.classList.contains(FULLSCREEN_CLASS));
 }
 
 /** Reads the browser state the decision needs. */

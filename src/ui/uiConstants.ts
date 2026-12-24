@@ -23,6 +23,9 @@
 export const EDITOR_GENERATOR_MIN_LEVEL = 1;
 export const EDITOR_GENERATOR_MAX_LEVEL = 50;
 
+/** How long the inspect pill and the link lines stay after a tap: a finger has no hover to leave. */
+export const TOUCH_INSPECT_MS = 2500;
+
 /** How long a transient status toast stays visible. */
 export const TOAST_DURATION_MS = 4500;
 

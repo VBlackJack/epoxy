@@ -21,7 +21,7 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHeldStrip } from './inventoryHud';
 import { watchSecondFinger } from './joystick';
-import { isTouchInput, syncInputClass, TOUCH_INPUT_CLASS } from './touchOverlay';
+import { COARSE_POINTER_QUERY, isTouchInput, MOUSE_QUERY, syncInputClass, TOUCH_INPUT_CLASS } from './touchOverlay';
 import { HUD_BUMP_CLASS } from './uiConstants';
 
 const HTML = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
@@ -39,10 +39,14 @@ function windowMatching(...queries: string[]): Window {
 }
 
 describe('texts by input type', () => {
-  it('is touch only when the pointer is coarse and no fine pointer exists', () => {
-    expect(isTouchInput(windowMatching('(pointer: coarse)'))).toBe(true);
-    expect(isTouchInput(windowMatching('(pointer: coarse)', '(any-pointer: fine)'))).toBe(false);
-    expect(isTouchInput(windowMatching('(any-pointer: fine)'))).toBe(false);
+  it('is touch only when the pointer is coarse and no mouse is there', () => {
+    expect(isTouchInput(windowMatching(COARSE_POINTER_QUERY))).toBe(true);
+    // A pen digitizer: fine but without hover, so the mouse query does not match.
+    expect(isTouchInput(windowMatching(COARSE_POINTER_QUERY, '(any-pointer: fine)'))).toBe(true);
+    expect(isTouchInput(windowMatching(COARSE_POINTER_QUERY, MOUSE_QUERY))).toBe(false);
+    expect(isTouchInput(windowMatching(MOUSE_QUERY))).toBe(false);
+    expect(isTouchInput(windowMatching())).toBe(false);
+    expect(MOUSE_QUERY).toBe('(any-pointer: fine) and (any-hover: hover)');
     syncInputClass(windowMatching('(pointer: coarse)'), document.body);
     expect(document.body.classList.contains(TOUCH_INPUT_CLASS)).toBe(true);
     syncInputClass(windowMatching(), document.body);

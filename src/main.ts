@@ -27,6 +27,7 @@ import { GameEngine } from './core/GameEngine';
 import { CclpEngine } from './core/cclp/CclpEngine';
 import { padCancelsWalk, padKeysCancelWalk, pathEngineOf } from './ui/cclpAutoWalk';
 import { TappedWalk, WalkChange, WalkTurn } from './ui/tappedWalk';
+import { bindBoardInspect, TouchInspect } from './ui/touchInspect';
 import { MarkedObjective, ObjectiveMarker } from './ui/objectiveMarker';
 import { objectiveCellName } from './ui/objectiveName';
 import { WalkForecaster } from './ui/walkForecast';
@@ -127,9 +128,11 @@ import {
   DEFAULT_DPAD_SIDE,
   TOUCH_BOTTOM_CLUSTER_SELECTOR,
   DRAWER_TOP_SELECTORS,
-  FINE_POINTER_QUERY,
+  MOUSE_QUERY,
   HELD_STRIP_ID,
   isTouchInput,
+  pauseCardLeadsToMenus,
+  syncMenuExitFullscreen,
   syncInputClass,
   getOverlayStripSelectors,
   resolveTouchLayoutModes,
@@ -220,7 +223,8 @@ import {
   SWIPE_ANCHOR_FOLLOW_RATIO,
   TIMING_DEFAULTS,
   TOAST_DURATION_MS,
-  TOUCH_DEFAULTS
+  TOUCH_DEFAULTS,
+  TOUCH_INSPECT_MS
 } from './ui/uiConstants';
 import { choiceDialog, choiceDialogSerial, noteInOpenChoice } from './ui/choiceDialog';
 import { createImportGuard } from './ui/importGuard';
@@ -444,6 +448,14 @@ class EpoxyApplication {
   /** The tapped walk: its plan, its wait for a monster to pass and its steps aside (all the rules live in TappedWalk). */
   private readonly walk = new TappedWalk(this.walkForecast);
   private readonly objectiveMarker = new ObjectiveMarker();
+  private readonly touchInspect = new TouchInspect<GridPoint>(
+    (pt) => this.showInspect(pt),
+    () => {
+      this.showInspect(null);
+      this.redrawNow();
+    },
+    TOUCH_INSPECT_MS
+  );
   /** The hint on the board: the mechanism links and the objective ring, shown by each press and faded after a while. */
   private readonly hintLinks = new HintLinks(
     {
@@ -1690,10 +1702,7 @@ class EpoxyApplication {
     }
     const gridPt = this.renderer.screenToGrid(this.gameCanvas, clientX, clientY);
     if (!gridPt) return;
-    if (inspect) {
-      this.renderer.setHoveredGridPoint(gridPt);
-      this.updateInspectBadge(gridPt);
-    }
+    if (inspect) this.touchInspect.inspect(gridPt);
     const engine = this.pathEngine();
     // A run that started from a Tile World solution has its own seed: the path search copies the game with the default one.
     if (!engine || !featuresFor(engine.getLevel()).tapToPath || !this.twsRun.walkAidsAllowed()) return;
@@ -1968,6 +1977,7 @@ class EpoxyApplication {
     this.runTainted = false;
     this.guardedGameTick.reset();
     this.forgetWalkAids();
+    this.touchInspect.flush();
     // The private copy of the monster watch is built at the load, where a level takes its time anyway.
     if (this.cclpEngine() && featuresFor(level).tapToPath && this.twsRun.walkAidsAllowed()) this.walkForecast.follow(this.engine);
     this.aimMode.set(false);
@@ -2419,7 +2429,10 @@ class EpoxyApplication {
   private switchMode(mode: 'play' | 'editor'): void {
     this.activeMode = mode;
     // A swap kept in play must not act on return from the editor.
-    if (mode === 'editor') this.pendingSwap.cancel();
+    if (mode === 'editor') {
+      this.pendingSwap.cancel();
+      this.touchInspect.flush();
+    }
     this.clearHeldKeys();
     const isPlay = mode === 'play';
     byId('play-view')?.classList.toggle('hidden', !isPlay);
@@ -2567,17 +2580,17 @@ class EpoxyApplication {
       this.handleBoardPointer(e.clientX, e.clientY, false);
     });
 
-    this.gameCanvas.addEventListener('mousemove', (e) => {
-      if (this.activeMode !== 'play') return;
-      const gridPt = this.renderer.screenToGrid(this.gameCanvas, e.clientX, e.clientY);
-      this.renderer.setHoveredGridPoint(gridPt);
-      this.updateInspectBadge(gridPt);
+    bindBoardInspect(this.gameCanvas, this.touchInspect, {
+      isActive: () => this.activeMode === 'play',
+      cellAt: (x, y) => this.renderer.screenToGrid(this.gameCanvas, x, y),
+      hover: (pt) => this.showInspect(pt)
     });
+  }
 
-    this.gameCanvas.addEventListener('mouseleave', () => {
-      this.renderer.setHoveredGridPoint(null);
-      this.updateInspectBadge(null);
-    });
+  /** Link lines and pill of a cell; null takes both away. */
+  private showInspect(pt: GridPoint | null): void {
+    this.renderer.setHoveredGridPoint(pt);
+    this.updateInspectBadge(pt);
   }
 
   private bindModeSwitch(): void {
@@ -3430,7 +3443,7 @@ class EpoxyApplication {
       for (const query of [COARSE_POINTER_QUERY, ...STANDALONE_QUERIES]) {
         window.matchMedia(query).addEventListener('change', resync);
       }
-      for (const query of [COARSE_POINTER_QUERY, FINE_POINTER_QUERY]) {
+      for (const query of [COARSE_POINTER_QUERY, MOUSE_QUERY]) {
         window.matchMedia(query).addEventListener('change', () => syncInputClass(window, document.body));
       }
     }
@@ -3746,10 +3759,17 @@ class EpoxyApplication {
     for (const id of ['overlay-btn-hint', 'overlay-btn-solution']) {
       byId(id)?.classList.toggle('hidden', !showExtras);
     }
-    // A PC pause card also leads to the levels and the options.
-    const pcPause = state === 'paused' && !isTouchInput(window);
-    byId('overlay-btn-options')?.classList.toggle('hidden', !showExtras && !pcPause);
-    byId('overlay-btn-levels')?.classList.toggle('hidden', !pcPause);
+    // A PC or tablet pause card also leads to the levels and the options.
+    const menuPause =
+      state === 'paused' &&
+      pauseCardLeadsToMenus({
+        overlayActive: this.touchOverlayActive,
+        touchInput: isTouchInput(window),
+        shortSide: Math.min(window.innerWidth, window.innerHeight)
+      });
+    byId('overlay-btn-options')?.classList.toggle('hidden', !showExtras && !menuPause);
+    byId('overlay-btn-levels')?.classList.toggle('hidden', !menuPause);
+    syncMenuExitFullscreen(document);
     byId('overlay-btn-appearance')?.classList.toggle('hidden', state !== 'paused');
     byId('overlay-btn-exit-fullscreen')?.classList.toggle(
       'hidden',
