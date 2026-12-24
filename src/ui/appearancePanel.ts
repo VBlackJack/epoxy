@@ -23,8 +23,10 @@ import './appearancePanel.css';
 import { t } from '../i18n/I18nManager';
 import {
   effectivePlayerSkin,
+  heroAtlasOf,
   HERO_SKIN_IDS,
   heroSkinOf,
+  PAINTED_ATLAS_HEROES,
   playerSkinsForStyle,
   type CharacterFamily,
   type HeroSkinId,
@@ -33,7 +35,6 @@ import {
 import {
   getRenderStyle,
   RENDER_STYLES,
-  RUNEWARD_DUNGEON_STYLE_ID,
   SELECTABLE_RENDER_STYLES,
   type RenderStyleId
 } from '../render/styles/renderStyles';
@@ -55,8 +56,6 @@ const CARD_GROUP_IDS = ['appearance-styles', 'appearance-heroes'] as const;
 export const LOWER_SHEET_QUERY = '(max-width: 980px) and (orientation: portrait)';
 /** The HD Neon style draws the painted heroes too, as PixelRenderer.characterFamily says. */
 const HERO_VECTOR_STYLE_ID: RenderStyleId = 'modern';
-/** The hero the default skin draws in the painted style, as PixelRenderer.stockHero says. */
-const PAINTED_STOCK_HERO: HeroSkinId = 'hero_knight';
 
 export interface HeroChoice {
   readonly id: string;
@@ -89,7 +88,8 @@ export function styleCharacterFamily(style: RenderStyleId): CharacterFamily {
 }
 
 export function styleStockHero(style: RenderStyleId): HeroSkinId | null {
-  return getRenderStyle(style).rasterAtlas !== null ? PAINTED_STOCK_HERO : null;
+  const { rasterAtlas } = getRenderStyle(style);
+  return rasterAtlas !== null ? PAINTED_ATLAS_HEROES[rasterAtlas].stockHero : null;
 }
 
 export function styleDrawsHero(choice: HeroChoice, style: RenderStyleId): boolean {
@@ -100,10 +100,17 @@ export function styleDrawsHero(choice: HeroChoice, style: RenderStyleId): boolea
   return choice.skin === stock || playerSkinsForStyle(family, stock).includes(choice.skin);
 }
 
-/** The style a hero is chosen into: the current one if it draws it, the dungeon style for a painted hero, else the nearest. */
+/** The painted style whose sheets hold the hero. */
+function homeStyleOfHero(hero: HeroSkinId, fallback: RenderStyleId): RenderStyleId {
+  const atlas = heroAtlasOf(hero);
+  return SELECTABLE_RENDER_STYLES.find((style) => style.rasterAtlas === atlas)?.id ?? fallback;
+}
+
+/** The style a hero is chosen into: the current one if it draws it, the home style of a painted hero, else the nearest. */
 export function styleForHero(choice: HeroChoice, current: RenderStyleId): RenderStyleId {
   if (styleDrawsHero(choice, current)) return current;
-  if (heroSkinOf(choice.skin) !== null) return RUNEWARD_DUNGEON_STYLE_ID;
+  const hero = heroSkinOf(choice.skin);
+  if (hero !== null) return homeStyleOfHero(hero, current);
   const from = RENDER_STYLES.findIndex((style) => style.id === current);
   const distance = (id: RenderStyleId): number => Math.abs(RENDER_STYLES.findIndex((style) => style.id === id) - from);
   const candidates = SELECTABLE_RENDER_STYLES.filter((style) => styleDrawsHero(choice, style.id));
@@ -119,10 +126,9 @@ export function pressedHeroId(skin: PlayerSkinId, style: RenderStyleId): string 
   return stock ?? (family === 'runeward' ? MAGE_CHOICE_ID : STANDARD_CHOICE_ID);
 }
 
-/** The biome recolours every board but the one of the Runeward painters without painted sheets. */
+/** Whether the biome choice changes anything on the board of the style. */
 export function isBiomeUsed(style: RenderStyleId): boolean {
-  const { painterSet, rasterAtlas } = getRenderStyle(style);
-  return painterSet !== 'runeward' || rasterAtlas !== null;
+  return getRenderStyle(style).themedBoard;
 }
 
 export function stylePicture(style: RenderStyleId): string | undefined {

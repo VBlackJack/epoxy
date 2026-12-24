@@ -77,7 +77,7 @@ describe('appearance panel', () => {
     const { panel, opener } = await setup();
     panel.open(opener);
     expect(layer().querySelectorAll('#appearance-styles button')).toHaveLength(RENDER_STYLES.length);
-    expect(layer().querySelectorAll('#appearance-heroes button')).toHaveLength(11);
+    expect(layer().querySelectorAll('#appearance-heroes button')).toHaveLength(12);
     for (const button of layer().querySelectorAll<HTMLButtonElement>('.appearance-choice')) {
       expect(button.textContent?.trim()).toBeTruthy();
       expect(button.hasAttribute('aria-pressed')).toBe(true);
@@ -160,6 +160,18 @@ describe('appearance panel', () => {
     expect(pressed('heroes')).toEqual(['hero_dwarf']);
     const { t } = await import('../i18n/I18nManager');
     expect(message()).toContain(t('app.header.graphics_runeward_dungeon.action'));
+  });
+
+  it('switches to the Circuit style for the explorer and says so', async () => {
+    const { panel, host, opener } = await setup('retro');
+    panel.open(opener);
+    card('heroes', 'hero_explorer').click();
+    expect(host.applyStyle).toHaveBeenCalledWith('circuit');
+    expect(host.applySkin).toHaveBeenCalledWith('hero_explorer');
+    expect(pressed('styles')).toEqual(['circuit']);
+    expect(pressed('heroes')).toEqual(['hero_explorer']);
+    const { t } = await import('../i18n/I18nManager');
+    expect(message()).toContain(t('app.header.graphics_circuit.action'));
   });
 
   it('says nothing when the style does not change', async () => {

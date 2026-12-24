@@ -91,6 +91,22 @@ describe('hero cards', () => {
     expect(styleForHero(choice('julien'), 'sepia')).toBe('sepia');
   });
 
+  it('sends each painted hero to the style that holds its sheets', () => {
+    expect(styleForHero(choice('hero_explorer'), 'retro')).toBe('circuit');
+    expect(styleForHero(choice('hero_explorer'), 'runeward')).toBe('circuit');
+    expect(styleForHero(choice('hero_knight'), 'retro')).toBe('runeward_dungeon');
+    expect(styleForHero(choice('hero_explorer'), 'runeward_dungeon')).toBe('runeward_dungeon');
+    expect(styleForHero(choice('hero_dwarf'), 'circuit')).toBe('circuit');
+    expect(styleForHero(choice('hero_explorer'), 'modern')).toBe('modern');
+  });
+
+  it('presses the explorer for the default character of the Circuit style', () => {
+    expect(pressedHeroId('default', 'circuit')).toBe('hero_explorer');
+    expect(pressedHeroId('hero_explorer', 'circuit')).toBe('hero_explorer');
+    expect(pressedHeroId('hero_knight', 'circuit')).toBe('hero_knight');
+    expect(pressedHeroId('default', 'runeward_dungeon')).toBe('hero_knight');
+  });
+
   it('sends the others to the nearest style that draws them', () => {
     expect(styleForHero(choice('runeward_scribe'), 'classic90')).toBe('runeward');
     expect(styleForHero(choice('mage'), 'runeward_dungeon')).toBe('runeward_parchment');
@@ -108,9 +124,9 @@ describe('hero cards', () => {
 });
 
 describe('biome and interface skin', () => {
-  it('has no effect on the board of the two plain Runeward styles only', () => {
+  it('has no effect on the board of the two plain Runeward styles and Circuit only', () => {
     const unused = RENDER_STYLES.filter((style) => !isBiomeUsed(style.id)).map((style) => style.id);
-    expect(unused).toEqual(['runeward', 'runeward_parchment']);
+    expect(unused).toEqual(['runeward', 'runeward_parchment', 'circuit']);
   });
 
   it('dresses the interface for the dungeon style only', () => {

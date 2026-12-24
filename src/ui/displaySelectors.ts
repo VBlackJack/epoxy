@@ -186,7 +186,7 @@ export class DisplaySelectors {
   /** True for the styles whose icons follow the theme: sprites take its palette, painted art its biome. */
   private drawsThemedPictures(): boolean {
     const style = getRenderStyle(this.host.renderer().getStyle());
-    return style.sprite !== null || style.rasterAtlas !== null;
+    return style.sprite !== null || (style.rasterAtlas !== null && style.themedBoard);
   }
 
   private refreshThemedIcons(): void {
