@@ -44,14 +44,11 @@
       "title": {
         "label": "EPOXY"
       },
-      "subtitle": {
-        "label": "Défi Logique 16-Bit"
-      },
       "mode_play": {
         "action": "Jouer"
       },
       "mode_editor": {
-        "action": "Éditeur de Niveaux"
+        "action": "Éditeur"
       },
       "levels_btn": {
         "action": "Niveaux"
@@ -155,9 +152,6 @@
         "action": "Plein écran",
         "hint": "Plein écran (F)"
       },
-      "options_btn": {
-        "action": "⚙️ Options"
-      },
       "help_btn": {
         "action": "❓ Aide & Raccourcis",
         "hint": "Aide et raccourcis"
@@ -166,13 +160,10 @@
         "action": "?"
       },
       "mobile_menu": {
-        "action": "⚙️ Menu & Packs"
+        "action": "☰ Menu"
       },
       "drawer_title": {
-        "label": "⚙️ Menu & Packs"
-      },
-      "drawer_title_desktop": {
-        "label": "⚙️ Options"
+        "label": "Menu"
       },
       "drawer_close": {
         "action": "✕ Fermer"
@@ -1608,9 +1599,6 @@
       "restart": {
         "action": "🔄 Recommencer"
       },
-      "fullscreen": {
-        "action": "⛶ Plein écran"
-      },
       "exit_fullscreen": {
         "action": "⛶ Quitter le plein écran"
       },
@@ -2214,10 +2202,10 @@
         "label": "V : Passer au joueur suivant (niveaux à plusieurs joueurs)"
       },
       "kb_fov_options": {
-        "label": "Zoom : Options > Essentiel > Zoom"
+        "label": "Zoom : Menu > Essentiel > Zoom"
       },
       "kb_graphics": {
-        "label": "G : Changer de style graphique (liste complète dans Options)"
+        "label": "G : Changer de style graphique (liste complète dans le Menu)"
       },
       "kb_theme": {
         "label": "B : Changer le biome visuel (et sa musique en mode Défaut)"
@@ -2322,7 +2310,7 @@
         "label": "Importer un pack"
       },
       "import_formats": {
-        "label": "Utilisez \"Importer un pack...\" dans l'en-tête, déposez des fichiers sur le jeu, ou choisissez un dossier dans Mes packs. Formats acceptés : packs Chip's Challenge (.dat, .ccl, avec leurs .dac, .ccx et .tws), niveaux de Chip's Challenge 2 (.c2m, .c2g), niveaux de Chuck's Challenge 3D (.xml), collections Sokoban (.xsb, .sok), packs Epoxy (.json), étages Diggy's Adventure (floors_*.json, .har) et archives .zip de ces fichiers."
+        "label": "Utilisez \"Importer un pack...\" dans le Menu, déposez des fichiers sur le jeu, ou choisissez un dossier dans Mes packs. Formats acceptés : packs Chip's Challenge (.dat, .ccl, avec leurs .dac, .ccx et .tws), niveaux de Chip's Challenge 2 (.c2m, .c2g), niveaux de Chuck's Challenge 3D (.xml), collections Sokoban (.xsb, .sok), packs Epoxy (.json), étages Diggy's Adventure (floors_*.json, .har) et archives .zip de ces fichiers."
       },
       "import_where": {
         "label": "En dehors des packs communautaires qu'il fournit, Epoxy n'inclut aucun pack : vous importez votre propre copie. Les fichiers restent dans votre navigateur et ne sont envoyés nulle part. Les fichiers qui ne sont pas des niveaux (un readme, une capture) sont écartés et comptés ; une sélection qui mélange des formats est refusée sans rien importer."

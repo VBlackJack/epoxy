@@ -19,7 +19,7 @@ export const TOP_BAR_HEIGHT_VAR = '--top-bar-height';
 
 /**
  * Keeps the CSS variable equal to the height of the header, so the board takes what the window really leaves: the
- * header wraps with the window width, the language and the endless seed box. Returns a function that stops watching.
+ * header's height follows the pointer type and the layout. Returns a function that stops watching.
  * A browser without ResizeObserver keeps the value of the style sheet.
  */
 export function watchTopBarHeight(topBar: HTMLElement, root: HTMLElement): () => void {

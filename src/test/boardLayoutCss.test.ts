@@ -288,7 +288,7 @@ describe('tablet on its side (text checks)', () => {
     }
   });
 
-  it('keeps this layout in full screen, only the header rules leaving it out', () => {
+  it('keeps this layout in full screen', () => {
     const inTablet = RULES.filter((r) => r.media.some((m) => m.includes(TABLET)));
     const header = /\.top-bar|\.brand-subtitle|\.top-controls|\.pack-box|#pack-select/;
     const play = inTablet.flatMap((r) => r.selectors).filter((s) => !header.test(s));
