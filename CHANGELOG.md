@@ -8,6 +8,7 @@ versions follow Semantic Versioning.
 ### Added
 
 - Circuit graphics style: a bright painted circuit board with its own blocks, objects and creatures, and a seventh painted hero, the Explorer. Choose it in the Appearance panel, in Options > Essential or with `G`.
+- Toy graphics style: a warm painted board of moulded plastic and painted wood with its own blocks, objects and creatures, and an eighth painted hero, the Astronaut. Choose it the same way.
 
 ### Fixed
 
