@@ -24,6 +24,9 @@
  * this module holds no colour of its own and works for any theme.
  */
 
+import { strokeCased } from './linkCasing';
+import type { LinkCasing } from './styles/painted/kitTypes';
+
 /** What a signal tile is drawn as. */
 export type SignalTileKind =
   | 'plate'
@@ -79,6 +82,8 @@ export interface SignalTileStyle {
   rounded: boolean;
   /** Shadow blur of a lit element in pixels; 0 draws no glow (flat). */
   glowBlurPx: number;
+  /** Dark line under the strokes of the wire, on floors too light to show it; absent elsewhere. */
+  casing?: LinkCasing;
 }
 
 /** A point of the unit square, as [u, v]. */
@@ -423,12 +428,12 @@ export function paintSignalTile(
     ctx.beginPath();
     segment(ctx, map, WIRE_TRACE_INSET_TILE, CENTRE_TILE, 1 - WIRE_TRACE_INSET_TILE, CENTRE_TILE);
     segment(ctx, map, CENTRE_TILE, WIRE_TRACE_INSET_TILE, CENTRE_TILE, 1 - WIRE_TRACE_INSET_TILE);
-    ctx.stroke();
+    strokeCased(ctx, style.casing, size);
     ctx.beginPath();
     ctx.arc(x + size * CENTRE_TILE, y + size * CENTRE_TILE, size * WIRE_NODE_RADIUS_TILE, 0, FULL_TURN);
     ctx.fillStyle = powered ? colors.lit : colors.box;
     ctx.fill();
-    ctx.stroke();
+    strokeCased(ctx, style.casing, size);
     ctx.restore();
     return;
   }

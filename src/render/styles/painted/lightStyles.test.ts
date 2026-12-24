@@ -16,7 +16,7 @@
 
 /// <reference types="node" />
 
-/** The painted circuit board style: its sheets, its cells on the board, its marks and the loading of its art. */
+/** The painted styles with a light floor: their sheets, their cells on the board, their marks and the loading of their art. */
 
 import { readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -36,25 +36,39 @@ import { drawArrow, drawLinkLine } from '../../../editor/editorOverlayPaint';
 import { drawMechanismLinksAndObjective, drawPlannedPath, type LinkOverlayEnv } from '../../pixelLinkOverlays';
 import { PixelRenderer } from '../../PixelRenderer';
 import { NEIGHBOUR, type TileNeighbours } from '../../tileNeighbours';
-import type { PaintedAtlas, RasterCells } from '../painted/atlasTypes';
-import { PAINTED_KITS } from '../painted/kits';
-import { composePaintedPainters, IRON_BAR } from '../painted/painters';
-import { withPaintedSurface } from '../painted/surface';
-import { createPaintedAtlasFrom, type AtlasImage } from '../painted/rasterAtlas';
+import type { PaintedAtlas, RasterCells } from './atlasTypes';
+import { PAINTED_KITS } from './kits';
+import { composePaintedPainters, IRON_BAR } from './painters';
+import { withPaintedSurface } from './surface';
+import { createPaintedAtlasFrom, type AtlasImage, type PaintedSheets } from './rasterAtlas';
 import { validRunewardArt } from '../runeward/runewardArtGuard';
 import { RUNEWARD_PAINTERS, type RunewardPaintEnv, type RunewardPainters } from '../runeward/runewardTiles';
 import dungeonHeroes from '../dungeon/assets/heroes.json';
 import dungeonTerrain from '../dungeon/assets/terrain.json';
-import { CIRCUIT_SHEETS } from './circuitArt';
-import heroes from './assets/heroes.json';
-import terrain from './assets/terrain.json';
+import { CIRCUIT_SHEETS } from '../circuit/circuitArt';
+import circuitHeroes from '../circuit/assets/heroes.json';
+import circuitTerrain from '../circuit/assets/terrain.json';
+import { TOY_SHEETS } from '../toy/toyArt';
+import toyHeroes from '../toy/assets/heroes.json';
+import toyTerrain from '../toy/assets/terrain.json';
 
-const DIR = dirname(fileURLToPath(import.meta.url));
+const STYLES_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
 const WEIGHT_CAP = 550_000;
-const STYLE: GraphicsStyle = 'circuit';
+/** One row per painted style with a light floor. */
+const LIGHT_STYLES = [
+  { id: 'circuit', name: 'Circuit', hero: 'hero_explorer', version: 'c1', sheets: CIRCUIT_SHEETS, terrain: circuitTerrain, heroes: circuitHeroes },
+  { id: 'toy', name: 'Toy', hero: 'hero_astronaut', version: 't1', sheets: TOY_SHEETS, terrain: toyTerrain, heroes: toyHeroes }
+] as const;
+type LightStyle = (typeof LIGHT_STYLES)[number];
 const TILE = 48;
 const MIN_MARK_CONTRAST = 3;
 const MAX_MARK_LUMINANCE = 0.17;
+const MIN_SIGN_CONTRAST = 4.5;
+/** Look-alikes whose mark took the colours of the walls. */
+const BADGED = [
+  ['tiles', 'dirt_cc2'], ['tiles', 'popup_wall_cc2'], ['tiles', 'block_barrier_floor'], ['tiles', 'transmogrifier_cc2_off'],
+  ['tiles', 'signal_gate_and_cc2'], ['items', 'steel_foil'], ['items', 'railroad_sign']
+] as const;
 const FACINGS = ['S', 'N', 'W', 'E'] as const;
 const PLAIN: TileNeighbours = { wallMask: 0, shadowMask: 0, hash: 7, cx: 2, cy: 3 };
 /** Cells the Dungeon sheet has no equivalent of, and the ids that draw them. */
@@ -90,10 +104,11 @@ function stubAtlas(version: string, ...manifests: readonly { readonly cells: obj
   };
 }
 
-const circuitStub = (): Stub => stubAtlas('c1', terrain, heroes);
+const lightStub = (row: LightStyle): Stub => stubAtlas(row.version, row.terrain, row.heroes);
 const dungeonStub = (): Stub => stubAtlas('d1', dungeonTerrain, dungeonHeroes);
+const stubs = (): Record<'dungeon' | 'circuit' | 'toy', Stub> => ({ dungeon: dungeonStub(), circuit: lightStub(LIGHT_STYLES[0]), toy: lightStub(LIGHT_STYLES[1]) });
 
-function renderer(style: GraphicsStyle = STYLE, atlases = { dungeon: dungeonStub(), circuit: circuitStub() }): PixelRenderer {
+function renderer(style: GraphicsStyle, atlases = stubs()): PixelRenderer {
   const made = new PixelRenderer();
   made.setStyle(style);
   made.setPaintedAtlases(atlases);
@@ -108,15 +123,15 @@ function drawn(of: PixelRenderer, tileId: string, nb: TileNeighbours = PLAIN, pa
 
 const cellNames = (lines: readonly string[]): string[] => lines.flatMap((line) => /^drawImage\(cell:([a-zA-Z0-9_]+)/.exec(line)?.[1] ?? []);
 
-const art = () => ConfigRegistry.getGame().runewardArtVariants!.circuit;
-const paintEnv = (): RunewardPaintEnv => ({ timeTick: 0, signalPowered: false, reducedMotion: true, cache: new Map(), art: withPaintedSurface(art(), circuitStub().cells, PAINTED_KITS.circuit, 'crypt') });
-const composed = (): RunewardPainters => composePaintedPainters(circuitStub().cells, PAINTED_KITS.circuit);
+const artOf = (row: LightStyle) => ConfigRegistry.getGame().runewardArtVariants![row.id];
+const paintEnv = (row: LightStyle): RunewardPaintEnv => ({ timeTick: 0, signalPowered: false, reducedMotion: true, cache: new Map(), art: withPaintedSurface(artOf(row), lightStub(row).cells, PAINTED_KITS[row.id], 'crypt') });
+const composed = (row: LightStyle): RunewardPainters => composePaintedPainters(lightStub(row).cells, PAINTED_KITS[row.id]);
 
-function painted(tables: RunewardPainters, kind: 'tiles' | 'items' | 'entities', id: string, dir: (typeof FACINGS)[number] = 'S'): string[] {
+function painted(row: LightStyle, tables: RunewardPainters, kind: 'tiles' | 'items' | 'entities', id: string, dir: (typeof FACINGS)[number] = 'S'): string[] {
   const { ctx, lines } = createRecordedContext();
-  if (kind === 'tiles') tables.tiles[id](ctx, 0, 0, TILE, 'all', PLAIN, paintEnv(), false, false);
-  else if (kind === 'items') tables.items[id](ctx, 0, 0, TILE, paintEnv());
-  else tables.entities[id](ctx, dir, 0, 0, TILE, paintEnv());
+  if (kind === 'tiles') tables.tiles[id](ctx, 0, 0, TILE, 'all', PLAIN, paintEnv(row), false, false);
+  else if (kind === 'items') tables.items[id](ctx, 0, 0, TILE, paintEnv(row));
+  else tables.entities[id](ctx, dir, 0, 0, TILE, paintEnv(row));
   return lines;
 }
 
@@ -128,20 +143,20 @@ function luminanceOf(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-const onFloor = (mark: string): number => (terrain.luminance.floor + 0.05) / (luminanceOf(mark) + 0.05);
+const onFloor = (row: LightStyle, mark: string): number => (row.terrain.luminance.floor + 0.05) / (luminanceOf(mark) + 0.05);
 
-function expectReadable(colour: string, what: string): void {
+function expectReadable(row: LightStyle, colour: string, what: string): void {
   expect(luminanceOf(colour), what).toBeLessThanOrEqual(MAX_MARK_LUMINANCE);
-  expect(onFloor(colour), what).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST);
+  expect(onFloor(row, colour), what).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST);
 }
 
 const strokes = (lines: readonly string[]): string[] => lines.flatMap((line) => /^strokeStyle = "(#[0-9a-f]{6})"/.exec(line)?.[1] ?? []);
 
-describe('circuit sheets and config', () => {
+describe.each(LIGHT_STYLES)('$id sheets and config', (row) => {
   beforeEach(() => loadTestConfigs());
 
   it('stays under the weight cap', () => {
-    const assets = join(DIR, 'assets');
+    const assets = join(STYLES_DIR, row.id, 'assets');
     const bytes = readdirSync(assets)
       .filter((file) => file.endsWith('.webp'))
       .reduce((total, file) => total + statSync(join(assets, file)).size, 0);
@@ -151,24 +166,24 @@ describe('circuit sheets and config', () => {
 
   it('gives every art variant usable colours and numbers', () => {
     const variants = Object.entries(ConfigRegistry.getGame().runewardArtVariants!);
-    expect(variants.map(([name]) => name)).toContain('circuit');
+    expect(variants.map(([name]) => name)).toContain(row.id);
     for (const [name, variant] of variants) expect(validRunewardArt(variant), name).not.toBeNull();
   });
 
   it('loads without a biome sheet', async () => {
-    expect(CIRCUIT_SHEETS.biomes).toBeUndefined();
+    expect((row.sheets as PaintedSheets).biomes).toBeUndefined();
     const image = (): AtlasImage => ({ src: '', decode: () => Promise.resolve() });
-    const atlas = createPaintedAtlasFrom(CIRCUIT_SHEETS, image);
+    const atlas = createPaintedAtlasFrom(row.sheets, image);
     await expect(atlas.load()).resolves.toBe(true);
     expect([atlas.ready, atlas.cells.has('floor')]).toEqual([true, true]);
   });
 });
 
-describe('circuit board', () => {
+describe.each(LIGHT_STYLES)('$id board', (row) => {
   beforeEach(() => loadTestConfigs());
 
   it('paints walls as their cell alone, without relief', () => {
-    const of = renderer();
+    const of = renderer(row.id);
     for (const wallMask of [0, NEIGHBOUR.S]) {
       const lines = drawn(of, 'wall', { ...PLAIN, wallMask });
       expect(cellNames(lines)).toEqual(['wall']);
@@ -183,40 +198,40 @@ describe('circuit board', () => {
   });
 
   it('paints the same board in every theme', () => {
-    const of = renderer();
+    const of = renderer(row.id);
     const before = ['floor', 'wall', 'water'].map((id) => drawn(of, id).join());
     of.setThemeId('magma_core');
     expect(['floor', 'wall', 'water'].map((id) => drawn(of, id).join())).toEqual(before);
   });
 
   it('keeps the exit still', () => {
-    const of = renderer();
+    const of = renderer(row.id);
     expect(cellNames(drawn(of, 'exit'))).toContain('exit');
     expect(drawn(of, 'exit', PLAIN, 'animated')).toEqual([]);
   });
 
   it('gives no secret away and draws nothing else like the floor', () => {
-    const of = renderer();
+    const of = renderer(row.id);
     expect(drawn(of, 'invisible_wall')).toEqual(drawn(of, 'floor'));
     expect(drawn(of, 'appearing_wall')).toEqual(drawn(of, 'floor'));
     expect(drawn(of, 'blue_wall_real')).toEqual(drawn(of, 'blue_wall_fake'));
     const floor = drawn(of, 'floor').join();
-    const alike = Object.keys(composed().tiles).filter((id) => drawn(of, id).join() === floor);
+    const alike = Object.keys(composed(row).tiles).filter((id) => drawn(of, id).join() === floor);
     expect(alike.sort()).toEqual(['appearing_wall', 'floor', 'invisible_wall']);
   });
 
   it('paints the cells of its own, look-alikes included', () => {
-    const tables = composed();
-    for (const [id, cell] of Object.entries(EXTRA_TILES)) expect(cellNames(painted(tables, 'tiles', id)), id).toContain(cell);
-    for (const id of EXTRA_ITEMS) expect(cellNames(painted(tables, 'items', id)), id).toEqual([id]);
+    const tables = composed(row);
+    for (const [id, cell] of Object.entries(EXTRA_TILES)) expect(cellNames(painted(row, tables, 'tiles', id)), id).toContain(cell);
+    for (const id of EXTRA_ITEMS) expect(cellNames(painted(row, tables, 'items', id)), id).toEqual([id]);
     for (const dir of FACINGS) {
-      expect(cellNames(painted(tables, 'entities', 'skitter', dir))).toEqual([`skitter_${dir}`]);
-      expect(cellNames(painted(tables, 'entities', 'rover', dir))).toEqual([`rover_${dir}`]);
+      expect(cellNames(painted(row, tables, 'entities', 'skitter', dir))).toEqual([`skitter_${dir}`]);
+      expect(cellNames(painted(row, tables, 'entities', 'rover', dir))).toEqual([`rover_${dir}`]);
     }
   });
 
   it('draws the water under the turtle in both passes', () => {
-    const of = renderer();
+    const of = renderer(row.id);
     for (const pass of ['static', 'animated'] as const) {
       const names = cellNames(drawn(of, 'turtle', PLAIN, pass));
       expect(names[0], pass).toBe('water');
@@ -225,21 +240,21 @@ describe('circuit board', () => {
   });
 
   it('draws every cell of its sheet and names no other', () => {
-    const tables = composed();
+    const tables = composed(row);
     const names = new Set<string>();
     for (const kind of ['tiles', 'items', 'entities'] as const) {
       for (const id of Object.keys(tables[kind])) {
-        for (const dir of FACINGS) for (const name of cellNames(painted(tables, kind, id, dir))) names.add(name);
+        for (const dir of FACINGS) for (const name of cellNames(painted(row, tables, kind, id, dir))) names.add(name);
       }
     }
     const trapShut = createRecordedContext();
-    tables.tiles.trap(trapShut.ctx, 0, 0, TILE, 'all', PLAIN, paintEnv(), false, true);
+    tables.tiles.trap(trapShut.ctx, 0, 0, TILE, 'all', PLAIN, paintEnv(row), false, true);
     for (const name of cellNames(trapShut.lines)) names.add(name);
-    expect([...names].sort()).toEqual(Object.keys(terrain.cells).sort());
+    expect([...names].sort()).toEqual(Object.keys(row.terrain.cells).sort());
   });
 
   it('keeps a painter for every id the Runeward tables have, but the mirror players', () => {
-    const tables = composed();
+    const tables = composed(row);
     for (const kind of ['tiles', 'items', 'entities'] as const) {
       const expected = Object.keys(RUNEWARD_PAINTERS[kind]).filter((id) => id !== 'mirror_chip' && id !== 'mirror_melinda');
       expect(Object.keys(tables[kind]).sort()).toEqual(expected.sort());
@@ -247,86 +262,130 @@ describe('circuit board', () => {
   });
 });
 
-describe('circuit marks on the light floor', () => {
+describe.each(LIGHT_STYLES)('$id marks on the light floor', (row) => {
   beforeEach(() => loadTestConfigs());
 
   it('draws thin walls as dark bars with a light centre', () => {
-    const bar = PAINTED_KITS.circuit.marks.ironBar;
-    expectReadable(bar.body, 'bar body');
-    expectReadable(art().device.thinWall!.base, 'thin wall colour');
+    const bar = PAINTED_KITS[row.id].marks.ironBar;
+    expectReadable(row, bar.body, 'bar body');
+    expectReadable(row, artOf(row).device.thinWall!.base, 'thin wall colour');
     expect(luminanceOf(bar.line!)).toBeGreaterThan(luminanceOf(bar.body));
-    const tile = drawn(renderer(), 'thin_wall_n');
+    const tile = drawn(renderer(row.id), 'thin_wall_n');
     const panel = createRecordedContext();
-    renderer().drawPanelBars(panel.ctx, ['N'], 0, 0, TILE);
+    renderer(row.id).drawPanelBars(panel.ctx, ['N'], 0, 0, TILE);
     for (const lines of [tile, panel.lines]) {
       for (const colour of [bar.outline, bar.body, bar.line!]) expect(lines).toContain(`fillStyle = "${colour}"`);
       expect(lines).not.toContain(`fillStyle = "${IRON_BAR.body}"`);
     }
   });
 
+  it('draws the bars of a hold door dark enough for the floor', () => {
+    expectReadable(row, artOf(row).gate.bar, 'hold door bar');
+  });
+
+  it('gives the wall coloured look-alike badges a dark disc with a light sign', () => {
+    const badge = PAINTED_KITS[row.id].marks.lookAlikeBadge!;
+    expect(contrastOf(rgbOf(badge.ink), rgbOf(badge.fill))).toBeGreaterThanOrEqual(MIN_SIGN_CONTRAST);
+    expect(onFloor(row, badge.fill)).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST);
+    const tables = composed(row);
+    const wall = artOf(row).wall;
+    for (const [kind, id] of BADGED) {
+      const lines = painted(row, tables, kind, id);
+      expect(lines, id).toContain(`fillStyle = "${badge.fill}"`);
+      expect(lines.join('\n'), id).toContain(`"${badge.ink}"`);
+      expect(lines, id).not.toContain(`fillStyle = "${wall.topLight}"`);
+    }
+  });
+
+  it('cases the floor wire so that lit and unpowered read and differ', () => {
+    const { linkCasing, wireIdle } = PAINTED_KITS[row.id].marks;
+    const casing = rgbOf(linkCasing!.color);
+    const { lit } = artOf(row).signal;
+    expect(contrastOf(casing, floorGrey(row))).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST);
+    expect(contrastOf(rgbOf(lit), casing)).toBeGreaterThanOrEqual(MIN_SIGN_CONTRAST);
+    expect(contrastOf(rgbOf(wireIdle!), casing)).toBeGreaterThanOrEqual(2);
+    expect(contrastOf(rgbOf(wireIdle!), casing)).toBeLessThanOrEqual(3);
+    for (const [signalPowered, colour] of [[false, wireIdle!], [true, lit]] as const) {
+      const { ctx, lines } = createRecordedContext();
+      composed(row).tiles.signal_wire_floor(ctx, 0, 0, TILE, 'all', PLAIN, { ...paintEnv(row), signalPowered }, false, false);
+      const made = strokedWith(lines);
+      // The trace and the node, each cased: a wider dark stroke, then the colour of the state.
+      expect(made.map((stroke) => stroke.color)).toEqual([linkCasing!.color, colour, linkCasing!.color, colour]);
+      expect(made[0].width).toBeGreaterThan(made[1].width);
+      expect(made[2].width).toBeGreaterThan(made[3].width);
+    }
+  });
+
+  it('leaves the floor wire and the badges of the other styles as they were', () => {
+    const dungeon = composePaintedPainters(dungeonStub().cells, PAINTED_KITS.dungeon);
+    expect(dungeon.tiles.signal_wire_floor).toBe(RUNEWARD_PAINTERS.tiles.signal_wire_floor);
+    for (const style of ['runeward', 'runeward_dungeon'] as const) {
+      expect(drawn(renderer(style), 'signal_wire_floor').join()).not.toContain(PAINTED_KITS[row.id].marks.linkCasing!.color);
+      expect(drawn(renderer(style), 'dirt_cc2').join()).not.toContain(PAINTED_KITS[row.id].marks.lookAlikeBadge!.ink);
+    }
+  });
+
   it('outlines a recessed wall', () => {
-    const colours = strokes(drawn(renderer(), 'recessed_wall'));
-    expect(colours).toEqual([art().mark.recessedWall.dark, art().mark.recessedWall.light]);
-    for (const colour of colours) expectReadable(colour, 'recessed wall line');
+    const colours = strokes(drawn(renderer(row.id), 'recessed_wall'));
+    expect(colours).toEqual([artOf(row).mark.recessedWall.dark, artOf(row).mark.recessedWall.light]);
+    for (const colour of colours) expectReadable(row, colour, 'recessed wall line');
   });
 
   it('marks the hidden walls for the eye boots', () => {
-    const of = renderer();
+    const of = renderer(row.id);
     for (const id of ['invisible_wall', 'appearing_wall']) {
       const colours = strokes(drawn(of, id, PLAIN, 'all', true));
       expect(colours, id).toHaveLength(1);
-      expectReadable(colours[0], id);
+      expectReadable(row, colours[0], id);
     }
   });
 
   it('dashes the ghost of an open coloured toggle wall', () => {
-    const of = renderer();
+    const of = renderer(row.id);
     for (const colour of ['red', 'blue', 'yellow'] as const) {
-      const ink = art().keys[colour].main;
+      const ink = artOf(row).keys[colour].main;
       expect(strokes(drawn(of, `toggle_wall_${colour}_open`)), colour).toContain(ink);
-      expectReadable(ink, colour);
+      expectReadable(row, ink, colour);
     }
-    expectReadable(art().keys.green.main, 'green');
+    expectReadable(row, artOf(row).keys.green.main, 'green');
   });
 });
 
-describe('painted sheets by style and hero', () => {
+describe.each(LIGHT_STYLES)('painted sheets by style and hero: $id', (row) => {
   beforeEach(() => loadTestConfigs());
 
   it('loads the sheets of the shown hero only', () => {
-    const atlases = { dungeon: dungeonStub(), circuit: circuitStub() };
+    const atlases = stubs();
     const of = renderer('modern', atlases);
-    expect(atlases.circuit.loadHeroes).not.toHaveBeenCalled();
-    expect(atlases.dungeon.loadHeroes).not.toHaveBeenCalled();
-    of.setPlayerSkin('hero_explorer');
+    for (const atlas of Object.values(atlases)) expect(atlas.loadHeroes).not.toHaveBeenCalled();
+    of.setPlayerSkin(row.hero);
     void of.ensureHeroArt();
-    expect(atlases.circuit.loadHeroes).toHaveBeenCalled();
-    expect(atlases.dungeon.loadHeroes).not.toHaveBeenCalled();
+    for (const [id, atlas] of Object.entries(atlases)) expect(atlas.loadHeroes.mock.calls.length > 0, id).toBe(id === row.id);
   });
 
   it('keys the appearance by the sheets of the shown hero', () => {
-    const of = renderer();
-    expect(of.getAppearanceKey()).toContain('heroc1');
+    const of = renderer(row.id);
+    expect(of.getAppearanceKey()).toContain(`hero${row.version}`);
     of.setPlayerSkin('hero_knight');
     expect(of.getAppearanceKey()).toContain('herod1');
   });
 
   it('frees the cells of a painted style left for another one', () => {
-    const atlases = { dungeon: dungeonStub(), circuit: circuitStub() };
-    const of = renderer(STYLE, atlases);
+    const atlases = stubs();
+    const of = renderer(row.id, atlases);
     of.setStyle('runeward_dungeon');
-    expect(atlases.circuit.releaseCells).toHaveBeenCalledTimes(1);
+    expect(atlases[row.id].releaseCells).toHaveBeenCalledTimes(1);
     expect(atlases.dungeon.releaseCells).not.toHaveBeenCalled();
-    of.setStyle(STYLE);
+    of.setStyle(row.id);
     expect(atlases.dungeon.releaseCells).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the cells the shown hero still needs', () => {
-    const atlases = { dungeon: dungeonStub(), circuit: circuitStub() };
-    const of = renderer(STYLE, atlases);
-    of.setPlayerSkin('hero_explorer');
+    const atlases = stubs();
+    const of = renderer(row.id, atlases);
+    of.setPlayerSkin(row.hero);
     of.setStyle('modern');
-    expect(atlases.circuit.releaseCells).not.toHaveBeenCalled();
+    expect(atlases[row.id].releaseCells).not.toHaveBeenCalled();
   });
 });
 
@@ -396,17 +455,17 @@ function contrastOf(a: Rgb, b: Rgb): number {
   return (high + 0.05) / (low + 0.05);
 }
 /** The grey of the floor's measured luminance. */
-function floorGrey(): Rgb {
-  const channel = 255 * (1.055 * terrain.luminance.floor ** (1 / 2.4) - 0.055);
+function floorGrey(row: LightStyle): Rgb {
+  const channel = 255 * (1.055 * row.terrain.luminance.floor ** (1 / 2.4) - 0.055);
   return [channel, channel, channel];
 }
 
-describe('circuit links and path on the light floor', () => {
+describe.each(LIGHT_STYLES)('$id links and path on the light floor', (row) => {
   beforeEach(() => loadTestConfigs());
 
   it('cases every link, the path and the objective ring at 3:1 on both sides, in every theme', () => {
-    const casingColour = PAINTED_KITS.circuit.marks.linkCasing!.color;
-    const of = renderer();
+    const casingColour = PAINTED_KITS[row.id].marks.linkCasing!.color;
+    const of = renderer(row.id);
     for (const theme of Object.keys(ConfigRegistry.getGame().themes!)) {
       of.setThemeId(theme);
       const made = strokedWith(overlayLines(of));
@@ -416,16 +475,16 @@ describe('circuit links and path on the light floor', () => {
       for (const at of casings) {
         const [dark, light] = [made[at], made[at + 1]];
         expect(light.alpha, theme).toBe(dark.alpha);
-        const under = over(rgbOf(dark.color), dark.alpha, floorGrey());
-        expect(contrastOf(under, floorGrey()), `casing ${theme} ${light.color}`).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST);
+        const under = over(rgbOf(dark.color), dark.alpha, floorGrey(row));
+        expect(contrastOf(under, floorGrey(row)), `casing ${theme} ${light.color}`).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST);
         expect(contrastOf(over(rgbOf(light.color), light.alpha, under), under), `line ${theme} ${light.color}`).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST);
       }
     }
   });
 
   it('adds the casing strokes and nothing else to the overlays', () => {
-    const casing = PAINTED_KITS.circuit.marks.linkCasing!;
-    const of = renderer();
+    const casing = PAINTED_KITS[row.id].marks.linkCasing!;
+    const of = renderer(row.id);
     const plain = strokedWith(overlayLines(of, false));
     expect(plain.length).toBeGreaterThan(0);
     expect(strokedWith(overlayLines(of)).filter((stroke) => stroke.color !== casing.color || stroke.width < TILE * casing.extraWidthTile)).toEqual(plain);
@@ -435,19 +494,19 @@ describe('circuit links and path on the light floor', () => {
     const of = renderer(style);
     expect(of.linkCasing()).toBeUndefined();
     expect(overlayLines(of)).toEqual(overlayLines(of, false));
-    expect(overlayLines(of).join('\n')).not.toContain(PAINTED_KITS.circuit.marks.linkCasing!.color);
+    expect(overlayLines(of).join('\n')).not.toContain(PAINTED_KITS[row.id].marks.linkCasing!.color);
   });
 
   it('keeps the objective halo dark and its ring light', () => {
-    const palette = (renderer() as unknown as { pal(): Record<string, string> }).pal();
-    expectReadable(palette.objectiveHalo, 'halo');
-    expect(luminanceOf(palette.objectiveRing)).toBeGreaterThan(terrain.luminance.floor);
+    const palette = (renderer(row.id) as unknown as { pal(): Record<string, string> }).pal();
+    expectReadable(row, palette.objectiveHalo, 'halo');
+    expect(luminanceOf(palette.objectiveRing)).toBeGreaterThan(row.terrain.luminance.floor);
   });
 
   it('marks a fake blue wall of the editor in its own bright yellow', () => {
-    const mark = PAINTED_KITS.circuit.marks.fakeWall!;
-    expect((luminanceOf(mark) + 0.05) / (terrain.luminance.blue_wall + 0.05)).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST);
-    const of = renderer();
+    const mark = PAINTED_KITS[row.id].marks.fakeWall!;
+    expect((luminanceOf(mark) + 0.05) / (row.terrain.luminance.blue_wall + 0.05)).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST);
+    const of = renderer(row.id);
     expect(drawn(of, 'blue_wall_fake', PLAIN, 'all', true)).toContain(`fillStyle = "${mark}"`);
     expect(drawn(of, 'blue_wall_real', PLAIN, 'all', true)).not.toContain(`fillStyle = "${mark}"`);
     expect(drawn(of, 'blue_wall_fake')).toEqual(drawn(of, 'blue_wall_real'));
@@ -455,11 +514,11 @@ describe('circuit links and path on the light floor', () => {
   });
 });
 
-describe('circuit links of the editor', () => {
+describe.each(LIGHT_STYLES)('$id links of the editor', (row) => {
   beforeEach(() => loadTestConfigs());
 
   it('cases the link lines and arrows, and leaves them as they were without a casing', () => {
-    const casing = renderer().linkCasing()!;
+    const casing = renderer(row.id).linkCasing()!;
     expect(renderer('runeward_dungeon').linkCasing()).toBeUndefined();
     for (const draw of [
       (ctx: CanvasRenderingContext2D, made?: typeof casing) => drawLinkLine(ctx, '#ffb300', 0, 0, 1, 1, TILE, made),

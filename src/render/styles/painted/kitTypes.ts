@@ -16,6 +16,7 @@
 
 /** What tells one set of painted sheets from another for the shared painters. Types only. */
 
+import type { MarkColours } from '../../cc2Marks';
 import type { DungeonBiome } from '../../renderSettings';
 import type { RasterCells } from './atlasTypes';
 
@@ -68,6 +69,10 @@ export interface PaintedKit {
     readonly linkCasing?: LinkCasing;
     /** Colour of the editor's mark on a fake blue wall; the palette yellow when absent. */
     readonly fakeWall?: string;
+    /** Disc and sign of the look-alike badges that otherwise take the wall colours; absent where those read. */
+    readonly lookAlikeBadge?: MarkColours;
+    /** A signal wire on the floor while unpowered, where it is cased; the signal idle colour when absent. */
+    readonly wireIdle?: string;
   };
   /** Null where the exit is a still picture. */
   readonly exitBreath: ExitBreath | null;

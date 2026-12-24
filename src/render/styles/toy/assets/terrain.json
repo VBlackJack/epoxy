@@ -1,0 +1,587 @@
+{
+ "cell": 96,
+ "width": 1568,
+ "height": 1320,
+ "cells": {
+  "floor": [
+   4,
+   4,
+   4
+  ],
+  "water": [
+   396,
+   4,
+   4
+  ],
+  "lava": [
+   788,
+   4,
+   4
+  ],
+  "ice": [
+   1180,
+   4,
+   4
+  ],
+  "earth": [
+   4,
+   396,
+   2
+  ],
+  "gravel": [
+   204,
+   396,
+   2
+  ],
+  "slime": [
+   404,
+   396,
+   2
+  ],
+  "sand": [
+   604,
+   396,
+   2
+  ],
+  "door_red": [
+   804,
+   396
+  ],
+  "door_blue": [
+   908,
+   396
+  ],
+  "door_yellow": [
+   1012,
+   396
+  ],
+  "door_green": [
+   1116,
+   396
+  ],
+  "wall": [
+   1220,
+   396
+  ],
+  "socket": [
+   1324,
+   396
+  ],
+  "exit": [
+   1428,
+   396
+  ],
+  "force_plate": [
+   4,
+   596
+  ],
+  "dirt_block": [
+   108,
+   596
+  ],
+  "steel_wall": [
+   212,
+   596
+  ],
+  "blue_wall": [
+   316,
+   596
+  ],
+  "gate_closed": [
+   420,
+   596
+  ],
+  "gate_open": [
+   524,
+   596
+  ],
+  "key_red": [
+   628,
+   596
+  ],
+  "key_blue": [
+   732,
+   596
+  ],
+  "key_yellow": [
+   836,
+   596
+  ],
+  "key_green": [
+   940,
+   596
+  ],
+  "chip": [
+   1044,
+   596
+  ],
+  "boots_water": [
+   1148,
+   596
+  ],
+  "boots_fire": [
+   1252,
+   596
+  ],
+  "boots_ice": [
+   1356,
+   596
+  ],
+  "boots_force": [
+   1460,
+   596
+  ],
+  "bomb": [
+   4,
+   700
+  ],
+  "boots_speed": [
+   108,
+   700
+  ],
+  "boots_pull": [
+   212,
+   700
+  ],
+  "hurl_stone": [
+   316,
+   700
+  ],
+  "ward": [
+   420,
+   700
+  ],
+  "pocket_gate": [
+   524,
+   700
+  ],
+  "slow_time": [
+   628,
+   700
+  ],
+  "boots_eye": [
+   732,
+   700
+  ],
+  "button_green": [
+   836,
+   700
+  ],
+  "button_blue": [
+   940,
+   700
+  ],
+  "button_brown": [
+   1044,
+   700
+  ],
+  "button_red": [
+   1148,
+   700
+  ],
+  "teleport": [
+   1252,
+   700
+  ],
+  "trap_open": [
+   1356,
+   700
+  ],
+  "trap_shut": [
+   1460,
+   700
+  ],
+  "turtle": [
+   4,
+   804
+  ],
+  "ice_block": [
+   108,
+   804
+  ],
+  "grate": [
+   212,
+   804
+  ],
+  "grate_lit": [
+   316,
+   804
+  ],
+  "thief": [
+   420,
+   804
+  ],
+  "thief_keys": [
+   524,
+   804
+  ],
+  "hint": [
+   628,
+   804
+  ],
+  "clone_machine": [
+   732,
+   804
+  ],
+  "transmogrifier": [
+   836,
+   804
+  ],
+  "charge": [
+   940,
+   804
+  ],
+  "charge_lit": [
+   1044,
+   804
+  ],
+  "toll_token": [
+   1148,
+   804
+  ],
+  "recessed_wall": [
+   1252,
+   804
+  ],
+  "bug_S": [
+   1356,
+   804
+  ],
+  "bug_N": [
+   1460,
+   804
+  ],
+  "bug_W": [
+   4,
+   908
+  ],
+  "bug_E": [
+   108,
+   908
+  ],
+  "tank_S": [
+   212,
+   908
+  ],
+  "tank_N": [
+   316,
+   908
+  ],
+  "tank_W": [
+   420,
+   908
+  ],
+  "tank_E": [
+   524,
+   908
+  ],
+  "walker_S": [
+   628,
+   908
+  ],
+  "walker_N": [
+   732,
+   908
+  ],
+  "walker_W": [
+   836,
+   908
+  ],
+  "walker_E": [
+   940,
+   908
+  ],
+  "glider_S": [
+   1044,
+   908
+  ],
+  "glider_N": [
+   1148,
+   908
+  ],
+  "glider_W": [
+   1252,
+   908
+  ],
+  "glider_E": [
+   1356,
+   908
+  ],
+  "paramecium_S": [
+   1460,
+   908
+  ],
+  "paramecium_N": [
+   4,
+   1012
+  ],
+  "paramecium_W": [
+   108,
+   1012
+  ],
+  "paramecium_E": [
+   212,
+   1012
+  ],
+  "pink_ball_S": [
+   316,
+   1012
+  ],
+  "pink_ball_N": [
+   420,
+   1012
+  ],
+  "pink_ball_W": [
+   524,
+   1012
+  ],
+  "pink_ball_E": [
+   628,
+   1012
+  ],
+  "teeth_S": [
+   732,
+   1012
+  ],
+  "teeth_N": [
+   836,
+   1012
+  ],
+  "teeth_W": [
+   940,
+   1012
+  ],
+  "teeth_E": [
+   1044,
+   1012
+  ],
+  "teeth_shy_S": [
+   1148,
+   1012
+  ],
+  "teeth_shy_N": [
+   1252,
+   1012
+  ],
+  "teeth_shy_W": [
+   1356,
+   1012
+  ],
+  "teeth_shy_E": [
+   1460,
+   1012
+  ],
+  "fireball_S": [
+   4,
+   1116
+  ],
+  "fireball_N": [
+   108,
+   1116
+  ],
+  "fireball_W": [
+   212,
+   1116
+  ],
+  "fireball_E": [
+   316,
+   1116
+  ],
+  "blob_S": [
+   420,
+   1116
+  ],
+  "blob_N": [
+   524,
+   1116
+  ],
+  "blob_W": [
+   628,
+   1116
+  ],
+  "blob_E": [
+   732,
+   1116
+  ],
+  "wisp_S": [
+   836,
+   1116
+  ],
+  "wisp_N": [
+   940,
+   1116
+  ],
+  "wisp_W": [
+   1044,
+   1116
+  ],
+  "wisp_E": [
+   1148,
+   1116
+  ],
+  "lurker_S": [
+   1252,
+   1116
+  ],
+  "lurker_N": [
+   1356,
+   1116
+  ],
+  "lurker_W": [
+   1460,
+   1116
+  ],
+  "lurker_E": [
+   4,
+   1220
+  ],
+  "rover_S": [
+   108,
+   1220
+  ],
+  "rover_N": [
+   212,
+   1220
+  ],
+  "rover_W": [
+   316,
+   1220
+  ],
+  "rover_E": [
+   420,
+   1220
+  ],
+  "skitter_S": [
+   524,
+   1220
+  ],
+  "skitter_N": [
+   628,
+   1220
+  ],
+  "skitter_W": [
+   732,
+   1220
+  ],
+  "skitter_E": [
+   836,
+   1220
+  ]
+ },
+ "luminance": {
+  "floor": 0.7395,
+  "water": 0.2975,
+  "lava": 0.306,
+  "ice": 0.6393,
+  "earth": 0.182,
+  "gravel": 0.2338,
+  "slime": 0.5585,
+  "sand": 0.4337,
+  "door_red": 0.2926,
+  "door_blue": 0.3043,
+  "door_yellow": 0.4896,
+  "door_green": 0.3803,
+  "wall": 0.1721,
+  "socket": 0.2829,
+  "exit": 0.4634,
+  "force_plate": 0.0759,
+  "dirt_block": 0.383,
+  "steel_wall": 0.0599,
+  "blue_wall": 0.114,
+  "gate_closed": 0.2699,
+  "gate_open": 0.625,
+  "key_red": 0.1851,
+  "key_blue": 0.1467,
+  "key_yellow": 0.5349,
+  "key_green": 0.3062,
+  "chip": 0.297,
+  "boots_water": 0.2098,
+  "boots_fire": 0.2268,
+  "boots_ice": 0.3873,
+  "boots_force": 0.2519,
+  "bomb": 0.1142,
+  "boots_speed": 0.3162,
+  "boots_pull": 0.1828,
+  "hurl_stone": 0.1571,
+  "ward": 0.3708,
+  "pocket_gate": 0.1712,
+  "slow_time": 0.3687,
+  "boots_eye": 0.1765,
+  "button_green": 0.4305,
+  "button_blue": 0.3261,
+  "button_brown": 0.2959,
+  "button_red": 0.3302,
+  "teleport": 0.3765,
+  "trap_open": 0.2676,
+  "trap_shut": 0.2603,
+  "turtle": 0.3218,
+  "ice_block": 0.535,
+  "grate": 0.1275,
+  "grate_lit": 0.226,
+  "thief": 0.2095,
+  "thief_keys": 0.3138,
+  "hint": 0.2964,
+  "clone_machine": 0.363,
+  "transmogrifier": 0.4358,
+  "charge": 0.3071,
+  "charge_lit": 0.3226,
+  "toll_token": 0.4453,
+  "recessed_wall": 0.3125,
+  "bug_S": 0.1816,
+  "bug_N": 0.1468,
+  "bug_W": 0.1736,
+  "bug_E": 0.1646,
+  "tank_S": 0.1489,
+  "tank_N": 0.1124,
+  "tank_W": 0.1274,
+  "tank_E": 0.1254,
+  "walker_S": 0.2313,
+  "walker_N": 0.1969,
+  "walker_W": 0.2085,
+  "walker_E": 0.2044,
+  "glider_S": 0.3799,
+  "glider_N": 0.3316,
+  "glider_W": 0.3115,
+  "glider_E": 0.3203,
+  "paramecium_S": 0.4647,
+  "paramecium_N": 0.3923,
+  "paramecium_W": 0.3683,
+  "paramecium_E": 0.3805,
+  "pink_ball_S": 0.2304,
+  "pink_ball_N": 0.2363,
+  "pink_ball_W": 0.2298,
+  "pink_ball_E": 0.2289,
+  "teeth_S": 0.2572,
+  "teeth_N": 0.1811,
+  "teeth_W": 0.2199,
+  "teeth_E": 0.2213,
+  "teeth_shy_S": 0.4133,
+  "teeth_shy_N": 0.3839,
+  "teeth_shy_W": 0.4166,
+  "teeth_shy_E": 0.421,
+  "fireball_S": 0.3453,
+  "fireball_N": 0.2542,
+  "fireball_W": 0.3168,
+  "fireball_E": 0.3093,
+  "blob_S": 0.4536,
+  "blob_N": 0.4802,
+  "blob_W": 0.4604,
+  "blob_E": 0.4604,
+  "wisp_S": 0.4083,
+  "wisp_N": 0.4181,
+  "wisp_W": 0.4037,
+  "wisp_E": 0.4042,
+  "lurker_S": 0.1491,
+  "lurker_N": 0.1232,
+  "lurker_W": 0.1406,
+  "lurker_E": 0.142,
+  "rover_S": 0.3561,
+  "rover_N": 0.3361,
+  "rover_W": 0.3174,
+  "rover_E": 0.3209,
+  "skitter_S": 0.1453,
+  "skitter_N": 0.1397,
+  "skitter_W": 0.1436,
+  "skitter_E": 0.1397
+ }
+}

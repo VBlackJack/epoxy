@@ -37,7 +37,7 @@ import { WIRED_BASE_TILE, WIRED_SHAPE_OF_TILE } from './wiredArt';
 import { NEIGHBOUR, type TileNeighbours } from './tileNeighbours';
 
 /** The styles drawn by vector painters. The sprite styles (retro, retro32) compose layers, tested apart below. */
-const STYLES: readonly GraphicsStyle[] = ['modern', 'runeward', 'runeward_parchment', 'runeward_dungeon', 'circuit'];
+const STYLES: readonly GraphicsStyle[] = ['modern', 'runeward', 'runeward_parchment', 'runeward_dungeon', 'circuit', 'toy'];
 const TILE_SIZE = 48;
 const ORIGIN = 0;
 const NEIGHBOURS: TileNeighbours = { wallMask: 0, shadowMask: NEIGHBOUR.N, hash: 7, cx: 2, cy: 3 };

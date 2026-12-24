@@ -64,6 +64,11 @@ describe('theme change outside the board', () => {
     const { rebuildHudIcons, updateHUD, editor } = themeChanged('circuit');
     for (const call of [rebuildHudIcons, updateHUD, editor.buildUI, editor.render]) expect(call).not.toHaveBeenCalled();
   });
+
+  it('leaves them alone in the Toy style, whose painted art has no biome', () => {
+    const { rebuildHudIcons, updateHUD, editor } = themeChanged('toy');
+    for (const call of [rebuildHudIcons, updateHUD, editor.buildUI, editor.render]) expect(call).not.toHaveBeenCalled();
+  });
 });
 
 describe('character choice', () => {

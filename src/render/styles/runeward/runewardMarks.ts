@@ -26,6 +26,7 @@ import type { RunewardArtConfig, RunewardKeyColour } from '../../../core/types';
 import { paintColorGlyph } from '../../colorGlyph';
 import { BUTTON_GLYPH_KEYS } from '../../paletteKeys';
 import { paintSignalTile, SIGNAL_TILE_KINDS, type SignalTileColors, type SignalTileStyle } from '../../signalTilePainter';
+import type { LinkCasing } from '../painted/kitTypes';
 import type { TileNeighbours } from '../../tileNeighbours';
 import { INK, inkUnit } from './runewardInk';
 import { paintButton } from './runewardMechanisms';
@@ -630,17 +631,20 @@ export const FLOATING_BLOCK_COLOURS: Readonly<Record<string, RunewardKeyColour>>
 /** The signal symbols keep the shape of the shared drawing: rounded boxes, and no glow (the lit colour carries the state). */
 const SIGNAL_STYLE: SignalTileStyle = { rounded: true, glowBlurPx: 0 };
 
-/** The Runeward floor with the shared signal symbol drawn over it in the art's signal colours. */
-function signalTile(id: string): RunewardTilePainter {
+/**
+ * The Runeward floor with the shared signal symbol drawn over it in the art's signal colours. A light floor hands in
+ * a casing for the wire, and its own unpowered colour.
+ */
+export function signalTile(id: string, casing?: LinkCasing, wireIdle?: string): RunewardTilePainter {
   const kind = SIGNAL_TILE_KINDS[id];
   return (ctx, x, y, size, pass, nb, env) => {
     if (pass === 'animated') return;
     const { box, idle, lit } = env.art.signal;
-    const colors: SignalTileColors = { box, idle, lit };
+    const colors: SignalTileColors = { box, idle: wireIdle ?? idle, lit };
     ctx.save();
     ctx.translate(x, y);
     paintFloor(ctx, size, env.art, nb);
-    paintSignalTile(ctx, 0, 0, size, kind, env.signalPowered, colors, SIGNAL_STYLE, env.signalCount);
+    paintSignalTile(ctx, 0, 0, size, kind, env.signalPowered, colors, { ...SIGNAL_STYLE, casing }, env.signalCount);
     ctx.restore();
   };
 }

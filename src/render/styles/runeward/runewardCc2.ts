@@ -22,15 +22,26 @@
  * through glass, with Melinda's bow on the mirror Melinda and a pale dot on both.
  */
 
-import { MIRROR_MARK_COLOURS, MIRROR_PLAYER_ALPHA, paintMelindaBow, paintMonsterDot } from '../../cc2Marks';
+import { MIRROR_MARK_COLOURS, MIRROR_PLAYER_ALPHA, paintMelindaBow, paintMonsterDot, type MarkColours } from '../../cc2Marks';
 import { completePose } from './runewardCharacter';
 import { runewardClockMs, type RunewardPaintEnv } from './runewardEnv';
 import { paintMage } from './runewardPainters';
-import { CC2_ENTITY_ITEM_ART, CC2_ITEM_VARIANTS, CC2_TERRAIN_VARIANTS, drawsMark, paintCc2Mark, runewardMarkColours } from '../../cc2Variants';
+import { CC2_ENTITY_ITEM_ART, CC2_ITEM_VARIANTS, CC2_TERRAIN_VARIANTS, drawsMark, paintCc2Mark, runewardMarkColours, type Cc2Mark } from '../../cc2Variants';
 import type { RunewardEntityPainter, RunewardItemPainter, RunewardTilePainter } from './runewardTiles';
 
+/** The look-alike marks the Runeward art draws in the colours of its walls. */
+const WALL_COLOURED_MARKS: ReadonlySet<Cc2Mark> = new Set<Cc2Mark>(['cc2', 'barrier', 'off', 'foil', 'rail']);
+
+/** The colours of a mark: those of the art, but `badge` for a wall coloured mark when the style hands one in. */
+function markColours(art: RunewardPaintEnv['art'], mark: Cc2Mark, badge: MarkColours | undefined): MarkColours {
+  return badge && WALL_COLOURED_MARKS.has(mark) ? badge : runewardMarkColours(art, mark);
+}
+
 /** The look-alike tiles over the painters of the tiles they resemble; a base without a painter leaves its look-alike out. */
-export function variantTilePainters(base: Readonly<Record<string, RunewardTilePainter>>): Record<string, RunewardTilePainter> {
+export function variantTilePainters(
+  base: Readonly<Record<string, RunewardTilePainter>>,
+  badge?: MarkColours
+): Record<string, RunewardTilePainter> {
   const painters: Record<string, RunewardTilePainter> = {};
   for (const [id, variant] of Object.entries(CC2_TERRAIN_VARIANTS)) {
     const under = base[variant.base];
@@ -38,7 +49,7 @@ export function variantTilePainters(base: Readonly<Record<string, RunewardTilePa
     painters[id] = (ctx, x, y, size, pass, neighbours, env, isEditor, isClosedTrap) => {
       under(ctx, x, y, size, pass, neighbours, env, isEditor, isClosedTrap);
       if (pass !== 'animated' && drawsMark(variant.mark, { isEditor: false, importedLevel: env.hideLookAlikeMarks === true })) {
-        paintCc2Mark(ctx, variant.mark, x, y, size, runewardMarkColours(env.art, variant.mark));
+        paintCc2Mark(ctx, variant.mark, x, y, size, markColours(env.art, variant.mark, badge));
       }
     };
   }
@@ -46,7 +57,10 @@ export function variantTilePainters(base: Readonly<Record<string, RunewardTilePa
 }
 
 /** The look-alike items over the painters of the items they resemble; a base without a painter leaves its look-alike out. */
-export function variantItemPainters(base: Readonly<Record<string, RunewardItemPainter>>): Record<string, RunewardItemPainter> {
+export function variantItemPainters(
+  base: Readonly<Record<string, RunewardItemPainter>>,
+  badge?: MarkColours
+): Record<string, RunewardItemPainter> {
   const painters: Record<string, RunewardItemPainter> = {};
   for (const [id, variant] of Object.entries(CC2_ITEM_VARIANTS)) {
     // A no-sign over a look-alike (the hiking boots) sits on the painter of that look-alike, listed before it.
@@ -56,7 +70,7 @@ export function variantItemPainters(base: Readonly<Record<string, RunewardItemPa
     painters[id] = (ctx, x, y, size, env) => {
       under?.(ctx, x, y, size, env);
       if (drawsMark(variant.mark, { isEditor: false, importedLevel: env.hideLookAlikeMarks === true })) {
-        paintCc2Mark(ctx, variant.mark, x, y, size, runewardMarkColours(env.art, variant.mark));
+        paintCc2Mark(ctx, variant.mark, x, y, size, markColours(env.art, variant.mark, badge));
       }
     };
   }

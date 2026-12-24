@@ -112,6 +112,7 @@ import { SokobanSkinLoader } from './render/sokobanSkin';
 import type { PaintedAtlas } from './render/styles/painted/atlasTypes';
 import { createDungeonAtlas } from './render/styles/dungeon/dungeonArt';
 import { createCircuitAtlas } from './render/styles/circuit/circuitArt';
+import { createToyAtlas } from './render/styles/toy/toyArt';
 import {
   buildGraphicsStyleOptions,
   interfaceSkinFor,
@@ -780,7 +781,7 @@ class EpoxyApplication {
     const skinLoader = new SokobanSkinLoader(resolveSokobanSkin(gameCfg.graphics));
     this.renderer.setSkinLoader(skinLoader);
     void skinLoader.load();
-    this.paintedAtlases = { dungeon: createDungeonAtlas(), circuit: createCircuitAtlas() };
+    this.paintedAtlases = { dungeon: createDungeonAtlas(), circuit: createCircuitAtlas(), toy: createToyAtlas() };
     for (const atlas of Object.values(this.paintedAtlases)) atlas.setOnArrival(() => this.onPaintedArtArrived());
     this.renderer.setPaintedAtlases(this.paintedAtlases);
     this.syncGraphicsControls(defaultStyle);

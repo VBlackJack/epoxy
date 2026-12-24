@@ -26,18 +26,20 @@ import type { RasterAtlasId } from './styles/renderStyles';
 import type { RunewardCharacterId } from './styles/runeward/runewardCharacter';
 
 /** The painted heroes, in the order of the list. */
-export const HERO_SKIN_IDS = ['hero_knight', 'hero_sorceress', 'hero_rogue', 'hero_ranger', 'hero_cleric', 'hero_dwarf', 'hero_explorer'] as const;
+export const HERO_SKIN_IDS = ['hero_knight', 'hero_sorceress', 'hero_rogue', 'hero_ranger', 'hero_cleric', 'hero_dwarf', 'hero_explorer', 'hero_astronaut'] as const;
 export type HeroSkinId = (typeof HERO_SKIN_IDS)[number];
 
 /** The hero each set of painted sheets draws for the default skin, and the locale name of that skin. */
 export const PAINTED_ATLAS_HEROES: Readonly<Record<RasterAtlasId, { readonly stockHero: HeroSkinId; readonly defaultLabel: string }>> = {
   dungeon: { stockHero: 'hero_knight', defaultLabel: 'dungeon_default' },
-  circuit: { stockHero: 'hero_explorer', defaultLabel: 'circuit_default' }
+  circuit: { stockHero: 'hero_explorer', defaultLabel: 'circuit_default' },
+  toy: { stockHero: 'hero_astronaut', defaultLabel: 'toy_default' }
 };
 
 /** Sheets that hold a hero, when they are not the Dungeon ones. */
 const HERO_ATLAS: Readonly<Partial<Record<HeroSkinId, RasterAtlasId>>> = {
-  hero_explorer: 'circuit'
+  hero_explorer: 'circuit',
+  hero_astronaut: 'toy'
 };
 
 /** The set of painted sheets a hero is drawn from. */
@@ -67,7 +69,8 @@ export const PLAYER_SKIN_SPRITE_PREFIX: Readonly<Record<PlayerSkinId, string>> =
   hero_ranger: '',
   hero_cleric: '',
   hero_dwarf: '',
-  hero_explorer: ''
+  hero_explorer: '',
+  hero_astronaut: ''
 };
 
 /** The family a skin belongs to; a skin without one is offered everywhere. */
@@ -89,7 +92,8 @@ export const PLAYER_SKIN_RUNEWARD_CHARACTER: Readonly<Record<PlayerSkinId, Runew
   hero_ranger: 'mage',
   hero_cleric: 'mage',
   hero_dwarf: 'mage',
-  hero_explorer: 'mage'
+  hero_explorer: 'mage',
+  hero_astronaut: 'mage'
 };
 
 /** A flag stands for the Runeward family (true) or for no family (false). */
