@@ -4755,15 +4755,16 @@ export class LevelEditor {
     this.drawBeamPreview(s);
 
     this.ctx.lineWidth = EDITOR_LINK_LINE_WIDTH;
+    const casing = this.renderer.linkCasing?.();
     for (const link of doc.trapLinks) {
-      drawLinkLine(this.ctx, EDITOR_TRAP_LINK_COLOR, link.buttonX, link.buttonY, link.trapX, link.trapY, s);
+      drawLinkLine(this.ctx, EDITOR_TRAP_LINK_COLOR, link.buttonX, link.buttonY, link.trapX, link.trapY, s, casing);
     }
     for (const link of doc.cloneLinks) {
-      drawLinkLine(this.ctx, EDITOR_CLONE_LINK_COLOR, link.buttonX, link.buttonY, link.clonerX, link.clonerY, s);
+      drawLinkLine(this.ctx, EDITOR_CLONE_LINK_COLOR, link.buttonX, link.buttonY, link.clonerX, link.clonerY, s, casing);
     }
     for (const link of doc.cloneLinks) drawClonerTemplateBadge(this.ctx, this.renderer, link, s);
     for (const link of doc.launcherLinks ?? []) {
-      drawLinkLine(this.ctx, EDITOR_LAUNCHER_LINK_COLOR, link.buttonX, link.buttonY, link.launcherX, link.launcherY, s);
+      drawLinkLine(this.ctx, EDITOR_LAUNCHER_LINK_COLOR, link.buttonX, link.buttonY, link.launcherX, link.launcherY, s, casing);
     }
 
     this.drawIssueMarkers(s);
@@ -4771,7 +4772,7 @@ export class LevelEditor {
     this.renderCc3dOverlay(s);
     this.renderSideHint(s);
     this.renderSelectionOverlay(s);
-    if (this.linkSession) outlineCell(this.ctx, this.linkSession.x, this.linkSession.y, EDITOR_WIRE_SOURCE_COLOR, s);
+    if (this.linkSession) outlineCell(this.ctx, this.linkSession.x, this.linkSession.y, EDITOR_WIRE_SOURCE_COLOR, s, undefined, casing);
     if (this.hoverCell) outlineCell(this.ctx, this.hoverCell.x, this.hoverCell.y, EDITOR_HOVER_OUTLINE_COLOR, s);
     if (this.cursorCell && document.activeElement === this.canvas) {
       outlineCell(this.ctx, this.cursorCell.x, this.cursorCell.y, EDITOR_CURSOR_OUTLINE_COLOR, s);
@@ -4815,6 +4816,7 @@ export class LevelEditor {
         level: this.doc.cc3d,
         cursorCell: this.cursorCell,
         hoverCell: this.hoverCell,
+        casing: this.renderer.linkCasing?.(),
         linksOf: (level) => this.cc3dLinksOf(level)
       },
       s
@@ -4834,7 +4836,8 @@ export class LevelEditor {
         partners,
         cursorCell: this.cursorCell,
         hoverCell: this.hoverCell,
-        rowCell: this.connectionsRowCell
+        rowCell: this.connectionsRowCell,
+        casing: this.renderer.linkCasing?.()
       },
       s
     );
