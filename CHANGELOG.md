@@ -5,6 +5,15 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- Tablet on its side, full screen: the level panel (chips, time, keys, boots, Pause and the level buttons) is back on screen, beside the board. It was laid out past the right edge.
+- Tablet held upright, full screen: the "Exit Fullscreen" button no longer covers the time.
+- Phones and tablets whose built-in pen was taken for a mouse: the texts speak of taps instead of keys, and the level list no longer opens the on-screen keyboard.
+- Touch: the name of a tapped cell, and the link lines it shows, go away after a moment or when the level changes, instead of staying on the board.
+- Installed app on a phone: the game menu no longer offers "Exit full screen" when there is no full screen to leave.
+- The labels of the full screen and menu buttons are centred in their buttons.
+
 ## [2.85.0] - 2026-12-23
 
 ### Added
