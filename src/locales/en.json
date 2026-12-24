@@ -44,14 +44,11 @@
       "title": {
         "label": "EPOXY"
       },
-      "subtitle": {
-        "label": "16-Bit Grid Logic Challenge"
-      },
       "mode_play": {
         "action": "Play Game"
       },
       "mode_editor": {
-        "action": "Level Editor"
+        "action": "Editor"
       },
       "levels_btn": {
         "action": "Levels"
@@ -155,9 +152,6 @@
         "action": "Fullscreen",
         "hint": "Fullscreen (F)"
       },
-      "options_btn": {
-        "action": "⚙️ Options"
-      },
       "help_btn": {
         "action": "❓ Help & Shortcuts",
         "hint": "Help and shortcuts"
@@ -166,13 +160,10 @@
         "action": "?"
       },
       "mobile_menu": {
-        "action": "⚙️ Menu & Packs"
+        "action": "☰ Menu"
       },
       "drawer_title": {
-        "label": "⚙️ Menu & Packs"
-      },
-      "drawer_title_desktop": {
-        "label": "⚙️ Options"
+        "label": "Menu"
       },
       "drawer_close": {
         "action": "✕ Close"
@@ -1608,9 +1599,6 @@
       "restart": {
         "action": "🔄 Restart"
       },
-      "fullscreen": {
-        "action": "⛶ Fullscreen"
-      },
       "exit_fullscreen": {
         "action": "⛶ Exit Fullscreen"
       },
@@ -2214,10 +2202,10 @@
         "label": "V: Swap to the next player (levels with several players)"
       },
       "kb_fov_options": {
-        "label": "Zoom: Options > Essential > Zoom"
+        "label": "Zoom: Menu > Essential > Zoom"
       },
       "kb_graphics": {
-        "label": "G: Cycle the graphics style (full list in Options)"
+        "label": "G: Cycle the graphics style (full list in the Menu)"
       },
       "kb_theme": {
         "label": "B: Cycle visual biome (and its music in Default mode)"
@@ -2325,7 +2313,7 @@
         "label": "Import a pack"
       },
       "import_formats": {
-        "label": "Use \"Import a pack...\" in the header, drop files on the game, or pick a folder in My packs. Accepted: Chip's Challenge packs (.dat, .ccl, with their .dac, .ccx and .tws), Chip's Challenge 2 levels (.c2m, .c2g), Chuck's Challenge 3D levels (.xml), Sokoban collections (.xsb, .sok), Epoxy packs (.json), Diggy's Adventure floors (floors_*.json, .har) and .zip archives of these."
+        "label": "Use \"Import a pack...\" in the Menu, drop files on the game, or pick a folder in My packs. Accepted: Chip's Challenge packs (.dat, .ccl, with their .dac, .ccx and .tws), Chip's Challenge 2 levels (.c2m, .c2g), Chuck's Challenge 3D levels (.xml), Sokoban collections (.xsb, .sok), Epoxy packs (.json), Diggy's Adventure floors (floors_*.json, .har) and .zip archives of these."
       },
       "import_where": {
         "label": "Apart from the community packs it ships, Epoxy includes no pack: you import your own copy. The files stay in your browser and are never sent anywhere. Files that are not levels (a readme, a screenshot) are left out and counted; a selection that mixes formats is refused with nothing imported."

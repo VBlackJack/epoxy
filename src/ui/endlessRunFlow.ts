@@ -43,12 +43,7 @@ import { byId } from './domLookup';
 
 /** The endless run: its dialog, its generator, the levels built so far and the resume point. */
 
-/** Id prefixes of the procedural seed boxes: the header one and its drawer copy. */
-const SEED_BOX_ID_PREFIXES = ['procedural', 'drawer'] as const;
-export const SEED_COPY_BUTTON_IDS: Record<(typeof SEED_BOX_ID_PREFIXES)[number], string> = {
-  procedural: 'btn-copy-seed',
-  drawer: 'btn-drawer-copy-seed'
-};
+export const SEED_COPY_BUTTON_ID = 'btn-drawer-copy-seed';
 
 /** What the endless run asks of the shell; every member is read when the run acts. */
 export interface EndlessRunFlowHost {
@@ -425,18 +420,11 @@ export class EndlessRunFlow {
   updateProceduralSeedBox(): void {
     const seed = this.proceduralSeed;
     const visible = seed !== null && ConfigRegistry.getActivePackId() === BUILTIN_PACK_IDS.PROCEDURAL;
-    // The header box and its drawer copy (reachable on phones and in fullscreen) show the same seed.
-    for (const prefix of SEED_BOX_ID_PREFIXES) {
-      const box = byId(`${prefix}-seed-box`);
-      box?.classList.toggle('hidden', !visible);
-      if (!visible) continue;
-      const label = byId(`${prefix}-seed-label`);
-      if (label) label.textContent = t('app.packs.procedural_seed.label', { seed });
-      byId(SEED_COPY_BUTTON_IDS[prefix])?.setAttribute(
-        'aria-label',
-        t('app.packs.procedural_seed_copy_aria.label', { seed })
-      );
-    }
+    byId('drawer-seed-box')?.classList.toggle('hidden', !visible);
+    if (!visible) return;
+    const label = byId('drawer-seed-label');
+    if (label) label.textContent = t('app.packs.procedural_seed.label', { seed });
+    byId(SEED_COPY_BUTTON_ID)?.setAttribute('aria-label', t('app.packs.procedural_seed_copy_aria.label', { seed }));
   }
 
   async copyProceduralSeed(): Promise<void> {
