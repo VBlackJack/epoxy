@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Circuit graphics style: a bright painted circuit board with its own blocks, objects and creatures, and a seventh painted hero, the Explorer. Choose it in the Appearance panel, in Options > Essential or with `G`.
+
 ### Fixed
 
 - Tablet on its side, full screen: the level panel (chips, time, keys, boots, Pause and the level buttons) is back on screen, beside the board. It was laid out past the right edge.
