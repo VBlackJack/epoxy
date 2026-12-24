@@ -81,6 +81,8 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  // Stops the debounced check, which would otherwise fire once the DOM is gone.
+  editor.dispose();
   // Back to the configured value; the setup file turns the flag on before the next test.
   setForeignAuthoringOverride(null);
   vi.restoreAllMocks();
