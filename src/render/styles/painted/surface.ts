@@ -162,11 +162,18 @@ export function biomeCell(cells: RasterCells, biome: DungeonBiome, part: BiomePa
  * inside an even frame, reads as a hole. The top is lit along its open sides only, so a mass of walls stays dark
  * stone; the front is darkened below the tone of the floor; only the sides open to the floor get a bevel.
  */
-export function paintWallRelief(ctx: CanvasRenderingContext2D, size: number, nb: Readonly<TileNeighbours>, frontTop: number | null, lift: string = WALL_RELIEF.lift): void {
+export function paintWallRelief(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  nb: Readonly<TileNeighbours>,
+  frontTop: number | null,
+  lift: string = WALL_RELIEF.lift,
+  litMask: number = nb.wallMask
+): void {
   const bevel = Math.max(1, size * WALL_RELIEF.bevel);
   const topHeight = frontTop ?? size;
   const open = (side: number): boolean => (nb.wallMask & side) === 0;
-  paintWallLight(ctx, size, nb.wallMask, topHeight, lift);
+  paintWallLight(ctx, size, litMask, topHeight, lift);
   ctx.save();
   ctx.fillStyle = WALL_RELIEF.light;
   if (open(NEIGHBOUR.N)) ctx.fillRect(0, 0, size, bevel);

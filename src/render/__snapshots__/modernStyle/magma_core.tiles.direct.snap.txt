@@ -103,12 +103,12 @@ tile sign_melinda_only closed=true shadowMask=128 hash=1 37eb6b85fd9a6a62
 tile recessed_wall closed=true isolated b8b0080ba78939e2
 tile recessed_wall closed=true shadowMask=65 hash=1 087fc2b03670a0d1
 tile recessed_wall closed=true shadowMask=128 hash=1 640d72383cd45491
-tile blue_wall_real closed=true isolated 2206e7383e8c5ae8
-tile blue_wall_real closed=true shadowMask=65 hash=1 074f16b661c23dec
-tile blue_wall_real closed=true shadowMask=128 hash=1 9920ae8d37702a15
-tile blue_wall_fake closed=true isolated 2dc56a124943cd16
-tile blue_wall_fake closed=true shadowMask=65 hash=1 477fda200b151984
-tile blue_wall_fake closed=true shadowMask=128 hash=1 fa90cbbc3eb53db9
+tile blue_wall_real closed=true isolated 28cb5f2e1186edb9
+tile blue_wall_real closed=true shadowMask=65 hash=1 1f26e38c3f7038f7
+tile blue_wall_real closed=true shadowMask=128 hash=1 00d0c5d2b51442b6
+tile blue_wall_fake closed=true isolated 06411bbfcfdb2c56
+tile blue_wall_fake closed=true shadowMask=65 hash=1 7266f65ad6e9e04c
+tile blue_wall_fake closed=true shadowMask=128 hash=1 4dbb7d821a8f7573
 tile invisible_wall closed=true isolated cedb775ea9c2a5ba
 tile invisible_wall closed=true cell(0,0) hash=0 6b27eb23fd0fd356
 tile invisible_wall closed=true cell(1,0) hash=2163570162 42038bba087b9af4

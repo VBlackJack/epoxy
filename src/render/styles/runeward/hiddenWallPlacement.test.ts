@@ -45,6 +45,13 @@ describe('hidden wall placement', () => {
     for (const id of HIDDEN_WALL_TILES) {
       expect(graphics.wallJoinTiles).not.toContain(id);
       expect(graphics.shadowCasterTiles).not.toContain(id);
+      expect(graphics.blueWallJoinTiles).not.toContain(id);
     }
+  });
+
+  it('joins the blue walls in pairs, apart from the common wall mass', () => {
+    const graphics = ConfigRegistry.getGame().graphics as unknown as Record<string, readonly string[]>;
+    expect(graphics.blueWallJoinTiles).toEqual(['blue_wall_real', 'blue_wall_fake']);
+    for (const id of graphics.blueWallJoinTiles) expect(graphics.wallJoinTiles).not.toContain(id);
   });
 });

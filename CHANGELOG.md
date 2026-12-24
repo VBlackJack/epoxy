@@ -10,6 +10,10 @@ versions follow Semantic Versioning.
 - Circuit graphics style: a bright painted circuit board with its own blocks, objects and creatures, and a seventh painted hero, the Explorer. Choose it in the Appearance panel, in Options > Essential or with `G`.
 - Toy graphics style: a warm painted board of moulded plastic and painted wood with its own blocks, objects and creatures, and an eighth painted hero, the Astronaut. Choose it the same way.
 
+### Changed
+
+- Dungeon, Runeward and HD Neon (and the styles built on it): blue walls side by side now join into one mass, as grey walls do, also join the grey walls beside them, and each cell keeps a faint mark of its own. In HD Neon, a blue wall is now drawn as a raised block.
+
 ### Fixed
 
 - Tablet on its side, full screen: the level panel (chips, time, keys, boots, Pause and the level buttons) is back on screen, beside the board. It was laid out past the right edge.

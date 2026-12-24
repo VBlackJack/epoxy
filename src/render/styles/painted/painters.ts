@@ -41,7 +41,7 @@ import {
   type RunewardTilePainter
 } from '../runeward/runewardTiles';
 import { withWiredMark } from '../runeward/runewardWired';
-import type { TileNeighbours } from '../../tileNeighbours';
+import { NEIGHBOUR, type TileNeighbours } from '../../tileNeighbours';
 import type { RasterCells } from './atlasTypes';
 import type { IronBarColours, PaintedKit } from './kitTypes';
 import { WALL_FRONT_SHARE, paintWallRelief, WALL_RELIEF } from './surface';
@@ -95,6 +95,7 @@ const CRACK = {
   emberAlpha: 0.9
 } as const;
 const BLUE_FRONT_ALPHA = 0.45;
+const BLUE_CELL_MARK = { inset: 0.14, width: 0.03, alpha: 0.4 } as const;
 /**
  * The turning disc of a painted teleporter: the swirl inside its stone ring, clear of the glyph of a coloured one,
  * as fractions of the tile, and how much slower it turns than the drawn vortex.
@@ -260,7 +261,18 @@ function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
     if (kit.walls === 'block') return;
     const front = wallHasFront(nb);
     const top = size - size * WALL_FRONT_SHARE;
-    paintWallRelief(ctx, size, nb, front ? top : null, WALL_RELIEF.blueLift);
+    // Lit as a lone wall: an unlit mass of blue would darken until it read as grey stone.
+    paintWallRelief(ctx, size, nb, front ? top : null, WALL_RELIEF.blueLift, 0);
+    // The painted stone runs on from cell to cell: a faint frame keeps the joined cells countable.
+    if ((nb.wallMask & (NEIGHBOUR.N | NEIGHBOUR.E | NEIGHBOUR.S | NEIGHBOUR.W)) !== 0) {
+      const inset = size * BLUE_CELL_MARK.inset;
+      ctx.save();
+      ctx.globalAlpha *= BLUE_CELL_MARK.alpha;
+      ctx.strokeStyle = art.blueWall.line;
+      ctx.lineWidth = lineWidth(size, BLUE_CELL_MARK.width);
+      ctx.strokeRect(inset, inset, size - inset * 2, (front ? top : size) - inset * 2);
+      ctx.restore();
+    }
     if (!front) return;
     ctx.save();
     ctx.globalAlpha *= BLUE_FRONT_ALPHA;

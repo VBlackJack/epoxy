@@ -119,6 +119,7 @@ import {
   cellHash,
   ISOLATED_TILE,
   neighbourMask,
+  type BlueWallJoin,
   TileNeighbours,
   tileNeighbours
 } from './tileNeighbours';
@@ -434,6 +435,7 @@ export class PixelRenderer {
   /** Wall-joining and shadow-casting tile sets, rebuilt when the settings object changes. */
   private tileSetsSource: RenderSettings | null = null;
   private wallJoinTiles: ReadonlySet<string> = new Set();
+  private blueWallJoinTiles: ReadonlySet<string> = new Set();
   private shadowCasterTiles: ReadonlySet<string> = new Set();
   private litTiles: ReadonlySet<string> = new Set();
   /** Retro shadow dithering, one pattern per dot size and colour. */
@@ -756,7 +758,7 @@ export class PixelRenderer {
   public editorNeighbours(terrain: readonly (readonly string[])[], x: number, y: number): TileNeighbours | undefined {
     if (this.descriptor().rasterAtlas === null) return undefined;
     this.syncTileSets(this.getSettings());
-    return tileNeighbours(terrain, x, y, this.wallJoinTiles, this.shadowCasterTiles);
+    return tileNeighbours(terrain, x, y, this.wallJoinTiles, this.shadowCasterTiles, { tileIds: this.blueWallJoinTiles });
   }
 
   /**
@@ -1803,6 +1805,7 @@ export class PixelRenderer {
     }
 
     const drawSize = Math.ceil(tilePixelSize);
+    const blueJoin: BlueWallJoin = { tileIds: this.blueWallJoinTiles, isCovered: (x, y) => this.isBlockCovered(x, y) };
     for (let my = region.y0; my <= region.y1; my++) {
       for (let mx = region.x0; mx <= region.x1; mx++) {
         const px = Math.floor((mx - region.x0) * tilePixelSize);
@@ -1820,7 +1823,7 @@ export class PixelRenderer {
           }
         }
         const isClosedTrap = tileId === 'trap' || tileId === WIRED_TRAP_TILE || tileId === SEALED_TRAP_TILE ? engine.isCellClosedTrap(mx, my) : false;
-        const neighbours = tileNeighbours(terrain, mx, my, this.wallJoinTiles, this.shadowCasterTiles);
+        const neighbours = tileNeighbours(terrain, mx, my, this.wallJoinTiles, this.shadowCasterTiles, blueJoin);
         this.drawTile(cacheCtx, tileId, px, py, drawSize, false, isClosedTrap, 'static', neighbours);
       }
     }
@@ -1845,6 +1848,7 @@ export class PixelRenderer {
     if (this.tileSetsSource === settings) return;
     this.tileSetsSource = settings;
     this.wallJoinTiles = new Set(settings.wallJoinTiles);
+    this.blueWallJoinTiles = new Set(settings.blueWallJoinTiles);
     this.shadowCasterTiles = new Set(settings.shadowCasterTiles);
     this.litTiles = new Set(Object.keys(settings.lightSources));
   }
