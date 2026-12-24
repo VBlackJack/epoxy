@@ -248,7 +248,7 @@ describe('phone screens (text checks)', () => {
 
 describe('tablet on its side (text checks)', () => {
   const TABLET = '(pointer: coarse) and (orientation: landscape) and (min-width: 981px) and (min-height: 601px)';
-  const SCOPE = 'body:not(.fullscreen-mode):not(.touch-overlay)';
+  const SCOPE = 'body:not(.touch-overlay)';
   const value = (selector: string, property: string) =>
     RULES.filter((r) => r.selectors.includes(selector) && r.media.length === 1 && r.media[0] === `@media ${TABLET}`)
       .map((r) => decl(r.body, property))
@@ -285,6 +285,41 @@ describe('tablet on its side (text checks)', () => {
   it('does not show twice the buttons that stand beside the pad', () => {
     for (const id of ['#hud-btn-undo', '#hud-btn-objective', '#hud-btn-restart']) {
       expect(value(`${SCOPE} ${id}`, 'display'), id).toBe('none');
+    }
+  });
+
+  it('keeps this layout in full screen, only the header rules leaving it out', () => {
+    const inTablet = RULES.filter((r) => r.media.some((m) => m.includes(TABLET)));
+    const header = /\.top-bar|\.brand-subtitle|\.top-controls|\.pack-box|#pack-select/;
+    const play = inTablet.flatMap((r) => r.selectors).filter((s) => !header.test(s));
+    expect(play).toContain(`${SCOPE} .play-shell .lcd-screen`);
+    expect(play.filter((s) => s.includes(':not(.fullscreen-mode)'))).toEqual([]);
+  });
+
+  it('counts no header height in full screen', () => {
+    expect(value('body.fullscreen-mode', '--top-bar-height')).toBe('0px');
+  });
+
+  it('leaves the line of the button that leaves full screen above the level panel', () => {
+    const panel = 'body.fullscreen-mode:not(.touch-overlay) .play-shell .hud-panel';
+    expect(value(panel, 'margin-top')).toBe('calc(44px + 0.4rem)');
+  });
+});
+
+describe('the button that leaves full screen and its neighbours (text checks)', () => {
+  it('has its room reserved at the end of the strip of an upright page', () => {
+    const strip = 'body.fullscreen-mode:not(.touch-overlay) .play-shell .lcd-screen .touch-strip';
+    const rule = RULES.find((r) => r.selectors.includes(strip) && r.media.some((m) => m.includes(PORTRAIT_MEDIA)));
+    expect(rule && decl(rule.body, 'padding-right')).toBe('var(--fs-exit-reserve)');
+    const root = RULES.find((r) => r.selectors.includes(':root') && decl(r.body, '--fs-exit-reserve') !== null);
+    expect(root && decl(root.body, '--fs-exit-reserve')).toBe('10.5rem');
+  });
+
+  it('centers the labels of the buttons that are 44px high under a finger', () => {
+    for (const selector of ['.mobile-menu-toggle', '.mobile-fs-toggle', '.floating-fs-exit', '#hud-btn-options-drawer']) {
+      const rules = RULES.filter((r) => r.selectors.includes(selector) && r.media.length === 0);
+      expect(rules.some((r) => decl(r.body, 'align-items') === 'center'), selector).toBe(true);
+      expect(rules.some((r) => decl(r.body, 'justify-content') === 'center'), selector).toBe(true);
     }
   });
 });

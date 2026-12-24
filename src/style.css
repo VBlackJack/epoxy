@@ -33,6 +33,8 @@
   --biome-accent-soft: color-mix(in srgb, var(--biome-accent) 35%, transparent);
   /* Minimum touch target (WCAG 2.5.5) used by the d-pad cells */
   --dpad-cell: 44px;
+  /* Width the button that leaves full screen takes in the top right corner: its French label and its offset */
+  --fs-exit-reserve: 10.5rem;
   /* Height of the header, kept by src/ui/boardFit.ts; this value only holds until the first measure */
   --top-bar-height: 157px;
   /* Height the board does not get on desktop: the header, then the view padding, the screen padding and border
@@ -2397,6 +2399,15 @@ button.editor-issue-row:focus-visible {
   font-weight: 700;
   cursor: pointer;
   backdrop-filter: blur(4px);
+}
+
+/* Shown as inline-flex, a 44px finger target would otherwise leave its label at the top */
+.mobile-menu-toggle,
+.mobile-fs-toggle,
+.floating-fs-exit,
+#hud-btn-options-drawer {
+  align-items: center;
+  justify-content: center;
 }
 
 .mobile-pad-btn.span-full {
@@ -5147,6 +5158,11 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
     --overlay-led-danger: var(--danger-text);
   }
 
+  /* In full screen the strip is the first line of the window: the button that leaves it stands over its right end */
+  body.fullscreen-mode:not(.touch-overlay) .play-shell .lcd-screen .touch-strip {
+    padding-right: var(--fs-exit-reserve);
+  }
+
   body:not(.touch-overlay) .touch-strip .touch-strip-tab {
     display: none;
   }
@@ -5398,8 +5414,9 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
 }
 
 /* TABLET ON ITS SIDE: the board beside one column, the level panel on top and the pad under it at the thumb. Three
-   columns do not fit there. A PC with a touch screen reports a fine pointer and keeps the desktop layout; full screen
-   and the phone overlay keep their own. */
+   columns do not fit there. A PC with a touch screen reports a fine pointer and keeps the desktop layout; the phone
+   overlay keeps its own. Full screen takes this layout too: any other one puts the level panel off the screen. Only the
+   header rules stay out of it, the header being hidden there. */
 @media (pointer: coarse) and (orientation: landscape) and (min-width: 981px) and (min-height: 601px) {
   :root {
     --tablet-column: 300px;
@@ -5457,13 +5474,18 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
     white-space: nowrap;
   }
 
-  body:not(.fullscreen-mode):not(.touch-overlay) #play-view {
+  /* No header in full screen: the column height must not wait for the script to measure it away */
+  body.fullscreen-mode {
+    --top-bar-height: 0px;
+  }
+
+  body:not(.touch-overlay) #play-view {
     flex: none;
     padding: var(--tablet-pad);
   }
 
   /* The window less the header and the view padding: the page never scrolls */
-  body:not(.fullscreen-mode):not(.touch-overlay) .play-shell .lcd-screen {
+  body:not(.touch-overlay) .play-shell .lcd-screen {
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--tablet-column);
     grid-template-rows: minmax(0, 1fr) auto;
@@ -5472,7 +5494,7 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
     height: calc(100dvh - var(--top-bar-height) - var(--tablet-pad) * 2 - var(--safe-top) - var(--safe-bottom));
   }
 
-  body:not(.fullscreen-mode):not(.touch-overlay) .viewport-wrapper {
+  body:not(.touch-overlay) .viewport-wrapper {
     grid-column: 1;
     grid-row: 1 / -1;
     width: 100%;
@@ -5480,7 +5502,7 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
     min-height: 0;
   }
 
-  body:not(.fullscreen-mode):not(.touch-overlay) .play-shell .hud-panel {
+  body:not(.touch-overlay) .play-shell .hud-panel {
     grid-column: 2;
     grid-row: 1;
     width: 100%;
@@ -5492,48 +5514,53 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
     reading-flow: flex-visual;
   }
 
+  /* The button that leaves full screen keeps the first line of the column */
+  body.fullscreen-mode:not(.touch-overlay) .play-shell .hud-panel {
+    margin-top: calc(44px + 0.4rem);
+  }
+
   /* A panel too tall scrolls; it never squeezes its lines */
-  body:not(.fullscreen-mode):not(.touch-overlay) .play-shell .hud-panel > * {
+  body:not(.touch-overlay) .play-shell .hud-panel > * {
     flex-shrink: 0;
   }
 
-  body:not(.fullscreen-mode):not(.touch-overlay) .play-shell .mobile-touch-bar {
+  body:not(.touch-overlay) .play-shell .mobile-touch-bar {
     grid-column: 2;
     grid-row: 2;
     justify-content: center;
   }
 
   /* What the player watches comes first: the rules, the score line and the level buttons follow the slots */
-  body:not(.fullscreen-mode):not(.touch-overlay) .play-shell .hud-panel :is(.hud-level-header, .hud-playtest-badge, .hud-level-title, .led-counters, .inventory-row-split) {
+  body:not(.touch-overlay) .play-shell .hud-panel :is(.hud-level-header, .hud-playtest-badge, .hud-level-title, .led-counters, .inventory-row-split) {
     order: -2;
   }
 
-  body:not(.fullscreen-mode):not(.touch-overlay) .play-shell .hud-panel .hud-players {
+  body:not(.touch-overlay) .play-shell .hud-panel .hud-players {
     order: -1;
   }
 
-  body:not(.fullscreen-mode):not(.touch-overlay) .play-shell .hud-panel .hud-players-summary {
+  body:not(.touch-overlay) .play-shell .hud-panel .hud-players-summary {
     font-size: max(12px, 0.75rem);
   }
 
   /* Undo, Hint and Restart stand beside the pad */
-  body:not(.fullscreen-mode):not(.touch-overlay) #hud-btn-undo,
-  body:not(.fullscreen-mode):not(.touch-overlay) #hud-btn-objective,
-  body:not(.fullscreen-mode):not(.touch-overlay) #hud-btn-restart {
+  body:not(.touch-overlay) #hud-btn-undo,
+  body:not(.touch-overlay) #hud-btn-objective,
+  body:not(.touch-overlay) #hud-btn-restart {
     display: none;
   }
 
   /* A level with many kinds of boots wraps them: one row of them would leave slots a few pixels wide, and rows of
      finger-sized ones would push the last out of the panel */
-  body:not(.fullscreen-mode):not(.touch-overlay) .play-shell .inv-grid-wide {
+  body:not(.touch-overlay) .play-shell .inv-grid-wide {
     grid-template-columns: repeat(auto-fill, minmax(var(--tablet-slot-many), 1fr));
   }
 
-  body:not(.fullscreen-mode):not(.touch-overlay) .play-shell .inv-slot {
+  body:not(.touch-overlay) .play-shell .inv-slot {
     height: var(--tablet-slot);
   }
 
-  body:not(.fullscreen-mode):not(.touch-overlay) .play-shell .inv-grid-wide .inv-slot {
+  body:not(.touch-overlay) .play-shell .inv-grid-wide .inv-slot {
     height: var(--tablet-slot-many);
   }
 }
@@ -5541,12 +5568,12 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
 /* The same screens up to 800px high: the slot titles and the gesture reminder give their room to the panel, so its
    level buttons stay in view */
 @media (pointer: coarse) and (orientation: landscape) and (min-width: 981px) and (min-height: 601px) and (max-height: 800px) {
-  body:not(.fullscreen-mode):not(.touch-overlay) .play-shell .hud-panel .inv-title,
-  body:not(.fullscreen-mode):not(.touch-overlay) .play-shell .mobile-gesture-caption {
+  body:not(.touch-overlay) .play-shell .hud-panel .inv-title,
+  body:not(.touch-overlay) .play-shell .mobile-gesture-caption {
     display: none;
   }
 
-  body:not(.fullscreen-mode):not(.touch-overlay) .play-shell .hud-panel :is(.inventory-row-split, .led-box, .inventory-section) {
+  body:not(.touch-overlay) .play-shell .hud-panel :is(.inventory-row-split, .led-box, .inventory-section) {
     gap: 0.25rem;
     padding-block: 0.15rem;
   }
