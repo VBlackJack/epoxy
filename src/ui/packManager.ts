@@ -128,6 +128,21 @@ interface DragState {
   handle: HTMLElement;
 }
 
+/** A field commit asked for while another was stored: its field, its pack and the text it held then. */
+interface QueuedMetadata {
+  field: MetadataField;
+  packId: string;
+  raw: string;
+}
+
+/** The text fields of the selected pack: leaving one commits it. */
+const EDITED_FIELD_IDS: readonly string[] = ['packs-name-input', 'packs-author-input', 'packs-description-input'];
+
+/** One queue entry per pack and field: a newer text replaces the older one, another pack keeps its own. */
+function queueKey(packId: string, field: MetadataField): string {
+  return `${field}:${packId}`;
+}
+
 /** What the manager needs from the application around it. */
 export interface PackManagerHost {
   /** Starts a pack at a level (the pack becomes the active one); the manager closes. */
@@ -176,7 +191,7 @@ export class PackManager {
   /** A redraw asked for during a drag, run when it ends so the rows under the pointer stay. */
   private renderPending: { focusKey: string | null } | null = null;
   /** Fields whose commit was asked for while another was being stored. */
-  private readonly queuedMeta = new Set<MetadataField>();
+  private readonly queuedMeta = new Map<string, QueuedMetadata>();
   private libraryThumbs: ThumbnailBatch | null = null;
   private levelThumbs: ThumbnailBatch | null = null;
   /** Packs with a change in flight: their row actions stay disabled until it resolves. */
@@ -213,8 +228,10 @@ export class PackManager {
     if (!modal) return;
     this.transferLevelId = null;
     this.hideNewPackForm();
-    this.selectedId = resolveSelection(this.libraryRows(), packId);
+    this.select(resolveSelection(this.libraryRows(), packId));
     this.render();
+    // One function reference: adding it again while it is bound does nothing.
+    document.addEventListener('visibilitychange', this.commitOnPageHidden);
     if (this.isOpen()) return;
     openDialog(modal, opener ?? (document.activeElement as HTMLElement | null), {
       initialFocus: this.initialFocus()
@@ -222,6 +239,9 @@ export class PackManager {
   }
 
   public close(): void {
+    // First, while the window is whole: leaving a field is what saves it, and hiding a window does not always.
+    this.blurEditedField();
+    document.removeEventListener('visibilitychange', this.commitOnPageHidden);
     this.clearMessage();
     this.endDrag();
     this.libraryThumbs?.dispose();
@@ -230,6 +250,25 @@ export class PackManager {
     this.levelThumbs = null;
     closeDialog(byId(MODAL_ID));
   }
+
+  /** Takes the focus off a pack field being edited, which commits it. Anything else keeps the focus. */
+  private blurEditedField(): void {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && EDITED_FIELD_IDS.includes(focused.id)) focused.blur();
+  }
+
+  /** Changes the selected pack. A field being edited is committed first, to the pack still selected. */
+  private select(packId: string | null): void {
+    if (packId !== this.selectedId) this.blurEditedField();
+    this.selectedId = packId;
+  }
+
+  /** A page that is hidden may never come back: stores the author and description as leaving them does. */
+  private readonly commitOnPageHidden = (): void => {
+    if (document.visibilityState !== 'hidden' || !this.isOpen()) return;
+    void this.commitMetadata('author');
+    void this.commitMetadata('description');
+  };
 
   /**
    * Shows a short message on the status line of the window, where the player is looking, and
@@ -256,7 +295,7 @@ export class PackManager {
     if (!this.isOpen()) return;
     const emptyImport = byId('packs-first-import-btn');
     const fromEmptyImport = emptyImport !== null && document.activeElement === emptyImport;
-    this.selectedId = resolveSelection(this.libraryRows(), selectPackId ?? this.selectedId);
+    this.select(resolveSelection(this.libraryRows(), selectPackId ?? this.selectedId));
     this.render();
     // The button that started the import leaves with the empty library: focus goes on to playing the new pack.
     if (fromEmptyImport && this.selectedId !== null) byId('packs-play-btn')?.focus();
@@ -324,16 +363,23 @@ export class PackManager {
         if (target?.id === 'packs-name-input' || target?.id === 'packs-author-input' || target?.id === 'packs-description-input') {
           e.preventDefault();
           e.stopImmediatePropagation();
+          this.dropQueuedEdit(target.id);
           this.syncDetail(true);
         } else if (target?.id === 'packs-new-input') {
           e.preventDefault();
           e.stopImmediatePropagation();
-          this.hideNewPackForm();
-          byId('packs-new-btn')?.focus();
+          this.cancelNewPackForm();
         }
       },
       true
     );
+  }
+
+  /** A cancelled edit is not stored later: forgets the queued text of the selected pack for that field. */
+  private dropQueuedEdit(inputId: string): void {
+    const field: MetadataField | null =
+      inputId === 'packs-author-input' ? 'author' : inputId === 'packs-description-input' ? 'description' : null;
+    if (field && this.selectedId !== null) this.queuedMeta.delete(queueKey(this.selectedId, field));
   }
 
   private bindStaticControls(): void {
@@ -360,6 +406,7 @@ export class PackManager {
 
     byId('packs-new-btn')?.addEventListener('click', () => this.toggleNewPackForm());
     byId('packs-first-pack-btn')?.addEventListener('click', () => this.showNewPackForm());
+    byId('packs-new-cancel-btn')?.addEventListener('click', () => this.cancelNewPackForm());
     const newInput = byId<HTMLInputElement>('packs-new-input');
     if (newInput) newInput.maxLength = PACK_NAME_MAX_LENGTH;
     newInput?.addEventListener('input', () => newInput.removeAttribute('aria-invalid'));
@@ -432,7 +479,7 @@ export class PackManager {
       return;
     }
     const rows = this.libraryRows();
-    this.selectedId = resolveSelection(rows, this.selectedId);
+    this.select(resolveSelection(rows, this.selectedId));
     this.renderLibrary(rows);
     this.syncDetail();
     this.renderLevels();
@@ -488,6 +535,9 @@ export class PackManager {
       const firstLevel = packs.find((p) => p.id === row.id)?.levels[0];
       button.append(firstLevel ? thumbs.add(firstLevel, THUMBNAIL_LIBRARY_BOX) : this.emptyThumbnail(THUMBNAIL_LIBRARY_BOX), body);
       button.addEventListener('click', () => {
+        // A tap does not always take the focus: commit the edited field to the pack still selected.
+        // The same row too: the redraw below puts the stored name back.
+        this.blurEditedField();
         this.selectedId = row.id;
         this.transferLevelId = null;
         this.render();
@@ -610,7 +660,10 @@ export class PackManager {
   }
 
   /** Header of the selected pack: name, badges, action states; or the empty library call to action. */
-  /** Sets a field the player may be typing in; a field that has focus keeps its text unless `force` is set. */
+  /**
+   * Sets a field the player may be typing in; a field that has focus keeps its text unless `force` is set.
+   * A text of the selected pack still waiting to be stored is shown instead of the stored one.
+   */
   private setFieldValue(
     input: HTMLInputElement | HTMLTextAreaElement | null,
     field: MetadataField,
@@ -618,8 +671,9 @@ export class PackManager {
     force: boolean
   ): void {
     // A field that has focus, or whose commit is queued, still holds text the player typed.
-    if (!input || (!force && (document.activeElement === input || this.queuedMeta.has(field)))) return;
-    input.value = value;
+    if (!input || (!force && document.activeElement === input)) return;
+    const queued = this.selectedId === null ? undefined : this.queuedMeta.get(queueKey(this.selectedId, field));
+    input.value = queued?.raw ?? value;
   }
 
   private syncDetail(forceFields = false): void {
@@ -1129,6 +1183,12 @@ export class PackManager {
     byId('packs-new-btn')?.setAttribute('aria-expanded', 'false');
   }
 
+  /** Escape and Cancel: closes the form and gives the focus back to the button that opens it. */
+  private cancelNewPackForm(): void {
+    this.hideNewPackForm();
+    byId('packs-new-btn')?.focus();
+  }
+
   private toggleNewPackForm(): void {
     if (byId('packs-new-form')?.classList.contains(HIDDEN_CLASS)) this.showNewPackForm();
     else this.hideNewPackForm();
@@ -1159,7 +1219,7 @@ export class PackManager {
       return;
     }
     this.hideNewPackForm();
-    this.selectedId = result.pack.id;
+    this.select(result.pack.id);
     this.transferLevelId = null;
     this.render();
     this.host.libraryChanged({ deletedPackIds: [] });
@@ -1210,22 +1270,26 @@ export class PackManager {
 
   /**
    * Stores the author or description field of the selected pack when its text
-   * changed. A commit asked for while another is running is queued. Only the
-   * saved field is reset afterwards: the other one may hold text being typed.
+   * changed. A commit asked for while another is running is queued with its
+   * pack and text, so selecting another pack meanwhile cannot redirect it. Only
+   * the saved field is reset afterwards: the other one may hold text being typed.
    */
-  private async commitMetadata(field: MetadataField): Promise<void> {
-    if (this.metaCommitting) {
-      this.queuedMeta.add(field);
-      return;
-    }
-    const pack = this.selectedPack();
+  private async commitMetadata(field: MetadataField, queuedCommit?: QueuedMetadata): Promise<void> {
+    const pack = queuedCommit
+      ? ConfigRegistry.getEditablePacks().find((p) => p.id === queuedCommit.packId)
+      : this.selectedPack();
     const input = byId<HTMLInputElement | HTMLTextAreaElement>(
       field === 'author' ? 'packs-author-input' : 'packs-description-input'
     );
     if (!pack || !input) return;
-    const text = this.cleanedMetadata(field, input.value);
+    const raw = queuedCommit?.raw ?? input.value;
+    if (this.metaCommitting) {
+      this.queuedMeta.set(queueKey(pack.id, field), { field, packId: pack.id, raw });
+      return;
+    }
+    const text = this.cleanedMetadata(field, raw);
     if (text === (pack[field] ?? '')) {
-      this.setFieldValue(input, field, pack[field] ?? '', false);
+      if (this.selectedId === pack.id) this.setFieldValue(input, field, pack[field] ?? '', false);
       return;
     }
     this.metaCommitting = true;
@@ -1248,9 +1312,11 @@ export class PackManager {
     if (saved && this.selectedId === packId && this.cleanedMetadata(field, input.value) === text) {
       input.value = saved[field] ?? '';
     }
-    const queued = Array.from(this.queuedMeta);
-    this.queuedMeta.clear();
-    for (const next of queued) await this.commitMetadata(next);
+    // One entry at a time from the live queue: a newer text replaces its entry while an earlier one is stored.
+    for (const [key, next] of this.queuedMeta) {
+      this.queuedMeta.delete(key);
+      await this.commitMetadata(next.field, next);
+    }
   }
 
   private playFrom(packId: string, levelIndex: number): void {
@@ -1308,7 +1374,7 @@ export class PackManager {
       this.host.notify(t('app.packs.manager.toast.failed.label'));
       return;
     }
-    this.selectedId = nextId;
+    this.select(nextId);
     this.transferLevelId = null;
     this.render();
     this.host.libraryChanged({ deletedPackIds: [pack.id] });

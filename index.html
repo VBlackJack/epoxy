@@ -123,14 +123,14 @@
               <label for="fov-select" data-i18n="app.header.fov.label"></label>
               <select id="fov-select" class="locale-select"></select>
             </div>
-            <div class="lang-box touch-setting-row">
+            <div class="lang-box touch-setting-row phone-control-row">
               <label for="dpad-side-select" data-i18n="app.header.dpad_side.label"></label>
               <select id="dpad-side-select" class="locale-select">
                 <option value="left" data-i18n="app.header.dpad_side.left"></option>
                 <option value="right" data-i18n="app.header.dpad_side.right"></option>
               </select>
             </div>
-            <div class="lang-box touch-setting-row">
+            <div class="lang-box touch-setting-row phone-control-row">
               <label for="touch-control-select" data-i18n="app.header.touch_control.label"></label>
               <select id="touch-control-select" class="locale-select">
                 <option value="floating" data-i18n="app.header.touch_control.floating"></option>
@@ -985,7 +985,10 @@
               <form id="packs-new-form" class="packs-new-form hidden">
                 <label for="packs-new-input" data-i18n="app.packs.manager.new_pack.name.label"></label>
                 <input id="packs-new-input" type="text" class="editor-input" autocomplete="off" />
-                <button id="packs-new-create-btn" class="hud-btn small primary" type="submit" data-i18n="app.packs.manager.new_pack.create.action"></button>
+                <div class="packs-new-actions">
+                  <button id="packs-new-create-btn" class="hud-btn small primary" type="submit" data-i18n="app.packs.manager.new_pack.create.action"></button>
+                  <button id="packs-new-cancel-btn" class="hud-btn small" type="button" data-i18n="app.packs.manager.new_pack.cancel.action"></button>
+                </div>
               </form>
               <div class="packs-library-actions">
                 <button id="packs-new-btn" class="hud-btn small primary" type="button" aria-expanded="false" aria-controls="packs-new-form" data-i18n="app.packs.manager.new_pack.action"></button>
@@ -1022,7 +1025,10 @@
                   <div class="packs-meta-field">
                     <label for="packs-description-input" data-i18n="app.packs.manager.detail.description.label"></label>
                     <textarea id="packs-description-input" class="editor-input" rows="2" aria-describedby="packs-description-hint" data-i18n-placeholder="app.packs.manager.detail.optional.label"></textarea>
-                    <span id="packs-description-hint" class="hint-text" data-i18n="app.packs.manager.detail.description.hint"></span>
+                    <span id="packs-description-hint" class="hint-text">
+                      <span class="keys-only" data-i18n="app.packs.manager.detail.description.hint"></span>
+                      <span class="touch-only" data-i18n="app.packs.manager.detail.description.hint_touch"></span>
+                    </span>
                   </div>
                 </div>
                 <div class="packs-detail-actions">

@@ -266,6 +266,258 @@ describe('PackManager (DOM)', () => {
     });
   });
 
+  describe('new pack form', () => {
+    const formHidden = (): boolean => document.getElementById('packs-new-form')?.classList.contains('hidden') ?? false;
+
+    it.each(['Escape', 'Cancel'])('closes on %s and gives the focus back to the New button', (how) => {
+      manager.open('u1');
+      document.getElementById('packs-new-btn')?.click();
+      expect(formHidden()).toBe(false);
+      const input = document.getElementById('packs-new-input') as HTMLInputElement;
+      if (how === 'Escape') pressKey(input, 'Escape');
+      else document.getElementById('packs-new-cancel-btn')?.click();
+      expect(formHidden()).toBe(true);
+      expect(document.activeElement?.id).toBe('packs-new-btn');
+      expect(manager.isOpen()).toBe(true);
+    });
+  });
+
+  describe('an edited field is never lost', () => {
+    const description = (): HTMLTextAreaElement => document.getElementById('packs-description-input') as HTMLTextAreaElement;
+
+    function edit(text: string): void {
+      description().focus();
+      description().value = text;
+    }
+
+    function hidePage(): void {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+
+    function expectSavedOnce(text: string): void {
+      expect(registry.setPackMetadata).toHaveBeenCalledTimes(1);
+      expect(registry.setPackMetadata).toHaveBeenCalledWith('u1', { description: text });
+    }
+
+    it('saves it when the window is closed', async () => {
+      // An opener that left the page: closing gives the focus to nothing, so only close() itself leaves the field.
+      manager.open('u1', document.createElement('button'));
+      edit('Closed');
+      manager.close();
+      await settleAsync();
+      expectSavedOnce('Closed');
+    });
+
+    it('saves it to its own pack when another row is chosen', async () => {
+      manager.open('u1');
+      edit('Switched');
+      selectRow('Mine A');
+      await settleAsync();
+      expectSavedOnce('Switched');
+      expect(description().value).toBe('');
+    });
+
+    it('saves it once when the page is hidden, then left', async () => {
+      manager.open('u1');
+      edit('Hidden');
+      hidePage();
+      await settleAsync();
+      // Saved by the hidden page itself, with the field still focused.
+      expectSavedOnce('Hidden');
+      description().blur();
+      await settleAsync();
+      expectSavedOnce('Hidden');
+    });
+
+    it('keeps a queued commit on its own pack when the selection changes while another is stored', async () => {
+      let release: () => void = () => undefined;
+      vi.mocked(registry.setPackMetadata).mockImplementationOnce(async (id, patch) => {
+        await new Promise<void>((done) => (release = done));
+        packs = packs.map((p) => (p.id === id ? ({ ...p, ...patch } as LevelPack) : p));
+        return OK;
+      });
+      manager.open('u1');
+      const author = document.getElementById('packs-author-input') as HTMLInputElement;
+      author.focus();
+      author.value = 'Someone';
+      edit('Queued');
+      selectRow('Mine A');
+      release();
+      await settleAsync();
+      expect(vi.mocked(registry.setPackMetadata).mock.calls).toEqual([
+        ['u1', { author: 'Someone' }],
+        ['u1', { description: 'Queued' }]
+      ]);
+    });
+
+    /** Holds the next metadata write until the returned function is called. */
+    function holdNextWrite(): () => void {
+      let release: () => void = () => undefined;
+      vi.mocked(registry.setPackMetadata).mockImplementationOnce(async (id, patch) => {
+        await new Promise<void>((done) => (release = done));
+        packs = packs.map((p) => (p.id === id ? ({ ...p, ...patch } as LevelPack) : p));
+        return OK;
+      });
+      return () => release();
+    }
+
+    function writes(): unknown[] {
+      return vi.mocked(registry.setPackMetadata).mock.calls;
+    }
+
+    function author(): HTMLInputElement {
+      return document.getElementById('packs-author-input') as HTMLInputElement;
+    }
+
+    function leaveWith(input: HTMLInputElement | HTMLTextAreaElement, text: string): void {
+      input.focus();
+      input.value = text;
+      input.blur();
+    }
+
+    it('saves it to its own pack when an import selects another one', async () => {
+      manager.open('u1');
+      edit('Imported meanwhile');
+      packs = [...packs, pack('imp2', 'Imported two', false)];
+      manager.refresh('imp2');
+      await settleAsync();
+      description().blur();
+      await settleAsync();
+      expectSavedOnce('Imported meanwhile');
+    });
+
+    it('leaves the focus and the text alone on a refresh that keeps the pack', async () => {
+      manager.open('u1');
+      edit('Still typing');
+      manager.refresh();
+      await settleAsync();
+      expect(document.activeElement).toBe(description());
+      expect(description().value).toBe('Still typing');
+      expect(registry.setPackMetadata).not.toHaveBeenCalled();
+    });
+
+    it('saves it to its own pack when the window is reopened on another one', async () => {
+      manager.open('u1');
+      edit('Reopened');
+      manager.open('u2');
+      await settleAsync();
+      expectSavedOnce('Reopened');
+    });
+
+    it('stores it nowhere when its pack is deleted', async () => {
+      let release: () => void = () => undefined;
+      vi.mocked(registry.deletePack).mockImplementationOnce(async (id) => {
+        await new Promise<void>((done) => (release = done));
+        packs = packs.filter((p) => p.id !== id);
+        return OK;
+      });
+      manager.open('u1');
+      document.getElementById('packs-delete-btn')?.click();
+      await settleAsync();
+      Array.from(document.querySelectorAll<HTMLButtonElement>('#choice-modal button'))
+        .find((button) => button.textContent === 'Delete')
+        ?.click();
+      await settleAsync();
+      edit('Gone with its pack');
+      release();
+      await settleAsync();
+      description().blur();
+      await settleAsync();
+      expect(registry.deletePack).toHaveBeenCalledWith('u1');
+      expect(registry.setPackMetadata).not.toHaveBeenCalled();
+    });
+
+    it('saves it to its own pack when a new pack takes the selection', async () => {
+      let release: () => void = () => undefined;
+      vi.spyOn(registry, 'createUserPack').mockImplementation(async (name) => {
+        await new Promise<void>((done) => (release = done));
+        const created = pack('u3', name, true);
+        packs = [...packs, created];
+        return { ...OK, pack: created };
+      });
+      manager.open('u1');
+      document.getElementById('packs-new-btn')?.click();
+      (document.getElementById('packs-new-input') as HTMLInputElement).value = 'Mine C';
+      document.getElementById('packs-new-create-btn')?.click();
+      edit('Typed while creating');
+      release();
+      await settleAsync();
+      description().blur();
+      await settleAsync();
+      expectSavedOnce('Typed while creating');
+    });
+
+    it('saves the edits of two packs made during one slow write', async () => {
+      const release = holdNextWrite();
+      manager.open('u1');
+      leaveWith(author(), 'Someone');
+      leaveWith(description(), 'First pack');
+      selectRow('Mine A');
+      leaveWith(description(), 'Second pack');
+      release();
+      await settleAsync();
+      expect(writes()).toEqual([
+        ['u1', { author: 'Someone' }],
+        ['u1', { description: 'First pack' }],
+        ['u2', { description: 'Second pack' }]
+      ]);
+    });
+
+    it('stores the newest text last when it replaces a queued one', async () => {
+      const releaseFirst = holdNextWrite();
+      manager.open('u1');
+      leaveWith(author(), 'First');
+      leaveWith(author(), 'Second');
+      leaveWith(description(), 'd1');
+      // The queued author is stored slowly too, while the description still waits.
+      const releaseSecond = holdNextWrite();
+      releaseFirst();
+      await settleAsync();
+      leaveWith(description(), 'd2');
+      releaseSecond();
+      await settleAsync();
+      expect(writes().at(-1)).toEqual(['u1', { description: 'd2' }]);
+      expect(writes()).not.toContainEqual(['u1', { description: 'd1' }]);
+    });
+
+    it('does not store a queued edit cancelled with Escape', async () => {
+      const release = holdNextWrite();
+      manager.open('u1');
+      leaveWith(author(), 'Someone');
+      leaveWith(description(), 'Cancelled');
+      description().focus();
+      pressKey(description(), 'Escape');
+      description().blur();
+      release();
+      await settleAsync();
+      expect(writes()).toEqual([['u1', { author: 'Someone' }]]);
+      expect(description().value).toBe('');
+    });
+
+    it('shows the waiting text when its pack is chosen again', async () => {
+      const release = holdNextWrite();
+      manager.open('u1');
+      leaveWith(author(), 'Someone');
+      leaveWith(description(), 'Waiting');
+      selectRow('Mine A');
+      expect(description().value).toBe('');
+      selectRow('Mine B');
+      expect(description().value).toBe('Waiting');
+      release();
+      await settleAsync();
+    });
+
+    it('describes the description field with one hint, worded for keys and for fingers', () => {
+      manager.open('u1');
+      const ids = description().getAttribute('aria-describedby')?.split(/\s+/) ?? [];
+      expect(ids).toEqual(['packs-description-hint']);
+      const hint = document.getElementById(ids[0]);
+      expect(hint?.querySelectorAll(':scope > .keys-only')).toHaveLength(1);
+      expect(hint?.querySelectorAll(':scope > .touch-only')).toHaveLength(1);
+    });
+  });
+
   describe('moving levels', () => {
     it('keeps focus on the moved row when moving down', async () => {
       manager.open('u1');

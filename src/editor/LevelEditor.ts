@@ -136,7 +136,7 @@ import {
 import { CC3D_ROOM_CHOICE_ID, emptyCc3dRoom } from './cc3dRoom';
 import { applyCc3dTool, cc3dContinuesOnDrag, nearestSide, pickCc3dCell } from './cc3dTools';
 import { ISSUE_DIALOG_SEPARATOR, SaveFlow } from './editorSaveFlow';
-import { COARSE_POINTER_QUERY } from '../ui/touchOverlay';
+import { COARSE_POINTER_QUERY, isTouchInput } from '../ui/touchOverlay';
 import { ENTITIES_CATEGORY, PaletteView } from './editorPaletteView';
 import { EditorFileImport } from './editorFileImport';
 import { EditorHistory } from './editorHistory';
@@ -338,6 +338,10 @@ const TILE_DESCRIPTION_ID = 'editor-tile-description';
 const TILE_DESCRIPTION_EMPTY_KEY = 'editor.palette.description.empty.label';
 const STATUS_READY_KEY = 'editor.palette.status.ready.label';
 const STATUS_READY_TOUCH_KEY = 'editor.palette.status.ready_touch.label';
+/** The palette search field and its hint, with keys and with fingers only. */
+const SEARCH_INPUT_ID = 'editor-palette-search';
+const SEARCH_PLACEHOLDER_KEY = 'editor.palette.search.placeholder.label';
+const SEARCH_PLACEHOLDER_TOUCH_KEY = 'editor.palette.search.placeholder_touch.label';
 const STATUS_BAR_ID = 'editor-status-bar';
 const LAYERS_SECTION_ID = 'editor-layers-section';
 const LAYERS_LIST_ID = 'editor-layers-list';
@@ -1185,6 +1189,7 @@ export class LevelEditor {
     this.staticLayer = null;
     this.playerIconUrl = this.renderer.renderIconToDataUrl('player', EDITOR_PLAYER_BRUSH_ID);
     this.syncCc3dChrome();
+    this.showSearchPlaceholder();
     this.renderCategoryTabs();
     this.renderPaletteItems();
     this.refreshContext();
@@ -1269,6 +1274,16 @@ export class LevelEditor {
     // A language switch re-translates the bar from this key.
     document.getElementById(STATUS_BAR_ID)?.setAttribute('data-i18n', key);
     this.setStatusText(t(key));
+  }
+
+  /** The hint of the palette search field: the "/" key is named only where there are keys. */
+  private showSearchPlaceholder(): void {
+    const key = isTouchInput(window) ? SEARCH_PLACEHOLDER_TOUCH_KEY : SEARCH_PLACEHOLDER_KEY;
+    const input = byId<HTMLInputElement>(SEARCH_INPUT_ID);
+    if (!input) return;
+    // A language switch re-translates the placeholder from this key.
+    input.setAttribute('data-i18n-placeholder', key);
+    input.placeholder = t(key);
   }
 
   private clearPaletteSearch(): void {
@@ -2274,6 +2289,8 @@ export class LevelEditor {
   /** The editor view is shown again: content that was not checked before the view was left is checked now. */
   public onEnter(): void {
     if (this.disposed) return;
+    // A mouse may have been plugged in or removed since the palette was built.
+    this.showSearchPlaceholder();
     if (this.reportCache?.key !== this.currentCheckKey()) this.scheduleCheck();
   }
 
