@@ -136,6 +136,20 @@ describe('EngineSelector', () => {
     expect(lynx.getTotalScore()).toBe(1234);
     expect(selector.forLevel(epoxyLevel()).getTotalScore()).toBe(1234);
   });
+
+  it.each<[string, () => CompiledLevel]>([
+    ['Lynx', () => lynxLevel(['###', '#@#', '###'])],
+    ['cc3d', () => cc3dLevel('1')]
+  ])('keeps a total carried before any level into a %s level and its restart', (_name, build) => {
+    const selector = new EngineSelector();
+    selector.current.carryTotalScore(4321);
+    const level = build();
+    const engine = selector.forLevel(level);
+    engine.loadLevel(level);
+    expect(engine.getTotalScore()).toBe(4321);
+    engine.loadLevel(level);
+    expect(engine.getTotalScore()).toBe(4321);
+  });
 });
 
 describe('featuresFor', () => {

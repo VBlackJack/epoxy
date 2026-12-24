@@ -16,7 +16,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { RENDER_STYLES } from '../render/styles/renderStyles';
-import { emptyHighScores, parseGraphicsStyle, resolveSavedLevel, resolveSavedLevelIndex, resumeLevelIndex, sanitizeHighScores } from './persistedState';
+import { emptyHighScores, parseGraphicsStyle, resolveSavedLevel, resolveSavedLevelIndex, resumeLevelIndex, resumeTotalScore, sanitizeHighScores, totalScoreAtStart } from './persistedState';
 import { formatMegabytes, isImportSizeAllowed } from '../ui/importLimits';
 
 const GOOD = { bestTimeRemaining: 50, minSteps: 12, bestScore: 900 };
@@ -187,5 +187,57 @@ describe('high score table without a prototype', () => {
   it('reads no inherited key from an empty table', () => {
     expect('constructor' in emptyHighScores()).toBe(false);
     expect('constructor' in sanitizeHighScores({})).toBe(false);
+  });
+});
+
+describe('resumeTotalScore', () => {
+  const save = (fields: Record<string, unknown>) => JSON.stringify({ packId: 'p', levelIndex: 1, ...fields });
+
+  it('reads the total of the own slot first', () => {
+    expect(resumeTotalScore('p', save({ totalScore: 1200 }), save({ totalScore: 5 }))).toBe(1200);
+  });
+
+  it('reads the legacy base slot only when it names the pack', () => {
+    expect(resumeTotalScore('p', null, save({ totalScore: 700 }))).toBe(700);
+    expect(resumeTotalScore('p', null, save({ packId: 'q', totalScore: 700 }))).toBeNull();
+    expect(resumeTotalScore('p', save({ packId: 'q', totalScore: 700 }), null)).toBeNull();
+  });
+
+  it('gives nothing for a missing or damaged save', () => {
+    for (const raw of [null, '', '{', 'null', '7', '[]']) {
+      expect(resumeTotalScore('p', raw, null)).toBeNull();
+      expect(resumeTotalScore('p', null, raw)).toBeNull();
+    }
+  });
+
+  it('refuses a total that is not a finite number of zero or more', () => {
+    for (const totalScore of [-1, Number.NaN, '900', null, undefined]) {
+      expect(resumeTotalScore('p', save({ totalScore }), null)).toBeNull();
+    }
+    // Too large for a number: JSON reads it as infinity.
+    expect(resumeTotalScore('p', '{"packId":"p","totalScore":1e999}', null)).toBeNull();
+  });
+
+  it('floors a fraction and caps a huge total', () => {
+    expect(resumeTotalScore('p', save({ totalScore: 12.9 }), null)).toBe(12);
+    expect(resumeTotalScore('p', save({ totalScore: 1e300 }), null)).toBe(Number.MAX_SAFE_INTEGER);
+  });
+
+  it('keeps the total when the saved level left the pack', () => {
+    const raw = save({ levelIndex: 40, levelId: 'gone', totalScore: 300 });
+    expect(resumeLevelIndex('p', [{ id: 'a' }], raw, null)).toBeNull();
+    expect(resumeTotalScore('p', raw, null)).toBe(300);
+  });
+});
+
+describe('totalScoreAtStart', () => {
+  it('takes the stored endless run over the save slot', () => {
+    expect(totalScoreAtStart(50, 900)).toBe(50);
+    expect(totalScoreAtStart(0, 900)).toBe(0);
+  });
+
+  it('takes the save slot without an endless run, else zero', () => {
+    expect(totalScoreAtStart(null, 900)).toBe(900);
+    expect(totalScoreAtStart(null, null)).toBe(0);
   });
 });

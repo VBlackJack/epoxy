@@ -163,6 +163,29 @@ export function resumeLevelIndex(
   }
 }
 
+/**
+ * Total score kept in the pack's save (own slot, else base slot), or null when there is none. It does not depend on the
+ * saved level: a save whose level left the pack still gives its total.
+ */
+export function resumeTotalScore(packId: string, ownRaw: string | null, baseRaw: string | null): number | null {
+  const raw = pickSavedRaw(ownRaw, baseRaw, packId);
+  if (!raw) return null;
+  try {
+    const saved: unknown = JSON.parse(raw);
+    if (!isRecord(saved) || saved.packId !== packId) return null;
+    const total = saved.totalScore;
+    if (!isFiniteNumber(total) || total < 0) return null;
+    return Math.min(Math.floor(total), Number.MAX_SAFE_INTEGER);
+  } catch {
+    return null;
+  }
+}
+
+/** Total score to boot with: a stored endless run exists only when it was played last, so it wins over the pack's save. */
+export function totalScoreAtStart(savedRunTotal: number | null, savedTotal: number | null): number {
+  return savedRunTotal ?? savedTotal ?? 0;
+}
+
 /** Returns the stored graphics style when it is a known one, else undefined. */
 export function parseGraphicsStyle(value: unknown): GraphicsStyle | undefined {
   return parseRenderStyleId(value);

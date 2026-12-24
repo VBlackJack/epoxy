@@ -1,0 +1,48 @@
+/*
+ * Copyright 2026 Julien Bombled
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+describe('main.ts total score wiring', () => {
+  const source = readFileSync(resolve(__dirname, '../main.ts'), 'utf8');
+
+  it('carries the stored total between reading the saves and the first level start', () => {
+    const from = source.indexOf('public async init(): Promise<void> {');
+    const to = source.indexOf('private createPlaytest()');
+    expect(from).toBeGreaterThan(-1);
+    expect(to).toBeGreaterThan(from);
+    const body = source.slice(from, to);
+    const load = body.indexOf('this.endlessFlow.loadSavedRun()');
+    const carry = body.indexOf('this.engine.carryTotalScore(');
+    const start = body.indexOf('this.startLevelByIndex(');
+    expect(load).toBeGreaterThan(-1);
+    expect(carry).toBeGreaterThan(load);
+    expect(start).toBeGreaterThan(carry);
+    expect(body).toMatch(
+      /this\.engine\.carryTotalScore\(\s*totalScoreAtStart\(\s*savedRun\?\.totalScore\s*\?\?\s*null,\s*this\.savedTotalScore\(\)\s*\)\s*\)/
+    );
+  });
+
+  it('reads the stored total from the save slots', () => {
+    const from = source.indexOf('private savedTotalScore(): number | null {');
+    expect(from).toBeGreaterThan(-1);
+    const end = source.slice(from).search(/\r?\n {2}\}\r?\n/);
+    expect(end).toBeGreaterThan(-1);
+    expect(source.slice(from, from + end)).toMatch(/resumeTotalScore\(\s*packId,\s*\.\.\.this\.readSaveSlots\(/);
+  });
+});
