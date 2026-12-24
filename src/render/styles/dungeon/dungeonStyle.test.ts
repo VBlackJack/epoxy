@@ -712,9 +712,10 @@ describe('workers and the painted art', () => {
     for (const worker of workers) {
       const files = reached(`workers/${worker}`);
       expect(files.length, worker).toBeGreaterThan(1);
-      expect(files.filter((file) => /styles\/(dungeon\/dungeonArt|circuit\/circuitArt)/.test(file)), worker).toEqual([]);
+      expect(files.filter((file) => /styles\/(dungeon\/dungeonArt|circuit\/circuitArt|toy\/toyArt)/.test(file)), worker).toEqual([]);
     }
     expect(reached('main.ts')).toContain('render/styles/dungeon/dungeonArt.ts');
     expect(reached('main.ts')).toContain('render/styles/circuit/circuitArt.ts');
+    expect(reached('main.ts')).toContain('render/styles/toy/toyArt.ts');
   });
 });

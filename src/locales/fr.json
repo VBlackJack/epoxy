@@ -102,6 +102,9 @@
       "graphics_circuit": {
         "action": "Circuit"
       },
+      "graphics_toy": {
+        "action": "Jouet"
+      },
       "graphics_style": {
         "label": "Style graphique :"
       },
@@ -263,6 +266,9 @@
       "circuit_default": {
         "label": "Standard (Explorateur)"
       },
+      "toy_default": {
+        "label": "Standard (Astronaute)"
+      },
       "hero_knight": {
         "label": "Chevalier"
       },
@@ -283,6 +289,9 @@
       },
       "hero_explorer": {
         "label": "Explorateur"
+      },
+      "hero_astronaut": {
+        "label": "Astronaute"
       }
     },
     "graphics_quality": {

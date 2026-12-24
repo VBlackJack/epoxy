@@ -98,6 +98,10 @@ describe('hero cards', () => {
     expect(styleForHero(choice('hero_explorer'), 'runeward_dungeon')).toBe('runeward_dungeon');
     expect(styleForHero(choice('hero_dwarf'), 'circuit')).toBe('circuit');
     expect(styleForHero(choice('hero_explorer'), 'modern')).toBe('modern');
+    expect(styleForHero(choice('hero_astronaut'), 'retro')).toBe('toy');
+    expect(styleForHero(choice('hero_astronaut'), 'runeward')).toBe('toy');
+    expect(styleForHero(choice('hero_astronaut'), 'circuit')).toBe('circuit');
+    expect(styleForHero(choice('hero_astronaut'), 'modern')).toBe('modern');
   });
 
   it('presses the explorer for the default character of the Circuit style', () => {
@@ -105,6 +109,12 @@ describe('hero cards', () => {
     expect(pressedHeroId('hero_explorer', 'circuit')).toBe('hero_explorer');
     expect(pressedHeroId('hero_knight', 'circuit')).toBe('hero_knight');
     expect(pressedHeroId('default', 'runeward_dungeon')).toBe('hero_knight');
+  });
+
+  it('presses the astronaut for the default character of the Toy style', () => {
+    expect(pressedHeroId('default', 'toy')).toBe('hero_astronaut');
+    expect(pressedHeroId('hero_astronaut', 'toy')).toBe('hero_astronaut');
+    expect(pressedHeroId('hero_knight', 'toy')).toBe('hero_knight');
   });
 
   it('sends the others to the nearest style that draws them', () => {
@@ -124,9 +134,9 @@ describe('hero cards', () => {
 });
 
 describe('biome and interface skin', () => {
-  it('has no effect on the board of the two plain Runeward styles and Circuit only', () => {
+  it('has no effect on the board of the two plain Runeward styles, Circuit and Toy only', () => {
     const unused = RENDER_STYLES.filter((style) => !isBiomeUsed(style.id)).map((style) => style.id);
-    expect(unused).toEqual(['runeward', 'runeward_parchment', 'circuit']);
+    expect(unused).toEqual(['runeward', 'runeward_parchment', 'circuit', 'toy']);
   });
 
   it('dresses the interface for the dungeon style only', () => {

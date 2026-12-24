@@ -77,7 +77,7 @@ describe('appearance panel', () => {
     const { panel, opener } = await setup();
     panel.open(opener);
     expect(layer().querySelectorAll('#appearance-styles button')).toHaveLength(RENDER_STYLES.length);
-    expect(layer().querySelectorAll('#appearance-heroes button')).toHaveLength(12);
+    expect(layer().querySelectorAll('#appearance-heroes button')).toHaveLength(13);
     for (const button of layer().querySelectorAll<HTMLButtonElement>('.appearance-choice')) {
       expect(button.textContent?.trim()).toBeTruthy();
       expect(button.hasAttribute('aria-pressed')).toBe(true);
@@ -172,6 +172,18 @@ describe('appearance panel', () => {
     expect(pressed('heroes')).toEqual(['hero_explorer']);
     const { t } = await import('../i18n/I18nManager');
     expect(message()).toContain(t('app.header.graphics_circuit.action'));
+  });
+
+  it('switches to the Toy style for the astronaut and says so', async () => {
+    const { panel, host, opener } = await setup('retro');
+    panel.open(opener);
+    card('heroes', 'hero_astronaut').click();
+    expect(host.applyStyle).toHaveBeenCalledWith('toy');
+    expect(host.applySkin).toHaveBeenCalledWith('hero_astronaut');
+    expect(pressed('styles')).toEqual(['toy']);
+    expect(pressed('heroes')).toEqual(['hero_astronaut']);
+    const { t } = await import('../i18n/I18nManager');
+    expect(message()).toContain(t('app.header.graphics_toy.action'));
   });
 
   it('says nothing when the style does not change', async () => {

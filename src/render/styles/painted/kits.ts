@@ -48,5 +48,20 @@ export const PAINTED_KITS: Readonly<Record<RasterAtlasId, PaintedKit>> = {
       fakeWall: '#ffe14a'
     },
     exitBreath: null
+  },
+  toy: {
+    walls: 'block',
+    ground: () => ({ floor: 'floor', wallTop: 'wall', wallFront: 'wall' }),
+    sheetCell: 'floor',
+    extraCells: true,
+    // The floor is cream: bars are dark slate with a light centre; rings take the light tone over a dark back.
+    marks: {
+      ironBar: { body: '#3b4a6b', outline: '#2a1c14', line: '#c9d4ea' },
+      ringTone: 'light',
+      // Light lines vanish on the floor, and dark ones on the walls and plates: a dark line under a light one.
+      linkCasing: { color: '#2a1c14', extraWidthTile: 0.08 },
+      fakeWall: '#ffe14a'
+    },
+    exitBreath: null
   }
 };

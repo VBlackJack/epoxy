@@ -90,7 +90,8 @@ describe('bomb and hero against the floor', () => {
   for (const [style, art] of [
     ['runeward', game.runewardArt],
     ['runeward_parchment', game.runewardArtVariants!.parchment],
-    ['circuit', game.runewardArtVariants!.circuit]
+    ['circuit', game.runewardArtVariants!.circuit],
+    ['toy', game.runewardArtVariants!.toy]
   ] as const) {
     it(`${style}: the hair of Julien is at least ${HAIR_CONTRAST}:1 on its floor`, () => {
       const hair = coloursOf(style, 'cyber_neon').palette.modernJulienHair;

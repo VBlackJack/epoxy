@@ -48,7 +48,7 @@ export const CLASSIC90_GRADIENT_BANDS = 2;
 export type PainterSetId = 'runeward';
 
 /** Set of painted sheets a style draws with. */
-export type RasterAtlasId = 'dungeon' | 'circuit';
+export type RasterAtlasId = 'dungeon' | 'circuit' | 'toy';
 
 /** Interface skin a style dresses the pages in, besides the usual one. */
 export type InterfaceSkinId = 'dungeon';
@@ -327,6 +327,20 @@ const CIRCUIT_STYLE: RenderStyleDescriptor = {
   lighting: false
 };
 
+/** Id of the painted toy style; also the art variant, palette entry and sheets it draws with. */
+export const TOY_STYLE_ID = 'toy' satisfies RenderStyleId;
+
+/** Painted moulded plastic and wood look: one warm board whatever the theme, in the usual interface. */
+const TOY_STYLE: RenderStyleDescriptor = {
+  ...RUNEWARD_STYLE,
+  id: TOY_STYLE_ID,
+  labelKey: `${LABEL_KEY_PREFIX}${TOY_STYLE_ID}${LABEL_KEY_SUFFIX}`,
+  transformKey: TOY_STYLE_ID,
+  artVariant: TOY_STYLE_ID,
+  rasterAtlas: TOY_STYLE_ID,
+  lighting: false
+};
+
 /** Every style, in registration order (the G key cycles through the selectable ones). */
 export const RENDER_STYLES: readonly RenderStyleDescriptor[] = [
   MODERN_STYLE,
@@ -340,7 +354,8 @@ export const RENDER_STYLES: readonly RenderStyleDescriptor[] = [
   RUNEWARD_STYLE,
   RUNEWARD_PARCHMENT_STYLE,
   RUNEWARD_DUNGEON_STYLE,
-  CIRCUIT_STYLE
+  CIRCUIT_STYLE,
+  TOY_STYLE
 ];
 
 /** The styles offered to players: the Options list and the G key. */
