@@ -27,6 +27,7 @@ import { BUTTON_GLYPH_KEYS, teleporterGlyphKey } from '../../paletteKeys';
 import { WIRED_BASE_TILE } from '../../wiredArt';
 import { CC2_ITEM_VARIANTS } from '../../cc2Variants';
 import { itemEntityPainters, variantEntityPainters, variantItemPainters, variantTilePainters } from '../runeward/runewardCc2';
+import { signalTile } from '../runeward/runewardMarks';
 import { paintForbidBacking, paintForbidRing } from '../runeward/runewardItems';
 import { TELEPORT_GLYPH_RADIUS } from '../runeward/runewardHazards';
 import { castShadowIfNeeded, paintFloor, paintWater, wallHasFront } from '../runeward/runewardPainters';
@@ -103,6 +104,9 @@ const SWIRL = { radius: 0.34, glyphRadius: 0.2, periodFactor: 2 } as const;
  * An iron bar on a blocked edge, widths as fractions of the tile. Body against the floor, or its dark edge, stays at
  * least 3:1 on every biome; the centre line takes the thin wall colour of the art.
  */
+/** The signal wire that lies straight on the floor. */
+const WIRE_FLOOR_TILE = 'signal_wire_floor';
+
 export const IRON_BAR = { thickness: 0.18, edge: 0.04, core: 0.03, coreAlpha: 0.7, body: '#9da6b3', outline: '#0b0908' } as const;
 /** The item of a forbidden sign: large enough to be named behind the bar, and only slightly faded. */
 const FORBIDDEN_ITEM = { scale: 0.8, alpha: 0.85 } as const;
@@ -371,7 +375,7 @@ function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
   }
 
   const terrain = { ...base.tiles, ...tiles };
-  const allTiles: Record<string, RunewardTilePainter> = { ...terrain, ...variantTilePainters(terrain) };
+  const allTiles: Record<string, RunewardTilePainter> = { ...terrain, ...variantTilePainters(terrain, kit.marks.lookAlikeBadge) };
   // A look-alike with art of its own replaces the marked copy of the tile it resembles.
   if (kit.extraCells) {
     const marked = allTiles.steel_wall;
@@ -384,6 +388,10 @@ function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
   for (const [id, baseId] of Object.entries(WIRED_BASE_TILE)) {
     allTiles[id] = withWiredMark(allTiles[baseId], base.animatedTiles.has(baseId));
   }
+
+  // On a light floor the wire is cased like the links, so both its states read.
+  const { linkCasing, wireIdle } = kit.marks;
+  if (linkCasing) allTiles[WIRE_FLOOR_TILE] = signalTile(WIRE_FLOOR_TILE, linkCasing, wireIdle);
 
   /** A soft oval under something that stands on the floor. */
   const groundShadow = (ctx: Ctx, size: number, art: Art): void => {
@@ -408,7 +416,7 @@ function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
   // A no-sign over a look-alike sits on the look-alike listed before it, so the old ones are left out of the base.
   const itemBase: Record<string, RunewardItemPainter> = { ...base.items, ...items };
   for (const id of Object.keys(CC2_ITEM_VARIANTS)) delete itemBase[id];
-  const allItems: Record<string, RunewardItemPainter> = { ...base.items, ...items, ...variantItemPainters(itemBase) };
+  const allItems: Record<string, RunewardItemPainter> = { ...base.items, ...items, ...variantItemPainters(itemBase, kit.marks.lookAlikeBadge) };
 
   /** The chevron on the leading edge of a creature whose facing is a rule of the game. */
   const chevron = (ctx: Ctx, size: number, art: Art, type: string, dir: Direction): void => {

@@ -45,7 +45,9 @@ export const PAINTED_KITS: Readonly<Record<RasterAtlasId, PaintedKit>> = {
       ringTone: 'light',
       // Light lines vanish on the floor, and dark ones on the walls and plates: a dark line under a light one.
       linkCasing: { color: '#10141e', extraWidthTile: 0.08 },
-      fakeWall: '#ffe14a'
+      fakeWall: '#ffe14a',
+      lookAlikeBadge: { fill: '#1b2436', edge: '#10141e', ink: '#eef1f8' },
+      wireIdle: '#4f5b75'
     },
     exitBreath: null
   },
@@ -60,7 +62,9 @@ export const PAINTED_KITS: Readonly<Record<RasterAtlasId, PaintedKit>> = {
       ringTone: 'light',
       // Light lines vanish on the floor, and dark ones on the walls and plates: a dark line under a light one.
       linkCasing: { color: '#2a1c14', extraWidthTile: 0.08 },
-      fakeWall: '#ffe14a'
+      fakeWall: '#ffe14a',
+      lookAlikeBadge: { fill: '#3b4a6b', edge: '#2a1c14', ink: '#fff4d6' },
+      wireIdle: '#726347'
     },
     exitBreath: null
   }

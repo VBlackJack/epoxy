@@ -63,6 +63,12 @@ type LightStyle = (typeof LIGHT_STYLES)[number];
 const TILE = 48;
 const MIN_MARK_CONTRAST = 3;
 const MAX_MARK_LUMINANCE = 0.17;
+const MIN_SIGN_CONTRAST = 4.5;
+/** Look-alikes whose mark took the colours of the walls. */
+const BADGED = [
+  ['tiles', 'dirt_cc2'], ['tiles', 'popup_wall_cc2'], ['tiles', 'block_barrier_floor'], ['tiles', 'transmogrifier_cc2_off'],
+  ['tiles', 'signal_gate_and_cc2'], ['items', 'steel_foil'], ['items', 'railroad_sign']
+] as const;
 const FACINGS = ['S', 'N', 'W', 'E'] as const;
 const PLAIN: TileNeighbours = { wallMask: 0, shadowMask: 0, hash: 7, cx: 2, cy: 3 };
 /** Cells the Dungeon sheet has no equivalent of, and the ids that draw them. */
@@ -270,6 +276,52 @@ describe.each(LIGHT_STYLES)('$id marks on the light floor', (row) => {
     for (const lines of [tile, panel.lines]) {
       for (const colour of [bar.outline, bar.body, bar.line!]) expect(lines).toContain(`fillStyle = "${colour}"`);
       expect(lines).not.toContain(`fillStyle = "${IRON_BAR.body}"`);
+    }
+  });
+
+  it('draws the bars of a hold door dark enough for the floor', () => {
+    expectReadable(row, artOf(row).gate.bar, 'hold door bar');
+  });
+
+  it('gives the wall coloured look-alike badges a dark disc with a light sign', () => {
+    const badge = PAINTED_KITS[row.id].marks.lookAlikeBadge!;
+    expect(contrastOf(rgbOf(badge.ink), rgbOf(badge.fill))).toBeGreaterThanOrEqual(MIN_SIGN_CONTRAST);
+    expect(onFloor(row, badge.fill)).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST);
+    const tables = composed(row);
+    const wall = artOf(row).wall;
+    for (const [kind, id] of BADGED) {
+      const lines = painted(row, tables, kind, id);
+      expect(lines, id).toContain(`fillStyle = "${badge.fill}"`);
+      expect(lines.join('\n'), id).toContain(`"${badge.ink}"`);
+      expect(lines, id).not.toContain(`fillStyle = "${wall.topLight}"`);
+    }
+  });
+
+  it('cases the floor wire so that lit and unpowered read and differ', () => {
+    const { linkCasing, wireIdle } = PAINTED_KITS[row.id].marks;
+    const casing = rgbOf(linkCasing!.color);
+    const { lit } = artOf(row).signal;
+    expect(contrastOf(casing, floorGrey(row))).toBeGreaterThanOrEqual(MIN_MARK_CONTRAST);
+    expect(contrastOf(rgbOf(lit), casing)).toBeGreaterThanOrEqual(MIN_SIGN_CONTRAST);
+    expect(contrastOf(rgbOf(wireIdle!), casing)).toBeGreaterThanOrEqual(2);
+    expect(contrastOf(rgbOf(wireIdle!), casing)).toBeLessThanOrEqual(3);
+    for (const [signalPowered, colour] of [[false, wireIdle!], [true, lit]] as const) {
+      const { ctx, lines } = createRecordedContext();
+      composed(row).tiles.signal_wire_floor(ctx, 0, 0, TILE, 'all', PLAIN, { ...paintEnv(row), signalPowered }, false, false);
+      const made = strokedWith(lines);
+      // The trace and the node, each cased: a wider dark stroke, then the colour of the state.
+      expect(made.map((stroke) => stroke.color)).toEqual([linkCasing!.color, colour, linkCasing!.color, colour]);
+      expect(made[0].width).toBeGreaterThan(made[1].width);
+      expect(made[2].width).toBeGreaterThan(made[3].width);
+    }
+  });
+
+  it('leaves the floor wire and the badges of the other styles as they were', () => {
+    const dungeon = composePaintedPainters(dungeonStub().cells, PAINTED_KITS.dungeon);
+    expect(dungeon.tiles.signal_wire_floor).toBe(RUNEWARD_PAINTERS.tiles.signal_wire_floor);
+    for (const style of ['runeward', 'runeward_dungeon'] as const) {
+      expect(drawn(renderer(style), 'signal_wire_floor').join()).not.toContain(PAINTED_KITS[row.id].marks.linkCasing!.color);
+      expect(drawn(renderer(style), 'dirt_cc2').join()).not.toContain(PAINTED_KITS[row.id].marks.lookAlikeBadge!.ink);
     }
   });
 
