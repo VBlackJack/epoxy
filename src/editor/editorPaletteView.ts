@@ -149,6 +149,19 @@ function rebuildKeepingFocus(container: HTMLElement, attribute: string, rebuild:
     ?.focus();
 }
 
+/**
+ * On a tab row that scrolls sideways, brings the active tab into view: the category can change from the map.
+ * Only the row moves (scrollIntoView would scroll the page too), by the least that shows the whole tab.
+ */
+function revealActiveTab(container: HTMLElement): void {
+  const active = container.querySelector<HTMLElement>('.editor-tab-btn.active');
+  if (!active) return;
+  const row = container.getBoundingClientRect();
+  const tab = active.getBoundingClientRect();
+  if (tab.left < row.left) container.scrollLeft -= row.left - tab.left;
+  else if (tab.right > row.right) container.scrollLeft += Math.min(tab.right - row.right, tab.left - row.left);
+}
+
 /** An Epoxy or Lynx palette entry before its button exists: what the search reads, and what building the button needs. */
 interface EpoxyPaletteItem extends SearchableEntry {
   brush: Brush;
@@ -243,6 +256,7 @@ export class PaletteView {
     const container = byId('editor-category-tabs');
     if (!container) return;
     rebuildKeepingFocus(container, PALETTE_TAB_KEY_ATTRIBUTE, () => this.buildCategoryTabs(container));
+    revealActiveTab(container);
   }
 
   private buildCategoryTabs(container: HTMLElement): void {

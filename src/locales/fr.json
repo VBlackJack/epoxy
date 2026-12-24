@@ -604,6 +604,9 @@
           },
           "create": {
             "action": "Créer"
+          },
+          "cancel": {
+            "action": "Annuler"
           }
         },
         "import": {
@@ -649,7 +652,8 @@
           },
           "description": {
             "label": "Description",
-            "hint": "Entrée ajoute une ligne, Ctrl+Entrée enregistre, Échap annule."
+            "hint": "Entrée ajoute une ligne, Ctrl+Entrée enregistre, Échap annule.",
+            "hint_touch": "Enregistré quand vous quittez le champ."
           },
           "optional": {
             "label": "Facultatif"
@@ -942,22 +946,22 @@
         "label": "Introduction communautaire (Tile World)"
       },
       "ccup_cclp1": {
-        "label": "Niveaux communautaires 1 (CCLP)"
+        "label": "CCLP 1 : niveaux communautaires"
       },
       "ccup_cclp2": {
-        "label": "Niveaux communautaires 2 (CCLP)"
+        "label": "CCLP 2 : niveaux communautaires"
       },
       "ccup_cclxp2": {
-        "label": "Niveaux communautaires 2, version Lynx (CCLXP2)"
+        "label": "CCLXP2 : niveaux communautaires, version Lynx"
       },
       "ccup_cclp3": {
-        "label": "Niveaux communautaires 3 (CCLP)"
+        "label": "CCLP 3 : niveaux communautaires"
       },
       "ccup_cclp4": {
-        "label": "Niveaux communautaires 4 (CCLP)"
+        "label": "CCLP 4 : niveaux communautaires"
       },
       "ccup_cclp5": {
-        "label": "Niveaux communautaires 5 (CCLP)"
+        "label": "CCLP 5 : niveaux communautaires"
       },
       "custom": {
         "label": "Niveaux Personnalisés"
@@ -4336,6 +4340,9 @@
       "search": {
         "placeholder": {
           "label": "Rechercher (/)"
+        },
+        "placeholder_touch": {
+          "label": "Rechercher"
         },
         "aria": {
           "label": "Rechercher dans la palette par nom ou description"
