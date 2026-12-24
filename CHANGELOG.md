@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- The total score is kept when the game is closed and opened again, as it was when the current level started. Outside endless mode, it went back to 0.
+
 ## [2.86.0] - 2026-12-24
 
 ### Added

@@ -187,6 +187,8 @@ import {
   parseGraphicsStyle,
   pickSavedRaw,
   resumeLevelIndex,
+  resumeTotalScore,
+  totalScoreAtStart,
   StoredHighScore
 } from './storage/persistedState';
 import { lossyExportNotice } from './ui/exportNotice';
@@ -593,6 +595,8 @@ class EpoxyApplication {
     this.restoreSavedProgress();
     // Read before that first level too: starting it forgets the endless run.
     const savedRun = this.endlessFlow.loadSavedRun();
+    // Carried before that first level too: starting it writes the total back to the save slot.
+    this.engine.carryTotalScore(totalScoreAtStart(savedRun?.totalScore ?? null, this.savedTotalScore()));
     this.startLevelByIndex(this.currentLevelIndex, true, hadSavedProgress ? 'other' : 'first-run');
 
     this.bindUIEvents();
@@ -4661,11 +4665,26 @@ class EpoxyApplication {
 
   /** Raw save of a pack: its own slot, else the legacy shared slot when that one names the pack. */
   private readSavedRaw(packId: string): string | null {
-    return pickSavedRaw(
+    return pickSavedRaw(...this.readSaveSlots(packId), packId);
+  }
+
+  /** Stored text of a pack's own slot and of the legacy shared slot. */
+  private readSaveSlots(packId: string): [string | null, string | null] {
+    return [
       localStorage.getItem(ConfigRegistry.getSaveSlotKey(packId)),
-      localStorage.getItem(ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.saveSlotKey)),
-      packId
-    );
+      localStorage.getItem(ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.saveSlotKey))
+    ];
+  }
+
+  /** Total score kept for the pack being played; null when there is none. */
+  private savedTotalScore(): number | null {
+    try {
+      const packId = ConfigRegistry.getActivePackId();
+      return resumeTotalScore(packId, ...this.readSaveSlots(packId));
+    } catch {
+      // Storage unavailable
+      return null;
+    }
   }
 
   /** Resume point of the pack being played, from that pack's own slot; null when there is none. */
@@ -4674,12 +4693,7 @@ class EpoxyApplication {
       const packId = ConfigRegistry.getActivePackId();
       // The level id survives a reorder; an old save has none and falls back to its index.
       // A pack can shrink between releases: a stale index restarts the pack.
-      return resumeLevelIndex(
-        packId,
-        ConfigRegistry.getLevels(),
-        localStorage.getItem(ConfigRegistry.getSaveSlotKey(packId)),
-        localStorage.getItem(ConfigRegistry.getStorageKey(ConfigRegistry.getGame().storage.saveSlotKey))
-      );
+      return resumeLevelIndex(packId, ConfigRegistry.getLevels(), ...this.readSaveSlots(packId));
     } catch {
       // Storage unavailable
       return null;
