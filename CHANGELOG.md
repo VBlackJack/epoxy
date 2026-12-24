@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.87.1] - 2026-12-25
+
 ### Fixed
 
 - Outside endless mode, closing the game on the win card keeps the points of that win; the game opens again at the next level to play (except in a pack with a single playable level).
