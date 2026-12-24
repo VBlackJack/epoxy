@@ -13,6 +13,13 @@ versions follow Semantic Versioning.
 - Touch: the name of a tapped cell, and the link lines it shows, go away after a moment or when the level changes, instead of staying on the board.
 - Installed app on a phone: the game menu no longer offers "Exit full screen" when there is no full screen to leave.
 - The labels of the full screen and menu buttons are centred in their buttons.
+- Touch: the editor palette leaves more room to the tiles and the map; tap a tile description to open it in full.
+- Tablets: the options that only act on a phone (pad side, control type) are no longer shown.
+- Touch, "My packs": the name field of a new pack opens at the top of the list, and it has a Cancel button.
+- The community packs are named by their CCLP number first, so short lists tell them apart.
+- "My packs": an author or description being edited is saved when the window is closed, another pack is chosen or the page is left.
+- "My packs": a description being typed can no longer be saved to another pack when a level file is imported meanwhile, or when a pack is created or deleted.
+- Touch: the palette search field and the description hint no longer speak of keys; an options label no longer leaves its colon alone on a line.
 
 ## [2.85.0] - 2026-12-23
 
