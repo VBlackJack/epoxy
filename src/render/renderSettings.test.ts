@@ -78,6 +78,20 @@ describe('resolveRenderSettings', () => {
     expect(resolveRenderSettings(bad).wallJoinTiles).toEqual(DEFAULT_RENDER_SETTINGS.wallJoinTiles);
   });
 
+  it('reads the blue wall join list, empty when absent or malformed', () => {
+    const good = { ...BASE_GRAPHICS, blueWallJoinTiles: ['blue_wall_real'] } as unknown as GraphicsConfig;
+    expect(resolveRenderSettings(good).blueWallJoinTiles).toEqual(['blue_wall_real']);
+    const bad = { ...BASE_GRAPHICS, blueWallJoinTiles: 'blue_wall_real' } as unknown as GraphicsConfig;
+    expect(resolveRenderSettings(bad).blueWallJoinTiles).toEqual([]);
+  });
+
+  it('reports an unknown blue wall join tile', () => {
+    const graphics = { ...BASE_GRAPHICS, blueWallJoinTiles: ['granite'] } as unknown as GraphicsConfig;
+    expect(findGraphicsConfigErrors(graphics, { green: '#0f0' }, new Set(['wall']))).toContain(
+      'blueWallJoinTiles: unknown tile granite'
+    );
+  });
+
   it('accepts only well-formed light source tables', () => {
     const good = {
       ...BASE_GRAPHICS,

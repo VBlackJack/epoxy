@@ -76,6 +76,8 @@ export interface RenderSettings {
   iconPixelSize: number;
   /** Tiles that join with each other into one continuous wall mass. */
   wallJoinTiles: string[];
+  /** Blue walls: a cell of this list also joins the cells of this list, the other walls never do. */
+  blueWallJoinTiles: string[];
   /** Tiles that cast a shadow onto the cells south and east of them. */
   shadowCasterTiles: string[];
   /** Height of the front face shown under a wall that has open floor south of it. */
@@ -176,6 +178,7 @@ export const DEFAULT_RENDER_SETTINGS: Readonly<RenderSettings> = {
   hintFontRetro: 'monospace',
   iconPixelSize: 32,
   wallJoinTiles: ['wall'],
+  blueWallJoinTiles: [],
   shadowCasterTiles: ['wall'],
   wallFrontDepthTile: 0.22,
   wallRimWidthTile: 0.05,
@@ -426,7 +429,7 @@ export function findGraphicsConfigErrors(
   for (const [id, source] of Object.entries(settings.lightSources)) {
     if (!(source.colorKey in palette)) errors.push(`lightSources.${id}: unknown palette key ${source.colorKey}`);
   }
-  for (const key of ['wallJoinTiles', 'shadowCasterTiles'] as const) {
+  for (const key of ['wallJoinTiles', 'blueWallJoinTiles', 'shadowCasterTiles'] as const) {
     for (const tileId of settings[key]) {
       if (!tileIds.has(tileId)) errors.push(`${key}: unknown tile ${tileId}`);
     }

@@ -23,7 +23,7 @@
  */
 
 import type { RunewardArtConfig, RunewardInkConfig, RunewardLiquidColours } from '../../../core/types';
-import { NEIGHBOUR, type TileNeighbours } from '../../tileNeighbours';
+import { NEIGHBOUR, hasAll, type TileNeighbours } from '../../tileNeighbours';
 import { tileHash } from './runewardHash';
 import {
   heavyLineWidth,
@@ -218,7 +218,9 @@ const WALL = {
   edgeAlpha: 0.5
 } as const;
 
-const BLUE_WALL = { inset: 0.1, lineWidth: 0.04 } as const;
+const BLUE_WALL = { inset: 0.1, lineWidth: 0.04, cellMarkAlpha: 0.3 } as const;
+
+const WALL_SIDES = NEIGHBOUR.N | NEIGHBOUR.E | NEIGHBOUR.S | NEIGHBOUR.W;
 
 /** True when no wall stands directly south, so the front face of the block is visible. */
 export function wallHasFront(neighbours: Neighbours): boolean {
@@ -273,9 +275,55 @@ export function paintBlueWall(ctx: CanvasRenderingContext2D, size: number, art: 
     return;
   }
   const inset = size * BLUE_WALL.inset;
+  const width = Math.max(MIN_LINE_PX, size * BLUE_WALL.lineWidth);
   ctx.strokeStyle = art.blueWall.line;
-  ctx.lineWidth = Math.max(MIN_LINE_PX, size * BLUE_WALL.lineWidth);
+  ctx.lineWidth = width;
+  if ((neighbours.wallMask & WALL_SIDES) === 0) {
+    ctx.strokeRect(inset, inset, size - inset * 2, size - inset * 2);
+    return;
+  }
+  // Every cell keeps a faint frame of its own: blue walls are bumped one by one, so they must stay countable.
+  const alpha = ctx.globalAlpha;
+  ctx.globalAlpha = alpha * BLUE_WALL.cellMarkAlpha;
   ctx.strokeRect(inset, inset, size - inset * 2, size - inset * 2);
+  ctx.globalAlpha = alpha;
+  paintBlueOutline(ctx, size, inset, width / 2, neighbours.wallMask);
+}
+
+/**
+ * The outline of a joined blue mass, as far as one cell carries it: a line along each open side, running to the
+ * border where the mass goes on, and an elbow in each inner corner whose diagonal is open.
+ */
+function paintBlueOutline(ctx: CanvasRenderingContext2D, size: number, inset: number, half: number, mask: number): void {
+  const open = (side: number): boolean => (mask & side) === 0;
+  const far = size - inset;
+  // Where two open sides meet, each line reaches past the other by half its width to fill the corner.
+  const start = (side: number): number => (open(side) ? inset - half : 0);
+  const end = (side: number): number => (open(side) ? far + half : size);
+  ctx.beginPath();
+  for (const [side, y] of [[NEIGHBOUR.N, inset], [NEIGHBOUR.S, far]] as const) {
+    if (!open(side)) continue;
+    ctx.moveTo(start(NEIGHBOUR.W), y);
+    ctx.lineTo(end(NEIGHBOUR.E), y);
+  }
+  for (const [side, x] of [[NEIGHBOUR.W, inset], [NEIGHBOUR.E, far]] as const) {
+    if (!open(side)) continue;
+    ctx.moveTo(x, start(NEIGHBOUR.N));
+    ctx.lineTo(x, end(NEIGHBOUR.S));
+  }
+  const corners = [
+    [NEIGHBOUR.N | NEIGHBOUR.W, NEIGHBOUR.NW, 0, 0, inset, inset],
+    [NEIGHBOUR.N | NEIGHBOUR.E, NEIGHBOUR.NE, size, 0, far, inset],
+    [NEIGHBOUR.S | NEIGHBOUR.E, NEIGHBOUR.SE, size, size, far, far],
+    [NEIGHBOUR.S | NEIGHBOUR.W, NEIGHBOUR.SW, 0, size, inset, far]
+  ] as const;
+  for (const [sides, diagonal, edgeX, edgeY, x, y] of corners) {
+    if (!hasAll(mask, sides) || !open(diagonal)) continue;
+    ctx.moveTo(edgeX, y);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x, edgeY);
+  }
+  ctx.stroke();
 }
 
 // ---- Ink wall ---------------------------------------------------------------------------------

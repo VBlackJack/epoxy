@@ -94,6 +94,10 @@
     "wallJoinTiles": [
       "wall"
     ],
+    "blueWallJoinTiles": [
+      "blue_wall_real",
+      "blue_wall_fake"
+    ],
     "shadowCasterTiles": [
       "wall",
       "blue_wall_real",

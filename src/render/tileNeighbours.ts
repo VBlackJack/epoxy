@@ -63,20 +63,22 @@ export const ISOLATED_TILE: Readonly<TileNeighbours> = { wallMask: 0, shadowMask
 /**
  * Returns the bits of the neighbours of (x, y) whose tile is in `tileIds`.
  * Cells outside the grid count as matching when `outsideMatches` is set, so walls
- * along the border of the map show no rim facing the void.
+ * along the border of the map show no rim facing the void. A cell of the map that
+ * `isCovered` reports never matches.
  */
 export function neighbourMask(
   terrain: readonly (readonly string[])[],
   x: number,
   y: number,
   tileIds: ReadonlySet<string>,
-  outsideMatches: boolean
+  outsideMatches: boolean,
+  isCovered?: (x: number, y: number) => boolean
 ): number {
   let mask = 0;
   for (const [dx, dy, bit] of OFFSETS) {
     const row = terrain[y + dy];
     const tileId = row?.[x + dx];
-    if (tileId === undefined ? outsideMatches : tileIds.has(tileId)) mask |= bit;
+    if (tileId === undefined ? outsideMatches : tileIds.has(tileId) && !isCovered?.(x + dx, y + dy)) mask |= bit;
   }
   return mask;
 }
@@ -94,16 +96,29 @@ export function cellHash(x: number, y: number): number {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+/** The walls that join among themselves on top of the common wall mass. */
+export interface BlueWallJoin {
+  tileIds: ReadonlySet<string>;
+  /** True when a block hides the cell: it is drawn as floor, so joining it would betray the wall under it. */
+  isCovered?: (x: number, y: number) => boolean;
+}
+
 /** Builds the neighbourhood of one cell. */
 export function tileNeighbours(
   terrain: readonly (readonly string[])[],
   x: number,
   y: number,
   wallTileIds: ReadonlySet<string>,
-  shadowCasterIds: ReadonlySet<string>
+  shadowCasterIds: ReadonlySet<string>,
+  blue?: BlueWallJoin
 ): TileNeighbours {
+  const tileId = terrain[y]?.[x];
+  const join = blue && tileId !== undefined && blue.tileIds.has(tileId) && !blue.isCovered?.(x, y) ? blue : undefined;
+  // A blue mass ignores every covered cell, grey ones included: its shape must reveal nothing under a block.
+  let wallMask = neighbourMask(terrain, x, y, wallTileIds, true, join?.isCovered);
+  if (join) wallMask |= neighbourMask(terrain, x, y, join.tileIds, false, join.isCovered);
   return {
-    wallMask: neighbourMask(terrain, x, y, wallTileIds, true),
+    wallMask,
     shadowMask: neighbourMask(terrain, x, y, shadowCasterIds, false),
     hash: cellHash(x, y),
     cx: x,

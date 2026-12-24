@@ -128,6 +128,20 @@ function wallCornerRadii(wallMask: number, radius: number): [number, number, num
   ];
 }
 
+/** What tells one wall mass from another: its two faces, its lit edge and whether its deep cells get a panel. */
+interface WallColours {
+  top: string;
+  bottom: string;
+  edge: string;
+  panels: boolean;
+}
+
+/** The per-cell mark of a blue mass, inside the dark interior so that the cells stay countable. */
+const BLUE_MARK_INSET_TILE = 0.24;
+const BLUE_MARK_RADIUS_PX = 3;
+const BLUE_MARK_WIDTH_PX = 1.5;
+const BLUE_MARK_ALPHA = 0.55;
+
 /**
  * Draws one cell of a wall mass seen from above and slightly south: a lit band runs
  * along every edge that faces open floor, the interior of the mass stays darker, and
@@ -140,7 +154,7 @@ function drawModernWall(
   y: number,
   size: number,
   neighbours: Readonly<TileNeighbours>,
-  theme: ThemePalette
+  colours: Readonly<WallColours>
 ): void {
   const pal = env.pal();
   const settings = env.settings();
@@ -159,12 +173,12 @@ function drawModernWall(
 
   // Front face, then the lit top band over the whole top face.
   if (front > 0) {
-    ctx.fillStyle = theme.wallBottom;
+    ctx.fillStyle = colours.bottom;
     ctx.fillRect(x, y + topHeight, size, front);
     ctx.fillStyle = pal.modernWallFrontShade;
     ctx.fillRect(x, y + topHeight + rim, size, front - rim);
   }
-  ctx.fillStyle = theme.wallTop;
+  ctx.fillStyle = colours.top;
   ctx.fillRect(x, y, size, topHeight);
 
   // Dark interior: inset from open edges only, so it flows into joined neighbours.
@@ -172,11 +186,11 @@ function drawModernWall(
   const inE = mask & NEIGHBOUR.E ? 0 : band;
   const inS = openS ? band : 0;
   const inW = mask & NEIGHBOUR.W ? 0 : band;
-  ctx.fillStyle = theme.wallBottom;
+  ctx.fillStyle = colours.bottom;
   ctx.fillRect(x + inW, y + inN, size - inW - inE, topHeight - inN - inS);
 
   // Concave corners: both sides joined but the diagonal open, the lit band turns the corner.
-  ctx.fillStyle = theme.wallTop;
+  ctx.fillStyle = colours.top;
   if (hasAll(mask, NEIGHBOUR.N | NEIGHBOUR.W) && !(mask & NEIGHBOUR.NW)) ctx.fillRect(x, y, band, band);
   if (hasAll(mask, NEIGHBOUR.N | NEIGHBOUR.E) && !(mask & NEIGHBOUR.NE)) ctx.fillRect(x + size - band, y, band, band);
   if (!openS) {
@@ -189,7 +203,7 @@ function drawModernWall(
     ctx.fillStyle = pal.modernWallTopShine;
     ctx.fillRect(x, y, size, Math.min(topHeight, band));
   }
-  if (mask === 0xff && neighbours.hash % WALL_PANEL_EVERY === 0) {
+  if (colours.panels && mask === 0xff && neighbours.hash % WALL_PANEL_EVERY === 0) {
     ctx.strokeStyle = pal.modernFloorDetailDark;
     ctx.lineWidth = 1;
     ctx.strokeRect(x + band + 0.5, y + band + 0.5, size - band * 2 - 1, size - band * 2 - 1);
@@ -198,12 +212,39 @@ function drawModernWall(
   }
 
   // Lit rim along the open edges of the top face.
-  ctx.fillStyle = theme.wallBevel;
+  ctx.fillStyle = colours.edge;
   ctx.globalAlpha = WALL_RIM_ALPHA;
   if (!(mask & NEIGHBOUR.N)) ctx.fillRect(x, y, size, rim);
   if (!(mask & NEIGHBOUR.W)) ctx.fillRect(x, y, rim, topHeight);
   if (!(mask & NEIGHBOUR.E)) ctx.fillRect(x + size - rim, y, rim, topHeight);
   if (openS) ctx.fillRect(x, y + topHeight - rim, size, rim);
+  ctx.restore();
+}
+
+/** A blue wall: a mass of its own colour, with one faint frame per cell. Real and fake share it. */
+function drawModernBlueWall(
+  env: TerrainArtEnv,
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  neighbours: Readonly<TileNeighbours>
+): void {
+  const pal = env.pal();
+  drawModernWall(env, ctx, x, y, size, neighbours, {
+    top: pal.modernBlueWallTop,
+    bottom: pal.modernBlueWallBottom,
+    edge: pal.modernBlueWallEdge,
+    panels: false
+  });
+  const inset = size * BLUE_MARK_INSET_TILE;
+  const front = neighbours.wallMask & NEIGHBOUR.S ? 0 : Math.round(size * env.settings().wallFrontDepthTile);
+  ctx.save();
+  ctx.globalAlpha *= BLUE_MARK_ALPHA;
+  ctx.strokeStyle = pal.modernBlueWallEdge;
+  ctx.lineWidth = BLUE_MARK_WIDTH_PX;
+  roundRectPath(ctx, x + inset, y + inset, size - inset * 2, size - front - inset * 2, BLUE_MARK_RADIUS_PX);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -260,7 +301,12 @@ export function drawModernTile(
       break;
 
     case 'wall':
-      drawModernWall(env, ctx, x, y, size, neighbours, theme);
+      drawModernWall(env, ctx, x, y, size, neighbours, {
+        top: theme.wallTop,
+        bottom: theme.wallBottom,
+        edge: theme.wallBevel,
+        panels: true
+      });
       break;
 
     case 'recessed_wall': {
@@ -274,19 +320,9 @@ export function drawModernTile(
     }
 
     case 'blue_wall_real':
-    case 'blue_wall_fake': {
-      const bGrad = gradient(env, ctx.createLinearGradient(x, y, x + size, y + size));
-      bGrad.addColorStop(0, pal.modernBlueWallTop);
-      bGrad.addColorStop(1, pal.modernBlueWallBottom);
-      ctx.fillStyle = bGrad;
-      roundRectPath(ctx, x + 2, y + 2, size - 4, size - 4, 5);
-      ctx.fill();
-      ctx.strokeStyle = pal.modernBlueWallEdge;
-      ctx.lineWidth = 1.5;
-      roundRectPath(ctx, x + 5, y + 5, size - 10, size - 10, 3);
-      ctx.stroke();
+    case 'blue_wall_fake':
+      drawModernBlueWall(env, ctx, x, y, size, neighbours);
       break;
-    }
 
     default: {
       // Any thin panel combination: one neon bar per blocked edge, read from tiles.json.
