@@ -45,4 +45,47 @@ describe('main.ts total score wiring', () => {
     expect(end).toBeGreaterThan(-1);
     expect(source.slice(from, from + end)).toMatch(/resumeTotalScore\(\s*packId,\s*\.\.\.this\.readSaveSlots\(/);
   });
+
+  const methodBody = (signature: string): string => {
+    const from = source.indexOf(signature);
+    expect(from).toBeGreaterThan(-1);
+    const end = source.slice(from).search(/\r?\n {2}\}\r?\n/);
+    expect(end).toBeGreaterThan(-1);
+    return source.slice(from, from + end);
+  };
+
+  it('saves the slot at a player win, after the total and the record are settled', () => {
+    const body = methodBody('private bindEngineCallbacks(): void {');
+    const carry = body.indexOf('this.engine.carryTotalScore(');
+    const record = body.indexOf('this.recordHighScore(');
+    const save = body.indexOf('this.saveWonProgress(level)');
+    expect(carry).toBeGreaterThan(-1);
+    expect(record).toBeGreaterThan(carry);
+    expect(save).toBeGreaterThan(record);
+    expect(body).toMatch(
+      /if \(source === 'player' && !this\.isTestPlaying\(\) && !this\.isEndlessActive\(\)\) this\.saveWonProgress\(level\);/
+    );
+    const won = methodBody('private saveWonProgress(level: CompiledLevel): void {');
+    expect(won).toMatch(/levelIndexAfterWin\(this\.levelOnScreen\(level\)/);
+    expect(won).toMatch(/this\.saveProgress\(index\)/);
+    expect(won).toMatch(/ending\?\.kind === 'remaining' \? ending\.index : null/);
+  });
+
+  it('writes the level index it is given into the slot', () => {
+    const body = methodBody('private saveProgress(');
+    const from = body.indexOf('JSON.stringify(');
+    expect(from).toBeGreaterThan(-1);
+    const json = body.slice(from);
+    expect(json).toMatch(/\blevelIndex,/);
+    expect(json).toMatch(/ConfigRegistry\.getLevels\(\)\[levelIndex\]\?\.id/);
+    expect(json).not.toContain('this.currentLevelIndex');
+  });
+
+  it('saves the slot again on a restart, outside endless mode and test play', () => {
+    const body = methodBody('private restartLevel(): void {');
+    expect(body).toMatch(
+      /!this\.isTestPlaying\(\) && !this\.isEndlessActive\(\) && isActivePackLevel\([^\r\n]*\) \{\s*this\.saveProgress\(\);/
+    );
+    expect(body.indexOf('this.saveProgress()')).toBeGreaterThan(body.indexOf('this.loadPlayLevel('));
+  });
 });

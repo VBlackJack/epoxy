@@ -18,6 +18,7 @@ import { isFiniteNumber, isRecord } from '../config/ConfigValidation';
 import { GraphicsStyle, LevelHighScore, TimedMove } from '../core/types';
 import { parseRenderStyleId } from '../render/styles/renderStyles';
 import { sanitizeTimedMoves } from '../ui/replaySchedule';
+import { nextPlayableLevelIndex } from '../ui/testRun';
 import { PACK_VERSION, packReplay, unpackReplay } from './replayPacking';
 import { UNKNOWN_REPLAY_SIGNATURE } from './replaySignature';
 
@@ -184,6 +185,34 @@ export function resumeTotalScore(packId: string, ownRaw: string | null, baseRaw:
 /** Total score to boot with: a stored endless run exists only when it was played last, so it wins over the pack's save. */
 export function totalScoreAtStart(savedRunTotal: number | null, savedTotal: number | null): number {
   return savedRunTotal ?? savedTotal ?? 0;
+}
+
+/** The level on screen and the pack it was started from, next to the active pack and its levels. */
+export interface LevelOnScreen {
+  levels: ReadonlyArray<{ readonly id: string; readonly missingStart?: boolean }>;
+  currentIndex: number;
+  levelId: string;
+  playedPackId: string;
+  activePackId: string;
+}
+
+/**
+ * Whether the level on screen is the active pack's level at the current index, so the active pack's slot may be written for
+ * it. The active pack can change under the level on screen (import only, emptied pack).
+ */
+export function isActivePackLevel(screen: LevelOnScreen): boolean {
+  return screen.playedPackId === screen.activePackId && screen.levels[screen.currentIndex]?.id === screen.levelId;
+}
+
+/**
+ * Level index to save after a win of the level on screen: the remaining unsolved level when there is one to go to, else the
+ * next playable level with wrap. Null when nothing must be written: the slot belongs to another pack, or the target is the
+ * won level itself (reopening on it would count its points twice).
+ */
+export function levelIndexAfterWin(screen: LevelOnScreen, remainingIndex: number | null): number | null {
+  if (!isActivePackLevel(screen)) return null;
+  const target = remainingIndex ?? nextPlayableLevelIndex(screen.levels, screen.currentIndex + 1, true);
+  return target === screen.currentIndex ? null : target;
 }
 
 /** Returns the stored graphics style when it is a known one, else undefined. */
