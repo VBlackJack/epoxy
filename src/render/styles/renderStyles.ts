@@ -376,7 +376,7 @@ export const RENDER_STYLES: readonly RenderStyleDescriptor[] = [
 /** The styles offered to players: the Options list and the G key. */
 export const SELECTABLE_RENDER_STYLES: readonly RenderStyleDescriptor[] = RENDER_STYLES.filter((style) => style.selectable);
 
-/** Style a fresh install and an unknown id fall back to. */
+/** Last resort when neither the saved style nor the configured default is known; players get graphics.defaultStyle of game.json. */
 export const DEFAULT_RENDER_STYLE_ID: RenderStyleId = 'modern';
 
 /** Id of the style, or undefined when `value` names none. */
@@ -384,7 +384,7 @@ export function parseRenderStyleId(value: unknown): RenderStyleId | undefined {
   return RENDER_STYLES.find((style) => style.id === value)?.id;
 }
 
-/** Descriptor of the style; an unknown id (never expected at runtime) gives the default style. */
+/** Descriptor of the style; an unknown id (never expected at runtime) gives the first style, HD Neon. */
 export function getRenderStyle(id: RenderStyleId): RenderStyleDescriptor {
   return RENDER_STYLES.find((style) => style.id === id) ?? RENDER_STYLES[0];
 }

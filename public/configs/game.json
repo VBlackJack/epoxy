@@ -18,7 +18,7 @@
     "pixelArtGridSize": 16
   },
   "graphics": {
-    "defaultStyle": "modern",
+    "defaultStyle": "runeward_dungeon",
     "defaultTheme": "cyber_neon",
     "dungeonBiomes": {
       "cyber_neon": "crypt",

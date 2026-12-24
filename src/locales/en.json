@@ -2134,7 +2134,7 @@
           "label": "U undoes a step, R restarts the level, H shows what to do next."
         },
         "goal": {
-          "label": "Collect the chips, then reach the exit. The \"?\" tiles give advice."
+          "label": "Collect the chips, then reach the exit. The hint tiles give advice."
         }
       },
       "touch": {
@@ -2307,10 +2307,10 @@
         "label": "Mechanisms & Colorblind Symbols"
       },
       "rule_keys": {
-        "label": "Keys & Doors: Red (◆), Blue (▲), Yellow (+) are single-use. Green Master Key (◯) is infinite."
+        "label": "Keys & Doors: a key and its door carry the same mark. Red, Blue and Yellow keys are single-use. The Green Master Key is infinite."
       },
       "rule_buttons": {
-        "label": "Buttons: Green (◯) toggles walls | Blue (▲) reverses Tanks | Brown (+) opens traps | Red (◆) triggers cloners."
+        "label": "Buttons: Green (◯) toggles walls | Blue (▲) reverses Tanks | Brown opens traps | Red (◆) triggers cloners."
       },
       "rule_boots": {
         "label": "Boots: Flippers (Water), Fire Boots (Fire), Ice Skates (Ice), Suction Boots (Force floors). Watch out for the Thief!"

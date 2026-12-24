@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import en from '../locales/en.json';
+import fr from '../locales/fr.json';
 import { getRenderStyle, RENDER_STYLES, RETRO_PIXELS_CLASS } from '../render/styles/renderStyles';
 import {
   buildGraphicsStyleOptions,
@@ -69,5 +73,30 @@ describe('graphics style control helpers', () => {
     expect(canvasClassesToRemove('retro32')).toEqual([]);
     expect(canvasClassesToRemove('classic90')).toEqual([RETRO_PIXELS_CLASS]);
     for (const id of ['pocket', 'pastel', 'blueprint', 'sepia'] as const) expect(canvasClassesToRemove(id)).toEqual([RETRO_PIXELS_CLASS]);
+  });
+});
+
+describe('shipped default graphics style', () => {
+  const game = JSON.parse(readFileSync(resolve(__dirname, '../../public/configs/game.json'), 'utf8')) as {
+    graphics: { defaultStyle: string };
+  };
+
+  it('gives a player without a saved style the Dungeon style, which the list offers', () => {
+    const style = resolveInitialGraphicsStyle(undefined, game.graphics.defaultStyle);
+    expect(style).toBe('runeward_dungeon');
+    expect(buildGraphicsStyleOptions().map((o) => o.value)).toContain(style);
+  });
+
+  it('keeps a saved HD Neon style', () => {
+    expect(resolveInitialGraphicsStyle('modern', game.graphics.defaultStyle)).toBe('modern');
+  });
+});
+
+describe('help texts that hold in every graphics style', () => {
+  it.each([['en', en], ['fr', fr]] as const)('%s names no drawing that only some styles have', (_locale, texts) => {
+    expect(texts.hud.onboarding_modal.keys.goal.label).not.toContain('"?"');
+    // Diamond, triangle, ring and plus: the painted Dungeon keys carry other shapes.
+    expect(texts.hud.help_modal.rule_keys.label).not.toMatch(/[\u25c6\u25b2\u25ef]|\(\+\)/);
+    expect(texts.hud.help_modal.rule_buttons.label).not.toContain('(+)');
   });
 });
