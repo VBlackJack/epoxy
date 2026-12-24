@@ -1812,7 +1812,8 @@ export class PixelRenderer {
       for (let mx = region.x0; mx <= region.x1; mx++) {
         const px = Math.floor((mx - region.x0) * tilePixelSize);
         const py = Math.floor((my - region.y0) * tilePixelSize);
-        // A block hides the terrain under it; neighbours still read the real terrain for shadows.
+        // A block hides the terrain under it. Neighbours still read the real terrain for shadows, except in a style
+        // whose kit sets hidesCoveredWalls: there a covered wall is left out of their wall and shadow masks.
         const tileId = this.isBlockCovered(mx, my) ? 'floor' : terrain[my]?.[mx] || 'floor';
         if (this.skinActive) {
           const skinLayers = this.skinLoader?.getTerrain(tileId);
