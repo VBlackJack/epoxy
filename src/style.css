@@ -36,7 +36,7 @@
   /* Width the button that leaves full screen takes in the top right corner: its French label and its offset */
   --fs-exit-reserve: 10.5rem;
   /* Height of the header, kept by src/ui/boardFit.ts; this value only holds until the first measure */
-  --top-bar-height: 157px;
+  --top-bar-height: 46px;
   /* Height the board does not get on desktop: the header, then the view padding, the screen padding and border
      and the board border, above and below */
   --board-chrome-height: calc(
@@ -131,56 +131,84 @@ body {
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
-/* Header Bar */
+/* Header Bar: one row at every width. The pack select is the only part that shrinks. */
 .top-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0.65rem 1.4rem;
+  flex-wrap: nowrap;
+  padding: 0.25rem 0.8rem;
   background: #12151c;
   border-bottom: 2px solid #282e3d;
-  flex-wrap: wrap;
-  gap: 0.8rem;
+  gap: 0.6rem;
 }
 
 .brand-group {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.85rem;
 }
 
 .brand-title {
   font-family: monospace;
-  font-size: 1.55rem;
+  font-size: 1.3rem;
   letter-spacing: 0.14em;
   color: var(--accent-orange);
   text-shadow: 0 0 8px rgba(255, 109, 0, 0.45);
 }
 
-.brand-subtitle {
-  font-size: 0.82rem;
-  color: var(--text-muted);
-}
-
 .top-controls {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.45rem;
-}
-
-.top-controls-row {
-  display: flex;
+  flex: 1;
   align-items: center;
   gap: 0.5rem;
-  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .top-controls-end {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.4rem;
   margin-left: auto;
+}
+
+/* :where keeps the 44px of a finger, set further down, above this height */
+:where(.top-bar) :is(.nav-btn, select) {
+  min-height: 36px;
+}
+
+.top-bar .nav-btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.top-bar .pack-box {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-right: 0;
+}
+
+/* The select keeps its name for screen readers */
+.top-bar .pack-box label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The width gives the box a size that does not follow the longest pack name */
+#pack-select {
+  flex: 0 1 16rem;
+  width: 16rem;
+  min-width: 7rem;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.4rem;
 }
 
 .mode-switch-group {
@@ -191,6 +219,22 @@ body {
   padding: 0.22rem;
   border-radius: 7px;
   border: 1px solid #2b3242;
+}
+
+/* In the header the two modes are one switch in two parts */
+.top-bar .mode-switch-group {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.top-bar .mode-switch-group .nav-btn:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.top-bar .mode-switch-group .nav-btn:last-child {
+  border-radius: 0 5px 5px 0;
 }
 
 .drawer-backdrop {
@@ -260,11 +304,6 @@ body {
   display: block;
 }
 
-/* The drawer is titled Options on a wide screen and Menu & Packs where it also carries the navigation */
-.drawer-title-narrow {
-  display: none;
-}
-
 .drawer-advanced > summary {
   cursor: pointer;
 }
@@ -278,19 +317,12 @@ body {
   margin-top: 0.45rem;
 }
 
-/* The header carries these shortcuts, so the drawer only repeats them in fullscreen
-   and where the header collapses (see the narrow-screen media query) */
-.drawer-section-navigation {
-  display: none;
-}
-
-/* Pack select and mode switch: only where the header controls are not reachable */
+/* Mode switch and Solution: only in the narrow layouts */
 .drawer-mobile-only {
   display: none;
 }
 
-/* Pack select: also needed in desktop fullscreen, where the header is hidden. Hidden inside the
-   navigation section only when the section itself is hidden. */
+/* The menu copy of the pack select, for when the header does not hold it */
 .drawer-pack-block {
   width: 100%;
 }
@@ -304,8 +336,28 @@ body {
   text-align: center;
 }
 
-body.fullscreen-mode .drawer-section-navigation {
-  display: flex;
+/* What the header shows is not repeated while the header shows. Full screen and the touch overlay hide it, and on a
+   phone it holds Levels but not the pack, the modes or the help. */
+#btn-drawer-levels {
+  display: none;
+}
+
+body.fullscreen-mode #btn-drawer-levels,
+body.touch-overlay #btn-drawer-levels {
+  display: block;
+}
+
+@media not all and (max-width: 42em) {
+  body:not(.fullscreen-mode):not(.touch-overlay) :is(.drawer-pack-block, .drawer-mode-switch, #btn-help-modal) {
+    display: none;
+  }
+}
+
+/* The formats are also the title of the Import button, which only a pointer that hovers can open */
+@media (hover: hover) and (not (max-width: 42em)) {
+  body:not(.fullscreen-mode):not(.touch-overlay) .import-formats-hint {
+    display: none;
+  }
 }
 
 /* A label that wraps shares its words between the lines, so its colon is never alone on one */
@@ -2589,114 +2641,6 @@ body.fullscreen-mode .view-section {
   color: var(--accent-yellow);
 }
 
-/* Appearance button: the word, or the palette picture where the one-row header has no room for it */
-.appearance-btn svg {
-  display: none;
-  vertical-align: middle;
-}
-
-/* PC with a wide window: the header holds on one row */
-@media (min-width: 1360px) {
-  .top-bar {
-    flex-wrap: nowrap;
-  }
-
-  .brand-subtitle {
-    display: none;
-  }
-
-  .top-controls {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-    min-width: 0;
-  }
-
-  .top-controls-row {
-    flex-wrap: nowrap;
-  }
-
-  .top-controls-end {
-    margin-left: 0;
-  }
-
-  #pack-select {
-    max-width: 13rem;
-  }
-
-  .top-bar .nav-btn,
-  .procedural-seed-label {
-    white-space: nowrap;
-  }
-
-  .procedural-seed-label {
-    max-width: 10rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
-/* The narrowest one-row widths: tighter controls, so that the endless seed box still fits */
-@media (min-width: 1360px) and (max-width: 1599px) {
-  .top-bar {
-    padding-inline: 0.8rem;
-  }
-
-  .top-bar .nav-btn {
-    padding-inline: 0.45rem;
-    font-size: 0.78rem;
-  }
-
-  .top-bar .help-icon-btn {
-    min-width: 1.8rem;
-  }
-
-  /* The picture takes the height of its neighbours' line, not its own */
-  .top-bar .appearance-btn {
-    display: inline-flex;
-    align-items: center;
-    align-self: stretch;
-    padding-block: 0;
-  }
-
-  .appearance-btn svg {
-    display: block;
-  }
-
-  /* The word stays the accessible name */
-  .appearance-btn-word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .top-controls,
-  .top-controls-row,
-  .top-controls-end,
-  .pack-box {
-    gap: 0.3rem;
-  }
-
-  .pack-box {
-    margin-right: 0;
-  }
-
-  /* The select keeps its name for screen readers */
-  .top-bar .pack-box label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  #pack-select {
-    max-width: 11.5rem;
-  }
-}
-
 /* PC with a short window: the HUD buttons pair up so that the panel is no taller than the board */
 @media (min-width: 981px) and (max-height: 800px) and (pointer: fine) and (not (max-height: 600px)) {
   .play-shell .hud-panel {
@@ -2769,31 +2713,26 @@ body.fullscreen-mode .view-section {
   }
 }
 
-@media (max-width: 980px), (max-height: 600px) and (orientation: landscape) {
+/* PHONE HEADER: Levels, full screen and the menu button stand in for the controls of the header. In em, so that a
+   larger browser font, which widens every label, brings this header in sooner. */
+@media (max-width: 42em) {
   .top-bar {
-    padding: 0.35rem 0.65rem;
-    gap: 0.35rem;
+    padding-inline: 0.5rem;
+    gap: 0.4rem;
   }
 
   .brand-group {
-    width: 100%;
-    align-items: center;
-  }
-
-  .brand-subtitle {
-    display: none;
+    flex: 1;
+    min-width: 0;
   }
 
   .mobile-header-actions {
     display: flex;
   }
 
-  .drawer-title-desktop {
-    display: none;
-  }
-
-  .drawer-title-narrow {
-    display: inline;
+  /* The three buttons hold on 360px with a large browser font */
+  .top-bar .nav-btn {
+    padding-inline: 0.5rem;
   }
 
   .mobile-menu-toggle,
@@ -2801,15 +2740,14 @@ body.fullscreen-mode .view-section {
     display: inline-flex;
   }
 
-  /* The menu button opens the options drawer, which carries the navigation section here */
   .top-controls {
     display: none;
   }
+}
 
-  .drawer-section-navigation {
-    display: flex;
-  }
-
+/* 42em passes 980px with a very large font: the phone header must never come without the mode switch of the menu */
+@media (max-width: 980px), (max-width: 42em), (max-height: 600px) and (orientation: landscape) {
+  /* What only the narrow layout needs from the menu */
   .drawer-mobile-only {
     display: flex;
     flex-direction: column;
@@ -2824,7 +2762,6 @@ body.fullscreen-mode .view-section {
   .play-shell {
     flex-direction: column;
   }
-
 }
 
 /* PORTRAIT SMARTPHONE & TABLET LAYOUT. A desktop zoomed to 200 % is under 700 px wide with a fine pointer: it takes this
@@ -5306,6 +5243,10 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
     min-height: 44px;
   }
 
+  .top-bar :is(.icon-btn, .mobile-fs-toggle, .help-icon-btn) {
+    min-width: 44px;
+  }
+
   .volume-slider {
     min-height: 32px;
   }
@@ -5515,63 +5456,13 @@ body.touch-overlay.touch-drawers .touch-strip .held-item img {
 
 /* TABLET ON ITS SIDE: the board beside one column, the level panel on top and the pad under it at the thumb. Three
    columns do not fit there. A PC with a touch screen reports a fine pointer and keeps the desktop layout; the phone
-   overlay keeps its own. Full screen takes this layout too: any other one puts the level panel off the screen. Only the
-   header rules stay out of it, the header being hidden there. */
+   overlay keeps its own. Full screen takes this layout too: any other one puts the level panel off the screen. */
 @media (pointer: coarse) and (orientation: landscape) and (min-width: 981px) and (min-height: 601px) {
   :root {
     --tablet-column: 300px;
     --tablet-pad: 0.5rem;
     --tablet-slot: 44px;
     --tablet-slot-many: 44px;
-  }
-
-  body:not(.editor-mode):not(.fullscreen-mode) .top-bar {
-    padding: 0.35rem 0.65rem;
-    gap: 0.35rem;
-  }
-
-  body:not(.editor-mode):not(.fullscreen-mode) .top-bar .help-icon-btn,
-  body:not(.editor-mode):not(.fullscreen-mode) .top-bar .appearance-btn {
-    min-width: 44px;
-  }
-
-  body:not(.editor-mode):not(.fullscreen-mode) .brand-subtitle {
-    display: none;
-  }
-
-  /* Tighter controls keep the header on two rows, the endless seed box included */
-  body:not(.editor-mode):not(.fullscreen-mode) .top-controls-row,
-  body:not(.editor-mode):not(.fullscreen-mode) .top-controls-end,
-  body:not(.editor-mode):not(.fullscreen-mode) .pack-box {
-    gap: 0.3rem;
-  }
-
-  body:not(.editor-mode):not(.fullscreen-mode) .pack-box {
-    margin-right: 0;
-  }
-
-  body:not(.editor-mode):not(.fullscreen-mode) .top-bar .nav-btn {
-    padding-inline: 0.5rem;
-  }
-
-  /* The select keeps its name for screen readers */
-  body:not(.editor-mode):not(.fullscreen-mode) .top-bar .pack-box label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  body:not(.editor-mode):not(.fullscreen-mode) #pack-select {
-    max-width: 11rem;
-  }
-
-  body:not(.editor-mode):not(.fullscreen-mode) .top-bar .procedural-seed-label {
-    max-width: 10rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   /* No header in full screen: the column height must not wait for the script to measure it away */

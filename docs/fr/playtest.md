@@ -6,7 +6,7 @@ Merci de tester Epoxy. Le mode playtest enregistre, sur votre appareil uniquemen
 
 ## 1. L'activer
 
-- [ ] Ouvrez le menu **Options** (**Menu & Packs** sur téléphone).
+- [ ] Ouvrez le **Menu** (le bouton **Menu** en haut de l'écran).
 - [ ] Ouvrez la section **Avancé**.
 - [ ] Appuyez sur **Mode playtest**. Le bouton s'allume.
 - [ ] Vérifiez qu'un petit badge **Playtest** s'affiche dans le panneau du niveau.
@@ -38,7 +38,7 @@ Après avoir résolu un niveau, et quand vous quittez un niveau essayé mais non
 
 ## 4. Exporter et envoyer
 
-- [ ] Ouvrez **Options**, puis **Avancé**.
+- [ ] Ouvrez le **Menu**, puis **Avancé**.
 - [ ] Lisez **Sessions enregistrées** pour voir combien de sessions sont stockées.
 - [ ] Appuyez sur **Exporter les données de playtest**. Un fichier nommé comme `epoxy-playtest-20261103-140509.json` est enregistré par votre navigateur.
 - [ ] Envoyez ce fichier à la personne qui vous a demandé de tester (courriel, messagerie, dossier partagé).

@@ -6,7 +6,7 @@ Thank you for testing Epoxy. Playtest mode records, on your device only, how you
 
 ## 1. Turn it on
 
-- [ ] Open the **Options** menu (**Menu & Packs** on a phone).
+- [ ] Open the **Menu** (the **Menu** button at the top of the screen).
 - [ ] Open the **Advanced** section.
 - [ ] Press **Playtest mode**. The button lights up.
 - [ ] Check that a small **Playtest** badge shows in the level panel.
@@ -38,7 +38,7 @@ After you solve a level, and when you leave a level you tried but did not solve,
 
 ## 4. Export and send
 
-- [ ] Open **Options**, then **Advanced**.
+- [ ] Open the **Menu**, then **Advanced**.
 - [ ] Read **Recorded sessions** to see how many sessions are stored.
 - [ ] Press **Export playtest data**. A file named like `epoxy-playtest-20261103-140509.json` is saved by your browser.
 - [ ] Send that file to the person who asked you to test (email, chat, shared folder).

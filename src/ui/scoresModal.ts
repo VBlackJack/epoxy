@@ -99,9 +99,11 @@ export class ScoresModal {
   constructor(private readonly host: ScoresModalHost) {}
 
   bind(): void {
-    byId('btn-levels-modal')?.addEventListener('click', () => {
-      this.host.openModal();
-    });
+    for (const id of ['btn-levels-modal', 'btn-mobile-levels']) {
+      byId(id)?.addEventListener('click', () => {
+        this.host.openModal();
+      });
+    }
     byId('scores-close-btn')?.addEventListener('click', () => {
       this.host.closeModal();
     });

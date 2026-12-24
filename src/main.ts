@@ -244,7 +244,7 @@ import { handleImportedFiles as runPackImport, importErrorMessage as packImportE
 import { HighScoreStore } from './storage/highScoreStore';
 import { ScoresModal } from './ui/scoresModal';
 import { TwsSolutionFlow } from './ui/twsSolutionFlow';
-import { EndlessRunFlow, SEED_COPY_BUTTON_IDS } from './ui/endlessRunFlow';
+import { EndlessRunFlow, SEED_COPY_BUTTON_ID } from './ui/endlessRunFlow';
 import { AudioControls } from './ui/audioControls';
 import { DisplaySelectors } from './ui/displaySelectors';
 import { DROP_BUTTONS, InventoryHud } from './ui/inventoryHud';
@@ -1159,7 +1159,7 @@ class EpoxyApplication {
     const visible = (el: HTMLElement | null): HTMLElement | null =>
       el && el.getClientRects().length > 0 ? el : null;
     const reachable = closing
-      ? (visible(byId('btn-levels-modal')) ?? visible(byId('btn-options-menu')) ?? visible(byId('btn-mobile-menu')))
+      ? (visible(byId('btn-levels-modal')) ?? visible(byId('btn-mobile-levels')) ?? visible(byId('btn-options-menu')) ?? visible(byId('btn-mobile-menu')))
       : active;
     // After a pointer click no header button takes focus back: Space stays with the game
     const opener = fromPointer ? null : reachable;
@@ -1265,7 +1265,7 @@ class EpoxyApplication {
   }
 
   /** Ids of the buttons that start an import; they are marked disabled while one runs. */
-  private static readonly IMPORT_BUTTON_IDS = ['btn-import-pack', 'packs-import-btn', 'btn-import-folder'] as const;
+  private static readonly IMPORT_BUTTON_IDS = ['btn-drawer-import', 'packs-import-btn', 'btn-import-folder'] as const;
   /** Number of questions opened when the running import started: a dialog opened after it belongs to that import. */
   private importDialogSerial = 0;
 
@@ -2522,18 +2522,9 @@ class EpoxyApplication {
       select.addEventListener('change', () => this.choosePack(select.value));
     }
 
-    byId('btn-import-pack')?.addEventListener('click', () => {
-      this.openPackFilePicker();
+    byId(SEED_COPY_BUTTON_ID)?.addEventListener('click', () => {
+      void this.endlessFlow.copyProceduralSeed();
     });
-
-    byId('btn-procedural-pack')?.addEventListener('click', () => {
-      this.openProceduralModal();
-    });
-    for (const id of Object.values(SEED_COPY_BUTTON_IDS)) {
-      byId(id)?.addEventListener('click', () => {
-        void this.endlessFlow.copyProceduralSeed();
-      });
-    }
     this.endlessFlow.bindProceduralModal();
 
     const packFileInput = byId<HTMLInputElement>('pack-file-input');
@@ -2576,7 +2567,7 @@ class EpoxyApplication {
       void this.deleteActivePack();
     });
 
-    for (const id of ['btn-open-pack-manager', 'btn-header-packs', 'btn-drawer-packs']) {
+    for (const id of ['btn-open-pack-manager', 'btn-drawer-packs']) {
       byId(id)?.addEventListener('click', (e) => {
         this.openPackManager(isPointerActivation(e.detail));
       });
@@ -2713,11 +2704,9 @@ class EpoxyApplication {
     });
   }
 
-  /** The header button, the drawer entry and the pause card open the Appearance panel. */
+  /** The drawer entry and the pause card open the Appearance panel. */
   private bindAppearance(): void {
     this.appearancePanel.bind();
-    const headerButton = byId('btn-appearance');
-    headerButton?.addEventListener('click', (e) => this.appearancePanel.open(dialogOpener(headerButton, e.detail)));
     const cardButton = byId('overlay-btn-appearance');
     cardButton?.addEventListener('click', (e) => {
       this.appearancePanel.open(pauseCardOpener(cardButton, byId('overlay-btn-resume'), e.detail));
@@ -3265,8 +3254,7 @@ class EpoxyApplication {
     const playView = byId('play-view');
     if (playView) bindButtonPointerBlur(playView);
     // Early, because header and editor buttons open dialogs whose close gives focus back.
-    for (const id of ['top-controls-drawer', 'editor-view']) {
-      const container = byId(id);
+    for (const container of [document.querySelector<HTMLElement>('.top-bar'), byId('editor-view')]) {
       if (container) bindButtonPointerBlur(container, true);
     }
     // The fov, theme and locale selects, and the drawer copy of the pack select, live in a
