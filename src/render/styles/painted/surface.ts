@@ -25,7 +25,7 @@ import { DEFAULT_DUNGEON_BIOME, type DungeonBiome } from '../../renderSettings';
 import { wallHasFront, type RunewardSurface, type RunewardSurfaceKind } from '../runeward/runewardPainters';
 import { NEIGHBOUR, type TileNeighbours } from '../../tileNeighbours';
 import type { RasterCells } from './atlasTypes';
-import type { PaintedKit } from './kitTypes';
+import type { PaintedKit, ReliefColours } from './kitTypes';
 
 type Art = Readonly<RunewardArtConfig>;
 
@@ -36,6 +36,8 @@ export const WALL_FRONT_SHARE = 0.42;
 export const WALL_RELIEF = {
   bevel: 0.09,
   lip: 0.05,
+  /** Width of the dark outline of the kits that name one. */
+  edgeWidth: 0.035,
   /**
    * The light of the open sides: full up to `plateau` tiles from one, gone at `reach`. `reach` must not pass one tile,
    * or a cell would depend on cells it does not know and a seam would show between two walls.
@@ -168,24 +170,33 @@ export function paintWallRelief(
   nb: Readonly<TileNeighbours>,
   frontTop: number | null,
   lift: string = WALL_RELIEF.lift,
-  litMask: number = nb.wallMask
+  litMask: number = nb.wallMask,
+  colours: Pick<ReliefColours, 'light' | 'side' | 'front' | 'edge'> = WALL_RELIEF
 ): void {
   const bevel = Math.max(1, size * WALL_RELIEF.bevel);
   const topHeight = frontTop ?? size;
   const open = (side: number): boolean => (nb.wallMask & side) === 0;
   paintWallLight(ctx, size, litMask, topHeight, lift);
   ctx.save();
-  ctx.fillStyle = WALL_RELIEF.light;
+  ctx.fillStyle = colours.light;
   if (open(NEIGHBOUR.N)) ctx.fillRect(0, 0, size, bevel);
   if (open(NEIGHBOUR.W)) ctx.fillRect(0, 0, bevel, topHeight);
-  ctx.fillStyle = WALL_RELIEF.side;
+  ctx.fillStyle = colours.side;
   if (open(NEIGHBOUR.E)) ctx.fillRect(size - bevel, 0, bevel, topHeight);
   if (frontTop !== null) {
-    ctx.fillStyle = WALL_RELIEF.front;
+    ctx.fillStyle = colours.front;
     ctx.fillRect(0, frontTop, size, size - frontTop);
     const lip = Math.max(1, size * WALL_RELIEF.lip);
-    ctx.fillStyle = WALL_RELIEF.light;
+    ctx.fillStyle = colours.light;
     ctx.fillRect(0, frontTop - lip, size, lip);
+  }
+  if (colours.edge !== undefined) {
+    const line = Math.max(1, size * WALL_RELIEF.edgeWidth);
+    ctx.fillStyle = colours.edge;
+    if (open(NEIGHBOUR.N)) ctx.fillRect(0, 0, size, line);
+    if (open(NEIGHBOUR.W)) ctx.fillRect(0, 0, line, size);
+    if (open(NEIGHBOUR.E)) ctx.fillRect(size - line, 0, line, size);
+    if (frontTop !== null) ctx.fillRect(0, size - line, size, line);
   }
   ctx.restore();
 }
@@ -197,6 +208,8 @@ export function wallLift(biome: DungeonBiome): string {
 
 export function createPaintedSurface(cells: RasterCells, kit: PaintedKit, biome: DungeonBiome, art: Art): RunewardSurface {
   const relief = kit.walls === 'relief';
+  // A kit with a lift of its own keeps it in every biome.
+  const lift = kit.relief?.lift ?? wallLift(biome);
   return {
     paint(kind: RunewardSurfaceKind, ctx, size, nb, timeMs, part): boolean {
       const at = { column: nb.cx ?? 0, row: nb.cy ?? 0 };
@@ -209,7 +222,7 @@ export function createPaintedSurface(cells: RasterCells, kit: PaintedKit, biome:
           if (!whole(ground.wallTop)) return false;
           if (!relief) return true;
           // A piece of wall inside another tile: its neighbours are not walls of its own mass.
-          paintWallLight(ctx, size, 0, size, wallLift(biome));
+          paintWallLight(ctx, size, 0, size, lift);
           return true;
         case 'wall': {
           if (!whole(ground.wallTop)) return false;
@@ -224,7 +237,7 @@ export function createPaintedSurface(cells: RasterCells, kit: PaintedKit, biome:
             whole(ground.wallFront);
             ctx.restore();
           }
-          paintWallRelief(ctx, size, nb, frontTop, wallLift(biome));
+          paintWallRelief(ctx, size, nb, frontTop, lift, nb.wallMask, kit.relief);
           return true;
         }
         case 'water':

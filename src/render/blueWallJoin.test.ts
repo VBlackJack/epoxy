@@ -36,7 +36,7 @@ const CASTERS: ReadonlySet<string> = new Set();
 const CANVAS_SIZE = 240;
 const TILE = 48;
 const FRAME_MS = 16;
-const STYLES: readonly GraphicsStyle[] = ['modern', 'runeward', 'runeward_dungeon'];
+const STYLES: readonly GraphicsStyle[] = ['modern', 'runeward', 'runeward_dungeon', 'saga'];
 const ALL_NEIGHBOURS = 255;
 
 /** `b` real blue wall, `f` fake, `#` grey wall. The shape has straight runs, outer, inner and diagonal corners. */
@@ -51,7 +51,7 @@ const MAP = [
   '#.......#',
   '#########'
 ];
-const TILES: Readonly<Record<string, string>> = { '#': 'wall', '.': 'floor', b: 'blue_wall_real', f: 'blue_wall_fake' };
+const TILES: Readonly<Record<string, string>> = { '#': 'wall', '.': 'floor', b: 'blue_wall_real', f: 'blue_wall_fake', '~': 'water' };
 
 const terrainOf = (rows: readonly string[]): string[][] => rows.map((row) => [...row].map((c) => TILES[c]));
 
@@ -168,16 +168,28 @@ describe('blue walls in a played scene', () => {
     const renderer = new PixelRenderer();
     renderer.setStyle(style);
     renderer.setThemeId('cyber_neon');
-    renderer.setPaintedAtlases({ dungeon: stubAtlas() });
+    renderer.setPaintedAtlases({ dungeon: stubAtlas(), saga: stubAtlas() });
     renderer.setViewportTiles(rows.length);
+    const paint = renderer.drawTile.bind(renderer);
     const drawTile = vi.spyOn(renderer, 'drawTile');
+    /** Wall and shadow masks of the animated pass, copied at call time: it hands the same object to every cell. */
+    const animated = new Map<string, string>();
+    drawTile.mockImplementation((...args) => {
+      const nb = args[8];
+      if (args[7] === 'animated' && nb) animated.set(`${nb.cx},${nb.cy}`, `${nb.wallMask}/${nb.shadowMask}`);
+      paint(...args);
+    });
     renderer.renderViewport(canvas().getContext('2d') as CanvasRenderingContext2D, engine);
     const blue = new Map<string, number>();
+    /** Wall and shadow masks of every cell of the terrain pass that is not a blue wall. */
+    const others = new Map<string, string>();
     for (const call of drawTile.mock.calls) {
       const nb = call[8] as TileNeighbours | undefined;
-      if (BLUE.has(call[1]) && nb) blue.set(`${nb.cx},${nb.cy}`, nb.wallMask);
+      if (!nb) continue;
+      if (BLUE.has(call[1])) blue.set(`${nb.cx},${nb.cy}`, nb.wallMask);
+      else if (call[7] === 'static' && nb.cx !== undefined) others.set(`${nb.cx},${nb.cy}`, `${nb.wallMask}/${nb.shadowMask}`);
     }
-    return { lines: recorded.map((lines) => lines.join('\n')), blue };
+    return { lines: recorded.map((lines) => lines.join('\n')), blue, others, animated };
   }
 
   for (const style of STYLES) {
@@ -200,6 +212,44 @@ describe('blue walls in a played scene', () => {
     const floored = play('modern', MAP.map((row, y) => (y === 3 ? `${row.slice(0, 4)}.${row.slice(5)}` : row)), blocks).blue;
     expect(covered.get('3,3')).toBe(floored.get('3,3'));
     expect(covered.get('3,3')).not.toBe(play('modern', MAP).blue.get('3,3'));
+  });
+
+  describe('a grey wall under a block', () => {
+    // The grey wall inside the map, and the same map with floor in its place.
+    const hidden = { x: 5, y: 4 };
+    const bared = MAP.map((row, y) => (y === hidden.y ? `${row.slice(0, hidden.x)}.${row.slice(hidden.x + 1)}` : row));
+
+    it('saga: gives every cell the neighbourhood that floor would give', () => {
+      const covered = play('saga', MAP, [hidden]);
+      const floored = play('saga', bared, [hidden]);
+      expect(covered.others.size).toBeGreaterThan(0);
+      expect(covered.others).toEqual(floored.others);
+      expect(covered.blue).toEqual(floored.blue);
+      expect(covered.others).not.toEqual(play('saga', MAP).others);
+    });
+
+    it('saga: gives the animated cells south and east of it the masks that floor would give', () => {
+      const watered = (rows: readonly string[]): string[] => rows.map((row, y) => {
+        if (y === hidden.y) return `${row.slice(0, hidden.x + 1)}~${row.slice(hidden.x + 2)}`;
+        return y === hidden.y + 1 ? `${row.slice(0, hidden.x)}~${row.slice(hidden.x + 1)}` : row;
+      });
+      const cells = [`${hidden.x},${hidden.y + 1}`, `${hidden.x + 1},${hidden.y}`];
+      const covered = play('saga', watered(MAP), [hidden]).animated;
+      const floored = play('saga', watered(bared), [hidden]).animated;
+      const open = play('saga', watered(MAP)).animated;
+      for (const cell of cells) {
+        expect(covered.get(cell), cell).toBeDefined();
+        expect(covered.get(cell), cell).toBe(floored.get(cell));
+        expect(covered.get(cell), cell).not.toBe(open.get(cell));
+      }
+    });
+
+    it('runeward_dungeon: still counts it for the cells around', () => {
+      const covered = play('runeward_dungeon', MAP, [hidden]).others;
+      const bare = play('runeward_dungeon', MAP).others;
+      for (const [cell, masks] of bare) expect(covered.get(cell), cell).toBe(masks);
+      expect(covered).not.toEqual(play('runeward_dungeon', bared, [hidden]).others);
+    });
   });
 
   it('modern: the blue drawing follows the mask, alike for real and fake', () => {

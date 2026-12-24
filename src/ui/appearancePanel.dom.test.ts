@@ -77,7 +77,7 @@ describe('appearance panel', () => {
     const { panel, opener } = await setup();
     panel.open(opener);
     expect(layer().querySelectorAll('#appearance-styles button')).toHaveLength(RENDER_STYLES.length);
-    expect(layer().querySelectorAll('#appearance-heroes button')).toHaveLength(13);
+    expect(layer().querySelectorAll('#appearance-heroes button')).toHaveLength(14);
     for (const button of layer().querySelectorAll<HTMLButtonElement>('.appearance-choice')) {
       expect(button.textContent?.trim()).toBeTruthy();
       expect(button.hasAttribute('aria-pressed')).toBe(true);
@@ -184,6 +184,18 @@ describe('appearance panel', () => {
     expect(pressed('heroes')).toEqual(['hero_astronaut']);
     const { t } = await import('../i18n/I18nManager');
     expect(message()).toContain(t('app.header.graphics_toy.action'));
+  });
+
+  it('switches to the Space Saga style for the pilgrim and says so', async () => {
+    const { panel, host, opener } = await setup('retro');
+    panel.open(opener);
+    card('heroes', 'hero_pilgrim').click();
+    expect(host.applyStyle).toHaveBeenCalledWith('saga');
+    expect(host.applySkin).toHaveBeenCalledWith('hero_pilgrim');
+    expect(pressed('styles')).toEqual(['saga']);
+    expect(pressed('heroes')).toEqual(['hero_pilgrim']);
+    const { t } = await import('../i18n/I18nManager');
+    expect(message()).toContain(t('app.header.graphics_saga.action'));
   });
 
   it('says nothing when the style does not change', async () => {

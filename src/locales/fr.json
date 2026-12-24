@@ -102,6 +102,9 @@
       "graphics_toy": {
         "action": "Jouet"
       },
+      "graphics_saga": {
+        "action": "Saga galactique"
+      },
       "graphics_style": {
         "label": "Style graphique :"
       },
@@ -260,6 +263,9 @@
       "toy_default": {
         "label": "Standard (Astronaute)"
       },
+      "saga_default": {
+        "label": "Standard (Pèlerin)"
+      },
       "hero_knight": {
         "label": "Chevalier"
       },
@@ -283,6 +289,9 @@
       },
       "hero_astronaut": {
         "label": "Astronaute"
+      },
+      "hero_pilgrim": {
+        "label": "Pèlerin"
       }
     },
     "graphics_quality": {

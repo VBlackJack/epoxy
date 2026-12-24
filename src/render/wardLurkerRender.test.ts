@@ -31,7 +31,7 @@ import { EPOXY_MOB_BASES } from './cc3dPainters';
 import { PixelRenderer } from './PixelRenderer';
 import { retroMonsterSprite } from './retroCompose';
 
-const STYLES: readonly GraphicsStyle[] = ['modern', 'retro', 'retro32', 'runeward', 'runeward_dungeon', 'circuit', 'toy'];
+const STYLES: readonly GraphicsStyle[] = ['modern', 'retro', 'retro32', 'runeward', 'runeward_dungeon', 'circuit', 'toy', 'saga'];
 const CANVAS_PX = 256;
 const TILE_PX = 32;
 const FRAME_MS = 16;

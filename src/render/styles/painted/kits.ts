@@ -67,5 +67,33 @@ export const PAINTED_KITS: Readonly<Record<RasterAtlasId, PaintedKit>> = {
       wireIdle: '#726347'
     },
     exitBreath: null
+  },
+  saga: {
+    walls: 'relief',
+    // One ground whatever the biome: the sheet holds no biome cells.
+    ground: () => ({ floor: 'floor', wallTop: 'wall_top', wallFront: 'wall_front' }),
+    sheetCell: 'floor',
+    extraCells: true,
+    // The floor is light sand: bars are dark steel with a light centre; rings take the light tone over a dark back.
+    marks: {
+      ironBar: { body: '#3a4252', outline: '#14100e', line: '#cdd6e4' },
+      ringTone: 'light',
+      linkCasing: { color: '#14100e', extraWidthTile: 0.08 },
+      fakeWall: '#ffe14a',
+      lookAlikeBadge: { fill: '#1c2434', edge: '#14100e', ink: '#f4ead2' },
+      wireIdle: '#6a5640'
+    },
+    exitBreath: null,
+    relief: {
+      lift: 'rgb(48, 44, 36)',
+      blueLift: 'rgb(10, 20, 44)',
+      light: 'rgba(255, 236, 205, 0.45)',
+      side: 'rgba(0, 0, 0, 0.40)',
+      front: 'rgba(8, 6, 10, 0.22)',
+      edge: 'rgba(12, 9, 12, 0.95)'
+    },
+    blueWallFront: 'blue_wall_front',
+    hidesCoveredWalls: true,
+    fittings: ['fit_window', 'fit_planet', 'fit_lamps', 'fit_service']
   }
 };

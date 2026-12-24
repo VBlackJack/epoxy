@@ -103,23 +103,27 @@ export interface BlueWallJoin {
   isCovered?: (x: number, y: number) => boolean;
 }
 
-/** Builds the neighbourhood of one cell. */
+/**
+ * Builds the neighbourhood of one cell. A cell that `isHidden` reports counts for no mask of any cell, so nothing
+ * drawn around it tells what it holds.
+ */
 export function tileNeighbours(
   terrain: readonly (readonly string[])[],
   x: number,
   y: number,
   wallTileIds: ReadonlySet<string>,
   shadowCasterIds: ReadonlySet<string>,
-  blue?: BlueWallJoin
+  blue?: BlueWallJoin,
+  isHidden?: (x: number, y: number) => boolean
 ): TileNeighbours {
   const tileId = terrain[y]?.[x];
   const join = blue && tileId !== undefined && blue.tileIds.has(tileId) && !blue.isCovered?.(x, y) ? blue : undefined;
   // A blue mass ignores every covered cell, grey ones included: its shape must reveal nothing under a block.
-  let wallMask = neighbourMask(terrain, x, y, wallTileIds, true, join?.isCovered);
+  let wallMask = neighbourMask(terrain, x, y, wallTileIds, true, isHidden ?? join?.isCovered);
   if (join) wallMask |= neighbourMask(terrain, x, y, join.tileIds, false, join.isCovered);
   return {
     wallMask,
-    shadowMask: neighbourMask(terrain, x, y, shadowCasterIds, false),
+    shadowMask: neighbourMask(terrain, x, y, shadowCasterIds, false, isHidden),
     hash: cellHash(x, y),
     cx: x,
     cy: y

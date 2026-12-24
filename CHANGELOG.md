@@ -9,6 +9,7 @@ versions follow Semantic Versioning.
 
 - Circuit graphics style: a bright painted circuit board with its own blocks, objects and creatures, and a seventh painted hero, the Explorer. Choose it in the Appearance panel, in Menu > Essential or with `G`.
 - Toy graphics style: a warm painted board of moulded plastic and painted wood with its own blocks, objects and creatures, and an eighth painted hero, the Astronaut. Choose it the same way.
+- Space Saga graphics style: a hand painted space adventure of sand floors and worn metal walls with its own blocks, objects and creatures, and a ninth painted hero, the Pilgrim. Choose it the same way.
 
 ### Changed
 

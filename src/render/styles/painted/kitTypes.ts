@@ -53,6 +53,22 @@ export interface LinkCasing {
   readonly extraWidthTile: number;
 }
 
+/** Colours a kit lays on its raised walls in place of the shared ones. */
+export interface ReliefColours {
+  /** Light of the open sides, in the rgb(r, g, b) form: the light mask reads its digits. */
+  readonly lift: string;
+  /** The same for a blue wall, in the same form. */
+  readonly blueLift: string;
+  /** Bevel of the sides turned to the light, and the lip of the front face. */
+  readonly light: string;
+  /** Bevel of the side turned away from it. */
+  readonly side: string;
+  /** Shade over the front face. */
+  readonly front: string;
+  /** Thin dark line round the open sides and under the front face; absent draws none. */
+  readonly edge?: string;
+}
+
 export interface PaintedKit {
   readonly walls: WallMode;
   ground(cells: RasterCells, biome: DungeonBiome): GroundCells;
@@ -76,4 +92,12 @@ export interface PaintedKit {
   };
   /** Null where the exit is a still picture. */
   readonly exitBreath: ExitBreath | null;
+  /** Relief colours of the kit; the shared ones, lifted by biome, when absent. */
+  readonly relief?: ReliefColours;
+  /** Cell of the front face of a blue wall in relief mode; absent darkens the top cell there. */
+  readonly blueWallFront?: string;
+  /** True when no neighbour may see a wall that a pushable block covers. */
+  readonly hidesCoveredWalls?: boolean;
+  /** Cells of the rare decorations of the grey walls; absent leaves every wall plain. */
+  readonly fittings?: readonly string[];
 }

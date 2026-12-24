@@ -38,7 +38,7 @@ import { PixelRenderer } from '../../PixelRenderer';
 import { NEIGHBOUR, type TileNeighbours } from '../../tileNeighbours';
 import type { PaintedAtlas, RasterCells } from './atlasTypes';
 import { PAINTED_KITS } from './kits';
-import { composePaintedPainters, IRON_BAR } from './painters';
+import { composePaintedPainters, FITTING, IRON_BAR } from './painters';
 import { withPaintedSurface } from './surface';
 import { createPaintedAtlasFrom, type AtlasImage, type PaintedSheets } from './rasterAtlas';
 import { validRunewardArt } from '../runeward/runewardArtGuard';
@@ -51,13 +51,17 @@ import circuitTerrain from '../circuit/assets/terrain.json';
 import { TOY_SHEETS } from '../toy/toyArt';
 import toyHeroes from '../toy/assets/heroes.json';
 import toyTerrain from '../toy/assets/terrain.json';
+import { SAGA_SHEETS } from '../saga/sagaArt';
+import sagaHeroes from '../saga/assets/heroes.json';
+import sagaTerrain from '../saga/assets/terrain.json';
 
 const STYLES_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
 const WEIGHT_CAP = 550_000;
 /** One row per painted style with a light floor. */
 const LIGHT_STYLES = [
   { id: 'circuit', name: 'Circuit', hero: 'hero_explorer', version: 'c1', sheets: CIRCUIT_SHEETS, terrain: circuitTerrain, heroes: circuitHeroes },
-  { id: 'toy', name: 'Toy', hero: 'hero_astronaut', version: 't1', sheets: TOY_SHEETS, terrain: toyTerrain, heroes: toyHeroes }
+  { id: 'toy', name: 'Toy', hero: 'hero_astronaut', version: 't1', sheets: TOY_SHEETS, terrain: toyTerrain, heroes: toyHeroes },
+  { id: 'saga', name: 'Space Saga', hero: 'hero_pilgrim', version: 's1', sheets: SAGA_SHEETS, terrain: sagaTerrain, heroes: sagaHeroes }
 ] as const;
 type LightStyle = (typeof LIGHT_STYLES)[number];
 const TILE = 48;
@@ -106,7 +110,7 @@ function stubAtlas(version: string, ...manifests: readonly { readonly cells: obj
 
 const lightStub = (row: LightStyle): Stub => stubAtlas(row.version, row.terrain, row.heroes);
 const dungeonStub = (): Stub => stubAtlas('d1', dungeonTerrain, dungeonHeroes);
-const stubs = (): Record<'dungeon' | 'circuit' | 'toy', Stub> => ({ dungeon: dungeonStub(), circuit: lightStub(LIGHT_STYLES[0]), toy: lightStub(LIGHT_STYLES[1]) });
+const stubs = (): Record<'dungeon' | 'circuit' | 'toy' | 'saga', Stub> => ({ dungeon: dungeonStub(), circuit: lightStub(LIGHT_STYLES[0]), toy: lightStub(LIGHT_STYLES[1]), saga: lightStub(LIGHT_STYLES[2]) });
 
 function renderer(style: GraphicsStyle, atlases = stubs()): PixelRenderer {
   const made = new PixelRenderer();
@@ -182,7 +186,7 @@ describe.each(LIGHT_STYLES)('$id sheets and config', (row) => {
 describe.each(LIGHT_STYLES)('$id board', (row) => {
   beforeEach(() => loadTestConfigs());
 
-  it('paints walls as their cell alone, without relief', () => {
+  it.runIf(PAINTED_KITS[row.id].walls === 'block')('paints walls as their cell alone, without relief', () => {
     const of = renderer(row.id);
     for (const wallMask of [0, NEIGHBOUR.S]) {
       const lines = drawn(of, 'wall', { ...PLAIN, wallMask });
@@ -247,6 +251,16 @@ describe.each(LIGHT_STYLES)('$id board', (row) => {
         for (const dir of FACINGS) for (const name of cellNames(painted(row, tables, kind, id, dir))) names.add(name);
       }
     }
+    // Decorations and front faces depend on the hash of a cell and on what stands south of it.
+    for (let hash = 0; hash < FITTING.range; hash += 1) {
+      for (const wallMask of [0, NEIGHBOUR.S]) {
+        for (const id of ['wall', 'blue_wall_real']) {
+          const { ctx, lines } = createRecordedContext();
+          tables.tiles[id](ctx, 0, 0, TILE, 'all', { ...PLAIN, hash, wallMask }, paintEnv(row), false, false);
+          for (const name of cellNames(lines)) names.add(name);
+        }
+      }
+    }
     const trapShut = createRecordedContext();
     tables.tiles.trap(trapShut.ctx, 0, 0, TILE, 'all', PLAIN, paintEnv(row), false, true);
     for (const name of cellNames(trapShut.lines)) names.add(name);
@@ -259,6 +273,99 @@ describe.each(LIGHT_STYLES)('$id board', (row) => {
       const expected = Object.keys(RUNEWARD_PAINTERS[kind]).filter((id) => id !== 'mirror_chip' && id !== 'mirror_melinda');
       expect(Object.keys(tables[kind]).sort()).toEqual(expected.sort());
     }
+  });
+});
+
+describe('saga raised walls', () => {
+  const row = LIGHT_STYLES[2];
+  const kit = PAINTED_KITS.saga;
+  const DECORATING_HASHES = [FITTING.from, FITTING.from + 1, FITTING.from + 2, FITTING.from + 3, FITTING.range - 1];
+  const fill = (colour: string): string => `fillStyle = "${colour}"`;
+  const fittingsOf = (lines: readonly string[]): string[] => cellNames(lines).filter((name) => name.startsWith('fit_'));
+
+  beforeEach(() => loadTestConfigs());
+
+  it('paints a grey wall from its top and front cells, lifted and outlined in its own colours', () => {
+    const of = renderer('saga');
+    const open = drawn(of, 'wall');
+    expect(cellNames(open)).toEqual(['wall_top', 'wall_front']);
+    for (const colour of [kit.relief!.lift, kit.relief!.front, kit.relief!.edge!]) expect(open).toContain(fill(colour));
+    const joined = drawn(of, 'wall', { ...PLAIN, wallMask: NEIGHBOUR.S });
+    expect(cellNames(joined)).toEqual(['wall_top']);
+    expect(joined).not.toContain(fill(kit.relief!.front));
+    expect(cellNames(drawn(of, 'ice_nw'))).toContain('wall_top');
+  });
+
+  it('keeps the grey walls and the ice corners whatever the theme', () => {
+    const of = renderer('saga');
+    const before = ['wall', 'ice_nw'].map((id) => drawn(of, id).join());
+    for (const theme of Object.keys(ConfigRegistry.getGame().themes!)) {
+      of.setThemeId(theme);
+      expect(['wall', 'ice_nw'].map((id) => drawn(of, id).join()), theme).toEqual(before);
+    }
+  });
+
+  it('gives a blue wall its own front cell', () => {
+    const of = renderer('saga');
+    expect(cellNames(drawn(of, 'blue_wall_real'))).toEqual(['blue_wall', 'blue_wall_front']);
+    expect(cellNames(drawn(of, 'blue_wall_real', { ...PLAIN, wallMask: NEIGHBOUR.S }))).toEqual(['blue_wall']);
+    expect(drawn(of, 'blue_wall_real')).toContain(fill(kit.relief!.blueLift));
+  });
+
+  it('raises a steel wall like a lone wall, never with a fitting', () => {
+    const of = renderer('saga');
+    for (const hash of DECORATING_HASHES) {
+      const lines = drawn(of, 'steel_wall', { ...PLAIN, hash });
+      expect(cellNames(lines)).toEqual(['steel_wall']);
+      expect(lines).toContain(fill(kit.relief!.front));
+    }
+    expect(drawn(of, 'steel_wall', { ...PLAIN, wallMask: NEIGHBOUR.S })).not.toContain(fill(kit.relief!.front));
+  });
+
+  it('draws real and fake blue walls alike for every surrounding', () => {
+    const of = renderer('saga');
+    for (let wallMask = 0; wallMask < 256; wallMask += 1) {
+      const nb = { ...PLAIN, wallMask };
+      expect(drawn(of, 'blue_wall_fake', nb), String(wallMask)).toEqual(drawn(of, 'blue_wall_real', nb));
+    }
+  });
+
+  it('decorates few grey walls, by the hash of the cell alone, and never a swatch', () => {
+    const of = renderer('saga');
+    const chosen = Array.from({ length: FITTING.range }, (_, hash) => fittingsOf(drawn(of, 'wall', { ...PLAIN, hash })));
+    expect(chosen.slice(0, FITTING.from).flat()).toEqual([]);
+    expect(chosen.slice(FITTING.from).every((names) => names.length === 1)).toBe(true);
+    expect([...new Set(chosen.flat())].sort()).toEqual([...kit.fittings!].sort());
+    for (const hash of DECORATING_HASHES) {
+      expect(fittingsOf(drawn(of, 'wall', { wallMask: 0, shadowMask: 0, hash }))).toEqual([]);
+      expect(drawn(of, 'wall', { ...PLAIN, hash }, 'animated')).toEqual([]);
+    }
+  });
+
+  it('draws no fitting for any other id', () => {
+    const tables = composed(row);
+    const of = renderer('saga');
+    for (const hash of DECORATING_HASHES) {
+      for (const wallMask of [0, NEIGHBOUR.S, 255]) {
+        const nb = { ...PLAIN, hash, wallMask };
+        for (const id of Object.keys(ConfigRegistry.getTiles().tiles).filter((tileId) => tileId !== 'wall')) {
+          expect(fittingsOf(drawn(of, id, nb)), id).toEqual([]);
+        }
+        for (const id of Object.keys(tables.tiles).filter((tileId) => tileId !== 'wall')) {
+          const { ctx, lines } = createRecordedContext();
+          tables.tiles[id](ctx, 0, 0, TILE, 'all', nb, paintEnv(row), false, false);
+          expect(fittingsOf(lines), id).toEqual([]);
+        }
+      }
+      for (const kind of ['items', 'entities'] as const) {
+        for (const id of Object.keys(tables[kind])) expect(fittingsOf(painted(row, tables, kind, id)), id).toEqual([]);
+      }
+    }
+  });
+
+  it('paints its ground from cells the sheet holds', () => {
+    const ground = kit.ground(lightStub(row).cells, 'crypt');
+    for (const name of [ground.floor, ground.wallTop, ground.wallFront]) expect(Object.keys(row.terrain.cells)).toContain(name);
   });
 });
 

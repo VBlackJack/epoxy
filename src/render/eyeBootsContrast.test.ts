@@ -88,8 +88,8 @@ describe('hidden wall marker contrast', () => {
     }
   }
 
-  // Circuit and Toy keep one board whatever the theme: their markers are compared with the floor of their own art.
-  it.each(['circuit', 'toy'] as const)('%s: both markers part from every floor colour of the board', (style) => {
+  // Circuit, Toy and Space Saga keep one board whatever the theme: their markers are compared with the floor of their own art.
+  it.each(['circuit', 'toy', 'saga'] as const)('%s: both markers part from every floor colour of the board', (style) => {
     const palette = createRetroHdRecolour(game.renderStylePalettes![style], game.renderStyleFamilies!).palette(game.palette);
     const floor = game.runewardArtVariants![style].floor;
     expect(tooClose([palette.wallBase, palette.yellow], [floor.base, floor.light, floor.dark])).toEqual([]);

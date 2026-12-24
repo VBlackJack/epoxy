@@ -33,7 +33,7 @@ import { createRecordedContext } from '../test/runewardTestContext';
 import { PixelRenderer } from './PixelRenderer';
 import { NEIGHBOUR, type TileNeighbours } from './tileNeighbours';
 
-const STYLE_IDS: readonly GraphicsStyle[] = ['runeward', 'runeward_parchment', 'runeward_dungeon', 'circuit', 'toy'];
+const STYLE_IDS: readonly GraphicsStyle[] = ['runeward', 'runeward_parchment', 'runeward_dungeon', 'circuit', 'toy', 'saga'];
 const TILE_SIZE = 48;
 const ORIGIN = 0;
 const SHADOW_MASKS: readonly number[] = [0, NEIGHBOUR.N];
@@ -47,6 +47,7 @@ function sealBase(style: GraphicsStyle): string {
   if (style === 'runeward_dungeon') return game.runewardArtVariants!.dungeon.seal.base;
   if (style === 'circuit') return game.runewardArtVariants!.circuit.seal.base;
   if (style === 'toy') return game.runewardArtVariants!.toy.seal.base;
+  if (style === 'saga') return game.runewardArtVariants!.saga.seal.base;
   const art = style === 'runeward_parchment' ? game.runewardArtVariants?.parchment : game.runewardArt;
   return art!.seal.base;
 }

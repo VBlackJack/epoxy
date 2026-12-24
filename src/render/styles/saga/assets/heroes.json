@@ -1,0 +1,69 @@
+{
+ "cell": 96,
+ "width": 416,
+ "height": 312,
+ "cells": {
+  "hero_pilgrim_S0": [
+   4,
+   4
+  ],
+  "hero_pilgrim_N0": [
+   108,
+   4
+  ],
+  "hero_pilgrim_W0": [
+   212,
+   4
+  ],
+  "hero_pilgrim_E0": [
+   316,
+   4
+  ],
+  "hero_pilgrim_S1": [
+   4,
+   108
+  ],
+  "hero_pilgrim_N1": [
+   108,
+   108
+  ],
+  "hero_pilgrim_W1": [
+   212,
+   108
+  ],
+  "hero_pilgrim_E1": [
+   316,
+   108
+  ],
+  "hero_pilgrim_S2": [
+   4,
+   212
+  ],
+  "hero_pilgrim_N2": [
+   108,
+   212
+  ],
+  "hero_pilgrim_W2": [
+   212,
+   212
+  ],
+  "hero_pilgrim_E2": [
+   316,
+   212
+  ]
+ },
+ "luminance": {
+  "hero_pilgrim_S0": 0.2194,
+  "hero_pilgrim_N0": 0.1858,
+  "hero_pilgrim_W0": 0.2043,
+  "hero_pilgrim_E0": 0.2061,
+  "hero_pilgrim_S1": 0.2214,
+  "hero_pilgrim_N1": 0.1948,
+  "hero_pilgrim_W1": 0.2148,
+  "hero_pilgrim_E1": 0.2216,
+  "hero_pilgrim_S2": 0.2223,
+  "hero_pilgrim_N2": 0.194,
+  "hero_pilgrim_W2": 0.2207,
+  "hero_pilgrim_E2": 0.2217
+ }
+}
