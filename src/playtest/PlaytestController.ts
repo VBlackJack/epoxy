@@ -16,6 +16,7 @@
 
 import { DEFAULT_RULESET } from '../core/coreConstants';
 import { featuresFor } from '../core/RulesetFeatures';
+import { timedSourceOf } from '../core/timeLimitOption';
 import type { CompiledLevel, PlaytestConfig, PlayerState, TimedMove } from '../core/types';
 import { hasStoredSolution } from '../ui/levelFeedback';
 import {
@@ -175,7 +176,8 @@ export class PlaytestController {
   /** Call once the level of a series is loaded and ready to play. */
   public levelStarted(packId: string): void {
     if (!this.enabled) return;
-    const level = this.deps.engine().getLevel();
+    // Sources are kept and compared: a restart or a replay may load the same level with or without its time limit.
+    const level = timedSourceOf(this.deps.engine().getLevel());
     // Normally closed already by levelLeaving; never a form from here.
     this.closeOpen('level_change', false);
     this.recorder.beginLevel(
@@ -203,7 +205,7 @@ export class PlaytestController {
       return;
     }
     const engine = this.deps.engine();
-    if (engine.getLevel() !== this.trackedLevel) {
+    if (timedSourceOf(engine.getLevel()) !== this.trackedLevel) {
       // Another level was loaded without a start hook (an editor test play).
       this.closeOpen(state.packId === null ? 'editor' : 'level_change', false);
       return;
@@ -273,7 +275,7 @@ export class PlaytestController {
   public won(): void {
     if (!this.guard()) return;
     this.recorder.observeSteps(this.deps.engine().getStepsCount());
-    const level = this.deps.engine().getLevel();
+    const level = timedSourceOf(this.deps.engine().getLevel());
     const session = this.recorder.win(this.deps.now(), this.trace());
     if (!session) return;
     this.lastWin = { sessionId: session.id, levelNumber: session.levelNumber, level, asked: false };
@@ -285,7 +287,7 @@ export class PlaytestController {
     const win = this.lastWin;
     if (!this.enabled || !win || win.asked) return false;
     const engine = this.deps.engine();
-    return engine.getLevel() === win.level && engine.isLevelCompleted();
+    return timedSourceOf(engine.getLevel()) === win.level && engine.isLevelCompleted();
   }
 
   /** Opens the rating form of the won level; a submitted rating is saved, a skipped one leaves the win as recorded. */
@@ -318,7 +320,7 @@ export class PlaytestController {
   private snapshot(now: number): PlaytestSession | null {
     if (!this.recorder.hasOpenSession()) return null;
     const engine = this.deps.engine();
-    const same = engine.getLevel() === this.trackedLevel;
+    const same = timedSourceOf(engine.getLevel()) === this.trackedLevel;
     if (same) this.recorder.observeSteps(engine.getStepsCount());
     return this.recorder.snapshot(now, same ? this.trace() : null);
   }
@@ -345,7 +347,7 @@ export class PlaytestController {
 
   /** The open series, if any, is only valid while the tracked level is still on screen. */
   private guard(): boolean {
-    return this.enabled && this.recorder.hasOpenSession() && this.deps.engine().getLevel() === this.trackedLevel;
+    return this.enabled && this.recorder.hasOpenSession() && timedSourceOf(this.deps.engine().getLevel()) === this.trackedLevel;
   }
 
   private trace(): string {
@@ -354,7 +356,7 @@ export class PlaytestController {
 
   private closeOpen(reason: PlaytestLeaveReason, askRating = true): void {
     if (!this.recorder.hasOpenSession()) return;
-    const sameLevel = this.deps.engine().getLevel() === this.trackedLevel;
+    const sameLevel = timedSourceOf(this.deps.engine().getLevel()) === this.trackedLevel;
     this.recorder.observeSteps(sameLevel ? this.deps.engine().getStepsCount() : 0);
     const session = this.recorder.leave(reason, this.deps.now(), sameLevel ? this.trace() : null);
     this.trackedLevel = null;

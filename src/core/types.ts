@@ -101,6 +101,8 @@ export interface UserSettings {
   touchControl?: 'floating' | 'fixed';
   /** Vibration pulse when the joystick engages a direction; on unless explicitly false. */
   hapticsEnabled?: boolean;
+  /** Time limit of the levels; on unless explicitly false. The endless mode and test play keep it. */
+  timeLimitEnabled?: boolean;
 }
 
 export interface StorageConfig {

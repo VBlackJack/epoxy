@@ -25,7 +25,7 @@ import { datRefusalReason } from '../formats/DatCodec';
 import { i18n, t } from '../i18n/I18nManager';
 import { cleanPackAuthor, cleanPackDescription, PackMetadataLimits } from '../packs/packMetadata';
 import { normalizePackName } from '../packs/userPacks';
-import type { StoredHighScore } from '../storage/persistedState';
+import { hasNoTimedWin, type StoredHighScore } from '../storage/persistedState';
 import { medalIconKey, medalLabelKey, type MedalTier } from './medals';
 import { choiceDialog } from './choiceDialog';
 import { canShareNatively, copyShareLink, makeShareLink, shareEncodeErrorMessage, shareLinkNatively } from './shareActions';
@@ -313,7 +313,7 @@ export class PackManager {
 
   private progressOf(pack: LevelPack): PackProgress {
     return packProgress(pack.levels, this.host.records(), (rec, level) =>
-      this.host.medalTier(rec.bestTimeRemaining, level.timeLimitSeconds)
+      hasNoTimedWin(rec) ? null : this.host.medalTier(rec.bestTimeRemaining, level.timeLimitSeconds)
     );
   }
 
