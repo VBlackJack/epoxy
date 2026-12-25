@@ -782,14 +782,28 @@ export const CCLP_STORED_MOVE_VERSION = 1;
  */
 export const CCLP_IMPORT_RELEASE_MS = 1795733334000;
 
-/** Rules version of the CC3D engine, for replays recorded on CC3D levels. */
-export const CC3D_RULES_VERSION = 5;
+/**
+ * Rules version of the CC3D engine, for replays recorded on CC3D levels.
+ * Version 6: a dirt, ice or colour block that cleans slime stays on the cleaned floor.
+ */
+export const CC3D_RULES_VERSION = 6;
 
 /**
  * Pace version of a CC3D level converted to Epoxy, for replays recorded on those levels (they sign as
  * "epoxy-3d:<version>"); bump it when a change alters how recorded moves play out on them.
+ * Version 15: a dirt, ice or colour block that cleans slime stays on the cleaned floor.
  */
-export const CC3D_PACE_VERSION = 14;
+export const CC3D_PACE_VERSION = 15;
+
+/** The CC3D slime tile, which native and classic-rules Epoxy levels may hold too. */
+export const SLIME_3D_TILE_ID = 'slime_3d';
+
+/**
+ * Rules version of the CC3D slime on native and classic-rules levels: a level that holds it, or a monster that trails it,
+ * signs its replays with this version after its engine's one, so a change to the slime leaves every other replay alone.
+ * Version 2: a dirt, ice or colour block that cleans slime stays on the cleaned floor.
+ */
+export const SLIME_3D_RULES_VERSION = 2;
 
 /**
  * Feature switches. `foreignAuthoring` brings back the editing and export

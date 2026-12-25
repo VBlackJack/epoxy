@@ -258,9 +258,10 @@ describe('blocks', () => {
     const rig = new Cc3dRig(cc3dLevel(['#@KL.#']));
     rig.walk('E');
     expect(rig.terrainAt(3, 0)).toBe('floor');
-    expect(rig.entities).toHaveLength(0);
+    expect(rig.entityAt(3, 0)).toBeDefined();
     rig.walk('E', 'E');
-    expect(rig.player.x).toBe(4);
+    expect(rig.entityAt(4, 0)).toBeDefined();
+    expect(rig.player.x).toBe(3);
     expect(rig.player.alive).toBe(true);
   });
 

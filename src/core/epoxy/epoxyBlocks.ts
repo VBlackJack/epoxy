@@ -796,7 +796,8 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
     w.terrain[destY][destX] = tile.blockTransformsTo || FLOOR_TILE_ID;
     AudioManager.playSfx('splash');
     ctx.emitVisual('splash', destX, destY, 'green');
-    // A block the slime lists (the CC2 dirt and ice blocks) clears it and survives; any other block is used up.
+    // A block the slime lists (CC2 slime: dirt and ice blocks; CC3D slime: dirt, ice and colour blocks) clears it and survives;
+    // any other block is used up.
     if (tile.clearedByBlocks?.includes(block.type) !== true) {
       removeEntity(w, block.uid);
       return;

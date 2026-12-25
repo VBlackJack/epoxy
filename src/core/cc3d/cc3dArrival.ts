@@ -169,7 +169,7 @@ function applyDrift(ctx: RuleContext, actor: Actor): void {
   }
 }
 
-/** A block or a monster ends a step: blocks fill water, melt, clean slime [P]/[U]; a monster the floor carried into a hazard it is not immune to dies [U]. */
+/** A block or a monster ends a step: blocks fill water and melt [P], clean slime into floor and stay on it [U]; a monster the floor carried into a hazard it is not immune to dies [U]. */
 function arriveMob(ctx: RuleContext, mob: MobState): void {
   const { world } = ctx;
   const at: Cell = { x: mob.x, y: mob.y };
@@ -190,7 +190,7 @@ function arriveMob(ctx: RuleContext, mob: MobState): void {
       break;
     case 'slime':
       if (block) {
-        removeMob(world, mob);
+        // The block stays as a normal block on the cleaned floor [U].
         replaceTop(world, at, { kind: 'floor' });
         ctx.emitVisual('splash', at.x, at.y);
       } else if (isImmune(mob, 'slime')) {

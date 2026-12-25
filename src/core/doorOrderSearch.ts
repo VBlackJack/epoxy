@@ -142,7 +142,7 @@ interface DoorRankContext {
   hasToken: boolean;
   /** Whether the block stock would still cover one more demand of this kind; spends nothing. */
   affords: (use: BlockUse) => boolean;
-  /** Whether a block the stock holds clears this tile without being spent (the CC2 slime and its dirt and ice blocks). */
+  /** Whether a block the stock holds clears this tile without being spent (a slime and the blocks it lists). */
   clears: (tile: TileDefinition) => boolean;
   /** One flag per cell (y * width + x): cells some state of the walk has already reached. */
   reached: Uint8Array;

@@ -1221,7 +1221,8 @@ export interface TileDefinition {
    */
   cc2FloorLike?: boolean;
   /**
-   * Block ids that survive entering this tile and clear it (format 14, the CC2 slime: dirt and ice blocks). The tile
+   * Block ids that survive entering this tile and clear it (format 14: the CC2 slime lists the dirt and ice blocks,
+   * the CC3D slime the dirt, ice and colour blocks). The tile
    * turns into its `blockTransformsTo` terrain as the block arrives; any other block is destroyed as usual.
    */
   clearedByBlocks?: string[];

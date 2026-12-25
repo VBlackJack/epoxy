@@ -63,14 +63,20 @@ function scenario(row: string, moves: string): EvidenceScenario {
 
 /** The cases every kind of block shares; `glyph` is the block. */
 function sharedCases(label: string, glyph: string): void {
-  it(`${label}: is spent with the slime it is pushed into, and with the bomb`, () => {
-    for (const hazard of ['L', 'O']) {
-      expectAgree(scenario(`@${glyph}${hazard}.`, 'EEE'), (pair) => {
-        expect(pair.rig.entities).toHaveLength(0);
-        expect(pair.rig.terrainAt(3, 1)).toBe(FLOOR);
-        expect(pair.rig.player.x).toBe(4);
-      });
-    }
+  it(`${label}: cleans the slime it is pushed into and stays on the cleaned cell`, () => {
+    expectAgree(scenario(`@${glyph}L.`, 'EEE'), (pair) => {
+      expect(pair.rig.entities.map((e) => e.x)).toEqual([4]);
+      expect(pair.rig.terrainAt(3, 1)).toBe(FLOOR);
+      expect(pair.rig.player.x).toBe(3);
+    });
+  });
+
+  it(`${label}: is spent with the bomb it is pushed into`, () => {
+    expectAgree(scenario(`@${glyph}O.`, 'EEE'), (pair) => {
+      expect(pair.rig.entities).toHaveLength(0);
+      expect(pair.rig.terrainAt(3, 1)).toBe(FLOOR);
+      expect(pair.rig.player.x).toBe(4);
+    });
   });
 
   it(`${label}: is refused by the exit and by a block behind it`, () => {

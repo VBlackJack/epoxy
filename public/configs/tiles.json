@@ -3170,6 +3170,7 @@
       "hazard": "slime",
       "blockTransformsTo": "floor",
       "sparedByBoots": ["boots_fire", "boots_water"],
+      "clearedByBlocks": ["dirt_block", "dirt_block_3d", "ice_block", "ice_block_3d", "color_block_red", "color_block_green", "color_block_blue", "color_block_yellow", "color_block_3d_red", "color_block_3d_green", "color_block_3d_blue", "color_block_3d_yellow"],
       "barsBlocks": ["mirror_slash", "mirror_backslash", "one_sided_mirror_ne", "one_sided_mirror_nw", "one_sided_mirror_se", "one_sided_mirror_sw", "turret_fixed", "turret_cw", "turret_ccw", "turret_multi"],
       "laserTransparent": true
     },

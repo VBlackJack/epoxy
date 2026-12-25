@@ -266,12 +266,12 @@ describe('slime', () => {
     });
   });
 
-  it('is cleaned away, with the block, by any block that enters it', () => {
+  it('is cleaned away by any block that enters it, which stays', () => {
     for (const block of ['K', 'Z', 'C']) {
       expectAgree({ rows: room(`@${block}L.`), moves: 'EEE' }, (pair) => {
-        expect(pair.rig.entities).toHaveLength(0);
+        expect(pair.rig.entities.map((e) => e.x)).toEqual([4]);
         expect(pair.rig.terrainAt(3, 1)).toBe(FLOOR);
-        expect(pair.rig.player.x).toBe(4);
+        expect(pair.rig.player.x).toBe(3);
       });
     }
   });
