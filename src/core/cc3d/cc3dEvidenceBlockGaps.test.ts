@@ -25,7 +25,7 @@ import type { GlyphMeaning } from './cc3dTestMaps';
 /**
  * Two points of the CC3D blocks (dirt_block_3d, ice_block_3d, color_block_3d_<colour>), played on the CC3D engine and on
  * its conversion: a block that a force floor carries into the player stops in front of him instead of crushing him, and
- * a block that arrives on slime is used up with the slime. The slide on ice against the player is played on the Epoxy
+ * a block that arrives on slime cleans it and stays on the cleaned cell. The slide on ice against the player is played on the Epoxy
  * engine alone (cc3dBlockStopsAtPlayer.test.ts), as no CC3D map sends a block back along its own ice lane.
  */
 
@@ -69,7 +69,7 @@ describe('a CC3D block that a force floor carries into the player stops in front
   }
 });
 
-describe('a CC3D block that arrives on slime is used up with it, as in CC3D', () => {
+describe('a CC3D block that arrives on slime cleans it and rests there, as in CC3D', () => {
   const LANES = [
     ['a force floor', '@x>>L.'],
     ['ice', '@xIIL.'],
@@ -80,9 +80,12 @@ describe('a CC3D block that arrives on slime is used up with it, as in CC3D', ()
     for (const [laneName, pattern] of LANES) {
       it(`${blockName} over ${laneName}`, () => {
         const t = playTimeline({ rows: room(pattern.replace('x', glyph)), moves: '', glyphs: GLYPHS }, 'E');
-        // CC3D shows the block on the slime for one tick before it is used up and Epoxy does not, so the last state and
-        // the terrain it ends on are what is compared.
+        expect(t.sameSequence, `${blockName} ${pattern}`).toBe(true);
         expect(t.sameFinal, `${blockName} ${pattern}`).toBe(true);
+        // The room is walled: the cell of the slime is one column right of its place in the pattern.
+        const slimeX = pattern.indexOf('L') + 1;
+        expect(t.pair.rig.entities.map((e) => e.x), pattern).toContain(slimeX);
+        expect(t.pair.epoxy.getEntities().map((e) => e.x), pattern).toContain(slimeX);
         expect(t.cc3d.terrain.at(-1), pattern).not.toContain('slime');
         expect(t.epoxy.terrain.at(-1), pattern).not.toContain('slime');
       });

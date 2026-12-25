@@ -73,13 +73,9 @@ export function protectionOf(tile: TileDefinition): string | readonly string[] |
   return tile.sparedByBoots ?? tile.protectedByItem;
 }
 
-/**
- * Whether a block of this type clears a water or slime tile it enters. A tile that lists `clearedByBlocks` clears for those;
- * the CC3D slime lists none and swallows every block it admits (its `barsBlocks` never get that far).
- */
+/** Whether a block of this type clears a water or slime tile it enters and stays on it: the tile lists it in `clearedByBlocks`. */
 export function clearsHazard(tile: TileDefinition, type: string): boolean {
-  if (tile.clearedByBlocks !== undefined) return tile.clearedByBlocks.includes(type);
-  return tile.sparedByBoots !== undefined && tile.blockTransformsTo !== undefined && tile.barsBlocks?.includes(type) !== true;
+  return tile.clearedByBlocks?.includes(type) === true;
 }
 
 /** Tile standing in for a swivel door while its own edges are ignored by the reachability checks. */

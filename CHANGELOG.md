@@ -7,6 +7,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- A dirt, ice or colour block that cleans Chuck's Challenge 3D slime now stays on the cleared floor as a normal block instead of disappearing, on CC3D levels, converted ones and native levels with CC3D slime. Replays recorded on CC3D levels, converted or kept on the CC3D engine, and on home-made levels with CC3D slime or an omni, are no longer offered (scores are kept). A home-made level that relied on the block vanishing may need a change.
 - In play, the small "3" badge no longer shows on the blocks of a converted Chuck's Challenge 3D level imported from a file exported by Epoxy, unless the library already holds that level.
 
 ## [2.87.1] - 2026-12-25

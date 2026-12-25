@@ -6093,7 +6093,7 @@
     "slime_3d": {
       "name": "Slime (CC3D)",
       "desc": {
-        "label": "Kills the player and most monsters. A player holding both fire boots and water boots survives and turns the cell into floor. A block is destroyed as it cleans the slime."
+        "label": "Kills the player and most monsters. A player holding both fire boots and water boots survives and turns the cell into floor. A dirt, ice or colour block that enters it turns it into floor and stays; an arrow block is destroyed as it cleans the slime."
       }
     },
     "ice_corner_3d_nw": {

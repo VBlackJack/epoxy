@@ -151,12 +151,20 @@ describe('slime_3d: the CC3D slime', () => {
     }
   });
 
-  it('is cleaned by the other blocks, which are used up as on the slime', () => {
-    for (const type of ['dirt_block', 'ice_block', 'ice_block_3d', 'color_block_red']) {
+  it('is cleaned by the dirt, ice and colour blocks, which stay on the cleaned cell', () => {
+    const colors = ['red', 'green', 'blue', 'yellow'];
+    const types = ['dirt_block', 'dirt_block_3d', 'ice_block', 'ice_block_3d', ...colors.flatMap((c) => [`color_block_${c}`, `color_block_3d_${c}`])];
+    for (const type of types) {
       const engine = play({ entities: [block(type, 3)], terrain: [[4, ROW, 'slime_3d']] }, 1);
-      expect(blocks(engine), type).toEqual([]);
+      expect(blocks(engine), type).toEqual([`${type}@4`]);
       expect(terrainAt(engine, 4), type).toBe('floor');
     }
+  });
+
+  it('is cleaned by an arrow block, which is used up', () => {
+    const engine = play({ entities: [block('arrow_block_one', 3)], terrain: [[4, ROW, 'slime_3d']] }, 1);
+    expect(blocks(engine)).toEqual([]);
+    expect(terrainAt(engine, 4)).toBe('floor');
   });
 });
 

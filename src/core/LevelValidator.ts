@@ -642,9 +642,9 @@ export class LevelValidator {
       const affords = (use: BlockUse): boolean => covers(demandOf(use));
       /** Whether the stock covers the blocks one hazard needs; the running total of earlier hazards is not kept. */
       const trySpend = affords;
-      /** The CC2 slime is cleared by the blocks it lists (a pair swapped by a transmogrifier counts too) without spending them. */
+      /** A slime is cleared by the blocks it lists (a pair swapped by a transmogrifier counts too) without spending them. */
       const sweepsSlime = (tile: TileDefinition): boolean =>
-        (tile.clearedByBlocks ?? (tile.sparedByBoots !== undefined ? [...blockStock.keys()] : [])).some(
+        (tile.clearedByBlocks ?? []).some(
           (type) => clearsHazard(tile, type) && ((blockStock.get(type) ?? 0) > 0 || (pairOf(type) !== undefined && (blockStock.get(pairOf(type)!) ?? 0) > 0))
         );
       // Fires an ice block melted into water. The terrain grid is shared by every boot state and stays fire
@@ -1023,7 +1023,7 @@ export class LevelValidator {
             // A block pushed in turns water or slime into ground the player can cross.
             // Known limits of this optimistic count: blocks are tallied per type and not by position, and the
             // demands are not ordered. Water needs a filler (a dirt block, or an ice block, which turns the water
-            // into ice; a mirror refuses it), slime swallows any block, and fire costs an ice block plus a filler,
+            // into ice; a mirror refuses it), any block the level holds opens slime, and fire costs an ice block plus a filler,
             // after which the cell is plain ground. A state holding flippers only pays the ice block (melt then
             // swim); the cell is remembered as melted. Any other state that later needs it, fire boots included
             // (the cell is water by then), upgrades that melt to a full fire demand.
