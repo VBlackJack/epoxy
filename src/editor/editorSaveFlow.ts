@@ -190,9 +190,11 @@ export class SaveFlow {
     }
 
     const keepsId = !destination.asCopy && this.host.source().levelId !== null;
+    const exported = this.host.exportCompiledLevel();
     const draft = {
-      ...this.host.exportCompiledLevel(),
-      id: keepsId ? (this.host.source().levelId as string) : ConfigRegistry.newLevelId(),
+      ...exported,
+      // A copy is judged on the draft, so it plays as the editor's Test does.
+      id: keepsId ? (this.host.source().levelId as string) : ConfigRegistry.newLevelId(exported),
       password: resolveSavedPassword(this.host.password(), targetPack.levels)
     };
     const { level, mapChanged } = prepareLevelForSave(draft, this.host.originalLevel(), this.host.loadedTexts());

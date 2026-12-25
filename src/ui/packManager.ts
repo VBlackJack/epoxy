@@ -1578,7 +1578,7 @@ export class PackManager {
     const level: CompiledLevel = {
       ...convertedLevel,
       ...(source.seed !== undefined ? { seed: source.seed } : {}),
-      id: ConfigRegistry.newLevelId(),
+      id: ConfigRegistry.newLevelId(convertedLevel),
       customTitle: convertedTitle(this.host.levelTitle(source), ConfigRegistry.getLevelTextLimits().titleMaxLength),
       password: resolveSavedPassword(source.password ?? '', target.levels)
     };

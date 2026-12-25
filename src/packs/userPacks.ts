@@ -16,6 +16,7 @@
 
 import { CUSTOM_PACK_FALLBACK_NAME, PACK_NAME_MAX_LENGTH, USER_PACK_ID_PREFIX } from '../config/constants';
 import { ensureUniqueLevelIds } from '../config/ConfigValidation';
+import { CONVERTED_ID_SUFFIX, isConvertedCc3dLevel } from '../core/cc3d/cc3dConstants';
 import { CompiledLevel, LevelPack } from '../core/types';
 import { CUSTOM_LEVEL_ID_PREFIX } from '../ui/uiConstants';
 
@@ -45,11 +46,11 @@ function withLevels(pack: LevelPack, levels: readonly CompiledLevel[]): LevelPac
   return { ...pack, levels: renumberLevels(levels) };
 }
 
-/** First `<prefix><timestamp>` id that is not in `taken`. */
-function freshId(prefix: string, taken: ReadonlySet<string>, now: Clock): string {
+/** First `<prefix><timestamp><suffix>` id that is not in `taken`. */
+function freshId(prefix: string, taken: ReadonlySet<string>, now: Clock, suffix = ''): string {
   let stamp = now();
-  while (taken.has(`${prefix}${stamp}`)) stamp += 1;
-  return `${prefix}${stamp}`;
+  while (taken.has(`${prefix}${stamp}${suffix}`)) stamp += 1;
+  return `${prefix}${stamp}${suffix}`;
 }
 
 /** A new pack id that is not in `takenPackIds`. */
@@ -57,9 +58,14 @@ export function generatePackId(takenPackIds: ReadonlySet<string>, now: Clock = D
   return freshId(USER_PACK_ID_PREFIX, takenPackIds, now);
 }
 
-/** A new level id (`custom_<timestamp>`) that is not in `takenLevelIds`, the ids of every pack. */
-export function generateLevelId(takenLevelIds: ReadonlySet<string>, now: Clock = Date.now): string {
-  return freshId(CUSTOM_LEVEL_ID_PREFIX, takenLevelIds, now);
+/** A new level id (`custom_<timestamp><suffix>`) that is not in `takenLevelIds`, the ids of every pack. */
+export function generateLevelId(takenLevelIds: ReadonlySet<string>, now: Clock = Date.now, suffix = ''): string {
+  return freshId(CUSTOM_LEVEL_ID_PREFIX, takenLevelIds, now, suffix);
+}
+
+/** The id suffix a level keeps under a new id: without it a converted CC3D level loses the CC3D pace and exit rule. */
+export function keptIdSuffix(level: { id: string; cc3dSource?: unknown }): string {
+  return isConvertedCc3dLevel(level) ? CONVERTED_ID_SUFFIX : '';
 }
 
 /** An empty pack the player owns. Returns null when the name is blank. */
