@@ -360,7 +360,10 @@ class EpoxyApplication {
       this.updateHUD();
     },
     totalScore: () => this.engine.getTotalScore(),
-    restoreTotalScore: (total) => this.engine.carryTotalScore(total)
+    restoreTotalScore: (total) => {
+      this.replayScore.forget();
+      this.engine.carryTotalScore(total);
+    }
   });
 
   private readonly inventoryHud = new InventoryHud({
@@ -826,6 +829,8 @@ class EpoxyApplication {
       else if (this.replayRun.ownsRun(this.engine)) {
         source = this.replaySource;
         this.replayScore.won(this.engine);
+      } else if (!this.twsRun.seeded()) {
+        this.replayScore.settle();
       }
       const level = this.engine.getLevel();
       const previous = this.highScores[levelId];
@@ -2005,12 +2010,13 @@ class EpoxyApplication {
     this.replayScore.beforeLoad(engine, level.id);
     if (solution !== null && isTwsLoadTarget(engine)) {
       solution.load(engine, level);
-      // Read after the load: a level loaded again starts from the total it had at its start.
-      this.twsRun.begin(solution, engine.getTotalScore());
+      // The total from before the replay: the load has just taken the points of a won level back.
+      this.twsRun.begin(solution, this.replayScore.shownTotal());
     } else {
       engine.loadLevel(level);
       this.twsRun.clear();
     }
+    this.replayScore.loaded(level.id);
     this.runTainted = false;
     this.guardedGameTick.reset();
     this.forgetWalkAids();
@@ -2213,8 +2219,13 @@ class EpoxyApplication {
   private startTwsReplay(player: TwsReplayPlayer): boolean {
     this.stopAutoMoveAndReplay();
     this.forgetWalkAids();
-    const started = this.loadRun(this.levelToPlay(this.engine.getLevel()), player);
+    let started = false;
+    this.replayScore.begin(this.engine, this.engine.getLevel().id, () => {
+      started = this.loadRun(this.levelToPlay(this.engine.getLevel()), player);
+    });
     if (started) this.playtest.replayStarting();
+    // No replay started: the load was an ordinary one.
+    else this.replayScore.settle();
     this.updateHUD();
     return started;
   }

@@ -128,6 +128,7 @@ import {
   TilesConfig,
   UltimatePackDescriptor
 } from '../core/types';
+import { isConvertedCc3dLevel } from '../core/cc3d/cc3dConstants';
 import { DatCodec } from '../formats/DatCodec';
 import { applyRulesProfile } from '../packs/rulesProfile';
 import { MotifAnnotations, MotifsConfig, PieceLegendEntry } from '../generator/PieceTypes';
@@ -1553,9 +1554,9 @@ class ConfigRegistryService {
     return this.takenLevelIds();
   }
 
-  /** A level id no pack of the library holds. */
-  public newLevelId(): string {
-    return userPacks.generateLevelId(this.takenLevelIds());
+  /** A level id no pack of the library holds. `from` is the level taking it: a converted one stays converted. */
+  public newLevelId(from?: Pick<CompiledLevel, 'id' | 'cc3dSource'>): string {
+    return userPacks.generateLevelId(this.takenLevelIds(), Date.now, from ? userPacks.keptIdSuffix(from) : '');
   }
 
   /** The packs the player can edit: every pack but the built-in ones, empty ones included. */
@@ -1712,7 +1713,8 @@ class ConfigRegistryService {
   /** Inserts a copy of the level right after it, under a new id. */
   public async duplicateLevelInPack(packId: string, levelId: string): Promise<LevelResult> {
     const pack = this.findStoredPack(packId);
-    const next = pack ? userPacks.duplicateLevel(pack, levelId, this.newLevelId()) : null;
+    const original = pack?.levels.find((l) => l.id === levelId);
+    const next = pack && original ? userPacks.duplicateLevel(pack, levelId, this.newLevelId(original)) : null;
     if (!next || !pack) return FAILED;
     const index = pack.levels.findIndex((l) => l.id === levelId) + 1;
     const copy = next.levels[index];
@@ -1730,7 +1732,9 @@ class ConfigRegistryService {
     const source = this.getAllPacks().find((p) => p.id === fromPackId);
     const destination = this.findStoredPack(toPackId);
     if (!source || !destination || fromPackId === toPackId) return FAILED;
-    const next = userPacks.copyLevelToPack(source, levelId, destination, this.newLevelId());
+    const original = source.levels.find((l) => l.id === levelId);
+    if (!original) return FAILED;
+    const next = userPacks.copyLevelToPack(source, levelId, destination, this.newLevelId(original));
     if (!next) return FAILED;
     const copy = next.levels[next.levels.length - 1];
     const committed = await this.commitPackMerged(next, (stored) =>
@@ -1784,7 +1788,11 @@ class ConfigRegistryService {
       ? serializePack(
           displayName?.trim() || pack.name,
           // The kept CC3D source stays on this device (like the raw CC2 files): a file or a link never carries it.
-          pack.levels.map(({ cc3dSource: _kept, ...level }) => level),
+          // Where the source alone marks a converted level (a migrated one), the id of the file has to say it.
+          pack.levels.map((stored) => {
+            const { cc3dSource: _kept, ...level } = stored;
+            return isConvertedCc3dLevel(level) ? level : { ...level, id: `${level.id}${userPacks.keptIdSuffix(stored)}` };
+          }),
           { author: pack.author, description: pack.description },
           compact,
           cc2Sources

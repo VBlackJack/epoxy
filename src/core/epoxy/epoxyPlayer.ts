@@ -1823,7 +1823,7 @@ function jumpAtStepEnd(ctx: EpoxyContext, at: { x: number; y: number; dir: Direc
  * Applies a picked up bonus item: flag points join the level score paid at
  * the exit (where the multiplier applies to them too), a multiplier raises
  * that score, and a stopwatch moves the time left (an untimed level stays
- * untimed).
+ * untimed, and nothing says time changed).
  */
 function collectBonus(w: EpoxyWorld, itemDef: TileDefinition): void {
   if (itemDef.scoreBonus) {
@@ -1838,9 +1838,9 @@ function collectBonus(w: EpoxyWorld, itemDef: TileDefinition): void {
     if (w.level.timeLimitSeconds > 0) {
       if (usesCc2Engine(w.level) && !w.cc3dPace) clampCc2TimerAdjust(w, itemDef.timeBonusSeconds);
       w.extraTimeSeconds += itemDef.timeBonusSeconds;
+      w.statusBannerKey =
+        itemDef.timeBonusSeconds > 0 ? 'hud.messages.time_bonus_picked' : 'hud.messages.time_penalty_picked';
     }
-    w.statusBannerKey =
-      itemDef.timeBonusSeconds > 0 ? 'hud.messages.time_bonus_picked' : 'hud.messages.time_penalty_picked';
   }
 }
 

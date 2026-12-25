@@ -88,4 +88,32 @@ describe('main.ts total score wiring', () => {
     );
     expect(body.indexOf('this.saveProgress()')).toBeGreaterThan(body.indexOf('this.loadPlayLevel('));
   });
+
+  it('wraps a Tile World replay in the replay score keeper and settles it when none starts', () => {
+    const body = methodBody('private startTwsReplay(');
+    expect(body).toMatch(
+      /this\.replayScore\.begin\(this\.engine, this\.engine\.getLevel\(\)\.id, \(\) => \{\s*started = this\.loadRun\(/
+    );
+    expect(body).toMatch(/else this\.replayScore\.settle\(\);/);
+  });
+
+  it('tells the keeper of a load that succeeded and gives a Tile World run the total shown before it', () => {
+    const body = methodBody('private loadRun(');
+    expect(body).toContain('this.twsRun.begin(solution, this.replayScore.shownTotal());');
+    const loaded = body.indexOf('this.replayScore.loaded(level.id);');
+    expect(loaded).toBeGreaterThan(body.indexOf('engine.loadLevel(level);'));
+    expect(loaded).toBeGreaterThan(body.indexOf('solution.load(engine, level);'));
+  });
+
+  it('settles the keeper only at a win of the player', () => {
+    expect(methodBody('private bindEngineCallbacks(): void {')).toMatch(
+      /this\.replayScore\.won\(this\.engine\);\s*\} else if \(!this\.twsRun\.seeded\(\)\) \{\s*this\.replayScore\.settle\(\);/
+    );
+  });
+
+  it('forgets the replay when a resumed run sets the total', () => {
+    expect(source).toMatch(
+      /restoreTotalScore: \(total\) => \{\s*this\.replayScore\.forget\(\);\s*this\.engine\.carryTotalScore\(total\);/
+    );
+  });
 });

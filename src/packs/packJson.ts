@@ -43,7 +43,7 @@ import { CompiledLevel, LevelTextConfig } from '../core/types';
 import { underlayMap } from '../core/Underlays';
 import { clampPackMetadata, PackMetadata, PackMetadataLimits } from './packMetadata';
 import { isSha256Hex } from '../storage/cc2Sources';
-import { Clock, generateLevelId, normalizePackName, renumberLevels } from './userPacks';
+import { Clock, generateLevelId, keptIdSuffix, normalizePackName, renumberLevels } from './userPacks';
 
 /** Indent of the pack file written for people; a share link writes it compact. */
 const PACK_JSON_INDENT = 2;
@@ -174,7 +174,7 @@ export function parsePackJson(
   const reserved = new Set([...takenLevelIds, ...unique.map((lvl) => lvl.id)]);
   const levels = unique.map((lvl) => {
     if (!takenLevelIds.has(lvl.id)) return lvl;
-    const id = generateLevelId(reserved, now);
+    const id = generateLevelId(reserved, now, keptIdSuffix(lvl));
     reserved.add(id);
     return { ...lvl, id };
   });

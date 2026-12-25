@@ -239,6 +239,16 @@ describe('Convert to Epoxy (DOM)', () => {
     expect(host.libraryChanged).toHaveBeenCalled();
   });
 
+  it('keeps the copy converted under its new id, at the CC3D pace', async () => {
+    const { isConvertedCc3dLevel } = await import('../core/cc3d/cc3dConstants');
+    const { replaySignature } = await import('../storage/replaySignature');
+    await convertUntilSaveInto();
+    await submitSaveInto();
+    const copy = packOf(userPackId).levels[0];
+    expect(isConvertedCc3dLevel(copy)).toBe(true);
+    expect(replaySignature(copy).startsWith('epoxy-3d:')).toBe(true);
+  });
+
   it('clamps the base name so the whole copy title fits the title limit', async () => {
     const limit = registry.getLevelTextLimits().titleMaxLength;
     const long = 'T'.repeat(LONG_TITLE_LENGTH);
