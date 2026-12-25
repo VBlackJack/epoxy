@@ -22,6 +22,7 @@ import {
   DEFAULT_LEVEL_PASSWORD,
   ENV_CONFIG,
   EXCAVATION_LEVEL_ID_PREFIX,
+  IDEAS_LEVEL_ID_PREFIX,
   PLAYTEST_ONLY_PACK_IDS,
   TUTORIAL_LEVEL_ID_PREFIX,
   PILOT_LEVEL_ID_PREFIX,
@@ -164,6 +165,8 @@ const REQUIRED_CONFIG_KEYS = {
   EXCAVATION_CAMPAIGN: ['chapters'],
   CITADEL_LEVELS: ['levels'],
   CITADEL_CAMPAIGN: ['chapters'],
+  IDEAS_LEVELS: ['levels'],
+  IDEAS_CAMPAIGN: ['chapters'],
   TUTORIAL_LEVELS: ['levels'],
   TUTORIAL_CAMPAIGN: ['chapters'],
   DAT_FORMAT: ['magicHeaders', 'rleMarkerByte', 'layerByteLength', 'fieldCodes', 'byteToElement'],
@@ -200,6 +203,10 @@ export interface ConfigBundle {
   citadelLevels?: PilotLevelsConfig;
   /** The chapters of the citadel campaign pack; absent means none. */
   citadelCampaign?: CampaignConfig;
+  /** The levels of the ideas pack; absent means no ideas pack. */
+  ideasLevels?: PilotLevelsConfig;
+  /** The chapters of the ideas pack; absent means none. */
+  ideasCampaign?: CampaignConfig;
   /** The levels of the tutorial pack; absent means no tutorial. */
   tutorialLevels?: PilotLevelsConfig;
   /** The chapters of the tutorial pack; absent means none. */
@@ -322,6 +329,9 @@ class ConfigRegistryService {
   private citadelCampaignConfig: CampaignConfig = { chapters: [] };
   private citadelBlueprints: LevelBlueprint[] = [];
   private citadelLevels: CompiledLevel[] = [];
+  private ideasCampaignConfig: CampaignConfig = { chapters: [] };
+  private ideasBlueprints: LevelBlueprint[] = [];
+  private ideasLevels: CompiledLevel[] = [];
   private tutorialCampaignConfig: CampaignConfig = { chapters: [] };
   private tutorialBlueprints: LevelBlueprint[] = [];
   private tutorialLevels: CompiledLevel[] = [];
@@ -361,7 +371,7 @@ class ConfigRegistryService {
       () => [] as FetchedPack[]
     );
 
-    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, pilot, excavation, citadel, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
+    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, pilot, excavation, citadel, ideas, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
       gamePromise,
       this.fetchJson<TilesConfig>(CONFIG_ENDPOINTS.TILES, REQUIRED_CONFIG_KEYS.TILES),
       this.fetchJson<Pick<TilesConfig, 'tiles'>>(CONFIG_ENDPOINTS.CC3D_TILES, REQUIRED_CONFIG_KEYS.CC3D_TILES),
@@ -373,6 +383,7 @@ class ConfigRegistryService {
       this.fetchOptionalPilot(),
       this.fetchOptionalExcavation(),
       this.fetchOptionalCitadel(),
+      this.fetchOptionalIdeas(),
       this.fetchOptionalTutorial(),
       this.fetchJson<DatFormatConfig>(CONFIG_ENDPOINTS.DAT_FORMAT, REQUIRED_CONFIG_KEYS.DAT_FORMAT),
       this.fetchJson<MotifsConfig>(CONFIG_ENDPOINTS.MOTIFS, REQUIRED_CONFIG_KEYS.MOTIFS),
@@ -394,6 +405,8 @@ class ConfigRegistryService {
       excavationCampaign: excavation.campaign,
       citadelLevels: citadel.levels,
       citadelCampaign: citadel.campaign,
+      ideasLevels: ideas.levels,
+      ideasCampaign: ideas.campaign,
       tutorialLevels: tutorial.levels,
       tutorialCampaign: tutorial.campaign,
       datFormat,
@@ -680,6 +693,26 @@ class ConfigRegistryService {
     }
     this.citadelCampaignConfig = citadelCampaign;
     this.citadelBlueprints = citadelLevels.levels;
+    let ideasLevels = bundle.ideasLevels ?? { levels: [] };
+    let ideasCampaign = bundle.ideasCampaign ?? { chapters: [] };
+    const ideasErrors = findPilotConfigErrors(
+      ideasLevels.levels,
+      ideasCampaign,
+      [
+        ...bundle.levels.levels.map((level) => level.id),
+        ...pilotLevels.levels.map((level) => level.id),
+        ...excavationLevels.levels.map((level) => level.id),
+        ...citadelLevels.levels.map((level) => level.id)
+      ],
+      IDEAS_LEVEL_ID_PREFIX
+    );
+    if (ideasErrors.length > 0) {
+      console.warn(`Ideas pack ignored: ${ideasErrors.join('; ')}`);
+      ideasLevels = { levels: [] };
+      ideasCampaign = { chapters: [] };
+    }
+    this.ideasCampaignConfig = ideasCampaign;
+    this.ideasBlueprints = ideasLevels.levels;
     let tutorialLevels = bundle.tutorialLevels ?? { levels: [] };
     let tutorialCampaign = bundle.tutorialCampaign ?? { chapters: [] };
     const tutorialErrors = findPilotConfigErrors(
@@ -689,7 +722,8 @@ class ConfigRegistryService {
         ...bundle.levels.levels.map((level) => level.id),
         ...pilotLevels.levels.map((level) => level.id),
         ...excavationLevels.levels.map((level) => level.id),
-        ...citadelLevels.levels.map((level) => level.id)
+        ...citadelLevels.levels.map((level) => level.id),
+        ...ideasLevels.levels.map((level) => level.id)
       ],
       TUTORIAL_LEVEL_ID_PREFIX
     );
@@ -708,6 +742,7 @@ class ConfigRegistryService {
     this.pilotLevels = this.pilotBlueprints.map((bp) => this.compileBlueprint(bp));
     this.excavationLevels = this.excavationBlueprints.map((bp) => this.compileBlueprint(bp));
     this.citadelLevels = this.citadelBlueprints.map((bp) => this.compileBlueprint(bp));
+    this.ideasLevels = this.ideasBlueprints.map((bp) => this.compileBlueprint(bp));
     this.tutorialLevels = this.tutorialBlueprints.map((bp) => this.compileBlueprint(bp));
     this.ultimatePacks = [];
     this.proceduralLevels = [];
@@ -818,6 +853,20 @@ class ConfigRegistryService {
       return { levels, campaign };
     } catch (err) {
       console.warn(`Citadel pack unavailable: ${String(err)}`);
+      return {};
+    }
+  }
+
+  /** The ideas pack is optional: without its files the game loads and the pack is simply absent. */
+  private async fetchOptionalIdeas(): Promise<{ levels?: PilotLevelsConfig; campaign?: CampaignConfig }> {
+    try {
+      const [levels, campaign] = await Promise.all([
+        this.fetchJson<PilotLevelsConfig>(CONFIG_ENDPOINTS.IDEAS_LEVELS, REQUIRED_CONFIG_KEYS.IDEAS_LEVELS),
+        this.fetchJson<CampaignConfig>(CONFIG_ENDPOINTS.IDEAS_CAMPAIGN, REQUIRED_CONFIG_KEYS.IDEAS_CAMPAIGN)
+      ]);
+      return { levels, campaign };
+    } catch (err) {
+      console.warn(`Ideas pack unavailable: ${String(err)}`);
       return {};
     }
   }
@@ -953,6 +1002,7 @@ class ConfigRegistryService {
       ...this.pilotPacks(),
       ...this.excavationPacks(),
       ...this.citadelPacks(),
+      ...this.ideasPacks(),
       ...this.ultimatePacks,
       ...this.storedPacks
     ];
@@ -1069,6 +1119,35 @@ class ConfigRegistryService {
     return this.citadelCampaignConfig.chapters;
   }
 
+  /** The ideas pack, when it holds at least one level. */
+  private ideasPacks(): LevelPack[] {
+    if (this.ideasLevels.length === 0) return [];
+    return [
+      {
+        id: BUILTIN_PACK_IDS.IDEAS,
+        name: 'One Idea at a Time',
+        i18nKey: 'app.packs.ideas.label',
+        builtIn: true,
+        levels: this.ideasLevels
+      }
+    ];
+  }
+
+  /** The levels of the ideas pack, for the authoring tools and tests. */
+  public getIdeasLevels(): CompiledLevel[] {
+    return this.ideasLevels;
+  }
+
+  /** The blueprints of the ideas pack as loaded. */
+  public getIdeasBlueprints(): LevelBlueprint[] {
+    return this.ideasBlueprints;
+  }
+
+  /** The chapters of the ideas pack, in play order. */
+  public getIdeasChapters(): CampaignChapter[] {
+    return this.ideasCampaignConfig.chapters;
+  }
+
   /**
    * Shows or hides the playtest-only packs, the pilot and the tutorial (they follow Playtest mode). Hiding
    * them while one is the active pack falls back to the campaign. Returns whether the visibility changed.
@@ -1111,6 +1190,7 @@ class ConfigRegistryService {
     if (this.activePackId === BUILTIN_PACK_IDS.PILOT) return this.pilotCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.EXCAVATION) return this.excavationCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.CITADEL) return this.citadelCampaignConfig.chapters;
+    if (this.activePackId === BUILTIN_PACK_IDS.IDEAS) return this.ideasCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.TUTORIAL) return this.tutorialCampaignConfig.chapters;
     return [];
   }

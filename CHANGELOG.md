@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- A new pack, "One Idea at a Time": 15 small levels, one idea each, in rooms that grow along the way, with no time limit, each with a solution to watch.
+
 ### Fixed
 
 - After a win, playing a Tile World solution to its end, or leaving a stored replay or a Tile World solution for another level, no longer takes the points of that win away. Restarting the level still does, and so does replaying it from the Levels window.

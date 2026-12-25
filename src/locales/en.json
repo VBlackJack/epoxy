@@ -1411,6 +1411,9 @@
       "citadel": {
         "label": "Clockwork Citadel"
       },
+      "ideas": {
+        "label": "One Idea at a Time"
+      },
       "cc2_default_name": {
         "label": "Imported CC2 levels"
       }
@@ -8077,6 +8080,69 @@
       "level_50": {
         "title": "Heart of the Clockwork Citadel",
         "hint": "Conquer the three-chamber citadel finale: time the western pink-ball clock for the green gate, ricochet a hurled stone in the central hall, and solve the eastern parity weave."
+      }
+    }
+  },
+  "ideas": {
+    "chapter": {
+      "1": {
+        "title": "First Ideas",
+        "subtitle": "One small room, one idea."
+      },
+      "2": {
+        "title": "One Move Too Many",
+        "subtitle": "Every step counts, and some cannot be taken back."
+      },
+      "3": {
+        "title": "Larger Rooms",
+        "subtitle": "The same ideas, all together."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "The Footbridge"
+      },
+      "level_2": {
+        "title": "The Shortcut"
+      },
+      "level_3": {
+        "title": "At the Water's Edge"
+      },
+      "level_4": {
+        "title": "The Sentry"
+      },
+      "level_5": {
+        "title": "The Powder Keg"
+      },
+      "level_6": {
+        "title": "The Guardian"
+      },
+      "level_7": {
+        "title": "Back and Forth"
+      },
+      "level_8": {
+        "title": "No Way Back"
+      },
+      "level_9": {
+        "title": "Two Ponds"
+      },
+      "level_10": {
+        "title": "Crossed Paths"
+      },
+      "level_11": {
+        "title": "Two Locks"
+      },
+      "level_12": {
+        "title": "The Storeroom"
+      },
+      "level_13": {
+        "title": "Detours"
+      },
+      "level_14": {
+        "title": "The Mousetrap"
+      },
+      "level_15": {
+        "title": "The Two Guardians"
       }
     }
   },

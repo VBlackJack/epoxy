@@ -1,0 +1,40 @@
+{
+  "chapters": [
+    {
+      "id": "ideas_chapter_1",
+      "titleKey": "ideas.chapter.1.title",
+      "subtitleKey": "ideas.chapter.1.subtitle",
+      "levels": [
+        "epoxy_i_1",
+        "epoxy_i_2",
+        "epoxy_i_3",
+        "epoxy_i_4",
+        "epoxy_i_5"
+      ]
+    },
+    {
+      "id": "ideas_chapter_2",
+      "titleKey": "ideas.chapter.2.title",
+      "subtitleKey": "ideas.chapter.2.subtitle",
+      "levels": [
+        "epoxy_i_6",
+        "epoxy_i_7",
+        "epoxy_i_8",
+        "epoxy_i_9",
+        "epoxy_i_10"
+      ]
+    },
+    {
+      "id": "ideas_chapter_3",
+      "titleKey": "ideas.chapter.3.title",
+      "subtitleKey": "ideas.chapter.3.subtitle",
+      "levels": [
+        "epoxy_i_11",
+        "epoxy_i_12",
+        "epoxy_i_13",
+        "epoxy_i_14",
+        "epoxy_i_15"
+      ]
+    }
+  ]
+}
