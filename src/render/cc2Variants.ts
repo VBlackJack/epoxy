@@ -20,6 +20,7 @@
  * vector style and in the art of the Runeward style. Pure module: no DOM.
  */
 
+import { isConvertedCc3dLevel } from '../core/cc3d/cc3dConstants';
 import { BOMB_ITEM_ID, CC2_GATE_BASE_IDS, NO_SIGN_BOMB_ID, NO_SIGN_EMPTY_ID, NO_SIGN_ITEM_IDS, NO_SIGN_ITEM_PREFIX, SIGNAL_GATE_CC2_ID_SUFFIX } from '../core/coreConstants';
 import type { RunewardArtConfig } from '../core/types';
 import {
@@ -160,9 +161,12 @@ export function drawsMark(mark: Cc2Mark, context: MarkContext): boolean {
   return context.isEditor || !context.importedLevel || !LOOK_ALIKE_MARKS.has(mark);
 }
 
-/** Whether the level came from an import (CC2 record, CC3D data, or the CC3D source kept on a converted level). */
-export function isImportedLevel(level: { cc2?: unknown; cc3d?: unknown; cc3dSource?: unknown }): boolean {
-  return level.cc2 !== undefined || level.cc3d !== undefined || level.cc3dSource !== undefined;
+/**
+ * Whether the level came from an import: a CC2 record, CC3D data, or a converted CC3D level. The id counts for the last
+ * one because a pack export strips the kept CC3D source, leaving the `~epoxy` suffix as the only trace of the import.
+ */
+export function isImportedLevel(level: { id?: string; cc2?: unknown; cc3d?: unknown; cc3dSource?: unknown }): boolean {
+  return level.cc2 !== undefined || level.cc3d !== undefined || isConvertedCc3dLevel({ id: level.id ?? '', cc3dSource: level.cc3dSource });
 }
 
 /** The palette entries a vector style hands in (the same keys as the palette of game.json). */

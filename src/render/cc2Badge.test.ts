@@ -49,6 +49,13 @@ describe('isImportedLevel', () => {
     expect(isImportedLevel({})).toBe(false);
   });
 
+  it('is true for the id of a converted level that lost its CC3D source, false for any other id', () => {
+    expect(isImportedLevel({ id: 'x~epoxy' })).toBe(true);
+    expect(isImportedLevel({ id: 'x~epoxy_2' })).toBe(true);
+    expect(isImportedLevel({ id: 'x' })).toBe(false);
+    expect(isImportedLevel({ id: 'x~epoxy-remix' })).toBe(false);
+  });
+
   it('leaves the look-alike marks out for a converted CC3D level', () => {
     const importedLevel = isImportedLevel({ cc3dSource: {} });
     for (const mark of LOOK_ALIKES) expect(drawsMark(mark, { isEditor: false, importedLevel }), mark).toBe(false);

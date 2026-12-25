@@ -29,6 +29,9 @@ import { ConfigRegistry } from '../config/ConfigRegistry';
 import { PACK_JSON_VERSION_V12_IDS } from '../config/constants';
 import { GameEngine } from '../core/GameEngine';
 import type { CompiledLevel, GraphicsStyle } from '../core/types';
+import { parsePackJson } from '../packs/packJson';
+import { LevelPackStorage } from '../storage/LevelPackStorage';
+import { FakeIndexedDb } from '../test/FakeIndexedDb';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { CC2_GLYPH_MAX_LENGTH, cc2Glyph, isCc2Id } from './cc2Placeholder';
 import { PixelRenderer } from './PixelRenderer';
@@ -193,4 +196,87 @@ describe('cc2 placeholder in every render style', () => {
     const id = reservedTerrain()[0];
     expect(callsOf((ctx) => renderer.drawTile(ctx, id, 0, 0, TILE_PX, false, true, 'animated'))).toEqual([]);
   });
+});
+
+describe('3d badge of a colour block on a converted level', () => {
+  const BADGE_STYLES: readonly GraphicsStyle[] = ['modern', 'retro', 'runeward', 'runeward_parchment', 'runeward_dungeon'];
+  const BADGE_TEXT = '3';
+  let canvases: FakeCanvas[] = [];
+
+  function trackedCanvas(width: number, height: number): FakeCanvas {
+    const canvas = createCanvas(width, height);
+    canvases.push(canvas);
+    return canvas;
+  }
+
+  beforeEach(() => {
+    loadTestConfigs();
+    canvases = [];
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => (now += FRAME_MS));
+    vi.stubGlobal('document', {
+      createElement: (): FakeCanvas => trackedCanvas(CANVAS_PX, CANVAS_PX)
+    });
+    vi.stubGlobal('indexedDB', new FakeIndexedDb());
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
+  });
+
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    await LevelPackStorage.closeConnection();
+  });
+
+  function blockRoom(id: string): CompiledLevel {
+    return { ...room(), id, entities: [{ type: 'color_block_3d_red', x: 3, y: 2, dir: 'S' }] };
+  }
+
+  /** A converted level as a pack file gives it back: kept in a user pack, exported, then read into an empty library. */
+  async function roundTrip(level: CompiledLevel): Promise<CompiledLevel> {
+    const { pack } = await ConfigRegistry.createUserPack('Round trip');
+    if (!pack) throw new Error('no pack');
+    try {
+      const cc3dSource = {} as NonNullable<CompiledLevel['cc3dSource']>;
+      await ConfigRegistry.saveLevelToPack(pack.id, { ...level, cc3dSource });
+      expect(ConfigRegistry.getAllPacks().find((p) => p.id === pack.id)?.levels[0].cc3dSource).toBeDefined();
+      const text = ConfigRegistry.exportPackJson(pack.id) ?? '';
+      const parsed = parsePackJson(text, ConfigRegistry.getLevelSizeBounds(), new Set());
+      if (!parsed.ok) throw new Error(parsed.error);
+      return parsed.levels[0];
+    } finally {
+      await ConfigRegistry.deletePack(pack.id);
+    }
+  }
+
+  const hasBadge = (): boolean => canvases.some((canvas) => canvas.calls.some((c) => c.name === 'fillText' && c.args[0] === BADGE_TEXT));
+
+  /** Renders one frame of play and returns the renderer, with every canvas it drew on recorded. */
+  function play(style: GraphicsStyle, level: CompiledLevel): PixelRenderer {
+    const engine = new GameEngine();
+    engine.loadLevel(level);
+    const renderer = new PixelRenderer();
+    renderer.setStyle(style);
+    renderer.setThemeId(THEME_ID);
+    renderer.setViewportTiles(SCENE_SIZE);
+    renderer.renderViewport(trackedCanvas(SCENE_SIZE * TILE_PX, SCENE_SIZE * TILE_PX).getContext('2d'), engine);
+    return renderer;
+  }
+
+  for (const style of BADGE_STYLES) {
+    it(`${style}: leaves the badge out in play after an export and import, and keeps it in the editor`, async () => {
+      const imported = await roundTrip(blockRoom('x~epoxy'));
+      expect(imported.id).toBe('x~epoxy');
+      expect(imported.cc3dSource).toBeUndefined();
+      const renderer = play(style, imported);
+      expect(hasBadge()).toBe(false);
+      canvases = [];
+      renderer.drawEntity(trackedCanvas(CANVAS_PX, CANVAS_PX).getContext('2d'), 'color_block_3d_red', 'S', 0, 0, TILE_PX, true);
+      expect(hasBadge()).toBe(true);
+    });
+
+    it(`${style}: draws the badge in play on a native level`, () => {
+      play(style, blockRoom('native'));
+      expect(hasBadge()).toBe(true);
+    });
+  }
 });
