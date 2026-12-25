@@ -178,6 +178,8 @@ import { admitPressOrStopReplay, ReplayRun } from './ui/replayRun';
 import type { PackMetadata } from './packs/packMetadata';
 import { cc2PlayBannerText } from './ui/cc2Display';
 import { rulesLineText } from './ui/rulesLine';
+import { timedSourceOf, untimedCopyOf } from './core/timeLimitOption';
+import { parseTimeLimitEnabled, TimeLimitControl } from './ui/timeLimitControl';
 import { TwsFiles } from './storage/TwsFiles';
 import { createStorageFailureNotice } from './storage/storageNotice';
 import { isTwsLevel, isTwsLoadTarget, matchTwsRecord, TwsReplayPlayer, twsVerdict } from './core/cclp/twsReplay';
@@ -406,6 +408,7 @@ class EpoxyApplication {
   private dpadSide: DpadSide = DEFAULT_DPAD_SIDE;
   private touchControl: TouchControl = DEFAULT_TOUCH_CONTROL;
   private hapticsEnabled = true;
+  private readonly timeLimit = new TimeLimitControl(() => this.saveUserSettings());
   /** Floating joystick controller; created once, active only while the floating layout is on. */
   private joystick: FloatingJoystick | null = null;
   /** The two phone drawers while the drawer layout is on, null otherwise. */
@@ -510,7 +513,7 @@ class EpoxyApplication {
     bindBackdropClose: () => this.bindBackdropClose(MODAL_IDS.SCORES),
     switchMode: (mode) => this.switchMode(mode),
     startLevelByIndex: (index, announce) => this.startLevelByIndex(index, announce),
-    startReplay: (moves) => this.startReplay(moves),
+    startReplay: (moves, untimed) => this.startReplay(moves, 'record', untimed),
     storedReplayFor: (level) => this.storedReplayFor(level),
     repairedReplayFor: (level) => this.highScoreStore.repairedReplayFor(level),
     getMedalTierFor: (timeRemaining, timeLimit) => this.getMedalTierFor(timeRemaining, timeLimit)
@@ -623,6 +626,7 @@ class EpoxyApplication {
       this.audioControls.setupMusicControls();
       this.audioControls.syncSoundControls();
       this.syncHapticsControl();
+      this.timeLimit.sync();
       this.updateHUD();
       this.syncTouchOverlay();
       refreshPlaytestOptions(this.playtest);
@@ -763,6 +767,9 @@ class EpoxyApplication {
 
   private applyDisplaySettings(savedSettings: UserSettings): void {
     const gameCfg = ConfigRegistry.getGame();
+    // Read here, before the first level starts: it decides how that level is loaded.
+    this.timeLimit.load(savedSettings.timeLimitEnabled);
+    this.timeLimit.bind();
     const presets = getViewportPresets(gameCfg);
     const initialFov =
       savedSettings.fov && presets.includes(savedSettings.fov)
@@ -1138,7 +1145,8 @@ class EpoxyApplication {
   private createPackFlows(): PackFlows {
     return new PackFlows({
       editor: () => this.editorInstance,
-      engineLevel: () => this.engine.getLevel(),
+      // The library and the editor work on the stored level, never on a copy played without its time limit.
+      engineLevel: () => timedSourceOf(this.engine.getLevel()),
       playedPackId: () => this.playedPackId,
       markEditorSynced: (level) => {
         this.editorSourceLevel = level;
@@ -1371,7 +1379,7 @@ class EpoxyApplication {
     } catch (error) {
       // The pack is registered: a first level that failed to open is not an unreadable file.
       this.reportUnexpectedError('start', error);
-      const started = importStartOutcome(() => this.engine.getLevel(), ConfigRegistry.getLevels()[this.currentLevelIndex]) === 'started';
+      const started = importStartOutcome(() => timedSourceOf(this.engine.getLevel()), ConfigRegistry.getLevels()[this.currentLevelIndex]) === 'started';
       try {
         this.updateHUD();
       } catch {
@@ -1977,6 +1985,17 @@ class EpoxyApplication {
   }
 
   /**
+   * The object of a level to load for play: the stored level, or its copy without time limit when the setting is off or the
+   * replay to play was recorded that way. The endless run always keeps its limit, and a test play is loaded as it is.
+   */
+  private levelToPlay(level: CompiledLevel, untimedReplay = false): CompiledLevel {
+    if (level === this.testPlayLevel) return level;
+    const source = timedSourceOf(level);
+    if (this.isEndlessActive() || this.playedPackId === BUILTIN_PACK_IDS.PROCEDURAL) return source;
+    return !this.timeLimit.enabled || untimedReplay ? untimedCopyOf(source) : source;
+  }
+
+  /**
    * The load itself. With a Tile World `solution` the level loads with that record's stepping, seed and force floor start
    * and the replay starts; any other load makes the run an ordinary one again.
    */
@@ -2083,7 +2102,7 @@ class EpoxyApplication {
     this.stopAutoMoveAndReplay();
     this.heldDirection = null;
     this.lastWarnedSecond = NO_WARNED_SECOND;
-    this.loadPlayLevel(this.engine.getLevel());
+    this.loadPlayLevel(this.levelToPlay(this.engine.getLevel()));
     // A won level played again is the level of the run again.
     if (!this.isTestPlaying()) this.noteEndlessLevelReached(this.engine.getLevel());
     // The restart took the points of a won level back, so the slot goes back to this level too.
@@ -2101,13 +2120,14 @@ class EpoxyApplication {
     this.updateHUD();
   }
 
-  private startReplay(moves: TimedMove[], source: Exclude<WinSource, 'player'> = 'record'): void {
+  /** `untimed`: the moves were recorded on the level without its time limit, so they play on it that way. */
+  private startReplay(moves: TimedMove[], source: Exclude<WinSource, 'player'> = 'record', untimed = false): void {
     if (!moves || moves.length === 0) return;
     this.playtest.replayStarting();
     this.stopAutoMoveAndReplay();
     this.forgetWalkAids();
     this.replaySource = source;
-    const level = this.engine.getLevel();
+    const level = this.levelToPlay(this.engine.getLevel(), untimed);
     this.replayScore.begin(this.engine, level.id, () => this.loadPlayLevel(level));
     this.replayRun.start(moves);
     this.updateHUD();
@@ -2193,7 +2213,7 @@ class EpoxyApplication {
   private startTwsReplay(player: TwsReplayPlayer): boolean {
     this.stopAutoMoveAndReplay();
     this.forgetWalkAids();
-    const started = this.loadRun(this.engine.getLevel(), player);
+    const started = this.loadRun(this.levelToPlay(this.engine.getLevel()), player);
     if (started) this.playtest.replayStarting();
     this.updateHUD();
     return started;
@@ -2326,7 +2346,7 @@ class EpoxyApplication {
     for (;;) {
       try {
         this.assertLevelCellsAreStrings(levels[this.currentLevelIndex]);
-        this.loadPlayLevel(levels[this.currentLevelIndex]);
+        this.loadPlayLevel(this.levelToPlay(levels[this.currentLevelIndex]));
         return 'loaded';
       } catch (error) {
         console.error(`Level ${levels[this.currentLevelIndex].id} could not be loaded`, error);
@@ -2481,7 +2501,8 @@ class EpoxyApplication {
    * editor last saw it, and asks before replacing unsaved editor work.
    */
   private async syncEditorWithEngineLevel(): Promise<void> {
-    const level = this.engine.getLevel();
+    // The editor gets the stored level: a copy played without its time limit would save a limit of 0.
+    const level = timedSourceOf(this.engine.getLevel());
     if (level === this.editorSourceLevel) return;
     this.editorSourceLevel = level;
     if (!isEditableRuleset(level.ruleset)) {
@@ -3164,12 +3185,11 @@ class EpoxyApplication {
     });
 
     byId('overlay-btn-replay')?.addEventListener('click', () => {
+      const level = this.engine.getLevel();
       const current = this.engine.getTimedMoveHistory();
-      const moves =
-        current.length > 0
-          ? current
-          : this.storedReplayFor(this.engine.getLevel()) || [];
-      this.startReplay(moves);
+      // The moves of the run on screen play on the level as it was played; stored ones as their record says.
+      if (current.length > 0) this.startReplay(current, 'record', timedSourceOf(level) !== level);
+      else this.startReplay(this.storedReplayFor(level) || [], 'record', this.highScores[level.id]?.replayUntimed === true);
     });
 
     byId('overlay-btn-undo')?.addEventListener('click', () => {
@@ -4086,7 +4106,8 @@ class EpoxyApplication {
     if (titleBox && titleBox.title !== fullTitle) {
       titleBox.title = fullTitle;
     }
-    const rulesText = rulesLineText(lvl);
+    // The rules of the stored level: its time limit counts in the verdict of a converted level, which is cached.
+    const rulesText = rulesLineText(timedSourceOf(lvl));
     const rulesEl = byId('hud-rules');
     setText(rulesEl, rulesText);
     if (rulesEl && rulesEl.title !== rulesText) rulesEl.title = rulesText;
@@ -4563,7 +4584,9 @@ class EpoxyApplication {
     timedMoves: TimedMove[],
     level: CompiledLevel
   ): void {
-    this.highScoreStore.record(levelId, timeRemaining, steps, score, timedMoves, level);
+    // A level with a limit that was played as a copy without it.
+    const untimed = timedSourceOf(level) !== level;
+    this.highScoreStore.record(levelId, timeRemaining, steps, score, timedMoves, level, untimed);
   }
 
   private loadHighScores(): void {
@@ -4633,7 +4656,8 @@ class EpoxyApplication {
         ),
         dpadSide: this.dpadSide,
         touchControl: this.touchControl,
-        hapticsEnabled: this.hapticsEnabled
+        hapticsEnabled: this.hapticsEnabled,
+        timeLimitEnabled: this.timeLimit.enabled
       };
       localStorage.setItem(key, JSON.stringify(settings));
     } catch {
@@ -4656,7 +4680,8 @@ class EpoxyApplication {
         playerSkin: parsePlayerSkin(settings.playerSkin),
         dpadSide: parseDpadSide(settings.dpadSide),
         touchControl: parseTouchControl(settings.touchControl),
-        hapticsEnabled: parseHapticsEnabled(settings.hapticsEnabled)
+        hapticsEnabled: parseHapticsEnabled(settings.hapticsEnabled),
+        timeLimitEnabled: parseTimeLimitEnabled(settings.timeLimitEnabled)
       };
     } catch {
       return {};

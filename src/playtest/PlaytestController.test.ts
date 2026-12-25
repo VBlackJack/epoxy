@@ -15,6 +15,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import { untimedCopyOf } from '../core/timeLimitOption';
 import type { CompiledLevel, PlayerState, PlaytestConfig, TimedMove } from '../core/types';
 import {
   assistsFor,
@@ -150,6 +151,27 @@ describe('assistsFor', () => {
 });
 
 describe('PlaytestController', () => {
+  it('keeps the series open across restarts that change between a level and its copy without time limit', () => {
+    const t = setup();
+    const source = { ...makeLevel('a'), timeLimitSeconds: 30 };
+    const copy = untimedCopyOf(source);
+    t.engine.level = source;
+    t.controller.levelStarted('campaign');
+    for (const level of [copy, source, copy]) {
+      t.controller.restarted();
+      t.engine.level = level;
+      t.controller.tick(PLAYING);
+      t.controller.replayStarting();
+    }
+    expect(t.controller.sessionCount()).toBe(0);
+    t.controller.restarted();
+    t.engine.move('N');
+    t.engine.completed = true;
+    t.controller.won();
+    expect(t.controller.canRateWin()).toBe(true);
+    expect(t.controller.sessionCount()).toBe(1);
+  });
+
   it('records nothing while Playtest mode is off', () => {
     const t = setup(false);
     t.controller.levelStarted('campaign');

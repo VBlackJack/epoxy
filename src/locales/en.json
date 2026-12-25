@@ -188,6 +188,11 @@
       "haptics_toggle": {
         "action_on": "Vibration: on",
         "action_off": "Vibration: off"
+      },
+      "time_limit_toggle": {
+        "action_on": "Time limit: on",
+        "action_off": "Time limit: off",
+        "note": "Off: take your time, without time bonus or medal. Applies when a level starts or restarts. Endless mode keeps its limit."
       }
     },
     "languages": {
@@ -2317,6 +2322,9 @@
       },
       "rule_targets": {
         "label": "Block targets: on a level that shows a TARGETS counter, push blocks until every target tile holds one. There is no exit to reach."
+      },
+      "rule_time_limit": {
+        "label": "Time limit: it can be turned off in Menu > Essential. You then take your time, without time bonus or medal. Endless mode keeps its limit."
       },
       "sec_import": {
         "label": "Import a pack"

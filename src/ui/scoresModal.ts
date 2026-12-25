@@ -19,7 +19,7 @@ import { ConfigRegistry } from '../config/ConfigRegistry';
 import { isForeignAuthoringEnabled } from '../config/featureFlags';
 import { datRefusalReason } from '../formats/DatCodec';
 import type { CompiledLevel, TimedMove } from '../core/types';
-import type { StoredHighScore } from '../storage/persistedState';
+import { hasNoTimedWin, type StoredHighScore } from '../storage/persistedState';
 import { chapterOfLevel, groupLevelsByChapter, renderChapterView } from './campaignChapters';
 import { cc2CoverageBadge } from './cc2Display';
 import { appendFidelityBadgeLater } from './cc3dFidelityBadge';
@@ -50,7 +50,8 @@ export interface ScoresModalHost {
   bindBackdropClose(): void;
   switchMode(mode: 'play' | 'editor'): void;
   startLevelByIndex(index: number, announce?: boolean): void;
-  startReplay(moves: TimedMove[]): void;
+  /** `untimed`: the moves were recorded with the time limit off. */
+  startReplay(moves: TimedMove[], untimed: boolean): void;
   storedReplayFor(level: CompiledLevel): TimedMove[] | null;
   /** The stored replay of a level, repaired first when it misses its last move. */
   repairedReplayFor(level: CompiledLevel): TimedMove[] | null;
@@ -223,7 +224,7 @@ export class ScoresModal {
       const noRecord = '-';
 
       const timeText =
-        rec && isTimedLevel(lvl.timeLimitSeconds)
+        rec && isTimedLevel(lvl.timeLimitSeconds) && !hasNoTimedWin(rec)
           ? t('hud.scores_modal.best_time_cell.label', {
               medal: medalText(this.host.getMedalTierFor(rec.bestTimeRemaining, lvl.timeLimitSeconds), medalIconKey),
               seconds: rec.bestTimeRemaining
@@ -245,7 +246,9 @@ export class ScoresModal {
             this.host.closeModal();
             this.host.switchMode('play');
             this.host.startLevelByIndex(idx, false);
-            this.host.startReplay(this.host.repairedReplayFor(lvl) ?? replay);
+            const moves = this.host.repairedReplayFor(lvl) ?? replay;
+            // Read after the repair, which reads the table again.
+            this.host.startReplay(moves, this.host.records()[lvl.id]?.replayUntimed === true);
           }
         );
         if (!this.host.storedReplayFor(lvl)) {

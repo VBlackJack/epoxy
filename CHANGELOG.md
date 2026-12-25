@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- A "Time limit" setting in Menu > Essential, on by default. Turned off, no level ends by time, the time shows "---" and a win counts with its base points, without time bonus or time medal; records already stored never go down. It applies when a level starts or restarts; endless mode and test play keep the limit.
+
 ### Fixed
 
 - A dirt, ice or colour block that cleans Chuck's Challenge 3D slime now stays on the cleared floor as a normal block instead of disappearing, on CC3D levels, converted ones and native levels with CC3D slime. Replays recorded on CC3D levels, converted or kept on the CC3D engine, and on home-made levels with CC3D slime or an omni, are no longer offered (scores are kept). A home-made level that relied on the block vanishing may need a change.
