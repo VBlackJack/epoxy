@@ -5,6 +5,10 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- In play, the small "3" badge no longer shows on the blocks of a converted Chuck's Challenge 3D level imported from a file exported by Epoxy, unless the library already holds that level.
+
 ## [2.87.1] - 2026-12-25
 
 ### Fixed
