@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.88.0] - 2026-12-25
+
 ### Added
 
 - A "Time limit" setting in Menu > Essential, on by default. Turned off, no level ends by time, the time shows "---" and a win counts with its base points, without time bonus or time medal; records already stored never go down. It applies when a level starts or restarts; endless mode and test play keep the limit.
