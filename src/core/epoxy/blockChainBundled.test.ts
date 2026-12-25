@@ -16,7 +16,7 @@
 
 /**
  * Proof that chain pushing leaves the bundled levels as they were: every stored solution of every bundled pack
- * (campaign, pilot, citadel, excavation, tutorial and the showcase packs) is replayed, and none of them moves
+ * (campaign, pilot, citadel, excavation, tutorial, ideas and the showcase packs) is replayed, and none of them moves
  * two blocks with one push. A solution that chained would have been refused before this rule existed.
  */
 
@@ -51,6 +51,7 @@ function bundledLevels(): CompiledLevel[] {
     ...ConfigRegistry.getCitadelLevels(),
     ...ConfigRegistry.getExcavationLevels(),
     ...ConfigRegistry.getTutorialLevels(),
+    ...ConfigRegistry.getIdeasLevels(),
     ...showcases
   ];
   const seen = new Set<string>();

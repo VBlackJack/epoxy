@@ -69,6 +69,8 @@ export const CONFIG_ENDPOINTS = {
   EXCAVATION_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/excavation-campaign.json`,
   CITADEL_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/citadel-levels.json`,
   CITADEL_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/citadel-campaign.json`,
+  IDEAS_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/ideas-levels.json`,
+  IDEAS_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/ideas-campaign.json`,
   TUTORIAL_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/tutorial-levels.json`,
   TUTORIAL_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/tutorial-campaign.json`,
   TEMPLATES: `${ENV_CONFIG.CONFIG_BASE_URL}/templates.json`
@@ -129,6 +131,8 @@ export const BUILTIN_PACK_IDS = {
   EXCAVATION: 'epoxy_excavation',
   /** Multi-chamber clockwork citadel campaign synthesizing CC1, CC2, and CC3D puzzle archetypes. */
   CITADEL: 'epoxy_citadel',
+  /** Fifteen small levels, one idea each, in rooms that grow along the way. */
+  IDEAS: 'epoxy_ideas',
   /** The tutorial, a room per mechanic: listed only while Playtest mode is on, until it is shown to everyone. */
   TUTORIAL: 'epoxy_tutorial',
   CUSTOM: 'epoxy_custom',
@@ -146,6 +150,9 @@ export const EXCAVATION_LEVEL_ID_PREFIX = 'epoxy_x_';
 
 /** Prefix every citadel campaign level id carries, so its records never collide with other packs. */
 export const CITADEL_LEVEL_ID_PREFIX = 'epoxy_k_';
+
+/** Prefix every level id of the ideas pack carries, so its records never collide with other packs. */
+export const IDEAS_LEVEL_ID_PREFIX = 'epoxy_i_';
 
 /** Prefix every tutorial level id carries, so its records never collide with other packs. */
 export const TUTORIAL_LEVEL_ID_PREFIX = 'epoxy_t_';

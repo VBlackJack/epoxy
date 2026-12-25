@@ -1411,6 +1411,9 @@
       "citadel": {
         "label": "La Citadelle Mécanique"
       },
+      "ideas": {
+        "label": "Une idée à la fois"
+      },
       "cc2_default_name": {
         "label": "Niveaux CC2 importés"
       }
@@ -8077,6 +8080,69 @@
       "level_50": {
         "title": "Au coeur de la Citadelle Mécanique",
         "hint": "Triomphe du final en trois salles : synchronise l'horloge à balle rose à l'ouest pour la porte verte, fais ricocher une pierre dans la salle centrale, et résous le tissage de parité à l'est."
+      }
+    }
+  },
+  "ideas": {
+    "chapter": {
+      "1": {
+        "title": "Premières idées",
+        "subtitle": "Une petite salle, une idée."
+      },
+      "2": {
+        "title": "Le coup de trop",
+        "subtitle": "Chaque pas compte, et certains ne se rattrapent pas."
+      },
+      "3": {
+        "title": "Plus grand",
+        "subtitle": "Les mêmes idées, toutes ensemble."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "La passerelle"
+      },
+      "level_2": {
+        "title": "Le raccourci"
+      },
+      "level_3": {
+        "title": "Au bord de l'eau"
+      },
+      "level_4": {
+        "title": "La sentinelle"
+      },
+      "level_5": {
+        "title": "La poudrière"
+      },
+      "level_6": {
+        "title": "Le gardien"
+      },
+      "level_7": {
+        "title": "Va-et-vient"
+      },
+      "level_8": {
+        "title": "Sans retour"
+      },
+      "level_9": {
+        "title": "Deux mares"
+      },
+      "level_10": {
+        "title": "Chassé-croisé"
+      },
+      "level_11": {
+        "title": "Deux serrures"
+      },
+      "level_12": {
+        "title": "La réserve"
+      },
+      "level_13": {
+        "title": "Détours"
+      },
+      "level_14": {
+        "title": "La souricière"
+      },
+      "level_15": {
+        "title": "Les deux gardiens"
       }
     }
   },

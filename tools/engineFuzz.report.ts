@@ -15,7 +15,7 @@
  */
 
 /**
- * Deep tier of the GameEngine fuzz: every level of the epoxy families (campaign, pilot, citadel, excavation, tutorial), every showcase
+ * Deep tier of the GameEngine fuzz: every level of the epoxy families (campaign, pilot, citadel, excavation, tutorial, ideas), every showcase
  * fixture and every tracked CC2 lane, with several seeds, longer walks, and one more pass per level with a lowered undo cap. It does
  * not stop at a failure: each failing walk is shrunk and listed. The CI tier is src/test/engineFuzz/engineFuzz.test.ts.
  *
@@ -23,7 +23,7 @@
  *   ENGINE_FUZZ_STEPS      inputs per walk (default 2500)
  *   ENGINE_FUZZ_CAP_STEPS  inputs per walk of the lowered-cap pass (default 1200); 0 turns the pass off
  *   ENGINE_FUZZ_BUDGET_MS  time after which no new walk starts (default 3000000, fifty minutes)
- *   ENGINE_FUZZ_GROUPS     comma list of families to walk (default all): campaign, pilot, citadel, excavation, tutorial, showcase, cc2-lane
+ *   ENGINE_FUZZ_GROUPS     comma list of families to walk (default all): campaign, pilot, citadel, excavation, tutorial, showcase, cc2-lane, ideas
  *   ENGINE_FUZZ_OUT_DIR    where the report goes (default: local/engine-fuzz under the repository)
  *
  * Run with:

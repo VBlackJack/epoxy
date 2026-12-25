@@ -30,7 +30,7 @@ import tokenShowcase from '../fixtures/tokenShowcase.json';
 import wispShowcase from '../fixtures/wispShowcase.json';
 
 /** The families of levels the GameEngine fuzz walks. */
-export type CorpusGroup = 'campaign' | 'pilot' | 'citadel' | 'excavation' | 'tutorial' | 'showcase' | 'cc2-lane';
+export type CorpusGroup = 'campaign' | 'pilot' | 'citadel' | 'excavation' | 'tutorial' | 'showcase' | 'cc2-lane' | 'ideas';
 
 /** One level of a corpus, loaded on demand (a lane is imported through the real CC2 importer, which is asynchronous). `L` is the engine's level type. */
 export interface CorpusEntry<L = CompiledLevel> {
@@ -54,7 +54,8 @@ export const CI_SAMPLE: Readonly<Record<Exclude<CorpusGroup, 'showcase' | 'cc2-l
   pilot: ['epoxy_p_1', 'epoxy_p_6', 'epoxy_p_12', 'epoxy_p_18', 'epoxy_p_24', 'epoxy_p_30', 'epoxy_p_36', 'epoxy_p_43'],
   citadel: ['epoxy_k_1', 'epoxy_k_8', 'epoxy_k_16', 'epoxy_k_24', 'epoxy_k_32', 'epoxy_k_40', 'epoxy_k_50'],
   excavation: ['epoxy_x_1', 'epoxy_x_5', 'epoxy_x_10', 'epoxy_x_15', 'epoxy_x_20'],
-  tutorial: ['epoxy_t_move', 'epoxy_t_r_keys', 'epoxy_t_r_ice', 'epoxy_t_r_force', 'epoxy_t_r_teleport', 'epoxy_t_r_tank', 'epoxy_t_r_trap', 'epoxy_t_r_clone']
+  tutorial: ['epoxy_t_move', 'epoxy_t_r_keys', 'epoxy_t_r_ice', 'epoxy_t_r_force', 'epoxy_t_r_teleport', 'epoxy_t_r_tank', 'epoxy_t_r_trap', 'epoxy_t_r_clone'],
+  ideas: ['epoxy_i_1', 'epoxy_i_5', 'epoxy_i_10', 'epoxy_i_15']
 };
 
 /** Showcase levels of the CI sample: one per mechanic family. */
@@ -127,6 +128,8 @@ function configLevels(group: Exclude<CorpusGroup, 'showcase' | 'cc2-lane'>): Com
       return ConfigRegistry.getExcavationLevels();
     case 'tutorial':
       return ConfigRegistry.getTutorialLevels();
+    case 'ideas':
+      return ConfigRegistry.getIdeasLevels();
   }
 }
 
