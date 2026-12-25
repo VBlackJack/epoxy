@@ -179,3 +179,33 @@ describe('ScoresModal level choice (DOM)', () => {
     expect(row(0).querySelector('.scores-solved')).toBeNull();
   });
 });
+
+describe('ScoresModal and the time limit (DOM)', () => {
+  const timedLevel = { id: 'a', number: 1, password: 'A', timeLimitSeconds: 40 } as unknown as CompiledLevel;
+  const moves = [{ tick: 1, dir: 'N' }] as const;
+
+  function show(rec: Record<string, unknown>, overrides: Partial<ScoresModalHost> = {}): void {
+    vi.spyOn(ConfigRegistry, 'getLevels').mockReturnValue([timedLevel]);
+    const records = { a: { minSteps: 1, bestScore: 1, bestTimeRemaining: 0, replayTimedMoves: [...moves], ...rec } };
+    new ScoresModal({ ...host(), records: () => records, getMedalTierFor: () => 'bronze', ...overrides }).populate(false);
+  }
+
+  const bestTime = (): string => document.querySelectorAll('#scores-table-body tr td')[3]?.textContent ?? '';
+
+  it('shows no medal and no best time for a level never won within its limit', () => {
+    show({});
+    const timed = bestTime();
+    show({ noTimedWin: true });
+    expect(timed).not.toBe('-');
+    expect(bestTime()).toBe('-');
+  });
+
+  it('plays a replay the way its record says it was made', () => {
+    for (const replayUntimed of [true, undefined]) {
+      const startReplay = vi.fn();
+      show({ replayUntimed }, { startReplay, storedReplayFor: () => [...moves] });
+      (document.querySelector('#scores-table-body .scores-replay-btn') as HTMLButtonElement).click();
+      expect(startReplay).toHaveBeenCalledWith([...moves], replayUntimed === true);
+    }
+  });
+});

@@ -31,7 +31,16 @@ export type StoredHighScore = LevelHighScore & {
   replaySignature?: string;
   /** Fingerprint of the replay and steps when the replay was last checked (see replayFingerprint): a replay is checked once. */
   checkedFingerprint?: string;
+  /** The stored replay was recorded with the time limit turned off. */
+  replayUntimed?: true;
+  /** The level was never won within its time limit: there is no best time and no time medal to show. */
+  noTimedWin?: true;
 };
+
+/** True when the record holds no win within the time limit. A timed win can leave 0 seconds, so 0 alone says nothing. */
+export function hasNoTimedWin(rec: StoredHighScore): boolean {
+  return rec.noTimedWin === true && rec.bestTimeRemaining <= 0;
+}
 
 /** An empty high score table with no prototype, so level ids such as "__proto__" or "constructor" are plain keys. */
 export function emptyHighScores(): Record<string, StoredHighScore> {
@@ -74,6 +83,8 @@ export function sanitizeHighScores(value: unknown): Record<string, StoredHighSco
       record.replaySignature = UNKNOWN_REPLAY_SIGNATURE;
     }
     if (typeof rec.checkedFingerprint !== 'string') delete record.checkedFingerprint;
+    if (rec.replayUntimed !== true) delete record.replayUntimed;
+    if (rec.noTimedWin !== true || rec.bestTimeRemaining > 0) delete record.noTimedWin;
     result[levelId] = record;
   }
   return result;

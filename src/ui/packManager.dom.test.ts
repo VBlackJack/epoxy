@@ -177,6 +177,14 @@ describe('PackManager (DOM)', () => {
       expect(row.querySelector('.packs-row-scores')).not.toBeNull();
     });
 
+    it('counts no medal for a level never won within its limit', () => {
+      packs = [{ ...packs[1], levels: [{ ...level('l1'), timeLimitSeconds: 40 } as CompiledLevel] } as LevelPack];
+      host.records = () => ({ l1: { bestTimeRemaining: 0, minSteps: 1, bestScore: 1, noTimedWin: true } });
+      host.medalTier = () => 'bronze';
+      manager.open();
+      expect(document.querySelector('#packs-library-list .packs-row-medal')).toBeNull();
+    });
+
     it('shows a medal count for each earned tier, with a label and the time arguments of the level', async () => {
       const { i18n } = await import('../i18n/I18nManager');
       const timeLimitSeconds = 40;

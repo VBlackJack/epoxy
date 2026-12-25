@@ -15,6 +15,7 @@
  */
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
+import { untimedCopyOf } from '../core/timeLimitOption';
 import type { CompiledLevel, TimedMove } from '../core/types';
 import { emptyHighScores, sanitizeHighScores, serializeHighScores, StoredHighScore } from './persistedState';
 import { checkReplay, isRepairableLevel, replayFingerprint } from './replayRepair';
@@ -25,7 +26,7 @@ export const REPAIR_BUDGET_MS = 1000;
 
 /** What one write to the table changes: one level, or none (a mark). Kept in memory only while storage cannot be written. */
 type Change =
-  | { kind: 'win'; levelId: string; timeRemaining: number; steps: number; score: number; timedMoves: TimedMove[]; level: CompiledLevel }
+  | { kind: 'win'; levelId: string; timeRemaining: number; steps: number; score: number; timedMoves: TimedMove[]; level: CompiledLevel; untimed: boolean }
   | { kind: 'clear'; levelId: string }
   | { kind: 'set'; levelId: string; expectedFingerprint: string; record: StoredHighScore };
 
@@ -41,9 +42,17 @@ function fingerprintOf(rec: StoredHighScore): string {
   return replayFingerprint(rec.replaySignature, rec.minSteps, rec.replayTimedMoves ?? []);
 }
 
+/** The marks of a record that depend on the win: see noTimedWin and replayUntimed in StoredHighScore. */
+function setUntimedMarks(record: StoredHighScore, noTimedWin: boolean, replayUntimed: boolean): void {
+  if (noTimedWin && record.bestTimeRemaining <= 0) record.noTimedWin = true;
+  else delete record.noTimedWin;
+  if (replayUntimed) record.replayUntimed = true;
+  else delete record.replayUntimed;
+}
+
 /** Puts the result of a win in the table: the best of the old record and the win, except for a win one move longer than the stored replay (see below). */
 function applyWin(table: Record<string, StoredHighScore>, change: Extract<Change, { kind: 'win' }>): void {
-  const { levelId, timeRemaining, steps, score, timedMoves, level } = change;
+  const { levelId, timeRemaining, steps, score, timedMoves, level, untimed } = change;
   const signature = replaySignature(level);
   const existing = table[levelId];
   // A win that is the stored replay with one move more may be that replay with its last move put back (a record one move short), or a
@@ -56,9 +65,22 @@ function applyWin(table: Record<string, StoredHighScore>, change: Extract<Change
       bestTimeRemaining: Math.max(existing.bestTimeRemaining, timeRemaining),
       bestScore: Math.max(existing.bestScore, score)
     };
+    // The stored replay stays, and its mark with it.
+    setUntimedMarks(table[levelId], untimed && existing.noTimedWin === true, existing.replayUntimed === true);
     return;
   }
-  const isBetterOrFirst = shouldReplaceReplay(level, existing, !existing || steps <= existing.minSteps || score >= existing.bestScore);
+  // A run without the limit takes the place of a timed replay that still plays only with fewer steps than the record.
+  const keepsTimedReplay =
+    untimed &&
+    existing !== undefined &&
+    !existing.replayUntimed &&
+    (existing.replayTimedMoves?.length ?? 0) > 0 &&
+    isReplayPlayable(level, existing.replaySignature);
+  const isBetterRun =
+    !existing || (keepsTimedReplay ? steps < existing.minSteps : steps <= existing.minSteps || score >= existing.bestScore);
+  const isBetterOrFirst = shouldReplaceReplay(level, existing, isBetterRun);
+  // The mark of the replay goes with the moves stored below.
+  const storesNewMoves = isBetterOrFirst || !existing?.replayTimedMoves;
   table[levelId] = {
     // Legacy fields of an older record stay as they were.
     ...existing,
@@ -68,6 +90,11 @@ function applyWin(table: Record<string, StoredHighScore>, change: Extract<Change
     replayTimedMoves: isBetterOrFirst ? timedMoves : existing.replayTimedMoves || timedMoves,
     replaySignature: isBetterOrFirst ? signature : existing.replaySignature
   };
+  setUntimedMarks(
+    table[levelId],
+    untimed && (!existing || existing.noTimedWin === true),
+    storesNewMoves ? untimed : existing?.replayUntimed === true
+  );
 }
 
 function applyChange(table: Record<string, StoredHighScore>, change: Change): void {
@@ -172,7 +199,8 @@ export class HighScoreStore {
     if (!isRepairableLevel(level) || !isReplayPlayable(level, rec.replaySignature)) return false;
     const before = fingerprintOf(rec);
     if (rec.checkedFingerprint === before) return false;
-    const outcome = checkReplay(level, stored, REPAIR_BUDGET_MS);
+    // A replay recorded without the time limit is checked without it: on the timed level it may only run out of time.
+    const outcome = checkReplay(rec.replayUntimed ? untimedCopyOf(level) : level, stored, REPAIR_BUDGET_MS);
     if (outcome.kind === 'aborted') return false;
     if (outcome.kind !== 'repaired') {
       this.commit({ kind: 'set', levelId: level.id, expectedFingerprint: before, record: { ...rec, checkedFingerprint: before } });
@@ -211,9 +239,10 @@ export class HighScoreStore {
     steps: number,
     score: number,
     timedMoves: TimedMove[],
-    level: CompiledLevel
+    level: CompiledLevel,
+    untimed = false
   ): void {
-    this.commit({ kind: 'win', levelId, timeRemaining, steps, score, timedMoves, level });
+    this.commit({ kind: 'win', levelId, timeRemaining, steps, score, timedMoves, level, untimed });
   }
 
   load(): void {

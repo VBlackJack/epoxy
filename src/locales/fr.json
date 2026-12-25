@@ -188,6 +188,11 @@
       "haptics_toggle": {
         "action_on": "Vibration : activée",
         "action_off": "Vibration : désactivée"
+      },
+      "time_limit_toggle": {
+        "action_on": "Limite de temps : activée",
+        "action_off": "Limite de temps : désactivée",
+        "note": "Désactivée : vous prenez votre temps, sans bonus ni médaille de temps. S'applique au départ ou au redémarrage d'un niveau. Le mode sans fin garde sa limite."
       }
     },
     "languages": {
@@ -2314,6 +2319,9 @@
       },
       "rule_targets": {
         "label": "Cibles de bloc : sur un niveau qui affiche un compteur CIBLES, poussez des blocs jusqu'à ce que chaque case cible en porte un. Il n'y a pas de sortie à atteindre."
+      },
+      "rule_time_limit": {
+        "label": "Limite de temps : elle se désactive dans Menu > Essentiel. Vous prenez alors votre temps, sans bonus ni médaille de temps. Le mode sans fin garde sa limite."
       },
       "sec_import": {
         "label": "Importer un pack"
