@@ -27,6 +27,8 @@ import citadelCampaign from '../../public/configs/citadel-campaign.json';
 import citadelLevels from '../../public/configs/citadel-levels.json';
 import ideasCampaign from '../../public/configs/ideas-campaign.json';
 import ideasLevels from '../../public/configs/ideas-levels.json';
+import dungeonCampaign from '../../public/configs/dungeon-campaign.json';
+import dungeonLevels from '../../public/configs/dungeon-levels.json';
 import tutorialCampaign from '../../public/configs/tutorial-campaign.json';
 import tutorialLevels from '../../public/configs/tutorial-levels.json';
 import levels from '../../public/configs/levels.json';
@@ -56,6 +58,8 @@ export function createTestBundle(): ConfigBundle {
     citadelCampaign,
     ideasLevels,
     ideasCampaign,
+    dungeonLevels,
+    dungeonCampaign,
     tutorialLevels,
     tutorialCampaign,
     datFormat,

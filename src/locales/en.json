@@ -1414,6 +1414,9 @@
       "ideas": {
         "label": "One Idea at a Time"
       },
+      "dungeon": {
+        "label": "Campaign Chapter 1: The Dungeon"
+      },
       "cc2_default_name": {
         "label": "Imported CC2 levels"
       }
@@ -8143,6 +8146,352 @@
       },
       "level_15": {
         "title": "The Two Guardians"
+      }
+    }
+  },
+  "dungeon": {
+    "chapter": {
+      "1": {
+        "title": "The Moat",
+        "subtitle": "A drowned block becomes a ford."
+      },
+      "2": {
+        "title": "The Portcullis",
+        "subtitle": "The gate stays open while a weight holds its plate."
+      },
+      "3": {
+        "title": "The Worn Slabs",
+        "subtitle": "You cross them once, then a wall rises."
+      },
+      "4": {
+        "title": "The Patrol",
+        "subtitle": "The guard walks straight ahead, and sometimes that suits you."
+      },
+      "5": {
+        "title": "The Alarm Bell",
+        "subtitle": "One ring, and every guard turns round."
+      },
+      "6": {
+        "title": "The Arsenal",
+        "subtitle": "A bomb takes away whatever touches it."
+      },
+      "7": {
+        "title": "Earth and Gravel",
+        "subtitle": "Dirt gives way under your feet, gravel stops the guards."
+      },
+      "8": {
+        "title": "The Oubliettes",
+        "subtitle": "The trap holds tight, the brown button lets go."
+      },
+      "9": {
+        "title": "The Railings",
+        "subtitle": "A thin wall stops everyone, from both sides."
+      },
+      "10": {
+        "title": "The Two Seals",
+        "subtitle": "Two colours, two locks, a single exit."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "First Stone"
+      },
+      "level_2": {
+        "title": "Not So Fast"
+      },
+      "level_3": {
+        "title": "Two Banks"
+      },
+      "level_4": {
+        "title": "The Nuisance"
+      },
+      "level_5": {
+        "title": "The Antechamber"
+      },
+      "level_6": {
+        "title": "Dry Feet"
+      },
+      "level_7": {
+        "title": "One Short"
+      },
+      "level_8": {
+        "title": "The Crossroads"
+      },
+      "level_9": {
+        "title": "The Wrong Side"
+      },
+      "level_10": {
+        "title": "The Great Moat"
+      },
+      "level_11": {
+        "title": "The Threshold"
+      },
+      "level_12": {
+        "title": "Thirsty Work"
+      },
+      "level_13": {
+        "title": "The Sentry Box"
+      },
+      "level_14": {
+        "title": "The Gatekeeper"
+      },
+      "level_15": {
+        "title": "The Cell"
+      },
+      "level_16": {
+        "title": "Measured Steps"
+      },
+      "level_17": {
+        "title": "The Postern"
+      },
+      "level_18": {
+        "title": "Seat Taken"
+      },
+      "level_19": {
+        "title": "The Vigil"
+      },
+      "level_20": {
+        "title": "The Guardhouse"
+      },
+      "level_21": {
+        "title": "The Cracked Step"
+      },
+      "level_22": {
+        "title": "One Step Too Far"
+      },
+      "level_23": {
+        "title": "A Single Foothold"
+      },
+      "level_24": {
+        "title": "To Each Their Own Path"
+      },
+      "level_25": {
+        "title": "The First Step"
+      },
+      "level_26": {
+        "title": "Within Reach"
+      },
+      "level_27": {
+        "title": "The Spare Bridge"
+      },
+      "level_28": {
+        "title": "Get a Grip"
+      },
+      "level_29": {
+        "title": "The Second Crossing"
+      },
+      "level_30": {
+        "title": "The Hall of Lost Steps"
+      },
+      "level_31": {
+        "title": "Halt"
+      },
+      "level_32": {
+        "title": "The Plunge"
+      },
+      "level_33": {
+        "title": "The Gate Falls"
+      },
+      "level_34": {
+        "title": "The Stand-In"
+      },
+      "level_35": {
+        "title": "Safe Travels"
+      },
+      "level_36": {
+        "title": "Two Sentries"
+      },
+      "level_37": {
+        "title": "The Pond"
+      },
+      "level_38": {
+        "title": "The Ledge"
+      },
+      "level_39": {
+        "title": "Before the Relief"
+      },
+      "level_40": {
+        "title": "The Captain"
+      },
+      "level_41": {
+        "title": "About-Face"
+      },
+      "level_42": {
+        "title": "Tight Quarters"
+      },
+      "level_43": {
+        "title": "The Lookout"
+      },
+      "level_44": {
+        "title": "The Watchtower"
+      },
+      "level_45": {
+        "title": "Silence"
+      },
+      "level_46": {
+        "title": "The Pendulum"
+      },
+      "level_47": {
+        "title": "The Welcoming Party"
+      },
+      "level_48": {
+        "title": "Mirror Image"
+      },
+      "level_49": {
+        "title": "The Night Watch"
+      },
+      "level_50": {
+        "title": "The Belfry"
+      },
+      "level_51": {
+        "title": "Bargaining Chip"
+      },
+      "level_52": {
+        "title": "Fire at Your Back"
+      },
+      "level_53": {
+        "title": "Make Room"
+      },
+      "level_54": {
+        "title": "Borrowed Time"
+      },
+      "level_55": {
+        "title": "The Wall Walk"
+      },
+      "level_56": {
+        "title": "Pick Your Bomb"
+      },
+      "level_57": {
+        "title": "The Other Side"
+      },
+      "level_58": {
+        "title": "The Waterline"
+      },
+      "level_59": {
+        "title": "Under the Portcullis"
+      },
+      "level_60": {
+        "title": "The Powder Magazine"
+      },
+      "level_61": {
+        "title": "The Mound"
+      },
+      "level_62": {
+        "title": "The Path"
+      },
+      "level_63": {
+        "title": "The Messenger"
+      },
+      "level_64": {
+        "title": "Down the Line"
+      },
+      "level_65": {
+        "title": "Just Enough"
+      },
+      "level_66": {
+        "title": "The Two Courtyards"
+      },
+      "level_67": {
+        "title": "The Long Way Round"
+      },
+      "level_68": {
+        "title": "The Stoop"
+      },
+      "level_69": {
+        "title": "The Levee"
+      },
+      "level_70": {
+        "title": "The Lower Bailey"
+      },
+      "level_71": {
+        "title": "A Helping Hand"
+      },
+      "level_72": {
+        "title": "The Bell Ringer"
+      },
+      "level_73": {
+        "title": "The Useful Prisoner"
+      },
+      "level_74": {
+        "title": "The Relay"
+      },
+      "level_75": {
+        "title": "Double Penalty"
+      },
+      "level_76": {
+        "title": "The Rope"
+      },
+      "level_77": {
+        "title": "The Mail Carrier"
+      },
+      "level_78": {
+        "title": "A Bell in the Cells"
+      },
+      "level_79": {
+        "title": "The Net"
+      },
+      "level_80": {
+        "title": "The Deepest Pit"
+      },
+      "level_81": {
+        "title": "Side by Side"
+      },
+      "level_82": {
+        "title": "Appearances"
+      },
+      "level_83": {
+        "title": "The Enclosure"
+      },
+      "level_84": {
+        "title": "Two Neighbours"
+      },
+      "level_85": {
+        "title": "Patrol on the Balcony"
+      },
+      "level_86": {
+        "title": "The Nook"
+      },
+      "level_87": {
+        "title": "The Gallery"
+      },
+      "level_88": {
+        "title": "The Palisade"
+      },
+      "level_89": {
+        "title": "The Screen"
+      },
+      "level_90": {
+        "title": "The Ramparts"
+      },
+      "level_91": {
+        "title": "Everyone in Place"
+      },
+      "level_92": {
+        "title": "The Locked Room"
+      },
+      "level_93": {
+        "title": "The Twins"
+      },
+      "level_94": {
+        "title": "In the Gateway"
+      },
+      "level_95": {
+        "title": "The Hidden Lock"
+      },
+      "level_96": {
+        "title": "The Hostages"
+      },
+      "level_97": {
+        "title": "The Coat of Arms"
+      },
+      "level_98": {
+        "title": "Counterfeit Coin"
+      },
+      "level_99": {
+        "title": "The Ballast"
+      },
+      "level_100": {
+        "title": "The Dungeon Master"
       }
     }
   },

@@ -1,0 +1,5620 @@
+{
+  "levels": [
+    {
+      "id": "epoxy_d_1",
+      "number": 1,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_1.title",
+      "password": "ROCK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "##..#E#",
+        "#...#W#",
+        "##....#",
+        "#.....#",
+        "#######"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENESWSEESENNN"
+    },
+    {
+      "id": "epoxy_d_2",
+      "number": 2,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_2.title",
+      "password": "FORD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "#..#..#",
+        "##....#",
+        "#.....#",
+        "##...##",
+        "#EW.###",
+        "#######"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SESEENNWSESWWNWSSSW"
+    },
+    {
+      "id": "epoxy_d_3",
+      "number": 3,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_3.title",
+      "password": "RIVE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#..##..#",
+        "#......#",
+        "#W.....#",
+        "#.#.####",
+        "#..W..E#",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSEEESEENNWSESWWNWSSSEEE"
+    },
+    {
+      "id": "epoxy_d_4",
+      "number": 4,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_4.title",
+      "password": "LOAD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "##..WE##",
+        "##..####",
+        "#....#.#",
+        "#......#",
+        "#W##.###",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWWWWNWSNEENNWSESSWWNESENNWNEEE"
+    },
+    {
+      "id": "epoxy_d_5",
+      "number": 5,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_5.title",
+      "password": "HALL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##....W.#",
+        "#....##.#",
+        "##.#.##E#",
+        "#.....###",
+        "#..#....#",
+        "##.#W...#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWNEEWNNEESSESEESWWWNNNNWNEEEESS"
+    },
+    {
+      "id": "epoxy_d_6",
+      "number": 6,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_6.title",
+      "password": "DEWY",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#..#...#",
+        "#......#",
+        "#.....##",
+        "#..#####",
+        "#..WWE.#",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEESWNWSNEENEESWWWSWSWSEEWNNWNNESSSWSEEEE"
+    },
+    {
+      "id": "epoxy_d_7",
+      "number": 7,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_7.title",
+      "password": "SUMS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##..##..#",
+        "##..W...#",
+        "#....#..#",
+        "###..#..#",
+        "#E##..#.#",
+        "#.W...###",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSESENNEEESSWNENWWWSWWNNESWSENESSSESWWWWN"
+    },
+    {
+      "id": "epoxy_d_8",
+      "number": 8,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_8.title",
+      "password": "FORK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#..###..#",
+        "#.......#",
+        "#...##..#",
+        "##.W..W##",
+        "#..###.E#",
+        "#.....###",
+        "##...####",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWWWWSWWNNESWSENESWSSWSESEENWSWNNNENNWWSENESWSEEEESE"
+    },
+    {
+      "id": "epoxy_d_9",
+      "number": 9,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_9.title",
+      "password": "SIDE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###.######",
+        "#....###E#",
+        "###..W#..#",
+        "##..#.#.##",
+        "#.....#W##",
+        "#..#....##",
+        "#..#.....#",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWWNENWWNWSWSSENWNEEESENNNWNWSSWSEEWNNEESSWSEESENNNNEN"
+    },
+    {
+      "id": "epoxy_d_10",
+      "number": 10,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_10.title",
+      "password": "MOAT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "##..#######",
+        "##W......##",
+        "#WW..#....#",
+        "#E##.#....#",
+        "##...##...#",
+        "#...###..##",
+        "###########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEEESESEENWNWWWWWWEEEESSENENWWWWWNWSSNEEEEEESESSWSWNNNENWWWWWNWSESWWS"
+    },
+    {
+      "id": "epoxy_d_11",
+      "number": 11,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_11.title",
+      "password": "SILL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#.##...#",
+        "#E#....#",
+        "#.....##",
+        "#....###",
+        "#...####",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEESWNWSESWNWSESWNWSESWNNWN"
+    },
+    {
+      "id": "epoxy_d_12",
+      "number": 12,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_12.title",
+      "password": "WELL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#...####",
+        "#....###",
+        "##...###",
+        "##.W...#",
+        "#E....##",
+        "##.....#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWWSENESWSENESSESSWWNESENWNESWWWW"
+    },
+    {
+      "id": "epoxy_d_13",
+      "number": 13,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_13.title",
+      "password": "POST",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#....###",
+        "#......#",
+        "#....#.#",
+        "##W#...#",
+        "#..#...#",
+        "#E###..#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EESSWNENWSWNNWNESSEENNWWWNWSSSSWS"
+    },
+    {
+      "id": "epoxy_d_14",
+      "number": 14,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_14.title",
+      "password": "PORT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#.E###.##",
+        "##W#....#",
+        "#.....#.#",
+        "##....#.#",
+        "###.....#",
+        "####....#",
+        "#.....#.#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEENNENNNEESSSWESWWNNNWNESSSSSWNNNENWWSWNNN"
+    },
+    {
+      "id": "epoxy_d_15",
+      "number": 15,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_15.title",
+      "password": "CELL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###.#....#",
+        "#...#....#",
+        "#...#...##",
+        "##.....###",
+        "#....#####",
+        "##.W.W.E##",
+        "##.#.#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 4,
+          "id": "hold_door_red_open"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENEEENNNEEESWWNWSSESWWWSSNWNENNWWSENESSSWSEEEEE"
+    },
+    {
+      "id": "epoxy_d_16",
+      "number": 16,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_16.title",
+      "password": "PACE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#..#..##E#",
+        "#......#.#",
+        "#....#W..#",
+        "####...#.#",
+        "###....###",
+        "#.....####",
+        "####.#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNWSSSESSWWNESENWNNNWSWWNNESWSEENESSESSWNEENNEENN"
+    },
+    {
+      "id": "epoxy_d_17",
+      "number": 17,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_17.title",
+      "password": "GATE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##......#",
+        "#......##",
+        "##...#..#",
+        "##.#....#",
+        "##.#.#..#",
+        "####.E###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENESWSENEENESSESSWNWWNWNENEESSESWNNNWWSENESWWSSSSE"
+    },
+    {
+      "id": "epoxy_d_18",
+      "number": 18,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_18.title",
+      "password": "SEAT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##.##.####",
+        "##.#...###",
+        "#........#",
+        "###...##.#",
+        "#..W#.##.#",
+        "##..#....#",
+        "##E#.....#",
+        "##.#.#...#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NENEEESSWNENWWESSWNWNNNWNNEESWNWSEEEESSSWWSWNNNWNEWWSSSWS"
+    },
+    {
+      "id": "epoxy_d_19",
+      "number": 19,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_19.title",
+      "password": "WAKE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#.####..##",
+        "#..#....##",
+        "#...#...##",
+        "##.....###",
+        "##....##E#",
+        "#...#W...#",
+        "#.....####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SESESEENEENNWSESWNWSESWSWWNEWWSESSWWNESENNWNESEENENNWSSSSEEEN"
+    },
+    {
+      "id": "epoxy_d_20",
+      "number": 20,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_20.title",
+      "password": "KEEP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "##.#..###.#",
+        "##...#.#..#",
+        "##.#......#",
+        "#.W.......#",
+        "##.####.###",
+        "#....#..###",
+        "#...#.E####",
+        "##..#.#####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEESWWWWWEENNWWSSSSESWNNNEEEEEEENNWSESWWWWWWENNWWSSSSESSWNNNNNSEEEEESSWS"
+    },
+    {
+      "id": "epoxy_d_21",
+      "number": 21,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_21.title",
+      "password": "STEP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "####..##",
+        "##..u.##",
+        "#.....##",
+        "#..#..##",
+        "#...u.W#",
+        "#....#E#",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNWSWSSENWNEEENESSWSEES"
+    },
+    {
+      "id": "epoxy_d_22",
+      "number": 22,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_22.title",
+      "password": "TILE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###.....##",
+        "###....u##",
+        "###.##...#",
+        "######..##",
+        "#.......W#",
+        "#.....u..#",
+        "#.#.####W#",
+        "###..##E.#",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNEEEEENNENNWSSSESWSENWWSWWNEEEEESSSW"
+    },
+    {
+      "id": "epoxy_d_23",
+      "number": 23,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_23.title",
+      "password": "LONE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#...W..##",
+        "#..#...##",
+        "##.....##",
+        "##.#....#",
+        "#.W.#u..#",
+        "#E###...#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SEENENESSWESESSWNENWSWNNENWSWWENNWWSSSSWS"
+    },
+    {
+      "id": "epoxy_d_24",
+      "number": 24,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_24.title",
+      "password": "PATH",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#####..u##",
+        "##.##.#.##",
+        "##..#.#..#",
+        "#.......##",
+        "#..##..u##",
+        "#..u..#.##",
+        "##..#W####",
+        "####E.####",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNWWWWNWSWSSENWNEEEWWSSEEENNEENNNWWSSSSSSSW"
+    },
+    {
+      "id": "epoxy_d_25",
+      "number": 25,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_25.title",
+      "password": "OPEN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "####...##",
+        "##.....##",
+        "##..##WE#",
+        "#u..#.###",
+        "#..u...##",
+        "#.......#",
+        "##..#..##",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWWWNNENNWSSSWSEEENEESWWWSWNNWNESENNWNEEENESSE"
+    },
+    {
+      "id": "epoxy_d_26",
+      "number": 26,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_26.title",
+      "password": "TOES",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###.#.####",
+        "##....####",
+        "#...#W####",
+        "#.......##",
+        "##.#...###",
+        "##.#....W#",
+        "##.u.#.#E#",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNNENNWSWSEEEWWSSSEENNENNNWWSSEWNNEESSSWSEEEES"
+    },
+    {
+      "id": "epoxy_d_27",
+      "number": 27,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_27.title",
+      "password": "SPAN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "###.u.###",
+        "##......#",
+        "##...u#.#",
+        "#.W#..#W#",
+        "#.##....#",
+        "#E##....#",
+        "#####...#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNWWNNESWNNEEESSSWWSWNNNSESEENNNWWWNWSESWNWSSWSS"
+    },
+    {
+      "id": "epoxy_d_28",
+      "number": 28,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_28.title",
+      "password": "GRIP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#...#..###",
+        "#....u.#E#",
+        "##...W..W#",
+        "####.#####",
+        "####...u##",
+        "###......#",
+        "###..#...#",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SENESWSEESSSEESEENWSWNENWWSWNNNENWSWWNNESWSEEEEEEN"
+    },
+    {
+      "id": "epoxy_d_29",
+      "number": 29,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_29.title",
+      "password": "TWIN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#....#.####",
+        "##.......##",
+        "##.....#..#",
+        "##.......##",
+        "#..#.######",
+        "##.#u#E####",
+        "#u...W.####",
+        "#...#.#####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 6,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENNNNENNWSSSSNNEEEEEENNWWWWWNWSSSSNEESSSWSWWNEEEEEN"
+    },
+    {
+      "id": "epoxy_d_30",
+      "number": 30,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_30.title",
+      "password": "LOST",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#.######.E#",
+        "#u.######.#",
+        "#..#.###..#",
+        "#..#...#.##",
+        "#.....#.W##",
+        "#....#...##",
+        "###......##",
+        "###..#W.###",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNESWSSEEESSWNNWNNSSEENWSWWNNESWSEENESNWWNWNNESSSWSEESEEENEESWNWSWWWNNESWSEEESENWNESENNNNENN"
+    },
+    {
+      "id": "epoxy_d_31",
+      "number": 31,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_31.title",
+      "password": "HALT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#E##.#.##",
+        "#.#..#..#",
+        "#.......#",
+        "#....##.#",
+        "#.#...#.#",
+        "#..#.#..#",
+        "##....#.#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SESWWWEEESSS..NNNWWWSWWWNNN"
+    },
+    {
+      "id": "epoxy_d_32",
+      "number": 32,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_32.title",
+      "password": "DIVE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#....##E#",
+        "###....W#",
+        "#.....#.#",
+        "####....#",
+        "#.......#",
+        "#..#.##.#",
+        "##.#..#.#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 2,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENNWN....NESWSENESWSEESENNNN"
+    },
+    {
+      "id": "epoxy_d_33",
+      "number": 33,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_33.title",
+      "password": "DROP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#...#..##",
+        "#.......#",
+        "#....#..#",
+        "#...#...#",
+        "#.W.##..#",
+        "#.#.#...#",
+        "###E#...#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 2,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEEENESE..SSWNENWWWWNWSSSSESS"
+    },
+    {
+      "id": "epoxy_d_34",
+      "number": 34,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_34.title",
+      "password": "TEMP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#.....###",
+        "##...#.##",
+        "#.#.#.E.#",
+        "#......##",
+        "#....#.##",
+        "##.#...##",
+        "##.....##",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSW......SSSESNWNWWSESSEENNWESSWWNNWNESENNSEENE"
+    },
+    {
+      "id": "epoxy_d_35",
+      "number": 35,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_35.title",
+      "password": "TRIP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#....#...#",
+        "#......#.#",
+        "#.#..#...#",
+        "#.#......#",
+        "###..##W.#",
+        "##..###E##",
+        "#....##.##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 2,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SEENWENNWWSSESWW...WSWNNENNWWSENESSWSEEENESSS"
+    },
+    {
+      "id": "epoxy_d_36",
+      "number": 36,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_36.title",
+      "password": "PAIR",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#.#.W..###",
+        "#E..#...##",
+        "#.##.....#",
+        "##..##..##",
+        "#......###",
+        "#......###",
+        "##.....###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 6,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 6,
+          "dir": "E"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 6,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWS...WSENEEEESSWWWNWNEEEWWSSEEENNNNENWSWNENWWWSWW"
+    },
+    {
+      "id": "epoxy_d_37",
+      "number": 37,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_37.title",
+      "password": "POND",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#.###.#.#",
+        "#.#.....#",
+        "#.......#",
+        "######.##",
+        "##..W...#",
+        "#..##...#",
+        "#E####..#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 2,
+          "y": 5,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSEEENEE....SSSESSWNENWNNNWWSENESSSESSWNNNNSSWWWWSWS"
+    },
+    {
+      "id": "epoxy_d_38",
+      "number": 38,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_38.title",
+      "password": "EDGE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##..##WE#",
+        "##.....##",
+        "##....u##",
+        "#.##...##",
+        "#......##",
+        "#..##...#",
+        "#.###...#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SNWNNWWNW....ESSWNEESSESSSEENWSWNNENWSWNNWNEEWSSEENNNE"
+    },
+    {
+      "id": "epoxy_d_39",
+      "number": 39,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_39.title",
+      "password": "TURN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#...##...#",
+        "#.......##",
+        "###..#..##",
+        "#EW..##..#",
+        "##.#.....#",
+        "#.###....#",
+        "#......#.#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 7,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEENNEEESWWNWW.....NNSSEESSWNENWEENNNWWWWNWWSENESSESWWW"
+    },
+    {
+      "id": "epoxy_d_40",
+      "number": 40,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_40.title",
+      "password": "HEAD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#....###..#",
+        "#...E#.#..#",
+        "##..#u.W..#",
+        "###.......#",
+        "#.....###.#",
+        "#.####.##.#",
+        "#.#.......#",
+        "#.#....#..#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 9,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENENNWSESWWWWSEENEESSSSWWWSWWW.......NEEEEEENNNNWWWSWSWWNNNE"
+    },
+    {
+      "id": "epoxy_d_41",
+      "number": 41,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_41.title",
+      "password": "SPIN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#..######",
+        "#.#....##",
+        "#..E#...#",
+        "####..#.#",
+        "#-...#..#",
+        "#...#####",
+        "#.......#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 7,
+          "y": 7,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWWWNNW..........EESNWW..EEENENNWWS"
+    },
+    {
+      "id": "epoxy_d_42",
+      "number": 42,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_42.title",
+      "password": "ROOM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##...W.##",
+        "#....#E.#",
+        "#..#.#.##",
+        "###..#-.#",
+        "###..##.#",
+        "##....#.#",
+        "###.....#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 3,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EESSSWSSENNNNWNEEES"
+    },
+    {
+      "id": "epoxy_d_43",
+      "number": 43,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_43.title",
+      "password": "WARY",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#....####",
+        "##....###",
+        "##.-#...#",
+        "###.##.##",
+        "##..##.##",
+        "##...W..#",
+        "##..#.#E#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNEN.....N......SN.....WNNES......S......SSWSEEEEES"
+    },
+    {
+      "id": "epoxy_d_44",
+      "number": 44,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_44.title",
+      "password": "TOUR",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#..#..#.#",
+        "##..#...#",
+        "###.....#",
+        "###...###",
+        "##...#..#",
+        "##....-##",
+        "##...#.E#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 6,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESESEE...........WWSSENWNESSSEESE"
+    },
+    {
+      "id": "epoxy_d_45",
+      "number": 45,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_45.title",
+      "password": "MUTE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#E.#....#",
+        "#W##...##",
+        "#.....#.#",
+        "#..##...#",
+        "#..##.#.#",
+        "##.#....#",
+        "#.-.....#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 2,
+          "y": 3,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWWSSNNEESSWSWWW......EENNNNWNNEESWNWSESWWWSWNNN"
+    },
+    {
+      "id": "epoxy_d_46",
+      "number": 46,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_46.title",
+      "password": "SWAY",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#.......##",
+        "##.....#.#",
+        "##...#...#",
+        "#..#...-.#",
+        "####..#..#",
+        "#####.#.W#",
+        "####...#E#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNNESEEESSWWNWNEENESSNWWSSEE.....E.....NS.....NESSSS"
+    },
+    {
+      "id": "epoxy_d_47",
+      "number": 47,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_47.title",
+      "password": "HOST",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#E.###...#",
+        "##.####..#",
+        "##.##.-.##",
+        "#........#",
+        "##...#..##",
+        "#...#.#..#",
+        "#.#......#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWWSWWNEEENE......WSWSWSSEEEENNNWN.....SWWENE....ESSSSWWWWNWNNNNNW"
+    },
+    {
+      "id": "epoxy_d_48",
+      "number": 48,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_48.title",
+      "password": "ECHO",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#......#.#",
+        "#....##..#",
+        "#.......E#",
+        "##.#.###.#",
+        "#.W...#..#",
+        "#-...#.###",
+        "#.#.....##",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 1,
+          "dir": "N"
+        },
+        {
+          "type": "tank",
+          "x": 7,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWSSWNWSSSWS.....NS.....ENEESSWNENWSWNNNWNESSSSW.........NENNEEEEEE"
+    },
+    {
+      "id": "epoxy_d_49",
+      "number": 49,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_49.title",
+      "password": "MOON",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#E....#..#",
+        "##.####..#",
+        "#..#.....#",
+        "##.##....#",
+        "##....W.##",
+        "##..##...#",
+        "###.##-#.#",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 1,
+          "dir": "E"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NENNWSSSWWNESEENNWSESWNWSSSS......NENWNNEESWWSSS.....NNWWWWNNNNW"
+    },
+    {
+      "id": "epoxy_d_50",
+      "number": 50,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_50.title",
+      "password": "TOLL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#...#######",
+        "##..##.####",
+        "##.......##",
+        "#...##....#",
+        "#..##.#.-.#",
+        "##........#",
+        "##.#..##.##",
+        "#####..E###",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 8,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 1,
+          "dir": "N"
+        },
+        {
+          "type": "tank",
+          "x": 9,
+          "y": 6,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENEEEEEESS............NNWWWWWNNWSESEEEEESS...........SWWWWWWNWNESSEEEEENNNWWWWNWSSSNNEEEEEESS..........SWWWSSEE"
+    },
+    {
+      "id": "epoxy_d_51",
+      "number": 51,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_51.title",
+      "password": "SWAP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "##E.####",
+        "#.W#..##",
+        "#......#",
+        "#.*..#.#",
+        "#.....##",
+        "#.....##",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWSWSSEENWWSWNNNNN"
+    },
+    {
+      "id": "epoxy_d_52",
+      "number": 52,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_52.title",
+      "password": "BURN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#.####..##",
+        "#......###",
+        "#..##..###",
+        "##.#..####",
+        "#..#.#.*.#",
+        "#......#.#",
+        "#.#-###.E#",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 8,
+          "y": 5,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SENNNWNEEEESSWSSWS...NEEENEESS"
+    },
+    {
+      "id": "epoxy_d_53",
+      "number": 53,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_53.title",
+      "password": "FREE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#...*#.#",
+        "#.#....#",
+        "#.#...##",
+        "#...#WE#",
+        "#.....##",
+        "#....###",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSSESENNNNSSWWNNNEEESWSENESSE"
+    },
+    {
+      "id": "epoxy_d_54",
+      "number": 54,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_54.title",
+      "password": "HERO",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##.###.#.#",
+        "##.#.#E..#",
+        "#.*...*.##",
+        "##.#..##.#",
+        "#.##.#.-.#",
+        "#.#......#",
+        "#.......##",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 3,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSSSESEENWWSWNNNENWWESSSEENE.........SWWWNNNEEN"
+    },
+    {
+      "id": "epoxy_d_55",
+      "number": 55,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_55.title",
+      "password": "WALK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#..#E....#",
+        "#...###..#",
+        "#...####.#",
+        "#.*..#...#",
+        "#.#-...#.#",
+        "#..#.....#",
+        "###....###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 4,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWWNNESSESESEENEESSWWWSWNNW....EEENEENNNWWWW"
+    },
+    {
+      "id": "epoxy_d_56",
+      "number": 56,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_56.title",
+      "password": "PICK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "###..#..#",
+        "##.#....#",
+        "##.....##",
+        "#E#.....#",
+        "#*W..*.##",
+        "####..###",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNWWWSSENWNENEESSWWNWSNENESESWWSWWEENNWSESWWWN"
+    },
+    {
+      "id": "epoxy_d_57",
+      "number": 57,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_57.title",
+      "password": "BACK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###.##...#",
+        "##.......#",
+        "#...#*W.##",
+        "#...#E#..#",
+        "#..###...#",
+        "#.#......#",
+        "#.##...###",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSSWWNESENWNEEEENEESWNWSESSESSWNNNWNNEESWNWSESWWS"
+    },
+    {
+      "id": "epoxy_d_58",
+      "number": 58,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_58.title",
+      "password": "LAKE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#........#",
+        "##.#...###",
+        "#.....####",
+        "##...#E###",
+        "##..*W.###",
+        "#.....####",
+        "#......###",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEEEESWNWSESWWENNWWSSSESSWWSEENNNWSESSEWWWNEEESENNEN"
+    },
+    {
+      "id": "epoxy_d_59",
+      "number": 59,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_59.title",
+      "password": "IRON",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "##.#......#",
+        "#......#..#",
+        "#.-#.#....#",
+        "#..##..*..#",
+        "##..#..#*##",
+        "##.#...#E##",
+        "#..#...####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 1,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENNN...WNNEEEENESSSWSSENWNENNWWWWWSSEN...SN....WNEEEENESSSWSSENWNEENESSS"
+    },
+    {
+      "id": "epoxy_d_60",
+      "number": 60,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_60.title",
+      "password": "FUSE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "####.E..###",
+        "###...##.##",
+        "#####.##..#",
+        "#...#..#.##",
+        "#*..#*#...#",
+        "#...#...###",
+        "##......*.#",
+        "#..##W.#-##",
+        "###########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 2,
+          "y": 5,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENEEEEEES..NWWWWWWNWNNEESSWSEEENEESWNWSWWNWWNENESSWSEEENEESWSWNNNNNNN"
+    },
+    {
+      "id": "epoxy_d_61",
+      "number": 61,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_61.title",
+      "password": "CLOD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#.E##.#.#",
+        "#.W.#.#.#",
+        "##dd....#",
+        "#.......#",
+        "#...#...#",
+        "#.#######",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 3,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWWWSWWNENSEEENEESWWWWSWNNNN"
+    },
+    {
+      "id": "epoxy_d_62",
+      "number": 62,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_62.title",
+      "password": "LANE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#....#...#",
+        "#......#.#",
+        "##...###.#",
+        "####g...##",
+        "####....##",
+        "####.-####",
+        "###...WE##",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 4,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NESSSSE....SWNNNES....S....WSEEE"
+    },
+    {
+      "id": "epoxy_d_63",
+      "number": 63,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_63.title",
+      "password": "NOTE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#.......###",
+        "#....######",
+        "#.....#.E##",
+        "#.#..d.-###",
+        "#....##..##",
+        "#.####....#",
+        "#.........#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 1,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 4,
+          "dir": "E"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNNNEEESESNWW.............WWSSSSEEEEENENN........NE"
+    },
+    {
+      "id": "epoxy_d_64",
+      "number": 64,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_64.title",
+      "password": "LINE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "####...W.#",
+        "###....#.#",
+        "#.d...##E#",
+        "###..-.#.#",
+        "##.....###",
+        "###.#.####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 3,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWWSSES....SWWNNWESE.......SEN.....EW......NNWNEEEESS"
+    },
+    {
+      "id": "epoxy_d_65",
+      "number": 65,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_65.title",
+      "password": "DOSE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#-..#.#.#.#",
+        "#.........#",
+        "####.###.##",
+        "#.d...d..##",
+        "##.##.###.#",
+        "##..#.###E#",
+        "#.........#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 9,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 4,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWWWWSSESSSWWEENNNWNNWNWW...EESESSWWSSESEEEEEEN"
+    },
+    {
+      "id": "epoxy_d_66",
+      "number": 66,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_66.title",
+      "password": "YARD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#.#.......#",
+        "#....#....#",
+        "#..###...##",
+        "#..-.#..###",
+        "#.#.#E#.###",
+        "###g..#...#",
+        "####.....##",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 6,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SE..EW...SSESEEENNSSWWWNWNN...WNWNEENEEEESSSSSESWWWNN"
+    },
+    {
+      "id": "epoxy_d_67",
+      "number": 67,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_67.title",
+      "password": "LOOP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "##E.#.#.###",
+        "##.#..#...#",
+        "#.W.W...#.#",
+        "#.##......#",
+        "#.#...g...#",
+        "#.#.#.##..#",
+        "#..-##....#",
+        "###########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 9,
+          "y": 5,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEEENESNWWWSWWSS...NNENNEEESEESSSWNNENWWWSWNENWWWWNN"
+    },
+    {
+      "id": "epoxy_d_68",
+      "number": 68,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_68.title",
+      "password": "RAMP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###...#.##",
+        "#-..#.#..#",
+        "##....#..#",
+        "#.....g..#",
+        "#.#....#.#",
+        "##..#.WE##",
+        "#######.##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 4,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWWWNNNWWSWW.......ESNESESSWNWNNESWSENESWSEEWNNWNWW.....EESEESESSE"
+    },
+    {
+      "id": "epoxy_d_69",
+      "number": 69,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_69.title",
+      "password": "BANK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#....#....#",
+        "##........#",
+        "####...##.#",
+        "#.....W...#",
+        "#.##..#.###",
+        "#.##E#-...#",
+        "#..#..###.#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 4,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWWWSWSWNENWNWWSEEEENEESWNWSSNEEESSWWSSW.......ENNEENNWWWSWWSSS"
+    },
+    {
+      "id": "epoxy_d_70",
+      "number": 70,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_70.title",
+      "password": "FARM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#######..###",
+        "###.-.....##",
+        "#...#.##..##",
+        "#....#.#...#",
+        "##.d..g...##",
+        "#.....##..##",
+        "####..WE#..#",
+        "#....#..#.##",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "hold_door_red_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 5,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WW..EW...WSSSNNNE......EEEEESSSWWWWWNWSNNNE.....WSSSWSEENNWNNE.....WSSESESNWNWNNE.....WSSESSSEEE"
+    },
+    {
+      "id": "epoxy_d_71",
+      "number": 71,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_71.title",
+      "password": "HAND",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#.....##",
+        "#....###",
+        "#....XW#",
+        "#...##E#",
+        "#.&##..#",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 2,
+          "buttonY": 5,
+          "trapX": 5,
+          "trapY": 3
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "NNNNEESNWSSSNEEEES"
+    },
+    {
+      "id": "epoxy_d_72",
+      "number": 72,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_72.title",
+      "password": "RING",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "####....#.#",
+        "####..#-..#",
+        "###....X#E#",
+        "###.....###",
+        "#...#...#.#",
+        "#######...#",
+        "########.&#",
+        "###########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 1,
+          "dir": "N"
+        },
+        {
+          "type": "tank",
+          "x": 7,
+          "y": 3,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 9,
+          "buttonY": 7,
+          "trapX": 7,
+          "trapY": 3
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "EENEEESESEES........NWWNWNNWNNEES......EES"
+    },
+    {
+      "id": "epoxy_d_73",
+      "number": 73,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_73.title",
+      "password": "JAIL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###.##.###",
+        "###......#",
+        "##..#...##",
+        "#E#.#..###",
+        "#....X.&.#",
+        "#..##...##",
+        "#.##.....#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 5,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 7,
+          "buttonY": 5,
+          "trapX": 5,
+          "trapY": 5
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "ENENNWNNESSSE.....SSWWNESENWNWWWWWN"
+    },
+    {
+      "id": "epoxy_d_74",
+      "number": 74,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_74.title",
+      "password": "PASS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##....###",
+        "#...##.E#",
+        "##..X#..#",
+        "###-&W.##",
+        "##....###",
+        "#....#..#",
+        "#.......#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 2,
+          "y": 3,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 4,
+          "buttonY": 4,
+          "trapX": 4,
+          "trapY": 3
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "SWWNNNWEWNS...NWNNESSSSWSESENNWN....EEENNE"
+    },
+    {
+      "id": "epoxy_d_75",
+      "number": 75,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_75.title",
+      "password": "PAIN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#.....###.#",
+        "#........&#",
+        "####..#####",
+        "#X.......##",
+        "####.###.##",
+        "#E.W..X..##",
+        "##..#.#####",
+        "###########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 4,
+          "dir": "E"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 9,
+          "buttonY": 2,
+          "trapX": 1,
+          "trapY": 4
+        },
+        {
+          "buttonX": 9,
+          "buttonY": 2,
+          "trapX": 6,
+          "trapY": 6
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "WWWNWNNWWSENESSNEEEE....WWWSSEEESSWWWWWWW"
+    },
+    {
+      "id": "epoxy_d_76",
+      "number": 76,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_76.title",
+      "password": "ROPE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#.#.....###",
+        "#.#..#.#.##",
+        "#........##",
+        "##...#...&#",
+        "##.#X#.#.##",
+        "##.#####..#",
+        "##WE#######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 5,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 9,
+          "buttonY": 4,
+          "trapX": 4,
+          "trapY": 5
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "EENNEEESNWWSSEESEEE......WNWWWWNWSESWNWSSSSE"
+    },
+    {
+      "id": "epoxy_d_77",
+      "number": 77,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_77.title",
+      "password": "MAIL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#.#....###",
+        "#......&##",
+        "##-X.#...#",
+        "##...#####",
+        "#..##.E..#",
+        "#..##...##",
+        "#....W.###",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 1,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 2,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 7,
+          "buttonY": 2,
+          "trapX": 3,
+          "trapY": 3
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "SSWNENNEENNNEESWWNWSWS..........NESESWNW.........SSSWSEEEENNE"
+    },
+    {
+      "id": "epoxy_d_78",
+      "number": 78,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_78.title",
+      "password": "BELL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##..######",
+        "#..-.&####",
+        "#.W..#.E##",
+        "###.X....#",
+        "#...######",
+        "#........#",
+        "##.....###",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 2,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 5,
+          "buttonY": 2,
+          "trapX": 4,
+          "trapY": 4
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "WSESENNNN...ENWNWSESSSSSEENWSWNNNNWNEEW...SESEENE"
+    },
+    {
+      "id": "epoxy_d_79",
+      "number": 79,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_79.title",
+      "password": "NETS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#..########",
+        "#.##..#####",
+        "#E..X######",
+        "#.#....####",
+        "##...#....#",
+        "#...&...###",
+        "#..##..-..#",
+        "###########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 4,
+          "buttonY": 6,
+          "trapX": 4,
+          "trapY": 3
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "W..NS..NWWWNNEESESWES.....NWW....WNWWSENENNWSESWSEEENES......NWNWWWNWW"
+    },
+    {
+      "id": "epoxy_d_80",
+      "number": 80,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_80.title",
+      "password": "DEEP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#....#...&#",
+        "###.....###",
+        "#-...#...##",
+        "#.....X.###",
+        "#####..####",
+        "######W.E.#",
+        "######.##.#",
+        "######...##",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 4,
+          "dir": "W"
+        },
+        {
+          "type": "tank",
+          "x": 7,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 9,
+          "buttonY": 1,
+          "trapX": 6,
+          "trapY": 4
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "NW.......EEENNWSEEESENWNEEWSWWWSSWWNESENWNEEWSWWW.......EEESEENENNWSSSSSEE"
+    },
+    {
+      "id": "epoxy_d_81",
+      "number": 81,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_81.title",
+      "password": "RAIL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#####...#",
+        "###WE#.##",
+        "###....##",
+        "#.......#",
+        "#.#.#...#",
+        "#.......#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 5,
+          "y": 4,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "WSSSESWSWNNSENNWWSWNNE"
+    },
+    {
+      "id": "epoxy_d_82",
+      "number": 82,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_82.title",
+      "password": "MASK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "##.....####",
+        "#.........#",
+        "###.#..#..#",
+        "###...W####",
+        "#####.#####",
+        "#####..####",
+        "######.E###",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 4,
+          "y": 1,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "WNWWSEEENESSSWNENWWNWWSEEENESWSSSSESE"
+    },
+    {
+      "id": "epoxy_d_83",
+      "number": 83,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_83.title",
+      "password": "FOLD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#######.#.#",
+        "####.##...#",
+        "##.#......#",
+        "##........#",
+        "##.....##E#",
+        "#-.##.#####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 9,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 9,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 2,
+          "y": 3,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 8,
+          "y": 4,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "SSNEESEENNWSESWWWWWSW....SWEN......ENEESWWNENEEEEESS"
+    },
+    {
+      "id": "epoxy_d_84",
+      "number": 84,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_84.title",
+      "password": "NEAR",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##...#..#",
+        "#.......#",
+        "#...W.W##",
+        "###.##.E#",
+        "##.....##",
+        "#......##",
+        "####....#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 6,
+          "y": 4,
+          "sides": [
+            "S"
+          ]
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "NNWWWNNWNNESWSESSWSEENEESSWNENWWSWNNNENNWSWSEEEESE"
+    },
+    {
+      "id": "epoxy_d_85",
+      "number": 85,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_85.title",
+      "password": "VIEW",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#####.##.E#",
+        "####......#",
+        "##.###W####",
+        "#..#...####",
+        "##..-...###",
+        "#.......###",
+        "#...#.#####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 2,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 8,
+          "y": 2,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "WSSWWSWNNEE.......NEESESWWWN.......NS.......WWSSENWNE......E......SENW.......NESSENNNNEENE"
+    },
+    {
+      "id": "epoxy_d_86",
+      "number": 86,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_86.title",
+      "password": "NOOK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "######..#.#",
+        "####......#",
+        "##...#..W.#",
+        "##.#......#",
+        "#.....#.#.#",
+        "##.#..###.#",
+        "#E..#######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 6,
+          "y": 2,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "SWWWWWNNEENESWWWSSEENEEENWSSWWWWNNEENESESWSWWSWWWSSW"
+    },
+    {
+      "id": "epoxy_d_87",
+      "number": 87,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_87.title",
+      "password": "ARCH",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#..#....##",
+        "#.....W###",
+        "#.....WWE#",
+        "#..#.##.##",
+        "####...###",
+        "##......##",
+        "####....##",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 5,
+          "y": 1,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "NNNENWWSWWNNESWSEEESSESSEENWWSWNNNNEEWNWWSWWNNESWSEEEEEEE"
+    },
+    {
+      "id": "epoxy_d_88",
+      "number": 88,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_88.title",
+      "password": "POLE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#...#.#..##",
+        "#........##",
+        "#.....###.#",
+        "#.#.WW....#",
+        "#.#..###.E#",
+        "###.#..##.#",
+        "###....####",
+        "###########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 5,
+          "y": 3,
+          "sides": [
+            "S"
+          ]
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "SWWWSWWWWNNESWSENESEENWWSWWNNESWSEENESSSWNENNWWSENESWSEEEEEES"
+    },
+    {
+      "id": "epoxy_d_89",
+      "number": 89,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_89.title",
+      "password": "VEIL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#....######",
+        "#...#######",
+        "#......####",
+        "#......####",
+        "#-#...W..##",
+        "####.#.####",
+        "####.#..E.#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 1,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 2,
+          "y": 1,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 2,
+          "y": 3,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "NNWWWS...NEENNNWWSEESSWWS....NEENNWWSEEESEENWWWNWWSENESWWS....EENESWSEEESSEE"
+    },
+    {
+      "id": "epoxy_d_90",
+      "number": 90,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_90.title",
+      "password": "FORT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#E#####.#.-#",
+        "#.#......#.#",
+        "#.#....WW..#",
+        "#.....##..##",
+        "#.#..####..#",
+        "#.....####.#",
+        "#.....####.#",
+        "###..#######",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 4,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 4,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "WWWWSSSSESWSWNNSWWNEESENNNENNWSWSSENSWNNEEEEWWSWSSSWWNESENNNSWNNEEEEEEENN...SSWWWWWSWSSWWWNNNNN"
+    },
+    {
+      "id": "epoxy_d_91",
+      "number": 91,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_91.title",
+      "password": "ZONE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#...#..#",
+        "#......#",
+        "#...#..#",
+        "#.....##",
+        "####.###",
+        "####.###",
+        "####E###",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEEESSWWWNNESNEESSWWESSS"
+    },
+    {
+      "id": "epoxy_d_92",
+      "number": 92,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_92.title",
+      "password": "SHUT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#...######",
+        "#...######",
+        "###.....##",
+        "#.....#..#",
+        "##.#....##",
+        "#.....#WE#",
+        "##.#...###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 7,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNN....ESSEENNWWSWWWSSEESENWNEEWNNEESSSE"
+    },
+    {
+      "id": "epoxy_d_93",
+      "number": 93,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_93.title",
+      "password": "DUAL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#..#......#",
+        "##.#...####",
+        "#.......-.#",
+        "##..W#...##",
+        "####.###.##",
+        "#E...##..##",
+        "##.#.##.###",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 9,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEEEESEEN........WSWNNSEE..WWWWWWSEESSWWW"
+    },
+    {
+      "id": "epoxy_d_94",
+      "number": 94,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_94.title",
+      "password": "DOOR",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "##.W..##E##",
+        "#.....#...#",
+        "##.....W###",
+        "####....###",
+        "###...#..##",
+        "###..###.##",
+        "###.####..#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 3,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNWWNWNNESSWSENWWWNEENESWSEEENEN"
+    },
+    {
+      "id": "epoxy_d_95",
+      "number": 95,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_95.title",
+      "password": "HIDE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "####..#.###",
+        "####.#...##",
+        "####...#..#",
+        "##.....#.E#",
+        "##......###",
+        "##...######",
+        "#..#.######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENNNEENEESSWENNWWSESWWNWSSNNEENEENEESES"
+    },
+    {
+      "id": "epoxy_d_96",
+      "number": 96,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_96.title",
+      "password": "BOND",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#....##...#",
+        "#.........#",
+        "###..#....#",
+        "#....#..#.#",
+        "#..#W#..#.#",
+        "#.##E##.###",
+        "#.####....#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "hold_door_blue_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NENEESWWWWEEEESWNWWSSENWNWWNWWSENESSSSS"
+    },
+    {
+      "id": "epoxy_d_97",
+      "number": 97,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_97.title",
+      "password": "ARMS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#...W...#.#",
+        "#.##..##..#",
+        "#........E#",
+        "#......#.##",
+        "##..#.#..##",
+        "##....#...#",
+        "#..##.#.#.#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESENWNESENNNSSSWSS..........EENNENWNWSESWNWSSNNEEEEEE"
+    },
+    {
+      "id": "epoxy_d_98",
+      "number": 98,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_98.title",
+      "password": "COIN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#......#..#",
+        "##...#....#",
+        "##......###",
+        "#..#..#.###",
+        "#........##",
+        "#.##.######",
+        "#WE#....###",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 5,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWSWWWWWSSEENENWWNWSSNNNEEEESESWWWWESSWWNWSSSE"
+    },
+    {
+      "id": "epoxy_d_99",
+      "number": 99,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_99.title",
+      "password": "GIFT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###..##..#",
+        "##.#...W##",
+        "##....#..#",
+        "##.......#",
+        "#....###.#",
+        "#.#..#...#",
+        "#.###E.###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "hold_door_red_open"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNENNEESENSWWSSENWNNENESSWNENEESSWWNWWWSSENWNEENEEESSWWNWNESSEEESSWWSW"
+    },
+    {
+      "id": "epoxy_d_100",
+      "number": 100,
+      "theme": "cyber_neon",
+      "titleKey": "dungeon.levels.level_100.title",
+      "password": "KING",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#..#....#..##",
+        "#..........##",
+        "#..-..###..W#",
+        "#.......#.#.#",
+        "#.#.##.##...#",
+        "###.#...#.###",
+        "#########..##",
+        "#########..E#",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 10,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 9,
+          "y": 8,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 11,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 9,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 6,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNEENEEEEE....WWWSSWWWNWNEEEEEEEENESWSSSEENNWESSWWNNENWSSSSSESE"
+    }
+  ]
+}
