@@ -178,6 +178,13 @@ export const OBSERVATORY_LEVEL_ID_PREFIX = 'epoxy_o_';
 /** Prefix every tutorial level id carries, so its records never collide with other packs. */
 export const TUTORIAL_LEVEL_ID_PREFIX = 'epoxy_t_';
 
+/** The campaign chapters in play order: the pack list groups them first, and the end of one leads to the next. */
+export const CAMPAIGN_CHAPTER_PACK_IDS: readonly string[] = [
+  BUILTIN_PACK_IDS.DUNGEON,
+  BUILTIN_PACK_IDS.ICEFIELD,
+  BUILTIN_PACK_IDS.OBSERVATORY
+];
+
 /** Packs listed and playable only while Playtest mode is on. */
 export const PLAYTEST_ONLY_PACK_IDS: readonly string[] = [BUILTIN_PACK_IDS.PILOT, BUILTIN_PACK_IDS.TUTORIAL];
 
