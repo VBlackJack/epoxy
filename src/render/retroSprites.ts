@@ -180,7 +180,7 @@ export const RETRO_SPRITE_NAMES: readonly string[] = [
   'purple_wall', 'purple_floor', 'toggle_switch_off', 'toggle_switch_on', 'black_button', 'button_gray_area',
   ...RETRO_SIGNAL_TILES.flatMap((id) => [id, `${id}${RETRO_SIGNAL_LIT_SUFFIX}`]),
   'forbid_sign', 'door', 'button', 'toggle_wall_closed', 'toggle_wall_open', 'trap_open', 'trap_closed',
-  'flame_jet_nozzle', 'turtle', 'ice', 'ice_nw', 'ice_ne', 'ice_sw', 'ice_se',
+  'flame_jet_nozzle', 'turtle', 'thin_ice', 'ice', 'ice_nw', 'ice_ne', 'ice_sw', 'ice_se',
   'laser_emitter_n', 'laser_emitter_e', 'laser_emitter_s', 'laser_emitter_w',
   'laser_receiver', 'laser_gate_closed', 'laser_gate_open',
   ...framed('water', WATER_FRAMES), ...framed('fire', FIRE_FRAMES),

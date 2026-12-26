@@ -5366,6 +5366,12 @@
     "turtle": {
       "name": "Turtle (Sinks Once Left)"
     },
+    "thin_ice": {
+      "name": "Thin Ice (Breaks Once Left)",
+      "desc": {
+        "label": "Carries the player or a block once, then breaks and turns to water behind whoever leaves it. It is not slippery. Monsters stay off it."
+      }
+    },
     "socket": {
       "name": "Chip Socket"
     },

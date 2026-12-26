@@ -119,6 +119,27 @@ describe('bomb and hero against the floor', () => {
   });
 });
 
+describe('thin ice cracks and outline against the ice', () => {
+  for (const style of HD_STYLES) {
+    it(`${style}: the dark colour is at least ${MARK_CONTRAST}:1 on every stop of the ice`, () => {
+      const { palette } = coloursOf(style, 'cyber_neon');
+      // The gradient of the vector drawing and the flat fill of the editor and icon drawing.
+      for (const key of ['modernIceTop', 'modernIceMid', 'modernIceBottom', 'iceBase']) {
+        expect(contrast(palette.glyphInk, palette[key]), key).toBeGreaterThanOrEqual(MARK_CONTRAST);
+      }
+    });
+  }
+
+  it(`draws it at least ${MARK_CONTRAST}:1 on the ice of every Runeward art`, () => {
+    const arts = { runeward: game.runewardArt!, ...game.runewardArtVariants };
+    for (const [name, art] of Object.entries(arts)) {
+      for (const stop of [art.ice.base, art.ice.light]) {
+        expect(contrast(art.block.ice.edge, stop), `${name} ${stop}`).toBeGreaterThanOrEqual(MARK_CONTRAST);
+      }
+    }
+  });
+});
+
 const PATH_CALLS = new Set(['moveTo', 'lineTo', 'arc', 'rect', 'roundRect', 'quadraticCurveTo', 'bezierCurveTo', 'fillRect']);
 
 /** A canvas that records the shapes drawn on it, colours left out. */

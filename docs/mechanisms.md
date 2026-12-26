@@ -7,7 +7,7 @@ This page lists the mechanisms added after the Sanctuary archetypes of the [Puzz
 ## 0. Before you start
 
 - **Epoxy rules only.** Every mechanism below is played by the Epoxy engine. A Lynx level cannot hold them, and a native CC3D level has its own palette. New levels are Epoxy levels: the editor's `Rules` field offers Lynx or CC3D only for an existing level of that engine, which can still be switched to Epoxy. The CC3D conversion and the CC2 import produce Epoxy-rules levels that use these mechanisms.
-- **Pack formats 13 to 21.** Levels that use them are written with pack format 13 (`PACK_JSON_VERSION_V13`); the CC2 mechanisms of section 1.14 need pack format 14, and those of sections 1.15 and 2.3 need pack format 15. Pack format 16 adds the CC2 orange button that any actor holds down and the CC3D dirt block; format 17 adds the sealed trap that no button opens, the four CC3D colour blocks and the four CC3D ice corners; format 18 adds the CC2 dirt (every block but the dirt block packs it) and the passable CC2 forms of the logic gates and counters; format 19 is written only for a CC2-engine level whose wire or button links to a force floor or swivel door that flips on power; format 20 adds the empty no-sign and the no-sign of the helmet; format 21 adds the no-sign over a bomb. A pack is written in the highest format whose ids one of its levels uses, and this build reads formats up to 21.
+- **Pack formats 13 to 22.** Levels that use them are written with pack format 13 (`PACK_JSON_VERSION_V13`); the CC2 mechanisms of section 1.14 need pack format 14, and those of sections 1.15 and 2.3 need pack format 15. Pack format 16 adds the CC2 orange button that any actor holds down and the CC3D dirt block; format 17 adds the sealed trap that no button opens, the four CC3D colour blocks and the four CC3D ice corners; format 18 adds the CC2 dirt (every block but the dirt block packs it) and the passable CC2 forms of the logic gates and counters; format 19 is written only for a CC2-engine level whose wire or button links to a force floor or swivel door that flips on power; format 20 adds the empty no-sign and the no-sign of the helmet; format 21 adds the no-sign over a bomb; format 22 adds thin ice. A pack is written in the highest format whose ids one of its levels uses, and this build reads formats up to 22.
 - **Placing.** Pick the entry in the editor palette (the search field lists every variant by name) and paint it. Entries that come in variants (no-signs, counters, swivel doors, CC2 swivel doors, toggle switch) take one palette entry each: `R` cycles the brush through the family, the entry shows the variant in hand, and the eyedropper picks the variant under the cursor.
 - **Turning.** `R` rotates the brush clockwise (or goes to the next variant). `Shift+R` turns the creature or turret under the cursor, a floating stamp, or, for a track cell, its tracks a quarter turn.
 - **Linking.** `K` starts or ends a link from the device under the cursor. The Connections section of the inspector lists what the device controls and what controls it, and the "How mechanisms work" card sums up how the parts of each mechanism find each other.
@@ -208,6 +208,11 @@ See section 1.13: the rule is CC2's, played under Epoxy rules, and the editor, p
 
 Variant families take one entry each: no-signs, counters, swivel doors, CC2 swivel doors, toggle switch. `R` cycles the brush through the family, the entry shows the variant in hand, the eyedropper picks the variant, and search still lists every variant.
 
+### 3.5 Thin ice
+
+- **What it does.** Carries the player or a block once, then breaks and turns to water behind whoever leaves it. It is not slippery: a slide ends on it, and a block pushed onto it stops there without filling it.
+- **Monsters.** They stay off it, ghosts and the CC3D creatures that cross turtles included. A CC3D creature that cross turtles and starts on it breaks it when it leaves.
+
 ## 4. Quick table
 
 | Mechanism | Origin | Editor control |
@@ -227,4 +232,5 @@ Variant families take one entry each: no-signs, counters, swivel doors, CC2 swiv
 | Fish gate, forward and turning teleporters | CC3D | Palette |
 | Bouncer, snappy, nibble, blinky family, limpy, limpa, omni, walker, legs, screamer family | CC3D | Palette, `Shift+R` |
 | Purple wall and floor, toggle switch, black button, gray pulse button, signal trap and flame jet | Epoxy | Palette, `K` |
+| Thin ice | Epoxy | Palette |
 | Several players | CC2 rule | Second Player tool, Cell inspector, `R` / `Shift+R`, `V` to swap in play |

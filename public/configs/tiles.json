@@ -559,6 +559,17 @@
       "passableByBlock": true,
       "transformsToOnLeave": "water"
     },
+    "thin_ice": {
+      "id": "thin_ice",
+      "category": "hazards",
+      "layer": "terrain",
+      "i18nKey": "tiles.thin_ice.name",
+      "laserTransparent": true,
+      "passableByPlayer": true,
+      "passableByMonster": false,
+      "passableByBlock": true,
+      "transformsToOnLeave": "water"
+    },
     "socket": {
       "id": "socket",
       "survivesDynamite": true,

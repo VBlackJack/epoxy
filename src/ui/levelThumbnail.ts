@@ -53,6 +53,7 @@ const TILE_PALETTE_KEYS: Readonly<Record<string, string>> = {
   gravel: 'gravelBase',
   sand: 'dirtBase',
   turtle: 'turtleShell',
+  thin_ice: 'waterWave',
   socket: 'socketInner',
   fish_gate: 'socketInner',
   exit: 'exitBase',

@@ -5366,6 +5366,12 @@
     "turtle": {
       "name": "Tortue (Coule Une Fois Quittée)"
     },
+    "thin_ice": {
+      "name": "Glace Mince (Cède Une Fois Quittée)",
+      "desc": {
+        "label": "Porte le joueur ou un bloc une seule fois, puis cède et se change en eau derrière ce qui la quitte. Elle ne glisse pas. Les monstres n'y vont pas."
+      }
+    },
     "socket": {
       "name": "Verrou de Puces"
     },

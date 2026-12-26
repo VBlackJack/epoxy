@@ -36,6 +36,7 @@ export const RETRO_SPRITE = {
   forbidSign: 'forbid_sign',
   flameJetNozzle: 'flame_jet_nozzle',
   turtle: 'turtle',
+  thinIce: 'thin_ice',
   door: 'door',
   button: 'button',
   key: 'key',

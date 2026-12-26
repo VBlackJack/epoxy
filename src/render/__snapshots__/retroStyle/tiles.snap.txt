@@ -238,6 +238,11 @@ tile theme=cyber_neon id=turtle 016c0168d20e68f6
 tile theme=arctic_lab id=turtle 408c93762a0c5a87
 tile theme=magma_core id=turtle c2d849f2946b953d
 tile theme=lynx_lcd id=turtle 61d9567d6d96e30f
+tile theme=default id=thin_ice c9c9ce8fca862441
+tile theme=cyber_neon id=thin_ice 3ad750283cca9ddf
+tile theme=arctic_lab id=thin_ice 5d30c22876d268ff
+tile theme=magma_core id=thin_ice a80f37b435485dc9
+tile theme=lynx_lcd id=thin_ice cf71db43a65b3321
 tile theme=default id=socket 8da1346b1608bb0d
 tile theme=cyber_neon id=socket bc374f0400861c82
 tile theme=arctic_lab id=socket cc3a5c803c43c263

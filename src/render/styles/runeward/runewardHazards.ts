@@ -27,6 +27,7 @@ import type { Direction, RunewardArtConfig, RunewardInkConfig, RunewardKeyColour
 import { paintColorGlyph } from '../../colorGlyph';
 import { paintRelayPad, type RelayPadColours } from '../../relayArt';
 import { type IceBendGeometry, paintIceBend } from '../../iceBend';
+import { paintFloe } from '../../thinIceArt';
 import type { TileNeighbours } from '../../tileNeighbours';
 import {
   hasInkHatching,
@@ -40,7 +41,8 @@ import {
   paintFloor,
   radial,
   type RunewardPaintPart,
-  paintSurface
+  paintSurface,
+  paintWater
 } from './runewardPainters';
 
 type Art = Readonly<RunewardArtConfig>;
@@ -428,6 +430,22 @@ export function paintIce(ctx: CanvasRenderingContext2D, size: number, art: Art, 
   ctx.lineWidth = ink ? inkLineWidth(size) : MIN_LINE_PX;
   ctx.strokeRect(ICE.edgeInset, ICE.edgeInset, size - MIN_LINE_PX, size - MIN_LINE_PX);
   castShadowIfNeeded(ctx, size, art, neighbours);
+}
+
+/**
+ * Thin ice: a cracked floe of the plain ice on the water. The overlay repaints the whole water, so the floe of the
+ * cached terrain never shows as a trail.
+ */
+export function paintThinIce(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  art: Art,
+  neighbours: Neighbours,
+  timeMs: number,
+  part: RunewardPaintPart
+): void {
+  paintWater(ctx, size, art, neighbours, timeMs, part === 'animated' ? 'all' : part);
+  paintFloe(ctx, 0, 0, size, neighbours.hash, () => paintIce(ctx, size, art, neighbours), art.block.ice.edge);
 }
 
 /** Cross-hatches the walled corner of an ice bend: everything in the cell outside the quarter disc of ice. */

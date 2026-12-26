@@ -80,7 +80,7 @@ export const FAMILIES: Readonly<Record<string, readonly string[]>> = {
   water_fire: ['water', 'fire'],
   water_fire_boots: ['boots_water', 'boots_fire'],
   slime: ['slime'],
-  turtle: ['turtle'],
+  turtle: ['turtle', 'thin_ice'],
   ice: ['ice', 'ice_nw', 'ice_ne', 'ice_sw', 'ice_se'],
   ice_boots: ['boots_ice'],
   force_floors: ['force_n', 'force_e', 'force_s', 'force_w', 'force_random'],

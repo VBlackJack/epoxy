@@ -191,7 +191,7 @@ describe('retro tile composition', () => {
   });
 
   it('keeps only the floor of animated tiles in the static pass and draws frames in the animated pass', () => {
-    for (const id of ['water', 'fire', 'exit', 'turtle', 'force_n', 'force_random', 'teleport_blue']) {
+    for (const id of ['water', 'fire', 'exit', 'turtle', 'thin_ice', 'force_n', 'force_random', 'teleport_blue']) {
       expect(layersOf(id, { pass: 'static' as RetroPass }), id).toEqual(['floor']);
       expect(layersOf(id, { pass: 'animated' as RetroPass }).length, id).toBeGreaterThan(0);
     }
@@ -199,6 +199,7 @@ describe('retro tile composition', () => {
     expect(layersOf('dirt', { pass: 'animated' })).toEqual([]);
     expect(layersOf('water', { pass: 'animated', phase: 3 })).toEqual(['water_3']);
     expect(layersOf('turtle', { pass: 'animated', phase: 1 })).toEqual(['water_1', 'turtle']);
+    expect(layersOf('thin_ice', { pass: 'animated', phase: 1 })).toEqual(['water_1', 'thin_ice']);
     expect(layersOf('exit', { pass: 'animated', phase: 3 })).toEqual(['floor', 'exit_1']);
   });
 
@@ -431,7 +432,7 @@ describe('every in-game id maps to existing sprites', () => {
 
 describe('reduced motion', () => {
   const ANIMATED = [
-    'water', 'turtle', 'fire', 'flame_jet_on', 'exit', 'teleport', 'teleport_red', 'teleport_blue',
+    'water', 'turtle', 'thin_ice', 'fire', 'flame_jet_on', 'exit', 'teleport', 'teleport_red', 'teleport_blue',
     'teleport_yellow', 'teleport_green', 'force_n', 'force_e', 'force_s', 'force_w', 'force_random'
   ];
 

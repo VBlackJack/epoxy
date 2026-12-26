@@ -70,6 +70,7 @@ sprite theme=default name=trap_open e53239ecfc9bce55
 sprite theme=default name=trap_closed 7a4a5b64a031c1f9
 sprite theme=default name=flame_jet_nozzle 352183035b8e652a
 sprite theme=default name=turtle 69c83be1460fa73c
+sprite theme=default name=thin_ice ada747aa97596ce8
 sprite theme=default name=ice 87a8e5ebff678368
 sprite theme=default name=ice_nw ea25a617db72aba2
 sprite theme=default name=ice_ne a6a7ca5e6111c8e6
@@ -341,6 +342,7 @@ sprite theme=cyber_neon name=trap_open d3c1f1a5bf6e9130
 sprite theme=cyber_neon name=trap_closed 7809786d758b3b7b
 sprite theme=cyber_neon name=flame_jet_nozzle fd2dcd3a71c216c0
 sprite theme=cyber_neon name=turtle a1cc652c67677033
+sprite theme=cyber_neon name=thin_ice 941bb6ae94b01299
 sprite theme=cyber_neon name=ice 5c3b2ca09760161c
 sprite theme=cyber_neon name=ice_nw cd2b5b4f128b3b9c
 sprite theme=cyber_neon name=ice_ne 4c8c5e0913212d49
@@ -612,6 +614,7 @@ sprite theme=arctic_lab name=trap_open 23ec116f383a0c43
 sprite theme=arctic_lab name=trap_closed 1a958497123bccdf
 sprite theme=arctic_lab name=flame_jet_nozzle ff95e155d4695be1
 sprite theme=arctic_lab name=turtle a23f66ee6896ef9c
+sprite theme=arctic_lab name=thin_ice 0b990cc645cac1e4
 sprite theme=arctic_lab name=ice 337009309dd4e45b
 sprite theme=arctic_lab name=ice_nw fdd6d35af4befef4
 sprite theme=arctic_lab name=ice_ne bfdbdfbd0784d8f6
@@ -883,6 +886,7 @@ sprite theme=magma_core name=trap_open edab0ade3c590d36
 sprite theme=magma_core name=trap_closed 3d19b36ba5a91344
 sprite theme=magma_core name=flame_jet_nozzle 7004671e8c77d8b3
 sprite theme=magma_core name=turtle 0d75d31e9ee45118
+sprite theme=magma_core name=thin_ice aabb3304a502ef55
 sprite theme=magma_core name=ice 5a67a0b784455ea2
 sprite theme=magma_core name=ice_nw da79acd5c125ddb2
 sprite theme=magma_core name=ice_ne b0db80ee9972bc98
@@ -1154,6 +1158,7 @@ sprite theme=lynx_lcd name=trap_open cb3e66294663af1a
 sprite theme=lynx_lcd name=trap_closed 39c3a6e6f7260e5b
 sprite theme=lynx_lcd name=flame_jet_nozzle 499574ac15bcf0eb
 sprite theme=lynx_lcd name=turtle 9a8fa13015655999
+sprite theme=lynx_lcd name=thin_ice ab389a94aba585b0
 sprite theme=lynx_lcd name=ice edaacb5c03c7b0e6
 sprite theme=lynx_lcd name=ice_nw f833d5d69130ae72
 sprite theme=lynx_lcd name=ice_ne 242344f3a0304316
