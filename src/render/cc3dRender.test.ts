@@ -33,6 +33,7 @@ import { CC3D_DISPLAY_IDS } from '../core/cc3d/display';
 import { GameEngine } from '../core/GameEngine';
 import type { CompiledLevel, Direction, GraphicsStyle } from '../core/types';
 import { loadTestConfigs } from '../test/loadTestConfigs';
+import { createRecordedContext } from '../test/runewardTestContext';
 import {
   CC3D_MOB_BASES,
   isCc3dId,
@@ -367,4 +368,37 @@ describe('cc3d display ids in every render style', () => {
       }
     }
   });
+});
+
+describe('opacity of a floating block over its water', () => {
+  beforeEach(() => {
+    loadTestConfigs();
+  });
+
+  /** The opacities the block sets on top of what the water under it draws. */
+  function blockAlphas(style: GraphicsStyle): number[] {
+    const draw = (tileId: string): string[] => {
+      const renderer = new PixelRenderer();
+      renderer.setStyle(style);
+      renderer.setThemeId(THEME_ID);
+      const { ctx, lines } = createRecordedContext();
+      renderer.drawTile(ctx, tileId, 0, 0, TILE_PX);
+      return lines;
+    };
+    const water = draw('water');
+    const floating = draw('floating_block_blue');
+    expect(floating.slice(0, water.length)).toEqual(water);
+    const prefix = 'globalAlpha = ';
+    return floating.slice(water.length).filter((line) => line.startsWith(prefix)).map((line) => Number(line.slice(prefix.length)));
+  }
+
+  it('keeps the faint block of the vector styles', () => {
+    expect(blockAlphas('modern')).toEqual([0.3]);
+  });
+
+  for (const style of ['retro', 'retro32'] as const) {
+    it(`${style}: draws the block stronger, so it is told from bare water`, () => {
+      expect(blockAlphas(style)).toEqual([0.7]);
+    });
+  }
 });

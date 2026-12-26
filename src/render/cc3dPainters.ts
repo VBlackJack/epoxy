@@ -110,6 +110,8 @@ const GEO = {
   frameWidth: 0.07,
   openTintAlpha: 0.12,
   ghostAlpha: 0.3,
+  // The sprite styles draw textured water, on which a floating block at ghostAlpha passes for bare water.
+  floatingSpriteAlpha: 0.7,
   glyphRadius: 0.14,
   controlRadius: 0.3,
   controlInner: 0.22,
@@ -377,12 +379,15 @@ function paintColorBlock(ctx: CanvasRenderingContext2D, color: CellColor, x: num
   tools.glyph(color, x + size / 2, y + face + faceHeight / 2, size * GEO.blockGlyph, tools.pal.wallShadow);
 }
 
-/** A colour block that sank into water and floats there: the block, faint, over the water already drawn. */
-export function paintCc3dFloatingBlock(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, size: number, tools: Cc3dPaintTools): void {
+/** Opacity of a floating block over its water, in the vector styles and in the sprite styles. */
+export const FLOATING_BLOCK_ALPHA = { vector: GEO.ghostAlpha, sprite: GEO.floatingSpriteAlpha } as const;
+
+/** A colour block that sank into water and floats there: the block, see-through, over the water already drawn. */
+export function paintCc3dFloatingBlock(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, size: number, tools: Cc3dPaintTools, alpha: number): void {
   const cellColor = COLORS.find((c) => c === color);
   if (!cellColor) return;
   ctx.save();
-  ctx.globalAlpha = GEO.ghostAlpha;
+  ctx.globalAlpha = alpha;
   paintColorBlock(ctx, cellColor, x, y, size, tools);
   ctx.restore();
 }

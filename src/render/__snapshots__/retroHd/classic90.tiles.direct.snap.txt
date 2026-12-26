@@ -407,18 +407,18 @@ tile ice_sw closed=true shadowMask=128 hash=1 b94b4ffbc78b8dee
 tile ice_se closed=true isolated 2ac8fcc31b192f4f
 tile ice_se closed=true shadowMask=65 hash=1 abba0ced9f61caa2
 tile ice_se closed=true shadowMask=128 hash=1 8c0be53fc99692b3
-tile ice_corner_3d_nw closed=true isolated 909bd94f89cc2c80
-tile ice_corner_3d_nw closed=true shadowMask=65 hash=1 55bcc1a9cb069f0d
-tile ice_corner_3d_nw closed=true shadowMask=128 hash=1 51a1ac1359a3b556
-tile ice_corner_3d_ne closed=true isolated ee64f7ce6f3042a9
-tile ice_corner_3d_ne closed=true shadowMask=65 hash=1 bd4dda1bae76c117
-tile ice_corner_3d_ne closed=true shadowMask=128 hash=1 97c870ba5972bdbf
-tile ice_corner_3d_sw closed=true isolated fce95e4ffa00af57
-tile ice_corner_3d_sw closed=true shadowMask=65 hash=1 9acc3cd4df070f82
-tile ice_corner_3d_sw closed=true shadowMask=128 hash=1 abbc8d9a61ae3ad7
-tile ice_corner_3d_se closed=true isolated 7df4718ef8ccbef0
-tile ice_corner_3d_se closed=true shadowMask=65 hash=1 cb5185323966df9d
-tile ice_corner_3d_se closed=true shadowMask=128 hash=1 3eac315f55d20361
+tile ice_corner_3d_nw closed=true isolated 412291f09f282581
+tile ice_corner_3d_nw closed=true shadowMask=65 hash=1 b5b56f5e87f98556
+tile ice_corner_3d_nw closed=true shadowMask=128 hash=1 2abadaed6cc22133
+tile ice_corner_3d_ne closed=true isolated 495e69697512711d
+tile ice_corner_3d_ne closed=true shadowMask=65 hash=1 523b440a21040b19
+tile ice_corner_3d_ne closed=true shadowMask=128 hash=1 252f037eeff36add
+tile ice_corner_3d_sw closed=true isolated e01e5c3e270c318e
+tile ice_corner_3d_sw closed=true shadowMask=65 hash=1 9adea90f87e3619c
+tile ice_corner_3d_sw closed=true shadowMask=128 hash=1 c6a05278296ed93a
+tile ice_corner_3d_se closed=true isolated ea70fa1e05211130
+tile ice_corner_3d_se closed=true shadowMask=65 hash=1 b2a171ca96b91bbe
+tile ice_corner_3d_se closed=true shadowMask=128 hash=1 620b8a67db445d9a
 tile force_n closed=true isolated b6b52f35adc8dd7d
 tile force_n closed=true shadowMask=65 hash=1 f69b9abf76005cca
 tile force_n closed=true shadowMask=128 hash=1 97dfe0596bcdb843
@@ -782,18 +782,18 @@ tile toggle_button_blue closed=true shadowMask=128 hash=1 4335a7964b062734
 tile toggle_button_yellow closed=true isolated c578011766ff5547
 tile toggle_button_yellow closed=true shadowMask=65 hash=1 e3cd8ad1f0242900
 tile toggle_button_yellow closed=true shadowMask=128 hash=1 e67ae415b6a91f39
-tile floating_block_red closed=true isolated d19cdd1cc4500afb
-tile floating_block_red closed=true shadowMask=65 hash=1 bf8f86d9aa86e96d
-tile floating_block_red closed=true shadowMask=128 hash=1 001b3ff8f22a67b5
-tile floating_block_green closed=true isolated 41387dc481de1328
-tile floating_block_green closed=true shadowMask=65 hash=1 6ce0ce7af37bf18f
-tile floating_block_green closed=true shadowMask=128 hash=1 a643928b7755025c
-tile floating_block_blue closed=true isolated 00724e03ebf454a7
-tile floating_block_blue closed=true shadowMask=65 hash=1 beaa164ec77febce
-tile floating_block_blue closed=true shadowMask=128 hash=1 068b24d7ec69dd5c
-tile floating_block_yellow closed=true isolated a3ce9da776a1684f
-tile floating_block_yellow closed=true shadowMask=65 hash=1 afc063945391031c
-tile floating_block_yellow closed=true shadowMask=128 hash=1 97ec7f10445fc396
+tile floating_block_red closed=true isolated bc44171f9fdc1779
+tile floating_block_red closed=true shadowMask=65 hash=1 0b563974fcb1d2eb
+tile floating_block_red closed=true shadowMask=128 hash=1 750f31e822d20a4f
+tile floating_block_green closed=true isolated 6134fcea0fe982c6
+tile floating_block_green closed=true shadowMask=65 hash=1 07d726ecdc6df4f3
+tile floating_block_green closed=true shadowMask=128 hash=1 1e6e0b16c91a7901
+tile floating_block_blue closed=true isolated bc1281337c41e464
+tile floating_block_blue closed=true shadowMask=65 hash=1 4f8bbee89d352780
+tile floating_block_blue closed=true shadowMask=128 hash=1 4aeb4ed774286c0c
+tile floating_block_yellow closed=true isolated 96f1bf59d0ba4c0f
+tile floating_block_yellow closed=true shadowMask=65 hash=1 3d028f45d8c7f4b0
+tile floating_block_yellow closed=true shadowMask=128 hash=1 84bf7bef7b3a7ab9
 tile puppet_control closed=true isolated f3ac384d0cefe9ea
 tile puppet_control closed=true shadowMask=65 hash=1 be09af582ce57ac7
 tile puppet_control closed=true shadowMask=128 hash=1 4b5af0d713b32c9d
@@ -818,12 +818,12 @@ tile rail_junction closed=true shadowMask=128 hash=1 5879fd6a0a8d8fb0
 tile fish_gate closed=true isolated c0e668f3c1cd48d5
 tile fish_gate closed=true shadowMask=65 hash=1 4e49559c0e73738b
 tile fish_gate closed=true shadowMask=128 hash=1 b2c8b9ee027316df
-tile teleport_forward closed=true isolated b5a31768c50fcd8a
-tile teleport_forward closed=true shadowMask=65 hash=1 73ec9f8304427531
-tile teleport_forward closed=true shadowMask=128 hash=1 092fe39e1085e31e
-tile teleport_turning closed=true isolated 7453639d9417251c
-tile teleport_turning closed=true shadowMask=65 hash=1 8b216029163f9633
-tile teleport_turning closed=true shadowMask=128 hash=1 bd02239101e3cb9b
+tile teleport_forward closed=true isolated 76bb73b2c1899c2b
+tile teleport_forward closed=true shadowMask=65 hash=1 387c8a442071d790
+tile teleport_forward closed=true shadowMask=128 hash=1 cd1c205dfbd8f9cc
+tile teleport_turning closed=true isolated a182f639cbdaad2d
+tile teleport_turning closed=true shadowMask=65 hash=1 edeb91faa5f7a22b
+tile teleport_turning closed=true shadowMask=128 hash=1 3ffb327c745f5b44
 tile sand closed=true isolated fbcfeae88bd285cf
 tile sand closed=true shadowMask=65 hash=1 ef33c095e41330e9
 tile sand closed=true shadowMask=128 hash=1 0f1d59c7d278aba7
@@ -836,21 +836,21 @@ tile turtle_cc2 closed=true shadowMask=128 hash=1 e3446e9bbf4903c8
 tile flame_jet_cc2_off closed=true isolated 43ef45c54f809fec
 tile flame_jet_cc2_off closed=true shadowMask=65 hash=1 5244f9df53c10972
 tile flame_jet_cc2_off closed=true shadowMask=128 hash=1 18278df44ee2ef44
-tile flame_jet_cc2_on closed=true isolated 28646a9f0666a527
-tile flame_jet_cc2_on closed=true shadowMask=65 hash=1 772878c4fa789b96
-tile flame_jet_cc2_on closed=true shadowMask=128 hash=1 ff8092b16843eb3f
+tile flame_jet_cc2_on closed=true isolated b9a5d16bf9c291af
+tile flame_jet_cc2_on closed=true shadowMask=65 hash=1 f4e702c59c96c713
+tile flame_jet_cc2_on closed=true shadowMask=128 hash=1 b835940f2e9aaead
 tile block_barrier_floor closed=true isolated 7dde9dc0c31944cd
 tile block_barrier_floor closed=true shadowMask=65 hash=1 586741054fcd0c74
 tile block_barrier_floor closed=true shadowMask=128 hash=1 90f4082b18af4d17
 tile transmogrifier_cc2 closed=true isolated 0b7b27baf203f01c
 tile transmogrifier_cc2 closed=true shadowMask=65 hash=1 bd4a7f36f9393974
 tile transmogrifier_cc2 closed=true shadowMask=128 hash=1 2f834484c0c4738b
-tile teleport_random closed=true isolated 914f5b016e135b20
-tile teleport_random closed=true shadowMask=65 hash=1 93dd81d64d80bf4d
-tile teleport_random closed=true shadowMask=128 hash=1 60c781a48d37bb49
-tile teleport_red_cc2 closed=true isolated 45ae9604bdbce207
-tile teleport_red_cc2 closed=true shadowMask=65 hash=1 027664523d6871d2
-tile teleport_red_cc2 closed=true shadowMask=128 hash=1 8ae99bf3fcd0f6cc
+tile teleport_random closed=true isolated 499714004769fff1
+tile teleport_random closed=true shadowMask=65 hash=1 93333688697872cc
+tile teleport_random closed=true shadowMask=128 hash=1 03f99c77e1bd3a5b
+tile teleport_red_cc2 closed=true isolated bc64207db27d0688
+tile teleport_red_cc2 closed=true shadowMask=65 hash=1 242b94c7f2a207ac
+tile teleport_red_cc2 closed=true shadowMask=128 hash=1 a0a94e00a0506972
 tile dirt_3d closed=true isolated 6225347d889edcd2
 tile dirt_3d closed=true shadowMask=65 hash=1 32d1c2c245270254
 tile dirt_3d closed=true shadowMask=128 hash=1 1137b9cadd9c13ec
@@ -866,9 +866,9 @@ tile appearing_wall_any closed=true shadowMask=128 hash=1 12e1baa3228f8133
 tile slime_3d closed=true isolated fb66270dfbb7a97a
 tile slime_3d closed=true shadowMask=65 hash=1 98848f26bfd1227f
 tile slime_3d closed=true shadowMask=128 hash=1 626204886ce4a8d7
-tile teleport_red_cc2_off closed=true isolated fadb10477263d292
-tile teleport_red_cc2_off closed=true shadowMask=65 hash=1 c3fbc1371bd15f8b
-tile teleport_red_cc2_off closed=true shadowMask=128 hash=1 618347fedf4c00ce
+tile teleport_red_cc2_off closed=true isolated 3d9649dbdefd304f
+tile teleport_red_cc2_off closed=true shadowMask=65 hash=1 39039f6cb0c1e530
+tile teleport_red_cc2_off closed=true shadowMask=128 hash=1 7dfc7e3170e74904
 tile transmogrifier_cc2_off closed=true isolated 8dec38111c8631a4
 tile transmogrifier_cc2_off closed=true shadowMask=65 hash=1 899a9eb78edf18b1
 tile transmogrifier_cc2_off closed=true shadowMask=128 hash=1 d5945cea083c3589
