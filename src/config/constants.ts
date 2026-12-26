@@ -71,6 +71,8 @@ export const CONFIG_ENDPOINTS = {
   CITADEL_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/citadel-campaign.json`,
   IDEAS_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/ideas-levels.json`,
   IDEAS_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/ideas-campaign.json`,
+  DUNGEON_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/dungeon-levels.json`,
+  DUNGEON_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/dungeon-campaign.json`,
   TUTORIAL_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/tutorial-levels.json`,
   TUTORIAL_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/tutorial-campaign.json`,
   TEMPLATES: `${ENV_CONFIG.CONFIG_BASE_URL}/templates.json`
@@ -133,6 +135,8 @@ export const BUILTIN_PACK_IDS = {
   CITADEL: 'epoxy_citadel',
   /** Fifteen small levels, one idea each, in rooms that grow along the way. */
   IDEAS: 'epoxy_ideas',
+  /** First campaign chapter, set in a dungeon: ten stages of ten levels. */
+  DUNGEON: 'epoxy_dungeon',
   /** The tutorial, a room per mechanic: listed only while Playtest mode is on, until it is shown to everyone. */
   TUTORIAL: 'epoxy_tutorial',
   CUSTOM: 'epoxy_custom',
@@ -153,6 +157,9 @@ export const CITADEL_LEVEL_ID_PREFIX = 'epoxy_k_';
 
 /** Prefix every level id of the ideas pack carries, so its records never collide with other packs. */
 export const IDEAS_LEVEL_ID_PREFIX = 'epoxy_i_';
+
+/** Prefix every level id of the dungeon pack carries, so its records never collide with other packs. */
+export const DUNGEON_LEVEL_ID_PREFIX = 'epoxy_d_';
 
 /** Prefix every tutorial level id carries, so its records never collide with other packs. */
 export const TUTORIAL_LEVEL_ID_PREFIX = 'epoxy_t_';

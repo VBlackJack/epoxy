@@ -1414,6 +1414,9 @@
       "ideas": {
         "label": "Une idée à la fois"
       },
+      "dungeon": {
+        "label": "Campagne chapitre 1 : Le Donjon"
+      },
       "cc2_default_name": {
         "label": "Niveaux CC2 importés"
       }
@@ -8143,6 +8146,352 @@
       },
       "level_15": {
         "title": "Les deux gardiens"
+      }
+    }
+  },
+  "dungeon": {
+    "chapter": {
+      "1": {
+        "title": "Les Douves",
+        "subtitle": "Un bloc noyé devient un gué."
+      },
+      "2": {
+        "title": "La Herse",
+        "subtitle": "La herse reste ouverte tant qu'un poids tient sa plaque."
+      },
+      "3": {
+        "title": "Les Dalles usées",
+        "subtitle": "On n'y passe qu'une fois, puis un mur se dresse."
+      },
+      "4": {
+        "title": "La Ronde",
+        "subtitle": "Le garde marche droit devant lui, et parfois cela t'arrange."
+      },
+      "5": {
+        "title": "La Cloche d'alarme",
+        "subtitle": "Un coup de cloche, et tous les gardes font demi-tour."
+      },
+      "6": {
+        "title": "L'Arsenal",
+        "subtitle": "Une bombe emporte ce qui la touche."
+      },
+      "7": {
+        "title": "Terre et Gravier",
+        "subtitle": "La terre s'efface sous tes pas, le gravier arrête les gardes."
+      },
+      "8": {
+        "title": "Les Oubliettes",
+        "subtitle": "Le piège retient, le bouton brun libère."
+      },
+      "9": {
+        "title": "Les Rambardes",
+        "subtitle": "Une cloison fine arrête tout le monde, des deux côtés."
+      },
+      "10": {
+        "title": "Les Deux Sceaux",
+        "subtitle": "Deux couleurs, deux serrures, une seule sortie."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "La première pierre"
+      },
+      "level_2": {
+        "title": "Pas si vite"
+      },
+      "level_3": {
+        "title": "Deux rives"
+      },
+      "level_4": {
+        "title": "L'encombrant"
+      },
+      "level_5": {
+        "title": "L'antichambre"
+      },
+      "level_6": {
+        "title": "Les pieds au sec"
+      },
+      "level_7": {
+        "title": "Le compte n'y est pas"
+      },
+      "level_8": {
+        "title": "Le carrefour"
+      },
+      "level_9": {
+        "title": "Le mauvais côté"
+      },
+      "level_10": {
+        "title": "La grande douve"
+      },
+      "level_11": {
+        "title": "Le seuil"
+      },
+      "level_12": {
+        "title": "La petite soif"
+      },
+      "level_13": {
+        "title": "La guérite"
+      },
+      "level_14": {
+        "title": "Le portier"
+      },
+      "level_15": {
+        "title": "La cellule"
+      },
+      "level_16": {
+        "title": "À pas comptés"
+      },
+      "level_17": {
+        "title": "La poterne"
+      },
+      "level_18": {
+        "title": "La place prise"
+      },
+      "level_19": {
+        "title": "La veille"
+      },
+      "level_20": {
+        "title": "Le corps de garde"
+      },
+      "level_21": {
+        "title": "La marche fendue"
+      },
+      "level_22": {
+        "title": "Le pas de trop"
+      },
+      "level_23": {
+        "title": "Un seul appui"
+      },
+      "level_24": {
+        "title": "Chacun son chemin"
+      },
+      "level_25": {
+        "title": "La première marche"
+      },
+      "level_26": {
+        "title": "À portée de pied"
+      },
+      "level_27": {
+        "title": "Le pont de secours"
+      },
+      "level_28": {
+        "title": "La bonne prise"
+      },
+      "level_29": {
+        "title": "Le second passage"
+      },
+      "level_30": {
+        "title": "La salle des pas perdus"
+      },
+      "level_31": {
+        "title": "Halte"
+      },
+      "level_32": {
+        "title": "Plongeon"
+      },
+      "level_33": {
+        "title": "La grille tombe"
+      },
+      "level_34": {
+        "title": "L'intérim"
+      },
+      "level_35": {
+        "title": "Bon voyage"
+      },
+      "level_36": {
+        "title": "Deux sentinelles"
+      },
+      "level_37": {
+        "title": "La mare"
+      },
+      "level_38": {
+        "title": "La corniche"
+      },
+      "level_39": {
+        "title": "Avant la relève"
+      },
+      "level_40": {
+        "title": "Le capitaine"
+      },
+      "level_41": {
+        "title": "Volte-face"
+      },
+      "level_42": {
+        "title": "À l'étroit"
+      },
+      "level_43": {
+        "title": "Le guetteur"
+      },
+      "level_44": {
+        "title": "La tour de guet"
+      },
+      "level_45": {
+        "title": "Le silence"
+      },
+      "level_46": {
+        "title": "Le balancier"
+      },
+      "level_47": {
+        "title": "Le comité d'accueil"
+      },
+      "level_48": {
+        "title": "En miroir"
+      },
+      "level_49": {
+        "title": "La ronde de nuit"
+      },
+      "level_50": {
+        "title": "Le beffroi"
+      },
+      "level_51": {
+        "title": "Monnaie d'échange"
+      },
+      "level_52": {
+        "title": "Feu dans le dos"
+      },
+      "level_53": {
+        "title": "Faire place nette"
+      },
+      "level_54": {
+        "title": "En sursis"
+      },
+      "level_55": {
+        "title": "Le chemin de ronde"
+      },
+      "level_56": {
+        "title": "Le choix de la bombe"
+      },
+      "level_57": {
+        "title": "L'autre face"
+      },
+      "level_58": {
+        "title": "Au ras de l'eau"
+      },
+      "level_59": {
+        "title": "Sous la herse"
+      },
+      "level_60": {
+        "title": "La sainte-barbe"
+      },
+      "level_61": {
+        "title": "La motte"
+      },
+      "level_62": {
+        "title": "L'allée"
+      },
+      "level_63": {
+        "title": "Le messager"
+      },
+      "level_64": {
+        "title": "En droite ligne"
+      },
+      "level_65": {
+        "title": "La bonne mesure"
+      },
+      "level_66": {
+        "title": "Les deux cours"
+      },
+      "level_67": {
+        "title": "Le grand tour"
+      },
+      "level_68": {
+        "title": "Le perron"
+      },
+      "level_69": {
+        "title": "La digue"
+      },
+      "level_70": {
+        "title": "La basse-cour"
+      },
+      "level_71": {
+        "title": "La main secourable"
+      },
+      "level_72": {
+        "title": "Le sonneur"
+      },
+      "level_73": {
+        "title": "Le prisonnier utile"
+      },
+      "level_74": {
+        "title": "Le relais"
+      },
+      "level_75": {
+        "title": "Double peine"
+      },
+      "level_76": {
+        "title": "La corde"
+      },
+      "level_77": {
+        "title": "Le facteur"
+      },
+      "level_78": {
+        "title": "Coup de cloche au cachot"
+      },
+      "level_79": {
+        "title": "La nasse"
+      },
+      "level_80": {
+        "title": "Le cul-de-basse-fosse"
+      },
+      "level_81": {
+        "title": "Le bord à bord"
+      },
+      "level_82": {
+        "title": "Les apparences"
+      },
+      "level_83": {
+        "title": "L'enclos"
+      },
+      "level_84": {
+        "title": "Deux voisins"
+      },
+      "level_85": {
+        "title": "La ronde au balcon"
+      },
+      "level_86": {
+        "title": "Le recoin"
+      },
+      "level_87": {
+        "title": "La galerie"
+      },
+      "level_88": {
+        "title": "La palissade"
+      },
+      "level_89": {
+        "title": "Le paravent"
+      },
+      "level_90": {
+        "title": "Les remparts"
+      },
+      "level_91": {
+        "title": "Chacun sa place"
+      },
+      "level_92": {
+        "title": "La chambre close"
+      },
+      "level_93": {
+        "title": "Les jumelles"
+      },
+      "level_94": {
+        "title": "Le pas de la herse"
+      },
+      "level_95": {
+        "title": "Le verrou caché"
+      },
+      "level_96": {
+        "title": "Les otages"
+      },
+      "level_97": {
+        "title": "Le blason"
+      },
+      "level_98": {
+        "title": "Fausse monnaie"
+      },
+      "level_99": {
+        "title": "Le lest"
+      },
+      "level_100": {
+        "title": "Le maître du donjon"
       }
     }
   },

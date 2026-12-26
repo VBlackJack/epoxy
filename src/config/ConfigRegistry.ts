@@ -20,6 +20,7 @@ import {
   CONFIG_ENDPOINTS,
   CUSTOM_PACK_I18N_KEY,
   DEFAULT_LEVEL_PASSWORD,
+  DUNGEON_LEVEL_ID_PREFIX,
   ENV_CONFIG,
   EXCAVATION_LEVEL_ID_PREFIX,
   IDEAS_LEVEL_ID_PREFIX,
@@ -167,6 +168,8 @@ const REQUIRED_CONFIG_KEYS = {
   CITADEL_CAMPAIGN: ['chapters'],
   IDEAS_LEVELS: ['levels'],
   IDEAS_CAMPAIGN: ['chapters'],
+  DUNGEON_LEVELS: ['levels'],
+  DUNGEON_CAMPAIGN: ['chapters'],
   TUTORIAL_LEVELS: ['levels'],
   TUTORIAL_CAMPAIGN: ['chapters'],
   DAT_FORMAT: ['magicHeaders', 'rleMarkerByte', 'layerByteLength', 'fieldCodes', 'byteToElement'],
@@ -207,6 +210,10 @@ export interface ConfigBundle {
   ideasLevels?: PilotLevelsConfig;
   /** The chapters of the ideas pack; absent means none. */
   ideasCampaign?: CampaignConfig;
+  /** The levels of the dungeon pack; absent means no dungeon pack. */
+  dungeonLevels?: PilotLevelsConfig;
+  /** The chapters of the dungeon pack; absent means none. */
+  dungeonCampaign?: CampaignConfig;
   /** The levels of the tutorial pack; absent means no tutorial. */
   tutorialLevels?: PilotLevelsConfig;
   /** The chapters of the tutorial pack; absent means none. */
@@ -332,6 +339,9 @@ class ConfigRegistryService {
   private ideasCampaignConfig: CampaignConfig = { chapters: [] };
   private ideasBlueprints: LevelBlueprint[] = [];
   private ideasLevels: CompiledLevel[] = [];
+  private dungeonCampaignConfig: CampaignConfig = { chapters: [] };
+  private dungeonBlueprints: LevelBlueprint[] = [];
+  private dungeonLevels: CompiledLevel[] = [];
   private tutorialCampaignConfig: CampaignConfig = { chapters: [] };
   private tutorialBlueprints: LevelBlueprint[] = [];
   private tutorialLevels: CompiledLevel[] = [];
@@ -371,7 +381,7 @@ class ConfigRegistryService {
       () => [] as FetchedPack[]
     );
 
-    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, pilot, excavation, citadel, ideas, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
+    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, pilot, excavation, citadel, ideas, dungeon, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
       gamePromise,
       this.fetchJson<TilesConfig>(CONFIG_ENDPOINTS.TILES, REQUIRED_CONFIG_KEYS.TILES),
       this.fetchJson<Pick<TilesConfig, 'tiles'>>(CONFIG_ENDPOINTS.CC3D_TILES, REQUIRED_CONFIG_KEYS.CC3D_TILES),
@@ -384,6 +394,7 @@ class ConfigRegistryService {
       this.fetchOptionalExcavation(),
       this.fetchOptionalCitadel(),
       this.fetchOptionalIdeas(),
+      this.fetchOptionalDungeon(),
       this.fetchOptionalTutorial(),
       this.fetchJson<DatFormatConfig>(CONFIG_ENDPOINTS.DAT_FORMAT, REQUIRED_CONFIG_KEYS.DAT_FORMAT),
       this.fetchJson<MotifsConfig>(CONFIG_ENDPOINTS.MOTIFS, REQUIRED_CONFIG_KEYS.MOTIFS),
@@ -407,6 +418,8 @@ class ConfigRegistryService {
       citadelCampaign: citadel.campaign,
       ideasLevels: ideas.levels,
       ideasCampaign: ideas.campaign,
+      dungeonLevels: dungeon.levels,
+      dungeonCampaign: dungeon.campaign,
       tutorialLevels: tutorial.levels,
       tutorialCampaign: tutorial.campaign,
       datFormat,
@@ -713,6 +726,27 @@ class ConfigRegistryService {
     }
     this.ideasCampaignConfig = ideasCampaign;
     this.ideasBlueprints = ideasLevels.levels;
+    let dungeonLevels = bundle.dungeonLevels ?? { levels: [] };
+    let dungeonCampaign = bundle.dungeonCampaign ?? { chapters: [] };
+    const dungeonErrors = findPilotConfigErrors(
+      dungeonLevels.levels,
+      dungeonCampaign,
+      [
+        ...bundle.levels.levels.map((level) => level.id),
+        ...pilotLevels.levels.map((level) => level.id),
+        ...excavationLevels.levels.map((level) => level.id),
+        ...citadelLevels.levels.map((level) => level.id),
+        ...ideasLevels.levels.map((level) => level.id)
+      ],
+      DUNGEON_LEVEL_ID_PREFIX
+    );
+    if (dungeonErrors.length > 0) {
+      console.warn(`Dungeon pack ignored: ${dungeonErrors.join('; ')}`);
+      dungeonLevels = { levels: [] };
+      dungeonCampaign = { chapters: [] };
+    }
+    this.dungeonCampaignConfig = dungeonCampaign;
+    this.dungeonBlueprints = dungeonLevels.levels;
     let tutorialLevels = bundle.tutorialLevels ?? { levels: [] };
     let tutorialCampaign = bundle.tutorialCampaign ?? { chapters: [] };
     const tutorialErrors = findPilotConfigErrors(
@@ -723,7 +757,8 @@ class ConfigRegistryService {
         ...pilotLevels.levels.map((level) => level.id),
         ...excavationLevels.levels.map((level) => level.id),
         ...citadelLevels.levels.map((level) => level.id),
-        ...ideasLevels.levels.map((level) => level.id)
+        ...ideasLevels.levels.map((level) => level.id),
+        ...dungeonLevels.levels.map((level) => level.id)
       ],
       TUTORIAL_LEVEL_ID_PREFIX
     );
@@ -743,6 +778,7 @@ class ConfigRegistryService {
     this.excavationLevels = this.excavationBlueprints.map((bp) => this.compileBlueprint(bp));
     this.citadelLevels = this.citadelBlueprints.map((bp) => this.compileBlueprint(bp));
     this.ideasLevels = this.ideasBlueprints.map((bp) => this.compileBlueprint(bp));
+    this.dungeonLevels = this.dungeonBlueprints.map((bp) => this.compileBlueprint(bp));
     this.tutorialLevels = this.tutorialBlueprints.map((bp) => this.compileBlueprint(bp));
     this.ultimatePacks = [];
     this.proceduralLevels = [];
@@ -867,6 +903,20 @@ class ConfigRegistryService {
       return { levels, campaign };
     } catch (err) {
       console.warn(`Ideas pack unavailable: ${String(err)}`);
+      return {};
+    }
+  }
+
+  /** The dungeon pack is optional: without its files the game loads and the pack is simply absent. */
+  private async fetchOptionalDungeon(): Promise<{ levels?: PilotLevelsConfig; campaign?: CampaignConfig }> {
+    try {
+      const [levels, campaign] = await Promise.all([
+        this.fetchJson<PilotLevelsConfig>(CONFIG_ENDPOINTS.DUNGEON_LEVELS, REQUIRED_CONFIG_KEYS.DUNGEON_LEVELS),
+        this.fetchJson<CampaignConfig>(CONFIG_ENDPOINTS.DUNGEON_CAMPAIGN, REQUIRED_CONFIG_KEYS.DUNGEON_CAMPAIGN)
+      ]);
+      return { levels, campaign };
+    } catch (err) {
+      console.warn(`Dungeon pack unavailable: ${String(err)}`);
       return {};
     }
   }
@@ -1003,6 +1053,7 @@ class ConfigRegistryService {
       ...this.excavationPacks(),
       ...this.citadelPacks(),
       ...this.ideasPacks(),
+      ...this.dungeonPacks(),
       ...this.ultimatePacks,
       ...this.storedPacks
     ];
@@ -1148,6 +1199,35 @@ class ConfigRegistryService {
     return this.ideasCampaignConfig.chapters;
   }
 
+  /** The dungeon pack, when it holds at least one level. */
+  private dungeonPacks(): LevelPack[] {
+    if (this.dungeonLevels.length === 0) return [];
+    return [
+      {
+        id: BUILTIN_PACK_IDS.DUNGEON,
+        name: 'Campaign Chapter 1: The Dungeon',
+        i18nKey: 'app.packs.dungeon.label',
+        builtIn: true,
+        levels: this.dungeonLevels
+      }
+    ];
+  }
+
+  /** The levels of the dungeon pack, for the authoring tools and tests. */
+  public getDungeonLevels(): CompiledLevel[] {
+    return this.dungeonLevels;
+  }
+
+  /** The blueprints of the dungeon pack as loaded. */
+  public getDungeonBlueprints(): LevelBlueprint[] {
+    return this.dungeonBlueprints;
+  }
+
+  /** The chapters of the dungeon pack, in play order. */
+  public getDungeonChapters(): CampaignChapter[] {
+    return this.dungeonCampaignConfig.chapters;
+  }
+
   /**
    * Shows or hides the playtest-only packs, the pilot and the tutorial (they follow Playtest mode). Hiding
    * them while one is the active pack falls back to the campaign. Returns whether the visibility changed.
@@ -1191,6 +1271,7 @@ class ConfigRegistryService {
     if (this.activePackId === BUILTIN_PACK_IDS.EXCAVATION) return this.excavationCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.CITADEL) return this.citadelCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.IDEAS) return this.ideasCampaignConfig.chapters;
+    if (this.activePackId === BUILTIN_PACK_IDS.DUNGEON) return this.dungeonCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.TUTORIAL) return this.tutorialCampaignConfig.chapters;
     return [];
   }
