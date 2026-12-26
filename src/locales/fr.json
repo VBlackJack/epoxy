@@ -551,6 +551,20 @@
       }
     },
     "packs": {
+      "group": {
+        "chapters": {
+          "label": "Chapitres de la campagne"
+        },
+        "epoxy": {
+          "label": "Autres packs Epoxy"
+        },
+        "community": {
+          "label": "Packs communautaires"
+        },
+        "yours": {
+          "label": "Vos packs"
+        }
+      },
       "manager": {
         "title": {
           "label": "Mes packs"

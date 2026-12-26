@@ -17,7 +17,7 @@
 import { ConfigBundle, ConfigRegistry, type PackOperationResult } from './config/ConfigRegistry';
 import { isRemovablePack, removablePackIds } from './ui/importedPacks';
 import { deletionToastKey } from './ui/packManagerModel';
-import { BUILTIN_PACK_IDS, DIRECTION_VECTORS, HINT_LINKS_DEFAULT_SECONDS, PLAYTEST_ONLY_PACK_IDS } from './config/constants';
+import { BUILTIN_PACK_IDS, CAMPAIGN_CHAPTER_PACK_IDS, DIRECTION_VECTORS, HINT_LINKS_DEFAULT_SECONDS, PLAYTEST_ONLY_PACK_IDS } from './config/constants';
 import { parseNoticedPackIds } from './packs/cclpMigration';
 import { storedPackNotice } from './packs/storedPackNotices';
 import { isCellGrid } from './config/ConfigValidation';
@@ -83,7 +83,8 @@ import { showFatalErrorScreen } from './ui/fatalErrorScreen';
 import { PendingSwap, SWAP_DONE_KEY, SWAP_REFUSED_KEY, type SwapOutcome } from './ui/playerSwap';
 import { getMedalTier, medalLabelKey, MedalTier } from './ui/medals';
 import { progressLine, winActions, winFacts, winLines, type CardLine, type WinFacts, type WinSource } from './ui/endCard';
-import { campaignEnd, campaignOrderOf, type CampaignEnd } from './ui/campaignOrder';
+import { campaignEnd, campaignOrderOf, endOrderFor, type CampaignEnd } from './ui/campaignOrder';
+import { fillPackSelect, groupPacks } from './ui/packPicker';
 import { DelayedReveal } from './ui/delayedReveal';
 import { cellBox, cellStillAt, placeCard, type Box } from './ui/cardPlacement';
 import { ReplayScore } from './ui/replayScore';
@@ -1216,21 +1217,15 @@ class EpoxyApplication {
 
   private refreshPackSelector(): void {
     const activeId = ConfigRegistry.getActivePackId();
+    // A pack with no level cannot be played, so it is never offered here.
+    const groups = groupPacks(
+      ConfigRegistry.getAllPacks().filter((p) => p.levels.length > 0),
+      new Set((ConfigRegistry.getGame().ultimatePacks ?? []).map((descriptor) => descriptor.id))
+    );
+    const optionText = (pack: LevelPack): string =>
+      t('app.packs.selector_option.label', { name: this.getPackDisplayName(pack), count: pack.levels.length });
     for (const select of this.packSelects()) {
-      select.innerHTML = '';
-      // A pack with no level cannot be played, so it is never offered here.
-      for (const pack of ConfigRegistry.getAllPacks().filter((p) => p.levels.length > 0)) {
-        const opt = document.createElement('option');
-        opt.value = pack.id;
-        opt.textContent = t('app.packs.selector_option.label', {
-          name: this.getPackDisplayName(pack),
-          count: pack.levels.length
-        });
-        if (pack.id === activeId) {
-          opt.selected = true;
-        }
-        select.appendChild(opt);
-      }
+      fillPackSelect(select, groups, activeId, optionText, t);
     }
     this.updateProceduralSeedBox();
     this.updateManagerButton();
@@ -4482,9 +4477,10 @@ class EpoxyApplication {
   /** Where the card leads after the last level of an own campaign, null elsewhere. */
   private campaignEndNow(): CampaignEnd | null {
     if (this.isTestPlaying() || this.isEndlessActive() || !this.isOnLastLevel()) return null;
+    const packId = ConfigRegistry.getActivePackId();
     return campaignEnd({
-      order: campaignOrderOf(ConfigRegistry.getGame()),
-      packId: ConfigRegistry.getActivePackId(),
+      order: endOrderFor(packId, CAMPAIGN_CHAPTER_PACK_IDS, campaignOrderOf(ConfigRegistry.getGame())),
+      packId,
       levels: ConfigRegistry.getLevels(),
       records: this.highScores,
       isAvailable: (packId) => ConfigRegistry.getAllPacks().some((pack) => pack.id === packId && pack.levels.length > 0)

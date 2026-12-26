@@ -26,6 +26,15 @@ export function campaignOrderOf(config: unknown): string[] {
   return Array.isArray(order) ? order.filter((id): id is string => typeof id === 'string') : [];
 }
 
+/** The order the end card of a pack follows: the chapters lead to one another, the other packs follow the configured order. */
+export function endOrderFor(
+  packId: string,
+  chapterIds: readonly string[],
+  configuredOrder: readonly string[]
+): readonly string[] {
+  return chapterIds.includes(packId) ? chapterIds : configuredOrder;
+}
+
 export interface CampaignEndInput {
   order: readonly string[];
   packId: string;
