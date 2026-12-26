@@ -39,6 +39,7 @@ export interface TerrainFeatures {
   /** Teleporters by network: ungrouped ones share TELEPORT_UNGROUPED_KEY, the others their teleportGroup. */
   teleporterGroups: Map<string, GridPoint[]>;
   traps: GridPoint[];
+  cloneMachines: GridPoint[];
   animatedCells: AnimatedCell[];
   /** Cells whose tile gives off light. */
   litCells: AnimatedCell[];
@@ -73,6 +74,7 @@ export const EMPTY_TERRAIN_FEATURES: Readonly<TerrainFeatures> = {
   flameTargets: [],
   teleporterGroups: new Map(),
   traps: [],
+  cloneMachines: [],
   animatedCells: [],
   litCells: []
 };
@@ -127,6 +129,7 @@ export function collectTerrainFeatures(
     flameTargets: [],
     teleporterGroups: new Map(),
     traps: [],
+    cloneMachines: [],
     animatedCells: [],
     litCells: []
   };
@@ -143,6 +146,7 @@ export function collectTerrainFeatures(
         if (def.togglesTo) features.toggleWalls.push({ x, y });
         if (def.toggleChannel && def.channelTogglesTo) pushByChannel(features.channelWalls, def.toggleChannel, { x, y });
         if (def.flameTogglesTo) features.flameTargets.push({ x, y });
+        if (def.isCloneMachine) features.cloneMachines.push({ x, y });
         if (def.isTeleporter) {
           const key = teleportGroupKey(def);
           const group = features.teleporterGroups.get(key);

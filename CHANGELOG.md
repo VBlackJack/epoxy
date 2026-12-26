@@ -13,6 +13,10 @@ versions follow Semantic Versioning.
 - A new pack, "Campaign Chapter 1: The Dungeon": 100 levels in ten stages of ten, each stage built around one mechanism, with no time limit, each with a solution to watch.
 - A new pack, "One Idea at a Time": 15 small levels, one idea each, in rooms that grow along the way, with no time limit, each with a solution to watch.
 
+### Changed
+
+- A clone machine now stays visible under the block it copies, shows what it makes and the side its copies come out of, and its link line to the button shows; this includes imported Chip's Challenge 1 and 2 levels.
+
 ### Fixed
 
 - The Chip's Challenge 2 and 3D versions of the teleporters and the lit flame jet, in the 16-Bit and 32-Bit Retro styles, HD Neon and the Retro HD styles, no longer lose the moving picture of the tile they stand for, which often left plain floor and a small mark. The same goes for the water of floating blocks in those styles, the 3D ice corners in HD Neon and Retro HD, and the CC2 turtle in the two Retro styles, where floating blocks are also easier to see.

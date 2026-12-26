@@ -35,6 +35,7 @@ import { EngineSelector } from './core/EngineSelector';
 import { PlayEngine } from './core/PlayEngine';
 import { bootsRevealHiddenWalls, featuresFor } from './core/RulesetFeatures';
 import { PixelRenderer } from './render/PixelRenderer';
+import { showsCloneMachine } from './render/cloneMachineArt';
 import { parseQuality } from './render/renderSettings';
 import { LevelEditor, SavedLevelInfo } from './editor/LevelEditor';
 import { isEditableRuleset } from './editor/metadataFields';
@@ -4007,8 +4008,8 @@ class EpoxyApplication {
       else if (isCc3dId(ent.type)) parts.push(t(ConfigRegistry.getTile(ent.type).i18nKey));
     }
 
-    // A block hides the item and the terrain under it, so only its name is shown.
-    if (ent?.kind === 'block') {
+    // A block hides the item and the terrain under it, so only its name is shown; a clone machine stays visible.
+    if (ent?.kind === 'block' && !showsCloneMachine(this.engine.getLevel(), tileId)) {
       this.showInspectBadge(inspectEl, pt, parts);
       return;
     }
