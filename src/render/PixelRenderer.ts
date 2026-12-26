@@ -38,6 +38,7 @@ import {
   isCc3dId,
   paintCc3dBadge,
   paintCc3dFloatingBlock,
+  FLOATING_BLOCK_ALPHA,
   paintCc3dItem,
   paintCc3dMob,
   paintCc3dTerrain
@@ -134,6 +135,7 @@ import {
   retroTileLayers,
   RETRO_SPRITE_ANIMATED_TILES
 } from './retroCompose';
+import { FLOATING_BLOCK_COLORS, withLookAlikes } from './lookAlikeAnimation';
 import {
   createRetro16SpriteSource,
   findRetro32PaletteErrors,
@@ -233,10 +235,15 @@ const STYLE_PALETTE_INVALID_REPORT = 'Render style palette rejected, drawing wit
 const LOWEST_QUALITY: GraphicsQuality = QUALITY_LEVELS[QUALITY_LEVELS.length - 1];
 
 
+/** The animated sets of the shared drawing, each with the look-alikes of its members. */
+const MODERN_MOVING_TILES = withLookAlikes(MODERN_ANIMATED_TILES);
+const RETRO_MOVING_TILES = withLookAlikes(RETRO_ANIMATED_TILES);
+const RETRO_SPRITE_MOVING_TILES = withLookAlikes(RETRO_SPRITE_ANIMATED_TILES);
+
 const ANY_ANIMATED_TILES: ReadonlySet<string> = new Set([
-  ...MODERN_ANIMATED_TILES,
-  ...RETRO_ANIMATED_TILES,
-  ...RETRO_SPRITE_ANIMATED_TILES,
+  ...MODERN_MOVING_TILES,
+  ...RETRO_MOVING_TILES,
+  ...RETRO_SPRITE_MOVING_TILES,
   ...RUNEWARD_PAINTERS.animatedTiles
 ]);
 
@@ -322,11 +329,6 @@ const EPOXY_TO_CC3D_PAINTER: Readonly<Record<string, string>> = Object.fromEntri
   ['sand', SAND_PAINTER_ID],
   ...Object.entries(EPOXY_SHOT_PAINTERS)
 ]);
-
-/** Colour of each floating block tile: water with the block faint under the surface. */
-const FLOATING_BLOCK_COLORS: Readonly<Record<string, string>> = Object.fromEntries(
-  CHANNEL_PAINTER_COLORS.map((c) => [`floating_block_${c}`, c])
-);
 
 
 /** Outline of a block standing on a target, in tile units: inset from the block edge and width. */
@@ -1344,11 +1346,7 @@ export class PixelRenderer {
       sceneCtx.drawImage(this.terrainCache, originX, originY);
     }
 
-    const animatedTiles = desc.sprite === null
-      ? MODERN_ANIMATED_TILES
-      : lowRes
-        ? RETRO_SPRITE_ANIMATED_TILES
-        : RETRO_ANIMATED_TILES;
+    const animatedTiles = this.activeAnimatedTiles();
     const runewardAnimated = this.runewardPainters()?.animatedTiles;
     const hiddenCells = this.hiddenWallCells();
     const animNeighbours = this.animNeighbours;
@@ -1868,6 +1866,22 @@ export class PixelRenderer {
     return this.blockCells.has(y * this.blockCellsWidth + x);
   }
 
+  /**
+   * The tiles of the shared drawing that move in the active style. A style with Runeward painters keeps the plain sets:
+   * its look-alikes are painted once, with their mark.
+   */
+  private activeAnimatedTiles(): ReadonlySet<string> {
+    const plain = this.runewardPainters() !== null;
+    if (this.descriptor().sprite === null) return plain ? MODERN_ANIMATED_TILES : MODERN_MOVING_TILES;
+    if (this.retroSpritesReady() && !this.skinActive) return plain ? RETRO_SPRITE_ANIMATED_TILES : RETRO_SPRITE_MOVING_TILES;
+    return plain ? RETRO_ANIMATED_TILES : RETRO_MOVING_TILES;
+  }
+
+  /** Whether `pass` is the one that paints the cell of `tileId` last, where the mark of a look-alike goes. */
+  private paintsLast(tileId: string, pass: TilePass): boolean {
+    return pass === 'all' || (pass === 'animated') === this.activeAnimatedTiles().has(tileId);
+  }
+
   public drawTile(
     ctx: CanvasRenderingContext2D,
     tileId: string,
@@ -1933,7 +1947,7 @@ export class PixelRenderer {
     const terrainVariant = cc2VariantOf(CC2_TERRAIN_VARIANTS, tileId);
     if (terrainVariant) {
       this.drawTile(ctx, terrainVariant.base, x, y, size, isEditor, isClosedTrap, pass, neighbours);
-      if (pass !== 'animated' && drawsMark(terrainVariant.mark, { isEditor: isEditor || !this.inFrame, importedLevel: this.frameImportedLevel })) {
+      if (this.paintsLast(tileId, pass) && drawsMark(terrainVariant.mark, { isEditor: isEditor || !this.inFrame, importedLevel: this.frameImportedLevel })) {
         paintCc2Mark(ctx, terrainVariant.mark, x, y, size, paletteMarkColours(this.pal() as unknown as MarkPalette, terrainVariant.mark));
       }
       return;
@@ -1946,7 +1960,8 @@ export class PixelRenderer {
     const floatingColor = FLOATING_BLOCK_COLORS[tileId];
     if (floatingColor) {
       this.drawTile(ctx, 'water', x, y, size, isEditor, isClosedTrap, pass, neighbours);
-      if (pass !== 'animated') paintCc3dFloatingBlock(ctx, floatingColor, x, y, size, this.cc3dTools(ctx));
+      const alpha = this.descriptor().sprite === null ? FLOATING_BLOCK_ALPHA.vector : FLOATING_BLOCK_ALPHA.sprite;
+      if (this.paintsLast(tileId, pass)) paintCc3dFloatingBlock(ctx, floatingColor, x, y, size, this.cc3dTools(ctx), alpha);
       return;
     }
     if (isCc3dId(tileId)) {

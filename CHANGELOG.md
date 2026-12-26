@@ -14,6 +14,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- The Chip's Challenge 2 and 3D versions of the teleporters and the lit flame jet, in the 16-Bit and 32-Bit Retro styles, HD Neon and the Retro HD styles, no longer lose the moving picture of the tile they stand for, which often left plain floor and a small mark. The same goes for the water of floating blocks in those styles, the 3D ice corners in HD Neon and Retro HD, and the CC2 turtle in the two Retro styles, where floating blocks are also easier to see.
 - After a win, playing a Tile World solution to its end, or leaving a stored replay or a Tile World solution for another level, no longer takes the points of that win away. Restarting the level still does, and so does replaying it from the Levels window.
 - With no time limit, picking up a stopwatch or a time penalty no longer says that time was added or removed.
 - A converted Chuck's Challenge 3D level keeps its CC3D rules (pace, exit, replays) when it gets a new id: imported again from a file or a link, duplicated, copied to another pack, saved as a new level, or made with "Convert to Epoxy". Pack files and links now also keep them for levels converted by an older version; such a level still loses them when it is saved from the editor. Copies already made without these rules stay as they are.
