@@ -7,7 +7,7 @@ Cette page recense les mécanismes ajoutés après les archétypes de sanctuaire
 ## 0. Avant de commencer
 
 - **Règles Epoxy uniquement.** Tous les mécanismes ci-dessous sont joués par le moteur Epoxy. Un niveau Lynx ne peut pas les contenir, et un niveau CC3D natif a sa propre palette. Les nouveaux niveaux sont des niveaux Epoxy : le champ `Règles` de l'éditeur ne propose Lynx ou CC3D que pour un niveau existant de ce moteur, que l'on peut toujours repasser en Epoxy. La conversion CC3D et l'import CC2 produisent des niveaux aux règles Epoxy qui utilisent ces mécanismes.
-- **Formats de pack 13 à 21.** Les niveaux qui les utilisent s'écrivent au format de pack 13 (`PACK_JSON_VERSION_V13`) ; les mécanismes CC2 de la section 1.14 demandent le format de pack 14, et ceux des sections 1.15 et 2.3 le format de pack 15. Le format de pack 16 ajoute le bouton orange CC2 que tout acteur maintient enfoncé et le bloc de terre CC3D ; le format 17 ajoute le piège scellé qu'aucun bouton n'ouvre, les quatre blocs de couleur CC3D et les quatre coins de glace CC3D ; le format 18 ajoute la terre CC2 (tout bloc sauf le bloc de terre la tasse) et les formes CC2 franchissables des portes logiques et des compteurs ; le format 19 n'est écrit que pour un niveau à moteur CC2 dont un fil ou un bouton est relié à un sol de force ou une porte pivotante qui bascule sous tension ; le format 20 ajoute le panneau interdit vide et le panneau interdit du casque ; le format 21 ajoute le panneau interdit posé sur une bombe. Un pack s'écrit au plus haut format dont un de ses niveaux utilise les identifiants, et cette version lit les formats jusqu'à 21.
+- **Formats de pack 13 à 22.** Les niveaux qui les utilisent s'écrivent au format de pack 13 (`PACK_JSON_VERSION_V13`) ; les mécanismes CC2 de la section 1.14 demandent le format de pack 14, et ceux des sections 1.15 et 2.3 le format de pack 15. Le format de pack 16 ajoute le bouton orange CC2 que tout acteur maintient enfoncé et le bloc de terre CC3D ; le format 17 ajoute le piège scellé qu'aucun bouton n'ouvre, les quatre blocs de couleur CC3D et les quatre coins de glace CC3D ; le format 18 ajoute la terre CC2 (tout bloc sauf le bloc de terre la tasse) et les formes CC2 franchissables des portes logiques et des compteurs ; le format 19 n'est écrit que pour un niveau à moteur CC2 dont un fil ou un bouton est relié à un sol de force ou une porte pivotante qui bascule sous tension ; le format 20 ajoute le panneau interdit vide et le panneau interdit du casque ; le format 21 ajoute le panneau interdit posé sur une bombe ; le format 22 ajoute la glace mince. Un pack s'écrit au plus haut format dont un de ses niveaux utilise les identifiants, et cette version lit les formats jusqu'à 22.
 - **Placement.** Choisissez l'entrée dans la palette de l'éditeur (le champ de recherche liste chaque variante par son nom) et peignez-la. Les entrées qui existent en variantes (panneaux interdits, compteurs, portes pivotantes, portes pivotantes CC2, interrupteur) occupent une seule entrée de palette : `R` fait passer le pinceau d'une variante à l'autre de la famille, l'entrée montre la variante en main, et la pipette prend la variante sous le curseur.
 - **Rotation.** `R` fait tourner le pinceau dans le sens horaire (ou passe à la variante suivante). `Maj+R` tourne la créature ou la tourelle sous le curseur, un tampon flottant ou, pour une case de voies, ses voies d'un quart de tour.
 - **Liaisons.** `K` commence ou termine une liaison depuis le dispositif sous le curseur. La section Connexions de l'inspecteur liste ce que le dispositif commande et ce qui le commande, et la fiche "Comment fonctionnent les mécanismes" résume comment les parties de chaque mécanisme se trouvent.
@@ -208,6 +208,11 @@ Voir la section 1.13 : la règle est celle de CC2, jouée avec les règles Epoxy
 
 Les familles de variantes occupent une entrée chacune : panneaux interdits, compteurs, portes pivotantes, portes pivotantes CC2, interrupteur. `R` fait passer le pinceau d'une variante à l'autre de la famille, l'entrée montre la variante en main, la pipette prend la variante, et la recherche liste toujours chaque variante.
 
+### 3.5 Glace mince
+
+- **Ce que ça fait.** Porte le joueur ou un bloc une seule fois, puis cède et se change en eau derrière ce qui la quitte. Elle ne glisse pas : une glissade s'y arrête, et un bloc poussé dessus y reste sans la combler.
+- **Monstres.** La plupart n'y vont pas, fantômes et créatures CC3D qui traversent les tortues compris. Une créature CC3D qui coule les tortues qu'elle traverse brise aussi la glace mince sur laquelle elle démarre ; les blinkies la laissent intacte. Le feu follet passe au-dessus sans la briser.
+
 ## 4. Tableau récapitulatif
 
 | Mécanisme | Origine | Commande de l'éditeur |
@@ -227,4 +232,5 @@ Les familles de variantes occupent une entrée chacune : panneaux interdits, com
 | Porte des Poissons, téléporteurs avant et tournant | CC3D | Palette |
 | Rebondisseur, snappy, nibble, famille Blinky, limpy, limpa, omni, marcheur, jambes, famille Hurleur | CC3D | Palette, `Maj+R` |
 | Mur et sol violets, interrupteur, bouton noir, bouton d'impulsion gris, piège et jet de flammes à signal | Epoxy | Palette, `K` |
+| Glace mince | Epoxy | Palette |
 | Plusieurs joueurs | Règle CC2 | Outil Deuxième joueur, inspecteur de cellule, `R` / `Maj+R`, `V` pour échanger en jeu |

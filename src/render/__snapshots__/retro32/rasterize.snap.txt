@@ -70,6 +70,7 @@ default trap_open plain=0bcb30ab1a8e9adf swap=0bcb30ab1a8e9adf
 default trap_closed plain=dce7d17f2d8390f1 swap=dce7d17f2d8390f1
 default flame_jet_nozzle plain=dd35c69266f100a5 swap=dd35c69266f100a5
 default turtle plain=070ba3b236e6f3cc swap=070ba3b236e6f3cc
+default thin_ice plain=fc72bda8181ddbf9 swap=fc72bda8181ddbf9
 default ice plain=656da6b2dede1e0a swap=656da6b2dede1e0a
 default ice_nw plain=ff0af57f2f8f0808 swap=ff0af57f2f8f0808
 default ice_ne plain=f55555cb089fe80f swap=f55555cb089fe80f
@@ -341,6 +342,7 @@ cyber_neon trap_open plain=857b6eff86873c79 swap=857b6eff86873c79
 cyber_neon trap_closed plain=e64e3852a6d3a916 swap=e64e3852a6d3a916
 cyber_neon flame_jet_nozzle plain=dd35c69266f100a5 swap=dd35c69266f100a5
 cyber_neon turtle plain=070ba3b236e6f3cc swap=070ba3b236e6f3cc
+cyber_neon thin_ice plain=fc72bda8181ddbf9 swap=fc72bda8181ddbf9
 cyber_neon ice plain=656da6b2dede1e0a swap=656da6b2dede1e0a
 cyber_neon ice_nw plain=ff0af57f2f8f0808 swap=ff0af57f2f8f0808
 cyber_neon ice_ne plain=f55555cb089fe80f swap=f55555cb089fe80f
@@ -612,6 +614,7 @@ arctic_lab trap_open plain=a2bbe31e567da790 swap=a2bbe31e567da790
 arctic_lab trap_closed plain=a9536c66615c0a89 swap=a9536c66615c0a89
 arctic_lab flame_jet_nozzle plain=dd35c69266f100a5 swap=dd35c69266f100a5
 arctic_lab turtle plain=070ba3b236e6f3cc swap=070ba3b236e6f3cc
+arctic_lab thin_ice plain=fc72bda8181ddbf9 swap=fc72bda8181ddbf9
 arctic_lab ice plain=656da6b2dede1e0a swap=656da6b2dede1e0a
 arctic_lab ice_nw plain=d3f87800a722c2ea swap=d3f87800a722c2ea
 arctic_lab ice_ne plain=9a25491c91e8aca0 swap=9a25491c91e8aca0
@@ -883,6 +886,7 @@ magma_core trap_open plain=4a52b90e630966b8 swap=4a52b90e630966b8
 magma_core trap_closed plain=140e4f3151a13b73 swap=140e4f3151a13b73
 magma_core flame_jet_nozzle plain=dd35c69266f100a5 swap=dd35c69266f100a5
 magma_core turtle plain=070ba3b236e6f3cc swap=070ba3b236e6f3cc
+magma_core thin_ice plain=fc72bda8181ddbf9 swap=fc72bda8181ddbf9
 magma_core ice plain=656da6b2dede1e0a swap=656da6b2dede1e0a
 magma_core ice_nw plain=951f707f18902a55 swap=951f707f18902a55
 magma_core ice_ne plain=07f70581946c3269 swap=07f70581946c3269
@@ -1154,6 +1158,7 @@ lynx_lcd trap_open plain=504ed41a7b7ac869 swap=504ed41a7b7ac869
 lynx_lcd trap_closed plain=adb8db1c11d017d6 swap=adb8db1c11d017d6
 lynx_lcd flame_jet_nozzle plain=dd35c69266f100a5 swap=dd35c69266f100a5
 lynx_lcd turtle plain=070ba3b236e6f3cc swap=070ba3b236e6f3cc
+lynx_lcd thin_ice plain=fc72bda8181ddbf9 swap=fc72bda8181ddbf9
 lynx_lcd ice plain=656da6b2dede1e0a swap=656da6b2dede1e0a
 lynx_lcd ice_nw plain=0972974dfa2f0d0a swap=0972974dfa2f0d0a
 lynx_lcd ice_ne plain=17f7a573cce49022 swap=17f7a573cce49022

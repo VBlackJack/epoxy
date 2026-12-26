@@ -386,6 +386,9 @@ export const FORWARD_ELSE_DRAW_PATTERN = 'forward_else_draw';
 /** Id of the turtle tile: a floor that sinks into water behind whoever leaves it. */
 export const TURTLE_TILE_ID = 'turtle';
 
+/** Id of the thin ice tile (pack format 22): a floor that breaks into water behind whoever leaves it. Monsters stay off it. */
+export const THIN_ICE_TILE_ID = 'thin_ice';
+
 /** Template cloned by a clone link whose cloner has no entity sitting on it. */
 export const DEFAULT_CLONE_TEMPLATE_TYPE = 'dirt_block';
 

@@ -243,6 +243,19 @@ describe.each(LIGHT_STYLES)('$id board', (row) => {
     }
   });
 
+  it('draws thin ice from its own water and ice cells, the ice clipped to the floe', () => {
+    const of = renderer(row.id);
+    for (const pass of ['static', 'animated'] as const) {
+      const lines = drawn(of, 'thin_ice', PLAIN, pass);
+      const names = cellNames(lines);
+      expect(names[0], pass).toBe('water');
+      expect(names.at(-1), pass).toBe('ice');
+      const clip = lines.indexOf('clip()');
+      expect(clip, pass).toBeGreaterThan(0);
+      expect(lines.findIndex((line) => line.startsWith('drawImage(cell:ice'))).toBeGreaterThan(clip);
+    }
+  });
+
   it('draws every cell of its sheet and names no other', () => {
     const tables = composed(row);
     const names = new Set<string>();

@@ -1,0 +1,174 @@
+{
+  "chapters": [
+    {
+      "id": "icefield_chapter_1",
+      "titleKey": "icefield.chapter.1.title",
+      "subtitleKey": "icefield.chapter.1.subtitle",
+      "levels": [
+        "epoxy_f_1",
+        "epoxy_f_2",
+        "epoxy_f_3",
+        "epoxy_f_4",
+        "epoxy_f_5",
+        "epoxy_f_6",
+        "epoxy_f_7",
+        "epoxy_f_8",
+        "epoxy_f_9",
+        "epoxy_f_10"
+      ]
+    },
+    {
+      "id": "icefield_chapter_2",
+      "titleKey": "icefield.chapter.2.title",
+      "subtitleKey": "icefield.chapter.2.subtitle",
+      "levels": [
+        "epoxy_f_11",
+        "epoxy_f_12",
+        "epoxy_f_13",
+        "epoxy_f_14",
+        "epoxy_f_15",
+        "epoxy_f_16",
+        "epoxy_f_17",
+        "epoxy_f_18",
+        "epoxy_f_19",
+        "epoxy_f_20"
+      ]
+    },
+    {
+      "id": "icefield_chapter_3",
+      "titleKey": "icefield.chapter.3.title",
+      "subtitleKey": "icefield.chapter.3.subtitle",
+      "levels": [
+        "epoxy_f_21",
+        "epoxy_f_22",
+        "epoxy_f_23",
+        "epoxy_f_24",
+        "epoxy_f_25",
+        "epoxy_f_26",
+        "epoxy_f_27",
+        "epoxy_f_28",
+        "epoxy_f_29",
+        "epoxy_f_30"
+      ]
+    },
+    {
+      "id": "icefield_chapter_4",
+      "titleKey": "icefield.chapter.4.title",
+      "subtitleKey": "icefield.chapter.4.subtitle",
+      "levels": [
+        "epoxy_f_31",
+        "epoxy_f_32",
+        "epoxy_f_33",
+        "epoxy_f_34",
+        "epoxy_f_35",
+        "epoxy_f_36",
+        "epoxy_f_37",
+        "epoxy_f_38",
+        "epoxy_f_39",
+        "epoxy_f_40"
+      ]
+    },
+    {
+      "id": "icefield_chapter_5",
+      "titleKey": "icefield.chapter.5.title",
+      "subtitleKey": "icefield.chapter.5.subtitle",
+      "levels": [
+        "epoxy_f_41",
+        "epoxy_f_42",
+        "epoxy_f_43",
+        "epoxy_f_44",
+        "epoxy_f_45",
+        "epoxy_f_46",
+        "epoxy_f_47",
+        "epoxy_f_48",
+        "epoxy_f_49",
+        "epoxy_f_50"
+      ]
+    },
+    {
+      "id": "icefield_chapter_6",
+      "titleKey": "icefield.chapter.6.title",
+      "subtitleKey": "icefield.chapter.6.subtitle",
+      "levels": [
+        "epoxy_f_51",
+        "epoxy_f_52",
+        "epoxy_f_53",
+        "epoxy_f_54",
+        "epoxy_f_55",
+        "epoxy_f_56",
+        "epoxy_f_57",
+        "epoxy_f_58",
+        "epoxy_f_59",
+        "epoxy_f_60"
+      ]
+    },
+    {
+      "id": "icefield_chapter_7",
+      "titleKey": "icefield.chapter.7.title",
+      "subtitleKey": "icefield.chapter.7.subtitle",
+      "levels": [
+        "epoxy_f_61",
+        "epoxy_f_62",
+        "epoxy_f_63",
+        "epoxy_f_64",
+        "epoxy_f_65",
+        "epoxy_f_66",
+        "epoxy_f_67",
+        "epoxy_f_68",
+        "epoxy_f_69",
+        "epoxy_f_70"
+      ]
+    },
+    {
+      "id": "icefield_chapter_8",
+      "titleKey": "icefield.chapter.8.title",
+      "subtitleKey": "icefield.chapter.8.subtitle",
+      "levels": [
+        "epoxy_f_71",
+        "epoxy_f_72",
+        "epoxy_f_73",
+        "epoxy_f_74",
+        "epoxy_f_75",
+        "epoxy_f_76",
+        "epoxy_f_77",
+        "epoxy_f_78",
+        "epoxy_f_79",
+        "epoxy_f_80"
+      ]
+    },
+    {
+      "id": "icefield_chapter_9",
+      "titleKey": "icefield.chapter.9.title",
+      "subtitleKey": "icefield.chapter.9.subtitle",
+      "levels": [
+        "epoxy_f_81",
+        "epoxy_f_82",
+        "epoxy_f_83",
+        "epoxy_f_84",
+        "epoxy_f_85",
+        "epoxy_f_86",
+        "epoxy_f_87",
+        "epoxy_f_88",
+        "epoxy_f_89",
+        "epoxy_f_90"
+      ]
+    },
+    {
+      "id": "icefield_chapter_10",
+      "titleKey": "icefield.chapter.10.title",
+      "subtitleKey": "icefield.chapter.10.subtitle",
+      "levels": [
+        "epoxy_f_91",
+        "epoxy_f_92",
+        "epoxy_f_93",
+        "epoxy_f_94",
+        "epoxy_f_95",
+        "epoxy_f_96",
+        "epoxy_f_97",
+        "epoxy_f_98",
+        "epoxy_f_99",
+        "epoxy_f_100"
+      ]
+    }
+  ]
+}

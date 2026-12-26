@@ -7,6 +7,8 @@ versions follow Semantic Versioning.
 
 ### Added
 
+- A new terrain tile, thin ice: it carries the player or a block once, then turns to water behind whoever leaves it; monsters stay off it (pack format 22).
+- A new pack, "Campaign Chapter 2: The Ice Field": 100 levels in ten stages of ten, from "The Ice Rink" to "The Great Thaw", with no time limit, each with a solution to watch.
 - A new pack, "Campaign Chapter 1: The Dungeon": 100 levels in ten stages of ten, each stage built around one mechanism, with no time limit, each with a solution to watch.
 - A new pack, "One Idea at a Time": 15 small levels, one idea each, in rooms that grow along the way, with no time limit, each with a solution to watch.
 

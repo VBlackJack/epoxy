@@ -1401,6 +1401,27 @@
       ],
       "outline": true
     },
+    "thin_ice": {
+      "rows": [
+        "................",
+        "................",
+        "....tt..ot.tt...",
+        "..tttttouttttu..",
+        "..ttuuuouuuuuu..",
+        "...uuuuouuuuu...",
+        "..uuuuuuouuuuv..",
+        "..uuoouuouuuuv..",
+        "..uuuuoouoouuv..",
+        "...uuuouuuuoou..",
+        "..uuuouuuuuuuo..",
+        "..uuouuuvvuuvv..",
+        "....ov.vvv.vv...",
+        "................",
+        "................",
+        "................"
+      ],
+      "outline": true
+    },
     "ice": {
       "rows": [
         "tuuuuvuuuutuuuuv",

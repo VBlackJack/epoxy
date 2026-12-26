@@ -1417,6 +1417,9 @@
       "dungeon": {
         "label": "Campagne chapitre 1 : Le Donjon"
       },
+      "icefield": {
+        "label": "Campagne chapitre 2 : La Banquise"
+      },
       "cc2_default_name": {
         "label": "Niveaux CC2 importés"
       }
@@ -5366,6 +5369,12 @@
     "turtle": {
       "name": "Tortue (Coule Une Fois Quittée)"
     },
+    "thin_ice": {
+      "name": "Glace Mince (Cède Une Fois Quittée)",
+      "desc": {
+        "label": "Porte le joueur ou un bloc une seule fois, puis cède et se change en eau derrière ce qui la quitte. Elle ne glisse pas. Les monstres n'y vont pas."
+      }
+    },
     "socket": {
       "name": "Verrou de Puces"
     },
@@ -8492,6 +8501,352 @@
       },
       "level_100": {
         "title": "Le maître du donjon"
+      }
+    }
+  },
+  "icefield": {
+    "chapter": {
+      "1": {
+        "title": "La Patinoire",
+        "subtitle": "Sur la glace, tu glisses jusqu'au premier arrêt."
+      },
+      "2": {
+        "title": "Les Palets",
+        "subtitle": "Un bloc poussé sur la glace part sans toi."
+      },
+      "3": {
+        "title": "L'Élan",
+        "subtitle": "Arrive en glissant, et pousse plus loin."
+      },
+      "4": {
+        "title": "Les Virages",
+        "subtitle": "Un virage de glace te renvoie sur le côté."
+      },
+      "5": {
+        "title": "Le Gel",
+        "subtitle": "Un bloc de glace change l'eau en glace."
+      },
+      "6": {
+        "title": "Le Convoi",
+        "subtitle": "Les blocs de glace avancent à la file."
+      },
+      "7": {
+        "title": "La Patrouille blanche",
+        "subtitle": "Le garde aussi glisse, et il revient toujours."
+      },
+      "8": {
+        "title": "La Débâcle",
+        "subtitle": "La glace mince ne porte qu'une fois."
+      },
+      "9": {
+        "title": "Les Patins",
+        "subtitle": "Avec les patins, tu marches là où tout glisse."
+      },
+      "10": {
+        "title": "Le Grand Dégel",
+        "subtitle": "Tout ce que tu as appris, mélangé."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "Premier élan"
+      },
+      "level_2": {
+        "title": "L'arrêt de terre"
+      },
+      "level_3": {
+        "title": "Le bout de la piste"
+      },
+      "level_4": {
+        "title": "Juste sous la sortie"
+      },
+      "level_5": {
+        "title": "Le bloc de l'île"
+      },
+      "level_6": {
+        "title": "Debout sur la glace"
+      },
+      "level_7": {
+        "title": "Deux dalles, un sens"
+      },
+      "level_8": {
+        "title": "Au croisement"
+      },
+      "level_9": {
+        "title": "L'escale obligée"
+      },
+      "level_10": {
+        "title": "La grande patinoire"
+      },
+      "level_11": {
+        "title": "Le premier palet"
+      },
+      "level_12": {
+        "title": "Le quai balayé"
+      },
+      "level_13": {
+        "title": "Le coin de rue"
+      },
+      "level_14": {
+        "title": "La ligne minée"
+      },
+      "level_15": {
+        "title": "Aller-retour"
+      },
+      "level_16": {
+        "title": "L'arrêt fabriqué"
+      },
+      "level_17": {
+        "title": "Sonner de loin"
+      },
+      "level_18": {
+        "title": "Après toi"
+      },
+      "level_19": {
+        "title": "Par les deux bouts"
+      },
+      "level_20": {
+        "title": "La grande glissade"
+      },
+      "level_21": {
+        "title": "Coup d'épaule"
+      },
+      "level_22": {
+        "title": "Le passeur"
+      },
+      "level_23": {
+        "title": "Dans son sillage"
+      },
+      "level_24": {
+        "title": "Une case de trop"
+      },
+      "level_25": {
+        "title": "L'îlot"
+      },
+      "level_26": {
+        "title": "Chaise musicale"
+      },
+      "level_27": {
+        "title": "Sans escale"
+      },
+      "level_28": {
+        "title": "La dalle du milieu"
+      },
+      "level_29": {
+        "title": "Retenu au bord"
+      },
+      "level_30": {
+        "title": "Le butoir"
+      },
+      "level_31": {
+        "title": "Le bon côté du virage"
+      },
+      "level_32": {
+        "title": "Le palet coudé"
+      },
+      "level_33": {
+        "title": "Le dos rond"
+      },
+      "level_34": {
+        "title": "La chicane"
+      },
+      "level_35": {
+        "title": "Demi-tour"
+      },
+      "level_36": {
+        "title": "Le tour complet"
+      },
+      "level_37": {
+        "title": "Par l'intérieur"
+      },
+      "level_38": {
+        "title": "L'entrée de côté"
+      },
+      "level_39": {
+        "title": "L'attelage en courbe"
+      },
+      "level_40": {
+        "title": "Le grand toboggan"
+      },
+      "level_41": {
+        "title": "L'eau prend"
+      },
+      "level_42": {
+        "title": "À chacun son eau"
+      },
+      "level_43": {
+        "title": "Pas avant le second"
+      },
+      "level_44": {
+        "title": "La piste sur mesure"
+      },
+      "level_45": {
+        "title": "À double usage"
+      },
+      "level_46": {
+        "title": "L'eau qui protège"
+      },
+      "level_47": {
+        "title": "Le coude de terre"
+      },
+      "level_48": {
+        "title": "L'élan retrouvé"
+      },
+      "level_49": {
+        "title": "Dans la foulée"
+      },
+      "level_50": {
+        "title": "La grande gelée"
+      },
+      "level_51": {
+        "title": "À deux"
+      },
+      "level_52": {
+        "title": "Le carambolage"
+      },
+      "level_53": {
+        "title": "Détacher un wagon"
+      },
+      "level_54": {
+        "title": "Deux dalles d'un coup"
+      },
+      "level_55": {
+        "title": "Le wagon de tête"
+      },
+      "level_56": {
+        "title": "L'intrus"
+      },
+      "level_57": {
+        "title": "Le carreau"
+      },
+      "level_58": {
+        "title": "Le dernier traverse"
+      },
+      "level_59": {
+        "title": "Le tir d'angle"
+      },
+      "level_60": {
+        "title": "Former le convoi"
+      },
+      "level_61": {
+        "title": "Il revient toujours"
+      },
+      "level_62": {
+        "title": "La porte de terre"
+      },
+      "level_63": {
+        "title": "Le renvoi"
+      },
+      "level_64": {
+        "title": "Retour de flamme"
+      },
+      "level_65": {
+        "title": "La place chaude"
+      },
+      "level_66": {
+        "title": "Un pont pour lui"
+      },
+      "level_67": {
+        "title": "La porte de son choix"
+      },
+      "level_68": {
+        "title": "Le tourniquet"
+      },
+      "level_69": {
+        "title": "Le seul arrêt"
+      },
+      "level_70": {
+        "title": "L'un part, l'autre revient"
+      },
+      "level_71": {
+        "title": "L'eau qu'on fabrique"
+      },
+      "level_72": {
+        "title": "Le boomerang"
+      },
+      "level_73": {
+        "title": "Face au mur"
+      },
+      "level_74": {
+        "title": "Pas de retour"
+      },
+      "level_75": {
+        "title": "Le bloc échoué"
+      },
+      "level_76": {
+        "title": "Le trou derrière soi"
+      },
+      "level_77": {
+        "title": "L'une cassée, l'autre non"
+      },
+      "level_78": {
+        "title": "Pour de bon"
+      },
+      "level_79": {
+        "title": "Après lui"
+      },
+      "level_80": {
+        "title": "Au coeur de l'anneau"
+      },
+      "level_81": {
+        "title": "Au vol"
+      },
+      "level_82": {
+        "title": "Il part, tu restes"
+      },
+      "level_83": {
+        "title": "Juste dessous"
+      },
+      "level_84": {
+        "title": "L'angle d'attaque"
+      },
+      "level_85": {
+        "title": "Le vestiaire"
+      },
+      "level_86": {
+        "title": "Le coude de glace"
+      },
+      "level_87": {
+        "title": "Les mains vides"
+      },
+      "level_88": {
+        "title": "Dans sa ligne"
+      },
+      "level_89": {
+        "title": "Préparer la piste"
+      },
+      "level_90": {
+        "title": "Les deux étangs"
+      },
+      "level_91": {
+        "title": "Le sceau bleu"
+      },
+      "level_92": {
+        "title": "La tête saute"
+      },
+      "level_93": {
+        "title": "Ce que laisse la bombe"
+      },
+      "level_94": {
+        "title": "La rambarde du quai"
+      },
+      "level_95": {
+        "title": "L'écluse"
+      },
+      "level_96": {
+        "title": "Il bloque la file"
+      },
+      "level_97": {
+        "title": "L'élan et le patin"
+      },
+      "level_98": {
+        "title": "Le quai partagé"
+      },
+      "level_99": {
+        "title": "Le trou qui sert trois fois"
+      },
+      "level_100": {
+        "title": "Le grand parcours"
       }
     }
   },

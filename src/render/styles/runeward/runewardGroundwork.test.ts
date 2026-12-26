@@ -87,6 +87,7 @@ describe('Runeward lot modules', () => {
     }
     for (const id of devices.ANIMATED) expect(RUNEWARD_PAINTERS.animatedTiles.has(id), id).toBe(true);
     expect(RUNEWARD_PAINTERS.animatedTiles.has('turtle')).toBe(true);
+    expect(RUNEWARD_PAINTERS.animatedTiles.has('thin_ice')).toBe(true);
   });
 });
 

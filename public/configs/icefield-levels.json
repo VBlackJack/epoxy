@@ -1,0 +1,5089 @@
+{
+  "levels": [
+    {
+      "id": "epoxy_f_1",
+      "number": 1,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_1.title",
+      "password": "SLIP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#.III..#",
+        "#IIIII.#",
+        "#IIII..#",
+        "#.IIIIW#",
+        "#.II.IE#",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWSSEE"
+    },
+    {
+      "id": "epoxy_f_2",
+      "number": 2,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_2.title",
+      "password": "SKID",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#EIIII###",
+        "#IIII..##",
+        "#..#...W#",
+        "##IIII.##",
+        "##.IIIWI#",
+        "##II.II.#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNENESSSWNWN"
+    },
+    {
+      "id": "epoxy_f_3",
+      "number": 3,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_3.title",
+      "password": "GLOW",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "###E###",
+        "###W###",
+        "##....#",
+        "#.I.II#",
+        "#I.II.#",
+        "#IIIII#",
+        "#.II.##",
+        "#######"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNENWSENWSWNENNN"
+    },
+    {
+      "id": "epoxy_f_4",
+      "number": 4,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_4.title",
+      "password": "CALM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#IIIIIIIE#",
+        "#IIIIIIII#",
+        "#IIIIIIII#",
+        "#II.II.II#",
+        "#I...IIII#",
+        "#....W.I.#",
+        "####.#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWSWSENESNWNESEN"
+    },
+    {
+      "id": "epoxy_f_5",
+      "number": 5,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_5.title",
+      "password": "SNOW",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#III.IIII.#",
+        "#IIIIIIIII#",
+        "#IIIIIIIII#",
+        "#IIIIE###.#",
+        "#IIIIW....#",
+        "####...##.#",
+        "######.II.#",
+        "###########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWSEWNESSSSWNSENNWWWWN"
+    },
+    {
+      "id": "epoxy_f_6",
+      "number": 6,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_6.title",
+      "password": "HAZE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "####.I.I.#",
+        "####.IIII#",
+        "####.III.#",
+        "####.IuI##",
+        "#EIW..I..#",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWWNNENWWSSSESWWWW"
+    },
+    {
+      "id": "epoxy_f_7",
+      "number": 7,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_7.title",
+      "password": "EDDY",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#....W##",
+        "#I#.III#",
+        "#I#..II#",
+        "#II#III#",
+        "#IIIIII#",
+        "#uIguI.#",
+        "#####E##",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEESWNSESWWNEEEES"
+    },
+    {
+      "id": "epoxy_f_8",
+      "number": 8,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_8.title",
+      "password": "COLD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##..#IIII#",
+        "##..WIII.#",
+        "###WIIIII#",
+        "###..#III#",
+        "####...I.#",
+        "####..####",
+        "####..####",
+        "#EIIW#####",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EESSSSENWNNNESWWEENWSSSSSW"
+    },
+    {
+      "id": "epoxy_f_9",
+      "number": 9,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_9.title",
+      "password": "DUSK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#I.I.I.I##",
+        "#IIIII.I##",
+        "#IIII#.I##",
+        "#IIIII.I.#",
+        "#IIIII.II#",
+        "#EIIII.II#",
+        "#W.......#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 7,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENESSSNNNWW...EESSSESWWWWWWWN"
+    },
+    {
+      "id": "epoxy_f_10",
+      "number": 10,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_10.title",
+      "password": "RINK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#####E######",
+        "#####.####.#",
+        "#####u.....#",
+        "###.IIIIII.#",
+        "#IIIII.IW.##",
+        "#IIIIIII.###",
+        "#II.I.I..###",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 10,
+          "y": 2,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NESWSEEENNWNEEEWWSWWNENSWSENNN"
+    },
+    {
+      "id": "epoxy_f_11",
+      "number": 11,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_11.title",
+      "password": "PUCK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#....III#",
+        "#....III#",
+        "#...III.#",
+        "#...III##",
+        "#...III##",
+        "####WIIE#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESSWNNWNEENESSE"
+    },
+    {
+      "id": "epoxy_f_12",
+      "number": 12,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_12.title",
+      "password": "DOCK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#IIEWd.##",
+        "#II#III##",
+        "#II.III##",
+        "#II.....#",
+        "#II.I.###",
+        "##..#####",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENENNSSWNEWSENENWWW"
+    },
+    {
+      "id": "epoxy_f_13",
+      "number": 13,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_13.title",
+      "password": "CURB",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "####.II.###",
+        "##...IIg###",
+        "#...#III###",
+        "#....III.##",
+        "#...#IIIIE#",
+        "#######WI.#",
+        "###########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWSWWSESENNWNEENESSEN"
+    },
+    {
+      "id": "epoxy_f_14",
+      "number": 14,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_14.title",
+      "password": "MINE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#####..####",
+        "#......####",
+        "#.####I####",
+        "#...##I####",
+        "#....IIIIW#",
+        "######.##E#",
+        "###########"
+      ],
+      "terrainOverrides": [],
+      "items": [
+        {
+          "id": "bomb",
+          "x": 6,
+          "y": 5
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWWNNEEEENESWWWWWSSSEEEES"
+    },
+    {
+      "id": "epoxy_f_15",
+      "number": 15,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_15.title",
+      "password": "BOLT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##W.##...#",
+        "##.II..#.#",
+        "#..II..#.#",
+        "#.II.....#",
+        "##IE######",
+        "##I#######",
+        "##.#######",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSSWWWWWNEWSEENENWSWNNES"
+    },
+    {
+      "id": "epoxy_f_16",
+      "number": 16,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_16.title",
+      "password": "STOP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "####....#",
+        "#.......#",
+        "#...IIII#",
+        "####IIII#",
+        "##EWIIW.#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNWWWSENESSNWWWSWWNEEEENESESWWW"
+    },
+    {
+      "id": "epoxy_f_17",
+      "number": 17,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_17.title",
+      "password": "PEAL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#..III-##",
+        "#..###.##",
+        "##..I...#",
+        "##......#",
+        "##.I###I#",
+        "##..IW#.#",
+        "#####E###",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNWWWWNWNE....SSEEESWWENWSWSSEES"
+    },
+    {
+      "id": "epoxy_f_18",
+      "number": 18,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_18.title",
+      "password": "LEAD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "###......##",
+        "##...III.##",
+        "##II.###IE#",
+        "#....###W.#",
+        "###########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENENESENWWWWSWSENSWNENEEEESSEN"
+    },
+    {
+      "id": "epoxy_f_19",
+      "number": 19,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_19.title",
+      "password": "ENDS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "##...#######",
+        "##.#I#######",
+        "#..I.II.I..#",
+        "#..#...I...#",
+        "#...###.####",
+        "###..#######",
+        "####E#######",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 9,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWSEEEEENWSWWWWNNWWSSWSSENWNESSESES"
+    },
+    {
+      "id": "epoxy_f_20",
+      "number": 20,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_20.title",
+      "password": "SLED",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##..IIII.#",
+        "#...IIIIW#",
+        "#...####I#",
+        "#...####I#",
+        "#I..####W#",
+        "#.Ig####E#",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [
+        {
+          "id": "bomb",
+          "x": 5,
+          "y": 2
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSWWNEESWWSSENNNWNEEWSSSWNNWNEENESSS"
+    },
+    {
+      "id": "epoxy_f_21",
+      "number": 21,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_21.title",
+      "password": "PUSH",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "#.III.#",
+        "#IIIII#",
+        "#.IIII#",
+        "#.I.I.#",
+        "#WE####",
+        "#######"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESWENWSSSE"
+    },
+    {
+      "id": "epoxy_f_22",
+      "number": 22,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_22.title",
+      "password": "BOAT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "##.II..#",
+        "#II.III#",
+        "#IIIIII#",
+        "#WI.I..#",
+        "#I.II.##",
+        "#E#.I.##",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSENWNEESWWWS"
+    },
+    {
+      "id": "epoxy_f_23",
+      "number": 23,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_23.title",
+      "password": "WISP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#..II#..#",
+        "#.IIIII.#",
+        "#.IIIIII#",
+        "#IIIIIII#",
+        "#IIEIIW.#",
+        "#.II....#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSSSEEEENNNWSW"
+    },
+    {
+      "id": "epoxy_f_24",
+      "number": 24,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_24.title",
+      "password": "MORE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#WI..III.#",
+        "#III.IIII#",
+        "#IIIIIIII#",
+        "#E#.IIII.#",
+        "###.III.I#",
+        "####.III.#",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNNEESSWNSENNWWWS"
+    },
+    {
+      "id": "epoxy_f_25",
+      "number": 25,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_25.title",
+      "password": "ISLE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##..WE####",
+        "#IIIII####",
+        "#.I.II...#",
+        "#IIIIIIII#",
+        "#IIIIIIII#",
+        "#.IIIIIII#",
+        "##...II..#",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NESEEENWWESWWNSWNEEE"
+    },
+    {
+      "id": "epoxy_f_26",
+      "number": 26,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_26.title",
+      "password": "SONG",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#######E#",
+        "#.II...W#",
+        "#..I....#",
+        "#IIIIIII#",
+        "#IIIIII##",
+        "####..###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWNWSEENEESWSWNWWNEEEEN"
+    },
+    {
+      "id": "epoxy_f_27",
+      "number": 27,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_27.title",
+      "password": "RUSH",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#..II..###",
+        "#..II..###",
+        "#..IIgI.##",
+        "#.IIIIIII#",
+        "#WIIIIIIE#",
+        "#.IIIIW.##",
+        "#..##...##",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SENEESSWWNWNNEESWWNWSSSSE"
+    },
+    {
+      "id": "epoxy_f_28",
+      "number": 28,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_28.title",
+      "password": "AXIS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#...###...#",
+        "#I..II.II.#",
+        "#II.###II##",
+        "#I..###II##",
+        "#I..##III##",
+        "#IIII#III##",
+        "#EIII#I.###",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNEEENWWSEESWWWSENSWNENWWS"
+    },
+    {
+      "id": "epoxy_f_29",
+      "number": 29,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_29.title",
+      "password": "HOLD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#..IIIIXWuI#",
+        "#.IIIIII.II#",
+        "#.I.III.##I#",
+        "#..IIII.##E#",
+        "#.IIII######",
+        "#&IIII######",
+        "############"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 1,
+          "buttonY": 6,
+          "trapX": 7,
+          "trapY": 1
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "WNNESENWESWNWSSSSNENEEEES"
+    },
+    {
+      "id": "epoxy_f_30",
+      "number": 30,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_30.title",
+      "password": "BUMP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "######EII.#",
+        "#IIIIIII#W#",
+        "#..IIIII..#",
+        "#IIIIIIII.#",
+        "#..IIIIII.#",
+        "#IIIIIIII.#",
+        "#.IIIII...#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 9,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWSWWNEEWSEEENNNSWNESENNNNW"
+    },
+    {
+      "id": "epoxy_f_31",
+      "number": 31,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_31.title",
+      "password": "BEND",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#IIIIII#",
+        "#II.I1.#",
+        "#II.I.I#",
+        "#II.I..#",
+        "#EIWI#.#",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SENSWNWSSW"
+    },
+    {
+      "id": "epoxy_f_32",
+      "number": 32,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_32.title",
+      "password": "HOOK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#.II.I.#",
+        "#.I..I.#",
+        "#I1I.I.#",
+        "#IIIIII#",
+        "#IWIIII#",
+        "#IEIIII#",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWWSEWNESESWWS"
+    },
+    {
+      "id": "epoxy_f_33",
+      "number": 33,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_33.title",
+      "password": "ARCS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##.....##",
+        "#II..I.##",
+        "#IIII.II#",
+        "#II.IIII#",
+        "#I..2III#",
+        "#II#WIIE#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NESWNWSSNNWSEEE"
+    },
+    {
+      "id": "epoxy_f_34",
+      "number": 34,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_34.title",
+      "password": "WIND",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#III.I.##",
+        "#IIIIIII#",
+        "#IIIIIII#",
+        "#EW2II.I#",
+        "#II3.I..#",
+        "#III....#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNESNWSSEEENWWWW"
+    },
+    {
+      "id": "epoxy_f_35",
+      "number": 35,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_35.title",
+      "password": "VEER",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#IIIEW.I##",
+        "#IIIIIII.#",
+        "##.II..I.#",
+        "#II.I.I..#",
+        "#IIIII3I4#",
+        "#IIIIIIII#",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWSEWNEESNWSWWNNW"
+    },
+    {
+      "id": "epoxy_f_36",
+      "number": 36,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_36.title",
+      "password": "LAPS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#1II2EIW#",
+        "#II.I#..#",
+        "#IIII...#",
+        "#3I.....#",
+        "###....##",
+        "######.##",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSWWNEESENWNESENNNW"
+    },
+    {
+      "id": "epoxy_f_37",
+      "number": 37,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_37.title",
+      "password": "CORE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#...######",
+        "#....III2#",
+        "#....###I#",
+        "#....II2I#",
+        "#E#####II#",
+        "###.III..#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNWWNNESSWSEENNEWNWWWS"
+    },
+    {
+      "id": "epoxy_f_38",
+      "number": 38,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_38.title",
+      "password": "DUCT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#..21....#",
+        "#...I....#",
+        "#...I#...#",
+        "#..I.#####",
+        "#..#E#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 1,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNNWNESEENEESWWWNSSNEENWS"
+    },
+    {
+      "id": "epoxy_f_39",
+      "number": 39,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_39.title",
+      "password": "TOWS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#.II....WE#",
+        "#...II.####",
+        "#.IIII#####",
+        "#III...####",
+        "#3I.#######",
+        "#...#######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 1,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNWSSNNEESWNENESWWWNEEEEEE"
+    },
+    {
+      "id": "epoxy_f_40",
+      "number": 40,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_40.title",
+      "password": "TUBE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#EW..III2#",
+        "###...III#",
+        "####.IIII#",
+        "##..IIIW4#",
+        "##.....###",
+        "#..I######",
+        "#...######",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NESESWNNWNEEWWSSSENWNEEEWWW"
+    },
+    {
+      "id": "epoxy_f_41",
+      "number": 41,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_41.title",
+      "password": "HARD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#.WWIIE#",
+        "#...IIW#",
+        "#...II.#",
+        "#..III.#",
+        "###.II##",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNWWSEEWSENN"
+    },
+    {
+      "id": "epoxy_f_42",
+      "number": 42,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_42.title",
+      "password": "EACH",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#..#E####",
+        "#..IW####",
+        "#.WIII..#",
+        "##.IIIII#",
+        "##.IIII.#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENWESWNSENWWNEEN"
+    },
+    {
+      "id": "epoxy_f_43",
+      "number": 43,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_43.title",
+      "password": "WAIT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#..WIIWE#",
+        "#IIIII###",
+        "#IIIII###",
+        "#I.III.##",
+        "#..III.##",
+        "#..III.##",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESSWNWNEWSENSWNEE"
+    },
+    {
+      "id": "epoxy_f_44",
+      "number": 44,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_44.title",
+      "password": "MADE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#E..######",
+        "##..WIII.#",
+        "#.I.IIIII#",
+        "#.IIIIIII#",
+        "#...IIIII#",
+        "##..IIIII#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNWSSENEWSSENNSWNENWW"
+    },
+    {
+      "id": "epoxy_f_45",
+      "number": 45,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_45.title",
+      "password": "BOTH",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#II..IIII#",
+        "#IIII.IIE#",
+        "#IIIIIII##",
+        "#IIIIIII##",
+        "#.I..III##",
+        "#IW..WI.##",
+        "#...W...##",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWSEENSWWNENESWSEESWWNE"
+    },
+    {
+      "id": "epoxy_f_46",
+      "number": 46,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_46.title",
+      "password": "WARD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#...WE###",
+        "#..III###",
+        "#..III..#",
+        "#.#.II..#",
+        "#...IIW##",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSSEESWNWWSSEENENWNNEE"
+    },
+    {
+      "id": "epoxy_f_47",
+      "number": 47,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_47.title",
+      "password": "MUCK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#..IIIII.#",
+        "#.II.I.I.#",
+        "#WIIIIIII#",
+        "#..IWII..#",
+        "#IIIIII###",
+        "#I.IWE####",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 7,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWEENWWSSEENEESWENWWSWSE"
+    },
+    {
+      "id": "epoxy_f_48",
+      "number": 48,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_48.title",
+      "password": "GUST",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "####..II.##",
+        "#IIIIIIIIE#",
+        "#.IIIIII..#",
+        "#IIII.#III#",
+        "#....W.III#",
+        "#####..III#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESWSEEEESWNSENWNEWSWWWNEEN"
+    },
+    {
+      "id": "epoxy_f_49",
+      "number": 49,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_49.title",
+      "password": "FLOW",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "###.III.###",
+        "#.#.......#",
+        "#.IIIWI...#",
+        "####I####.#",
+        "#EIWIIIII.#",
+        "####.######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SENNWSEEEWWWNESESWEESSW"
+    },
+    {
+      "id": "epoxy_f_50",
+      "number": 50,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_50.title",
+      "password": "GELS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#II#.II.IIII#",
+        "#I1.WWIIIIIW#",
+        "#II..#IIIIII#",
+        "#IIIIIIIEII4#",
+        "#I.II.I.IIII#",
+        "#IIIIIIIIIII#",
+        "#I#..I..IIII#",
+        "#############"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWWNNESWWNWEESWWWNENESWWNES"
+    },
+    {
+      "id": "epoxy_f_51",
+      "number": 51,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_51.title",
+      "password": "DUET",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#..I.####",
+        "#....WW.#",
+        "##I#I##E#",
+        "##...I.##",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNNWWSEEEES"
+    },
+    {
+      "id": "epoxy_f_52",
+      "number": 52,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_52.title",
+      "password": "PILE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#.I..######",
+        "#.I.IIIWWE#",
+        "#....######",
+        "#...#######",
+        "###########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWNWSESENWWNEE"
+    },
+    {
+      "id": "epoxy_f_53",
+      "number": 53,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_53.title",
+      "password": "UNIT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##...####",
+        "#....WI.#",
+        "#....##I#",
+        "#....#E.#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NENESSESWNNEESW"
+    },
+    {
+      "id": "epoxy_f_54",
+      "number": 54,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_54.title",
+      "password": "PLUS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "####...###",
+        "#...I....#",
+        "#.I.I.####",
+        "####I#####",
+        "###E.#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EESWSWWNEEEENWWSW"
+    },
+    {
+      "id": "epoxy_f_55",
+      "number": 55,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_55.title",
+      "password": "CART",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "###.I.2##",
+        "#....I..#",
+        "#...##W##",
+        "###.##.##",
+        "###.##.E#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEENEEWENWSSSNNEESSE"
+    },
+    {
+      "id": "epoxy_f_56",
+      "number": 56,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_56.title",
+      "password": "ODDS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#....#####",
+        "#.##.#####",
+        "#....WW.E#",
+        "#....II2##",
+        "#...W##.##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESSNNWWWSSEEEWSENEE"
+    },
+    {
+      "id": "epoxy_f_57",
+      "number": 57,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_57.title",
+      "password": "SPOT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#..IIII.##",
+        "#...###.##",
+        "#...###.##",
+        "#...II.W.#",
+        "#######.##",
+        "#######E##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 4,
+          "id": "hold_door_red_open"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "hold_door_red_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEWNNESSWSEEWNNNESSSS"
+    },
+    {
+      "id": "epoxy_f_58",
+      "number": 58,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_58.title",
+      "password": "LAST",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#...######",
+        "#...######",
+        "#..#######",
+        "#.....WW.#",
+        "#..#.#####",
+        "####.#####",
+        "####E#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWSWSSEWNNESWSEEEEWSSS"
+    },
+    {
+      "id": "epoxy_f_59",
+      "number": 59,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_59.title",
+      "password": "AIMS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#...III2##",
+        "#.#####I##",
+        "#W#.IIII.#",
+        "#......W##",
+        "#...###.##",
+        "#.....E###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 7,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENENWSWNNNNEEWWSSSEESSEEE"
+    },
+    {
+      "id": "epoxy_f_60",
+      "number": 60,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_60.title",
+      "password": "TRAM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#.IIII.#",
+        "#.####.#",
+        "#......#",
+        "#..###W#",
+        "#..###E#",
+        "#.....##",
+        "#.....##",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "hold_door_red_open"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "hold_door_red_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESSSESEENWWSWNNNWNEEWWNNESSS"
+    },
+    {
+      "id": "epoxy_f_61",
+      "number": 61,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_61.title",
+      "password": "OWLS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#......I#",
+        "#.##.#E##",
+        "#....####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEESSW............ENNEES"
+    },
+    {
+      "id": "epoxy_f_62",
+      "number": 62,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_62.title",
+      "password": "CLAY",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#....Id..#",
+        "#E#####.##",
+        "####....##",
+        "####...###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNWESSW........ENNWWWWWS"
+    },
+    {
+      "id": "epoxy_f_63",
+      "number": 63,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_63.title",
+      "password": "BOOM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#####.###",
+        "##..I..E#",
+        "##....###",
+        "#...#.###",
+        "###...###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 2,
+          "y": 2,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSEENNWWSW......NEEENEE"
+    },
+    {
+      "id": "epoxy_f_64",
+      "number": 64,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_64.title",
+      "password": "HEAT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#.....###",
+        "#####...#",
+        "#E*...II#",
+        "#####.#.#",
+        "#####...#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENNWWSNNWWW.............EEESSWWWW"
+    },
+    {
+      "id": "epoxy_f_65",
+      "number": 65,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_65.title",
+      "password": "WARM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#..III.WE#",
+        "#.####I###",
+        "#.I..#I###",
+        "#.##.#.###",
+        "#.##...###",
+        "#.-I..####",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 1,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 1,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWSWW.......ENNNWWNNEEEE"
+    },
+    {
+      "id": "epoxy_f_66",
+      "number": 66,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_66.title",
+      "password": "SPAR",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#.IWI2##",
+        "#-..#I##",
+        "###.#.##",
+        "#...####",
+        "#.#.I.E#",
+        "#...####",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 1,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESSWWSSEENNNNWW.........EESSSEE"
+    },
+    {
+      "id": "epoxy_f_67",
+      "number": 67,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_67.title",
+      "password": "PLUG",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#..######",
+        "#..I..WE#",
+        "#.I.I####",
+        "#..II.###",
+        "##....###",
+        "###..####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 2,
+          "dir": "W"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SE....SENWNNESWSESSENWNWNEEEEE"
+    },
+    {
+      "id": "epoxy_f_68",
+      "number": 68,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_68.title",
+      "password": "SPUN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#1X..III.I.#",
+        "#I##.###I#I#",
+        "#I&...##I#I#",
+        "#I##.II..#-#",
+        "#W##.##..###",
+        "#E##.II..###",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 2,
+          "buttonY": 3,
+          "trapX": 2,
+          "trapY": 1
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "SSENENWSSWNNNNSSEENES.......NWWWWWS"
+    },
+    {
+      "id": "epoxy_f_69",
+      "number": 69,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_69.title",
+      "password": "SOLE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#.IIIII.##",
+        "#.IIXII.##",
+        "#W#####.##",
+        "#..I.##&##",
+        "#...I&#.##",
+        "##.I.-#.E#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 2,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 7,
+          "buttonY": 4,
+          "trapX": 4,
+          "trapY": 2
+        },
+        {
+          "buttonX": 5,
+          "buttonY": 5,
+          "trapX": 4,
+          "trapY": 2
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "SEE....N....S.....N.....WES....WWNSENWSWNNNNESSS.....SSE"
+    },
+    {
+      "id": "epoxy_f_70",
+      "number": 70,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_70.title",
+      "password": "GOES",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "###.IId...#",
+        "########I-#",
+        "#E..#.I.I##",
+        "###I#...I.#",
+        "###dWII...#",
+        "###.#######",
+        "###.#######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 1,
+          "dir": "W"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 3,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNWSEWNESESWWWWEEENES......NWSWWWNWW"
+    },
+    {
+      "id": "epoxy_f_71",
+      "number": 71,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_71.title",
+      "password": "MELT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#....###",
+        "#I#.I.E#",
+        "#....###",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "thin_ice"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WENWSSWENEE"
+    },
+    {
+      "id": "epoxy_f_72",
+      "number": 72,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_72.title",
+      "password": "BEAM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##.#1II2#",
+        "#..II.#I#",
+        "#....##I#",
+        "####d##I#",
+        "####.II4#",
+        "####..I2#",
+        "#######E#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "thin_ice"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNNWWWNESEENSEE"
+    },
+    {
+      "id": "epoxy_f_73",
+      "number": 73,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_73.title",
+      "password": "FACE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#.I.-.#E#",
+        "#...#I#I#",
+        "#I##..#.#",
+        "#.###I#I#",
+        "#####.I4#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "thin_ice"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WEWWSWENWSNEEESSEN"
+    },
+    {
+      "id": "epoxy_f_74",
+      "number": 74,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_74.title",
+      "password": "VOID",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##.I....#",
+        "#..#.####",
+        "#I.II..##",
+        "#....#E##",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "thin_ice"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENSWWWNENEEEWWWSSEES"
+    },
+    {
+      "id": "epoxy_f_75",
+      "number": 75,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_75.title",
+      "password": "REEF",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#E#.I...#",
+        "#.#I##.I#",
+        "#...##.I#",
+        "#..I....#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "thin_ice"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENEESSNNESWNNNWWSWWNN"
+    },
+    {
+      "id": "epoxy_f_76",
+      "number": 76,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_76.title",
+      "password": "HOLE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###.######",
+        "#.I.II...#",
+        "#.I.##II##",
+        "###.II...#",
+        "###.######",
+        "#....E####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "thin_ice"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EENNNWNEEESWNWSSSSEE"
+    },
+    {
+      "id": "epoxy_f_77",
+      "number": 77,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_77.title",
+      "password": "HALF",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "####.######",
+        "#.....#####",
+        "#.###.I.###",
+        "#.IIIIIII.#",
+        "#####...I.#",
+        "#####I..###",
+        "#E....#####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "thin_ice"
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "id": "hold_door_red_open"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "thin_ice"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 7,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSESWNWSSNNESWENWSSWWWW"
+    },
+    {
+      "id": "epoxy_f_78",
+      "number": 78,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_78.title",
+      "password": "GOOD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#.II.######",
+        "#.I..##.I.#",
+        "####I##I#I#",
+        "#.II.II...#",
+        "####.##.I.#",
+        "####E######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 4,
+          "id": "thin_ice"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENNWSEWNESSENESWENWSWSS"
+    },
+    {
+      "id": "epoxy_f_79",
+      "number": 79,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_79.title",
+      "password": "WEST",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "##-II..####",
+        "##.##.#####",
+        "#.I.#.#####",
+        "#I.I..III.#",
+        "#...#.#####",
+        "##.I#E#####",
+        "##..#######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 4,
+          "id": "thin_ice"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 9,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WW.........SSSESWNSENNWSEWNESWNEESS"
+    },
+    {
+      "id": "epoxy_f_80",
+      "number": 80,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_80.title",
+      "password": "HOOP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "###1I2#####",
+        "###IEI##..#",
+        "###I.I#...#",
+        "#....4#...#",
+        "###I###I#I#",
+        "###.I-..I.#",
+        "###.###I###",
+        "#...III4###",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "thin_ice"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "id": "thin_ice"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 2,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEEENNNWSESWNWSSWWWNNEE......................WNNN"
+    },
+    {
+      "id": "epoxy_f_81",
+      "number": 81,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_81.title",
+      "password": "SNAP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#####E###",
+        "#####W###",
+        "#.III...#",
+        "#.##..#.#",
+        "#.IIIII.#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [
+        {
+          "id": "boots_ice",
+          "x": 3,
+          "y": 3
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSWNNEESENNN"
+    },
+    {
+      "id": "epoxy_f_82",
+      "number": 82,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_82.title",
+      "password": "LEFT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#..III.##",
+        "##..I.I##",
+        "###.II.I#",
+        "##I...IK#",
+        "##E######",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 1,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNESENWNNWSSSWWWS"
+    },
+    {
+      "id": "epoxy_f_83",
+      "number": 83,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_83.title",
+      "password": "DOWN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#WE#.I.#",
+        "#.#..KI#",
+        "#....I.#",
+        "#II#.###",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EENWSESWWWSWNNNE"
+    },
+    {
+      "id": "epoxy_f_84",
+      "number": 84,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_84.title",
+      "password": "KEEN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##.I..###",
+        "#..I2.I.#",
+        "#II1I...#",
+        "#.IK.##.#",
+        "##.####W#",
+        "#######E#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNWWSWSENEEENESSSS"
+    },
+    {
+      "id": "epoxy_f_85",
+      "number": 85,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_85.title",
+      "password": "COAT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "##.T..III.#",
+        "#....I.#K.#",
+        "#.I...#####",
+        "##I########",
+        "##WE#######",
+        "###########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENEEEESWNWWSWWWNWSSE"
+    },
+    {
+      "id": "epoxy_f_86",
+      "number": 86,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_86.title",
+      "password": "KNEE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#....IWWK#",
+        "#.#I.##.##",
+        "#.#I..#E##",
+        "#.#II#####",
+        "#....#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNNEEEEWWWWSWSENNEEESS"
+    },
+    {
+      "id": "epoxy_f_87",
+      "number": 87,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_87.title",
+      "password": "BARE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#...##WE#",
+        "#T.#I..##",
+        "#II..II.#",
+        "#II#II###",
+        "#..######",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [
+        {
+          "id": "boots_ice",
+          "x": 1,
+          "y": 4
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENWNESWSNEEESENWNESENNE"
+    },
+    {
+      "id": "epoxy_f_88",
+      "number": 88,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_88.title",
+      "password": "BRIM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###.#...E#",
+        "###..I-###",
+        "###.######",
+        "#.III.W###",
+        "##WI######",
+        "##.I..####",
+        "##.IIK####",
+        "##...#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 1,
+          "id": "hold_door_red_open"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 4,
+          "dir": "W"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNEESWSWWNNNNENNE..........ENEEE"
+    },
+    {
+      "id": "epoxy_f_89",
+      "number": 89,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_89.title",
+      "password": "COMB",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#####.E##",
+        "####..###",
+        "##.I.K.##",
+        "###III.##",
+        "##.WIWIu#",
+        "##.####T#",
+        "#..IIII.#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSSNWWNENESESSWEESSWNNENNNE"
+    },
+    {
+      "id": "epoxy_f_90",
+      "number": 90,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_90.title",
+      "password": "LOCH",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##I..I####",
+        "#II#I.####",
+        "#.IW.I##E#",
+        "##.I.I.IW#",
+        "##.##u####",
+        "#..IIT####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "id": "boots_ice",
+          "x": 5,
+          "y": 1
+        }
+      ],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EWSESWNNWWSWSENNEESSESSSWNNEEEN"
+    },
+    {
+      "id": "epoxy_f_91",
+      "number": 91,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_91.title",
+      "password": "BLUE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "###..#######",
+        "###...II.#E#",
+        "#.II..##I#I#",
+        "#...####I#I#",
+        "#....III..4#",
+        "#....III.###",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNEENNESESWNWSSESENEE"
+    },
+    {
+      "id": "epoxy_f_92",
+      "number": 92,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_92.title",
+      "password": "JUMP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#...###E###",
+        "#.#.###.###",
+        "#.#.###I###",
+        "#....IIWI.#",
+        "#..*#######",
+        "#..I#######",
+        "###.#######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNEESSSSNWWSSENWNEEEENN"
+    },
+    {
+      "id": "epoxy_f_93",
+      "number": 93,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_93.title",
+      "password": "DUST",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#...II.###",
+        "###.##.###",
+        "#...II*.E#",
+        "#...##I###",
+        "#...##I###",
+        "#...IIII.#",
+        "#...##3I.#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "id": "bomb",
+          "x": 4,
+          "y": 6
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENNWNNEESSWNWNEENNESSEE"
+    },
+    {
+      "id": "epoxy_f_94",
+      "number": 94,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_94.title",
+      "password": "PIER",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "###1II.######",
+        "###I##I######",
+        "#E.WII.II...#",
+        "###.II.II...#",
+        "#########...#",
+        "#########...#",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 10,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 10,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 6,
+          "y": 2,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "ENENNWWWWEESSENENWWWSWNWW"
+    },
+    {
+      "id": "epoxy_f_95",
+      "number": 95,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_95.title",
+      "password": "WEIR",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#.....II.##",
+        "#I#I####.##",
+        "#........W#",
+        "##.##I##IE#",
+        "##.II..I.##",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_open"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESEESWNSENWWNWWSEENEEWWSEEEEEES"
+    },
+    {
+      "id": "epoxy_f_96",
+      "number": 96,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_96.title",
+      "password": "FILE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "##..####.I-#",
+        "#.....IW.###",
+        "#..#I.II.###",
+        "#..I...II.E#",
+        "######...###",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 2,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EENENNE...WSSWNWSWNWNEEEESENSSWWNEE"
+    },
+    {
+      "id": "epoxy_f_97",
+      "number": 97,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_97.title",
+      "password": "GLEE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "##III#######",
+        "#..I.I..####",
+        "#T##II##.I.#",
+        "#.I.KIWI.#I#",
+        "###I######E#",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWSNNNWWSENESESSWNNWWWSSEEEENES"
+    },
+    {
+      "id": "epoxy_f_98",
+      "number": 98,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_98.title",
+      "password": "COVE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###E.....#",
+        "#..##-I#I#",
+        "#..###I#I#",
+        "#...WIW#I#",
+        "#..#.#g#I#",
+        "#..#.-...#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "hold_door_red_open"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 1,
+          "dir": "N"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSSSENWNEEWWNNESWSEEESSW.....EEENWWWS.....NWW"
+    },
+    {
+      "id": "epoxy_f_99",
+      "number": 99,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_99.title",
+      "password": "TRIO",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#####.....#",
+        "###..-....#",
+        "###I####.##",
+        "#.I.I.E#.##",
+        "#.#I####.##",
+        "#.#......##",
+        "#.....#####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "thin_ice"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 4,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSSEENEEENNNNENWWWSW..EEESSSSWWWWSWNSWWNNNEE"
+    },
+    {
+      "id": "epoxy_f_100",
+      "number": 100,
+      "theme": "cyber_neon",
+      "titleKey": "icefield.levels.level_100.title",
+      "password": "FINE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#.IIIWI2#",
+        "#####I#I#",
+        "#-###I#I#",
+        "#I#...#.#",
+        "#3....#.#",
+        "###.....#",
+        "#####.###",
+        "#####E###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 4,
+          "id": "hold_door_red_open"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 1,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SESENNSWWNESESEENNNSSWSEEWNWWW................EEESSS"
+    }
+  ]
+}

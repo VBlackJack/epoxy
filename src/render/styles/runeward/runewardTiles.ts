@@ -21,6 +21,7 @@
  */
 
 import { ConfigRegistry } from '../../../config/ConfigRegistry';
+import { THIN_ICE_TILE_ID } from '../../../core/coreConstants';
 import type { Direction, RunewardArtConfig, RunewardKeyColour } from '../../../core/types';
 import { iceBendGeometry } from '../../iceBend';
 import { teleporterGlyphKey } from '../../paletteKeys';
@@ -32,6 +33,7 @@ import {
   paintPocketPad,
   paintRelayPadTile,
   paintTeleport,
+  paintThinIce,
   paintTrap,
   type RunewardTeleportColour
 } from './runewardHazards';
@@ -254,6 +256,7 @@ const ICE_CORNER_IDS: readonly string[] = ['ice_nw', 'ice_ne', 'ice_sw', 'ice_se
 const HAZARD_TILES: Readonly<Record<string, RunewardTilePainter>> = Object.fromEntries([
   ['trap', TRAP_PAINTER],
   ['ice', ICE_PAINTER],
+  [THIN_ICE_TILE_ID, animatedTile(paintThinIce)],
   ...ICE_CORNER_IDS.map((id): [string, RunewardTilePainter] => [id, iceCornerTile(id)]),
   ...TELEPORT_IDS.map((id): [string, RunewardTilePainter] => [id, teleportTile(id)]),
   [POCKET_PAD_ID, POCKET_PAD_PAINTER],
@@ -264,9 +267,9 @@ const HAZARD_TILES: Readonly<Record<string, RunewardTilePainter>> = Object.fromE
   [CYCLE_FORCE_ID, forceTile(null, true)]
 ]);
 
-/** Tile ids whose painter has an animated pass: the liquids, the exit, the teleports and the force floors. */
+/** Tile ids whose painter has an animated pass: the liquids, the exit, the teleports, the force floors and thin ice. */
 const ANIMATED_TILE_IDS: readonly string[] = [
-  'water', 'fire', 'exit', ...TELEPORT_IDS, ...Object.keys(FORCE_DIRECTIONS), RANDOM_FORCE_ID, CYCLE_FORCE_ID
+  'water', 'fire', 'exit', ...TELEPORT_IDS, ...Object.keys(FORCE_DIRECTIONS), RANDOM_FORCE_ID, CYCLE_FORCE_ID, THIN_ICE_TILE_ID
 ];
 
 /** The turtle tile: it bobs on the water, so it has an animated pass. */

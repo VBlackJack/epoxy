@@ -648,7 +648,7 @@
       "immuneToFire": true,
       "avoidsFire": false,
       "passesSolidTiles": true,
-      "blockedByTiles": ["steel_wall", "clone_machine", "turtle", "turtle_cc2"],
+      "blockedByTiles": ["steel_wall", "clone_machine", "turtle", "turtle_cc2", "thin_ice"],
       "blockedByHazards": ["water"],
       "ignoresCellEdges": true,
       "ignoresFloorEffects": true,

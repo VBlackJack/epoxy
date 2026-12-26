@@ -371,6 +371,9 @@ tile gravel closed=true shadowMask=128 hash=1 867eba95290e018c
 tile turtle closed=true isolated e6fa3dad2e73fd4c
 tile turtle closed=true shadowMask=65 hash=1 b0dac680df384ebc
 tile turtle closed=true shadowMask=128 hash=1 668dd8b45347161b
+tile thin_ice closed=true isolated c546fcc728d9553c
+tile thin_ice closed=true shadowMask=65 hash=1 23df1514279e2805
+tile thin_ice closed=true shadowMask=128 hash=1 91907e9604ee4d7d
 tile socket closed=true isolated d99a85a69308a497
 tile socket closed=true shadowMask=65 hash=1 c95fafc756982abd
 tile socket closed=true shadowMask=128 hash=1 804b23e2cc40f9e7

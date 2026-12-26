@@ -15,6 +15,7 @@
  */
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
+import { THIN_ICE_TILE_ID } from '../core/coreConstants';
 import { ThemePalette } from '../core/types';
 import { paintColorGlyph } from './colorGlyph';
 import { ICE_BEND_BAND_WIDTH_TILE, ICE_BEND_RADIUS_TILE, IceBendGeometry, paintIceBend, QUARTER_TURN } from './iceBend';
@@ -24,6 +25,7 @@ import { THIN_BAR_MIN_PX_NEON, paintSignalDevice, paintHiddenWallMarker, paintNe
 import { paintPocketPad, buttonColor, teleportRingColor, drawKeyGlyph, drawForbiddenItem, drawFlameJetNozzle, drawTurtle, drawButtonGlyph, drawHintGlyph } from './pixelItemArt';
 import { paintLaserTile } from './pixelLaserArt';
 import { bandStops, GradientStop } from './styles/gradientBands';
+import { paintFloe } from './thinIceArt';
 import { hasAll, NEIGHBOUR, TileNeighbours } from './tileNeighbours';
 
 /** A gradient needs at least this many bands to be cut; offset of the stop that closes a gradient. */
@@ -126,6 +128,22 @@ function wallCornerRadii(wallMask: number, radius: number): [number, number, num
     openS && openE ? radius : 0,
     openS && openW ? radius : 0
   ];
+}
+
+/** The diagonal gradient of the modern ice over the cell. */
+function modernIceFill(
+  env: TerrainArtEnv,
+  ctx: CanvasRenderingContext2D,
+  pal: Record<string, string>,
+  x: number,
+  y: number,
+  size: number
+): CanvasGradient {
+  const iGrad = gradient(env, ctx.createLinearGradient(x, y, x + size, y + size));
+  iGrad.addColorStop(0, pal.modernIceTop);
+  iGrad.addColorStop(0.5, pal.modernIceMid);
+  iGrad.addColorStop(1, pal.modernIceBottom);
+  return iGrad;
 }
 
 /** What tells one wall mass from another: its two faces, its lit edge and whether its deep cells get a panel. */
@@ -424,15 +442,25 @@ export function drawModernTile(
       break;
     }
 
+    case THIN_ICE_TILE_ID: {
+      const wGrad = gradient(env, ctx.createLinearGradient(x, y, x + size, y + size));
+      wGrad.addColorStop(0, pal.modernWaterTop);
+      wGrad.addColorStop(1, pal.modernWaterBottom);
+      ctx.fillStyle = wGrad;
+      ctx.fillRect(x, y, size, size);
+      paintFloe(ctx, x, y, size, neighbours.hash, () => {
+        ctx.fillStyle = modernIceFill(env, ctx, pal, x, y, size);
+        ctx.fillRect(x, y, size, size);
+      }, pal.glyphInk);
+      break;
+    }
+
     case 'ice':
     case 'ice_nw':
     case 'ice_ne':
     case 'ice_sw':
     case 'ice_se': {
-      const iGrad = gradient(env, ctx.createLinearGradient(x, y, x + size, y + size));
-      iGrad.addColorStop(0, pal.modernIceTop);
-      iGrad.addColorStop(0.5, pal.modernIceMid);
-      iGrad.addColorStop(1, pal.modernIceBottom);
+      const iGrad = modernIceFill(env, ctx, pal, x, y, size);
       const bend = env.iceBend(tileId);
       if (bend) {
         paintIceBend(ctx, bend, x, y, size, 0, {

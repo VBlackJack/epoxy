@@ -21,7 +21,7 @@
  */
 
 import { CC2_ENTITY_ITEM_ART, CC2_ITEM_VARIANTS, cc2VariantOf } from './cc2Variants';
-import { SIGNAL_COUNTER_TILE_ID_PREFIX } from '../core/coreConstants';
+import { SIGNAL_COUNTER_TILE_ID_PREFIX, THIN_ICE_TILE_ID } from '../core/coreConstants';
 import { relativeTo } from '../core/lynx/directions';
 import { Direction, RelativeTurn, TileDefinition } from '../core/types';
 import {
@@ -129,6 +129,7 @@ export const RETRO_FRAME_COUNTS = {
 export const RETRO_SPRITE_ANIMATED_TILES: ReadonlySet<string> = new Set([
   'water',
   'turtle',
+  THIN_ICE_TILE_ID,
   'fire',
   'flame_jet_on',
   'flame_jet_wired_on',
@@ -371,6 +372,11 @@ export function retroTileLayers(input: RetroTileInput): RetroLayer[] {
       return [
         { name: `${RETRO_SPRITE_PREFIX.water}${retroFrame(RETRO_FRAME_COUNTS.water, phase)}` },
         { name: RETRO_SPRITE.turtle }
+      ];
+    case THIN_ICE_TILE_ID:
+      return [
+        { name: `${RETRO_SPRITE_PREFIX.water}${retroFrame(RETRO_FRAME_COUNTS.water, phase)}` },
+        { name: RETRO_SPRITE.thinIce }
       ];
     case 'fire':
       return [{ name: `${RETRO_SPRITE_PREFIX.fire}${retroFrame(RETRO_FRAME_COUNTS.fire, phase)}` }];

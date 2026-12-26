@@ -18,7 +18,7 @@ import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS } from '../../config/constants';
 import { isEdgeBlockedBetween } from '../EdgeRules';
 import { AudioManager } from '../../audio/AudioManager';
-import { EXIT_TILE_ID, FLOOR_TILE_ID, STONE_DEATH_REASON_KEY, STONE_SHOT_PAYLOAD, reflectOnMirror, spentBombItem, RECESSED_WALL_TILE_ID } from '../coreConstants';
+import { EXIT_TILE_ID, FLOOR_TILE_ID, STONE_DEATH_REASON_KEY, STONE_SHOT_PAYLOAD, reflectOnMirror, spentBombItem, RECESSED_WALL_TILE_ID, THIN_ICE_TILE_ID } from '../coreConstants';
 import { Direction, PlayerState, RuntimeEntity, Shot, ShotEffect } from '../types';
 import { isLitChargeItem } from './epoxyCharges';
 import { countDownShot, setShotCooldown } from './cc3dCountdown';
@@ -195,7 +195,7 @@ function enterCell(ctx: EpoxyContext, fromX: number, fromY: number, dir: Directi
  */
 const CC3D_MELTABLE_TILES: ReadonlySet<string> = new Set([
   FLOOR_TILE_ID, 'water', 'fire', 'ice', 'ice_corner_3d_nw', 'ice_corner_3d_ne', 'ice_corner_3d_sw', 'ice_corner_3d_se',
-  'force_n', 'force_e', 'force_s', 'force_w', 'force_cycle', EXIT_TILE_ID, 'slime_3d', 'turtle', 'dirt_3d', 'gravel', 'sand',
+  'force_n', 'force_e', 'force_s', 'force_w', 'force_cycle', EXIT_TILE_ID, 'slime_3d', 'turtle', THIN_ICE_TILE_ID, 'dirt_3d', 'gravel', 'sand',
   'teleport_forward', 'teleport_turning'
 ]);
 

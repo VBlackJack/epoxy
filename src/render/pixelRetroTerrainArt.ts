@@ -15,6 +15,7 @@
  */
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
+import { THIN_ICE_TILE_ID } from '../core/coreConstants';
 import { paintColorGlyph } from './colorGlyph';
 import { paintIceBend } from './iceBend';
 import { BLOCK_TARGET_COLOR_KEY, DEFAULT_COLOR_KEY, teleporterGlyphKey } from './paletteKeys';
@@ -23,6 +24,7 @@ import { THIN_BAR_MIN_PX_FLAT, paintSignalDevice, paintFlatPanelBars, paintHidde
 import { paintPocketPad, buttonColor, teleportRingColor, drawKeyGlyph, drawForbiddenItem, drawFlameJetNozzle, drawTurtle, drawButtonGlyph, drawHintGlyph } from './pixelItemArt';
 import { paintLaserTile } from './pixelLaserArt';
 import { APPEARING_WALL_TILE, BLOCK_TARGET_MARK, FLOOR_DETAIL_KINDS, FLOOR_DETAIL_KIND_SHIFT, FLOOR_VENT_SLATS, SIDE_SHADOW_RATIO, TELEPORT_GLYPH_RADIUS_TILE, traceForceCyclePinwheel } from './pixelModernTerrainArt';
+import { paintFloe } from './thinIceArt';
 import { NEIGHBOUR, TileNeighbours } from './tileNeighbours';
 
 /** Tiles the legacy flat retro drawer animates (HD Neon editor, icons and no-theme fallback). */
@@ -197,6 +199,16 @@ export function drawLegacyTile(
       ctx.fillStyle = pal.waterDeep;
       ctx.fillRect(x, y, size, size);
       drawTurtle(env, ctx, x, y, size, false);
+      break;
+    }
+
+    case THIN_ICE_TILE_ID: {
+      ctx.fillStyle = pal.waterDeep;
+      ctx.fillRect(x, y, size, size);
+      paintFloe(ctx, x, y, size, neighbours.hash, () => {
+        ctx.fillStyle = pal.iceBase;
+        ctx.fillRect(x, y, size, size);
+      }, pal.glyphInk);
       break;
     }
 
