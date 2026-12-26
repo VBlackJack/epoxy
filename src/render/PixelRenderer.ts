@@ -19,12 +19,13 @@ import { usesCc2Engine } from '../core/epoxy/ccRules';
 import { FORCE_FLOOR_SIGN_BACKDROP_COLOR, forceFloorSignBox, isForceFloorTile } from './forceFloorSign';
 import { BLOCK_TARGET_TILE_ID, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, PHASE_LINE_PATTERN, isNoSignItemId, STONE_ITEM_ID, TOGGLE_CHANNEL_COLORS } from '../core/coreConstants';
 import { PlayEngine } from '../core/PlayEngine';
-import { bootsRevealHiddenWalls, featuresFor } from '../core/RulesetFeatures';
+import { bootsRevealHiddenWalls, featuresFor, isPhasingEntityType } from '../core/RulesetFeatures';
 import { paintWiredMark } from './relayArt';
 import { WIRED_BASE_TILE, WIRED_LIT_JET_TILE, WIRED_TRAP_TILE } from './wiredArt';
-import { Direction, GraphicsStyle, GridPoint, PlayerCharacter, RunewardArtConfig, ThemePalette, TileDefinition } from '../core/types';
+import { Direction, GraphicsStyle, GridPoint, PlayerCharacter, RunewardArtConfig, RuntimeEntity, ThemePalette, TileDefinition } from '../core/types';
 import { BLOCK_ON_TARGET_COLOR_KEY, FX_COLOR_KEYS } from './paletteKeys';
 import { blockCellsKey, collectBlockCells } from './blockCover';
+import { MACHINE_PIECE_SCALE, cloneProduct, paintCloneMachineMarks, showsCloneMachine } from './cloneMachineArt';
 import {
   CC3D_MOB_BASES,
   EPOXY_MOB_BASES,
@@ -402,6 +403,8 @@ export class PixelRenderer {
   // Cells covered by pushable blocks this frame (key y * width + x); a block hides what is under it.
   private readonly blockCells: Set<number> = new Set();
   private blockCellsWidth: number = 0;
+  // The piece standing on each shown clone machine this frame, by cell key; it is drawn with its machine.
+  private readonly machineOccupants: Map<number, RuntimeEntity> = new Map();
   private hiddenLayerMarkers: boolean = HIDDEN_LAYER_MARKER_DEFAULT;
   private readonly panelLayerCache = new Map<string, readonly RetroLayer[]>();
   private lastLevelId: string = '';
@@ -1302,6 +1305,7 @@ export class PixelRenderer {
     const entities = engine.getEntities();
     this.blockCellsWidth = mapWidth;
     collectBlockCells(entities, mapWidth, this.blockCells);
+    this.collectMachineOccupants(engine, terrain, entities, mapWidth);
     this.poweredSignalCells = engine.getPoweredSignalCells?.();
     this.updateRailDrawCells(engine, mapWidth);
     this.counterValues = engine.getCounterValues?.();
@@ -1461,7 +1465,9 @@ export class PixelRenderer {
         const skinned = this.skinActive
           ? ((onTarget ? this.skinLoader?.getBlockOnTarget() : null) ?? this.skinLoader?.getEntity(ent.type) ?? null)
           : null;
-        if (skinned) {
+        if (this.machineOccupants.get(ent.y * mapWidth + ent.x) === ent) {
+          // Drawn smaller, with its machine, once every entity has moved.
+        } else if (skinned) {
           this.drawSkinLayers(sceneCtx, skinned, px, py, unit);
         } else {
           // A turret is drawn facing the way it fires, which is not the way it was pushed.
@@ -1477,6 +1483,8 @@ export class PixelRenderer {
         this.visualEntityPos.delete(uid);
       }
     }
+
+    this.drawCloneMachines(sceneCtx, engine, mapWidth, startTileX, endTileX, startTileY, endTileY, originX, originY, region, unit, lowRes);
 
     // Shots in flight sit in their cell, over the entities and under the player.
     for (const shot of engine.getShots?.() ?? []) {
@@ -1605,6 +1613,64 @@ export class PixelRenderer {
 
     const half = tilePixelSize / 2;
     this.drawIris(ctx, engine, playerPx + half, playerPy + half, tilePixelSize, frameScale, settings);
+  }
+
+  /**
+   * A clone machine is not covered by the piece standing on it: keeps that piece aside, to draw it on the machine,
+   * and takes the cell out of the covered ones so the machine, its hover and its link line show.
+   */
+  private collectMachineOccupants(engine: PlayEngine, terrain: string[][], entities: RuntimeEntity[], mapWidth: number): void {
+    this.machineOccupants.clear();
+    const level = engine.getLevel();
+    for (const ent of entities) {
+      if (!showsCloneMachine(level, terrain[ent.y]?.[ent.x]) || isPhasingEntityType(ent.type)) continue;
+      const cell = ent.y * mapWidth + ent.x;
+      // The engine takes the first one too.
+      if (!this.machineOccupants.has(cell)) this.machineOccupants.set(cell, ent);
+    }
+    for (const cell of this.machineOccupants.keys()) this.blockCells.delete(cell);
+  }
+
+  /** The piece each clone machine in view makes, at a reduced size on it, then the clamps and exit arrows. */
+  private drawCloneMachines(
+    ctx: CanvasRenderingContext2D,
+    engine: PlayEngine,
+    mapWidth: number,
+    startTileX: number,
+    endTileX: number,
+    startTileY: number,
+    endTileY: number,
+    originX: number,
+    originY: number,
+    region: { readonly x0: number; readonly y0: number },
+    unit: number,
+    lowRes: boolean
+  ): void {
+    for (const { x, y } of this.terrainFeatures.cloneMachines) {
+      if (x < startTileX || x > endTileX || y < startTileY || y > endTileY) continue;
+      const occupant = this.machineOccupants.get(y * mapWidth + x);
+      const product = cloneProduct(engine, x, y, occupant);
+      if (product === null) continue;
+      const px = originX + Math.floor((x - region.x0) * unit);
+      const py = originY + Math.floor((y - region.y0) * unit);
+      if (product.type !== null) {
+        const size = Math.round(unit * MACHINE_PIECE_SCALE);
+        // A piece on its way into the machine still glides, from where the entity loop has it.
+        const at = (occupant && this.visualEntityPos.get(occupant.uid)) ?? { x, y };
+        let left = px + (at.x - x) * unit + (unit - size) / 2;
+        let top = py + (at.y - y) * unit + (unit - size) / 2;
+        if (lowRes) {
+          left = Math.round(left);
+          top = Math.round(top);
+        }
+        const facing =
+          occupant?.facing ?? (product.dirs.length === 1 ? product.dirs[0] : (occupant?.dir ?? product.dirs[0]));
+        const skinned = this.skinActive ? (this.skinLoader?.getEntity(product.type) ?? null) : null;
+        if (skinned) this.drawSkinLayers(ctx, skinned, left, top, size);
+        else this.drawEntity(ctx, product.type, facing, left, top, size);
+      }
+      paintCloneMachineMarks(ctx, this.pal(), px, py, unit, product.dirs, lowRes);
+    }
   }
 
   /** The lighting the current style sets for itself, if it sets any. */

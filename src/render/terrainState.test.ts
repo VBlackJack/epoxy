@@ -137,4 +137,12 @@ describe('collectTerrainFeatures', () => {
     expect(features.toggleButtons).toEqual([]);
     expect(features.teleporterGroups.size).toBe(0);
   });
+
+  it('lists the clone machines', () => {
+    const features = collectTerrainFeatures([['floor', 'clone_machine'], ['clone_machine', 'wall']], new Set(), new Set(), tiles);
+    expect(features.cloneMachines).toEqual([
+      { x: 1, y: 0 },
+      { x: 0, y: 1 }
+    ]);
+  });
 });
