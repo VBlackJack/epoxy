@@ -38,7 +38,8 @@ import type { TileNeighbours } from './tileNeighbours';
 const TILE = 48;
 const FAR_TICK = 937;
 const PLAIN: TileNeighbours = { wallMask: 0, shadowMask: 0, hash: 6, cx: 2, cy: 3 };
-const MIRRORED: TileNeighbours = { ...PLAIN, hash: 7 };
+/** Only bit 0 of the hash differs from PLAIN: the same remainder modulo 3, so the same ice crack variant. */
+const MIRRORED: TileNeighbours = { ...PLAIN, hash: 9 };
 const OTHERS: readonly string[] = ['floor', 'ice', 'water', 'turtle'];
 /** The styles drawn with vectors: the sprite styles are compared through their composed layers. */
 const VECTOR_STYLES = RENDER_STYLES.filter((style) => style.sprite === null).map((style) => style.id);
@@ -60,8 +61,13 @@ function layers(tileId: string, pass: RetroPass, phase = 0, reducedMotion = fals
   return retroTileLayers(input);
 }
 
-function runeward(pass: RunewardTilePass, timeTick: number, reducedMotion: boolean, tileId = 'thin_ice'): string[] {
-  const art = ConfigRegistry.getGame().runewardArt!;
+function runeward(
+  pass: RunewardTilePass,
+  timeTick: number,
+  reducedMotion: boolean,
+  tileId = 'thin_ice',
+  art = ConfigRegistry.getGame().runewardArt!
+): string[] {
   const env: RunewardPaintEnv = { timeTick, signalPowered: false, reducedMotion, cache: new Map(), art };
   const { ctx, lines } = createRecordedContext();
   RUNEWARD_PAINTERS.tiles[tileId](ctx, 0, 0, TILE, pass, PLAIN, env, false, false);
@@ -94,10 +100,12 @@ describe('thin ice drawing', () => {
     for (const other of OTHERS) expect(pixels(other), other).not.toBe(pixels('thin_ice'));
   });
 
-  it('repaints the whole water and then the ice in the Runeward moving pass', () => {
-    const animated = body(runeward('animated', FAR_TICK, false));
-    const water = body(runeward('all', FAR_TICK, false, 'water'));
-    const ice = body(runeward('all', FAR_TICK, false, 'ice'));
+  it.each(['runeward', 'parchment'])('repaints the whole water and then the ice in the moving pass of %s', (variant) => {
+    const game = ConfigRegistry.getGame();
+    const art = variant === 'runeward' ? game.runewardArt! : game.runewardArtVariants![variant];
+    const animated = body(runeward('animated', FAR_TICK, false, 'thin_ice', art));
+    const water = body(runeward('all', FAR_TICK, false, 'water', art));
+    const ice = body(runeward('all', FAR_TICK, false, 'ice', art));
     expect(animated.startsWith(water)).toBe(true);
     expect(animated).toContain(ice);
   });

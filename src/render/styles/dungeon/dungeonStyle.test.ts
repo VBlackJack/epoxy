@@ -688,6 +688,24 @@ describe('dungeon objects, items and creatures', () => {
 });
 
 describe('workers and the painted art', () => {
+  /** The value imports of each source file already read, so that every walk shares one reading. */
+  const importsByFile = new Map<string, string[]>();
+
+  /** The source files a module imports by value. */
+  function importsOf(file: string): string[] {
+    let imports = importsByFile.get(file);
+    if (imports) return imports;
+    imports = [];
+    const source = readFileSync(file, 'utf8');
+    for (const match of source.matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:[^'";]*?\sfrom\s+)?['"](\.[^'"]+)['"]/gm)) {
+      const base = resolve(dirname(file), match[1]);
+      const found = [`${base}.ts`, join(base, 'index.ts'), base].find((path) => path.endsWith('.ts') && existsSync(path));
+      if (found) imports.push(found);
+    }
+    importsByFile.set(file, imports);
+    return imports;
+  }
+
   /** Every source file a module reaches through value imports. */
   function reached(entry: string): string[] {
     const seen = new Set<string>();
@@ -696,12 +714,7 @@ describe('workers and the painted art', () => {
       const file = queue.pop()!;
       if (seen.has(file)) continue;
       seen.add(file);
-      const source = readFileSync(file, 'utf8');
-      for (const match of source.matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:[^'";]*?\sfrom\s+)?['"](\.[^'"]+)['"]/gm)) {
-        const base = resolve(dirname(file), match[1]);
-        const found = [`${base}.ts`, join(base, 'index.ts'), base].find((path) => path.endsWith('.ts') && existsSync(path));
-        if (found) queue.push(found);
-      }
+      queue.push(...importsOf(file));
     }
     return [...seen].map((file) => relative(SRC_ROOT, file).replace(/\\/g, '/'));
   }
@@ -714,9 +727,10 @@ describe('workers and the painted art', () => {
       expect(files.length, worker).toBeGreaterThan(1);
       expect(files.filter((file) => /styles\/(dungeon\/dungeonArt|circuit\/circuitArt|toy\/toyArt|saga\/sagaArt)/.test(file)), worker).toEqual([]);
     }
-    expect(reached('main.ts')).toContain('render/styles/dungeon/dungeonArt.ts');
-    expect(reached('main.ts')).toContain('render/styles/circuit/circuitArt.ts');
-    expect(reached('main.ts')).toContain('render/styles/toy/toyArt.ts');
-    expect(reached('main.ts')).toContain('render/styles/saga/sagaArt.ts');
+    const game = reached('main.ts');
+    expect(game).toContain('render/styles/dungeon/dungeonArt.ts');
+    expect(game).toContain('render/styles/circuit/circuitArt.ts');
+    expect(game).toContain('render/styles/toy/toyArt.ts');
+    expect(game).toContain('render/styles/saga/sagaArt.ts');
   });
 });

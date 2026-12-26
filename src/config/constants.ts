@@ -73,6 +73,8 @@ export const CONFIG_ENDPOINTS = {
   IDEAS_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/ideas-campaign.json`,
   DUNGEON_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/dungeon-levels.json`,
   DUNGEON_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/dungeon-campaign.json`,
+  ICEFIELD_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/icefield-levels.json`,
+  ICEFIELD_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/icefield-campaign.json`,
   TUTORIAL_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/tutorial-levels.json`,
   TUTORIAL_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/tutorial-campaign.json`,
   TEMPLATES: `${ENV_CONFIG.CONFIG_BASE_URL}/templates.json`
@@ -137,6 +139,8 @@ export const BUILTIN_PACK_IDS = {
   IDEAS: 'epoxy_ideas',
   /** First campaign chapter, set in a dungeon: ten stages of ten levels. */
   DUNGEON: 'epoxy_dungeon',
+  /** Second campaign chapter, set on an ice field: ten stages of ten levels. */
+  ICEFIELD: 'epoxy_icefield',
   /** The tutorial, a room per mechanic: listed only while Playtest mode is on, until it is shown to everyone. */
   TUTORIAL: 'epoxy_tutorial',
   CUSTOM: 'epoxy_custom',
@@ -160,6 +164,9 @@ export const IDEAS_LEVEL_ID_PREFIX = 'epoxy_i_';
 
 /** Prefix every level id of the dungeon pack carries, so its records never collide with other packs. */
 export const DUNGEON_LEVEL_ID_PREFIX = 'epoxy_d_';
+
+/** Prefix every level id of the ice field pack carries, so its records never collide with other packs. */
+export const ICEFIELD_LEVEL_ID_PREFIX = 'epoxy_f_';
 
 /** Prefix every tutorial level id carries, so its records never collide with other packs. */
 export const TUTORIAL_LEVEL_ID_PREFIX = 'epoxy_t_';

@@ -211,7 +211,7 @@ Les familles de variantes occupent une entrée chacune : panneaux interdits, com
 ### 3.5 Glace mince
 
 - **Ce que ça fait.** Porte le joueur ou un bloc une seule fois, puis cède et se change en eau derrière ce qui la quitte. Elle ne glisse pas : une glissade s'y arrête, et un bloc poussé dessus y reste sans la combler.
-- **Monstres.** Ils n'y vont pas, fantômes et créatures CC3D qui traversent les tortues compris. Une créature CC3D qui traverse les tortues et qui démarre dessus la brise en la quittant.
+- **Monstres.** La plupart n'y vont pas, fantômes et créatures CC3D qui traversent les tortues compris. Une créature CC3D qui coule les tortues qu'elle traverse brise aussi la glace mince sur laquelle elle démarre ; les blinkies la laissent intacte. Le feu follet passe au-dessus sans la briser.
 
 ## 4. Tableau récapitulatif
 

@@ -211,7 +211,7 @@ Variant families take one entry each: no-signs, counters, swivel doors, CC2 swiv
 ### 3.5 Thin ice
 
 - **What it does.** Carries the player or a block once, then breaks and turns to water behind whoever leaves it. It is not slippery: a slide ends on it, and a block pushed onto it stops there without filling it.
-- **Monsters.** They stay off it, ghosts and the CC3D creatures that cross turtles included. A CC3D creature that cross turtles and starts on it breaks it when it leaves.
+- **Monsters.** Most stay off it, ghosts and the CC3D creatures that cross turtles included. A CC3D creature that sinks the turtles it crosses also breaks thin ice it starts on; the blinkies leave it whole. The wisp drifts over it without breaking it.
 
 ## 4. Quick table
 

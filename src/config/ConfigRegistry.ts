@@ -23,6 +23,7 @@ import {
   DUNGEON_LEVEL_ID_PREFIX,
   ENV_CONFIG,
   EXCAVATION_LEVEL_ID_PREFIX,
+  ICEFIELD_LEVEL_ID_PREFIX,
   IDEAS_LEVEL_ID_PREFIX,
   PLAYTEST_ONLY_PACK_IDS,
   TUTORIAL_LEVEL_ID_PREFIX,
@@ -170,6 +171,8 @@ const REQUIRED_CONFIG_KEYS = {
   IDEAS_CAMPAIGN: ['chapters'],
   DUNGEON_LEVELS: ['levels'],
   DUNGEON_CAMPAIGN: ['chapters'],
+  ICEFIELD_LEVELS: ['levels'],
+  ICEFIELD_CAMPAIGN: ['chapters'],
   TUTORIAL_LEVELS: ['levels'],
   TUTORIAL_CAMPAIGN: ['chapters'],
   DAT_FORMAT: ['magicHeaders', 'rleMarkerByte', 'layerByteLength', 'fieldCodes', 'byteToElement'],
@@ -214,6 +217,10 @@ export interface ConfigBundle {
   dungeonLevels?: PilotLevelsConfig;
   /** The chapters of the dungeon pack; absent means none. */
   dungeonCampaign?: CampaignConfig;
+  /** The levels of the ice field pack; absent means no ice field pack. */
+  icefieldLevels?: PilotLevelsConfig;
+  /** The chapters of the ice field pack; absent means none. */
+  icefieldCampaign?: CampaignConfig;
   /** The levels of the tutorial pack; absent means no tutorial. */
   tutorialLevels?: PilotLevelsConfig;
   /** The chapters of the tutorial pack; absent means none. */
@@ -342,6 +349,9 @@ class ConfigRegistryService {
   private dungeonCampaignConfig: CampaignConfig = { chapters: [] };
   private dungeonBlueprints: LevelBlueprint[] = [];
   private dungeonLevels: CompiledLevel[] = [];
+  private icefieldCampaignConfig: CampaignConfig = { chapters: [] };
+  private icefieldBlueprints: LevelBlueprint[] = [];
+  private icefieldLevels: CompiledLevel[] = [];
   private tutorialCampaignConfig: CampaignConfig = { chapters: [] };
   private tutorialBlueprints: LevelBlueprint[] = [];
   private tutorialLevels: CompiledLevel[] = [];
@@ -381,7 +391,7 @@ class ConfigRegistryService {
       () => [] as FetchedPack[]
     );
 
-    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, pilot, excavation, citadel, ideas, dungeon, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
+    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, pilot, excavation, citadel, ideas, dungeon, icefield, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
       gamePromise,
       this.fetchJson<TilesConfig>(CONFIG_ENDPOINTS.TILES, REQUIRED_CONFIG_KEYS.TILES),
       this.fetchJson<Pick<TilesConfig, 'tiles'>>(CONFIG_ENDPOINTS.CC3D_TILES, REQUIRED_CONFIG_KEYS.CC3D_TILES),
@@ -395,6 +405,7 @@ class ConfigRegistryService {
       this.fetchOptionalCitadel(),
       this.fetchOptionalIdeas(),
       this.fetchOptionalDungeon(),
+      this.fetchOptionalIcefield(),
       this.fetchOptionalTutorial(),
       this.fetchJson<DatFormatConfig>(CONFIG_ENDPOINTS.DAT_FORMAT, REQUIRED_CONFIG_KEYS.DAT_FORMAT),
       this.fetchJson<MotifsConfig>(CONFIG_ENDPOINTS.MOTIFS, REQUIRED_CONFIG_KEYS.MOTIFS),
@@ -420,6 +431,8 @@ class ConfigRegistryService {
       ideasCampaign: ideas.campaign,
       dungeonLevels: dungeon.levels,
       dungeonCampaign: dungeon.campaign,
+      icefieldLevels: icefield.levels,
+      icefieldCampaign: icefield.campaign,
       tutorialLevels: tutorial.levels,
       tutorialCampaign: tutorial.campaign,
       datFormat,
@@ -747,6 +760,28 @@ class ConfigRegistryService {
     }
     this.dungeonCampaignConfig = dungeonCampaign;
     this.dungeonBlueprints = dungeonLevels.levels;
+    let icefieldLevels = bundle.icefieldLevels ?? { levels: [] };
+    let icefieldCampaign = bundle.icefieldCampaign ?? { chapters: [] };
+    const icefieldErrors = findPilotConfigErrors(
+      icefieldLevels.levels,
+      icefieldCampaign,
+      [
+        ...bundle.levels.levels.map((level) => level.id),
+        ...pilotLevels.levels.map((level) => level.id),
+        ...excavationLevels.levels.map((level) => level.id),
+        ...citadelLevels.levels.map((level) => level.id),
+        ...ideasLevels.levels.map((level) => level.id),
+        ...dungeonLevels.levels.map((level) => level.id)
+      ],
+      ICEFIELD_LEVEL_ID_PREFIX
+    );
+    if (icefieldErrors.length > 0) {
+      console.warn(`Ice field pack ignored: ${icefieldErrors.join('; ')}`);
+      icefieldLevels = { levels: [] };
+      icefieldCampaign = { chapters: [] };
+    }
+    this.icefieldCampaignConfig = icefieldCampaign;
+    this.icefieldBlueprints = icefieldLevels.levels;
     let tutorialLevels = bundle.tutorialLevels ?? { levels: [] };
     let tutorialCampaign = bundle.tutorialCampaign ?? { chapters: [] };
     const tutorialErrors = findPilotConfigErrors(
@@ -758,7 +793,8 @@ class ConfigRegistryService {
         ...excavationLevels.levels.map((level) => level.id),
         ...citadelLevels.levels.map((level) => level.id),
         ...ideasLevels.levels.map((level) => level.id),
-        ...dungeonLevels.levels.map((level) => level.id)
+        ...dungeonLevels.levels.map((level) => level.id),
+        ...icefieldLevels.levels.map((level) => level.id)
       ],
       TUTORIAL_LEVEL_ID_PREFIX
     );
@@ -779,6 +815,7 @@ class ConfigRegistryService {
     this.citadelLevels = this.citadelBlueprints.map((bp) => this.compileBlueprint(bp));
     this.ideasLevels = this.ideasBlueprints.map((bp) => this.compileBlueprint(bp));
     this.dungeonLevels = this.dungeonBlueprints.map((bp) => this.compileBlueprint(bp));
+    this.icefieldLevels = this.icefieldBlueprints.map((bp) => this.compileBlueprint(bp));
     this.tutorialLevels = this.tutorialBlueprints.map((bp) => this.compileBlueprint(bp));
     this.ultimatePacks = [];
     this.proceduralLevels = [];
@@ -921,6 +958,20 @@ class ConfigRegistryService {
     }
   }
 
+  /** The ice field pack is optional: without its files the game loads and the pack is simply absent. */
+  private async fetchOptionalIcefield(): Promise<{ levels?: PilotLevelsConfig; campaign?: CampaignConfig }> {
+    try {
+      const [levels, campaign] = await Promise.all([
+        this.fetchJson<PilotLevelsConfig>(CONFIG_ENDPOINTS.ICEFIELD_LEVELS, REQUIRED_CONFIG_KEYS.ICEFIELD_LEVELS),
+        this.fetchJson<CampaignConfig>(CONFIG_ENDPOINTS.ICEFIELD_CAMPAIGN, REQUIRED_CONFIG_KEYS.ICEFIELD_CAMPAIGN)
+      ]);
+      return { levels, campaign };
+    } catch (err) {
+      console.warn(`Ice field pack unavailable: ${String(err)}`);
+      return {};
+    }
+  }
+
   /** The tutorial pack is optional: without its files the game loads and the pack is simply absent. */
   private async fetchOptionalTutorial(): Promise<{ levels?: PilotLevelsConfig; campaign?: CampaignConfig }> {
     try {
@@ -1054,6 +1105,7 @@ class ConfigRegistryService {
       ...this.citadelPacks(),
       ...this.ideasPacks(),
       ...this.dungeonPacks(),
+      ...this.icefieldPacks(),
       ...this.ultimatePacks,
       ...this.storedPacks
     ];
@@ -1228,6 +1280,35 @@ class ConfigRegistryService {
     return this.dungeonCampaignConfig.chapters;
   }
 
+  /** The ice field pack, when it holds at least one level. */
+  private icefieldPacks(): LevelPack[] {
+    if (this.icefieldLevels.length === 0) return [];
+    return [
+      {
+        id: BUILTIN_PACK_IDS.ICEFIELD,
+        name: 'Campaign Chapter 2: The Ice Field',
+        i18nKey: 'app.packs.icefield.label',
+        builtIn: true,
+        levels: this.icefieldLevels
+      }
+    ];
+  }
+
+  /** The levels of the ice field pack, for the authoring tools and tests. */
+  public getIcefieldLevels(): CompiledLevel[] {
+    return this.icefieldLevels;
+  }
+
+  /** The blueprints of the ice field pack as loaded. */
+  public getIcefieldBlueprints(): LevelBlueprint[] {
+    return this.icefieldBlueprints;
+  }
+
+  /** The chapters of the ice field pack, in play order. */
+  public getIcefieldChapters(): CampaignChapter[] {
+    return this.icefieldCampaignConfig.chapters;
+  }
+
   /**
    * Shows or hides the playtest-only packs, the pilot and the tutorial (they follow Playtest mode). Hiding
    * them while one is the active pack falls back to the campaign. Returns whether the visibility changed.
@@ -1272,6 +1353,7 @@ class ConfigRegistryService {
     if (this.activePackId === BUILTIN_PACK_IDS.CITADEL) return this.citadelCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.IDEAS) return this.ideasCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.DUNGEON) return this.dungeonCampaignConfig.chapters;
+    if (this.activePackId === BUILTIN_PACK_IDS.ICEFIELD) return this.icefieldCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.TUTORIAL) return this.tutorialCampaignConfig.chapters;
     return [];
   }

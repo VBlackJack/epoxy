@@ -1417,6 +1417,9 @@
       "dungeon": {
         "label": "Campaign Chapter 1: The Dungeon"
       },
+      "icefield": {
+        "label": "Campaign Chapter 2: The Ice Field"
+      },
       "cc2_default_name": {
         "label": "Imported CC2 levels"
       }
@@ -8498,6 +8501,352 @@
       },
       "level_100": {
         "title": "The Dungeon Master"
+      }
+    }
+  },
+  "icefield": {
+    "chapter": {
+      "1": {
+        "title": "The Ice Rink",
+        "subtitle": "On ice you slide until something stops you."
+      },
+      "2": {
+        "title": "The Pucks",
+        "subtitle": "A block pushed onto ice leaves without you."
+      },
+      "3": {
+        "title": "Momentum",
+        "subtitle": "Come in sliding, and push farther."
+      },
+      "4": {
+        "title": "The Bends",
+        "subtitle": "An ice bend sends you off to the side."
+      },
+      "5": {
+        "title": "The Freeze",
+        "subtitle": "An ice block turns water into ice."
+      },
+      "6": {
+        "title": "The Convoy",
+        "subtitle": "Ice blocks move along in a line."
+      },
+      "7": {
+        "title": "The White Patrol",
+        "subtitle": "The guard slides too, and he always comes back."
+      },
+      "8": {
+        "title": "The Break-Up",
+        "subtitle": "Thin ice bears weight only once."
+      },
+      "9": {
+        "title": "The Skates",
+        "subtitle": "With skates, you walk where everything slides."
+      },
+      "10": {
+        "title": "The Great Thaw",
+        "subtitle": "Everything you have learned, mixed together."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "First Slide"
+      },
+      "level_2": {
+        "title": "The Dirt Stop"
+      },
+      "level_3": {
+        "title": "The End of the Run"
+      },
+      "level_4": {
+        "title": "Just Below the Exit"
+      },
+      "level_5": {
+        "title": "The Island Block"
+      },
+      "level_6": {
+        "title": "Standing on Ice"
+      },
+      "level_7": {
+        "title": "Two Slabs, One Way"
+      },
+      "level_8": {
+        "title": "At the Crossing"
+      },
+      "level_9": {
+        "title": "The Unavoidable Stop"
+      },
+      "level_10": {
+        "title": "The Great Ice Rink"
+      },
+      "level_11": {
+        "title": "The First Puck"
+      },
+      "level_12": {
+        "title": "The Swept Quay"
+      },
+      "level_13": {
+        "title": "The Street Corner"
+      },
+      "level_14": {
+        "title": "The Mined Lane"
+      },
+      "level_15": {
+        "title": "There and Back"
+      },
+      "level_16": {
+        "title": "The Homemade Stop"
+      },
+      "level_17": {
+        "title": "Ringing from Afar"
+      },
+      "level_18": {
+        "title": "After You"
+      },
+      "level_19": {
+        "title": "From Both Ends"
+      },
+      "level_20": {
+        "title": "The Great Slide"
+      },
+      "level_21": {
+        "title": "Shoulder Charge"
+      },
+      "level_22": {
+        "title": "The Ferryman"
+      },
+      "level_23": {
+        "title": "In Its Wake"
+      },
+      "level_24": {
+        "title": "One Cell Too Many"
+      },
+      "level_25": {
+        "title": "The Islet"
+      },
+      "level_26": {
+        "title": "Musical Chairs"
+      },
+      "level_27": {
+        "title": "Nonstop"
+      },
+      "level_28": {
+        "title": "The Middle Plate"
+      },
+      "level_29": {
+        "title": "Held at the Edge"
+      },
+      "level_30": {
+        "title": "The Bumper"
+      },
+      "level_31": {
+        "title": "The Right Side of the Bend"
+      },
+      "level_32": {
+        "title": "The Curling Puck"
+      },
+      "level_33": {
+        "title": "The Arched Back"
+      },
+      "level_34": {
+        "title": "The Chicane"
+      },
+      "level_35": {
+        "title": "U-Turn"
+      },
+      "level_36": {
+        "title": "The Full Lap"
+      },
+      "level_37": {
+        "title": "On the Inside"
+      },
+      "level_38": {
+        "title": "The Side Entrance"
+      },
+      "level_39": {
+        "title": "Coupled on the Curve"
+      },
+      "level_40": {
+        "title": "The Great Toboggan"
+      },
+      "level_41": {
+        "title": "The Water Sets"
+      },
+      "level_42": {
+        "title": "To Each Its Own Water"
+      },
+      "level_43": {
+        "title": "Not Before the Second"
+      },
+      "level_44": {
+        "title": "The Made-to-Measure Run"
+      },
+      "level_45": {
+        "title": "Double Duty"
+      },
+      "level_46": {
+        "title": "The Water That Protects"
+      },
+      "level_47": {
+        "title": "The Dirt Elbow"
+      },
+      "level_48": {
+        "title": "Momentum Regained"
+      },
+      "level_49": {
+        "title": "In the Same Stride"
+      },
+      "level_50": {
+        "title": "The Great Frost"
+      },
+      "level_51": {
+        "title": "In Tandem"
+      },
+      "level_52": {
+        "title": "The Pile-Up"
+      },
+      "level_53": {
+        "title": "Uncoupling a Wagon"
+      },
+      "level_54": {
+        "title": "Two Plates at Once"
+      },
+      "level_55": {
+        "title": "The Lead Wagon"
+      },
+      "level_56": {
+        "title": "The Intruder"
+      },
+      "level_57": {
+        "title": "Trading Places"
+      },
+      "level_58": {
+        "title": "The Last One Crosses"
+      },
+      "level_59": {
+        "title": "The Corner Shot"
+      },
+      "level_60": {
+        "title": "Building the Convoy"
+      },
+      "level_61": {
+        "title": "He Always Comes Back"
+      },
+      "level_62": {
+        "title": "The Dirt Door"
+      },
+      "level_63": {
+        "title": "The Return"
+      },
+      "level_64": {
+        "title": "Backfire"
+      },
+      "level_65": {
+        "title": "The Warm Seat"
+      },
+      "level_66": {
+        "title": "A Bridge for Him"
+      },
+      "level_67": {
+        "title": "The Gate of His Choice"
+      },
+      "level_68": {
+        "title": "The Turnstile"
+      },
+      "level_69": {
+        "title": "The Only Stop"
+      },
+      "level_70": {
+        "title": "One Leaves, One Returns"
+      },
+      "level_71": {
+        "title": "Homemade Water"
+      },
+      "level_72": {
+        "title": "The Boomerang"
+      },
+      "level_73": {
+        "title": "Facing the Wall"
+      },
+      "level_74": {
+        "title": "No Return"
+      },
+      "level_75": {
+        "title": "The Stranded Block"
+      },
+      "level_76": {
+        "title": "The Hole Behind You"
+      },
+      "level_77": {
+        "title": "One Broken, One Not"
+      },
+      "level_78": {
+        "title": "For Good"
+      },
+      "level_79": {
+        "title": "After Him"
+      },
+      "level_80": {
+        "title": "At the Heart of the Ring"
+      },
+      "level_81": {
+        "title": "On the Fly"
+      },
+      "level_82": {
+        "title": "It Leaves, You Stay"
+      },
+      "level_83": {
+        "title": "Right Underneath"
+      },
+      "level_84": {
+        "title": "The Angle of Attack"
+      },
+      "level_85": {
+        "title": "The Cloakroom"
+      },
+      "level_86": {
+        "title": "The Ice Elbow"
+      },
+      "level_87": {
+        "title": "Empty-Handed"
+      },
+      "level_88": {
+        "title": "In His Line"
+      },
+      "level_89": {
+        "title": "Preparing the Run"
+      },
+      "level_90": {
+        "title": "The Two Ponds"
+      },
+      "level_91": {
+        "title": "The Blue Seal"
+      },
+      "level_92": {
+        "title": "Heads Will Roll"
+      },
+      "level_93": {
+        "title": "What the Bomb Leaves"
+      },
+      "level_94": {
+        "title": "The Quayside Railing"
+      },
+      "level_95": {
+        "title": "The Canal Lock"
+      },
+      "level_96": {
+        "title": "He Blocks the Line"
+      },
+      "level_97": {
+        "title": "Momentum and Skates"
+      },
+      "level_98": {
+        "title": "The Shared Quay"
+      },
+      "level_99": {
+        "title": "The Hole Used Three Times"
+      },
+      "level_100": {
+        "title": "The Great Course"
       }
     }
   },
