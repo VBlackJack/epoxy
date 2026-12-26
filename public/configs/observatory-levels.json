@@ -1,0 +1,6415 @@
+{
+  "levels": [
+    {
+      "id": "epoxy_o_1",
+      "number": 1,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_1.title",
+      "password": "FORE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#...###.##",
+        "#...#E...#",
+        "#..####.##",
+        "#.########",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNNEESWW"
+    },
+    {
+      "id": "epoxy_o_2",
+      "number": 2,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_2.title",
+      "password": "WAYS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##.###..#",
+        "#E..#...#",
+        "##..#..##",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWNESWNESW"
+    },
+    {
+      "id": "epoxy_o_3",
+      "number": 3,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_3.title",
+      "password": "NAPE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#...####...#",
+        "#...####.#.#",
+        "##....W#...#",
+        "###.##E#####",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEESWSEEEES"
+    },
+    {
+      "id": "epoxy_o_4",
+      "number": 4,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_4.title",
+      "password": "EVER",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##.#######",
+        "#......###",
+        "#.#.##..E#",
+        "#...######",
+        "##.#######",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "teleport_red"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NENSWWNNEEEEWWWNE"
+    },
+    {
+      "id": "epoxy_o_5",
+      "number": 5,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_5.title",
+      "password": "UNDO",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#E.W...##",
+        "####.#.##",
+        "##...#.##",
+        "##.....##",
+        "####.#..#",
+        "###.....#",
+        "###...###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EESESWWSWNNNNNSSWWNNWWWWW"
+    },
+    {
+      "id": "epoxy_o_6",
+      "number": 6,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_6.title",
+      "password": "SOOT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#...#####",
+        "#.#.#...#",
+        "#.....###",
+        "#...#WE##",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "teleport_red"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWNNEESNWWSWWSWWNEEEWNNWWSSE"
+    },
+    {
+      "id": "epoxy_o_7",
+      "number": 7,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_7.title",
+      "password": "FLUE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "####...#",
+        "##.....#",
+        "##.#.###",
+        "##...WE#",
+        "########",
+        "#...####",
+        "##....##",
+        "#....###",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 4,
+          "id": "teleport_red"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NENEENEESWNWSSNWWSSSWNEEEEE"
+    },
+    {
+      "id": "epoxy_o_8",
+      "number": 8,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_8.title",
+      "password": "STAY",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#####.##.####",
+        "#.....W#....#",
+        "#...#..#.#..#",
+        "###.####....#",
+        "###E#########",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 1,
+          "id": "teleport_red"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 10,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWWSWWNEEEESEEESESWWENNWWNWWWSSS"
+    },
+    {
+      "id": "epoxy_o_9",
+      "number": 9,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_9.title",
+      "password": "GONE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##..#..###",
+        "##..#...##",
+        "#.......##",
+        "###..#####",
+        "##########",
+        "####E....#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "hold_door_red_open"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWNWSESWWSWNWNNESWSEEEEWNEEWW"
+    },
+    {
+      "id": "epoxy_o_10",
+      "number": 10,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_10.title",
+      "password": "ORBS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "###..E######",
+        "#...##....##",
+        "#####..#..##",
+        "#####.W....#",
+        "#######....#",
+        "#######.#..#",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 10,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 9,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EENEEESSESSWNENWWWSEESENWNWWWWNEE"
+    },
+    {
+      "id": "epoxy_o_11",
+      "number": 11,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_11.title",
+      "password": "DARK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#####.##",
+        "#.....##",
+        "#..##.##",
+        "#..#E..#",
+        "#..##W.#",
+        "#......#",
+        "#......#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 0,
+          "id": "laser_emitter_s"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENWNEEEWWSSSSEEEENNWW"
+    },
+    {
+      "id": "epoxy_o_12",
+      "number": 12,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_12.title",
+      "password": "RAYS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#...#.E#",
+        "#...#.##",
+        "##..#.##",
+        "##......",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 4,
+          "id": "laser_emitter_w"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSENESSWSEEENNNE"
+    },
+    {
+      "id": "epoxy_o_13",
+      "number": 13,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_13.title",
+      "password": "NOON",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "......##.E#",
+        "#...#.##.##",
+        "#...#.##..#",
+        "#...#.#####",
+        "#...W.#####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 0,
+          "y": 1,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "teleport_red"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENNWSSWSEEEENNNNNE"
+    },
+    {
+      "id": "epoxy_o_14",
+      "number": 14,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_14.title",
+      "password": "CAGE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "##E.W###",
+        "####.###",
+        "####...#",
+        "#......#",
+        "#......#",
+        "#####..#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 3,
+          "id": "laser_emitter_w"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSEEENEESSWNNWNNNWW"
+    },
+    {
+      "id": "epoxy_o_15",
+      "number": 15,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_15.title",
+      "password": "WHOM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "####E...#",
+        "######..#",
+        "######..#",
+        ".......##",
+        "#...#####",
+        "#....####",
+        "##...####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 0,
+          "y": 4,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 1,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENWSWNW......ENENEEENENNWWW"
+    },
+    {
+      "id": "epoxy_o_16",
+      "number": 16,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_16.title",
+      "password": "ROOF",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "###.######",
+        "###.##...#",
+        "###.#....#",
+        "###.#....#",
+        "##.....#.#",
+        "###.#.##.#",
+        "#E....##.#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "laser_emitter_e"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SESWNWSESWWESSWWWW"
+    },
+    {
+      "id": "epoxy_o_17",
+      "number": 17,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_17.title",
+      "password": "WADE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "####...#",
+        "####...#",
+        "#EW....#",
+        "##.##..#",
+        "##.##..#",
+        "##.....#",
+        "##.#####"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 7,
+          "id": "laser_emitter_n"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWWSESSSESWWWEENNNWWWW"
+    },
+    {
+      "id": "epoxy_o_18",
+      "number": 18,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_18.title",
+      "password": "MOTH",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##...##.#",
+        "##......#",
+        "##...#..#",
+        ".......u#",
+        "####.##.#",
+        "####E##.#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 0,
+          "y": 4,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNNNWWWNWSSESEENENWWWNWSESSSS"
+    },
+    {
+      "id": "epoxy_o_19",
+      "number": 19,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_19.title",
+      "password": "JOBS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "######.E#",
+        "######W##",
+        "######.##",
+        "#.......#",
+        "#.......#",
+        "#....#..#",
+        "#...#####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 4,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSEENNSSWNWNEEEENEESSWNNNNNE"
+    },
+    {
+      "id": "epoxy_o_20",
+      "number": 20,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_20.title",
+      "password": "GLAM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##E#######",
+        "##.W......",
+        "##.####.##",
+        "##.###..##",
+        "##.###.###",
+        ".........#",
+        "##..##.#.#",
+        "#......#.#",
+        "##..#....#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 9,
+          "y": 2,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 0,
+          "y": 6,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 8,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEEESENNSSEENNNWWWENNENSWSSWWWWNNNNN"
+    },
+    {
+      "id": "epoxy_o_21",
+      "number": 21,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_21.title",
+      "password": "BOXY",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##..##.###",
+        "#....#.WE#",
+        "#....#.###",
+        "#...######",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SESWNWSWSEEE"
+    },
+    {
+      "id": "epoxy_o_22",
+      "number": 22,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_22.title",
+      "password": "NEXT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#....####",
+        "#....#..#",
+        "##..#...#",
+        "##..##.##",
+        "######E##",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "teleport_red"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWNNEESWNWSSSSWSS"
+    },
+    {
+      "id": "epoxy_o_23",
+      "number": 23,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_23.title",
+      "password": "DENY",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#..####.#",
+        "#....#.d#",
+        "#....#..#",
+        "#..#E####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWNNESEWWSSENWNEEENSWNSS"
+    },
+    {
+      "id": "epoxy_o_24",
+      "number": 24,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_24.title",
+      "password": "BIDS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##..##..#",
+        "#...#####",
+        "#....####",
+        "#.....WE#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "teleport_red"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NESWSEEENWWNNESSWSEEEE"
+    },
+    {
+      "id": "epoxy_o_25",
+      "number": 25,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_25.title",
+      "password": "SHOW",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########.###",
+        "#......#...#",
+        "##....##...#",
+        "#....###.###",
+        "#.....#..###",
+        "##..###E####",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWWWSSWSESENNNNWSENWSSWS"
+    },
+    {
+      "id": "epoxy_o_26",
+      "number": 26,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_26.title",
+      "password": "QUAD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "######E....#",
+        "#######....#",
+        "#......#...#",
+        "#...##.##..#",
+        "#..#########",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENWNEEEEEEESSWNENWNWSNWW"
+    },
+    {
+      "id": "epoxy_o_27",
+      "number": 27,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_27.title",
+      "password": "MATS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#..##..##",
+        "#.......#",
+        "#...#..##",
+        "#...#W###",
+        "#####E###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSEEESESSWWNESENWNEEWWWNWSSSS"
+    },
+    {
+      "id": "epoxy_o_28",
+      "number": 28,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_28.title",
+      "password": "KICK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "######.#.###",
+        "#......#..E#",
+        "#.#....#.###",
+        "#...##.#####",
+        "#......#####",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEEEEESWWNWWWSSEENSWWNNEEEESENSWNEE"
+    },
+    {
+      "id": "epoxy_o_29",
+      "number": 29,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_29.title",
+      "password": "CHIP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#.....#.WW.E#",
+        "#....########",
+        "#....########",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "teleport_red"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESEENNWESSWWNESENWNESWWWNEEEEEE"
+    },
+    {
+      "id": "epoxy_o_30",
+      "number": 30,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_30.title",
+      "password": "SORT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#.....#######",
+        "#...#.###...#",
+        "#.....WE#...#",
+        "#...#.####..#",
+        "#...#########",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 9,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 11,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 10,
+          "y": 3,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNNEEEWNNEESSENWWNNWSWSEEEWSSWNWNEEEEWSEE"
+    },
+    {
+      "id": "epoxy_o_31",
+      "number": 31,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_31.title",
+      "password": "LAMP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "#.....#",
+        "#.....#",
+        "#....W#",
+        "###...#",
+        "###.###",
+        "###E###",
+        "#######"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 3,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "laser_gate_red_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSEEENESSSWWSS"
+    },
+    {
+      "id": "epoxy_o_32",
+      "number": 32,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_32.title",
+      "password": "EYES",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#....#.###",
+        "#....#.###",
+        "###....###",
+        "##.....###",
+        "##.....###",
+        "##......E#",
+        "######.###"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "laser_gate_red_open"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENESSSWSEEESEEE"
+    },
+    {
+      "id": "epoxy_o_33",
+      "number": 33,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_33.title",
+      "password": "LATE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "######E###",
+        "######W###",
+        "#####.....",
+        "#.......##",
+        "#...#...##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 3,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "laser_gate_red_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWWSWWNEEEESEENSWNNNN"
+    },
+    {
+      "id": "epoxy_o_34",
+      "number": 34,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_34.title",
+      "password": "RAFT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#####.#######",
+        "#####.#######",
+        "#.###....W.E#",
+        "#.....#..####",
+        "#........####",
+        "#####.##.####",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 10,
+          "y": 2,
+          "id": "laser_gate_red_open"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNNWSESEENWSWNNWNNEEEE"
+    },
+    {
+      "id": "epoxy_o_35",
+      "number": 35,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_35.title",
+      "password": "LOAN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#....####",
+        "#....E###",
+        "##...W###",
+        "##......#",
+        "######..#",
+        "######..#",
+        "#####...#",
+        "#####...#",
+        "#######.#"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "laser_gate_red_open"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 7,
+          "y": 9,
+          "id": "laser_emitter_n"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEESWSESEEESSSWSENNNNWWWNEEN"
+    },
+    {
+      "id": "epoxy_o_36",
+      "number": 36,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_36.title",
+      "password": "SOON",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#####.##",
+        "#####.E#",
+        "#......#",
+        "#...#.##",
+        "#...#.##",
+        "#.....##",
+        "#####.##"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 0,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "laser_gate_red_open"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "laser_emitter_n"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENNWNEESSWSEEWNNNEENE"
+    },
+    {
+      "id": "epoxy_o_37",
+      "number": 37,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_37.title",
+      "password": "DIAL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#E....###",
+        "###....##",
+        "###....##",
+        "......###",
+        "###.....#",
+        "###.#.###",
+        "###....##",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 0,
+          "y": 4,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "laser_gate_red_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWSSWWNNEWSSEENNNNENWWNWSSNNWW"
+    },
+    {
+      "id": "epoxy_o_38",
+      "number": 38,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_38.title",
+      "password": "KNOT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##.#######",
+        "#.......##",
+        "##.#.#...#",
+        "##.#.....#",
+        "##.###...#",
+        "#E.W.....#",
+        "##.#######"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "laser_gate_red_open"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWSWNNENWWWSSEWNNWEEESSSESWWWWWW"
+    },
+    {
+      "id": "epoxy_o_39",
+      "number": 39,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_39.title",
+      "password": "DOZE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#W....###",
+        "#.#######",
+        "#.#..-#E#",
+        "#.#..##.#",
+        "#.......#",
+        "#.###...#",
+        "#.#######"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "laser_gate_red_open"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "id": "laser_emitter_n"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWWWNNESWSEESEENWWWWWENNEE...WSSEEENN"
+    },
+    {
+      "id": "epoxy_o_40",
+      "number": 40,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_40.title",
+      "password": "SOFT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "######E##",
+        "###....##",
+        "#.......#",
+        "#..#....#",
+        "##......#",
+        "##....###",
+        "###...###",
+        "###..####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 2,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "laser_gate_blue_open"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "laser_receiver_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESESENSSSWNNWNEESENEENNWSESWWWWSWNNSEENNSSEENNNN"
+    },
+    {
+      "id": "epoxy_o_41",
+      "number": 41,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_41.title",
+      "password": "GLIM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###.######",
+        "###...####",
+        "###W....##",
+        ".....#..##",
+        "###.....##",
+        "###...#.E#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 0,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 0,
+          "y": 3,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "laser_gate_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_slash",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEENNWSESWWWSWNEEEESE"
+    },
+    {
+      "id": "epoxy_o_42",
+      "number": 42,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_42.title",
+      "password": "HUSH",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "########E##",
+        "###.####.##",
+        "..........#",
+        "#....W....#",
+        "#...###...#",
+        "##..#######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 2,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "laser_gate_red_open"
+        },
+        {
+          "x": 0,
+          "y": 3,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "laser_gate_red_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWWWWWWWWSESENNENEEEENN"
+    },
+    {
+      "id": "epoxy_o_43",
+      "number": 43,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_43.title",
+      "password": "COGS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "######.##",
+        "#..###.##",
+        "#........",
+        "#...#####",
+        "#......W#",
+        "#.....#E#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 0,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "laser_gate_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_backslash",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EENWWNNESEEEWWWSWSEEEEEES"
+    },
+    {
+      "id": "epoxy_o_44",
+      "number": 44,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_44.title",
+      "password": "ABUT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#E######",
+        "#..u..##",
+        "#......#",
+        "#......#",
+        "..W...##",
+        "#..#...#",
+        "#......#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 2,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 0,
+          "y": 5,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_slash",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSSESEENENNENWNWSSESWNNNWWWN"
+    },
+    {
+      "id": "epoxy_o_45",
+      "number": 45,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_45.title",
+      "password": "PEGS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###.....##",
+        "##......##",
+        "#.......E#",
+        ".....#.###",
+        "###.....##",
+        "####...###",
+        "###....###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 3,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 0,
+          "y": 4,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_backslash",
+          "x": 5,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWSESENNNNWNNEESWWWNWSSEEEEE"
+    },
+    {
+      "id": "epoxy_o_46",
+      "number": 46,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_46.title",
+      "password": "CORD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "###.#.##",
+        "###....#",
+        "#......#",
+        "#..#...#",
+        "#......#",
+        "#.####.#",
+        "#W######",
+        "#E######",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_backslash",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EENNEESSWNWNESSWWWNWNESWSSSS"
+    },
+    {
+      "id": "epoxy_o_47",
+      "number": 47,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_47.title",
+      "password": "DESK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##...##E##",
+        "##...##.##",
+        "#....##W##",
+        "#....#....",
+        "##...#...#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 2,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "teleport_red"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "laser_emitter_e"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_slash",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 8,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWSSWSESENENNWNWSEESSWWWNEENN"
+    },
+    {
+      "id": "epoxy_o_48",
+      "number": 48,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_48.title",
+      "password": "NIGH",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "####.######",
+        "###.....###",
+        "#......####",
+        "#........E#",
+        "#..#.######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "laser_gate_red_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNEESWNWWSSENWNEESENSEENNWSESWEEEE"
+    },
+    {
+      "id": "epoxy_o_49",
+      "number": 49,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_49.title",
+      "password": "FOUR",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "######.###",
+        "######...#",
+        "#.###....#",
+        ".........#",
+        "#.##..#.##",
+        "#.##.....#",
+        "#.#......#",
+        "#.##.###.#",
+        "########.#",
+        "########E#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 0,
+          "y": 3,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "id": "laser_receiver_blue"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "laser_receiver_blue"
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 8,
+          "id": "laser_gate_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_slash",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEENWSWNNENWWWEEESSEENNENNWSESWSSESSSS"
+    },
+    {
+      "id": "epoxy_o_50",
+      "number": 50,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_50.title",
+      "password": "RIMS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#E..W..##",
+        "###.#..##",
+        "###.....#",
+        "###.#...#",
+        "##......#",
+        "###..#..#",
+        "####....#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_slash",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_backslash",
+          "x": 7,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 7,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 4,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNSEENNNESNWWNNESWSSEENWSSSENWNWWENNNENWWWSNWW"
+    },
+    {
+      "id": "epoxy_o_51",
+      "number": 51,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_51.title",
+      "password": "GLOB",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#####.####",
+        "###.#...##",
+        "#.......##",
+        "#...#...##",
+        "#...#...E#",
+        "#......###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSSWNWNEEEESEENNWSSSEE"
+    },
+    {
+      "id": "epoxy_o_52",
+      "number": 52,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_52.title",
+      "password": "BLUR",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#.....##",
+        "#......#",
+        "#......#",
+        "###.##.#",
+        "#EW....#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_blue_open"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWWSEESSNNNEESWWEEESSSWWWWW"
+    },
+    {
+      "id": "epoxy_o_53",
+      "number": 53,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_53.title",
+      "password": "PEEK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "##..####",
+        "#...#E##",
+        "#.#.....",
+        "#....###",
+        "##....##",
+        "......##",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 3,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 0,
+          "y": 6,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SESSWWNESENWWWNNENESSSWSENNEEN"
+    },
+    {
+      "id": "epoxy_o_54",
+      "number": 54,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_54.title",
+      "password": "PACK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#.########",
+        "#....#.###",
+        "#....#.###",
+        "#.#..#..##",
+        "#........#",
+        "#..#...W##",
+        "#.#####E##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWNNENESSESWNNWWSSEEEEENESSS"
+    },
+    {
+      "id": "epoxy_o_55",
+      "number": 55,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_55.title",
+      "password": "BULB",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "##E####",
+        "##..###",
+        "##....#",
+        "#.....#",
+        "#.....#",
+        "##....#",
+        "#####.#",
+        "#######"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEESSWNWNESENSSEENWSWNWNNNN"
+    },
+    {
+      "id": "epoxy_o_56",
+      "number": 56,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_56.title",
+      "password": "LEAN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#######.##",
+        "#E.......#",
+        "###.....##",
+        "###.....##",
+        "######..##",
+        "####....##",
+        "####....##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 0,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "hold_door_blue_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_slash",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SEEESSSSWWNESENNNWNNEESWWNWWWW"
+    },
+    {
+      "id": "epoxy_o_57",
+      "number": 57,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_57.title",
+      "password": "JAMS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#....####",
+        "#.....###",
+        "##.....E#",
+        ".......##",
+        "##.#.####",
+        "##...####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 0,
+          "y": 4,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "hold_door_blue_open"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENSWWNNNNEEESWWSWNENWSSSSEENNNENWESEE"
+    },
+    {
+      "id": "epoxy_o_58",
+      "number": 58,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_58.title",
+      "password": "RIDE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "###.###",
+        "###..##",
+        "#.....#",
+        "#.#..##",
+        "##....#",
+        "#....W#",
+        "#.#.#.#",
+        "###.#E#",
+        "#######"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "teleport_red"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NENEEEESSWSENNNESWSSEENWSWNNESEEESSSESS"
+    },
+    {
+      "id": "epoxy_o_59",
+      "number": 59,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_59.title",
+      "password": "SAFE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#...#..#E#",
+        "###.....W#",
+        "##.......#",
+        "#..#.##.##",
+        "#........#",
+        "###.....##",
+        "#####..###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "laser_gate_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWNESEENNWSESWWSSWWESEESENENWWSWNNNWNEEEEEN"
+    },
+    {
+      "id": "epoxy_o_60",
+      "number": 60,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_60.title",
+      "password": "ZOOM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#######.####",
+        "######E..###",
+        "#######...##",
+        "####.##W#.##",
+        "...........#",
+        "##.......###",
+        "##....######",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 0,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 0,
+          "y": 4,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 10,
+          "y": 4,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 6,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSEEWSWNNEEEESWWWSWNWNEEESWWWWSENEEEEENENNWNWW"
+    },
+    {
+      "id": "epoxy_o_61",
+      "number": 61,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_61.title",
+      "password": "SEAL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##..#####",
+        "#.......#",
+        "#.....###",
+        "#.....WE#",
+        "#-.######",
+        "#.###...#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "teleport_red"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 2,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWNWSSWSS..........NEEEEEE"
+    },
+    {
+      "id": "epoxy_o_62",
+      "number": 62,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_62.title",
+      "password": "FROG",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#########...#",
+        "##....E##...#",
+        "##.#.###-..##",
+        "#.....##..###",
+        "###..###..###",
+        "#########.###",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "teleport_red"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 10,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 4,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SENNNNEESWNWSSW.....ESSWNNEE"
+    },
+    {
+      "id": "epoxy_o_63",
+      "number": 63,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_63.title",
+      "password": "WIPE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#E..#####",
+        "##W.##..#",
+        "##..#...#",
+        "##......#",
+        "##W.#..##",
+        "#......##",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 6,
+          "id": "laser_emitter_e"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 4,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 1,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSWSSWWEEENWNNEESWWWWNNNWW"
+    },
+    {
+      "id": "epoxy_o_64",
+      "number": 64,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_64.title",
+      "password": "SCAR",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "####.#####",
+        "####.#####",
+        "##...#####",
+        "#.......##",
+        "#...#.####",
+        "#.....-.E#",
+        "##..##.###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 3,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNWSSWSESENNNWNESEESSE..........EE"
+    },
+    {
+      "id": "epoxy_o_65",
+      "number": 65,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_65.title",
+      "password": "WICK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "#....##",
+        "#....##",
+        "##....#",
+        "......#",
+        "####.##",
+        "####.##",
+        "####W##",
+        "####E##",
+        "#######"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 0,
+          "y": 4,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "hold_door_blue_open"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 6,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWSEENESSNWWSESEWNNESSSSSS"
+    },
+    {
+      "id": "epoxy_o_66",
+      "number": 66,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_66.title",
+      "password": "OARS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#######...###",
+        "#####......##",
+        "#E###......##",
+        "#..-....#####",
+        "####....#...#",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "teleport_red"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 10,
+          "y": 5,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 5,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSWSWWWW.....EENNEENESESWWNWSSWWWWWN"
+    },
+    {
+      "id": "epoxy_o_67",
+      "number": 67,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_67.title",
+      "password": "MEET",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "##...######",
+        "#E...#....#",
+        "###W#####u#",
+        "....##..-.#",
+        "###.##....#",
+        "##......#.#",
+        "###..######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 0,
+          "y": 4,
+          "id": "laser_emitter_e"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 8,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 7,
+          "y": 2,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NE...ESWWNWSESWWWSWNNSEEENNEEENNWWWWWSW"
+    },
+    {
+      "id": "epoxy_o_68",
+      "number": 68,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_68.title",
+      "password": "WHIM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "########.##",
+        "########.E#",
+        "####......#",
+        "####...#W.#",
+        "#.........#",
+        "##....##.##",
+        "##-..######",
+        "###...#####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 9,
+          "y": 2,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESS........ESENNWNESENWNESENSWSWSWWNNEEEEEEENNN"
+    },
+    {
+      "id": "epoxy_o_69",
+      "number": 69,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_69.title",
+      "password": "REST",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#######...#",
+        "#####.....#",
+        "####..-...#",
+        "##...####.#",
+        "#W...#....#",
+        "###W##.##.#",
+        "#E..##....#",
+        "#########.#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 5,
+          "id": "teleport_red"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "teleport_red"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "hold_door_blue_open"
+        },
+        {
+          "x": 9,
+          "y": 8,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 9,
+          "y": 5,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNNNENES.....NEENESSSSSSNNNNWWW......WWSWSSSWW"
+    },
+    {
+      "id": "epoxy_o_70",
+      "number": 70,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_70.title",
+      "password": "TEAM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 10,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "##Eg.......#",
+        "####.###W###",
+        "####.-uWW###",
+        "#######....#",
+        "######.....#",
+        "######.....#",
+        "######..#..#",
+        "###.##.#####",
+        "#....#....##",
+        "###..#######",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 10,
+          "y": 4,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 1,
+          "y": 9,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 9,
+          "id": "teleport_red"
+        },
+        {
+          "x": 6,
+          "y": 9,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_backslash",
+          "x": 9,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 9,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 10,
+          "y": 1,
+          "dir": "E"
+        },
+        {
+          "type": "tank",
+          "x": 9,
+          "y": 9,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWWEESSWNENWSWNSWSWSSWNSENNNENNNWW.........WNNWW"
+    },
+    {
+      "id": "epoxy_o_71",
+      "number": 71,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_71.title",
+      "password": "CHUM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "winRule": "receivers",
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "#.....#",
+        "##....#",
+        "#.....#",
+        "#...W##",
+        "#.....#",
+        "####..#",
+        "####.##"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 3,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_slash",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESWWNWSSSWSEEWNEES"
+    },
+    {
+      "id": "epoxy_o_72",
+      "number": 72,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_72.title",
+      "password": "ZERO",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "winRule": "receivers",
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "##....#...#",
+        "#.....#...#",
+        "..........#",
+        "#...#..u.##",
+        "##..#..####",
+        "##....#####",
+        "#####.#####"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 1,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 0,
+          "y": 3,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 8,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNWNEEENESSSSNEEENENNWSESW"
+    },
+    {
+      "id": "epoxy_o_73",
+      "number": 73,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_73.title",
+      "password": "LONG",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "winRule": "receivers",
+      "playerStart": {
+        "x": 3,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###.##.#",
+        "###.#..#",
+        "........",
+        "####..##",
+        "###...##",
+        "#.....##",
+        "####...#",
+        "####..##",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 0,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 6,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 4,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESESSWNNNNENWSSSENNWNE"
+    },
+    {
+      "id": "epoxy_o_74",
+      "number": 74,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_74.title",
+      "password": "DUCK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "winRule": "receivers",
+      "playerStart": {
+        "x": 8,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#######..#",
+        ".........#",
+        "####.#..##",
+        "#.......##",
+        "......#.##",
+        "#........#",
+        "#........#",
+        "#.##.#####"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 0,
+          "y": 2,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 0,
+          "y": 5,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "id": "laser_emitter_n"
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_backslash",
+          "x": 7,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWWSSWSSESEENWWWSWNENWWWNEEEENNW"
+    },
+    {
+      "id": "epoxy_o_75",
+      "number": 75,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_75.title",
+      "password": "SLIM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "winRule": "receivers",
+      "playerStart": {
+        "x": 7,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#####.####",
+        "####..#.##",
+        "###.....##",
+        "......#..#",
+        "##..d....#",
+        "###.#....#",
+        "......#..#",
+        "###.#....#",
+        "###.#..###",
+        "###.######"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 0,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 0,
+          "y": 3,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 0,
+          "y": 6,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 3,
+          "y": 9,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNWWNWSESWSEESEENNWSSSESWWSWN"
+    },
+    {
+      "id": "epoxy_o_76",
+      "number": 76,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_76.title",
+      "password": "ROAD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "winRule": "receivers",
+      "playerStart": {
+        "x": 8,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "####.#####",
+        "####.#.#.#",
+        "###......#",
+        "#........#",
+        "#.##....##",
+        "#.##...###",
+        "#.....####",
+        "###..#####",
+        "###...####",
+        "####.#####",
+        "####.#####"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 4,
+          "y": 10,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_slash",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 7,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WNWSESWWNENWSWWWWSSSEEESWSENNWWWNNNEEES"
+    },
+    {
+      "id": "epoxy_o_77",
+      "number": 77,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_77.title",
+      "password": "ONCE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "winRule": "receivers",
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###..#####",
+        "#....#####",
+        "###..#####",
+        "..W.......",
+        "##.#...###",
+        "##.....###",
+        "####.#.###",
+        "####.#....",
+        "####.#.###",
+        "######.###"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 0,
+          "y": 4,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "hold_door_red_open"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 9,
+          "y": 8,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 6,
+          "y": 10,
+          "id": "laser_emitter_n"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 4,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EESESSNNWNNESSSESSWNENWWWSSEEENESSNNNWWNNWW"
+    },
+    {
+      "id": "epoxy_o_78",
+      "number": 78,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_78.title",
+      "password": "DISK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "winRule": "receivers",
+      "playerStart": {
+        "x": 3,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########.##",
+        "###....##.##",
+        "####....#.##",
+        "####....#.##",
+        "#####.#.#.##",
+        "#..IIW......",
+        "#..##.#.#.##",
+        "#.......#.##",
+        "#....####.##",
+        "#########.##"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 9,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 11,
+          "y": 5,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 9,
+          "y": 9,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_backslash",
+          "x": 3,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESENESESSSSSWWWSWWNNWNEESSWWSWNNWNESSEEEEENNNNW"
+    },
+    {
+      "id": "epoxy_o_79",
+      "number": 79,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_79.title",
+      "password": "AJAR",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "winRule": "receivers",
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##.########",
+        "##.#...#.##",
+        "##..d..#..#",
+        "#........##",
+        "#.##...#.##",
+        "#.W....####",
+        "#..#...####",
+        "#.......###",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 0,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "teleport_red"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSSEEEENENWWWWWSSENWNEEWSSEENNNSENNWWNEENESS"
+    },
+    {
+      "id": "epoxy_o_80",
+      "number": 80,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_80.title",
+      "password": "STAR",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "winRule": "receivers",
+      "playerStart": {
+        "x": 4,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "####.###.#",
+        "#.........",
+        "#...####.#",
+        "#....W...#",
+        "#....##..#",
+        ".........#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 8,
+          "y": 0,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 9,
+          "y": 1,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 0,
+          "y": 5,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_backslash",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_backslash",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 8,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWNWNESENNSWWNNESWSEEEEWWSSENWNEEEESENNSWWWWWNWNE"
+    },
+    {
+      "id": "epoxy_o_81",
+      "number": 81,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_81.title",
+      "password": "FITS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "########.###",
+        "##.####gggg#",
+        "#...E##.##g#",
+        "##.###.gu.g#",
+        "#######.####",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 3,
+          "id": "pocket_gate_pad"
+        }
+      ],
+      "items": [
+        {
+          "x": 6,
+          "y": 4,
+          "id": "pocket_gate"
+        }
+      ],
+      "entities": [],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWENNEEESSWGWEE"
+    },
+    {
+      "id": "epoxy_o_82",
+      "number": 82,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_82.title",
+      "password": "PEEL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#.......#",
+        "#.......#",
+        "###.#####",
+        "###...###",
+        "###W#W###",
+        "###.E.###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 4,
+          "id": "pocket_gate_pad"
+        }
+      ],
+      "items": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "pocket_gate"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 1,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWWWWNGSEENWSSSSSE"
+    },
+    {
+      "id": "epoxy_o_83",
+      "number": 83,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_83.title",
+      "password": "FAST",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "##.########",
+        "#...E######",
+        "##.####...#",
+        "####.##..##",
+        "###..W....#",
+        "####.#....#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "pocket_gate_pad"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 8,
+          "y": 6,
+          "id": "pocket_gate"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NENNESWSSEENWWWWGWEE"
+    },
+    {
+      "id": "epoxy_o_84",
+      "number": 84,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_84.title",
+      "password": "HOPS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "###########.#",
+        "#.#########I#",
+        "#I#########I#",
+        "#3Igggg####.#",
+        "###....II2#.#",
+        "###.#..##I###",
+        "###.#.###.###",
+        "#####E#######",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 11,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 11,
+          "y": 4,
+          "id": "pocket_gate_pad"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [
+        {
+          "x": 9,
+          "y": 7,
+          "id": "pocket_gate"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNENEESENSWNWNWWGSESEENWWWEESSSS"
+    },
+    {
+      "id": "epoxy_o_85",
+      "number": 85,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_85.title",
+      "password": "AWAY",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#..g.ugg##",
+        "#gggg#..##",
+        "#gggW#.g.#",
+        "#..#E#.g##",
+        "##########"
+      ],
+      "terrainOverrides": [],
+      "items": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "pocket_gate"
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "id": "pocket_gate"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNNSESSGNNNEEEEESGWSSENNNEEES"
+    },
+    {
+      "id": "epoxy_o_86",
+      "number": 86,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_86.title",
+      "password": "LAID",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "########.##",
+        "#...####..#",
+        "#.#...##.##",
+        "#......#.##",
+        "#...####E##",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 2,
+          "id": "pocket_gate_pad"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [
+        {
+          "x": 3,
+          "y": 5,
+          "id": "pocket_gate"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EESSSNEENWSGWWWNNEESNWWSSEENESSS"
+    },
+    {
+      "id": "epoxy_o_87",
+      "number": 87,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_87.title",
+      "password": "TOOT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#.###.##",
+        "#...#.##",
+        "#.....##",
+        "#..##.##",
+        "#......#",
+        "##.##.##",
+        "#####.##",
+        "###.####",
+        "###.W###",
+        "####E###",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 3,
+          "y": 9,
+          "id": "pocket_gate_pad"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 6,
+          "id": "pocket_gate"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 1,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESSSSNNNEEESSGNNWWWSWNNESSSEEES"
+    },
+    {
+      "id": "epoxy_o_88",
+      "number": 88,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_88.title",
+      "password": "ROVE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#...-#####",
+        "#.....####",
+        "#..#######",
+        "#....W...#",
+        "#######.##",
+        "#...###E##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "pocket_gate_pad"
+        }
+      ],
+      "items": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "pocket_gate"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 8,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWNWSSWSGEEEEWWWNNNEE...........SWWSSEEEEESS"
+    },
+    {
+      "id": "epoxy_o_89",
+      "number": 89,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_89.title",
+      "password": "HOME",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "winRule": "receivers",
+      "playerStart": {
+        "x": 6,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#....###.###",
+        "#..#.###.###",
+        "#....#...###",
+        "#....#.#....",
+        "###.##...###",
+        "###......###",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 1,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "pocket_gate_pad"
+        },
+        {
+          "x": 11,
+          "y": 4,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "pocket_gate"
+        }
+      ],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSWWWNNNENNWWSSESSSEEENEGSNWWWSEEEEN"
+    },
+    {
+      "id": "epoxy_o_90",
+      "number": 90,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_90.title",
+      "password": "MAPS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#........###",
+        "#.#...##.###",
+        "#.#...#..WE#",
+        "#.###.....##",
+        "#.....##.###",
+        "########.###"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 3,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "pocket_gate"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "pocket_gate"
+        }
+      ],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEEEEEESSGNNWWWSSSSGNNWWNENESSSNNNWWWWSSSSEEEEE"
+    },
+    {
+      "id": "epoxy_o_91",
+      "number": 91,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_91.title",
+      "password": "SAME",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#.WE######",
+        "##########",
+        "##...#####",
+        "#...######",
+        "#......###",
+        "#.........",
+        "##.#.#.###",
+        "#....#.###",
+        "######.###"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "teleport_red"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "teleport_red"
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 9,
+          "id": "laser_emitter_n"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_slash",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENESSWSEESSWWNNENNWSWSEEEEE"
+    },
+    {
+      "id": "epoxy_o_92",
+      "number": 92,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_92.title",
+      "password": "FLEE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#......####",
+        "###########",
+        "#E..u..####",
+        "##.....####",
+        "#..........",
+        "###....####",
+        "#####.....#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "teleport_red"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "teleport_blue"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "laser_gate_blue_closed"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "teleport_red"
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "id": "laser_receiver_blue"
+        },
+        {
+          "x": 10,
+          "y": 5,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 9,
+          "y": 7,
+          "id": "teleport_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_slash",
+          "x": 3,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_backslash",
+          "x": 5,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSESESENSEEEWWWWWSEEEEEWWNWNWWNNWW"
+    },
+    {
+      "id": "epoxy_o_93",
+      "number": 93,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_93.title",
+      "password": "POOL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "winRule": "receivers",
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#########.##",
+        "########..##",
+        "########..##",
+        "#######W....",
+        "#...#....###",
+        "#..........#",
+        "#....#W.####",
+        "####...#####",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 9,
+          "y": 0,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 11,
+          "y": 3,
+          "id": "laser_emitter_w"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 8,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 7,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESEENENEEESWNWSWWSWWNEEEWSSEENWNESENNE"
+    },
+    {
+      "id": "epoxy_o_94",
+      "number": 94,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_94.title",
+      "password": "THIN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "####.###",
+        "####.###",
+        "#..#.###",
+        "#..#.###",
+        "#......#",
+        "#.d.....",
+        "#..d...#",
+        "###....#",
+        "######.#",
+        "######E#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 6,
+          "y": 8,
+          "id": "laser_gate_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 6,
+          "y": 6,
+          "sides": [
+            "W"
+          ]
+        }
+      ],
+      "solution": "SEESSNWNWNNESSSWSEESEEENNNWSESSWWNSEESS"
+    },
+    {
+      "id": "epoxy_o_95",
+      "number": 95,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_95.title",
+      "password": "LIFT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#EW.....#",
+        "####.#..#",
+        "####.####",
+        ".......##",
+        "###.d#.##",
+        "#.......#",
+        "#......##",
+        "###.#####"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 0,
+          "y": 4,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "teleport_red"
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSSWWWWNEESEENNNWWSSNNEEESWWSSESENNNNWWWWWW"
+    },
+    {
+      "id": "epoxy_o_96",
+      "number": 96,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_96.title",
+      "password": "RUNS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "...........##",
+        "###I######.##",
+        "###I######.##",
+        "...I.....d.2#",
+        "##....#####I#",
+        "#......####I#",
+        "###....IW..4#",
+        "#.......#####",
+        "#.#.#.#######",
+        "#E###########",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 0,
+          "y": 1,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 0,
+          "y": 4,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 1,
+          "y": 9,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 9,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 10,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EESSSWNNWNEWNESSWSEEENWWNNESSWSEEEEWWSWWWWWSS"
+    },
+    {
+      "id": "epoxy_o_97",
+      "number": 97,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_97.title",
+      "password": "LAND",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##############",
+        "####....######",
+        "####.#..######",
+        "####.....#####",
+        "#####..u.#####",
+        "##..####..##.#",
+        "#W.....#.....#",
+        "#E#.#.###..#.#",
+        "###.#......#.#",
+        "###....#.....#",
+        "##############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 1,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "teleport_red"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "teleport_red"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 10,
+          "y": 8,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 9,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EESESSESSWWNEWWWWNNWWNNWNNEESSSSESSSEENNNWWWWS"
+    },
+    {
+      "id": "epoxy_o_98",
+      "number": 98,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_98.title",
+      "password": "DIMS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "######E####",
+        "..........#",
+        "####.#.##.#",
+        "####...##d#",
+        "###.....#..",
+        "##........#",
+        "####...#..#",
+        "########.##",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 0,
+          "y": 2,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "laser_gate_blue_open"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "laser_receiver_blue"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "laser_gate_blue_open"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "teleport_red"
+        },
+        {
+          "x": 10,
+          "y": 5,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "teleport_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 5,
+          "y": 6,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "NNWWWSSESWWSWNNNSEWSSESWNEEESENWWWSWNSSEENNNN"
+    },
+    {
+      "id": "epoxy_o_99",
+      "number": 99,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_99.title",
+      "password": "AMID",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#.........##",
+        "#......#..##",
+        "#...#.....##",
+        "#.#..#....##",
+        "####...#.###",
+        ".......#..E#",
+        "######.#.###",
+        "######.#.###",
+        "######.#####"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 5,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 0,
+          "y": 6,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 8,
+          "y": 8,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 6,
+          "y": 9,
+          "id": "laser_emitter_n"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_backslash",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWSENEEEESSSWWNWNWNEEENESWSEESEENNWSSWWSSNNEESSSNEE"
+    },
+    {
+      "id": "epoxy_o_100",
+      "number": 100,
+      "theme": "cyber_neon",
+      "titleKey": "observatory.levels.level_100.title",
+      "password": "DAWN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "winRule": "receivers",
+      "playerStart": {
+        "x": 2,
+        "y": 9,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#.......#.###",
+        "#....#.......",
+        "#..........##",
+        "#....#.###.##",
+        "##.#.#..#.d.#",
+        "............#",
+        "######......#",
+        "#.#.........#",
+        "#...........#",
+        "#..##....#.##",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 12,
+          "y": 2,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 0,
+          "y": 6,
+          "id": "laser_emitter_e"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_slash",
+          "x": 9,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 4,
+          "y": 9,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 10,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEESENWNEEEESENNENWNNNNWWWESSWWNWNEENESWSWWWNWSEEESSSWWW"
+    }
+  ]
+}

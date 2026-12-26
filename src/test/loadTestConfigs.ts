@@ -31,6 +31,8 @@ import dungeonCampaign from '../../public/configs/dungeon-campaign.json';
 import dungeonLevels from '../../public/configs/dungeon-levels.json';
 import icefieldCampaign from '../../public/configs/icefield-campaign.json';
 import icefieldLevels from '../../public/configs/icefield-levels.json';
+import observatoryCampaign from '../../public/configs/observatory-campaign.json';
+import observatoryLevels from '../../public/configs/observatory-levels.json';
 import tutorialCampaign from '../../public/configs/tutorial-campaign.json';
 import tutorialLevels from '../../public/configs/tutorial-levels.json';
 import levels from '../../public/configs/levels.json';
@@ -64,6 +66,8 @@ export function createTestBundle(): ConfigBundle {
     dungeonCampaign,
     icefieldLevels,
     icefieldCampaign,
+    observatoryLevels,
+    observatoryCampaign,
     tutorialLevels,
     tutorialCampaign,
     datFormat,

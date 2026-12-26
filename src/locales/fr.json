@@ -1420,6 +1420,9 @@
       "icefield": {
         "label": "Campagne chapitre 2 : La Banquise"
       },
+      "observatory": {
+        "label": "Campagne chapitre 3 : L'Observatoire"
+      },
       "cc2_default_name": {
         "label": "Niveaux CC2 importés"
       }
@@ -8847,6 +8850,352 @@
       },
       "level_100": {
         "title": "Le grand parcours"
+      }
+    }
+  },
+  "observatory": {
+    "chapter": {
+      "1": {
+        "title": "Les Passages",
+        "subtitle": "Tu ressors de l'autre téléporteur dans le sens où tu marchais."
+      },
+      "2": {
+        "title": "L'Ombre",
+        "subtitle": "Le rayon te tue, mais un bloc te fait de l'ombre."
+      },
+      "3": {
+        "title": "Les Colis",
+        "subtitle": "Un bloc prend aussi le téléporteur, toujours tout droit."
+      },
+      "4": {
+        "title": "L'Oeil",
+        "subtitle": "La porte de lumière reste ouverte tant que l'oeil est éclairé."
+      },
+      "5": {
+        "title": "Le Miroir",
+        "subtitle": "Pousse un miroir dans le rayon, et la lumière tourne."
+      },
+      "6": {
+        "title": "Le Volet",
+        "subtitle": "Une herse devant la source allume et éteint le rayon."
+      },
+      "7": {
+        "title": "La Relève",
+        "subtitle": "Le garde prend aussi les téléporteurs, et le rayon le brûle."
+      },
+      "8": {
+        "title": "La Constellation",
+        "subtitle": "Pas de sortie ici, allume toutes les lampes ensemble."
+      },
+      "9": {
+        "title": "La Porte de poche",
+        "subtitle": "Un téléporteur que tu portes, et que tu poses sur un sol nu."
+      },
+      "10": {
+        "title": "L'Alignement",
+        "subtitle": "Rayons, miroirs et téléporteurs, tout doit s'aligner."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "Droit devant"
+      },
+      "level_2": {
+        "title": "Quatre entrées"
+      },
+      "level_3": {
+        "title": "Dans son dos"
+      },
+      "level_4": {
+        "title": "Toujours la même salle"
+      },
+      "level_5": {
+        "title": "D'un seul pas"
+      },
+      "level_6": {
+        "title": "La cheminée"
+      },
+      "level_7": {
+        "title": "L'étage du dessus"
+      },
+      "level_8": {
+        "title": "Sur le départ"
+      },
+      "level_9": {
+        "title": "Encore emporté"
+      },
+      "level_10": {
+        "title": "La boucle est bouclée"
+      },
+      "level_11": {
+        "title": "Un coin d'ombre"
+      },
+      "level_12": {
+        "title": "À contre-jour"
+      },
+      "level_13": {
+        "title": "En pleine lumière"
+      },
+      "level_14": {
+        "title": "Le bloc prisonnier"
+      },
+      "level_15": {
+        "title": "Qui passe le premier ?"
+      },
+      "level_16": {
+        "title": "Un bloc pour deux"
+      },
+      "level_17": {
+        "title": "Le gué éclairé"
+      },
+      "level_18": {
+        "title": "L'aller, pas le retour"
+      },
+      "level_19": {
+        "title": "Deux blocs, trois métiers"
+      },
+      "level_20": {
+        "title": "La galerie des rayons"
+      },
+      "level_21": {
+        "title": "La première livraison"
+      },
+      "level_22": {
+        "title": "Livré à côté"
+      },
+      "level_23": {
+        "title": "Colis refusé"
+      },
+      "level_24": {
+        "title": "Une poussée, deux arrivées"
+      },
+      "level_25": {
+        "title": "Sous les projecteurs"
+      },
+      "level_26": {
+        "title": "Le quart de tour"
+      },
+      "level_27": {
+        "title": "Porte à porte"
+      },
+      "level_28": {
+        "title": "Pousser et partir"
+      },
+      "level_29": {
+        "title": "Colis gelé"
+      },
+      "level_30": {
+        "title": "Le poste de tri"
+      },
+      "level_31": {
+        "title": "Lumière du couloir"
+      },
+      "level_32": {
+        "title": "Deux yeux, une porte"
+      },
+      "level_33": {
+        "title": "Avant la nuit"
+      },
+      "level_34": {
+        "title": "D'une rive à l'autre"
+      },
+      "level_35": {
+        "title": "Prêté, pas donné"
+      },
+      "level_36": {
+        "title": "La porte pressée"
+      },
+      "level_37": {
+        "title": "La dalle au soleil"
+      },
+      "level_38": {
+        "title": "Deux rayons en croix"
+      },
+      "level_39": {
+        "title": "Le somnambule"
+      },
+      "level_40": {
+        "title": "Extinction des feux"
+      },
+      "level_41": {
+        "title": "Un simple reflet"
+      },
+      "level_42": {
+        "title": "Un rayon bien gênant"
+      },
+      "level_43": {
+        "title": "Cran par cran"
+      },
+      "level_44": {
+        "title": "De quel côté de la ligne"
+      },
+      "level_45": {
+        "title": "Le point fixe"
+      },
+      "level_46": {
+        "title": "Le fil tendu"
+      },
+      "level_47": {
+        "title": "Le bon guichet"
+      },
+      "level_48": {
+        "title": "Presque en place"
+      },
+      "level_49": {
+        "title": "Quatre yeux sur toi"
+      },
+      "level_50": {
+        "title": "Le tour de la salle"
+      },
+      "level_51": {
+        "title": "Allumer"
+      },
+      "level_52": {
+        "title": "Le bandeau"
+      },
+      "level_53": {
+        "title": "Un rayon peut en cacher un autre"
+      },
+      "level_54": {
+        "title": "Avec armes et bagages"
+      },
+      "level_55": {
+        "title": "Changer d'ampoule"
+      },
+      "level_56": {
+        "title": "Mauvaise posture"
+      },
+      "level_57": {
+        "title": "Embouteillage"
+      },
+      "level_58": {
+        "title": "Billet de retour"
+      },
+      "level_59": {
+        "title": "La lumière enfermée"
+      },
+      "level_60": {
+        "title": "La grande lunette"
+      },
+      "level_61": {
+        "title": "Une salle sans porte"
+      },
+      "level_62": {
+        "title": "L'aiguillage"
+      },
+      "level_63": {
+        "title": "Le coup de balai"
+      },
+      "level_64": {
+        "title": "Coup de soleil"
+      },
+      "level_65": {
+        "title": "L'allumeur de réverbères"
+      },
+      "level_66": {
+        "title": "La navette"
+      },
+      "level_67": {
+        "title": "Attendu à l'arrivée"
+      },
+      "level_68": {
+        "title": "L'embarras du choix"
+      },
+      "level_69": {
+        "title": "L'heure de la pause"
+      },
+      "level_70": {
+        "title": "La grande relève"
+      },
+      "level_71": {
+        "title": "Toutes ensemble"
+      },
+      "level_72": {
+        "title": "Nulle part où aller"
+      },
+      "level_73": {
+        "title": "Celle qui brûle déjà"
+      },
+      "level_74": {
+        "title": "L'un suit l'autre"
+      },
+      "level_75": {
+        "title": "Trop étroit pour deux"
+      },
+      "level_76": {
+        "title": "Travaux sur la ligne"
+      },
+      "level_77": {
+        "title": "Une lampe d'avance"
+      },
+      "level_78": {
+        "title": "Le palet d'argent"
+      },
+      "level_79": {
+        "title": "La lampe de l'autre salle"
+      },
+      "level_80": {
+        "title": "L'étoile double"
+      },
+      "level_81": {
+        "title": "Assez de place pour entrer"
+      },
+      "level_82": {
+        "title": "Décoller du mur"
+      },
+      "level_83": {
+        "title": "La herse n'attend pas"
+      },
+      "level_84": {
+        "title": "Changement de quai"
+      },
+      "level_85": {
+        "title": "Le bloc d'en face"
+      },
+      "level_86": {
+        "title": "Une fois posée"
+      },
+      "level_87": {
+        "title": "Passage à niveau"
+      },
+      "level_88": {
+        "title": "Un trou dans la ronde"
+      },
+      "level_89": {
+        "title": "Le miroir à domicile"
+      },
+      "level_90": {
+        "title": "Tu plies la carte"
+      },
+      "level_91": {
+        "title": "Même adresse"
+      },
+      "level_92": {
+        "title": "Dépassement interdit"
+      },
+      "level_93": {
+        "title": "Deux eaux, deux blocs"
+      },
+      "level_94": {
+        "title": "À un trait près"
+      },
+      "level_95": {
+        "title": "Le monte-charge"
+      },
+      "level_96": {
+        "title": "Deux pistes pour un miroir"
+      },
+      "level_97": {
+        "title": "Zone d'atterrissage"
+      },
+      "level_98": {
+        "title": "La veilleuse"
+      },
+      "level_99": {
+        "title": "Entre deux portes"
+      },
+      "level_100": {
+        "title": "La première lumière"
       }
     }
   },

@@ -1420,6 +1420,9 @@
       "icefield": {
         "label": "Campaign Chapter 2: The Ice Field"
       },
+      "observatory": {
+        "label": "Campaign Chapter 3: The Observatory"
+      },
       "cc2_default_name": {
         "label": "Imported CC2 levels"
       }
@@ -8847,6 +8850,352 @@
       },
       "level_100": {
         "title": "The Great Course"
+      }
+    }
+  },
+  "observatory": {
+    "chapter": {
+      "1": {
+        "title": "The Passages",
+        "subtitle": "You leave the other teleporter in the direction you were walking."
+      },
+      "2": {
+        "title": "The Shadow",
+        "subtitle": "The beam kills you, but a block gives you shade."
+      },
+      "3": {
+        "title": "The Parcels",
+        "subtitle": "A block takes the teleporter too, always straight ahead."
+      },
+      "4": {
+        "title": "The Eye",
+        "subtitle": "The light gate stays open while the eye is lit."
+      },
+      "5": {
+        "title": "The Mirror",
+        "subtitle": "Push a mirror into the beam, and the light turns."
+      },
+      "6": {
+        "title": "The Shutter",
+        "subtitle": "A gate in front of the source turns the beam on and off."
+      },
+      "7": {
+        "title": "The Relief Guard",
+        "subtitle": "The guard takes teleporters too, and the beam burns him."
+      },
+      "8": {
+        "title": "The Constellation",
+        "subtitle": "No exit here, light all the lamps together."
+      },
+      "9": {
+        "title": "The Pocket Gate",
+        "subtitle": "A teleporter you carry, and set down on plain floor."
+      },
+      "10": {
+        "title": "The Alignment",
+        "subtitle": "Beams, mirrors and teleporters, everything must line up."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "Straight Ahead"
+      },
+      "level_2": {
+        "title": "Four Ways In"
+      },
+      "level_3": {
+        "title": "Behind Its Back"
+      },
+      "level_4": {
+        "title": "Always the Same Room"
+      },
+      "level_5": {
+        "title": "In a Single Step"
+      },
+      "level_6": {
+        "title": "The Chimney"
+      },
+      "level_7": {
+        "title": "Upstairs"
+      },
+      "level_8": {
+        "title": "About to Leave"
+      },
+      "level_9": {
+        "title": "Carried Off Again"
+      },
+      "level_10": {
+        "title": "Full Circle"
+      },
+      "level_11": {
+        "title": "A Patch of Shade"
+      },
+      "level_12": {
+        "title": "Against the Light"
+      },
+      "level_13": {
+        "title": "In Broad Daylight"
+      },
+      "level_14": {
+        "title": "The Captive Block"
+      },
+      "level_15": {
+        "title": "Who Goes First?"
+      },
+      "level_16": {
+        "title": "One Block for Two"
+      },
+      "level_17": {
+        "title": "The Lit Ford"
+      },
+      "level_18": {
+        "title": "There, but Not Back"
+      },
+      "level_19": {
+        "title": "Two Blocks, Three Jobs"
+      },
+      "level_20": {
+        "title": "The Gallery of Beams"
+      },
+      "level_21": {
+        "title": "First Delivery"
+      },
+      "level_22": {
+        "title": "Left Next Door"
+      },
+      "level_23": {
+        "title": "Return to Sender"
+      },
+      "level_24": {
+        "title": "One Push, Two Places"
+      },
+      "level_25": {
+        "title": "In the Spotlight"
+      },
+      "level_26": {
+        "title": "Quarter Turn"
+      },
+      "level_27": {
+        "title": "Door to Door"
+      },
+      "level_28": {
+        "title": "Push Off"
+      },
+      "level_29": {
+        "title": "Frozen Parcel"
+      },
+      "level_30": {
+        "title": "The Sorting Office"
+      },
+      "level_31": {
+        "title": "Hallway Light"
+      },
+      "level_32": {
+        "title": "Two Eyes, One Gate"
+      },
+      "level_33": {
+        "title": "Before Nightfall"
+      },
+      "level_34": {
+        "title": "From Shore to Shore"
+      },
+      "level_35": {
+        "title": "Only on Loan"
+      },
+      "level_36": {
+        "title": "The Hasty Gate"
+      },
+      "level_37": {
+        "title": "The Sunlit Plate"
+      },
+      "level_38": {
+        "title": "Crossed Beams"
+      },
+      "level_39": {
+        "title": "The Sleepwalker"
+      },
+      "level_40": {
+        "title": "Dousing the Lights"
+      },
+      "level_41": {
+        "title": "A Simple Reflection"
+      },
+      "level_42": {
+        "title": "A Beam in the Way"
+      },
+      "level_43": {
+        "title": "Notch by Notch"
+      },
+      "level_44": {
+        "title": "Which Side of the Line"
+      },
+      "level_45": {
+        "title": "The Fixed Point"
+      },
+      "level_46": {
+        "title": "The Taut Wire"
+      },
+      "level_47": {
+        "title": "The Right Window"
+      },
+      "level_48": {
+        "title": "Almost in Place"
+      },
+      "level_49": {
+        "title": "Four Eyes on You"
+      },
+      "level_50": {
+        "title": "Once Around the Room"
+      },
+      "level_51": {
+        "title": "Lights On"
+      },
+      "level_52": {
+        "title": "The Blindfold"
+      },
+      "level_53": {
+        "title": "One Beam May Hide Another"
+      },
+      "level_54": {
+        "title": "Bag and Baggage"
+      },
+      "level_55": {
+        "title": "Changing the Bulb"
+      },
+      "level_56": {
+        "title": "An Awkward Spot"
+      },
+      "level_57": {
+        "title": "Traffic Jam"
+      },
+      "level_58": {
+        "title": "Return Ticket"
+      },
+      "level_59": {
+        "title": "Light Under Lock and Key"
+      },
+      "level_60": {
+        "title": "The Great Telescope"
+      },
+      "level_61": {
+        "title": "A Room Without a Door"
+      },
+      "level_62": {
+        "title": "Switching Tracks"
+      },
+      "level_63": {
+        "title": "A Clean Sweep"
+      },
+      "level_64": {
+        "title": "Sunburn"
+      },
+      "level_65": {
+        "title": "The Lamplighter"
+      },
+      "level_66": {
+        "title": "The Shuttle"
+      },
+      "level_67": {
+        "title": "Met on Arrival"
+      },
+      "level_68": {
+        "title": "Spoiled for Choice"
+      },
+      "level_69": {
+        "title": "Break Time"
+      },
+      "level_70": {
+        "title": "The Changing of the Guard"
+      },
+      "level_71": {
+        "title": "All Together"
+      },
+      "level_72": {
+        "title": "Nowhere to Go"
+      },
+      "level_73": {
+        "title": "The One Already Burning"
+      },
+      "level_74": {
+        "title": "One After the Other"
+      },
+      "level_75": {
+        "title": "Too Narrow for Two"
+      },
+      "level_76": {
+        "title": "Work on the Line"
+      },
+      "level_77": {
+        "title": "One Lamp Ahead"
+      },
+      "level_78": {
+        "title": "The Silver Puck"
+      },
+      "level_79": {
+        "title": "The Lamp Next Door"
+      },
+      "level_80": {
+        "title": "The Double Star"
+      },
+      "level_81": {
+        "title": "Room to Step In"
+      },
+      "level_82": {
+        "title": "Off the Wall"
+      },
+      "level_83": {
+        "title": "The Gate Won't Wait"
+      },
+      "level_84": {
+        "title": "Change Here"
+      },
+      "level_85": {
+        "title": "The Block Across the Way"
+      },
+      "level_86": {
+        "title": "Once It's Down"
+      },
+      "level_87": {
+        "title": "Level Crossing"
+      },
+      "level_88": {
+        "title": "A Hole in the Patrol"
+      },
+      "level_89": {
+        "title": "Mirror Delivery"
+      },
+      "level_90": {
+        "title": "Folding the Map"
+      },
+      "level_91": {
+        "title": "Same Address"
+      },
+      "level_92": {
+        "title": "No Overtaking"
+      },
+      "level_93": {
+        "title": "Two Pools, Two Blocks"
+      },
+      "level_94": {
+        "title": "A Fine Line"
+      },
+      "level_95": {
+        "title": "The Goods Lift"
+      },
+      "level_96": {
+        "title": "Two Tracks for a Mirror"
+      },
+      "level_97": {
+        "title": "Landing Zone"
+      },
+      "level_98": {
+        "title": "The Night Light"
+      },
+      "level_99": {
+        "title": "Between Two Gates"
+      },
+      "level_100": {
+        "title": "First Light"
       }
     }
   },

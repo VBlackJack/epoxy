@@ -75,6 +75,8 @@ export const CONFIG_ENDPOINTS = {
   DUNGEON_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/dungeon-campaign.json`,
   ICEFIELD_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/icefield-levels.json`,
   ICEFIELD_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/icefield-campaign.json`,
+  OBSERVATORY_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/observatory-levels.json`,
+  OBSERVATORY_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/observatory-campaign.json`,
   TUTORIAL_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/tutorial-levels.json`,
   TUTORIAL_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/tutorial-campaign.json`,
   TEMPLATES: `${ENV_CONFIG.CONFIG_BASE_URL}/templates.json`
@@ -141,6 +143,8 @@ export const BUILTIN_PACK_IDS = {
   DUNGEON: 'epoxy_dungeon',
   /** Second campaign chapter, set on an ice field: ten stages of ten levels. */
   ICEFIELD: 'epoxy_icefield',
+  /** Third campaign chapter, set in an observatory: teleporters, laser beams and mirrors. */
+  OBSERVATORY: 'epoxy_observatory',
   /** The tutorial, a room per mechanic: listed only while Playtest mode is on, until it is shown to everyone. */
   TUTORIAL: 'epoxy_tutorial',
   CUSTOM: 'epoxy_custom',
@@ -167,6 +171,9 @@ export const DUNGEON_LEVEL_ID_PREFIX = 'epoxy_d_';
 
 /** Prefix every level id of the ice field pack carries, so its records never collide with other packs. */
 export const ICEFIELD_LEVEL_ID_PREFIX = 'epoxy_f_';
+
+/** Prefix every level id of the observatory pack carries, so its records never collide with other packs. */
+export const OBSERVATORY_LEVEL_ID_PREFIX = 'epoxy_o_';
 
 /** Prefix every tutorial level id carries, so its records never collide with other packs. */
 export const TUTORIAL_LEVEL_ID_PREFIX = 'epoxy_t_';
