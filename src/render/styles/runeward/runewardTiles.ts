@@ -24,6 +24,7 @@ import { ConfigRegistry } from '../../../config/ConfigRegistry';
 import { THIN_ICE_TILE_ID } from '../../../core/coreConstants';
 import type { Direction, RunewardArtConfig, RunewardKeyColour } from '../../../core/types';
 import { iceBendGeometry } from '../../iceBend';
+import { withLookAlikes } from '../../lookAlikeAnimation';
 import { teleporterGlyphKey } from '../../paletteKeys';
 import type { TileNeighbours } from '../../tileNeighbours';
 import {
@@ -121,7 +122,7 @@ export interface RunewardPainters {
   readonly player: RunewardPlayerPainter | null;
   /** The painter of a shot in flight, or null while the shared drawing is used. */
   readonly shot: RunewardEntityPainter | null;
-  /** Tile ids whose painter has an animated pass (redrawn every frame over the cached terrain). */
+  /** Tile ids whose painter has an animated pass (redrawn every frame over the cached terrain), and their look-alikes. */
   readonly animatedTiles: ReadonlySet<string>;
 }
 
@@ -355,14 +356,17 @@ const BASE_ITEM_PAINTERS: Readonly<Record<string, RunewardItemPainter>> = { ...M
 /** The entity painters, before the look-alikes built on them. */
 const BASE_ENTITY_PAINTERS: Readonly<Record<string, RunewardEntityPainter>> = { ...blocks.ENTITIES, ...monsters.ENTITIES, ...devices.ENTITIES };
 
+/** Tile ids with an animated pass, before the look-alikes of each are added. */
+const MOVING_TILE_IDS: ReadonlySet<string> = new Set<string>([...ANIMATED_TILE_IDS, ...devices.ANIMATED, TURTLE_TILE_ID, ...Object.keys(WIRED_BASE_TILE).filter((id) => devices.ANIMATED.has(WIRED_BASE_TILE[id]))]);
+
 /** Ids drawn by a Runeward painter. */
 export const RUNEWARD_PAINTERS: RunewardPainters = {
-  tiles: { ...BASE_TILE_PAINTERS, ...variantTilePainters(BASE_TILE_PAINTERS) },
+  tiles: { ...BASE_TILE_PAINTERS, ...variantTilePainters(BASE_TILE_PAINTERS, MOVING_TILE_IDS) },
   items: { ...BASE_ITEM_PAINTERS, ...variantItemPainters(BASE_ITEM_PAINTERS) },
   entities: { ...BASE_ENTITY_PAINTERS, ...variantEntityPainters(BASE_ENTITY_PAINTERS), ...mirrorEntityPainters(), ...itemEntityPainters(BASE_ITEM_PAINTERS) },
   player: paintPlayer,
   shot: monsters.SHOT,
-  animatedTiles: new Set<string>([...ANIMATED_TILE_IDS, ...devices.ANIMATED, TURTLE_TILE_ID, ...Object.keys(WIRED_BASE_TILE).filter((id) => devices.ANIMATED.has(WIRED_BASE_TILE[id]))])
+  animatedTiles: withLookAlikes(MOVING_TILE_IDS)
 };
 
 /** Every Epoxy tile, item and entity id that keeps the shared drawing: the ids the lot modules still leave out (none). */

@@ -42,11 +42,10 @@ import { createTestBundle } from '../test/loadTestConfigs';
 import { createRecordedContext } from '../test/runewardTestContext';
 import { CC2_TERRAIN_VARIANTS } from './cc2Variants';
 import { FLOATING_BLOCK_COLORS, LOOK_ALIKE_MODELS, withLookAlikes } from './lookAlikeAnimation';
-import { MODERN_ANIMATED_TILES } from './pixelModernTerrainArt';
-import { RETRO_ANIMATED_TILES } from './pixelRetroTerrainArt';
 import { PixelRenderer } from './PixelRenderer';
 import { RETRO_SPRITE_ANIMATED_TILES } from './retroCompose';
 import type { PaintedAtlas, RasterCells } from './styles/painted/atlasTypes';
+import { PAINTED_KITS } from './styles/painted/kits';
 import { RENDER_STYLES } from './styles/renderStyles';
 import { RUNEWARD_PAINTERS } from './styles/runeward/runewardTiles';
 
@@ -100,12 +99,13 @@ function level(tileId: string, id: string): CompiledLevel {
   } as unknown as CompiledLevel;
 }
 
-/** Styles with painters of their own: plain Runeward, and a painted one once its sheets have loaded. */
-const PAINTER_STYLES: readonly GraphicsStyle[] = ['runeward', 'saga'];
-/** The look-alikes the shared animated sets would move. */
-const SHARED_MOVING: readonly string[] = [
-  ...withLookAlikes(new Set([...MODERN_ANIMATED_TILES, ...RETRO_ANIMATED_TILES, ...RETRO_SPRITE_ANIMATED_TILES]))
-].filter((id) => id in LOOK_ALIKE_MODELS);
+/** Styles with painters of their own: the Runeward ones, and the painted ones once their sheets have loaded. */
+const PAINTER_STYLES = RENDER_STYLES.filter((style) => style.painterSet === 'runeward');
+/** Look-alikes the Runeward set must hold, so the comparisons of the painter styles cannot be empty. */
+const RUNEWARD_MOVING: readonly string[] = [
+  'teleport_forward', 'teleport_turning', 'teleport_random', 'teleport_red_cc2', 'teleport_red_cc2_off', 'turtle_cc2',
+  'flame_jet_cc2_on'
+];
 
 /** Painted cells that record their name in place of pixels. */
 function stubAtlas(): PaintedAtlas {
@@ -132,6 +132,15 @@ function cellSegments(logs: readonly (readonly string[])[]): string[][] {
   return logs.flatMap((lines) =>
     lines.flatMap((line, start) => (line.startsWith(CELL_BEGIN) ? [lines.slice(start, lines.indexOf(CELL_END, start))] : []))
   );
+}
+
+/** `segment` with its gradients numbered from its own first one: what is drawn around the cell shifts their numbers. */
+function ownGradients(segment: readonly string[]): string[] {
+  const numbers = new Map<string, number>();
+  return segment.map((line) => line.replace(/gradient#(\d+)/g, (_match, number: string) => {
+    if (!numbers.has(number)) numbers.set(number, numbers.size + 1);
+    return `gradient#${numbers.get(number)}`;
+  }));
 }
 
 const unmarked = (logs: readonly (readonly string[])[]): string[][] => logs.map((lines) => lines.filter((line) => line !== MARK_LINE));
@@ -194,7 +203,7 @@ describe('look-alikes of an animated tile', () => {
     const renderer = new PixelRenderer();
     renderer.setStyle(style);
     renderer.setThemeId('cyber_neon');
-    renderer.setPaintedAtlases({ saga: stubAtlas() });
+    renderer.setPaintedAtlases({ dungeon: stubAtlas(), circuit: stubAtlas(), toy: stubAtlas(), saga: stubAtlas() });
     renderer.setViewportTiles(MAP_WIDTH);
     const paint = renderer.drawTile.bind(renderer);
     let depth = 0;
@@ -215,6 +224,24 @@ describe('look-alikes of an animated tile', () => {
       for (let tick = 0; tick < TICKS_PER_FRAME; tick++) renderer.incrementFrame();
     }
     return logs.filter((lines, index) => index === 0 || lines.some((line) => line.startsWith(CELL_BEGIN)));
+  }
+
+  /** The look-alike is drawn as its model, its mark ending the pass that paints last. */
+  function expectModelWithMark(style: GraphicsStyle, tileId: string, model: string): void {
+    const expected = play(style, model, NATIVE_ID, tileId === OPEN_TRAP);
+    const actual = play(style, tileId);
+    if (OWN_SURROUNDINGS.has(tileId)) {
+      const cells = (logs: readonly (readonly string[])[]): string[][] =>
+        STYLES.includes(style) ? cellSegments(logs) : cellSegments(logs).map(ownGradients);
+      expect(cells(unmarked(actual))).toEqual(cells(expected));
+    } else expect(unmarked(actual)).toEqual(expected);
+    const segments = cellSegments(actual);
+    const moves = segments.some((segment) => segment[0] === ANIMATED_BEGIN);
+    const last = segments.filter((segment) => (segment[0] === ANIMATED_BEGIN) === moves);
+    expect(last.length).toBeGreaterThan(0);
+    // The mark ends every drawing of the pass that paints last, and is painted nowhere else.
+    for (const segment of last) expect(segment[segment.length - 1]).toBe(MARK_LINE);
+    expect(markCount(actual)).toBe(last.length);
   }
 
   it('extends a set with the look-alikes of its members only', () => {
@@ -239,37 +266,65 @@ describe('look-alikes of an animated tile', () => {
   for (const style of STYLES) {
     describe(style, () => {
       for (const [tileId, model] of Object.entries(LOOK_ALIKE_MODELS)) {
-        it(`${tileId} is drawn as ${model} with its mark on top`, () => {
-          const expected = play(style, model, NATIVE_ID, tileId === OPEN_TRAP);
-          const actual = play(style, tileId);
-          if (OWN_SURROUNDINGS.has(tileId)) expect(cellSegments(unmarked(actual))).toEqual(cellSegments(expected));
-          else expect(unmarked(actual)).toEqual(expected);
-          const segments = cellSegments(actual);
-          const moves = segments.some((segment) => segment[0] === ANIMATED_BEGIN);
-          const last = segments.filter((segment) => (segment[0] === ANIMATED_BEGIN) === moves);
-          expect(last.length).toBeGreaterThan(0);
-          // The mark ends every drawing of the pass that paints last, and is painted nowhere else.
-          for (const segment of last) expect(segment[segment.length - 1]).toBe(MARK_LINE);
-          expect(markCount(actual)).toBe(last.length);
-        });
+        it(`${tileId} is drawn as ${model} with its mark on top`, () => expectModelWithMark(style, tileId, model));
       }
     });
   }
 
-  // A style with painters of its own marks a look-alike once, in the terrain cache: an animated pass over the cell would
-  // cover the mark. So the cell gets that pass only when the Runeward set holds the look-alike itself.
-  for (const style of PAINTER_STYLES) {
-    it(`${style}: repaints no look-alike cell that its own animated set leaves alone`, () => {
-      expect(SHARED_MOVING.length).toBeGreaterThan(0);
-      const repainted = SHARED_MOVING.filter((id) => cellSegments(play(style, id)).some((segment) => segment[0] === ANIMATED_BEGIN));
-      expect(repainted).toEqual(SHARED_MOVING.filter((id) => RUNEWARD_PAINTERS.animatedTiles.has(id)));
+  it('holds the moving look-alikes in the Runeward set', () => {
+    expect([...RUNEWARD_PAINTERS.animatedTiles]).toEqual(expect.arrayContaining([...RUNEWARD_MOVING]));
+  });
+
+  for (const { id: style, rasterAtlas } of PAINTER_STYLES) {
+    describe(style, () => {
+      if (rasterAtlas !== null) {
+        it('draws with its painted cells', () => {
+          expect(play(style, 'floor').flat().some((line) => line.includes('cell:'))).toBe(true);
+        });
+      }
+
+      const ownArt = rasterAtlas !== null && PAINTED_KITS[rasterAtlas].extraCells;
+      for (const [tileId, model] of Object.entries(LOOK_ALIKE_MODELS)) {
+        if (tileId in FLOATING_BLOCK_COLORS) {
+          it(`${tileId} is painted once, by its own still painter`, () => {
+            const actual = play(style, tileId);
+            const segments = cellSegments(actual);
+            const still = segments.filter((segment) => segment[0] !== ANIMATED_BEGIN);
+            const animated = segments.filter((segment) => segment[0] === ANIMATED_BEGIN);
+            expect(still.length).toBeGreaterThan(0);
+            expect(animated.length).toBeGreaterThan(0);
+            for (const segment of still) expect(segment.length).toBeGreaterThan(1);
+            for (const segment of animated) expect(segment).toHaveLength(1);
+            expect(markCount(actual)).toBe(0);
+          });
+        } else if (tileId === 'steel_wall' && ownArt) {
+          it(`${tileId} has art of its own`, () => {
+            const actual = play(style, tileId);
+            expect(cellSegments(actual).flat().some((line) => line.includes('cell:steel_wall'))).toBe(true);
+            expect(markCount(actual)).toBe(0);
+          });
+        } else {
+          it(`${tileId} is drawn as ${model} with its mark on top`, () => expectModelWithMark(style, tileId, model));
+        }
+      }
     });
   }
 
-  it('leaves the badge out on an imported level and still moves the model', () => {
-    const actual = play('retro', 'turtle_cc2', IMPORTED_ID);
-    expect(markCount(actual)).toBe(0);
-    expect(cellSegments(actual).filter((segment) => segment[0] === ANIMATED_BEGIN)).toHaveLength(FRAMES);
-    expect(actual).toEqual(play('retro', CC2_TERRAIN_VARIANTS.turtle_cc2.base, IMPORTED_ID));
-  });
+  // A style with painters of its own visits only its own animated set, not those of the shared drawing.
+  for (const { id: style } of PAINTER_STYLES) {
+    it(`${style}: repaints the look-alike cells of its own animated set only`, () => {
+      const lookAlikes = Object.keys(LOOK_ALIKE_MODELS);
+      const repainted = lookAlikes.filter((id) => cellSegments(play(style, id)).some((segment) => segment[0] === ANIMATED_BEGIN));
+      expect(repainted).toEqual(lookAlikes.filter((id) => RUNEWARD_PAINTERS.animatedTiles.has(id)));
+    });
+  }
+
+  for (const style of ['retro', 'runeward', 'saga'] as const) {
+    it(`${style}: leaves the badge out on an imported level and still moves the model`, () => {
+      const actual = play(style, 'turtle_cc2', IMPORTED_ID);
+      expect(markCount(actual)).toBe(0);
+      expect(cellSegments(actual).filter((segment) => segment[0] === ANIMATED_BEGIN)).toHaveLength(FRAMES);
+      expect(actual).toEqual(play(style, CC2_TERRAIN_VARIANTS.turtle_cc2.base, IMPORTED_ID));
+    });
+  }
 });

@@ -1347,12 +1347,12 @@ export class PixelRenderer {
     }
 
     const animatedTiles = this.activeAnimatedTiles();
-    const runewardAnimated = this.runewardPainters()?.animatedTiles;
+    const runewardStyle = this.runewardPainters() !== null;
     const hiddenCells = this.hiddenWallCells();
     const animNeighbours = this.animNeighbours;
     for (const cell of this.terrainFeatures.animatedCells) {
       if (cell.x < startTileX || cell.x > endTileX || cell.y < startTileY || cell.y > endTileY) continue;
-      if (!animatedTiles.has(cell.tileId) && !runewardAnimated?.has(cell.tileId)) continue;
+      if (!animatedTiles.has(cell.tileId)) continue;
       if (this.isBlockCovered(cell.x, cell.y)) continue;
       if (this.skinActive && this.skinLoader?.getTerrain(cell.tileId)) continue;
       const px = originX + Math.floor((cell.x - region.x0) * unit);
@@ -1361,7 +1361,7 @@ export class PixelRenderer {
       animNeighbours.cx = cell.x;
       animNeighbours.cy = cell.y;
       // A retro or Runeward animated tile redraws its floor shadow, which the frame would otherwise cover.
-      animNeighbours.shadowMask = lowRes || runewardAnimated !== undefined ? neighbourMask(terrain, cell.x, cell.y, this.shadowCasterTiles, false, hiddenCells) : 0;
+      animNeighbours.shadowMask = lowRes || runewardStyle ? neighbourMask(terrain, cell.x, cell.y, this.shadowCasterTiles, false, hiddenCells) : 0;
       this.drawTile(sceneCtx, cell.tileId, px, py, drawSize, false, false, 'animated', animNeighbours);
     }
 
@@ -1866,15 +1866,13 @@ export class PixelRenderer {
     return this.blockCells.has(y * this.blockCellsWidth + x);
   }
 
-  /**
-   * The tiles of the shared drawing that move in the active style. A style with Runeward painters keeps the plain sets:
-   * its look-alikes are painted once, with their mark.
-   */
+  /** The tiles that move in the active style: the set of its Runeward painters, else that of the shared drawing. */
   private activeAnimatedTiles(): ReadonlySet<string> {
-    const plain = this.runewardPainters() !== null;
-    if (this.descriptor().sprite === null) return plain ? MODERN_ANIMATED_TILES : MODERN_MOVING_TILES;
-    if (this.retroSpritesReady() && !this.skinActive) return plain ? RETRO_SPRITE_ANIMATED_TILES : RETRO_SPRITE_MOVING_TILES;
-    return plain ? RETRO_ANIMATED_TILES : RETRO_MOVING_TILES;
+    const runeward = this.runewardPainters();
+    if (runeward) return runeward.animatedTiles;
+    if (this.descriptor().sprite === null) return MODERN_MOVING_TILES;
+    if (this.retroSpritesReady() && !this.skinActive) return RETRO_SPRITE_MOVING_TILES;
+    return RETRO_MOVING_TILES;
   }
 
   /** Whether `pass` is the one that paints the cell of `tileId` last, where the mark of a look-alike goes. */

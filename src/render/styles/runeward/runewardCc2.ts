@@ -37,9 +37,13 @@ function markColours(art: RunewardPaintEnv['art'], mark: Cc2Mark, badge: MarkCol
   return badge && WALL_COLOURED_MARKS.has(mark) ? badge : runewardMarkColours(art, mark);
 }
 
-/** The look-alike tiles over the painters of the tiles they resemble; a base without a painter leaves its look-alike out. */
+/**
+ * The look-alike tiles over the painters of the tiles they resemble; a base without a painter leaves its look-alike out.
+ * The mark goes with the last pass that paints the cell: the animated one for a base in `animated`.
+ */
 export function variantTilePainters(
   base: Readonly<Record<string, RunewardTilePainter>>,
+  animated: ReadonlySet<string>,
   badge?: MarkColours
 ): Record<string, RunewardTilePainter> {
   const painters: Record<string, RunewardTilePainter> = {};
@@ -48,7 +52,8 @@ export function variantTilePainters(
     if (under === undefined) continue;
     painters[id] = (ctx, x, y, size, pass, neighbours, env, isEditor, isClosedTrap) => {
       under(ctx, x, y, size, pass, neighbours, env, isEditor, isClosedTrap);
-      if (pass !== 'animated' && drawsMark(variant.mark, { isEditor: false, importedLevel: env.hideLookAlikeMarks === true })) {
+      const paintsLast = pass === 'all' || (pass === 'animated') === animated.has(variant.base);
+      if (paintsLast && drawsMark(variant.mark, { isEditor: false, importedLevel: env.hideLookAlikeMarks === true })) {
         paintCc2Mark(ctx, variant.mark, x, y, size, markColours(env.art, variant.mark, badge));
       }
     };

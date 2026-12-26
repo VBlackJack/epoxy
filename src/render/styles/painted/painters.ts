@@ -429,7 +429,7 @@ function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
   }
 
   const terrain = { ...base.tiles, ...tiles };
-  const allTiles: Record<string, RunewardTilePainter> = { ...terrain, ...variantTilePainters(terrain, kit.marks.lookAlikeBadge) };
+  const allTiles: Record<string, RunewardTilePainter> = { ...terrain, ...variantTilePainters(terrain, base.animatedTiles, kit.marks.lookAlikeBadge) };
   // A look-alike with art of its own replaces the marked copy of the tile it resembles.
   if (kit.extraCells) {
     const marked = allTiles.steel_wall;
