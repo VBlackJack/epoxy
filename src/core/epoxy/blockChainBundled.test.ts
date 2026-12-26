@@ -19,7 +19,7 @@
  * (campaign, pilot, citadel, excavation, tutorial, ideas, dungeon and the showcase packs) is replayed, and none of them moves
  * two blocks with one push. A solution that chained would have been refused before this rule existed.
  * The ice field pack was written with chain pushing in mind and has its own exact count in
- * src/config/IcefieldCampaign.test.ts.
+ * src/config/IcefieldCampaign.test.ts, as has the observatory pack in src/config/ObservatoryCampaign.test.ts.
  */
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';

@@ -1,0 +1,174 @@
+{
+  "chapters": [
+    {
+      "id": "observatory_chapter_1",
+      "titleKey": "observatory.chapter.1.title",
+      "subtitleKey": "observatory.chapter.1.subtitle",
+      "levels": [
+        "epoxy_o_1",
+        "epoxy_o_2",
+        "epoxy_o_3",
+        "epoxy_o_4",
+        "epoxy_o_5",
+        "epoxy_o_6",
+        "epoxy_o_7",
+        "epoxy_o_8",
+        "epoxy_o_9",
+        "epoxy_o_10"
+      ]
+    },
+    {
+      "id": "observatory_chapter_2",
+      "titleKey": "observatory.chapter.2.title",
+      "subtitleKey": "observatory.chapter.2.subtitle",
+      "levels": [
+        "epoxy_o_11",
+        "epoxy_o_12",
+        "epoxy_o_13",
+        "epoxy_o_14",
+        "epoxy_o_15",
+        "epoxy_o_16",
+        "epoxy_o_17",
+        "epoxy_o_18",
+        "epoxy_o_19",
+        "epoxy_o_20"
+      ]
+    },
+    {
+      "id": "observatory_chapter_3",
+      "titleKey": "observatory.chapter.3.title",
+      "subtitleKey": "observatory.chapter.3.subtitle",
+      "levels": [
+        "epoxy_o_21",
+        "epoxy_o_22",
+        "epoxy_o_23",
+        "epoxy_o_24",
+        "epoxy_o_25",
+        "epoxy_o_26",
+        "epoxy_o_27",
+        "epoxy_o_28",
+        "epoxy_o_29",
+        "epoxy_o_30"
+      ]
+    },
+    {
+      "id": "observatory_chapter_4",
+      "titleKey": "observatory.chapter.4.title",
+      "subtitleKey": "observatory.chapter.4.subtitle",
+      "levels": [
+        "epoxy_o_31",
+        "epoxy_o_32",
+        "epoxy_o_33",
+        "epoxy_o_34",
+        "epoxy_o_35",
+        "epoxy_o_36",
+        "epoxy_o_37",
+        "epoxy_o_38",
+        "epoxy_o_39",
+        "epoxy_o_40"
+      ]
+    },
+    {
+      "id": "observatory_chapter_5",
+      "titleKey": "observatory.chapter.5.title",
+      "subtitleKey": "observatory.chapter.5.subtitle",
+      "levels": [
+        "epoxy_o_41",
+        "epoxy_o_42",
+        "epoxy_o_43",
+        "epoxy_o_44",
+        "epoxy_o_45",
+        "epoxy_o_46",
+        "epoxy_o_47",
+        "epoxy_o_48",
+        "epoxy_o_49",
+        "epoxy_o_50"
+      ]
+    },
+    {
+      "id": "observatory_chapter_6",
+      "titleKey": "observatory.chapter.6.title",
+      "subtitleKey": "observatory.chapter.6.subtitle",
+      "levels": [
+        "epoxy_o_51",
+        "epoxy_o_52",
+        "epoxy_o_53",
+        "epoxy_o_54",
+        "epoxy_o_55",
+        "epoxy_o_56",
+        "epoxy_o_57",
+        "epoxy_o_58",
+        "epoxy_o_59",
+        "epoxy_o_60"
+      ]
+    },
+    {
+      "id": "observatory_chapter_7",
+      "titleKey": "observatory.chapter.7.title",
+      "subtitleKey": "observatory.chapter.7.subtitle",
+      "levels": [
+        "epoxy_o_61",
+        "epoxy_o_62",
+        "epoxy_o_63",
+        "epoxy_o_64",
+        "epoxy_o_65",
+        "epoxy_o_66",
+        "epoxy_o_67",
+        "epoxy_o_68",
+        "epoxy_o_69",
+        "epoxy_o_70"
+      ]
+    },
+    {
+      "id": "observatory_chapter_8",
+      "titleKey": "observatory.chapter.8.title",
+      "subtitleKey": "observatory.chapter.8.subtitle",
+      "levels": [
+        "epoxy_o_71",
+        "epoxy_o_72",
+        "epoxy_o_73",
+        "epoxy_o_74",
+        "epoxy_o_75",
+        "epoxy_o_76",
+        "epoxy_o_77",
+        "epoxy_o_78",
+        "epoxy_o_79",
+        "epoxy_o_80"
+      ]
+    },
+    {
+      "id": "observatory_chapter_9",
+      "titleKey": "observatory.chapter.9.title",
+      "subtitleKey": "observatory.chapter.9.subtitle",
+      "levels": [
+        "epoxy_o_81",
+        "epoxy_o_82",
+        "epoxy_o_83",
+        "epoxy_o_84",
+        "epoxy_o_85",
+        "epoxy_o_86",
+        "epoxy_o_87",
+        "epoxy_o_88",
+        "epoxy_o_89",
+        "epoxy_o_90"
+      ]
+    },
+    {
+      "id": "observatory_chapter_10",
+      "titleKey": "observatory.chapter.10.title",
+      "subtitleKey": "observatory.chapter.10.subtitle",
+      "levels": [
+        "epoxy_o_91",
+        "epoxy_o_92",
+        "epoxy_o_93",
+        "epoxy_o_94",
+        "epoxy_o_95",
+        "epoxy_o_96",
+        "epoxy_o_97",
+        "epoxy_o_98",
+        "epoxy_o_99",
+        "epoxy_o_100"
+      ]
+    }
+  ]
+}
