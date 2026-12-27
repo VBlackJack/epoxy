@@ -88,6 +88,8 @@ export const GOLEM_CONTROL_PAINTER_ID = `${CC3D_TILE_PREFIX}${GOLEM_CONTROL}`;
 export const SAND_PAINTER_ID = `${CC3D_TILE_PREFIX}${SAND}`;
 /** Display id of the yellow golem, which Epoxy draws for its puppet. */
 export const GOLEM_YELLOW_PAINTER_ID = `${CC3D_TILE_PREFIX}golem_yellow`;
+/** Palette keys of the glyph a hold door carries and of the disc under it. */
+export const HOLD_SEAL_KEYS = { disc: 'glyphInk', glyph: 'hintGlyph' } as const;
 const OPEN_DASH: readonly number[] = [3, 3];
 const HOLD_DASH: readonly number[] = [1.5, 1.5];
 const NO_DASH: readonly number[] = [];
@@ -113,6 +115,8 @@ const GEO = {
   // The sprite styles draw textured water, on which a floating block at ghostAlpha passes for bare water.
   floatingSpriteAlpha: 0.7,
   glyphRadius: 0.14,
+  // Wide enough to hold the corners of every channel glyph, small enough to leave both ends of the middle slat in view.
+  holdSealRadius: 0.2,
   controlRadius: 0.3,
   controlInner: 0.22,
   controlGlyph: 0.065,
@@ -309,15 +313,33 @@ function paintOpenDoor(ctx: CanvasRenderingContext2D, color: CellColor, hold: bo
   ctx.restore();
 }
 
-/** A hold door: shut while nothing weighs on its plate; the slats tell it from a toggle door. */
+/**
+ * The channel glyph on a dark disc over the slats of a hold door. It is light, not in the door's
+ * colour: in Sepia a blue or a green glyph is about as bright as the disc under it.
+ */
+function paintHoldSeal(ctx: CanvasRenderingContext2D, color: CellColor, x: number, y: number, size: number, tools: Cc3dPaintTools): void {
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  ctx.fillStyle = tools.pal[HOLD_SEAL_KEYS.disc];
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * GEO.holdSealRadius, 0, FULL_TURN);
+  ctx.fill();
+  tools.glyph(color, cx, cy, size * GEO.glyphRadius, tools.pal[HOLD_SEAL_KEYS.glyph]);
+}
+
+/**
+ * A hold door: shut while nothing weighs on its plate; the slats tell it from a toggle door. Both
+ * states carry the glyph of their plate at full strength, so the colour is never the only cue.
+ */
 function paintHoldDoor(ctx: CanvasRenderingContext2D, color: CellColor, open: boolean, x: number, y: number, size: number, tools: Cc3dPaintTools): void {
   if (open) {
     paintOpenDoor(ctx, color, true, x, y, size, tools);
-    return;
+  } else {
+    paintClosedSlab(ctx, color, x, y, size, tools);
+    ctx.fillStyle = tools.pal[color];
+    fillSlats(ctx, x, y, size);
   }
-  paintClosedSlab(ctx, color, x, y, size, tools);
-  ctx.fillStyle = tools.pal[color];
-  fillSlats(ctx, x, y, size);
+  paintHoldSeal(ctx, color, x, y, size, tools);
 }
 
 /** A toggle door: a closed slab carries the colour glyph, like a toggle wall. */

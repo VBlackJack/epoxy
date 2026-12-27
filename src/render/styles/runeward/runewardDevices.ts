@@ -452,7 +452,10 @@ function paintFlame(ctx: Ctx, size: number, art: Art, timeMs: number): void {
   }
 }
 
-/** The floor, a glow when lit, and the bronze nozzle: the static part of a flame jet. */
+/**
+ * The floor, a glow when lit, and the bronze nozzle: the static part of a flame jet. The cold rim is
+ * light: on a dark floor the body and a dark rim both melt into the slab.
+ */
 function paintNozzle(ctx: Ctx, size: number, art: Art, nb: Neighbours, lit: boolean): void {
   paintFloor(ctx, size, art, nb);
   const colours = art.device.flameJet;
@@ -469,7 +472,7 @@ function paintNozzle(ctx: Ctx, size: number, art: Art, nb: Neighbours, lit: bool
   ctx.arc(centre, centre, size * JET.nozzleRadius, 0, TAU);
   ctx.fillStyle = colours.base;
   ctx.fill();
-  ctx.strokeStyle = art.ink ? art.ink.line : lit ? colours.glow : art.device.thinWall.edge;
+  ctx.strokeStyle = art.ink ? art.ink.line : lit ? colours.glow : art.device.thinWall.light;
   ctx.lineWidth = art.ink ? heavyLineWidth(size) : Math.max(MIN_LINE_PX, size * JET.rimWidth);
   ctx.stroke();
   ctx.beginPath();

@@ -23,6 +23,8 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- Hold doors, the doors a pressure plate keeps open, now show the symbol of their colour, open or shut, in HD Neon, the 16-Bit and 32-Bit Retro styles and the Retro HD styles, where only the colour told them apart. In Chuck's Challenge 3D levels that keep their CC3D rules they do so in every style.
+- The unlit flame jet, which nearly vanished into the floor in the Runeward style, now has a light rim.
 - The Chip's Challenge 2 and 3D versions of the teleporters and the lit flame jet, in the 16-Bit and 32-Bit Retro styles, HD Neon and the Retro HD styles, no longer lose the moving picture of the tile they stand for, which often left plain floor and a small mark. The same goes for the water of floating blocks in those styles, the 3D ice corners in HD Neon and Retro HD, and the CC2 turtle in the two Retro styles, where floating blocks are also easier to see.
 - The same teleporters and the CC2 turtle now move like the tile they stand for in the Runeward, Runeward Parchment and painted styles, where they stood still, and the lit CC2 flame jet shows its flame in Runeward and Runeward Parchment.
 - After a win, playing a Tile World solution to its end, or leaving a stored replay or a Tile World solution for another level, no longer takes the points of that win away. Restarting the level still does, and so does replaying it from the Levels window.
