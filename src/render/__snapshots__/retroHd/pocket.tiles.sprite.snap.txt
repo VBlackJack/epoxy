@@ -731,30 +731,30 @@ tile flame_jet_wired_off closed=true shadowMask=128 hash=1 91ae0224b398635a
 tile flame_jet_wired_on closed=true isolated 24c432d8433f1e18
 tile flame_jet_wired_on closed=true shadowMask=65 hash=1 37a9540a9eda0284
 tile flame_jet_wired_on closed=true shadowMask=128 hash=1 807b194374c9e121
-tile hold_door_red_closed closed=true isolated a4a802f28c04f253
-tile hold_door_red_closed closed=true shadowMask=65 hash=1 52f3be421011d03b
-tile hold_door_red_closed closed=true shadowMask=128 hash=1 0d18208d3c5a367d
-tile hold_door_red_open closed=true isolated 109dc4c39c719358
-tile hold_door_red_open closed=true shadowMask=65 hash=1 d1fe11a98e89153c
-tile hold_door_red_open closed=true shadowMask=128 hash=1 d654596e97a153c6
-tile hold_door_green_closed closed=true isolated ad10bcefb50ac007
-tile hold_door_green_closed closed=true shadowMask=65 hash=1 11396fe3bfb3f524
-tile hold_door_green_closed closed=true shadowMask=128 hash=1 8e128f2be2b0bdb6
-tile hold_door_green_open closed=true isolated f9c46866ba1ff269
-tile hold_door_green_open closed=true shadowMask=65 hash=1 e961244930ae096e
-tile hold_door_green_open closed=true shadowMask=128 hash=1 ea70798670fedf0a
-tile hold_door_blue_closed closed=true isolated 502786629d47ad8c
-tile hold_door_blue_closed closed=true shadowMask=65 hash=1 193d38e7281f4a80
-tile hold_door_blue_closed closed=true shadowMask=128 hash=1 9ef4820ccbe92bd1
-tile hold_door_blue_open closed=true isolated 8ec49b0cc20dfa15
-tile hold_door_blue_open closed=true shadowMask=65 hash=1 8e921b746ecc3e1b
-tile hold_door_blue_open closed=true shadowMask=128 hash=1 10afb98fdb0f5df3
-tile hold_door_yellow_closed closed=true isolated d44721b9dd1c234c
-tile hold_door_yellow_closed closed=true shadowMask=65 hash=1 2f528381c29f3fde
-tile hold_door_yellow_closed closed=true shadowMask=128 hash=1 a8714a24f0104201
-tile hold_door_yellow_open closed=true isolated 366596ab0726a849
-tile hold_door_yellow_open closed=true shadowMask=65 hash=1 6b69b0f04ec6b3a5
-tile hold_door_yellow_open closed=true shadowMask=128 hash=1 87d1acb4dc39168b
+tile hold_door_red_closed closed=true isolated 92bceb4c8de50e70
+tile hold_door_red_closed closed=true shadowMask=65 hash=1 c29f54d1e4941d29
+tile hold_door_red_closed closed=true shadowMask=128 hash=1 bde047026db167b1
+tile hold_door_red_open closed=true isolated 43618c763f58abcb
+tile hold_door_red_open closed=true shadowMask=65 hash=1 87a718b6dbe7a47a
+tile hold_door_red_open closed=true shadowMask=128 hash=1 e0430bd3012658f5
+tile hold_door_green_closed closed=true isolated 1e45d62630f91bd8
+tile hold_door_green_closed closed=true shadowMask=65 hash=1 f4e5137bdb312fa9
+tile hold_door_green_closed closed=true shadowMask=128 hash=1 91fe5040f11b08f3
+tile hold_door_green_open closed=true isolated cdef6384556fe87a
+tile hold_door_green_open closed=true shadowMask=65 hash=1 b8c12237a88507ee
+tile hold_door_green_open closed=true shadowMask=128 hash=1 319faa780fc88189
+tile hold_door_blue_closed closed=true isolated f90ce88988d1d6d6
+tile hold_door_blue_closed closed=true shadowMask=65 hash=1 7ee2c15f93579cd6
+tile hold_door_blue_closed closed=true shadowMask=128 hash=1 046c203dce5ec80a
+tile hold_door_blue_open closed=true isolated 9819f6dece567d78
+tile hold_door_blue_open closed=true shadowMask=65 hash=1 b1bf24ae199dee74
+tile hold_door_blue_open closed=true shadowMask=128 hash=1 155aeabf9b341a92
+tile hold_door_yellow_closed closed=true isolated 269ed73e4f596aef
+tile hold_door_yellow_closed closed=true shadowMask=65 hash=1 ec4a7bf54e53afaf
+tile hold_door_yellow_closed closed=true shadowMask=128 hash=1 a488095e02434d18
+tile hold_door_yellow_open closed=true isolated 6041ca9f0e9c4c11
+tile hold_door_yellow_open closed=true shadowMask=65 hash=1 8dd2c0d57dbcb924
+tile hold_door_yellow_open closed=true shadowMask=128 hash=1 914d7948bf9bdf0c
 tile toggle_wall_red_closed closed=true isolated 5054a01b090497a9
 tile toggle_wall_red_closed closed=true shadowMask=65 hash=1 642de1f87c0020db
 tile toggle_wall_red_closed closed=true shadowMask=128 hash=1 64511a8c2c86bbcb

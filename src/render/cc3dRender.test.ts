@@ -36,6 +36,7 @@ import { loadTestConfigs } from '../test/loadTestConfigs';
 import { createRecordedContext } from '../test/runewardTestContext';
 import {
   CC3D_MOB_BASES,
+  HOLD_SEAL_KEYS,
   isCc3dId,
   paintCc3dItem,
   paintCc3dMob,
@@ -43,6 +44,8 @@ import {
   type Cc3dPaintTools
 } from './cc3dPainters';
 import { PixelRenderer } from './PixelRenderer';
+import { RENDER_STYLES } from './styles/renderStyles';
+import { createRetroHdRecolour, parseCssColour } from './styles/retroHdPalette';
 
 const STYLES: readonly GraphicsStyle[] = ['modern', 'retro', 'retro32', 'pocket', 'pastel', 'blueprint', 'sepia', 'classic90', 'runeward'];
 const SCENE_SIZE = 8;
@@ -366,6 +369,94 @@ describe('cc3d display ids in every render style', () => {
         expect(open.includes('setLineDash'), `${family} ${color}`).toBe(true);
         expect(closed.includes('modernWallFrontShade'), `${family} ${color}`).toBe(true);
       }
+    }
+  });
+});
+
+describe('channel glyph of a hold door', () => {
+  const CHANNELS = ['red', 'blue', 'yellow', 'green'] as const;
+  const STATES = ['open', 'closed'] as const;
+  /** WCAG floor for a graphic that carries meaning. */
+  const GLYPH_ON_DISC_MIN = 3;
+  /** Farthest point of a channel glyph from its centre, in glyph radii: a lower corner of the blue triangle. */
+  const GLYPH_REACH = Math.hypot(1, 0.85);
+
+  beforeEach(() => {
+    loadTestConfigs();
+  });
+
+  interface Glyph {
+    readonly key: string;
+    readonly cx: number;
+    readonly cy: number;
+    readonly radius: number;
+    readonly fill: string;
+    /** Number of canvas calls made before the glyph. */
+    readonly after: number;
+    readonly alpha: number;
+  }
+
+  function paint(id: string): { calls: Call[]; glyphs: Glyph[] } {
+    const canvas = createCanvas(CANVAS_PX, CANVAS_PX);
+    const ctx = canvas.getContext('2d');
+    const glyphs: Glyph[] = [];
+    paintCc3dTerrain(ctx, id, PAINTER_ORIGIN, PAINTER_ORIGIN, TILE_PX, {
+      pal: new Proxy({}, { get: (_target, key) => String(key) }) as Record<string, string>,
+      glyph: (key, cx, cy, radius, fill) => {
+        glyphs.push({ key, cx, cy, radius, fill, after: canvas.calls.length, alpha: alphaOf(canvas.calls) });
+      }
+    });
+    return { calls: canvas.calls, glyphs };
+  }
+
+  /** The opacity in force after `calls`, following save and restore. */
+  function alphaOf(calls: Call[]): number {
+    let alpha = 1;
+    const stack: number[] = [];
+    for (const call of calls) {
+      if (call.name === 'save') stack.push(alpha);
+      else if (call.name === 'restore') alpha = stack.pop() ?? 1;
+      else if (call.name === 'set globalAlpha') alpha = Number(call.args[0]);
+    }
+    return alpha;
+  }
+
+  for (const state of STATES) {
+    it(`${state}: carries the glyph of its plate at full strength, on a disc over the slats`, () => {
+      const centre = PAINTER_ORIGIN + TILE_PX / 2;
+      for (const color of CHANNELS) {
+        const { calls, glyphs } = paint(`cc3d_hold_door_${color}_${state}`);
+        expect(glyphs.map((g) => g.key), color).toEqual(paint(`cc3d_plate_${color}`).glyphs.map((g) => g.key));
+        const [glyph] = glyphs;
+        expect([glyph.cx, glyph.cy, glyph.alpha, glyph.fill], color).toEqual([centre, centre, 1, HOLD_SEAL_KEYS.glyph]);
+        const disc = calls.findIndex((c) => c.name === 'arc');
+        expect(Number(calls[disc].args[2]), color).toBeGreaterThanOrEqual(glyph.radius * GLYPH_REACH);
+        expect(calls.slice(0, disc).filter((c) => c.name === 'set fillStyle').at(-1)?.args[0], color).toBe(HOLD_SEAL_KEYS.disc);
+        expect(calls.map((c) => c.name).lastIndexOf('fillRect'), color).toBeLessThan(disc);
+        expect(disc, color).toBeLessThan(glyph.after);
+      }
+    });
+  }
+
+  // The Runeward family counts too: it has no painter for the doors of the cc3d ruleset and draws them with this one.
+  it('keeps the glyph at 3:1 or more against its disc in every style', () => {
+    const game = ConfigRegistry.getGame();
+    const luminance = (css: string): number => {
+      const parsed = parseCssColour(css);
+      if (!parsed) throw new Error(`not a colour: ${css}`);
+      const [r, g, b] = [...parsed.rgb].map((channel) => {
+        const c = channel / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    expect(RENDER_STYLES.length).toBeGreaterThan(0);
+    for (const style of RENDER_STYLES) {
+      const own = style.transformKey === null ? null : game.renderStylePalettes?.[style.transformKey];
+      if (style.transformKey !== null) expect(own, style.id).toBeTruthy();
+      const pal = own && game.renderStyleFamilies ? createRetroHdRecolour(own, game.renderStyleFamilies).palette(game.palette) : game.palette;
+      const [low, high] = [luminance(pal[HOLD_SEAL_KEYS.disc]), luminance(pal[HOLD_SEAL_KEYS.glyph])].sort((a, b) => a - b);
+      expect((high + 0.05) / (low + 0.05), style.id).toBeGreaterThanOrEqual(GLYPH_ON_DISC_MIN);
     }
   });
 });

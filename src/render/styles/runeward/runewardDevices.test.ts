@@ -219,6 +219,19 @@ describe('Runeward device painters', () => {
       expect(contrast(art.device.swivel.base, art.floor.base)).toBeGreaterThanOrEqual(PLAIN_ON_FLOOR_MIN);
     });
 
+    it('keeps the unlit jet at 3:1 or more against the floor in every art, by its rim or its body', () => {
+      const arts = Object.entries({ plain: plainArt(), ...ConfigRegistry.getGame().runewardArtVariants });
+      expect(arts.length).toBeGreaterThan(1);
+      const strokePrefix = 'strokeStyle = ';
+      for (const [name, art] of arts) {
+        const rim = tileLog('flame_jet_off', art, 'static').filter((line) => line.startsWith(strokePrefix)).at(-1);
+        expect(rim, name).toBeDefined();
+        const rimColour = String(rim).slice(strokePrefix.length).replaceAll('"', '');
+        const best = Math.max(contrast(rimColour, art.floor.base), contrast(art.device.flameJet.base, art.floor.base));
+        expect(best, name).toBeGreaterThanOrEqual(PLAIN_ON_FLOOR_MIN);
+      }
+    });
+
     it('keeps the plain laser frames at 3:1 or more against the floor', () => {
       const art = plainArt();
       for (const channel of ['red', 'blue'] as const) {
