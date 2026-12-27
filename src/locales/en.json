@@ -1440,6 +1440,9 @@
       "works": {
         "label": "Campaign Chapter 4: The Works"
       },
+      "volcano": {
+        "label": "Campaign Chapter 5: The Volcano"
+      },
       "cc2_default_name": {
         "label": "Imported CC2 levels"
       }
@@ -9559,6 +9562,352 @@
       },
       "level_100": {
         "title": "The Big Switch-On"
+      }
+    }
+  },
+  "volcano": {
+    "chapter": {
+      "1": {
+        "title": "The Blaze",
+        "subtitle": "Ice turns fire into water, dirt stays standing in the flames."
+      },
+      "2": {
+        "title": "The Puppet",
+        "subtitle": "Step onto a control, and the puppet copies your step."
+      },
+      "3": {
+        "title": "The Flame Jets",
+        "subtitle": "One orange button, and the fire moves somewhere else."
+      },
+      "4": {
+        "title": "The Stalker",
+        "subtitle": "It closes the wider gap first, and never walks around anything."
+      },
+      "5": {
+        "title": "The Fire Boots",
+        "subtitle": "With them on, fire becomes a path."
+      },
+      "6": {
+        "title": "The Runaway",
+        "subtitle": "It backs away from you, until it corners itself."
+      },
+      "7": {
+        "title": "The Beetle",
+        "subtitle": "It walks alone, always with a wall on its left."
+      },
+      "8": {
+        "title": "The Fireball",
+        "subtitle": "Straight ahead, then a right turn as soon as something blocks the way."
+      },
+      "9": {
+        "title": "The Menagerie",
+        "subtitle": "Every creature has its habits, and you can put them all to use."
+      },
+      "10": {
+        "title": "The Heart of the Volcano",
+        "subtitle": "Everything you have learned, since the very first block."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "First Embers"
+      },
+      "level_2": {
+        "title": "The Right Parasol"
+      },
+      "level_3": {
+        "title": "Hot Stuff"
+      },
+      "level_4": {
+        "title": "Too Bright"
+      },
+      "level_5": {
+        "title": "All He Was Waiting For"
+      },
+      "level_6": {
+        "title": "Hot Landing"
+      },
+      "level_7": {
+        "title": "The Long Corridor"
+      },
+      "level_8": {
+        "title": "By the Fireside"
+      },
+      "level_9": {
+        "title": "Firebreak"
+      },
+      "level_10": {
+        "title": "The Great Bonfire"
+      },
+      "level_11": {
+        "title": "In Step"
+      },
+      "level_12": {
+        "title": "From Which Side?"
+      },
+      "level_13": {
+        "title": "The Dance Floor"
+      },
+      "level_14": {
+        "title": "Four Worn Slabs"
+      },
+      "level_15": {
+        "title": "A Hand Behind the Wall"
+      },
+      "level_16": {
+        "title": "Two of Them"
+      },
+      "level_17": {
+        "title": "Against the Belt"
+      },
+      "level_18": {
+        "title": "Next Stop"
+      },
+      "level_19": {
+        "title": "Playing with Fire"
+      },
+      "level_20": {
+        "title": "One Order, Two Fates"
+      },
+      "level_21": {
+        "title": "When One Door Closes"
+      },
+      "level_22": {
+        "title": "Sleeping on a Volcano"
+      },
+      "level_23": {
+        "title": "Half-Light"
+      },
+      "level_24": {
+        "title": "Next-Door Neighbours"
+      },
+      "level_25": {
+        "title": "Cast Shadow"
+      },
+      "level_26": {
+        "title": "Without Flinching"
+      },
+      "level_27": {
+        "title": "Reporting for Duty"
+      },
+      "level_28": {
+        "title": "Between Two Flames"
+      },
+      "level_29": {
+        "title": "The Button in Between"
+      },
+      "level_30": {
+        "title": "All at Once"
+      },
+      "level_31": {
+        "title": "Your Shadow"
+      },
+      "level_32": {
+        "title": "Stubborn as a Mule"
+      },
+      "level_33": {
+        "title": "Mind the Step"
+      },
+      "level_34": {
+        "title": "Two Ways Out"
+      },
+      "level_35": {
+        "title": "Too Helpful"
+      },
+      "level_36": {
+        "title": "Guest Room"
+      },
+      "level_37": {
+        "title": "The Bouncer"
+      },
+      "level_38": {
+        "title": "Always Underfoot"
+      },
+      "level_39": {
+        "title": "No Brakes"
+      },
+      "level_40": {
+        "title": "Two on Your Tail"
+      },
+      "level_41": {
+        "title": "Through the Fire"
+      },
+      "level_42": {
+        "title": "A Road That Burns"
+      },
+      "level_43": {
+        "title": "Frost and Embers"
+      },
+      "level_44": {
+        "title": "A Fire on Each Side"
+      },
+      "level_45": {
+        "title": "Material Differences"
+      },
+      "level_46": {
+        "title": "Staff Only"
+      },
+      "level_47": {
+        "title": "Darkroom"
+      },
+      "level_48": {
+        "title": "The Guard's Rounds"
+      },
+      "level_49": {
+        "title": "The Doormat"
+      },
+      "level_50": {
+        "title": "Barefoot"
+      },
+      "level_51": {
+        "title": "Painfully Shy"
+      },
+      "level_52": {
+        "title": "Which of the Two?"
+      },
+      "level_53": {
+        "title": "Corridor for Two"
+      },
+      "level_54": {
+        "title": "Out the Other Side"
+      },
+      "level_55": {
+        "title": "Opposite Poles"
+      },
+      "level_56": {
+        "title": "Explosive Exit"
+      },
+      "level_57": {
+        "title": "Blowing Hot and Cold"
+      },
+      "level_58": {
+        "title": "The Right Fright"
+      },
+      "level_59": {
+        "title": "Against Its Will"
+      },
+      "level_60": {
+        "title": "The Water Chooses"
+      },
+      "level_61": {
+        "title": "Hugging the Walls"
+      },
+      "level_62": {
+        "title": "Keep Out"
+      },
+      "level_63": {
+        "title": "Hollow Ground"
+      },
+      "level_64": {
+        "title": "Off Course"
+      },
+      "level_65": {
+        "title": "Shorter and Shorter"
+      },
+      "level_66": {
+        "title": "A Weakness for Water"
+      },
+      "level_67": {
+        "title": "All Change, Please"
+      },
+      "level_68": {
+        "title": "Its Round Is Your Road"
+      },
+      "level_69": {
+        "title": "Two Holes in the Wall"
+      },
+      "level_70": {
+        "title": "While You're at It"
+      },
+      "level_71": {
+        "title": "Pool Table"
+      },
+      "level_72": {
+        "title": "Where Four Roads Meet"
+      },
+      "level_73": {
+        "title": "Just Passing Through"
+      },
+      "level_74": {
+        "title": "Doorbell"
+      },
+      "level_75": {
+        "title": "On the Rebound"
+      },
+      "level_76": {
+        "title": "Who Ordered This?"
+      },
+      "level_77": {
+        "title": "Spadework"
+      },
+      "level_78": {
+        "title": "No Detours"
+      },
+      "level_79": {
+        "title": "Missed Connection"
+      },
+      "level_80": {
+        "title": "One Move Ahead"
+      },
+      "level_81": {
+        "title": "Arm Wrestling"
+      },
+      "level_82": {
+        "title": "Two Tenants"
+      },
+      "level_83": {
+        "title": "Locked In with the Controls"
+      },
+      "level_84": {
+        "title": "False Step"
+      },
+      "level_85": {
+        "title": "Travelling Companion"
+      },
+      "level_86": {
+        "title": "Keep Your Cool"
+      },
+      "level_87": {
+        "title": "Hot Potato"
+      },
+      "level_88": {
+        "title": "Heatstroke"
+      },
+      "level_89": {
+        "title": "Prime Spot"
+      },
+      "level_90": {
+        "title": "The Eruption"
+      },
+      "level_91": {
+        "title": "Flying Visit"
+      },
+      "level_92": {
+        "title": "Feet of Stone"
+      },
+      "level_93": {
+        "title": "Long-Distance Call"
+      },
+      "level_94": {
+        "title": "The Missing Order"
+      },
+      "level_95": {
+        "title": "A Look Around the Place"
+      },
+      "level_96": {
+        "title": "Stage Door"
+      },
+      "level_97": {
+        "title": "Are You Following Me?"
+      },
+      "level_98": {
+        "title": "Fresh from the Factory"
+      },
+      "level_99": {
+        "title": "Mouth on Fire"
+      },
+      "level_100": {
+        "title": "The Last Stone"
       }
     }
   },

@@ -1440,6 +1440,9 @@
       "works": {
         "label": "Campagne chapitre 4 : La Manufacture"
       },
+      "volcano": {
+        "label": "Campagne chapitre 5 : Le Volcan"
+      },
       "cc2_default_name": {
         "label": "Niveaux CC2 importés"
       }
@@ -9559,6 +9562,352 @@
       },
       "level_100": {
         "title": "La grande mise en marche"
+      }
+    }
+  },
+  "volcano": {
+    "chapter": {
+      "1": {
+        "title": "Le Brasier",
+        "subtitle": "La glace change le feu en eau, la terre reste debout dans les flammes."
+      },
+      "2": {
+        "title": "La Marionnette",
+        "subtitle": "Monte sur une commande, et la marionnette copie ton pas."
+      },
+      "3": {
+        "title": "Les Jets de flammes",
+        "subtitle": "Un bouton orange, et le feu change de place."
+      },
+      "4": {
+        "title": "Le Traqueur",
+        "subtitle": "Il vient vers toi, d'abord par le plus grand écart, et ne contourne rien."
+      },
+      "5": {
+        "title": "Les Bottes ignifugées",
+        "subtitle": "Avec elles, le feu devient un chemin."
+      },
+      "6": {
+        "title": "Le Fuyard",
+        "subtitle": "Il s'éloigne de toi, jusqu'à se coincer tout seul."
+      },
+      "7": {
+        "title": "Le Scarabée",
+        "subtitle": "Il marche seul, un mur toujours à sa gauche."
+      },
+      "8": {
+        "title": "La Boule de feu",
+        "subtitle": "Tout droit, et à droite dès que ça bloque."
+      },
+      "9": {
+        "title": "La Ménagerie",
+        "subtitle": "Chaque créature a ses habitudes, et toutes peuvent te servir."
+      },
+      "10": {
+        "title": "Le Coeur du volcan",
+        "subtitle": "Tout ce que tu as appris, depuis le premier bloc."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "Premières braises"
+      },
+      "level_2": {
+        "title": "Le bon parasol"
+      },
+      "level_3": {
+        "title": "Chaud devant"
+      },
+      "level_4": {
+        "title": "Trop de lumière"
+      },
+      "level_5": {
+        "title": "Il n'attendait que ça"
+      },
+      "level_6": {
+        "title": "Arrivée brûlante"
+      },
+      "level_7": {
+        "title": "Le long couloir"
+      },
+      "level_8": {
+        "title": "Au coin du feu"
+      },
+      "level_9": {
+        "title": "Coupe-feu"
+      },
+      "level_10": {
+        "title": "La grande flambée"
+      },
+      "level_11": {
+        "title": "Pas à pas"
+      },
+      "level_12": {
+        "title": "Par quel côté ?"
+      },
+      "level_13": {
+        "title": "La piste de danse"
+      },
+      "level_14": {
+        "title": "Quatre dalles usées"
+      },
+      "level_15": {
+        "title": "Une main derrière le mur"
+      },
+      "level_16": {
+        "title": "Elles sont deux"
+      },
+      "level_17": {
+        "title": "Contre le tapis"
+      },
+      "level_18": {
+        "title": "Prochain arrêt"
+      },
+      "level_19": {
+        "title": "Jouer avec le feu"
+      },
+      "level_20": {
+        "title": "Un ordre, deux destins"
+      },
+      "level_21": {
+        "title": "Quand une porte se ferme"
+      },
+      "level_22": {
+        "title": "Dormir sur un volcan"
+      },
+      "level_23": {
+        "title": "Entre chien et loup"
+      },
+      "level_24": {
+        "title": "Voisins de palier"
+      },
+      "level_25": {
+        "title": "Ombre portée"
+      },
+      "level_26": {
+        "title": "Sans broncher"
+      },
+      "level_27": {
+        "title": "Prise de poste"
+      },
+      "level_28": {
+        "title": "Entre deux flammes"
+      },
+      "level_29": {
+        "title": "Le bouton du milieu"
+      },
+      "level_30": {
+        "title": "Tout d'un coup"
+      },
+      "level_31": {
+        "title": "Ton ombre"
+      },
+      "level_32": {
+        "title": "Tête de mule"
+      },
+      "level_33": {
+        "title": "Attention à la marche"
+      },
+      "level_34": {
+        "title": "Deux sorties"
+      },
+      "level_35": {
+        "title": "Trop serviable"
+      },
+      "level_36": {
+        "title": "Chambre d'amis"
+      },
+      "level_37": {
+        "title": "Le videur"
+      },
+      "level_38": {
+        "title": "Toujours dans mes pattes"
+      },
+      "level_39": {
+        "title": "Sans freins"
+      },
+      "level_40": {
+        "title": "Deux à tes trousses"
+      },
+      "level_41": {
+        "title": "À travers le feu"
+      },
+      "level_42": {
+        "title": "Un chemin qui brûle"
+      },
+      "level_43": {
+        "title": "Glace et braise"
+      },
+      "level_44": {
+        "title": "Un feu de chaque côté"
+      },
+      "level_45": {
+        "title": "Question de matière"
+      },
+      "level_46": {
+        "title": "Accès réservé"
+      },
+      "level_47": {
+        "title": "Chambre noire"
+      },
+      "level_48": {
+        "title": "La tournée du garde"
+      },
+      "level_49": {
+        "title": "Le paillasson"
+      },
+      "level_50": {
+        "title": "Pieds nus"
+      },
+      "level_51": {
+        "title": "Trop timide"
+      },
+      "level_52": {
+        "title": "Laquelle des deux ?"
+      },
+      "level_53": {
+        "title": "Un couloir pour deux"
+      },
+      "level_54": {
+        "title": "De l'autre côté du trou"
+      },
+      "level_55": {
+        "title": "Pôles contraires"
+      },
+      "level_56": {
+        "title": "Sortie minée"
+      },
+      "level_57": {
+        "title": "Douche écossaise"
+      },
+      "level_58": {
+        "title": "La bonne peur"
+      },
+      "level_59": {
+        "title": "À son corps défendant"
+      },
+      "level_60": {
+        "title": "L'eau choisit"
+      },
+      "level_61": {
+        "title": "Raser les murs"
+      },
+      "level_62": {
+        "title": "Chasse gardée"
+      },
+      "level_63": {
+        "title": "Ça sonne creux"
+      },
+      "level_64": {
+        "title": "Fausse route"
+      },
+      "level_65": {
+        "title": "De moins en moins loin"
+      },
+      "level_66": {
+        "title": "Un faible pour l'eau"
+      },
+      "level_67": {
+        "title": "Tout le monde descend"
+      },
+      "level_68": {
+        "title": "Sa ronde est ta route"
+      },
+      "level_69": {
+        "title": "Deux trous dans le mur"
+      },
+      "level_70": {
+        "title": "Pendant que tu y es"
+      },
+      "level_71": {
+        "title": "Table de billard"
+      },
+      "level_72": {
+        "title": "Les quatre chemins"
+      },
+      "level_73": {
+        "title": "Simple passage"
+      },
+      "level_74": {
+        "title": "Coup de sonnette"
+      },
+      "level_75": {
+        "title": "Par ricochet"
+      },
+      "level_76": {
+        "title": "Qui a commandé ça ?"
+      },
+      "level_77": {
+        "title": "Terrassement"
+      },
+      "level_78": {
+        "title": "Sans détour"
+      },
+      "level_79": {
+        "title": "Correspondance manquée"
+      },
+      "level_80": {
+        "title": "Un coup d'avance"
+      },
+      "level_81": {
+        "title": "Bras de fer"
+      },
+      "level_82": {
+        "title": "Deux locataires"
+      },
+      "level_83": {
+        "title": "Enfermé avec la commande"
+      },
+      "level_84": {
+        "title": "Faux pas"
+      },
+      "level_85": {
+        "title": "Compagnon de route"
+      },
+      "level_86": {
+        "title": "Sang-froid"
+      },
+      "level_87": {
+        "title": "Patate chaude"
+      },
+      "level_88": {
+        "title": "Coup de chaud"
+      },
+      "level_89": {
+        "title": "Une place très demandée"
+      },
+      "level_90": {
+        "title": "L'éruption"
+      },
+      "level_91": {
+        "title": "Visite éclair"
+      },
+      "level_92": {
+        "title": "Des pieds de pierre"
+      },
+      "level_93": {
+        "title": "Appel longue distance"
+      },
+      "level_94": {
+        "title": "L'ordre qui manque"
+      },
+      "level_95": {
+        "title": "Le tour du propriétaire"
+      },
+      "level_96": {
+        "title": "Entrée des artistes"
+      },
+      "level_97": {
+        "title": "Tu me suis ?"
+      },
+      "level_98": {
+        "title": "Sortie d'usine"
+      },
+      "level_99": {
+        "title": "La bouche en feu"
+      },
+      "level_100": {
+        "title": "La dernière pierre"
       }
     }
   },
