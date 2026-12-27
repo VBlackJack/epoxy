@@ -32,10 +32,11 @@ describe('the end of a campaign chapter', () => {
   it('leads from each chapter to the next one', () => {
     expect(end(BUILTIN_PACK_IDS.DUNGEON)).toEqual({ kind: 'nextPack', packId: BUILTIN_PACK_IDS.ICEFIELD, levels: 2, steps: 7 });
     expect(end(BUILTIN_PACK_IDS.ICEFIELD)).toMatchObject({ kind: 'nextPack', packId: BUILTIN_PACK_IDS.OBSERVATORY });
+    expect(end(BUILTIN_PACK_IDS.OBSERVATORY)).toMatchObject({ kind: 'nextPack', packId: BUILTIN_PACK_IDS.WORKS });
   });
 
   it('ends on the endless mode after the last chapter', () => {
-    expect(end(BUILTIN_PACK_IDS.OBSERVATORY)).toEqual({ kind: 'endless', levels: 2, steps: 7 });
+    expect(end(BUILTIN_PACK_IDS.WORKS)).toEqual({ kind: 'endless', levels: 2, steps: 7 });
   });
 
   it('leads to the first unsolved level of the chapter while some are missing', () => {

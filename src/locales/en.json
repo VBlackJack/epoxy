@@ -1437,6 +1437,9 @@
       "observatory": {
         "label": "Campaign Chapter 3: The Observatory"
       },
+      "works": {
+        "label": "Campaign Chapter 4: The Works"
+      },
       "cc2_default_name": {
         "label": "Imported CC2 levels"
       }
@@ -9210,6 +9213,352 @@
       },
       "level_100": {
         "title": "First Light"
+      }
+    }
+  },
+  "works": {
+    "chapter": {
+      "1": {
+        "title": "The Conveyor Belt",
+        "subtitle": "It carries everything the way its arrow points."
+      },
+      "2": {
+        "title": "The Green Button",
+        "subtitle": "Every press flips all the green walls."
+      },
+      "3": {
+        "title": "The Clone Machine",
+        "subtitle": "One step on the red button, and a block comes out."
+      },
+      "4": {
+        "title": "The Stalled Line",
+        "subtitle": "Whatever stops on a belt falls asleep there."
+      },
+      "5": {
+        "title": "Counting Twice",
+        "subtitle": "The block presses the green button too."
+      },
+      "6": {
+        "title": "The Swivel Door",
+        "subtitle": "Two sides open, two sides shut, and it turns behind you."
+      },
+      "7": {
+        "title": "The Moulds",
+        "subtitle": "The machine also copies ice and mirrors; point at a button to see its machine."
+      },
+      "8": {
+        "title": "Guards by the Batch",
+        "subtitle": "The machine makes guards, and the belt carries them off."
+      },
+      "9": {
+        "title": "One Button for All",
+        "subtitle": "A single red button runs several machines."
+      },
+      "10": {
+        "title": "Starting It All Up",
+        "subtitle": "Belts, green walls, machines, everything runs again."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "Wrong Way"
+      },
+      "level_2": {
+        "title": "Request Stop"
+      },
+      "level_3": {
+        "title": "The Junction"
+      },
+      "level_4": {
+        "title": "All Directions"
+      },
+      "level_5": {
+        "title": "End of the Line"
+      },
+      "level_6": {
+        "title": "So Close"
+      },
+      "level_7": {
+        "title": "Back of the Class"
+      },
+      "level_8": {
+        "title": "Across the Grain"
+      },
+      "level_9": {
+        "title": "Reserved Spot"
+      },
+      "level_10": {
+        "title": "Last Departure"
+      },
+      "level_11": {
+        "title": "First Contact"
+      },
+      "level_12": {
+        "title": "The Seesaw"
+      },
+      "level_13": {
+        "title": "Which Way Home?"
+      },
+      "level_14": {
+        "title": "One Trip, One Press"
+      },
+      "level_15": {
+        "title": "Shut Before Your Eyes"
+      },
+      "level_16": {
+        "title": "Wide Open"
+      },
+      "level_17": {
+        "title": "Every Other Lap"
+      },
+      "level_18": {
+        "title": "Not Yet"
+      },
+      "level_19": {
+        "title": "Full Beam"
+      },
+      "level_20": {
+        "title": "The Roundabout"
+      },
+      "level_21": {
+        "title": "Made to Order"
+      },
+      "level_22": {
+        "title": "The Missing Piece"
+      },
+      "level_23": {
+        "title": "At Short Notice"
+      },
+      "level_24": {
+        "title": "Water on Both Sides"
+      },
+      "level_25": {
+        "title": "Roadworks"
+      },
+      "level_26": {
+        "title": "Single Use"
+      },
+      "level_27": {
+        "title": "Elbow Room"
+      },
+      "level_28": {
+        "title": "Fair Trade"
+      },
+      "level_29": {
+        "title": "All Set"
+      },
+      "level_30": {
+        "title": "The Sleeper"
+      },
+      "level_31": {
+        "title": "A Lap of the Track"
+      },
+      "level_32": {
+        "title": "In Neutral"
+      },
+      "level_33": {
+        "title": "Service Entrance"
+      },
+      "level_34": {
+        "title": "Crowded Platform"
+      },
+      "level_35": {
+        "title": "An Amicable Split"
+      },
+      "level_36": {
+        "title": "The Queue"
+      },
+      "level_37": {
+        "title": "Parallel Lines"
+      },
+      "level_38": {
+        "title": "Next, Please"
+      },
+      "level_39": {
+        "title": "The Siding"
+      },
+      "level_40": {
+        "title": "Light Well"
+      },
+      "level_41": {
+        "title": "Mere Formality"
+      },
+      "level_42": {
+        "title": "High Road, Low Road"
+      },
+      "level_43": {
+        "title": "The Broom Cupboard"
+      },
+      "level_44": {
+        "title": "Two Tolls"
+      },
+      "level_45": {
+        "title": "Exit Pass"
+      },
+      "level_46": {
+        "title": "One-Way Street"
+      },
+      "level_47": {
+        "title": "Dispatch Room"
+      },
+      "level_48": {
+        "title": "In Duplicate"
+      },
+      "level_49": {
+        "title": "The Cold Chain"
+      },
+      "level_50": {
+        "title": "It All Adds Up"
+      },
+      "level_51": {
+        "title": "The Wicket Gate"
+      },
+      "level_52": {
+        "title": "Swallowed Whole"
+      },
+      "level_53": {
+        "title": "Oversized"
+      },
+      "level_54": {
+        "title": "No Vacancies"
+      },
+      "level_55": {
+        "title": "On the Doorstep"
+      },
+      "level_56": {
+        "title": "In Two Goes"
+      },
+      "level_57": {
+        "title": "Freeze Frame"
+      },
+      "level_58": {
+        "title": "Mind the Draught"
+      },
+      "level_59": {
+        "title": "Blind Spot"
+      },
+      "level_60": {
+        "title": "Right of Way"
+      },
+      "level_61": {
+        "title": "All Aboard"
+      },
+      "level_62": {
+        "title": "The Landing Stage"
+      },
+      "level_63": {
+        "title": "Still Waters"
+      },
+      "level_64": {
+        "title": "That Makes Two"
+      },
+      "level_65": {
+        "title": "A Little Patience"
+      },
+      "level_66": {
+        "title": "Nothing to Report"
+      },
+      "level_67": {
+        "title": "New Lighting"
+      },
+      "level_68": {
+        "title": "On the Same Belt"
+      },
+      "level_69": {
+        "title": "Handmade"
+      },
+      "level_70": {
+        "title": "Opening Hours"
+      },
+      "level_71": {
+        "title": "False Start"
+      },
+      "level_72": {
+        "title": "Trial Period"
+      },
+      "level_73": {
+        "title": "Second Shift"
+      },
+      "level_74": {
+        "title": "Room Service"
+      },
+      "level_75": {
+        "title": "Half Asleep"
+      },
+      "level_76": {
+        "title": "A Select Few"
+      },
+      "level_77": {
+        "title": "Close Ranks"
+      },
+      "level_78": {
+        "title": "Bomb Squad"
+      },
+      "level_79": {
+        "title": "Order Book"
+      },
+      "level_80": {
+        "title": "Overtime"
+      },
+      "level_81": {
+        "title": "Two for One"
+      },
+      "level_82": {
+        "title": "Chain Reaction"
+      },
+      "level_83": {
+        "title": "At Your Fingertips"
+      },
+      "level_84": {
+        "title": "Postage Included"
+      },
+      "level_85": {
+        "title": "One Beat Behind"
+      },
+      "level_86": {
+        "title": "Now Boarding"
+      },
+      "level_87": {
+        "title": "Eat In or Take Away"
+      },
+      "level_88": {
+        "title": "Awaiting Collection"
+      },
+      "level_89": {
+        "title": "Background Noise"
+      },
+      "level_90": {
+        "title": "Three at a Stroke"
+      },
+      "level_91": {
+        "title": "Behind Bars"
+      },
+      "level_92": {
+        "title": "Under Escort"
+      },
+      "level_93": {
+        "title": "The Time Clock"
+      },
+      "level_94": {
+        "title": "Two Gates to Set Down"
+      },
+      "level_95": {
+        "title": "Standing His Ground"
+      },
+      "level_96": {
+        "title": "The Address on the Wall"
+      },
+      "level_97": {
+        "title": "The Door at the End of the Belt"
+      },
+      "level_98": {
+        "title": "For Services Rendered"
+      },
+      "level_99": {
+        "title": "The Caretaker"
+      },
+      "level_100": {
+        "title": "The Big Switch-On"
       }
     }
   },

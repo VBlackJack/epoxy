@@ -77,6 +77,8 @@ export const CONFIG_ENDPOINTS = {
   ICEFIELD_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/icefield-campaign.json`,
   OBSERVATORY_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/observatory-levels.json`,
   OBSERVATORY_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/observatory-campaign.json`,
+  WORKS_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/works-levels.json`,
+  WORKS_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/works-campaign.json`,
   TUTORIAL_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/tutorial-levels.json`,
   TUTORIAL_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/tutorial-campaign.json`,
   TEMPLATES: `${ENV_CONFIG.CONFIG_BASE_URL}/templates.json`
@@ -145,6 +147,8 @@ export const BUILTIN_PACK_IDS = {
   ICEFIELD: 'epoxy_icefield',
   /** Third campaign chapter, set in an observatory: teleporters, laser beams and mirrors. */
   OBSERVATORY: 'epoxy_observatory',
+  /** Fourth campaign chapter, set in a factory: conveyor belts, green buttons, clone machines and swivel doors. */
+  WORKS: 'epoxy_works',
   /** The tutorial, a room per mechanic: listed only while Playtest mode is on, until it is shown to everyone. */
   TUTORIAL: 'epoxy_tutorial',
   CUSTOM: 'epoxy_custom',
@@ -175,6 +179,9 @@ export const ICEFIELD_LEVEL_ID_PREFIX = 'epoxy_f_';
 /** Prefix every level id of the observatory pack carries, so its records never collide with other packs. */
 export const OBSERVATORY_LEVEL_ID_PREFIX = 'epoxy_o_';
 
+/** Prefix every level id of the works pack carries, so its records never collide with other packs. */
+export const WORKS_LEVEL_ID_PREFIX = 'epoxy_w_';
+
 /** Prefix every tutorial level id carries, so its records never collide with other packs. */
 export const TUTORIAL_LEVEL_ID_PREFIX = 'epoxy_t_';
 
@@ -182,7 +189,8 @@ export const TUTORIAL_LEVEL_ID_PREFIX = 'epoxy_t_';
 export const CAMPAIGN_CHAPTER_PACK_IDS: readonly string[] = [
   BUILTIN_PACK_IDS.DUNGEON,
   BUILTIN_PACK_IDS.ICEFIELD,
-  BUILTIN_PACK_IDS.OBSERVATORY
+  BUILTIN_PACK_IDS.OBSERVATORY,
+  BUILTIN_PACK_IDS.WORKS
 ];
 
 /** Packs listed and playable only while Playtest mode is on. */

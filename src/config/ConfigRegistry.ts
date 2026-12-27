@@ -26,6 +26,7 @@ import {
   ICEFIELD_LEVEL_ID_PREFIX,
   IDEAS_LEVEL_ID_PREFIX,
   OBSERVATORY_LEVEL_ID_PREFIX,
+  WORKS_LEVEL_ID_PREFIX,
   PLAYTEST_ONLY_PACK_IDS,
   TUTORIAL_LEVEL_ID_PREFIX,
   PILOT_LEVEL_ID_PREFIX,
@@ -176,6 +177,8 @@ const REQUIRED_CONFIG_KEYS = {
   ICEFIELD_CAMPAIGN: ['chapters'],
   OBSERVATORY_LEVELS: ['levels'],
   OBSERVATORY_CAMPAIGN: ['chapters'],
+  WORKS_LEVELS: ['levels'],
+  WORKS_CAMPAIGN: ['chapters'],
   TUTORIAL_LEVELS: ['levels'],
   TUTORIAL_CAMPAIGN: ['chapters'],
   DAT_FORMAT: ['magicHeaders', 'rleMarkerByte', 'layerByteLength', 'fieldCodes', 'byteToElement'],
@@ -228,6 +231,10 @@ export interface ConfigBundle {
   observatoryLevels?: PilotLevelsConfig;
   /** The chapters of the observatory pack; absent means none. */
   observatoryCampaign?: CampaignConfig;
+  /** The levels of the works pack; absent means no works pack. */
+  worksLevels?: PilotLevelsConfig;
+  /** The chapters of the works pack; absent means none. */
+  worksCampaign?: CampaignConfig;
   /** The levels of the tutorial pack; absent means no tutorial. */
   tutorialLevels?: PilotLevelsConfig;
   /** The chapters of the tutorial pack; absent means none. */
@@ -362,6 +369,9 @@ class ConfigRegistryService {
   private observatoryCampaignConfig: CampaignConfig = { chapters: [] };
   private observatoryBlueprints: LevelBlueprint[] = [];
   private observatoryLevels: CompiledLevel[] = [];
+  private worksCampaignConfig: CampaignConfig = { chapters: [] };
+  private worksBlueprints: LevelBlueprint[] = [];
+  private worksLevels: CompiledLevel[] = [];
   private tutorialCampaignConfig: CampaignConfig = { chapters: [] };
   private tutorialBlueprints: LevelBlueprint[] = [];
   private tutorialLevels: CompiledLevel[] = [];
@@ -401,7 +411,7 @@ class ConfigRegistryService {
       () => [] as FetchedPack[]
     );
 
-    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, pilot, excavation, citadel, ideas, dungeon, icefield, observatory, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
+    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, pilot, excavation, citadel, ideas, dungeon, icefield, observatory, works, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
       gamePromise,
       this.fetchJson<TilesConfig>(CONFIG_ENDPOINTS.TILES, REQUIRED_CONFIG_KEYS.TILES),
       this.fetchJson<Pick<TilesConfig, 'tiles'>>(CONFIG_ENDPOINTS.CC3D_TILES, REQUIRED_CONFIG_KEYS.CC3D_TILES),
@@ -417,6 +427,7 @@ class ConfigRegistryService {
       this.fetchOptionalDungeon(),
       this.fetchOptionalIcefield(),
       this.fetchOptionalObservatory(),
+      this.fetchOptionalWorks(),
       this.fetchOptionalTutorial(),
       this.fetchJson<DatFormatConfig>(CONFIG_ENDPOINTS.DAT_FORMAT, REQUIRED_CONFIG_KEYS.DAT_FORMAT),
       this.fetchJson<MotifsConfig>(CONFIG_ENDPOINTS.MOTIFS, REQUIRED_CONFIG_KEYS.MOTIFS),
@@ -446,6 +457,8 @@ class ConfigRegistryService {
       icefieldCampaign: icefield.campaign,
       observatoryLevels: observatory.levels,
       observatoryCampaign: observatory.campaign,
+      worksLevels: works.levels,
+      worksCampaign: works.campaign,
       tutorialLevels: tutorial.levels,
       tutorialCampaign: tutorial.campaign,
       datFormat,
@@ -818,6 +831,30 @@ class ConfigRegistryService {
     }
     this.observatoryCampaignConfig = observatoryCampaign;
     this.observatoryBlueprints = observatoryLevels.levels;
+    let worksLevels = bundle.worksLevels ?? { levels: [] };
+    let worksCampaign = bundle.worksCampaign ?? { chapters: [] };
+    const worksErrors = findPilotConfigErrors(
+      worksLevels.levels,
+      worksCampaign,
+      [
+        ...bundle.levels.levels.map((level) => level.id),
+        ...pilotLevels.levels.map((level) => level.id),
+        ...excavationLevels.levels.map((level) => level.id),
+        ...citadelLevels.levels.map((level) => level.id),
+        ...ideasLevels.levels.map((level) => level.id),
+        ...dungeonLevels.levels.map((level) => level.id),
+        ...icefieldLevels.levels.map((level) => level.id),
+        ...observatoryLevels.levels.map((level) => level.id)
+      ],
+      WORKS_LEVEL_ID_PREFIX
+    );
+    if (worksErrors.length > 0) {
+      console.warn(`Works pack ignored: ${worksErrors.join('; ')}`);
+      worksLevels = { levels: [] };
+      worksCampaign = { chapters: [] };
+    }
+    this.worksCampaignConfig = worksCampaign;
+    this.worksBlueprints = worksLevels.levels;
     let tutorialLevels = bundle.tutorialLevels ?? { levels: [] };
     let tutorialCampaign = bundle.tutorialCampaign ?? { chapters: [] };
     const tutorialErrors = findPilotConfigErrors(
@@ -831,7 +868,8 @@ class ConfigRegistryService {
         ...ideasLevels.levels.map((level) => level.id),
         ...dungeonLevels.levels.map((level) => level.id),
         ...icefieldLevels.levels.map((level) => level.id),
-        ...observatoryLevels.levels.map((level) => level.id)
+        ...observatoryLevels.levels.map((level) => level.id),
+        ...worksLevels.levels.map((level) => level.id)
       ],
       TUTORIAL_LEVEL_ID_PREFIX
     );
@@ -854,6 +892,7 @@ class ConfigRegistryService {
     this.dungeonLevels = this.dungeonBlueprints.map((bp) => this.compileBlueprint(bp));
     this.icefieldLevels = this.icefieldBlueprints.map((bp) => this.compileBlueprint(bp));
     this.observatoryLevels = this.observatoryBlueprints.map((bp) => this.compileBlueprint(bp));
+    this.worksLevels = this.worksBlueprints.map((bp) => this.compileBlueprint(bp));
     this.tutorialLevels = this.tutorialBlueprints.map((bp) => this.compileBlueprint(bp));
     this.ultimatePacks = [];
     this.proceduralLevels = [];
@@ -1024,6 +1063,20 @@ class ConfigRegistryService {
     }
   }
 
+  /** The works pack is optional: without its files the game loads and the pack is simply absent. */
+  private async fetchOptionalWorks(): Promise<{ levels?: PilotLevelsConfig; campaign?: CampaignConfig }> {
+    try {
+      const [levels, campaign] = await Promise.all([
+        this.fetchJson<PilotLevelsConfig>(CONFIG_ENDPOINTS.WORKS_LEVELS, REQUIRED_CONFIG_KEYS.WORKS_LEVELS),
+        this.fetchJson<CampaignConfig>(CONFIG_ENDPOINTS.WORKS_CAMPAIGN, REQUIRED_CONFIG_KEYS.WORKS_CAMPAIGN)
+      ]);
+      return { levels, campaign };
+    } catch (err) {
+      console.warn(`Works pack unavailable: ${String(err)}`);
+      return {};
+    }
+  }
+
   /** The tutorial pack is optional: without its files the game loads and the pack is simply absent. */
   private async fetchOptionalTutorial(): Promise<{ levels?: PilotLevelsConfig; campaign?: CampaignConfig }> {
     try {
@@ -1159,6 +1212,7 @@ class ConfigRegistryService {
       ...this.dungeonPacks(),
       ...this.icefieldPacks(),
       ...this.observatoryPacks(),
+      ...this.worksPacks(),
       ...this.ultimatePacks,
       ...this.storedPacks
     ];
@@ -1391,6 +1445,35 @@ class ConfigRegistryService {
     return this.observatoryCampaignConfig.chapters;
   }
 
+  /** The works pack, when it holds at least one level. */
+  private worksPacks(): LevelPack[] {
+    if (this.worksLevels.length === 0) return [];
+    return [
+      {
+        id: BUILTIN_PACK_IDS.WORKS,
+        name: 'Campaign Chapter 4: The Works',
+        i18nKey: 'app.packs.works.label',
+        builtIn: true,
+        levels: this.worksLevels
+      }
+    ];
+  }
+
+  /** The levels of the works pack, for the authoring tools and tests. */
+  public getWorksLevels(): CompiledLevel[] {
+    return this.worksLevels;
+  }
+
+  /** The blueprints of the works pack as loaded. */
+  public getWorksBlueprints(): LevelBlueprint[] {
+    return this.worksBlueprints;
+  }
+
+  /** The chapters of the works pack, in play order. */
+  public getWorksChapters(): CampaignChapter[] {
+    return this.worksCampaignConfig.chapters;
+  }
+
   /**
    * Shows or hides the playtest-only packs, the pilot and the tutorial (they follow Playtest mode). Hiding
    * them while one is the active pack falls back to the campaign. Returns whether the visibility changed.
@@ -1437,6 +1520,7 @@ class ConfigRegistryService {
     if (this.activePackId === BUILTIN_PACK_IDS.DUNGEON) return this.dungeonCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.ICEFIELD) return this.icefieldCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.OBSERVATORY) return this.observatoryCampaignConfig.chapters;
+    if (this.activePackId === BUILTIN_PACK_IDS.WORKS) return this.worksCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.TUTORIAL) return this.tutorialCampaignConfig.chapters;
     return [];
   }

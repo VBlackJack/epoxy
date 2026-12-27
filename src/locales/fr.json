@@ -1437,6 +1437,9 @@
       "observatory": {
         "label": "Campagne chapitre 3 : L'Observatoire"
       },
+      "works": {
+        "label": "Campagne chapitre 4 : La Manufacture"
+      },
       "cc2_default_name": {
         "label": "Niveaux CC2 importés"
       }
@@ -9210,6 +9213,352 @@
       },
       "level_100": {
         "title": "La première lumière"
+      }
+    }
+  },
+  "works": {
+    "chapter": {
+      "1": {
+        "title": "Le Tapis",
+        "subtitle": "Il emporte tout dans le sens de sa flèche."
+      },
+      "2": {
+        "title": "Le Bouton vert",
+        "subtitle": "Chaque appui fait basculer tous les murs verts."
+      },
+      "3": {
+        "title": "La Machine de clonage",
+        "subtitle": "Un pas sur le bouton rouge, et un bloc sort."
+      },
+      "4": {
+        "title": "La Chaîne arrêtée",
+        "subtitle": "Ce qui s'arrête sur un tapis s'y endort."
+      },
+      "5": {
+        "title": "Le Compte double",
+        "subtitle": "Le bloc aussi appuie sur le bouton vert."
+      },
+      "6": {
+        "title": "La Porte pivotante",
+        "subtitle": "Deux côtés ouverts, deux fermés, et elle tourne derrière toi."
+      },
+      "7": {
+        "title": "Le Moulage",
+        "subtitle": "La machine copie aussi la glace et les miroirs ; pointe un bouton pour voir sa machine."
+      },
+      "8": {
+        "title": "La Garde en série",
+        "subtitle": "La machine fabrique des gardes, et le tapis les emporte."
+      },
+      "9": {
+        "title": "Un seul bouton",
+        "subtitle": "Un même bouton rouge commande plusieurs machines."
+      },
+      "10": {
+        "title": "La Remise en marche",
+        "subtitle": "Tapis, murs verts, machines, tout repart ensemble."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "À contresens"
+      },
+      "level_2": {
+        "title": "Arrêt facultatif"
+      },
+      "level_3": {
+        "title": "La bifurcation"
+      },
+      "level_4": {
+        "title": "Toutes directions"
+      },
+      "level_5": {
+        "title": "Terminus"
+      },
+      "level_6": {
+        "title": "Si près du but"
+      },
+      "level_7": {
+        "title": "Au fond de la classe"
+      },
+      "level_8": {
+        "title": "En travers"
+      },
+      "level_9": {
+        "title": "Place réservée"
+      },
+      "level_10": {
+        "title": "Dernier départ"
+      },
+      "level_11": {
+        "title": "Premier contact"
+      },
+      "level_12": {
+        "title": "La bascule"
+      },
+      "level_13": {
+        "title": "Par où rentrer ?"
+      },
+      "level_14": {
+        "title": "Un voyage, un appui"
+      },
+      "level_15": {
+        "title": "Fermé sous tes yeux"
+      },
+      "level_16": {
+        "title": "Grand ouvert"
+      },
+      "level_17": {
+        "title": "Un tour sur deux"
+      },
+      "level_18": {
+        "title": "Pas encore"
+      },
+      "level_19": {
+        "title": "Pleins feux"
+      },
+      "level_20": {
+        "title": "Le rond-point"
+      },
+      "level_21": {
+        "title": "Sur commande"
+      },
+      "level_22": {
+        "title": "La pièce manquante"
+      },
+      "level_23": {
+        "title": "Au pied levé"
+      },
+      "level_24": {
+        "title": "L'eau de part et d'autre"
+      },
+      "level_25": {
+        "title": "Passage en travaux"
+      },
+      "level_26": {
+        "title": "Usage unique"
+      },
+      "level_27": {
+        "title": "Dans un mouchoir de poche"
+      },
+      "level_28": {
+        "title": "Donnant, donnant"
+      },
+      "level_29": {
+        "title": "Tout est prêt"
+      },
+      "level_30": {
+        "title": "Le dormeur"
+      },
+      "level_31": {
+        "title": "Tour de piste"
+      },
+      "level_32": {
+        "title": "Au point mort"
+      },
+      "level_33": {
+        "title": "Porte de service"
+      },
+      "level_34": {
+        "title": "Quai encombré"
+      },
+      "level_35": {
+        "title": "Séparation à l'amiable"
+      },
+      "level_36": {
+        "title": "File d'attente"
+      },
+      "level_37": {
+        "title": "Voies parallèles"
+      },
+      "level_38": {
+        "title": "Au suivant"
+      },
+      "level_39": {
+        "title": "Voie de garage"
+      },
+      "level_40": {
+        "title": "Le puits de lumière"
+      },
+      "level_41": {
+        "title": "Simple formalité"
+      },
+      "level_42": {
+        "title": "Haut ou bas"
+      },
+      "level_43": {
+        "title": "Le cagibi"
+      },
+      "level_44": {
+        "title": "Deux péages"
+      },
+      "level_45": {
+        "title": "Bon de sortie"
+      },
+      "level_46": {
+        "title": "Sens obligatoire"
+      },
+      "level_47": {
+        "title": "Salle d'expédition"
+      },
+      "level_48": {
+        "title": "En double exemplaire"
+      },
+      "level_49": {
+        "title": "La chaîne du froid"
+      },
+      "level_50": {
+        "title": "Les comptes sont bons"
+      },
+      "level_51": {
+        "title": "Le portillon"
+      },
+      "level_52": {
+        "title": "Avalé tout rond"
+      },
+      "level_53": {
+        "title": "Gros volume"
+      },
+      "level_54": {
+        "title": "Niches occupées"
+      },
+      "level_55": {
+        "title": "Sur le pas de la porte"
+      },
+      "level_56": {
+        "title": "En deux fois"
+      },
+      "level_57": {
+        "title": "Arrêt sur glace"
+      },
+      "level_58": {
+        "title": "Courant d'air"
+      },
+      "level_59": {
+        "title": "Angle mort"
+      },
+      "level_60": {
+        "title": "Droit de passage"
+      },
+      "level_61": {
+        "title": "En voiture"
+      },
+      "level_62": {
+        "title": "L'embarcadère"
+      },
+      "level_63": {
+        "title": "Eau dormante"
+      },
+      "level_64": {
+        "title": "Et de deux"
+      },
+      "level_65": {
+        "title": "Un peu de patience"
+      },
+      "level_66": {
+        "title": "Rien à signaler"
+      },
+      "level_67": {
+        "title": "Éclairage neuf"
+      },
+      "level_68": {
+        "title": "Sur le même tapis"
+      },
+      "level_69": {
+        "title": "Fait main"
+      },
+      "level_70": {
+        "title": "Heures d'ouverture"
+      },
+      "level_71": {
+        "title": "Faux départ"
+      },
+      "level_72": {
+        "title": "Période d'essai"
+      },
+      "level_73": {
+        "title": "La deuxième équipe"
+      },
+      "level_74": {
+        "title": "Service d'étage"
+      },
+      "level_75": {
+        "title": "Mal réveillé"
+      },
+      "level_76": {
+        "title": "En petit comité"
+      },
+      "level_77": {
+        "title": "Rangs serrés"
+      },
+      "level_78": {
+        "title": "Les démineurs"
+      },
+      "level_79": {
+        "title": "Carnet de commandes"
+      },
+      "level_80": {
+        "title": "Heures supplémentaires"
+      },
+      "level_81": {
+        "title": "Deux pour un"
+      },
+      "level_82": {
+        "title": "En cascade"
+      },
+      "level_83": {
+        "title": "Sous la main"
+      },
+      "level_84": {
+        "title": "Port compris"
+      },
+      "level_85": {
+        "title": "Un temps de retard"
+      },
+      "level_86": {
+        "title": "Embarquement immédiat"
+      },
+      "level_87": {
+        "title": "Sur place ou à emporter"
+      },
+      "level_88": {
+        "title": "Poste restante"
+      },
+      "level_89": {
+        "title": "Bruit de fond"
+      },
+      "level_90": {
+        "title": "Trois d'un coup"
+      },
+      "level_91": {
+        "title": "Sous les verrous"
+      },
+      "level_92": {
+        "title": "Sortie sous escorte"
+      },
+      "level_93": {
+        "title": "La pointeuse"
+      },
+      "level_94": {
+        "title": "Deux portes à poser"
+      },
+      "level_95": {
+        "title": "Fidèle au poste"
+      },
+      "level_96": {
+        "title": "L'adresse sur le mur"
+      },
+      "level_97": {
+        "title": "La porte en bout de chaîne"
+      },
+      "level_98": {
+        "title": "Pour services rendus"
+      },
+      "level_99": {
+        "title": "Le concierge"
+      },
+      "level_100": {
+        "title": "La grande mise en marche"
       }
     }
   },

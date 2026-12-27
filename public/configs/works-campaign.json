@@ -1,0 +1,174 @@
+{
+  "chapters": [
+    {
+      "id": "works_chapter_1",
+      "titleKey": "works.chapter.1.title",
+      "subtitleKey": "works.chapter.1.subtitle",
+      "levels": [
+        "epoxy_w_1",
+        "epoxy_w_2",
+        "epoxy_w_3",
+        "epoxy_w_4",
+        "epoxy_w_5",
+        "epoxy_w_6",
+        "epoxy_w_7",
+        "epoxy_w_8",
+        "epoxy_w_9",
+        "epoxy_w_10"
+      ]
+    },
+    {
+      "id": "works_chapter_2",
+      "titleKey": "works.chapter.2.title",
+      "subtitleKey": "works.chapter.2.subtitle",
+      "levels": [
+        "epoxy_w_11",
+        "epoxy_w_12",
+        "epoxy_w_13",
+        "epoxy_w_14",
+        "epoxy_w_15",
+        "epoxy_w_16",
+        "epoxy_w_17",
+        "epoxy_w_18",
+        "epoxy_w_19",
+        "epoxy_w_20"
+      ]
+    },
+    {
+      "id": "works_chapter_3",
+      "titleKey": "works.chapter.3.title",
+      "subtitleKey": "works.chapter.3.subtitle",
+      "levels": [
+        "epoxy_w_21",
+        "epoxy_w_22",
+        "epoxy_w_23",
+        "epoxy_w_24",
+        "epoxy_w_25",
+        "epoxy_w_26",
+        "epoxy_w_27",
+        "epoxy_w_28",
+        "epoxy_w_29",
+        "epoxy_w_30"
+      ]
+    },
+    {
+      "id": "works_chapter_4",
+      "titleKey": "works.chapter.4.title",
+      "subtitleKey": "works.chapter.4.subtitle",
+      "levels": [
+        "epoxy_w_31",
+        "epoxy_w_32",
+        "epoxy_w_33",
+        "epoxy_w_34",
+        "epoxy_w_35",
+        "epoxy_w_36",
+        "epoxy_w_37",
+        "epoxy_w_38",
+        "epoxy_w_39",
+        "epoxy_w_40"
+      ]
+    },
+    {
+      "id": "works_chapter_5",
+      "titleKey": "works.chapter.5.title",
+      "subtitleKey": "works.chapter.5.subtitle",
+      "levels": [
+        "epoxy_w_41",
+        "epoxy_w_42",
+        "epoxy_w_43",
+        "epoxy_w_44",
+        "epoxy_w_45",
+        "epoxy_w_46",
+        "epoxy_w_47",
+        "epoxy_w_48",
+        "epoxy_w_49",
+        "epoxy_w_50"
+      ]
+    },
+    {
+      "id": "works_chapter_6",
+      "titleKey": "works.chapter.6.title",
+      "subtitleKey": "works.chapter.6.subtitle",
+      "levels": [
+        "epoxy_w_51",
+        "epoxy_w_52",
+        "epoxy_w_53",
+        "epoxy_w_54",
+        "epoxy_w_55",
+        "epoxy_w_56",
+        "epoxy_w_57",
+        "epoxy_w_58",
+        "epoxy_w_59",
+        "epoxy_w_60"
+      ]
+    },
+    {
+      "id": "works_chapter_7",
+      "titleKey": "works.chapter.7.title",
+      "subtitleKey": "works.chapter.7.subtitle",
+      "levels": [
+        "epoxy_w_61",
+        "epoxy_w_62",
+        "epoxy_w_63",
+        "epoxy_w_64",
+        "epoxy_w_65",
+        "epoxy_w_66",
+        "epoxy_w_67",
+        "epoxy_w_68",
+        "epoxy_w_69",
+        "epoxy_w_70"
+      ]
+    },
+    {
+      "id": "works_chapter_8",
+      "titleKey": "works.chapter.8.title",
+      "subtitleKey": "works.chapter.8.subtitle",
+      "levels": [
+        "epoxy_w_71",
+        "epoxy_w_72",
+        "epoxy_w_73",
+        "epoxy_w_74",
+        "epoxy_w_75",
+        "epoxy_w_76",
+        "epoxy_w_77",
+        "epoxy_w_78",
+        "epoxy_w_79",
+        "epoxy_w_80"
+      ]
+    },
+    {
+      "id": "works_chapter_9",
+      "titleKey": "works.chapter.9.title",
+      "subtitleKey": "works.chapter.9.subtitle",
+      "levels": [
+        "epoxy_w_81",
+        "epoxy_w_82",
+        "epoxy_w_83",
+        "epoxy_w_84",
+        "epoxy_w_85",
+        "epoxy_w_86",
+        "epoxy_w_87",
+        "epoxy_w_88",
+        "epoxy_w_89",
+        "epoxy_w_90"
+      ]
+    },
+    {
+      "id": "works_chapter_10",
+      "titleKey": "works.chapter.10.title",
+      "subtitleKey": "works.chapter.10.subtitle",
+      "levels": [
+        "epoxy_w_91",
+        "epoxy_w_92",
+        "epoxy_w_93",
+        "epoxy_w_94",
+        "epoxy_w_95",
+        "epoxy_w_96",
+        "epoxy_w_97",
+        "epoxy_w_98",
+        "epoxy_w_99",
+        "epoxy_w_100"
+      ]
+    }
+  ]
+}
