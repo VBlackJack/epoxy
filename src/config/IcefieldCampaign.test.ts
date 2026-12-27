@@ -196,7 +196,7 @@ describe('ice field pack (chapter 2 campaign)', () => {
   });
 
   afterEach(() => {
-    ConfigRegistry.setPilotPackVisible(false);
+    ConfigRegistry.setPlaytestPacksVisible(false);
     ConfigRegistry.setActivePackId(BUILTIN_PACK_IDS.CAMPAIGN);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -207,7 +207,7 @@ describe('ice field pack (chapter 2 campaign)', () => {
 
   it('is listed right after the dungeon pack, for every player', () => {
     for (const playtest of [false, true]) {
-      ConfigRegistry.setPilotPackVisible(playtest);
+      ConfigRegistry.setPlaytestPacksVisible(playtest);
       const ids = ConfigRegistry.getAllPacks().map((pack) => pack.id);
       expect(ids[ids.indexOf(BUILTIN_PACK_IDS.DUNGEON) + 1]).toBe(BUILTIN_PACK_IDS.ICEFIELD);
     }

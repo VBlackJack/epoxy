@@ -20,7 +20,7 @@ vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
 
 import { CompiledLevel } from '../core/types';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 import { hasNoCrushHazard, scanHazards } from '../test/pilotHazardScan';
 
 /** Ceiling of the exhaustive pass: the whole graph holds about 700 states. */
@@ -33,7 +33,7 @@ const COMPASS_LEVEL = 'epoxy_p_46';
 const EXPECTED_STATES = 665;
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }

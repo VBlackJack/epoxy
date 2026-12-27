@@ -678,16 +678,16 @@ class EpoxyApplication {
         }),
       onChange: () => {
         refreshPlaytestOptions(this.playtest);
-        this.syncPilotPackVisibility();
+        this.syncPlaytestPackVisibility();
       },
       onStorageFull: () => this.showTransientStatus(t('app.playtest.storage_full.label'))
     });
   }
 
   /** The playtest-only packs exist only while Playtest mode is on; turning it off while playing one returns to the campaign. */
-  private syncPilotPackVisibility(): void {
+  private syncPlaytestPackVisibility(): void {
     const wasPlaytestPackActive = PLAYTEST_ONLY_PACK_IDS.includes(ConfigRegistry.getActivePackId());
-    if (!ConfigRegistry.setPilotPackVisible(this.playtest.isEnabled())) return;
+    if (!ConfigRegistry.setPlaytestPacksVisible(this.playtest.isEnabled())) return;
     this.refreshPackSelector();
     if (!wasPlaytestPackActive || PLAYTEST_ONLY_PACK_IDS.includes(ConfigRegistry.getActivePackId())) return;
     this.editorInstance?.refreshContext();

@@ -31,6 +31,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
+import { getPilotLevels } from '../pilotCorpus';
 import { ORDERED_DIRECTIONS } from '../../config/constants';
 import { EngineSelector } from '../../core/EngineSelector';
 import { GameEngine } from '../../core/GameEngine';
@@ -65,7 +66,7 @@ const IMPORT_MAX_BYTES = 1 << 20;
 const LANE_DIR = new URL('../../core/epoxy/__fixtures__/cc2-lanes/', import.meta.url);
 const PACK_DIR = new URL('../../../public/packs/', import.meta.url);
 export const DAT_FILE_NAMES: readonly string[] = ['CCLP1.DAT', 'CCLP2.DAT', 'CCLXP2.DAT', 'CCLP3.DAT', 'CCLP4.DAT', 'CCLP5.DAT', 'TW_INTRO.DAT'];
-/** Levels of the tracked pack the JSON mutations start from: ids from the shipped families, plus a lane and a signals showcase. */
+/** Levels of the tracked pack the JSON mutations start from: ids from the shipped families and the pilot test levels, plus a lane and a signals showcase. */
 const JSON_BASE_LEVEL_COUNT = 2;
 const JSON_BASE_LANE = 'w21_ff_water';
 const HUGE_NUMBERS: readonly number[] = [1e9, 2 ** 31, 2 ** 32, 2 ** 53, 1e308];
@@ -490,7 +491,7 @@ interface PackJsonBase {
 async function buildJsonBase(): Promise<PackJsonBase> {
   const levels: CompiledLevel[] = [
     ...ConfigRegistry.getLevels().slice(0, JSON_BASE_LEVEL_COUNT),
-    ...ConfigRegistry.getPilotLevels().slice(0, JSON_BASE_LEVEL_COUNT),
+    ...getPilotLevels().slice(0, JSON_BASE_LEVEL_COUNT),
     ...ConfigRegistry.getCitadelLevels().slice(0, 1),
     ...ConfigRegistry.getTutorialLevels().slice(0, 1),
     await loadCc2Lane(JSON_BASE_LANE, '')

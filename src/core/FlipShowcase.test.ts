@@ -19,6 +19,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 import { isCompiledLevelShape } from '../config/ConfigValidation';
 import { decodeActions, PieceSolver } from '../generator/PieceSolver';
 import { storedSolutionWins } from '../generator/SolutionReplay';
@@ -89,7 +90,7 @@ describe('wired flip showcase level', () => {
     // A link to a flip tile would come back to life on load in a build that drops it today, and change a hash: none exists.
     const others: CompiledLevel[] = [
       ...ConfigRegistry.getLevels(),
-      ...ConfigRegistry.getPilotLevels(),
+      ...getPilotLevels(),
       ...[laserShowcase, mechanicsShowcase, railShowcase, relayShowcase, signalShowcase, stoneShowcase, tokenShowcase, wispShowcase].flatMap((pack) =>
         (pack as { levels: LevelBlueprint[] }).levels.map((blueprint) => ConfigRegistry.compileBlueprint(blueprint))
       )

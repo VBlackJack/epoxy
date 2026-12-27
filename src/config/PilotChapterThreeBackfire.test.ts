@@ -25,7 +25,7 @@ import { storedSolutionWins } from '../generator/SolutionReplay';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { DEATH_BLOCK_REASON } from '../test/pilotHazardScan';
 import { RingProof, ringProof } from '../test/pilotRingProof';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotChapters, getPilotLevels } from '../test/pilotCorpus';
 
 /** Ceiling of the one proof pass: the graph holds about 241,000 states. */
 const STATE_CAP = 1000000;
@@ -57,7 +57,7 @@ const ICE_INTO_POOL = 'ice_into_pool';
 const DIRT_INTO_EXIT_FIRE = 'dirt_into_exit_fire_over_pool';
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }
@@ -78,7 +78,7 @@ describe('pilot level 43 Backfire', () => {
   });
 
   it('sits at the thirteenth place of chapter 3', () => {
-    const chapter = ConfigRegistry.getPilotChapters().find((c) => c.id === 'pilot_chapter_3');
+    const chapter = getPilotChapters().find((c) => c.id === 'pilot_chapter_3');
     expect(chapter?.levels[CAMPAIGN_INDEX]).toBe(BACKFIRE_LEVEL);
   });
 

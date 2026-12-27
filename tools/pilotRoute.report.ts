@@ -15,8 +15,8 @@
  */
 
 /**
- * Expands the routes of the Epoxy pilot pack (tools/pilot-routes.json into
- * public/configs/pilot-levels.json). It is campaignRoute.report.ts with the
+ * Expands the routes of the pilot test levels (tools/pilot-routes.json into
+ * src/test/fixtures/pilot-levels.json). It is campaignRoute.report.ts with the
  * pack set, so the npm script needs no shell-specific environment syntax.
  *
  * Run with: npm run route:pilot

@@ -2161,7 +2161,7 @@ export interface CampaignChapter {
   levels: string[];
 }
 
-/** public/configs/pilot-levels.json: the levels of the Epoxy pilot pack (it shares the legend of levels.json). */
+/** The level file of an optional built-in pack, and of the pilot test levels (all share the legend of levels.json). */
 export type PilotLevelsConfig = Pick<LevelsConfig, 'levels'>;
 
 /** public/configs/campaign.json: how the Epoxy campaign levels are grouped into chapters. */

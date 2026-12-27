@@ -21,6 +21,10 @@ versions follow Semantic Versioning.
 - The pack list is now grouped under headings, with the campaign chapters first and in order, then the other Epoxy packs, the community packs and your own packs.
 - After the last level of a campaign chapter, the card now leads to the next chapter once every level is solved (before that, to the first unsolved one), and after the last chapter to the endless mode.
 
+### Removed
+
+- The "Epoxy pilot" pack, listed only in Playtest mode, is gone: the five campaign chapters replace it. Its scores stay stored on the device, and levels copied from it into your own packs keep working.
+
 ### Fixed
 
 - Hold doors, the doors a pressure plate keeps open, now show the symbol of their colour, open or shut, in HD Neon, the 16-Bit and 32-Bit Retro styles and the Retro HD styles, where only the colour told them apart. In Chuck's Challenge 3D levels that keep their CC3D rules they do so in every style.

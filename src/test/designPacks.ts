@@ -20,10 +20,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { CampaignChapter, CompiledLevel } from '../core/types';
+import { getPilotChapters, getPilotLevels } from './pilotCorpus';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-/** The built-in packs whose levels are designed by hand and checked by the design tests and tools. */
+/** The packs (the campaign and the pilot test levels) whose levels are designed by hand and checked by the design tests and tools. */
 export const DESIGN_PACK_IDS = ['campaign', 'pilot'] as const;
 export type DesignPackId = (typeof DESIGN_PACK_IDS)[number];
 
@@ -36,7 +37,7 @@ export const DESIGN_PACK_VARIABLES = {
 /** Where a hand-designed pack keeps its files, and how to read its levels once the configs are loaded. */
 export interface DesignPack {
   id: DesignPackId;
-  /** public/configs file holding the level blueprints. */
+  /** File holding the level blueprints: a shipped config, or a test fixture. */
   levelsFile: string;
   routesFile: string;
   rhythmFile: string;
@@ -48,6 +49,7 @@ export interface DesignPack {
 
 const CONFIG_DIR = resolve(ROOT, 'public', 'configs');
 const TOOLS_DIR = resolve(ROOT, 'tools');
+const FIXTURE_DIR = resolve(ROOT, 'src', 'test', 'fixtures');
 
 const PACKS: Record<DesignPackId, DesignPack> = {
   campaign: {
@@ -60,11 +62,11 @@ const PACKS: Record<DesignPackId, DesignPack> = {
   },
   pilot: {
     id: 'pilot',
-    levelsFile: resolve(CONFIG_DIR, 'pilot-levels.json'),
+    levelsFile: resolve(FIXTURE_DIR, 'pilot-levels.json'),
     routesFile: resolve(TOOLS_DIR, 'pilot-routes.json'),
     rhythmFile: resolve(TOOLS_DIR, 'pilot-rhythm.json'),
-    levels: () => ConfigRegistry.getPilotLevels(),
-    chapters: () => ConfigRegistry.getPilotChapters()
+    levels: () => getPilotLevels(),
+    chapters: () => getPilotChapters()
   }
 };
 

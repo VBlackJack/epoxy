@@ -22,7 +22,7 @@ import { GameEngine } from '../core/GameEngine';
 import { CompiledLevel, Direction } from '../core/types';
 import { PieceSolver } from '../generator/PieceSolver';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 
 const ORDER_TRAP_LEVEL = 'epoxy_p_4';
 /** Walk to the key in the far west, then open the LEFT door (2,3) first. */
@@ -53,7 +53,7 @@ const KEYRING_ATTIC_THEN_INNER = `${KEYRING_FIRST_ATTIC}NNNNWWWEEESSSSS`;
 const KEYRING_PLAIN_THEN_FAR = `${KEYRING_ATTIC_THEN_INNER}EEENSEEEEEEN`;
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }

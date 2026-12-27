@@ -19,6 +19,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
+import { getPilotLevels } from '../../test/pilotCorpus';
 import laserShowcase from '../../test/fixtures/laserShowcase.json';
 import mechanicsShowcase from '../../test/fixtures/mechanicsShowcase.json';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
@@ -127,7 +128,7 @@ let collectedLevels: CompiledLevel[] | null = null;
 function laserLevels(): CompiledLevel[] {
   if (collectedLevels) return collectedLevels;
   const seen = new Set<string>();
-  const all = [...ConfigRegistry.getLevels(), ...ConfigRegistry.getPilotLevels(), ...showcaseLevels(), ...generatedLevels()];
+  const all = [...ConfigRegistry.getLevels(), ...getPilotLevels(), ...showcaseLevels(), ...generatedLevels()];
   collectedLevels = all.filter((level) => {
     if (SKIPPED_RULESETS.includes(level.ruleset ?? 'epoxy') || seen.has(level.id) || !hasLaserContent(level)) return false;
     seen.add(level.id);

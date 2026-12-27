@@ -24,7 +24,7 @@ import { GameEngine } from '../core/GameEngine';
 import { CompiledLevel, UndoSnapshot } from '../core/types';
 import { decodeActions, PieceSolver } from '../generator/PieceSolver';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 import { applySearchAction, searchActions, searchStateKey } from '../test/pilotSearch';
 import { exploreStateGraph, StateGraph } from '../test/pilotStateGraph';
 
@@ -50,7 +50,7 @@ const KEY_START = '3,2';
 const PLUG_START = '3,5';
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }

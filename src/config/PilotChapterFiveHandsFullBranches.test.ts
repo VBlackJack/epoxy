@@ -23,7 +23,7 @@ import { GameEngine } from '../core/GameEngine';
 import { CompiledLevel } from '../core/types';
 import { decodeActions, PieceSolver } from '../generator/PieceSolver';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 import { exploreStateGraph, StateGraph } from '../test/pilotStateGraph';
 
 const STATE_CAP = 1000000;
@@ -50,7 +50,7 @@ const CELLS = {
 } as const satisfies Record<string, Cell>;
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }

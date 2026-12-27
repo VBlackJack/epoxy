@@ -19,8 +19,6 @@ import audio from '../../public/configs/audio.json';
 import datFormat from '../../public/configs/dat_format.json';
 import game from '../../public/configs/game.json';
 import campaign from '../../public/configs/campaign.json';
-import pilotCampaign from '../../public/configs/pilot-campaign.json';
-import pilotLevels from '../../public/configs/pilot-levels.json';
 import excavationCampaign from '../../public/configs/excavation-campaign.json';
 import excavationLevels from '../../public/configs/excavation-levels.json';
 import citadelCampaign from '../../public/configs/citadel-campaign.json';
@@ -58,8 +56,6 @@ export function createTestBundle(): ConfigBundle {
     audio,
     levels,
     campaign,
-    pilotLevels,
-    pilotCampaign,
     excavationLevels,
     excavationCampaign,
     citadelLevels,

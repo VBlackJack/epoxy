@@ -23,6 +23,7 @@ import { CompiledLevel } from '../core/types';
 import { decodeActions, DROP_BOOTS_FORCE_LETTER, PieceSolver } from '../generator/PieceSolver';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotChapters, getPilotLevels } from '../test/pilotCorpus';
 import { LevelValidator } from '../core/LevelValidator';
 import { storedSolutionWins } from '../generator/SolutionReplay';
 import { blockBudgetProblems } from '../test/pilotBlockBudget';
@@ -172,7 +173,7 @@ const EXPECTED_DECOY_WALK_STEPS = 5;
 const EXPECTED_DECOY_RIDE_TICKS = 9;
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }
@@ -302,7 +303,7 @@ describe('pilot level 49 Freight', () => {
   });
 
   it('is the fifth level of chapter 4, after Customs', () => {
-    const chapters = ConfigRegistry.getPilotChapters();
+    const chapters = getPilotChapters();
     const chapterFour = chapters.find((c) => c.id === 'pilot_chapter_4');
     expect(chapterFour?.levels[4]).toBe(FREIGHT_LEVEL);
   });

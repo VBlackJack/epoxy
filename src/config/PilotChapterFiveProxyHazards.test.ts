@@ -22,7 +22,7 @@ import { GameEngine } from '../core/GameEngine';
 import { CompiledLevel } from '../core/types';
 import { decodeActions, PieceSolver } from '../generator/PieceSolver';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 import { hasNoCrushHazard, scanHazards } from '../test/pilotHazardScan';
 import { scanSealedStates } from '../test/pilotSealedScan';
 import { exploreStateGraph } from '../test/pilotStateGraph';
@@ -45,7 +45,7 @@ const BLOCK_SEALED_IN_GATE = 30;
 const REMAINING_AFTER_SEAL = 9;
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }

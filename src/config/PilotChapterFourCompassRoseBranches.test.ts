@@ -22,7 +22,7 @@ import { GameEngine } from '../core/GameEngine';
 import { CompiledLevel, Direction } from '../core/types';
 import { PieceSolver } from '../generator/PieceSolver';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 import { exploreStateGraph, StateGraph } from '../test/pilotStateGraph';
 
 /** Ceiling of each exhaustive pass: every branch holds a few hundred states at most, the whole graph about 700. */
@@ -33,7 +33,7 @@ const COMPASS_LEVEL = 'epoxy_p_46';
 const PROVEN_SHORTEST_WIN = 43;
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }

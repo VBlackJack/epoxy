@@ -23,6 +23,7 @@ import { CompiledLevel } from '../core/types';
 import { decodeActions, DROP_BOOTS_FORCE_LETTER, PieceSolver } from '../generator/PieceSolver';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotChapters, getPilotLevels } from '../test/pilotCorpus';
 import { LevelValidator } from '../core/LevelValidator';
 import { storedSolutionWins } from '../generator/SolutionReplay';
 import { exploreStateGraph, StateGraph } from '../test/pilotStateGraph';
@@ -83,7 +84,7 @@ const EXPECTED_TIME_LIMIT = 64;
 const MIN_TIME_MARGIN = 3;
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }
@@ -177,7 +178,7 @@ describe('pilot level 52 Connection', () => {
   });
 
   it('is the eighth level of chapter 4, after Switching', () => {
-    const chapters = ConfigRegistry.getPilotChapters();
+    const chapters = getPilotChapters();
     const chapterFour = chapters.find((c) => c.id === 'pilot_chapter_4');
     expect(chapterFour?.levels).toEqual(['epoxy_p_45', 'epoxy_p_46', 'epoxy_p_47', 'epoxy_p_48', 'epoxy_p_49', 'epoxy_p_50', 'epoxy_p_51', LEVEL_ID, 'epoxy_p_53', 'epoxy_p_54', 'epoxy_p_55']);
   });

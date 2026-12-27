@@ -423,7 +423,7 @@ describe('volcano pack (chapter 5 campaign)', () => {
   });
 
   afterEach(() => {
-    ConfigRegistry.setPilotPackVisible(false);
+    ConfigRegistry.setPlaytestPacksVisible(false);
     ConfigRegistry.setActivePackId(BUILTIN_PACK_IDS.CAMPAIGN);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -433,7 +433,7 @@ describe('volcano pack (chapter 5 campaign)', () => {
 
   it('is listed right after the works pack, for every player', () => {
     for (const playtest of [false, true]) {
-      ConfigRegistry.setPilotPackVisible(playtest);
+      ConfigRegistry.setPlaytestPacksVisible(playtest);
       const ids = ConfigRegistry.getAllPacks().map((pack) => pack.id);
       expect(ids[ids.indexOf(BUILTIN_PACK_IDS.WORKS) + 1]).toBe(BUILTIN_PACK_IDS.VOLCANO);
     }

@@ -25,6 +25,7 @@ import { loadTestConfigs } from '../test/loadTestConfigs';
 import { makeLevel } from '../test/packFixtures';
 import { BUILTIN_PACK_IDS, SAVE_SLOT_PACK_SEPARATOR } from './constants';
 import { ConfigRegistry } from './ConfigRegistry';
+import { RETIRED_PILOT_PACK_ID } from '../test/pilotCorpus';
 
 const IMPORTED_PACK_ID = 'pack_sample_1700000000000';
 const fake = new FakeIndexedDb();
@@ -68,7 +69,7 @@ describe('getSaveSlotKey', () => {
 
   it('keeps the existing keys of the isolated packs', () => {
     for (const id of [
-      BUILTIN_PACK_IDS.PILOT,
+      RETIRED_PILOT_PACK_ID,
       BUILTIN_PACK_IDS.EXCAVATION,
       BUILTIN_PACK_IDS.CITADEL,
       BUILTIN_PACK_IDS.TUTORIAL,

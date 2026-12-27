@@ -73,7 +73,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  ConfigRegistry.setPilotPackVisible(false);
+  ConfigRegistry.setPlaytestPacksVisible(false);
 });
 
 describe('tutorial entries follow the pack visibility', () => {
@@ -84,18 +84,18 @@ describe('tutorial entries follow the pack visibility', () => {
   });
 
   it('shows them once the pack is listed and hides them again when it leaves', () => {
-    ConfigRegistry.setPilotPackVisible(true);
+    ConfigRegistry.setPlaytestPacksVisible(true);
     refreshEntries();
     expect(isHidden('help-tutorial-btn')).toBe(false);
     expect(isHidden('touch-menu-tutorial')).toBe(false);
-    ConfigRegistry.setPilotPackVisible(false);
+    ConfigRegistry.setPlaytestPacksVisible(false);
     refreshEntries();
     expect(isHidden('help-tutorial-btn')).toBe(true);
     expect(isHidden('touch-menu-tutorial')).toBe(true);
   });
 
   it('switches to the tutorial and picks its first unsolved room', () => {
-    ConfigRegistry.setPilotPackVisible(true);
+    ConfigRegistry.setPlaytestPacksVisible(true);
     ConfigRegistry.setActivePackId(BUILTIN_PACK_IDS.TUTORIAL);
     expect(ConfigRegistry.getActivePackId()).toBe(BUILTIN_PACK_IDS.TUTORIAL);
     const levels = ConfigRegistry.getLevels();
@@ -195,7 +195,7 @@ describe('last room of the tutorial', () => {
   });
 
   it('offers it on the last room even when optional rooms stay unsolved', () => {
-    ConfigRegistry.setPilotPackVisible(true);
+    ConfigRegistry.setPlaytestPacksVisible(true);
     ConfigRegistry.setActivePackId(BUILTIN_PACK_IDS.TUTORIAL);
     const levels = ConfigRegistry.getLevels();
     const solved: Record<string, unknown> = { [levels[levels.length - 1].id]: {} };
@@ -216,7 +216,7 @@ describe('last room of the tutorial', () => {
 
   it('starts hidden in the overlay and the campaign can be made active again', () => {
     expect(isHidden('overlay-btn-play-epoxy')).toBe(true);
-    ConfigRegistry.setPilotPackVisible(true);
+    ConfigRegistry.setPlaytestPacksVisible(true);
     ConfigRegistry.setActivePackId(BUILTIN_PACK_IDS.TUTORIAL);
     ConfigRegistry.setActivePackId(BUILTIN_PACK_IDS.CAMPAIGN);
     expect(ConfigRegistry.getActivePackId()).toBe(BUILTIN_PACK_IDS.CAMPAIGN);

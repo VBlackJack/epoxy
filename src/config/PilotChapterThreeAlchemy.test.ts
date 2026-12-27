@@ -28,7 +28,7 @@ import { searchShortestWinLean } from '../test/pilotLeanSearch';
 import { searchCanWin } from '../test/pilotSearch';
 import { exploreStateGraph, StateGraph } from '../test/pilotStateGraph';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 
 /** The alchemy room has about 478000 states; its analyses take minutes on a busy machine. */
 const BIG_STATE_CAP = 1000000;
@@ -40,7 +40,7 @@ const DEATH_FIRE = 'hud.messages.death_fire';
 const DEATH_BLOCK = 'hud.messages.death_block';
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }

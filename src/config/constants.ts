@@ -63,8 +63,6 @@ export const CONFIG_ENDPOINTS = {
   MOTIFS: `${ENV_CONFIG.CONFIG_BASE_URL}/motifs.json`,
   MOTIF_ANNOTATIONS: `${ENV_CONFIG.CONFIG_BASE_URL}/motif-annotations.json`,
   CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/campaign.json`,
-  PILOT_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/pilot-levels.json`,
-  PILOT_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/pilot-campaign.json`,
   EXCAVATION_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/excavation-levels.json`,
   EXCAVATION_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/excavation-campaign.json`,
   CITADEL_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/citadel-levels.json`,
@@ -135,8 +133,6 @@ export const MAX_SOLVER_CACHE_ENTRIES = 4096;
 
 export const BUILTIN_PACK_IDS = {
   CAMPAIGN: 'epoxy_campaign',
-  /** The pilot of the rebuilt campaign: listed only while Playtest mode is on. */
-  PILOT: 'epoxy_pilot',
   /** Subterranean excavation campaign built around boulder trenches, hold plates, and prism optics. */
   EXCAVATION: 'epoxy_excavation',
   /** Multi-chamber clockwork citadel campaign synthesizing CC1, CC2, and CC3D puzzle archetypes. */
@@ -161,9 +157,6 @@ export const BUILTIN_PACK_IDS = {
 
 /** Joins the save slot key and a pack id, for the packs that keep a resume point of their own. */
 export const SAVE_SLOT_PACK_SEPARATOR = '_';
-
-/** Prefix every pilot level id carries, so its records never collide with the campaign ones. */
-export const PILOT_LEVEL_ID_PREFIX = 'epoxy_p_';
 
 /** Prefix every excavation campaign level id carries, so its records never collide with other packs. */
 export const EXCAVATION_LEVEL_ID_PREFIX = 'epoxy_x_';
@@ -202,7 +195,14 @@ export const CAMPAIGN_CHAPTER_PACK_IDS: readonly string[] = [
 ];
 
 /** Packs listed and playable only while Playtest mode is on. */
-export const PLAYTEST_ONLY_PACK_IDS: readonly string[] = [BUILTIN_PACK_IDS.PILOT, BUILTIN_PACK_IDS.TUTORIAL];
+export const PLAYTEST_ONLY_PACK_IDS: readonly string[] = [BUILTIN_PACK_IDS.TUTORIAL];
+
+/**
+ * Ids of built-in packs that no longer ship. Never reuse 'epoxy_pilot', nor its level prefix 'epoxy_p_': players'
+ * storage still holds records under them. The 'pilot' block of the locales stays too, because a level copied from
+ * that pack into a player's own one stores the title and hint keys, not the texts.
+ */
+export const RETIRED_PACK_IDS: readonly string[] = ['epoxy_pilot'];
 
 /** Prefix of the id of a pack the player creates, followed by a timestamp. */
 export const USER_PACK_ID_PREFIX = 'user_pack_';
