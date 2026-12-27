@@ -30,7 +30,7 @@ import tokenShowcase from '../fixtures/tokenShowcase.json';
 import wispShowcase from '../fixtures/wispShowcase.json';
 
 /** The families of levels the GameEngine fuzz walks. */
-export type CorpusGroup = 'campaign' | 'pilot' | 'citadel' | 'excavation' | 'tutorial' | 'showcase' | 'cc2-lane' | 'ideas' | 'dungeon' | 'icefield' | 'observatory' | 'works';
+export type CorpusGroup = 'campaign' | 'pilot' | 'citadel' | 'excavation' | 'tutorial' | 'showcase' | 'cc2-lane' | 'ideas' | 'dungeon' | 'icefield' | 'observatory' | 'works' | 'volcano';
 
 /** One level of a corpus, loaded on demand (a lane is imported through the real CC2 importer, which is asynchronous). `L` is the engine's level type. */
 export interface CorpusEntry<L = CompiledLevel> {
@@ -59,7 +59,8 @@ export const CI_SAMPLE: Readonly<Record<Exclude<CorpusGroup, 'showcase' | 'cc2-l
   dungeon: ['epoxy_d_1', 'epoxy_d_35', 'epoxy_d_45', 'epoxy_d_55', 'epoxy_d_65', 'epoxy_d_75', 'epoxy_d_85', 'epoxy_d_95'],
   icefield: ['epoxy_f_1', 'epoxy_f_29', 'epoxy_f_45', 'epoxy_f_55', 'epoxy_f_68', 'epoxy_f_75', 'epoxy_f_85', 'epoxy_f_94'],
   observatory: ['epoxy_o_1', 'epoxy_o_28', 'epoxy_o_45', 'epoxy_o_55', 'epoxy_o_66', 'epoxy_o_75', 'epoxy_o_84', 'epoxy_o_94'],
-  works: ['epoxy_w_3', 'epoxy_w_14', 'epoxy_w_25', 'epoxy_w_53', 'epoxy_w_63', 'epoxy_w_73', 'epoxy_w_88', 'epoxy_w_100']
+  works: ['epoxy_w_3', 'epoxy_w_14', 'epoxy_w_25', 'epoxy_w_53', 'epoxy_w_63', 'epoxy_w_73', 'epoxy_w_88', 'epoxy_w_100'],
+  volcano: ['epoxy_v_6', 'epoxy_v_14', 'epoxy_v_23', 'epoxy_v_35', 'epoxy_v_44', 'epoxy_v_55', 'epoxy_v_89', 'epoxy_v_98']
 };
 
 /** Showcase levels of the CI sample: one per mechanic family. */
@@ -142,6 +143,8 @@ function configLevels(group: Exclude<CorpusGroup, 'showcase' | 'cc2-lane'>): Com
       return ConfigRegistry.getObservatoryLevels();
     case 'works':
       return ConfigRegistry.getWorksLevels();
+    case 'volcano':
+      return ConfigRegistry.getVolcanoLevels();
   }
 }
 

@@ -1,0 +1,174 @@
+{
+  "chapters": [
+    {
+      "id": "volcano_chapter_1",
+      "titleKey": "volcano.chapter.1.title",
+      "subtitleKey": "volcano.chapter.1.subtitle",
+      "levels": [
+        "epoxy_v_1",
+        "epoxy_v_2",
+        "epoxy_v_3",
+        "epoxy_v_4",
+        "epoxy_v_5",
+        "epoxy_v_6",
+        "epoxy_v_7",
+        "epoxy_v_8",
+        "epoxy_v_9",
+        "epoxy_v_10"
+      ]
+    },
+    {
+      "id": "volcano_chapter_2",
+      "titleKey": "volcano.chapter.2.title",
+      "subtitleKey": "volcano.chapter.2.subtitle",
+      "levels": [
+        "epoxy_v_11",
+        "epoxy_v_12",
+        "epoxy_v_13",
+        "epoxy_v_14",
+        "epoxy_v_15",
+        "epoxy_v_16",
+        "epoxy_v_17",
+        "epoxy_v_18",
+        "epoxy_v_19",
+        "epoxy_v_20"
+      ]
+    },
+    {
+      "id": "volcano_chapter_3",
+      "titleKey": "volcano.chapter.3.title",
+      "subtitleKey": "volcano.chapter.3.subtitle",
+      "levels": [
+        "epoxy_v_21",
+        "epoxy_v_22",
+        "epoxy_v_23",
+        "epoxy_v_24",
+        "epoxy_v_25",
+        "epoxy_v_26",
+        "epoxy_v_27",
+        "epoxy_v_28",
+        "epoxy_v_29",
+        "epoxy_v_30"
+      ]
+    },
+    {
+      "id": "volcano_chapter_4",
+      "titleKey": "volcano.chapter.4.title",
+      "subtitleKey": "volcano.chapter.4.subtitle",
+      "levels": [
+        "epoxy_v_31",
+        "epoxy_v_32",
+        "epoxy_v_33",
+        "epoxy_v_34",
+        "epoxy_v_35",
+        "epoxy_v_36",
+        "epoxy_v_37",
+        "epoxy_v_38",
+        "epoxy_v_39",
+        "epoxy_v_40"
+      ]
+    },
+    {
+      "id": "volcano_chapter_5",
+      "titleKey": "volcano.chapter.5.title",
+      "subtitleKey": "volcano.chapter.5.subtitle",
+      "levels": [
+        "epoxy_v_41",
+        "epoxy_v_42",
+        "epoxy_v_43",
+        "epoxy_v_44",
+        "epoxy_v_45",
+        "epoxy_v_46",
+        "epoxy_v_47",
+        "epoxy_v_48",
+        "epoxy_v_49",
+        "epoxy_v_50"
+      ]
+    },
+    {
+      "id": "volcano_chapter_6",
+      "titleKey": "volcano.chapter.6.title",
+      "subtitleKey": "volcano.chapter.6.subtitle",
+      "levels": [
+        "epoxy_v_51",
+        "epoxy_v_52",
+        "epoxy_v_53",
+        "epoxy_v_54",
+        "epoxy_v_55",
+        "epoxy_v_56",
+        "epoxy_v_57",
+        "epoxy_v_58",
+        "epoxy_v_59",
+        "epoxy_v_60"
+      ]
+    },
+    {
+      "id": "volcano_chapter_7",
+      "titleKey": "volcano.chapter.7.title",
+      "subtitleKey": "volcano.chapter.7.subtitle",
+      "levels": [
+        "epoxy_v_61",
+        "epoxy_v_62",
+        "epoxy_v_63",
+        "epoxy_v_64",
+        "epoxy_v_65",
+        "epoxy_v_66",
+        "epoxy_v_67",
+        "epoxy_v_68",
+        "epoxy_v_69",
+        "epoxy_v_70"
+      ]
+    },
+    {
+      "id": "volcano_chapter_8",
+      "titleKey": "volcano.chapter.8.title",
+      "subtitleKey": "volcano.chapter.8.subtitle",
+      "levels": [
+        "epoxy_v_71",
+        "epoxy_v_72",
+        "epoxy_v_73",
+        "epoxy_v_74",
+        "epoxy_v_75",
+        "epoxy_v_76",
+        "epoxy_v_77",
+        "epoxy_v_78",
+        "epoxy_v_79",
+        "epoxy_v_80"
+      ]
+    },
+    {
+      "id": "volcano_chapter_9",
+      "titleKey": "volcano.chapter.9.title",
+      "subtitleKey": "volcano.chapter.9.subtitle",
+      "levels": [
+        "epoxy_v_81",
+        "epoxy_v_82",
+        "epoxy_v_83",
+        "epoxy_v_84",
+        "epoxy_v_85",
+        "epoxy_v_86",
+        "epoxy_v_87",
+        "epoxy_v_88",
+        "epoxy_v_89",
+        "epoxy_v_90"
+      ]
+    },
+    {
+      "id": "volcano_chapter_10",
+      "titleKey": "volcano.chapter.10.title",
+      "subtitleKey": "volcano.chapter.10.subtitle",
+      "levels": [
+        "epoxy_v_91",
+        "epoxy_v_92",
+        "epoxy_v_93",
+        "epoxy_v_94",
+        "epoxy_v_95",
+        "epoxy_v_96",
+        "epoxy_v_97",
+        "epoxy_v_98",
+        "epoxy_v_99",
+        "epoxy_v_100"
+      ]
+    }
+  ]
+}
