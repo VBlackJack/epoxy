@@ -38,7 +38,7 @@ const englishName = (i18nKey: string): string =>
 
 beforeEach(() => {
   loadTestConfigs();
-  ConfigRegistry.setPilotPackVisible(false);
+  ConfigRegistry.setPlaytestPacksVisible(false);
 });
 
 describe('groupPacks', () => {
@@ -49,19 +49,19 @@ describe('groupPacks', () => {
   });
 
   it.each([false, true])('lists every pack exactly once (Playtest mode %s)', (playtest) => {
-    ConfigRegistry.setPilotPackVisible(playtest);
+    ConfigRegistry.setPlaytestPacksVisible(playtest);
     const packs = ConfigRegistry.getAllPacks();
     const listed = groupPacks(packs, new Set()).flatMap((group) => group.packs.map((p) => p.id));
     expect([...listed].sort()).toEqual(packs.map((p) => p.id).sort());
   });
 
-  it('keeps the tutorial and the pilot with the other Epoxy packs, in registry order', () => {
-    ConfigRegistry.setPilotPackVisible(true);
+  it('keeps the tutorial with the other Epoxy packs, in registry order', () => {
+    ConfigRegistry.setPlaytestPacksVisible(true);
     const groups = groupPacks(ConfigRegistry.getAllPacks(), new Set());
     expect(idsOf(groups, EPOXY).slice(0, 3)).toEqual([
       BUILTIN_PACK_IDS.CAMPAIGN,
       BUILTIN_PACK_IDS.TUTORIAL,
-      BUILTIN_PACK_IDS.PILOT
+      BUILTIN_PACK_IDS.EXCAVATION
     ]);
   });
 

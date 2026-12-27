@@ -30,6 +30,7 @@ import { applySearchAction, SearchAction, searchCanWin, searchShortestWin } from
 import { exploreStateGraph } from '../test/pilotStateGraph';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotChapters, getPilotLevels } from '../test/pilotCorpus';
 
 /** Generous search ceilings: the rooms are small, so a runaway proof fails loudly instead of hanging. */
 const SEARCH_STATE_CAP = 400000;
@@ -52,7 +53,7 @@ const DEATH_FIRE = 'hud.messages.death_fire';
 const DEATH_MONSTER = 'hud.messages.death_monster';
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }
@@ -160,7 +161,7 @@ describe('pilot chapter 3 elements, every level', () => {
   });
 
   it('puts the three levels at places 6 to 8 of chapter 3, in order', () => {
-    const chapter = ConfigRegistry.getPilotChapters().find((c) => c.id === 'pilot_chapter_3');
+    const chapter = getPilotChapters().find((c) => c.id === 'pilot_chapter_3');
     expect(chapter?.levels.slice(5, 8)).toEqual(ELEMENT_LEVELS);
   });
 });

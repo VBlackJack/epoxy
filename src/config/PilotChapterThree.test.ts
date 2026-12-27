@@ -28,7 +28,7 @@ import { searchShortestWinLean } from '../test/pilotLeanSearch';
 import { hasNoCrushHazard, scanHazards } from '../test/pilotHazardScan';
 import { searchCanWin, searchShortestWin } from '../test/pilotSearch';
 import { exploreStateGraph } from '../test/pilotStateGraph';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 
 /** Generous search ceilings: the rooms are small, so a runaway proof fails loudly instead of hanging. */
 const SEARCH_STATE_CAP = 400000;
@@ -50,7 +50,7 @@ const DEATH_FIRE = 'hud.messages.death_fire';
 const DEATH_WATER = 'hud.messages.death_water';
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }

@@ -23,6 +23,7 @@ import { CompiledLevel, Direction } from '../core/types';
 import { PieceSolver } from '../generator/PieceSolver';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotChapters, getPilotLevels } from '../test/pilotCorpus';
 import { LevelValidator } from '../core/LevelValidator';
 import { storedSolutionWins } from '../generator/SolutionReplay';
 import { exploreStateGraph, StateGraph } from '../test/pilotStateGraph';
@@ -100,7 +101,7 @@ const EXPECTED_TIME_LIMIT = 55;
 const MIN_TIME_MARGIN = 3;
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }
@@ -202,7 +203,7 @@ describe('pilot level 47 Suction Boots', () => {
   });
 
   it('is the third level of chapter 4, after Compass Rose', () => {
-    const chapters = ConfigRegistry.getPilotChapters();
+    const chapters = getPilotChapters();
     const chapterFour = chapters.find((c) => c.id === 'pilot_chapter_4');
     expect(chapterFour?.levels[2]).toBe(BOOTS_LEVEL);
   });

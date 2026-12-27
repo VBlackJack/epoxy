@@ -25,7 +25,7 @@ import { loadTestConfigs } from '../test/loadTestConfigs';
 import { searchShortestWinLean } from '../test/pilotLeanSearch';
 import { pushWinExists } from '../test/pilotPushSearch';
 import { applySearchAction, searchActions, searchCanWin, searchShortestWin, searchStateKey } from '../test/pilotSearch';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 
 /** Generous search ceilings: a runaway proof fails loudly instead of hanging. */
 const SEARCH_STATE_CAP = 3000000;
@@ -38,7 +38,7 @@ const LOCK_LEVEL = 'epoxy_p_29';
 const WORKS_LEVEL = 'epoxy_p_30';
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }

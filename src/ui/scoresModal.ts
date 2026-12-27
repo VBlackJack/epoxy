@@ -293,7 +293,7 @@ export class ScoresModal {
       return tr;
     };
 
-    // The packs with chapters (the Epoxy campaign and the pilot) list their levels under them; every other pack stays a flat list.
+    // The packs with chapters (the Epoxy campaign among them) list their levels under them; every other pack stays a flat list.
     const chapters = ConfigRegistry.getActivePackChapters();
     const chapterHost = byId('scores-chapters');
     const chapterStrip = byId('scores-chapter-strip');

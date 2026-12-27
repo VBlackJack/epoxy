@@ -28,6 +28,7 @@ import { DESIGN_PACK_IDS, designPack, DesignPackId } from '../test/designPacks';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { loadReferenceRooms, REFERENCE_XSB_ENV } from '../test/referenceXsb';
 import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotBlueprints } from '../test/pilotCorpus';
 
 /** How many closest pairs a failure message lists. */
 const REPORTED_PAIRS = 5;
@@ -114,7 +115,7 @@ describe('pilot against the current campaign', () => {
     pilot = roomsOf('pilot');
     campaign = roomsOf('campaign');
     reworkOf = new Map(
-      ConfigRegistry.getPilotBlueprints().flatMap((blueprint) =>
+      getPilotBlueprints().flatMap((blueprint) =>
         blueprint.reworkOf ? [[blueprint.id, blueprint.reworkOf] as [string, string]] : []
       )
     );

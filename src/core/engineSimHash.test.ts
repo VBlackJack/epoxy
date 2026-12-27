@@ -16,8 +16,8 @@
 
 /**
  * Golden check of the native Epoxy engine, to prove that splitting GameEngine into modules changes nothing.
- * Every Epoxy-ruleset level the repository ships (campaign, pilot, the two showcase packs, 20 generated levels
- * with fixed seeds) is played by two scripts (its stored solution, and a fixed scripted play with undo) and the
+ * Every Epoxy-ruleset level of the campaign, the pilot test levels, the two showcase packs and 20 generated levels
+ * with fixed seeds is played by two scripts (its stored solution, and a fixed scripted play with undo) and the
  * SHA-256 of the state after every tick is hashed. Lynx and CC3D levels are skipped: the engine selector does
  * not route them to GameEngine.
  *
@@ -34,6 +34,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import laserShowcase from '../test/fixtures/laserShowcase.json';
 import mechanicsShowcase from '../test/fixtures/mechanicsShowcase.json';
@@ -68,7 +69,7 @@ function dedupe(levels: readonly CompiledLevel[]): CompiledLevel[] {
 }
 
 function campaignAndPilotLevels(): CompiledLevel[] {
-  return dedupe([...ConfigRegistry.getLevels(), ...ConfigRegistry.getPilotLevels()]);
+  return dedupe([...ConfigRegistry.getLevels(), ...getPilotLevels()]);
 }
 
 function showcaseLevels(): CompiledLevel[] {

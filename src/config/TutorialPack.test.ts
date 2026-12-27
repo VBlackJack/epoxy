@@ -30,6 +30,7 @@ import fr from '../locales/fr.json';
 import { createTestBundle, loadTestConfigs } from '../test/loadTestConfigs';
 import { ConfigRegistry } from './ConfigRegistry';
 import { BUILTIN_PACK_IDS, ORDERED_DIRECTIONS, PLAYTEST_ONLY_PACK_IDS, TUTORIAL_LEVEL_ID_PREFIX } from './constants';
+import { RETIRED_PILOT_PACK_ID } from '../test/pilotCorpus';
 import {
   CHAPTERS,
   EXEMPTIONS,
@@ -112,7 +113,7 @@ describe('tutorial pack: plumbing', () => {
   });
 
   afterEach(() => {
-    ConfigRegistry.setPilotPackVisible(false);
+    ConfigRegistry.setPlaytestPacksVisible(false);
   });
 
   it('loads every room of the syllabus, each with the tutorial id prefix', () => {
@@ -126,7 +127,7 @@ describe('tutorial pack: plumbing', () => {
 
   it('keeps the pack out of the pack list until Playtest mode shows it, then lists it second', () => {
     expect(ConfigRegistry.getAllPacks().map((p) => p.id)).not.toContain(BUILTIN_PACK_IDS.TUTORIAL);
-    ConfigRegistry.setPilotPackVisible(true);
+    ConfigRegistry.setPlaytestPacksVisible(true);
     expect(ConfigRegistry.getAllPacks().map((p) => p.id).slice(0, 2)).toEqual([
       BUILTIN_PACK_IDS.CAMPAIGN,
       BUILTIN_PACK_IDS.TUTORIAL
@@ -134,11 +135,11 @@ describe('tutorial pack: plumbing', () => {
   });
 
   it('falls back to the campaign when Playtest mode ends while the tutorial is the active pack', () => {
-    ConfigRegistry.setPilotPackVisible(true);
+    ConfigRegistry.setPlaytestPacksVisible(true);
     ConfigRegistry.setActivePackId(BUILTIN_PACK_IDS.TUTORIAL);
     expect(ConfigRegistry.getActivePackId()).toBe(BUILTIN_PACK_IDS.TUTORIAL);
     expect(ConfigRegistry.getActivePackChapters()).toEqual(ConfigRegistry.getTutorialChapters());
-    ConfigRegistry.setPilotPackVisible(false);
+    ConfigRegistry.setPlaytestPacksVisible(false);
     expect(ConfigRegistry.getActivePackId()).toBe(BUILTIN_PACK_IDS.CAMPAIGN);
   });
 
@@ -146,7 +147,7 @@ describe('tutorial pack: plumbing', () => {
     const slot = ConfigRegistry.getSaveSlotKey(BUILTIN_PACK_IDS.TUTORIAL);
     expect(slot).toContain(BUILTIN_PACK_IDS.TUTORIAL);
     expect(slot).not.toBe(ConfigRegistry.getSaveSlotKey(BUILTIN_PACK_IDS.CAMPAIGN));
-    expect(slot).not.toBe(ConfigRegistry.getSaveSlotKey(BUILTIN_PACK_IDS.PILOT));
+    expect(slot).not.toBe(ConfigRegistry.getSaveSlotKey(RETIRED_PILOT_PACK_ID));
     expect(slot).not.toBe(ConfigRegistry.getSaveSlotKey(BUILTIN_PACK_IDS.EXCAVATION));
   });
 

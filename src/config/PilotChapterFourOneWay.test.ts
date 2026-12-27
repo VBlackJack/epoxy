@@ -23,6 +23,7 @@ import { CompiledLevel, Direction } from '../core/types';
 import { PieceSolver } from '../generator/PieceSolver';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotChapters, getPilotLevels } from '../test/pilotCorpus';
 import { LevelValidator } from '../core/LevelValidator';
 import { storedSolutionWins } from '../generator/SolutionReplay';
 import { exploreStateGraph, StateGraph } from '../test/pilotStateGraph';
@@ -61,7 +62,7 @@ const EXPECTED_TIME_LIMIT = 35;
 const MIN_TIME_MARGIN = 3;
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }
@@ -106,7 +107,7 @@ describe('pilot level 45 One Way', () => {
   });
 
   it('opens chapter 4 as its first level, after the three chapters that hold levels 1 to 44', () => {
-    const chapters = ConfigRegistry.getPilotChapters();
+    const chapters = getPilotChapters();
     const chapter = chapters.find((c) => c.id === 'pilot_chapter_4');
     if (!chapter) throw new Error('no pilot chapter 4');
     expect(chapter.levels[0]).toBe(ONE_WAY_LEVEL);
@@ -131,7 +132,7 @@ describe('pilot level 45 One Way', () => {
     expect(level.timeLimitSeconds).toBe(EXPECTED_TIME_LIMIT);
     expect(level.timeLimitSeconds).toBeGreaterThanOrEqual(MIN_TIME_MARGIN * seconds);
     expect(level.timeLimitSeconds).toBeLessThan(5 * seconds);
-    const before = ConfigRegistry.getPilotLevels().filter((l) => l.number < 45);
+    const before = getPilotLevels().filter((l) => l.number < 45);
     expect(before.every((l) => l.timeLimitSeconds === 0)).toBe(true);
   });
 

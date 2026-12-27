@@ -20,6 +20,7 @@ vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
 
 import templatesJson from '../../public/configs/templates.json';
 import { ConfigRegistry } from '../config/ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 import { templateContent, LevelTemplate } from '../editor/levelTemplates';
 import laserShowcase from '../test/fixtures/laserShowcase.json';
 import mechanicsShowcase from '../test/fixtures/mechanicsShowcase.json';
@@ -76,7 +77,7 @@ describe('validator output of every shipped level', () => {
   });
 
   it('pilot levels', { timeout: SNAPSHOT_TIMEOUT_MS }, () => {
-    expect(describeAll(ConfigRegistry.getPilotLevels())).toMatchSnapshot();
+    expect(describeAll(getPilotLevels())).toMatchSnapshot();
   });
 
   it('level templates', { timeout: SNAPSHOT_TIMEOUT_MS }, () => {

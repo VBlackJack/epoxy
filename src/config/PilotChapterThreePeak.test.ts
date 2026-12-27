@@ -29,7 +29,7 @@ import { searchShortestWinLean } from '../test/pilotLeanSearch';
 import { searchCanWin, searchShortestWin } from '../test/pilotSearch';
 import { exploreStateGraph } from '../test/pilotStateGraph';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotChapters, getPilotLevels } from '../test/pilotCorpus';
 
 /** Ceilings: the rooms are small, so a runaway proof fails loudly instead of hanging. */
 const SEARCH_STATE_CAP = 400000;
@@ -57,7 +57,7 @@ const DEATH_WATER = 'hud.messages.death_water';
 const DEATH_FIRE = 'hud.messages.death_fire';
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }
@@ -187,7 +187,7 @@ describe('pilot chapter 3 peak, every level', () => {
   });
 
   it('lists chapter 3 as levels 31 to 44, in order, with these four from the ninth to the twelfth', () => {
-    const chapter = ConfigRegistry.getPilotChapters().find((c) => c.id === 'pilot_chapter_3');
+    const chapter = getPilotChapters().find((c) => c.id === 'pilot_chapter_3');
     expect(chapter?.levels).toEqual(Array.from({ length: 14 }, (_, i) => `epoxy_p_${31 + i}`));
     expect(chapter?.levels.slice(8, 12)).toEqual(PEAK_LEVELS);
   });

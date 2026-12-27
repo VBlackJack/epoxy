@@ -20,7 +20,7 @@ vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
 
 import { CompiledLevel } from '../core/types';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 import { hasNoCrushHazard, scanHazards } from '../test/pilotHazardScan';
 
 const STATE_CAP = 1000000;
@@ -31,7 +31,7 @@ const LEVEL_ID = 'epoxy_p_50';
 const EXPECTED_STATES = 4538;
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }

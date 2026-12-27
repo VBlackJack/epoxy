@@ -23,6 +23,7 @@ import { CompiledLevel, Direction } from '../core/types';
 import { decodeActions, DROP_BOOTS_FORCE_LETTER, PieceSolver } from '../generator/PieceSolver';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotChapters, getPilotLevels } from '../test/pilotCorpus';
 import { LevelValidator } from '../core/LevelValidator';
 import { storedSolutionWins } from '../generator/SolutionReplay';
 import { exploreStateGraph, StateGraph } from '../test/pilotStateGraph';
@@ -107,7 +108,7 @@ const SETTLE_TICKS = 80;
 const MAX_WAIT_TICKS = 100;
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }
@@ -261,7 +262,7 @@ describe('pilot level 55 Undertow', () => {
   });
 
   it('is the eleventh and last level of chapter 4, after Transit', () => {
-    const chapters = ConfigRegistry.getPilotChapters();
+    const chapters = getPilotChapters();
     const chapterFour = chapters.find((c) => c.id === 'pilot_chapter_4');
     expect(chapterFour?.levels).toEqual([
       'epoxy_p_45',

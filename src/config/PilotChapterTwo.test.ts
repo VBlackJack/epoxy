@@ -35,6 +35,7 @@ import {
   searchStateKey
 } from '../test/pilotSearch';
 import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 
 /** Generous search ceilings: the rooms are small, so a runaway proof fails loudly instead of hanging. */
 const SEARCH_STATE_CAP = 200000;
@@ -53,7 +54,7 @@ const CROSSING_LEVEL = 'epoxy_p_24';
 const WORKSHOP_LEVEL = 'epoxy_p_25';
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }
@@ -666,7 +667,7 @@ describe('pilot pack hidden items', () => {
   const KNOWN_CORRIDOR_CHIP = new Set([METRONOME_LEVEL]);
 
   it('has no error and no item or hint a block can cover in any pilot level', () => {
-    for (const level of ConfigRegistry.getPilotLevels()) {
+    for (const level of getPilotLevels()) {
       const report = LevelValidator.validate(level, storedSolutionWins);
       const errors = report.issues.filter((i) => i.severity === 'error');
       expect({ id: level.id, errors }).toEqual({ id: level.id, errors: [] });

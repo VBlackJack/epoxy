@@ -17,6 +17,7 @@
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ConfigRegistry } from '../../config/ConfigRegistry';
+import { getPilotLevels } from '../pilotCorpus';
 import type { CompiledLevel, LevelBlueprint } from '../../core/types';
 import { loadCc2Lane } from '../cc2LaneFixture';
 import flipShowcase from '../fixtures/flipShowcase.json';
@@ -126,7 +127,7 @@ function configLevels(group: Exclude<CorpusGroup, 'showcase' | 'cc2-lane'>): Com
     case 'campaign':
       return ConfigRegistry.getLevels();
     case 'pilot':
-      return ConfigRegistry.getPilotLevels();
+      return getPilotLevels();
     case 'citadel':
       return ConfigRegistry.getCitadelLevels();
     case 'excavation':

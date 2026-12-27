@@ -22,7 +22,7 @@ vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
 import { GameEngine } from '../core/GameEngine';
 import { CompiledLevel, Direction, UndoSnapshot } from '../core/types';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 import { hasNoCrushHazard, scanHazards } from '../test/pilotHazardScan';
 import { scanSealedStates } from '../test/pilotSealedScan';
 import { exploreStateGraph } from '../test/pilotStateGraph';
@@ -45,7 +45,7 @@ const DIRECTIONS: readonly Direction[] = ['N', 'E', 'S', 'W'];
 type Cell = readonly [number, number];
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }

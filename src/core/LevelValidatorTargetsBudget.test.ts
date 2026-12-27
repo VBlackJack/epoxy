@@ -19,6 +19,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { BlockPuzzleSolver } from './BlockPuzzleSolver';
 import { GameEngine } from './GameEngine';
@@ -151,7 +152,7 @@ describe('targets_unsolvable in the validator', () => {
       LevelValidator.validate(level, undefined, { blockSearch: mode });
       lines.push(`${label} ${mode}: ${Math.round(performance.now() - started)} ms`);
     };
-    const pilot = ConfigRegistry.getPilotLevels().find((l) => l.id === 'epoxy_p_25');
+    const pilot = getPilotLevels().find((l) => l.id === 'epoxy_p_25');
     if (pilot) for (const mode of ['watch', 'exhaustive'] as const) time('epoxy_p_25', pilot, mode);
     for (const side of [20, 32, 128]) {
       for (const mode of ['watch', 'exhaustive'] as const) time(`synthetic ${side}x${side}`, hugeRoom(side), mode);

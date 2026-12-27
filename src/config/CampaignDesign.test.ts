@@ -32,8 +32,8 @@ import { resolveMessage, TranslationNode } from '../i18n/messageFormat';
 import { buildTestLevel } from '../test/buildTestLevel';
 import { DESIGN_PACK_IDS, designPack } from '../test/designPacks';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { PILOT_LEVEL_ID_PREFIX } from './constants';
 import { ConfigRegistry } from './ConfigRegistry';
+import { PILOT_LEVEL_ID_PREFIX, getPilotBlueprints, getPilotLevels } from '../test/pilotCorpus';
 import { CampaignChapter } from '../core/types';
 
 /** An item id no level holds, to prove an exit does not depend on what is not there. */
@@ -283,13 +283,13 @@ describe('pilot pack identity', () => {
   });
 
   it('prefixes every pilot level id so its records never collide with the campaign', () => {
-    const offenders = ConfigRegistry.getPilotLevels().filter((level) => !level.id.startsWith(PILOT_LEVEL_ID_PREFIX));
+    const offenders = getPilotLevels().filter((level) => !level.id.startsWith(PILOT_LEVEL_ID_PREFIX));
     expect(offenders.map((level) => level.id)).toEqual([]);
   });
 
   it('lets reworkOf name only an existing campaign level', () => {
     const campaignIds = new Set(ConfigRegistry.getLevels().map((level) => level.id));
-    const offenders = ConfigRegistry.getPilotBlueprints().filter(
+    const offenders = getPilotBlueprints().filter(
       (blueprint) => blueprint.reworkOf !== undefined && !campaignIds.has(blueprint.reworkOf)
     );
     expect(offenders.map((blueprint) => `${blueprint.id}: reworkOf ${blueprint.reworkOf}`)).toEqual([]);

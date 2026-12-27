@@ -15,8 +15,8 @@
  */
 
 /**
- * Measures the Epoxy pilot pack (tools/pilot-rhythm.json and
- * public/configs/pilot-levels.json). It is campaignDifficulty.report.ts with the
+ * Measures the pilot test levels (tools/pilot-rhythm.json and
+ * src/test/fixtures/pilot-levels.json). It is campaignDifficulty.report.ts with the
  * pack set, so the npm script needs no shell-specific environment syntax.
  *
  * Run with: npm run report:difficulty:pilot

@@ -29,8 +29,8 @@ import {
   WORKS_LEVEL_ID_PREFIX,
   VOLCANO_LEVEL_ID_PREFIX,
   PLAYTEST_ONLY_PACK_IDS,
+  RETIRED_PACK_IDS,
   TUTORIAL_LEVEL_ID_PREFIX,
-  PILOT_LEVEL_ID_PREFIX,
   SAVE_SLOT_PACK_SEPARATOR,
   UNORDERED_PACK_RANK,
   CCLP_IMPORT_RELEASE_MS,
@@ -164,8 +164,6 @@ const REQUIRED_CONFIG_KEYS = {
   AUDIO: ['masterVolume', 'sfxVolume', 'musicVolume', 'effects'],
   LEVELS: ['legend', 'levels'],
   CAMPAIGN: ['chapters'],
-  PILOT_LEVELS: ['levels'],
-  PILOT_CAMPAIGN: ['chapters'],
   EXCAVATION_LEVELS: ['levels'],
   EXCAVATION_CAMPAIGN: ['chapters'],
   CITADEL_LEVELS: ['levels'],
@@ -206,10 +204,6 @@ export interface ConfigBundle {
   audio: AudioConfig;
   levels: LevelsConfig;
   campaign: CampaignConfig;
-  /** The levels of the Epoxy pilot pack; absent means no pilot. */
-  pilotLevels?: PilotLevelsConfig;
-  /** The chapters of the pilot pack; absent means none. */
-  pilotCampaign?: CampaignConfig;
   /** The levels of the excavation campaign pack; absent means no excavation pack. */
   excavationLevels?: PilotLevelsConfig;
   /** The chapters of the excavation campaign pack; absent means none. */
@@ -355,9 +349,6 @@ class ConfigRegistryService {
   private audioConfig!: AudioConfig;
   private levelsConfig!: LevelsConfig;
   private campaignConfig: CampaignConfig = { chapters: [] };
-  private pilotCampaignConfig: CampaignConfig = { chapters: [] };
-  private pilotBlueprints: LevelBlueprint[] = [];
-  private pilotLevels: CompiledLevel[] = [];
   private excavationCampaignConfig: CampaignConfig = { chapters: [] };
   private excavationBlueprints: LevelBlueprint[] = [];
   private excavationLevels: CompiledLevel[] = [];
@@ -385,7 +376,7 @@ class ConfigRegistryService {
   private tutorialCampaignConfig: CampaignConfig = { chapters: [] };
   private tutorialBlueprints: LevelBlueprint[] = [];
   private tutorialLevels: CompiledLevel[] = [];
-  /** The playtest-only packs (the pilot and the tutorial) are listed and playable only while this is true (Playtest mode on). */
+  /** The playtest-only packs (today the tutorial) are listed and playable only while this is true (Playtest mode on). */
   private playtestPacksVisible = false;
   private datFormatConfig!: DatFormatConfig;
   private motifsConfig!: MotifsConfig;
@@ -421,7 +412,7 @@ class ConfigRegistryService {
       () => [] as FetchedPack[]
     );
 
-    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, pilot, excavation, citadel, ideas, dungeon, icefield, observatory, works, volcano, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
+    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, excavation, citadel, ideas, dungeon, icefield, observatory, works, volcano, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
       gamePromise,
       this.fetchJson<TilesConfig>(CONFIG_ENDPOINTS.TILES, REQUIRED_CONFIG_KEYS.TILES),
       this.fetchJson<Pick<TilesConfig, 'tiles'>>(CONFIG_ENDPOINTS.CC3D_TILES, REQUIRED_CONFIG_KEYS.CC3D_TILES),
@@ -430,7 +421,6 @@ class ConfigRegistryService {
       this.fetchJson<AudioConfig>(CONFIG_ENDPOINTS.AUDIO, REQUIRED_CONFIG_KEYS.AUDIO),
       this.fetchJson<LevelsConfig>(CONFIG_ENDPOINTS.LEVELS, REQUIRED_CONFIG_KEYS.LEVELS),
       this.fetchOptionalCampaign(),
-      this.fetchOptionalPilot(),
       this.fetchOptionalExcavation(),
       this.fetchOptionalCitadel(),
       this.fetchOptionalIdeas(),
@@ -454,8 +444,6 @@ class ConfigRegistryService {
       audio,
       levels,
       campaign,
-      pilotLevels: pilot.levels,
-      pilotCampaign: pilot.campaign,
       excavationLevels: excavation.levels,
       excavationCampaign: excavation.campaign,
       citadelLevels: citadel.levels,
@@ -495,8 +483,8 @@ class ConfigRegistryService {
     const savedPackId = this.readStorage(this.gameConfig.storage.activePackKey);
     if (savedPackId && this.getAllPacks().some((p) => p.id === savedPackId && p.levels.length > 0)) {
       this.activePackId = savedPackId;
-    } else if (savedPackId !== null && PLAYTEST_ONLY_PACK_IDS.includes(savedPackId)) {
-      // A playtest-only pack is gone from this page (Playtest mode is off): forget it as the saved pack.
+    } else if (savedPackId !== null && (PLAYTEST_ONLY_PACK_IDS.includes(savedPackId) || RETIRED_PACK_IDS.includes(savedPackId))) {
+      // A retired pack, or a playtest-only one while Playtest mode is off: forget it as the saved pack.
       this.resetActivePack();
     }
     this.warmBundledPacksWhenIdle();
@@ -700,20 +688,6 @@ class ConfigRegistryService {
     if (campaignErrors.length > 0) {
       throw new ConfigLoadError(CONFIG_ENDPOINTS.CAMPAIGN, campaignErrors.join('; '));
     }
-    let pilotLevels = bundle.pilotLevels ?? { levels: [] };
-    let pilotCampaign = bundle.pilotCampaign ?? { chapters: [] };
-    const pilotErrors = findPilotConfigErrors(
-      pilotLevels.levels,
-      pilotCampaign,
-      bundle.levels.levels.map((level) => level.id),
-      PILOT_LEVEL_ID_PREFIX
-    );
-    if (pilotErrors.length > 0) {
-      // The pilot is optional: a broken one is left out rather than stopping the game.
-      console.warn(`Pilot pack ignored: ${pilotErrors.join('; ')}`);
-      pilotLevels = { levels: [] };
-      pilotCampaign = { chapters: [] };
-    }
     this.gameConfig = bundle.game;
     this.tilesConfig = bundle.tiles;
     this.cc3dTilesConfig = bundle.cc3dTiles;
@@ -722,14 +696,12 @@ class ConfigRegistryService {
     this.audioConfig = bundle.audio;
     this.levelsConfig = bundle.levels;
     this.campaignConfig = bundle.campaign;
-    this.pilotCampaignConfig = pilotCampaign;
-    this.pilotBlueprints = pilotLevels.levels;
     let excavationLevels = bundle.excavationLevels ?? { levels: [] };
     let excavationCampaign = bundle.excavationCampaign ?? { chapters: [] };
     const excavationErrors = findPilotConfigErrors(
       excavationLevels.levels,
       excavationCampaign,
-      [...bundle.levels.levels.map((level) => level.id), ...pilotLevels.levels.map((level) => level.id)],
+      bundle.levels.levels.map((level) => level.id),
       EXCAVATION_LEVEL_ID_PREFIX
     );
     if (excavationErrors.length > 0) {
@@ -746,7 +718,6 @@ class ConfigRegistryService {
       citadelCampaign,
       [
         ...bundle.levels.levels.map((level) => level.id),
-        ...pilotLevels.levels.map((level) => level.id),
         ...excavationLevels.levels.map((level) => level.id)
       ],
       CITADEL_LEVEL_ID_PREFIX
@@ -765,7 +736,6 @@ class ConfigRegistryService {
       ideasCampaign,
       [
         ...bundle.levels.levels.map((level) => level.id),
-        ...pilotLevels.levels.map((level) => level.id),
         ...excavationLevels.levels.map((level) => level.id),
         ...citadelLevels.levels.map((level) => level.id)
       ],
@@ -785,7 +755,6 @@ class ConfigRegistryService {
       dungeonCampaign,
       [
         ...bundle.levels.levels.map((level) => level.id),
-        ...pilotLevels.levels.map((level) => level.id),
         ...excavationLevels.levels.map((level) => level.id),
         ...citadelLevels.levels.map((level) => level.id),
         ...ideasLevels.levels.map((level) => level.id)
@@ -806,7 +775,6 @@ class ConfigRegistryService {
       icefieldCampaign,
       [
         ...bundle.levels.levels.map((level) => level.id),
-        ...pilotLevels.levels.map((level) => level.id),
         ...excavationLevels.levels.map((level) => level.id),
         ...citadelLevels.levels.map((level) => level.id),
         ...ideasLevels.levels.map((level) => level.id),
@@ -828,7 +796,6 @@ class ConfigRegistryService {
       observatoryCampaign,
       [
         ...bundle.levels.levels.map((level) => level.id),
-        ...pilotLevels.levels.map((level) => level.id),
         ...excavationLevels.levels.map((level) => level.id),
         ...citadelLevels.levels.map((level) => level.id),
         ...ideasLevels.levels.map((level) => level.id),
@@ -851,7 +818,6 @@ class ConfigRegistryService {
       worksCampaign,
       [
         ...bundle.levels.levels.map((level) => level.id),
-        ...pilotLevels.levels.map((level) => level.id),
         ...excavationLevels.levels.map((level) => level.id),
         ...citadelLevels.levels.map((level) => level.id),
         ...ideasLevels.levels.map((level) => level.id),
@@ -875,7 +841,6 @@ class ConfigRegistryService {
       volcanoCampaign,
       [
         ...bundle.levels.levels.map((level) => level.id),
-        ...pilotLevels.levels.map((level) => level.id),
         ...excavationLevels.levels.map((level) => level.id),
         ...citadelLevels.levels.map((level) => level.id),
         ...ideasLevels.levels.map((level) => level.id),
@@ -900,7 +865,6 @@ class ConfigRegistryService {
       tutorialCampaign,
       [
         ...bundle.levels.levels.map((level) => level.id),
-        ...pilotLevels.levels.map((level) => level.id),
         ...excavationLevels.levels.map((level) => level.id),
         ...citadelLevels.levels.map((level) => level.id),
         ...ideasLevels.levels.map((level) => level.id),
@@ -924,7 +888,6 @@ class ConfigRegistryService {
     this.motifAnnotations = bundle.motifAnnotations;
 
     this.builtInLevels = bundle.levels.levels.map((bp) => this.compileBlueprint(bp));
-    this.pilotLevels = this.pilotBlueprints.map((bp) => this.compileBlueprint(bp));
     this.excavationLevels = this.excavationBlueprints.map((bp) => this.compileBlueprint(bp));
     this.citadelLevels = this.citadelBlueprints.map((bp) => this.compileBlueprint(bp));
     this.ideasLevels = this.ideasBlueprints.map((bp) => this.compileBlueprint(bp));
@@ -1002,20 +965,6 @@ class ConfigRegistryService {
     } catch (err) {
       console.warn(`Campaign chapters unavailable, the levels are listed without chapters: ${String(err)}`);
       return { chapters: [] };
-    }
-  }
-
-  /** The pilot pack is optional: without its files the game loads and the pack is simply absent. */
-  private async fetchOptionalPilot(): Promise<{ levels?: PilotLevelsConfig; campaign?: CampaignConfig }> {
-    try {
-      const [levels, campaign] = await Promise.all([
-        this.fetchJson<PilotLevelsConfig>(CONFIG_ENDPOINTS.PILOT_LEVELS, REQUIRED_CONFIG_KEYS.PILOT_LEVELS),
-        this.fetchJson<CampaignConfig>(CONFIG_ENDPOINTS.PILOT_CAMPAIGN, REQUIRED_CONFIG_KEYS.PILOT_CAMPAIGN)
-      ]);
-      return { levels, campaign };
-    } catch (err) {
-      console.warn(`Pilot pack unavailable: ${String(err)}`);
-      return {};
     }
   }
 
@@ -1259,7 +1208,6 @@ class ConfigRegistryService {
         levels: this.builtInLevels
       },
       ...this.tutorialPacks(),
-      ...this.pilotPacks(),
       ...this.excavationPacks(),
       ...this.citadelPacks(),
       ...this.ideasPacks(),
@@ -1281,20 +1229,6 @@ class ConfigRegistryService {
       });
     }
     return packs;
-  }
-
-  /** The pilot pack, only while it is visible and holds a level. */
-  private pilotPacks(): LevelPack[] {
-    if (!this.playtestPacksVisible || this.pilotLevels.length === 0) return [];
-    return [
-      {
-        id: BUILTIN_PACK_IDS.PILOT,
-        name: 'Epoxy pilot',
-        i18nKey: 'app.packs.pilot.label',
-        builtIn: true,
-        levels: this.pilotLevels
-      }
-    ];
   }
 
   /** The tutorial pack, only while it is visible and holds a level. */
@@ -1559,10 +1493,10 @@ class ConfigRegistryService {
   }
 
   /**
-   * Shows or hides the playtest-only packs, the pilot and the tutorial (they follow Playtest mode). Hiding
-   * them while one is the active pack falls back to the campaign. Returns whether the visibility changed.
+   * Shows or hides the playtest-only packs, today the tutorial (they follow Playtest mode). Hiding them while
+   * one is the active pack falls back to the campaign. Returns whether the visibility changed.
    */
-  public setPilotPackVisible(visible: boolean): boolean {
+  public setPlaytestPacksVisible(visible: boolean): boolean {
     if (visible === this.playtestPacksVisible) return false;
     this.playtestPacksVisible = visible;
     if (!visible && PLAYTEST_ONLY_PACK_IDS.includes(this.activePackId)) this.resetActivePack();
@@ -1579,25 +1513,9 @@ class ConfigRegistryService {
     return this.getStorageKey(own ? `${base}${SAVE_SLOT_PACK_SEPARATOR}${packId}` : base);
   }
 
-  /** The pilot levels whether or not the pack is visible, for the authoring tools and tests. */
-  public getPilotLevels(): CompiledLevel[] {
-    return this.pilotLevels;
-  }
-
-  /** The pilot level blueprints as loaded, with their authoring fields such as reworkOf. */
-  public getPilotBlueprints(): LevelBlueprint[] {
-    return this.pilotBlueprints;
-  }
-
-  /** The chapters of the pilot pack, in play order. */
-  public getPilotChapters(): CampaignChapter[] {
-    return this.pilotCampaignConfig.chapters;
-  }
-
   /** The chapters of the pack being played; empty for a pack without chapters. */
   public getActivePackChapters(): CampaignChapter[] {
     if (this.activePackId === BUILTIN_PACK_IDS.CAMPAIGN) return this.campaignConfig.chapters;
-    if (this.activePackId === BUILTIN_PACK_IDS.PILOT) return this.pilotCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.EXCAVATION) return this.excavationCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.CITADEL) return this.citadelCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.IDEAS) return this.ideasCampaignConfig.chapters;

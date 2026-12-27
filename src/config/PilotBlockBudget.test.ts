@@ -18,11 +18,12 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
 
-import pilotLevels from '../../public/configs/pilot-levels.json';
+import pilotLevels from '../test/fixtures/pilot-levels.json';
 import { CompiledLevel, LevelBlueprint } from '../core/types';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { blockBudgetProblems } from '../test/pilotBlockBudget';
 import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 import { stripInvalidTextFields } from './ConfigValidation';
 
 /** A one-block room: push the block east onto the target. */
@@ -104,7 +105,7 @@ describe('pilot block budget', () => {
 
   it('holds for every pilot level that declares a budget, and compile keeps each declared budget', () => {
     const raw = (pilotLevels as { levels: LevelBlueprint[] }).levels.filter((bp) => bp.blockBudget !== undefined);
-    const compiledById = new Map(ConfigRegistry.getPilotLevels().map((level) => [level.id, level]));
+    const compiledById = new Map(getPilotLevels().map((level) => [level.id, level]));
     for (const bp of raw) {
       const level = compiledById.get(bp.id);
       expect({ id: bp.id, budget: level?.blockBudget }).toEqual({ id: bp.id, budget: bp.blockBudget });

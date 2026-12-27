@@ -104,7 +104,7 @@ function stubFetch(): void {
 
 describe('ideas pack ("One Idea at a Time")', () => {
   afterEach(() => {
-    ConfigRegistry.setPilotPackVisible(false);
+    ConfigRegistry.setPlaytestPacksVisible(false);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -112,7 +112,7 @@ describe('ideas pack ("One Idea at a Time")', () => {
   it('is listed right after the citadel, for every player', () => {
     loadTestConfigs();
     for (const playtest of [false, true]) {
-      ConfigRegistry.setPilotPackVisible(playtest);
+      ConfigRegistry.setPlaytestPacksVisible(playtest);
       const ids = ConfigRegistry.getAllPacks().map((pack) => pack.id);
       expect(ids[ids.indexOf(BUILTIN_PACK_IDS.CITADEL) + 1]).toBe(BUILTIN_PACK_IDS.IDEAS);
     }

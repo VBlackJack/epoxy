@@ -35,6 +35,7 @@ import fr from '../locales/fr.json';
 import { createTestBundle, loadTestConfigs } from '../test/loadTestConfigs';
 import { BUILTIN_PACK_IDS, CITADEL_LEVEL_ID_PREFIX, ORDERED_DIRECTIONS } from './constants';
 import { ConfigRegistry } from './ConfigRegistry';
+import { RETIRED_PILOT_PACK_ID } from '../test/pilotCorpus';
 
 const DEFAULT_MAX_BFS_STATES = 2500;
 const MIN_SOLUTION_ACTIONS = 20;
@@ -103,7 +104,7 @@ function lookupLocaleKey(root: Record<string, unknown>, path: string): unknown {
 
 describe('citadel campaign pack ("Clockwork Citadel")', () => {
   afterEach(() => {
-    ConfigRegistry.setPilotPackVisible(false);
+    ConfigRegistry.setPlaytestPacksVisible(false);
     vi.restoreAllMocks();
   });
 
@@ -117,14 +118,14 @@ describe('citadel campaign pack ("Clockwork Citadel")', () => {
       BUILTIN_PACK_IDS.CITADEL
     ]);
 
-    ConfigRegistry.setPilotPackVisible(true);
+    ConfigRegistry.setPlaytestPacksVisible(true);
     const playtestIds = ConfigRegistry.getAllPacks().map((p) => p.id);
     expect(playtestIds.slice(0, 5)).toEqual([
       BUILTIN_PACK_IDS.CAMPAIGN,
       BUILTIN_PACK_IDS.TUTORIAL,
-      BUILTIN_PACK_IDS.PILOT,
       BUILTIN_PACK_IDS.EXCAVATION,
-      BUILTIN_PACK_IDS.CITADEL
+      BUILTIN_PACK_IDS.CITADEL,
+      BUILTIN_PACK_IDS.IDEAS
     ]);
   });
 
@@ -149,7 +150,7 @@ describe('citadel campaign pack ("Clockwork Citadel")', () => {
   it('allocates a dedicated save slot key distinct from campaign, pilot, and excavation', () => {
     loadTestConfigs();
     const campaignSlot = ConfigRegistry.getSaveSlotKey(BUILTIN_PACK_IDS.CAMPAIGN);
-    const pilotSlot = ConfigRegistry.getSaveSlotKey(BUILTIN_PACK_IDS.PILOT);
+    const pilotSlot = ConfigRegistry.getSaveSlotKey(RETIRED_PILOT_PACK_ID);
     const excavationSlot = ConfigRegistry.getSaveSlotKey(BUILTIN_PACK_IDS.EXCAVATION);
     const citadelSlot = ConfigRegistry.getSaveSlotKey(BUILTIN_PACK_IDS.CITADEL);
 

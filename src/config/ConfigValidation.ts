@@ -150,9 +150,8 @@ export function findCampaignConfigErrors(campaign: CampaignConfig, levelIds: rea
 }
 
 /**
- * Problems in the pilot pack: every level id carries the pilot prefix, is
- * unique, and is not a campaign level id; the chapters follow the campaign
- * chapter rules over the pilot level ids.
+ * Problems in an optional built-in pack (and in the pilot test levels): every level id carries the pack prefix, is
+ * unique, and is not among the other ids given; the chapters follow the campaign chapter rules over these level ids.
  */
 export function findPilotConfigErrors(
   levels: ReadonlyArray<{ id: string }>,

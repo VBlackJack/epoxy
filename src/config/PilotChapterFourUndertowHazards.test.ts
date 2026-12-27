@@ -21,7 +21,7 @@ vi.mock('../audio/AudioManager', () => import('../test/silentAudio'));
 import { GameEngine } from '../core/GameEngine';
 import { CompiledLevel, Direction, UndoSnapshot } from '../core/types';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotLevels } from '../test/pilotCorpus';
 import { hasNoCrushHazard, scanHazards } from '../test/pilotHazardScan';
 import { exploreStateGraph } from '../test/pilotStateGraph';
 
@@ -50,7 +50,7 @@ const RIDE_ENDS = ['1,1', '12,15', '12,8', '14,9', '3,1', '5,1', '6,13', '7,13',
 const DIRECTIONS: readonly Direction[] = ['N', 'E', 'S', 'W'];
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }

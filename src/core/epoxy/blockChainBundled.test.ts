@@ -16,7 +16,7 @@
 
 /**
  * Proof that chain pushing leaves the bundled levels as they were: every stored solution of every bundled pack
- * (campaign, pilot, citadel, excavation, tutorial, ideas, dungeon and the showcase packs) is replayed, and none of them moves
+ * (campaign, citadel, excavation, tutorial, ideas, dungeon and the showcase packs, plus the pilot test levels) is replayed, and none of them moves
  * two blocks with one push. A solution that chained would have been refused before this rule existed.
  * The ice field pack was written with chain pushing in mind and has its own exact count in
  * src/config/IcefieldCampaign.test.ts, as have the observatory pack in src/config/ObservatoryCampaign.test.ts,
@@ -28,6 +28,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('../../audio/AudioManager', () => import('../../test/silentAudio'));
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
+import { getPilotLevels } from '../../test/pilotCorpus';
 import { loadTestConfigs } from '../../test/loadTestConfigs';
 import { timedSolution } from '../../generator/SolutionReplay';
 import { collectDueMoves } from '../../ui/replaySchedule';
@@ -50,7 +51,7 @@ function bundledLevels(): CompiledLevel[] {
   );
   const all = [
     ...ConfigRegistry.getLevels(),
-    ...ConfigRegistry.getPilotLevels(),
+    ...getPilotLevels(),
     ...ConfigRegistry.getCitadelLevels(),
     ...ConfigRegistry.getExcavationLevels(),
     ...ConfigRegistry.getTutorialLevels(),

@@ -22,8 +22,8 @@
  * route is replayed in a fresh engine before it is written. A level whose
  * route breaks is reported and left unchanged; the run fails at the end.
  *
- * The pilot pack works the same way on tools/pilot-routes.json and
- * public/configs/pilot-levels.json.
+ * The pilot test levels work the same way on tools/pilot-routes.json and
+ * src/test/fixtures/pilot-levels.json.
  *
  * Run with: npm run route:campaign (or npm run route:pilot, which is the same
  * tool with EPOXY_ROUTE_PACK=pilot)

@@ -23,6 +23,7 @@ import { CompiledLevel } from '../core/types';
 import { decodeActions, DROP_BOOTS_FORCE_LETTER, PieceSolver } from '../generator/PieceSolver';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotChapters, getPilotLevels } from '../test/pilotCorpus';
 import { LevelValidator } from '../core/LevelValidator';
 import { storedSolutionWins } from '../generator/SolutionReplay';
 import { exploreStateGraph, StateGraph } from '../test/pilotStateGraph';
@@ -115,7 +116,7 @@ const AT_LANDING = 33;
 const AT_FAR_SIGN = 36;
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }
@@ -224,7 +225,7 @@ describe('pilot level 48 Customs', () => {
   });
 
   it('is the fourth level of chapter 4, after Suction Boots', () => {
-    const chapters = ConfigRegistry.getPilotChapters();
+    const chapters = getPilotChapters();
     const chapterFour = chapters.find((c) => c.id === 'pilot_chapter_4');
     expect(chapterFour?.levels[3]).toBe(CUSTOMS_LEVEL);
   });

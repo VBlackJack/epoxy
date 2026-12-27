@@ -30,6 +30,7 @@ import { loadTestConfigs } from '../test/loadTestConfigs';
 import { applySearchAction, searchActions, searchShortestWin, searchStateKey } from '../test/pilotSearch';
 import { exploreStateGraph, StateGraph } from '../test/pilotStateGraph';
 import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotChapters, getPilotLevels } from '../test/pilotCorpus';
 
 /** Ceiling of the exhaustive pass: the whole graph holds about 540 states. */
 const STATE_CAP = 1000000;
@@ -98,7 +99,7 @@ const NEIGHBOURS: readonly Cell[] = [
 ];
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }
@@ -175,7 +176,7 @@ describe('pilot level 56 Flip Side', () => {
   });
 
   it('is the first level of chapter 5, Circuits, in both languages', () => {
-    const chapters = ConfigRegistry.getPilotChapters();
+    const chapters = getPilotChapters();
     expect(chapters.map((c) => c.id)).toEqual(['pilot_chapter_1', 'pilot_chapter_2', 'pilot_chapter_3', 'pilot_chapter_4', 'pilot_chapter_5']);
     expect(chapters[4].levels).toEqual([LEVEL_ID, 'epoxy_p_57', 'epoxy_p_58', 'epoxy_p_59', 'epoxy_p_60']);
     expect(chapters[4].titleKey).toBe('pilot.chapter.5.title');

@@ -26,6 +26,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('../../audio/AudioManager', () => import('../silentAudio'));
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
+import { getPilotLevels } from '../pilotCorpus';
 import { ORDERED_DIRECTIONS } from '../../config/constants';
 import { timedSolution } from '../../generator/SolutionReplay';
 import { loadTestConfigs } from '../loadTestConfigs';
@@ -195,7 +196,7 @@ describe('engine fuzz: the harness itself', () => {
   it('keeps a won level final: undo, a tick and a move change nothing', () => {
     let won = 0;
     for (const id of WIN_LEVEL_IDS) {
-      const level = [...ConfigRegistry.getLevels(), ...ConfigRegistry.getPilotLevels(), ...ConfigRegistry.getTutorialLevels()].find((l) => l.id === id);
+      const level = [...ConfigRegistry.getLevels(), ...getPilotLevels(), ...ConfigRegistry.getTutorialLevels()].find((l) => l.id === id);
       if (level === undefined) throw new Error(`${id} is not a level`);
       const moves = timedSolution(level);
       if (moves === null || moves.some((m) => m.drop !== undefined || m.swap === true || m.turn === true || m.cycle === true)) continue;

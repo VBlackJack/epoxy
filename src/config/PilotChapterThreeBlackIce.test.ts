@@ -22,7 +22,7 @@ import { GameEngine } from '../core/GameEngine';
 import { CompiledLevel, Direction } from '../core/types';
 import { PieceSolver } from '../generator/PieceSolver';
 import { loadTestConfigs } from '../test/loadTestConfigs';
-import { ConfigRegistry } from './ConfigRegistry';
+import { getPilotChapters, getPilotLevels } from '../test/pilotCorpus';
 import { LevelValidator } from '../core/LevelValidator';
 import { storedSolutionWins } from '../generator/SolutionReplay';
 import { exploreStateGraph, StateGraph } from '../test/pilotStateGraph';
@@ -44,7 +44,7 @@ const DIRT_BLOCK = { type: 'dirt_block', x: 3, y: LANE_ROW };
 const LANE_ICE_BLOCK = { type: 'ice_block', x: 10, y: LANE_ROW };
 
 function levelById(id: string): CompiledLevel {
-  const level = ConfigRegistry.getPilotLevels().find((l) => l.id === id);
+  const level = getPilotLevels().find((l) => l.id === id);
   if (!level) throw new Error(`no pilot level ${id}`);
   return level;
 }
@@ -107,7 +107,7 @@ describe('pilot level 44 Black Ice', () => {
   });
 
   it('closes chapter 3 at its fourteenth and last place, after the thirteen levels that precede it', () => {
-    const chapter = ConfigRegistry.getPilotChapters().find((c) => c.id === 'pilot_chapter_3');
+    const chapter = getPilotChapters().find((c) => c.id === 'pilot_chapter_3');
     expect(chapter?.levels).toHaveLength(14);
     expect(chapter?.levels[13]).toBe(ICE_LEVEL);
   });
