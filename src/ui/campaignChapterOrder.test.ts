@@ -35,10 +35,11 @@ describe('the end of a campaign chapter', () => {
     expect(end(BUILTIN_PACK_IDS.OBSERVATORY)).toMatchObject({ kind: 'nextPack', packId: BUILTIN_PACK_IDS.WORKS });
     expect(end(BUILTIN_PACK_IDS.WORKS)).toMatchObject({ kind: 'nextPack', packId: BUILTIN_PACK_IDS.VOLCANO });
     expect(end(BUILTIN_PACK_IDS.VOLCANO)).toMatchObject({ kind: 'nextPack', packId: BUILTIN_PACK_IDS.MARSH });
+    expect(end(BUILTIN_PACK_IDS.MARSH)).toMatchObject({ kind: 'nextPack', packId: BUILTIN_PACK_IDS.STATION });
   });
 
   it('ends on the endless mode after the last chapter', () => {
-    expect(end(BUILTIN_PACK_IDS.MARSH)).toEqual({ kind: 'endless', levels: 2, steps: 7 });
+    expect(end(BUILTIN_PACK_IDS.STATION)).toEqual({ kind: 'endless', levels: 2, steps: 7 });
   });
 
   it('leads to the first unsolved level of the chapter while some are missing', () => {

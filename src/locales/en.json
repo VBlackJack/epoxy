@@ -1443,6 +1443,9 @@
       "marsh": {
         "label": "Campaign Chapter 6: The Marsh"
       },
+      "station": {
+        "label": "Campaign Chapter 7: The Station"
+      },
       "cc2_default_name": {
         "label": "Imported CC2 levels"
       }
@@ -10254,6 +10257,352 @@
       },
       "level_100": {
         "title": "The Seam"
+      }
+    }
+  },
+  "station": {
+    "chapter": {
+      "1": {
+        "title": "The Wagons",
+        "subtitle": "A wagon is a block that only moves the way its arrows point."
+      },
+      "2": {
+        "title": "The Turntable",
+        "subtitle": "It swings the arrows of a wagon around."
+      },
+      "3": {
+        "title": "The Train",
+        "subtitle": "Wagons that touch couple together, and a single push moves the whole train."
+      },
+      "4": {
+        "title": "The Railway",
+        "subtitle": "The guard follows the track up to the first obstacle, then falls asleep."
+      },
+      "5": {
+        "title": "The Points",
+        "subtitle": "The green button throws the points together with every green wall."
+      },
+      "6": {
+        "title": "The Moving Walkway",
+        "subtitle": "With suction boots, a conveyor belt is a floor for you alone."
+      },
+      "7": {
+        "title": "The Crossing Tracks",
+        "subtitle": "At a junction, whatever comes in leaves by the other end of its track."
+      },
+      "8": {
+        "title": "The Count of Passages",
+        "subtitle": "Automatic points change track after every passage."
+      },
+      "9": {
+        "title": "The Marshalling Yard",
+        "subtitle": "Nothing new: the habits of the station all meet."
+      },
+      "10": {
+        "title": "The Great Departure",
+        "subtitle": "Nothing new: the great halls of the station."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "Facing Forward"
+      },
+      "level_2": {
+        "title": "No Run-Up"
+      },
+      "level_3": {
+        "title": "Crossing Lines"
+      },
+      "level_4": {
+        "title": "Aisle Side"
+      },
+      "level_5": {
+        "title": "Wrong Direction"
+      },
+      "level_6": {
+        "title": "Behind the Wagon"
+      },
+      "level_7": {
+        "title": "Down to the Cellar"
+      },
+      "level_8": {
+        "title": "Holding the Post"
+      },
+      "level_9": {
+        "title": "Sliding Door"
+      },
+      "level_10": {
+        "title": "The Little Station"
+      },
+      "level_11": {
+        "title": "Pick a Platform"
+      },
+      "level_12": {
+        "title": "So Far, So Straight"
+      },
+      "level_13": {
+        "title": "Light Shunting"
+      },
+      "level_14": {
+        "title": "Unclaimed Baggage"
+      },
+      "level_15": {
+        "title": "Two Customers, One Window"
+      },
+      "level_16": {
+        "title": "Lake Station"
+      },
+      "level_17": {
+        "title": "Limited Edition"
+      },
+      "level_18": {
+        "title": "Ticket Inspection"
+      },
+      "level_19": {
+        "title": "Four Turntables"
+      },
+      "level_20": {
+        "title": "The Depot"
+      },
+      "level_21": {
+        "title": "At Arm's Length"
+      },
+      "level_22": {
+        "title": "First Class"
+      },
+      "level_23": {
+        "title": "Two Parcels to Deliver"
+      },
+      "level_24": {
+        "title": "Loose Coupling"
+      },
+      "level_25": {
+        "title": "Changing Trains"
+      },
+      "level_26": {
+        "title": "Non-Stop Service"
+      },
+      "level_27": {
+        "title": "Group Ticket"
+      },
+      "level_28": {
+        "title": "Which Engine?"
+      },
+      "level_29": {
+        "title": "Head and Tail"
+      },
+      "level_30": {
+        "title": "Making Up the Train"
+      },
+      "level_31": {
+        "title": "How Far Will He Go?"
+      },
+      "level_32": {
+        "title": "Works on the Line"
+      },
+      "level_33": {
+        "title": "The Line Divides the Town"
+      },
+      "level_34": {
+        "title": "The Stationmaster"
+      },
+      "level_35": {
+        "title": "Somebody Has to Pay"
+      },
+      "level_36": {
+        "title": "Do Not Cross the Line"
+      },
+      "level_37": {
+        "title": "Guarded Crossing"
+      },
+      "level_38": {
+        "title": "Single Track"
+      },
+      "level_39": {
+        "title": "No Through Road"
+      },
+      "level_40": {
+        "title": "The First Network"
+      },
+      "level_41": {
+        "title": "Which Track?"
+      },
+      "level_42": {
+        "title": "Bound for the Water"
+      },
+      "level_43": {
+        "title": "Fellow Passenger"
+      },
+      "level_44": {
+        "title": "Whistle Stop"
+      },
+      "level_45": {
+        "title": "Two Departures"
+      },
+      "level_46": {
+        "title": "The Waiting Room"
+      },
+      "level_47": {
+        "title": "Three Lines, One Block"
+      },
+      "level_48": {
+        "title": "Held at the Platform"
+      },
+      "level_49": {
+        "title": "The Balloon Loop"
+      },
+      "level_50": {
+        "title": "The Signal Box"
+      },
+      "level_51": {
+        "title": "Brand-New Boots"
+      },
+      "level_52": {
+        "title": "Head to Head"
+      },
+      "level_53": {
+        "title": "Stand Clear"
+      },
+      "level_54": {
+        "title": "The Baggage Carousel"
+      },
+      "level_55": {
+        "title": "Rush Hour"
+      },
+      "level_56": {
+        "title": "The Opposite Platform"
+      },
+      "level_57": {
+        "title": "One Way Only"
+      },
+      "level_58": {
+        "title": "Open-Air Platform"
+      },
+      "level_59": {
+        "title": "At the Source"
+      },
+      "level_60": {
+        "title": "The Layover"
+      },
+      "level_61": {
+        "title": "Round the Bend"
+      },
+      "level_62": {
+        "title": "Blocked Exit"
+      },
+      "level_63": {
+        "title": "Straight On or Nothing"
+      },
+      "level_64": {
+        "title": "Off the Cushion"
+      },
+      "level_65": {
+        "title": "Corner Delivery"
+      },
+      "level_66": {
+        "title": "Backing Up"
+      },
+      "level_67": {
+        "title": "Tight Curve"
+      },
+      "level_68": {
+        "title": "Forced Turn"
+      },
+      "level_69": {
+        "title": "The Right Arrow"
+      },
+      "level_70": {
+        "title": "The Grand Junction"
+      },
+      "level_71": {
+        "title": "The Same Way Twice"
+      },
+      "level_72": {
+        "title": "We Part Here"
+      },
+      "level_73": {
+        "title": "Hands in Your Pockets"
+      },
+      "level_74": {
+        "title": "Leading the Way"
+      },
+      "level_75": {
+        "title": "Reserved Track"
+      },
+      "level_76": {
+        "title": "The Other Track"
+      },
+      "level_77": {
+        "title": "A Small Favour"
+      },
+      "level_78": {
+        "title": "Recalled to the Depot"
+      },
+      "level_79": {
+        "title": "Heads or Tails"
+      },
+      "level_80": {
+        "title": "The Great Tally"
+      },
+      "level_81": {
+        "title": "Harbour Station"
+      },
+      "level_82": {
+        "title": "The Revolving Door"
+      },
+      "level_83": {
+        "title": "The Goods Yard"
+      },
+      "level_84": {
+        "title": "Three Trades"
+      },
+      "level_85": {
+        "title": "Signal Light"
+      },
+      "level_86": {
+        "title": "Covered Carriage"
+      },
+      "level_87": {
+        "title": "Guaranteed Connection"
+      },
+      "level_88": {
+        "title": "Branch Line"
+      },
+      "level_89": {
+        "title": "The Transfer Table"
+      },
+      "level_90": {
+        "title": "The Great Sorting"
+      },
+      "level_91": {
+        "title": "Boarding Call"
+      },
+      "level_92": {
+        "title": "One Platform for Two"
+      },
+      "level_93": {
+        "title": "Make Way for the Express"
+      },
+      "level_94": {
+        "title": "Three Stations"
+      },
+      "level_95": {
+        "title": "The Northern Loop"
+      },
+      "level_96": {
+        "title": "Four Hands"
+      },
+      "level_97": {
+        "title": "One Good Turn"
+      },
+      "level_98": {
+        "title": "Frost at the Station"
+      },
+      "level_99": {
+        "title": "The Pointsman"
+      },
+      "level_100": {
+        "title": "Last Train Out"
       }
     }
   },

@@ -1,0 +1,8503 @@
+{
+  "levels": [
+    {
+      "id": "epoxy_g_1",
+      "number": 1,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_1.title",
+      "password": "TIES",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#.....##",
+        "#......#",
+        "##W###.#",
+        "##...E.#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 2,
+          "y": 2,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSEENEESESSW"
+    },
+    {
+      "id": "epoxy_g_2",
+      "number": 2,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_2.title",
+      "password": "LOCO",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#......#",
+        "##.....#",
+        "###W..W#",
+        "####E###",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 4,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEEESWNWSSES"
+    },
+    {
+      "id": "epoxy_g_3",
+      "number": 3,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_3.title",
+      "password": "CABS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "#.....#",
+        "#.#...#",
+        "#.#..##",
+        "#....##",
+        "##..W##",
+        "####.##",
+        "####E##",
+        "#######"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 3,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEEESSSSWWNESESS"
+    },
+    {
+      "id": "epoxy_g_4",
+      "number": 4,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_4.title",
+      "password": "CARS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#...#E##",
+        "#.#....#",
+        "#......#",
+        "####.###",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 3,
+          "y": 2,
+          "dir": "N"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 5,
+          "y": 2,
+          "dir": "W"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSSEENESEENWN"
+    },
+    {
+      "id": "epoxy_g_5",
+      "number": 5,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_5.title",
+      "password": "SLOT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#.........#",
+        "#.#######.#",
+        "#....####.#",
+        "#.........#",
+        "##.......##",
+        "########.##",
+        "########W##",
+        "########E##",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "force_s"
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "id": "force_w"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "force_w"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "force_w"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "force_w"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "force_w"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "force_w"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "force_w"
+        },
+        {
+          "x": 9,
+          "y": 1,
+          "id": "force_w"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "id": "force_s"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "force_n"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "force_s"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "force_n"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "force_e"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "id": "force_n"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "force_e"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 5,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 7,
+          "y": 4,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "ENEEENESWSEEEEWWNEEESSSS"
+    },
+    {
+      "id": "epoxy_g_6",
+      "number": 6,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_6.title",
+      "password": "RUNG",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "####-######",
+        "####W###.##",
+        "#.........#",
+        "#.##..##.##",
+        "#.##..##.E#",
+        "#.....#####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 3,
+          "id": "force_e"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 4,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 8,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "S..W..N..S..W..W..W..N..N..N..E..E..E..E..S..S..W..N..N..N..N......S..S..E..E..E..S..S..E"
+    },
+    {
+      "id": "epoxy_g_7",
+      "number": 7,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_7.title",
+      "password": "HORN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#..###..#",
+        "#.......#",
+        "#...#...#",
+        "##......#",
+        "#####W..#",
+        "#####E###",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 2,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWWNNESWSENESWSEEWNNEESSSS"
+    },
+    {
+      "id": "epoxy_g_8",
+      "number": 8,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_8.title",
+      "password": "HUMP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "####.#..#",
+        "#.......#",
+        "#.#.....#",
+        "#.W.....#",
+        "#####.###",
+        "#####.###",
+        "#####E###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "puppet_control"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "hold_door_red_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 2,
+          "y": 2,
+          "dir": "E"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "puppet",
+          "x": 4,
+          "y": 1,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENNWSSESWWWWWWNNEESEESSSS"
+    },
+    {
+      "id": "epoxy_g_9",
+      "number": 9,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_9.title",
+      "password": "TONG",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "##..###",
+        "##...W#",
+        "#...#E#",
+        "#...###",
+        "#..####",
+        "#######"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_line",
+          "x": 3,
+          "y": 2,
+          "dir": "N"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 2,
+          "y": 1,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "ESWSWSSENENNSSWWNESENWNEEES"
+    },
+    {
+      "id": "epoxy_g_10",
+      "number": 10,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_10.title",
+      "password": "BUFF",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "##..####",
+        "##....E#",
+        "#......#",
+        "#.....##",
+        "##..####",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "slime"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_line",
+          "x": 2,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 2,
+          "y": 4,
+          "dir": "N"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEENNWSESWESSWNNEEESWNWWSSENNWNEEEE"
+    },
+    {
+      "id": "epoxy_g_11",
+      "number": 11,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_11.title",
+      "password": "FUEL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#....###",
+        "#....###",
+        "###....#",
+        "##.....#",
+        "##.###.#",
+        "##W###W#",
+        "##..E..#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "turn_plate_cw"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_line",
+          "x": 3,
+          "y": 2,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SENESSWSEENESSSSWW"
+    },
+    {
+      "id": "epoxy_g_12",
+      "number": 12,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_12.title",
+      "password": "GAGE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "###..###",
+        "#......#",
+        "#.#..#.#",
+        "#....#.#",
+        "###..#E#",
+        "####W#W#",
+        "####...#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "turn_plate_cw"
+        }
+      ],
+      "items": [
+        {
+          "x": 6,
+          "y": 2,
+          "id": "bomb"
+        }
+      ],
+      "entities": [
+        {
+          "type": "arrow_block_line",
+          "x": 3,
+          "y": 2,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNEENESWSSENWNEEESSS"
+    },
+    {
+      "id": "epoxy_g_13",
+      "number": 13,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_13.title",
+      "password": "HUBS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "#....##",
+        "#.##u##",
+        "#....d#",
+        "#.#...#",
+        "#W#####",
+        "#E#####",
+        "#######"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 3,
+          "id": "turn_plate_cw"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_line",
+          "x": 3,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSSEESEENWWWEENNWWWSSSSS"
+    },
+    {
+      "id": "epoxy_g_14",
+      "number": 14,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_14.title",
+      "password": "STUD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#..#####",
+        "#....###",
+        "#...W.W#",
+        "#..###E#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 3,
+          "id": "turn_plate_cw"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_line",
+          "x": 2,
+          "y": 2,
+          "dir": "N"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NESWSEEENWSWWNNESWSEEEEES"
+    },
+    {
+      "id": "epoxy_g_15",
+      "number": 15,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_15.title",
+      "password": "BAYS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "##.....#",
+        "#..#.#.#",
+        "#......#",
+        "####...#",
+        "####W###",
+        "####.###",
+        "####E###",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 2,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 5,
+          "y": 3,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWWSWSEEWNNEESSSEENWSWNSSSS"
+    },
+    {
+      "id": "epoxy_g_16",
+      "number": 16,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_16.title",
+      "password": "EXIT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "####....##",
+        "#..#.I..##",
+        "#..IIII.##",
+        "#..II.I..#",
+        "#..III.#.#",
+        "####.#...#",
+        "####E#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "turn_plate_ccw"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "turn_plate_ccw"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "turn_plate_ccw"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "turn_plate_ccw"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "slime"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 6,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "NNESSWSENEEESSWWNWNNENWENWWWSSS"
+    },
+    {
+      "id": "epoxy_g_17",
+      "number": 17,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_17.title",
+      "password": "SIGN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#......#",
+        "#.#W...#",
+        "#...##.#",
+        "###.E###",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "clone_machine"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "button_red"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 6,
+          "buttonY": 3,
+          "clonerX": 5,
+          "clonerY": 1,
+          "templateType": "arrow_block_corner",
+          "templateDir": "S"
+        }
+      ],
+      "solution": "SSNWWWEEESNWWNWWWSSEENSSE"
+    },
+    {
+      "id": "epoxy_g_18",
+      "number": 18,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_18.title",
+      "password": "TIME",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "########E###",
+        "#.....##...#",
+        "#.........##",
+        "#.....##..##",
+        "#.....######",
+        "#.....######",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 10,
+          "y": 2,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "turn_plate_ccw"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "turn_plate_ccw"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESSWSEESENNWNEEEEESENWNN"
+    },
+    {
+      "id": "epoxy_g_19",
+      "number": 19,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_19.title",
+      "password": "SLOW",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "####..##",
+        "#.....##",
+        "#.....##",
+        "##.....#",
+        "##..##.#",
+        "#......#",
+        "#E######",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "turn_plate_ccw"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 4,
+          "y": 2,
+          "dir": "E"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 2,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENESSNWWWWSESESSEEENNWNNWWSSSWSEWWS"
+    },
+    {
+      "id": "epoxy_g_20",
+      "number": 20,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_20.title",
+      "password": "BAGS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "######.....E#",
+        "######W######",
+        "######.######",
+        "###.......###",
+        "#.........###",
+        "######W.#####",
+        "#####..######",
+        "#####..######",
+        "#####..######",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 10,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "turn_plate_cw"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 4,
+          "y": 5,
+          "dir": "E"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 8,
+          "y": 5,
+          "dir": "W"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 6,
+          "y": 8,
+          "dir": "N"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 5,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "S..W..N..W..W..W..W..W..S..E..E..N..E..S..N..E..E..S..W..S..W..N..N..S..S..S..W..S..S..E..N..N..N..E..N..N..W..N..N..N.......E..E..E..E..E"
+    },
+    {
+      "id": "epoxy_g_21",
+      "number": 21,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_21.title",
+      "password": "CASE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#....####",
+        "#....####",
+        "#.......#",
+        "####..###",
+        "#####.###",
+        "#####E###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 3,
+          "id": "fire"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_line",
+          "x": 2,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NENESWWSEEEESSS"
+    },
+    {
+      "id": "epoxy_g_22",
+      "number": 22,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_22.title",
+      "password": "PINS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "####....#",
+        "####....#",
+        "####....#",
+        "####.##W#",
+        "#EWW...u#",
+        "#########"
+      ],
+      "terrainOverrides": [],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 6,
+          "y": 5,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SEENESSWWNWSSNEEESSWWWWW"
+    },
+    {
+      "id": "epoxy_g_23",
+      "number": 23,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_23.title",
+      "password": "REAR",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#....WE#",
+        "#...####",
+        "#...####",
+        "#...####",
+        "#...####",
+        "###.####",
+        "###.####",
+        "###.####",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "fire"
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SENNWNNEESSSSNNWNWNEEEEE"
+    },
+    {
+      "id": "epoxy_g_24",
+      "number": 24,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_24.title",
+      "password": "NOSE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#.....###",
+        "#.#...###",
+        "#.....###",
+        "##...W.E#",
+        "#####.###",
+        "#####.###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 3,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 3,
+          "y": 3,
+          "dir": "N"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 4,
+          "y": 3,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWWSSEEWWNNEESEESSNNWWSEWWSEENNESSEE"
+    },
+    {
+      "id": "epoxy_g_25",
+      "number": 25,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_25.title",
+      "password": "FLAT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#....####",
+        "#.....###",
+        "#..#....#",
+        "##....#.#",
+        "#####.#.#",
+        "####....#",
+        "#######E#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 4,
+          "id": "fire"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "laser_emitter_e"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_tee",
+          "x": 2,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 5,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESSSWWNWNEENESSNWWSSEENNESEESSSS"
+    },
+    {
+      "id": "epoxy_g_26",
+      "number": 26,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_26.title",
+      "password": "VANS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#......#",
+        "#....#.#",
+        "#......#",
+        "###.##.#",
+        "##.....#",
+        "###.##W#",
+        "###.##E#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 2,
+          "dir": "E"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 2,
+          "y": 5,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "N..W..S..N..W..W..S..E..W..S..E..N..N..E..S..S..S..N..E..E..W..N..N..E..E..S..S..S..S..S..S"
+    },
+    {
+      "id": "epoxy_g_27",
+      "number": 27,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_27.title",
+      "password": "FARE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#....#####",
+        "#.#..##.##",
+        "#........#",
+        "##...#####",
+        "###..E####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 2,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 3,
+          "dir": "N"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 3,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWWSSESENENNWSESEEWWSWWNEESSE"
+    },
+    {
+      "id": "epoxy_g_28",
+      "number": 28,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_28.title",
+      "password": "STUB",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###...####",
+        "###....#.#",
+        "#........#",
+        "#.....W#.#",
+        "######...#",
+        "########E#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 2,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "fire"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 3,
+          "y": 3,
+          "dir": "N"
+        },
+        {
+          "type": "arrow_block_line",
+          "x": 5,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWSESEWNNESESSWWWWNEEEESSEES"
+    },
+    {
+      "id": "epoxy_g_29",
+      "number": 29,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_29.title",
+      "password": "CARD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#####.######",
+        "#.......####",
+        "#........WE#",
+        "#....#...###",
+        "#...##...###",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 2,
+          "y": 1,
+          "dir": "E"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 3,
+          "y": 1,
+          "dir": "E"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 6,
+          "y": 3,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNEESEEEESSWNNWWSWSWNWNEENEWSEEEEEEE"
+    },
+    {
+      "id": "epoxy_g_30",
+      "number": 30,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_30.title",
+      "password": "ROWS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#....#####",
+        "#.....#.##",
+        "#.....W.##",
+        "#....##.##",
+        "##W####.##",
+        "##......E#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "turn_plate_ccw"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 2,
+          "dir": "E"
+        },
+        {
+          "type": "arrow_block_line",
+          "x": 3,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SESSEENWSWWNNNEEESNWSWWSEEESWWSSEEEEEE"
+    },
+    {
+      "id": "epoxy_g_31",
+      "number": 31,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_31.title",
+      "password": "BUNK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#.#......#",
+        "#.#......#",
+        "#......#.#",
+        "#........#",
+        "#.####...#",
+        "#.E......#",
+        "#........#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "rail_sw"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "rail_ns"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "rail_ns"
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "id": "rail_ns"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "rail_ns"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "rail_ns"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "rail_ns"
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "id": "rail_ne"
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "id": "rail_ew"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "rail_ew"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "rail_ew"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "rail_ew"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "rail_ew"
+        },
+        {
+          "x": 7,
+          "y": 7,
+          "id": "rail_ew"
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "id": "rail_nw"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 1,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..E..N..W..N..E..E..E..W..S..S..E..S..S...........................W..W..W..W..W"
+    },
+    {
+      "id": "epoxy_g_32",
+      "number": 32,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_32.title",
+      "password": "DINE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#......d..##",
+        "#########.##",
+        "##..d...d.##",
+        "##.#.....###",
+        "##..d......#",
+        "####...u..E#",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 9,
+          "y": 1,
+          "id": "rail_sw"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "rail_ns"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "rail_se"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "rail_ew"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "rail_ew"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "rail_ew"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "rail_ew"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "rail_nw"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "rail_ns"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "rail_ne"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "rail_ew"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "rail_ew"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "rail_ew"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "rail_ew"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "rail_ew"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 10,
+          "y": 5,
+          "id": "button_green"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "id": "toggle_wall_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "N..E..E..E..E..E..N..N..W..W..E..E..S..S..W..S..W..W..W..W..S..S..E..E..E..E..........................................E..E"
+    },
+    {
+      "id": "epoxy_g_33",
+      "number": 33,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_33.title",
+      "password": "CAFE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#.....#.#",
+        "#.......#",
+        "#.....###",
+        "###.#.###",
+        "###...WE#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "rail_ns"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "rail_ne"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "rail_ew"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "rail_ew"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 1,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "W..W..S..E..E..N..E..S..S..S..N..N..E..E..N..........S..W..W..W..W..S..S..S..E..E..E..E"
+    },
+    {
+      "id": "epoxy_g_34",
+      "number": 34,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_34.title",
+      "password": "MENU",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "##.###...E#",
+        "#...##..###",
+        "###.##..###",
+        "###.###W###",
+        "###W##....#",
+        "#######...#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "rail_sw"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "puppet_control"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 2,
+          "dir": "E"
+        },
+        {
+          "type": "puppet",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "N..W..S..W..N..N..N..W..N..E...N..S..N..S..N..E..E"
+    },
+    {
+      "id": "epoxy_g_35",
+      "number": 35,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_35.title",
+      "password": "WINK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##.###.###",
+        "#.......##",
+        "##......##",
+        "##.......#",
+        "##.###.#.#",
+        "##.###W###",
+        "######E###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "button_red"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "clone_machine"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "rail_se"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "rail_ew"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "rail_ew"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "rail_ew"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "rail_ew"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "rail_sw"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 6,
+          "y": 4,
+          "id": "bomb"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 2,
+          "y": 6,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 2,
+          "buttonY": 1,
+          "clonerX": 6,
+          "clonerY": 1,
+          "templateType": "tank",
+          "templateDir": "S"
+        }
+      ],
+      "solution": "E..E..E..S..W..N..W..W..W..W..N....S..W..............E..E..E..S..E..N..E..S..S..S..S..S"
+    },
+    {
+      "id": "epoxy_g_36",
+      "number": 36,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_36.title",
+      "password": "BEEP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##...#####",
+        "#....###.#",
+        "###..###.#",
+        "###......#",
+        "####.##..#",
+        "####.##..#",
+        "####.##.##",
+        "#######E##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 2,
+          "id": "rail_ns"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "rail_ns"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "rail_nw"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 7,
+          "y": 7,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 8,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..E..S..S..E..N..W..N..N..E..S..S..S..E..E..E..W..W..W..S..S...N..N..E..E..E..S..S..S..S"
+    },
+    {
+      "id": "epoxy_g_37",
+      "number": 37,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_37.title",
+      "password": "HOOT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#...#....#",
+        "###.#....#",
+        "#E..##.#.#",
+        "###.#....#",
+        "##.....###",
+        "##.##....#",
+        "##...#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "rail_se"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "rail_ns"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "rail_ne"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "rail_ew"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "id": "rail_ne"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 8,
+          "y": 6,
+          "dir": "W"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 7,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..E..E..S..W..N..W..S..S..N..E..E..S..S..W..W..S..W..W..W..N..N..N..N..W..W..........E..E..S..S..W..W"
+    },
+    {
+      "id": "epoxy_g_38",
+      "number": 38,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_38.title",
+      "password": "HISS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##.d######",
+        "#...#-####",
+        "#...#.#..#",
+        "#........#",
+        "########W#",
+        "########E#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 4,
+          "id": "rail_ne"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "rail_ew"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "rail_ew"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "rail_ew"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 8,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..E..S..E..E..N..N...............S..S..W..W..N..W..N..N..E..S..S..W..W..S..E..E..E..E..E..E..N..E..S..S..S"
+    },
+    {
+      "id": "epoxy_g_39",
+      "number": 39,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_39.title",
+      "password": "CLAP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#####....#.#",
+        "#####u...#.#",
+        "#E..u.u..#.#",
+        "#####u.....#",
+        "#####....###",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 10,
+          "y": 1,
+          "id": "clone_machine"
+        },
+        {
+          "x": 10,
+          "y": 2,
+          "id": "rail_ns"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "button_red"
+        },
+        {
+          "x": 10,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "id": "rail_ew"
+        },
+        {
+          "x": 10,
+          "y": 4,
+          "id": "rail_nw"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 5,
+          "buttonY": 3,
+          "clonerX": 10,
+          "clonerY": 1,
+          "templateType": "tank",
+          "templateDir": "S"
+        }
+      ],
+      "solution": "E..S..W..W..S..........E..E..N..E..S..W..S..E..E..W..S..W..W..W..N..N...W..W..W..W"
+    },
+    {
+      "id": "epoxy_g_40",
+      "number": 40,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_40.title",
+      "password": "TOCK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#.....######",
+        "#........u.#",
+        "#........#.#",
+        "####.#...#.#",
+        "##..W..###.#",
+        "##########.#",
+        "##########E#",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 10,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "rail_ew"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "rail_se"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 10,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "rail_ew"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "rail_nw"
+        },
+        {
+          "x": 10,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 2,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "tank",
+          "x": 2,
+          "y": 5,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "S..E..S..W..N..W..S..N..W..W..W..S..E..E..E..S..S..N..N..E..E..E..W..N..E..E..S..N..E..E..........S..S..S..S..S"
+    },
+    {
+      "id": "epoxy_g_41",
+      "number": 41,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_41.title",
+      "password": "EVES",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#........#",
+        "##E...#..#",
+        "###...#..#",
+        "###.#.#..#",
+        "###...W..#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "rail_switch_a"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 4,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..N..E..E..S..S..E..W..S..E..S..W..W..W..W..W..N............N..N..W"
+    },
+    {
+      "id": "epoxy_g_42",
+      "number": 42,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_42.title",
+      "password": "EAST",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#......W##",
+        "####.#####",
+        "#..u.u..##",
+        "#..#.#.###",
+        "#..#.#.###",
+        "#..W....E#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "rail_switch_a"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 5,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..S..W..S..E..E..E..E..E..N..N..N..E............W..S..S..S..E..E"
+    },
+    {
+      "id": "epoxy_g_43",
+      "number": 43,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_43.title",
+      "password": "NORD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "####.u..###",
+        "##...######",
+        "#....##...#",
+        "#....###.##",
+        "#.#..#E..##",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "teleport_red"
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "rail_switch_a"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 8,
+          "y": 5,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "N..E..N..E..E..S..S..W..N..N..E..N..W......E..N..E..E..E..S..S..W..W"
+    },
+    {
+      "id": "epoxy_g_44",
+      "number": 44,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_44.title",
+      "password": "VIAS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "##########E##",
+        "##########W##",
+        "########....#",
+        "####.#####..#",
+        "#...........#",
+        "#..#.####...#",
+        "#..######.###",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 9,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 10,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 11,
+          "y": 3,
+          "id": "rail_switch_b"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "button_green"
+        },
+        {
+          "x": 11,
+          "y": 4,
+          "id": "rail_ns"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 11,
+          "y": 5,
+          "id": "rail_ns"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 11,
+          "y": 6,
+          "id": "rail_ns"
+        },
+        {
+          "x": 9,
+          "y": 7,
+          "id": "button_green"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 8,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "S..E..N..W..N..E..E..E..N..S..S....N..E..E..E..E..E..S..S.......N..E..N..N..N..N..N"
+    },
+    {
+      "id": "epoxy_g_45",
+      "number": 45,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_45.title",
+      "password": "CITY",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##..#####",
+        "##..#####",
+        "##...####",
+        "##..#####",
+        "#...#####",
+        "#...W..E#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "rail_switch_b"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "rail_ns"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "clone_machine"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "button_red"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 1,
+          "buttonY": 6,
+          "clonerX": 3,
+          "clonerY": 5,
+          "templateType": "tank",
+          "templateDir": "N"
+        }
+      ],
+      "solution": "E..W..S..S..S..S..W..S....N..E..N..N..N..N..E..S..W..S..S..S..W..S....E..E..E..E..E..E"
+    },
+    {
+      "id": "epoxy_g_46",
+      "number": 46,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_46.title",
+      "password": "TOWN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#E......#####",
+        "###...##...##",
+        "###.#.##...##",
+        "###.#......##",
+        "#####.###...#",
+        "#####...u..##",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "rail_switch_a"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "button_green"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 11,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "force_w"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "button_green"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 9,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 4,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..E..E..N..N..E..S..E..S..W..W..E..S..E...........W..S..W..W..W..W..N..N..N..N..W..W..N..W..W"
+    },
+    {
+      "id": "epoxy_g_47",
+      "number": 47,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_47.title",
+      "password": "HILL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#######...#",
+        "#######...#",
+        "#........##",
+        "####.#...##",
+        "####.###.##",
+        "####.###.##",
+        "####.#E..##",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "rail_switch_b"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "rail_ew"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "button_green"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "rail_ns"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "tank",
+          "x": 4,
+          "y": 7,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "S..E..N..W..N..N..E..E..S..W..N..W..S..E..S..W..W..S..N..W..E..E..E..S..S......S..S..W..W"
+    },
+    {
+      "id": "epoxy_g_48",
+      "number": 48,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_48.title",
+      "password": "VALE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#E.........##",
+        "######.##.###",
+        "######.#....#",
+        "######.##.#.#",
+        "######......#",
+        "######....###",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "rail_switch_a"
+        },
+        {
+          "x": 10,
+          "y": 3,
+          "id": "rail_ew"
+        },
+        {
+          "x": 11,
+          "y": 3,
+          "id": "rail_switch_b"
+        },
+        {
+          "x": 11,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 9,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 8,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "W..W..E..E..E..E..S..S..S..N..N..N..W..W..W..S..S..S..S..E..S..E..N..E..E..W..N..N..N..N..W..W..W..W.......W..W..W..W"
+    },
+    {
+      "id": "epoxy_g_49",
+      "number": 49,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_49.title",
+      "password": "CUTS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#####...###",
+        "#####...###",
+        "##........#",
+        "##........#",
+        "###..###..#",
+        "#....###W##",
+        "########.##",
+        "########E##",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "rail_se"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "rail_ew"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "rail_sw"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "rail_ne"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "rail_switch_a"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "rail_nw"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 4,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..S..E..S..S..W..W............E..N..E..N..E..E..E..E..W..N..W..W..W..W..W..S..E..E..E..E..E..N..E.....E..S..N..W..S..S..S..S..S"
+    },
+    {
+      "id": "epoxy_g_50",
+      "number": 50,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_50.title",
+      "password": "KERB",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#....####",
+        "#.#.###.#",
+        "#.......#",
+        "#W#....##",
+        "###..####",
+        "###....E#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "rail_switch_a"
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "rail_switch_a"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "clone_machine"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "button_red"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "button_green"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 7,
+          "buttonY": 2,
+          "clonerX": 3,
+          "clonerY": 2,
+          "templateType": "tank",
+          "templateDir": "N"
+        }
+      ],
+      "solution": "E..N...S..W..S..W..W..S..W..S..N..N..E..N..E..E..E..N...S..N..S..W..W..W..W..W..E..S..S..S...N..S..E..E..E..E"
+    },
+    {
+      "id": "epoxy_g_51",
+      "number": 51,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_51.title",
+      "password": "JOIN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##E#######",
+        "##.#######",
+        "#........#",
+        "#....###.#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "force_e"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "force_e"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "force_e"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 8,
+          "y": 4,
+          "id": "boots_force"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SNWWWWSWWWNEEWNN"
+    },
+    {
+      "id": "epoxy_g_52",
+      "number": 52,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_52.title",
+      "password": "PLAT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#####E##",
+        "#####W##",
+        "#......#",
+        "#.....##",
+        "####..##",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 3,
+          "id": "force_w"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "force_w"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "force_w"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "force_e"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "force_e"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "force_e"
+        }
+      ],
+      "items": [
+        {
+          "x": 1,
+          "y": 4,
+          "id": "boots_force"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNSNEEEEWSSENNNN"
+    },
+    {
+      "id": "epoxy_g_53",
+      "number": 53,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_53.title",
+      "password": "FLAG",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#........#",
+        "#........#",
+        "#.#..#####",
+        "#....#####",
+        "##.#######",
+        "##E#######",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "force_e"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "force_e"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "force_e"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "force_e"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "force_w"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "force_w"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "force_w"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [
+        {
+          "x": 8,
+          "y": 1,
+          "id": "boots_force"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_line",
+          "x": 3,
+          "y": 3,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "EENENNSWNWWWSSWSWSS"
+    },
+    {
+      "id": "epoxy_g_54",
+      "number": 54,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_54.title",
+      "password": "BLOW",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "#..#..#",
+        "#.....#",
+        "#.....#",
+        "##....#",
+        "##W####",
+        "##E####",
+        "#######"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "force_s"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "force_w"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "force_w"
+        }
+      ],
+      "items": [
+        {
+          "x": 1,
+          "y": 3,
+          "id": "boots_force"
+        }
+      ],
+      "entities": [
+        {
+          "type": "arrow_block_line",
+          "x": 2,
+          "y": 2,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 3,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "SSNEESSENENNWSWSWSSS"
+    },
+    {
+      "id": "epoxy_g_55",
+      "number": 55,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_55.title",
+      "password": "CAPS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###E######",
+        "###.######",
+        "###.#....#",
+        "#........#",
+        "#.....####",
+        "#.########",
+        "#..#######",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 2,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "force_e"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "force_e"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "force_e"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "force_e"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "fire"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "force_w"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "force_w"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "force_w"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 7,
+          "id": "boots_force"
+        }
+      ],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 4,
+          "y": 4,
+          "dir": "E"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 5,
+          "y": 4,
+          "dir": "N"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 6,
+          "y": 4,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "WSSEWNNEEEENSWWNEEEWWWNNN"
+    },
+    {
+      "id": "epoxy_g_56",
+      "number": 56,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_56.title",
+      "password": "RAGS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#........##",
+        "#.#.......#",
+        "#####.##..#",
+        "##EW.....W#",
+        "######.#.##",
+        "######.####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "force_w"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "force_w"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "force_w"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "force_w"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "force_w"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "force_e"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "force_e"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "force_e"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "force_e"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "force_e"
+        }
+      ],
+      "items": [
+        {
+          "x": 1,
+          "y": 2,
+          "id": "boots_force"
+        }
+      ],
+      "entities": [
+        {
+          "type": "arrow_block_line",
+          "x": 5,
+          "y": 3,
+          "dir": "N"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNWNNNWSNEEEEEEESSSWWWWWW"
+    },
+    {
+      "id": "epoxy_g_57",
+      "number": 57,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_57.title",
+      "password": "TINS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "####.####",
+        "#....W.E#",
+        "#.....###",
+        "#.#.#.###",
+        "#.....###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "force_e"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "force_e"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "force_s"
+        }
+      ],
+      "items": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "boots_force"
+        }
+      ],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 2,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 2,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "SEENNNNSSWSSEENNNWWWWSENEEEEE"
+    },
+    {
+      "id": "epoxy_g_58",
+      "number": 58,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_58.title",
+      "password": "ZINC",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##.########",
+        "##......###",
+        "##.#.##.###",
+        "#E......W.#",
+        "#####.#####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "force_s"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "force_s"
+        }
+      ],
+      "items": [
+        {
+          "x": 9,
+          "y": 3,
+          "id": "boots_force"
+        }
+      ],
+      "entities": [
+        {
+          "type": "arrow_block_line",
+          "x": 5,
+          "y": 1,
+          "dir": "E"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 1,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWNNEWSSEEEEEWWNNWWWWESSWWW"
+    },
+    {
+      "id": "epoxy_g_59",
+      "number": 59,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_59.title",
+      "password": "CAMS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "######.#####",
+        "###E##W#####",
+        "###.##.#####",
+        "###.##..####",
+        "#..........#",
+        "####....####",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "force_s"
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "force_w"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "force_e"
+        },
+        {
+          "x": 10,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "boots_force"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_line",
+          "x": 5,
+          "y": 5,
+          "dir": "E"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 9,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EENSWWNEEEWNNNNSSSSWWWWENNN"
+    },
+    {
+      "id": "epoxy_g_60",
+      "number": 60,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_60.title",
+      "password": "JACK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "######E.####",
+        "#...###.####",
+        "#...#...####",
+        "#..........#",
+        "#######..###",
+        "#######..###",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "id": "thief"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "force_e"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "force_e"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "force_e"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "force_e"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "force_e"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 10,
+          "y": 4,
+          "id": "boots_force"
+        }
+      ],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 2,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 4,
+          "dir": "E"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 8,
+          "y": 5,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EWWWSSENWNWWWWNNWWSENESWWSEENEESNWWSNESNNNW"
+    },
+    {
+      "id": "epoxy_g_61",
+      "number": 61,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_61.title",
+      "password": "DISC",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#......###",
+        "#.......##",
+        "#.....#.##",
+        "#...#.#..#",
+        "#####W...#",
+        "#####E#..#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 2,
+          "id": "rail_junction"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "rail_sw"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 7,
+          "y": 2,
+          "mask": 4
+        }
+      ],
+      "solution": "SENWNEEEEENSESWWWS"
+    },
+    {
+      "id": "epoxy_g_62",
+      "number": 62,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_62.title",
+      "password": "TRAK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#........#",
+        "#...u....#",
+        "#####.#..#",
+        "#####W#..#",
+        "#####E####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "rail_junction"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 5,
+          "y": 1,
+          "mask": 4
+        }
+      ],
+      "solution": "SEENESWWNNWSWWNEEEENSSS"
+    },
+    {
+      "id": "epoxy_g_63",
+      "number": 63,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_63.title",
+      "password": "RAKE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#####.E###",
+        "#...#.#..#",
+        "#........#",
+        "#...u....#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "rail_junction"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 5,
+          "y": 3,
+          "mask": 48
+        }
+      ],
+      "solution": "NEENSEENWWWNWNWWSEESEENNNE"
+    },
+    {
+      "id": "epoxy_g_64",
+      "number": 64,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_64.title",
+      "password": "SETS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "####.##",
+        "##E..##",
+        "####.##",
+        "##....#",
+        "####.##",
+        "#.....#",
+        "#.....#",
+        "#.....#",
+        "#######"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "clone_machine"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "force_e"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "rail_junction"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "button_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 7,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 3,
+          "buttonY": 6,
+          "clonerX": 2,
+          "clonerY": 4,
+          "templateType": "dirt_block",
+          "templateDir": "E"
+        }
+      ],
+      "railTracks": [
+        {
+          "x": 4,
+          "y": 4,
+          "mask": 48
+        }
+      ],
+      "solution": "SWWNEESENNNNNSNSWENNNNWW"
+    },
+    {
+      "id": "epoxy_g_65",
+      "number": 65,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_65.title",
+      "password": "KNOB",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#......##",
+        "#......##",
+        "#.W....E#",
+        "#..#...##",
+        "######.##",
+        ".......##",
+        "######.##"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 3,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "rail_junction"
+        },
+        {
+          "x": 0,
+          "y": 6,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 6,
+          "y": 4,
+          "mask": 4
+        }
+      ],
+      "solution": "SENWNNEESWWWNWSSEENESWSEENNNNEE"
+    },
+    {
+      "id": "epoxy_g_66",
+      "number": 66,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_66.title",
+      "password": "FOOT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#...#.....#",
+        "#...#.#...#",
+        "#......#..#",
+        "#....#....#",
+        "######....#",
+        "######..#.#",
+        "########EW#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "rail_junction"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 6,
+          "y": 3,
+          "mask": 4
+        }
+      ],
+      "solution": "EEEENNEEESSSWWNNWSWNEEENESENESSSW"
+    },
+    {
+      "id": "epoxy_g_67",
+      "number": 67,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_67.title",
+      "password": "INCH",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#.......##",
+        "#.......##",
+        "#........#",
+        "###..###.#",
+        "####.....#",
+        "#####.##.#",
+        "#####E##.#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "rail_junction"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "force_s"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "fire"
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_cross",
+          "x": 2,
+          "y": 3,
+          "dir": "N"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 8,
+          "y": 3,
+          "mask": 4
+        }
+      ],
+      "solution": "EESENEEEENWWWWNNENNWSWSEEEEENWWWSS"
+    },
+    {
+      "id": "epoxy_g_68",
+      "number": 68,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_68.title",
+      "password": "MILE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#..u...#..#",
+        "#...#..#..#",
+        "#...#.....#",
+        "##.##..##.#",
+        "#...#.....#",
+        "##..#W#####",
+        "###.#.E####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "puppet_control"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "force_e"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "force_s"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "rail_junction"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "puppet_control"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "force_e"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "button_green"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "puppet",
+          "x": 1,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 3,
+          "y": 5,
+          "mask": 4
+        }
+      ],
+      "solution": "ESSNNEEESSSSEENNNNWSESWWWNWSSSEEWWSSE"
+    },
+    {
+      "id": "epoxy_g_69",
+      "number": 69,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_69.title",
+      "password": "MAST",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##......##",
+        "#.......##",
+        "#...#.#.##",
+        "#......###",
+        "##...#.###",
+        "######W.E#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 2,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "rail_junction"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 4,
+          "y": 2,
+          "dir": "E"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 4,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 6,
+          "y": 4,
+          "mask": 4
+        }
+      ],
+      "solution": "NWWSENESSNWWSSEEWSWWNNWNEEEEENESWWSSENSEE"
+    },
+    {
+      "id": "epoxy_g_70",
+      "number": 70,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_70.title",
+      "password": "TACK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#####..###",
+        "####...###",
+        "####...###",
+        "##..#..###",
+        "#...#.####",
+        "#........#",
+        "###.#..###",
+        "##..#.####",
+        "#.....####",
+        "###.#.....",
+        "##E.#.####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "rail_junction"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "rail_junction"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 9,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 10,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 9,
+          "y": 10,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 3,
+          "y": 11,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 11,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 5,
+          "y": 3,
+          "dir": "N"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 3,
+          "y": 6,
+          "mask": 48
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "mask": 5
+        }
+      ],
+      "solution": "WSWSEENENENWNNNENNWSSSSSNSWSSNNNNWNNNESSNSWSEEWSSW"
+    },
+    {
+      "id": "epoxy_g_71",
+      "number": 71,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_71.title",
+      "password": "BARS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#......E#",
+        "#..##u###",
+        "##..#...#",
+        "###.....#",
+        "####....#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "id": "rail_junction"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 2,
+          "y": 2,
+          "mask": 40,
+          "active": 3
+        }
+      ],
+      "solution": "WWSNNESNESEENESNWNNEE"
+    },
+    {
+      "id": "epoxy_g_72",
+      "number": 72,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_72.title",
+      "password": "RODS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#...#####",
+        "#.....###",
+        "#...#...#",
+        "#.......#",
+        "#.u#.####",
+        "##...####",
+        "#E...####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "force_w"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "rail_junction"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "force_s"
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 4,
+          "y": 4,
+          "mask": 20,
+          "active": 4
+        }
+      ],
+      "solution": "NNWSWSEEENWWNNEENNNWSSENSWWW"
+    },
+    {
+      "id": "epoxy_g_73",
+      "number": 73,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_73.title",
+      "password": "TILL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#...########",
+        "#...########",
+        "#.........E#",
+        "#...u....###",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 3,
+          "id": "rail_junction"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "rail_ew"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "rail_ew"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "force_w"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 5,
+          "y": 3,
+          "mask": 20,
+          "active": 4
+        }
+      ],
+      "solution": "ESENEENEESWWWNWWNNESWSEEENEEEE"
+    },
+    {
+      "id": "epoxy_g_74",
+      "number": 74,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_74.title",
+      "password": "CENT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#....#####",
+        "#....#####",
+        "#..#.u####",
+        "##..#...E#",
+        "#.....####",
+        "####..####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "rail_junction"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "rail_ne"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 5,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 4,
+          "y": 5,
+          "mask": 20,
+          "active": 4
+        }
+      ],
+      "solution": "W..N..E..E..W..S..S..E..S..E..N..N..N..W..N.........W..W..S..S..E..S..E..N..N..E..E..E"
+    },
+    {
+      "id": "epoxy_g_75",
+      "number": 75,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_75.title",
+      "password": "PAID",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#.#.......WE#",
+        "#.##...#.####",
+        "#......#.####",
+        "#####u...####",
+        "########.####",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "rail_junction"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "turn_plate_ccw"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "force_s"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "force_s"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "rail_ew"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "force_w"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 5,
+          "y": 2,
+          "dir": "E"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 8,
+          "y": 1,
+          "mask": 20,
+          "active": 2
+        }
+      ],
+      "solution": "W..W..W..N..N...............S..S..E..E..E..N..E..S..E..N..W..N..E..E..E..N..W..W..N..N..N..E..E..E..N..E..E"
+    },
+    {
+      "id": "epoxy_g_76",
+      "number": 76,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_76.title",
+      "password": "SOLD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##....####",
+        "##....####",
+        "####.#E###",
+        "####.#.###",
+        "#........#",
+        "####.#.###",
+        "##.....###",
+        "#..#######",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "id": "clone_machine"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "rail_junction"
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "id": "button_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 1,
+          "buttonY": 8,
+          "clonerX": 1,
+          "clonerY": 5,
+          "templateType": "tank",
+          "templateDir": "E"
+        }
+      ],
+      "railTracks": [
+        {
+          "x": 4,
+          "y": 5,
+          "mask": 48,
+          "active": 4
+        }
+      ],
+      "solution": "W..W..W..W..S..W..........E..W...E..N..E..E..N..N..N......N..N..E..N..W..S..S..S..S..N..S..E..E..N..N..N..N"
+    },
+    {
+      "id": "epoxy_g_77",
+      "number": 77,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_77.title",
+      "password": "BUYS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "####...u.##",
+        "#.....##.##",
+        "#.........#",
+        "#.....#.###",
+        "#.....#W###",
+        "#######.###",
+        "#######E###",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "force_w"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "rail_junction"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "puppet_control"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "puppet_control"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "puppet",
+          "x": 9,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 7,
+          "y": 3,
+          "mask": 20,
+          "active": 4
+        }
+      ],
+      "solution": "EEESWWEEWNSWNNEEEENNNWWSSEENSSS"
+    },
+    {
+      "id": "epoxy_g_78",
+      "number": 78,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_78.title",
+      "password": "SHOP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "###..#######",
+        "#......#####",
+        "###.#...##E#",
+        "###..#..##.#",
+        "##.........#",
+        "##.###.#...#",
+        "##.u-...####",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "rail_junction"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "force_s"
+        },
+        {
+          "x": 10,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "hold_door_blue_open"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "force_e"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 9,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 2,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 3,
+          "y": 2,
+          "mask": 48,
+          "active": 5
+        }
+      ],
+      "solution": "N..N..E..E..E..E..E..E..S..E..E..N..W..W..W..N..N..W..W..N..W..N..W..S..N..S..W..S..S..E..E.........E..N..N..N..N..E..S..S..E..E..E..N..N"
+    },
+    {
+      "id": "epoxy_g_79",
+      "number": 79,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_79.title",
+      "password": "NEWS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "####......##",
+        "####....#.##",
+        "#..........#",
+        "#......#.###",
+        "####...#W###",
+        "########E###",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "rail_junction"
+        },
+        {
+          "x": 10,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "turn_plate_ccw"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 2,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 3,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 8,
+          "y": 3,
+          "mask": 20,
+          "active": 4
+        }
+      ],
+      "solution": "EESEEENNWSESSWNNSWWNEEENNWSWSEEEENNNWWSSENSS"
+    },
+    {
+      "id": "epoxy_g_80",
+      "number": 80,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_80.title",
+      "password": "PAGE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#-.......####",
+        "##.#...#.####",
+        "#E.#...#...##",
+        "###....#.#.##",
+        "##..........#",
+        "########.#.##",
+        "########...##",
+        "##########.##",
+        "##########.##",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "force_n"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "turn_plate_ccw"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "rail_junction"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "force_e"
+        },
+        {
+          "x": 10,
+          "y": 5,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 11,
+          "y": 5,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "force_s"
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "id": "force_e"
+        },
+        {
+          "x": 9,
+          "y": 7,
+          "id": "force_e"
+        },
+        {
+          "x": 10,
+          "y": 8,
+          "id": "fire"
+        },
+        {
+          "x": 10,
+          "y": 9,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 2,
+          "y": 5,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 8,
+          "y": 5,
+          "mask": 28,
+          "active": 4
+        }
+      ],
+      "solution": "E..S..S..S..W..S..E..N..E..E..N..W..N..W..S..S..W..S..E..E..E..E..E..N..E..E..S..S..S..S..N..N..N..N..W..W..N..N..W..W..W..W..W..W..W..............E..S..S..W"
+    },
+    {
+      "id": "epoxy_g_81",
+      "number": 81,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_81.title",
+      "password": "BOOK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#####....#",
+        "##.......#",
+        "#....W####",
+        "####...E##",
+        "##.W..####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 2,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 5,
+          "y": 2,
+          "dir": "E"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..E..E..E..N..E..E..S..W..W..N..W..S..S..S..S..W..W..W....E..E..N..E..E..E"
+    },
+    {
+      "id": "epoxy_g_82",
+      "number": 82,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_82.title",
+      "password": "CALL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#.E######",
+        "#.#######",
+        "#......##",
+        "##..#...#",
+        "##..#...#",
+        "###.u..##",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 2,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "rail_ne"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "swivel_door_ne"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 1,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "N..N..E..S..S..S..E..E..N..N..N..E..S..W..S..E......N..N..W..W..W..S..W..N..W..N..N..E"
+    },
+    {
+      "id": "epoxy_g_83",
+      "number": 83,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_83.title",
+      "password": "PING",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "##..u.##",
+        "#......#",
+        "#.....##",
+        "#.#.####",
+        "###W####",
+        "###.####",
+        "###E####",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 3,
+          "id": "turn_plate_ccw"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_line",
+          "x": 3,
+          "y": 2,
+          "dir": "N"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 4,
+          "y": 3,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESNEESWWNWSEEESWNWWWSNEESSSSS"
+    },
+    {
+      "id": "epoxy_g_84",
+      "number": 84,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_84.title",
+      "password": "DASH",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#....#.#",
+        "#....#.#",
+        "#......#",
+        "###....#",
+        "######.#",
+        "######W#",
+        "######E#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "turn_plate_ccw"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "slime"
+        }
+      ],
+      "items": [
+        {
+          "x": 6,
+          "y": 5,
+          "id": "bomb"
+        }
+      ],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 1,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..E..S..S..W..S..E..E..N..W..N..N..W..W..S..W.......S..E..E..N..E..S..W..S..E..E..N..E..S..S..S..S"
+    },
+    {
+      "id": "epoxy_g_85",
+      "number": 85,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_85.title",
+      "password": "RACE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#...###.####",
+        ".........###",
+        "###.....####",
+        "###..##.####",
+        "##...#..####",
+        "##...#..####",
+        "####W#.....#",
+        "##E..##.####",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 1,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 1,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "rail_ne"
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 9,
+          "y": 7,
+          "id": "laser_gate_red_open"
+        },
+        {
+          "x": 10,
+          "y": 7,
+          "id": "button_green"
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 7,
+          "y": 8,
+          "id": "laser_receiver_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..E..S..S..S..N..E..S..S..S..W..W..N..E..S..E..N..N..W..N..E..E..E..W..W..S..S..S..S..S..........W..W"
+    },
+    {
+      "id": "epoxy_g_86",
+      "number": 86,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_86.title",
+      "password": "COWS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#.....####",
+        "#..#...###",
+        "#......###",
+        "####...###",
+        "#####...E#",
+        "######.###",
+        "######.###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 3,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "laser_emitter_n"
+        }
+      ],
+      "items": [
+        {
+          "x": 7,
+          "y": 5,
+          "id": "bomb"
+        }
+      ],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 2,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SEEWNNEEESSNNWWWSSEEENESSSNNWWSENESWSEEE"
+    },
+    {
+      "id": "epoxy_g_87",
+      "number": 87,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_87.title",
+      "password": "GOAT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###....###",
+        "####.#####",
+        "##########",
+        "#....#####",
+        "#....#####",
+        "#....#.###",
+        "#........#",
+        "##......##",
+        "#######.##",
+        "#######E##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "rail_switch_a"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "clone_machine"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "id": "turn_plate_ccw"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "fire"
+        },
+        {
+          "x": 7,
+          "y": 7,
+          "id": "button_green"
+        },
+        {
+          "x": 7,
+          "y": 8,
+          "id": "button_red"
+        },
+        {
+          "x": 7,
+          "y": 9,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 3,
+          "y": 7,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 7,
+          "buttonY": 8,
+          "clonerX": 4,
+          "clonerY": 2,
+          "templateType": "tank",
+          "templateDir": "N"
+        }
+      ],
+      "solution": "N..E..S..E..N..E..S..S..N..W..W..W..S..S..E..E..N..N..W..S..W..S..E..E..S..E..E..E..E...W..W..W..W..N..E..S..E..E..E....S..S"
+    },
+    {
+      "id": "epoxy_g_88",
+      "number": 88,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_88.title",
+      "password": "MULE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#####.....E#",
+        "#####......#",
+        "#...........",
+        "#...#..#####",
+        "#....#######",
+        "#....#######",
+        "#...########",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 9,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "fire"
+        },
+        {
+          "x": 10,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 11,
+          "y": 3,
+          "id": "laser_emitter_w"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 3,
+          "y": 5,
+          "dir": "W"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 2,
+          "y": 6,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWSSWNNWNNEESSWNWNEEEENNEESWWSSENWNEEENEE"
+    },
+    {
+      "id": "epoxy_g_89",
+      "number": 89,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_89.title",
+      "password": "PONY",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#.....#######",
+        "#.....##W.###",
+        "#.....#....E#",
+        "#.....#...###",
+        "#.....##.####",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 3,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 10,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 4,
+          "dir": "N"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 4,
+          "y": 4,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEEENWSWNENWNWWSEEEEENWSSWWNWNEEEEEENNWSSNEEE"
+    },
+    {
+      "id": "epoxy_g_90",
+      "number": 90,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_90.title",
+      "password": "CORN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "####E#######",
+        "####..##..W#",
+        "#......##.##",
+        "#####..##.##",
+        "##....#.####",
+        "##......####",
+        "##.....#####",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "clone_machine"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "button_red"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "rail_switch_b"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "fire"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "fire"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_line",
+          "x": 3,
+          "y": 6,
+          "dir": "E"
+        },
+        {
+          "type": "tank",
+          "x": 9,
+          "y": 4,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 8,
+          "buttonY": 2,
+          "clonerX": 5,
+          "clonerY": 2,
+          "templateType": "arrow_block_one",
+          "templateDir": "S"
+        }
+      ],
+      "solution": "N..N..E..E..S..E..N..N..E..N..W..E..S..W..S..S..E..E......W..W..N..N..E..N..W..E..S..W..S..W..W..W..S..E..E..S..E..N..N..N..E..N..W..W..N..N"
+    },
+    {
+      "id": "epoxy_g_91",
+      "number": 91,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_91.title",
+      "password": "MARK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "##...######",
+        "#......####",
+        "#......####",
+        "###....W.E#",
+        "##..#.....#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 2,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "force_e"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "force_s"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "force_e"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "force_s"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "force_s"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "force_w"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "thief"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "fire"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 5,
+          "id": "boots_force"
+        }
+      ],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 2,
+          "dir": "N"
+        },
+        {
+          "type": "arrow_block_one",
+          "x": 3,
+          "y": 3,
+          "dir": "N"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 4,
+          "y": 3,
+          "sides": [
+            "S"
+          ]
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "WENNWWNENESWSEEWNESWSEEEWSEENEE"
+    },
+    {
+      "id": "epoxy_g_92",
+      "number": 92,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_92.title",
+      "password": "SPEC",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 9,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###...####",
+        "####.#####",
+        "####.#####",
+        "##########",
+        "#####...E#",
+        "#.......##",
+        "#..#..####",
+        "#.....####",
+        "#.....-###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "rail_switch_b"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "fire"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "button_green"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 8,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 4,
+          "y": 8,
+          "dir": "W"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 1,
+          "dir": "W"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..E..E..E......W..N..W..S..W..W..N..N..W..N..E..E..E..S..S..W..S..W..N..N..W..N..E..E..E..E...N..E..E..E"
+    },
+    {
+      "id": "epoxy_g_93",
+      "number": 93,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_93.title",
+      "password": "HERE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##############",
+        "#...####.....#",
+        "###.####.#.#.#",
+        "##..####.#.#.#",
+        "##..####.#.#.#",
+        "##..####.#W#.#",
+        "#.....##.....#",
+        "#.##.#####.###",
+        "#.##.#####.###",
+        "####E#####.###",
+        "##########W###",
+        "##############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "button_brown"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "rail_se"
+        },
+        {
+          "x": 10,
+          "y": 1,
+          "id": "rail_switch_a"
+        },
+        {
+          "x": 12,
+          "y": 1,
+          "id": "rail_sw"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 10,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 10,
+          "y": 4,
+          "id": "fire"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "rail_ne"
+        },
+        {
+          "x": 10,
+          "y": 6,
+          "id": "rail_switch_a"
+        },
+        {
+          "x": 12,
+          "y": 6,
+          "id": "rail_nw"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 10,
+          "y": 7,
+          "id": "toggle_wall_yellow_closed"
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "id": "toggle_button_yellow"
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 10,
+          "y": 9,
+          "id": "trap"
+        }
+      ],
+      "items": [
+        {
+          "x": 10,
+          "y": 2,
+          "id": "bomb"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 10,
+          "y": 8,
+          "dir": "N"
+        },
+        {
+          "type": "fireball",
+          "x": 10,
+          "y": 9,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 1,
+          "buttonY": 1,
+          "trapX": 10,
+          "trapY": 9
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "..N..E..S..S..W..S..W..S..S...........N..N..E..E..N..N..N..N..N..W..W....................E..E..S..S..S..S..S..E..........S..S..S"
+    },
+    {
+      "id": "epoxy_g_94",
+      "number": 94,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_94.title",
+      "password": "THEN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#W....W###",
+        "###...##E#",
+        "#####.##.#",
+        "##.......#",
+        "###......#",
+        "####-..###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "rail_switch_a"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "button_green"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "turn_plate_ccw"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 6,
+          "y": 5,
+          "dir": "N"
+        },
+        {
+          "type": "tank",
+          "x": 2,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "N..W....E..E..S..E..E..N..E..E..S..W..W..S..W..N..N..N..S..W..W..W..E..E..S..S....N..N..E..E..E..E..N..N"
+    },
+    {
+      "id": "epoxy_g_95",
+      "number": 95,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_95.title",
+      "password": "DUOS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#.....######",
+        "#.###.######",
+        "#.##E.######",
+        "#.....######",
+        "###...####.#",
+        "###.#......#",
+        "####......##",
+        "####.......#",
+        "#########.##"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "rail_se"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "rail_sw"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "rail_ne"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "rail_switch_b"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "rail_nw"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 10,
+          "y": 5,
+          "id": "button_green"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "turn_plate_ccw"
+        },
+        {
+          "x": 10,
+          "y": 8,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 9,
+          "y": 9,
+          "id": "laser_emitter_n"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 6,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 6,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..N..E..E..S..W..N..W..S..W..S..E..E..E..N..N..E..E..E..N..S..W..S..W..W..S..E........................N..N..W..W..W..N..W..N..N"
+    },
+    {
+      "id": "epoxy_g_96",
+      "number": 96,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_96.title",
+      "password": "FIVE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "####...####",
+        "###......E#",
+        "#......####",
+        "####...####",
+        "######.####",
+        "######.####",
+        "######.####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "puppet_control"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "fire"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 3,
+          "dir": "N"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 4,
+          "y": 3,
+          "dir": "N"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "puppet",
+          "x": 1,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SESENWNNEWEEWSWWSESENWNENWEESSSNNEEE"
+    },
+    {
+      "id": "epoxy_g_97",
+      "number": 97,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_97.title",
+      "password": "NINE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##############",
+        "#####-########",
+        "#####........#",
+        "#..........E##",
+        "#...#.....####",
+        "##############",
+        "###....#######",
+        "######.#######",
+        "######.#######",
+        "##############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 10,
+          "y": 2,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 11,
+          "y": 2,
+          "id": "fire"
+        },
+        {
+          "x": 12,
+          "y": 2,
+          "id": "pressure_plate_yellow"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "hold_door_red_open"
+        },
+        {
+          "x": 10,
+          "y": 3,
+          "id": "hold_door_yellow_closed"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "rail_sw"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 6,
+          "y": 8,
+          "id": "button_green"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 6,
+          "y": 3,
+          "dir": "W"
+        },
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 6,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "N..W..W..W..W..S..W..W..N..E..E..E..E..S..E..N..E..S..E..E..N..W..W..W..W..W..E..N..N.........S..E..E..E..E..E..S..E"
+    },
+    {
+      "id": "epoxy_g_98",
+      "number": 98,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_98.title",
+      "password": "TENS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "###......I.#",
+        "#...####.#.#",
+        "#...####.#E#",
+        "#...####..##",
+        "#....I2#.###",
+        "#...##...###",
+        "######.#####",
+        "######.#####",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 10,
+          "y": 1,
+          "id": "rail_switch_b"
+        },
+        {
+          "x": 10,
+          "y": 2,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "id": "button_green"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "button_green"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "fire"
+        },
+        {
+          "x": 6,
+          "y": 8,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 5,
+          "dir": "N"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "S..E..S..W..E..E..N..W..N..N..N..E..S..W..S..S..E..N..N..N..S..S..S..E..E.............E..E..N..N..E..W..N..N..N..E..S..S"
+    },
+    {
+      "id": "epoxy_g_99",
+      "number": 99,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_99.title",
+      "password": "MOVE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##############",
+        "####.#########",
+        "##...#..######",
+        "#..#.#..######",
+        "#........#####",
+        "#...##..######",
+        "#...###....###",
+        "###.###.#.####",
+        "###.........E#",
+        "##############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "force_n"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "rail_junction"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "force_e"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "rail_junction"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "force_e"
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 7,
+          "y": 7,
+          "id": "force_s"
+        },
+        {
+          "x": 10,
+          "y": 8,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 11,
+          "y": 8,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 5,
+          "dir": "N"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 3,
+          "y": 5,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "railTracks": [
+        {
+          "x": 4,
+          "y": 4,
+          "mask": 24,
+          "active": 4
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "mask": 33,
+          "active": 5
+        }
+      ],
+      "solution": "WNWNEEENWWSSEENSENSSNWWWWNNNWNEENNNESSSSNEEEEE"
+    },
+    {
+      "id": "epoxy_g_100",
+      "number": 100,
+      "theme": "cyber_neon",
+      "titleKey": "station.levels.level_100.title",
+      "password": "SENT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "###############",
+        "#......##E#####",
+        "#.##.#.##.....#",
+        "#......##...#.#",
+        "#.......#.#.###",
+        "#..###....#.###",
+        "#..###.########",
+        "###############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "force_e"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "rail_ne"
+        },
+        {
+          "x": 10,
+          "y": 2,
+          "id": "rail_ew"
+        },
+        {
+          "x": 11,
+          "y": 2,
+          "id": "rail_switch_b"
+        },
+        {
+          "x": 13,
+          "y": 2,
+          "id": "rail_sw"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "fire"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "turn_plate_cw"
+        },
+        {
+          "x": 10,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 13,
+          "y": 3,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "id": "force_n"
+        },
+        {
+          "x": 11,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "fire"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "button_green"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "arrow_block_one",
+          "x": 4,
+          "y": 3,
+          "dir": "E"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "arrow_block_corner",
+          "x": 2,
+          "y": 5,
+          "dir": "N"
+        },
+        {
+          "type": "tank",
+          "x": 11,
+          "y": 5,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "S..S..E..N..N..E..E..E..W..W..W..W..N..E..E..E..W..W..W..N..N..E..E..E..E..S..S..S..........E..S..E..E..N..E..E..N..W..W..N"
+    }
+  ]
+}

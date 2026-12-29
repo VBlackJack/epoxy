@@ -81,6 +81,8 @@ export const CONFIG_ENDPOINTS = {
   VOLCANO_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/volcano-campaign.json`,
   MARSH_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/marsh-levels.json`,
   MARSH_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/marsh-campaign.json`,
+  STATION_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/station-levels.json`,
+  STATION_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/station-campaign.json`,
   TUTORIAL_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/tutorial-levels.json`,
   TUTORIAL_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/tutorial-campaign.json`,
   TEMPLATES: `${ENV_CONFIG.CONFIG_BASE_URL}/templates.json`
@@ -153,6 +155,8 @@ export const BUILTIN_PACK_IDS = {
   VOLCANO: 'epoxy_volcano',
   /** Sixth campaign chapter, set in a marsh: slime, flippers, swimmers, turtles, dams of earth and a wall follower. */
   MARSH: 'epoxy_marsh',
+  /** Seventh campaign chapter, set in a station: wagons, turntables, couplings, rails, points, suction boots and track junctions. */
+  STATION: 'epoxy_station',
   /** The tutorial, a room per mechanic: listed only while Playtest mode is on, until it is shown to everyone. */
   TUTORIAL: 'epoxy_tutorial',
   CUSTOM: 'epoxy_custom',
@@ -189,6 +193,9 @@ export const VOLCANO_LEVEL_ID_PREFIX = 'epoxy_v_';
 /** Prefix every level id of the marsh pack carries, so its records never collide with other packs. */
 export const MARSH_LEVEL_ID_PREFIX = 'epoxy_m_';
 
+/** Prefix every level id of the station pack carries, so its records never collide with other packs. */
+export const STATION_LEVEL_ID_PREFIX = 'epoxy_g_';
+
 /** Prefix every tutorial level id carries, so its records never collide with other packs. */
 export const TUTORIAL_LEVEL_ID_PREFIX = 'epoxy_t_';
 
@@ -199,7 +206,8 @@ export const CAMPAIGN_CHAPTER_PACK_IDS: readonly string[] = [
   BUILTIN_PACK_IDS.OBSERVATORY,
   BUILTIN_PACK_IDS.WORKS,
   BUILTIN_PACK_IDS.VOLCANO,
-  BUILTIN_PACK_IDS.MARSH
+  BUILTIN_PACK_IDS.MARSH,
+  BUILTIN_PACK_IDS.STATION
 ];
 
 /** Packs listed and playable only while Playtest mode is on. */

@@ -1443,6 +1443,9 @@
       "marsh": {
         "label": "Campagne chapitre 6 : Le Marais"
       },
+      "station": {
+        "label": "Campagne chapitre 7 : La Gare"
+      },
       "cc2_default_name": {
         "label": "Niveaux CC2 importés"
       }
@@ -10254,6 +10257,352 @@
       },
       "level_100": {
         "title": "La couture"
+      }
+    }
+  },
+  "station": {
+    "chapter": {
+      "1": {
+        "title": "Les Wagons",
+        "subtitle": "Un wagon est un bloc qui n'avance que dans le sens de ses flèches."
+      },
+      "2": {
+        "title": "La Plaque tournante",
+        "subtitle": "Elle fait pivoter les flèches du wagon."
+      },
+      "3": {
+        "title": "La Rame",
+        "subtitle": "Les wagons qui se touchent s'attellent, et une seule poussée fait avancer toute la rame."
+      },
+      "4": {
+        "title": "La Voie ferrée",
+        "subtitle": "Le garde suit la voie jusqu'au premier obstacle, puis il s'endort."
+      },
+      "5": {
+        "title": "Les Aiguilles",
+        "subtitle": "Le bouton vert fait basculer l'aiguille avec tous les murs verts."
+      },
+      "6": {
+        "title": "Le Trottoir roulant",
+        "subtitle": "Avec les bottes ventouses, le tapis devient un sol pour toi seul."
+      },
+      "7": {
+        "title": "Les Voies croisées",
+        "subtitle": "À la jonction, tout ce qui entre ressort par l'autre bout de la voie."
+      },
+      "8": {
+        "title": "Le Compte des passages",
+        "subtitle": "L'aiguille automatique change de voie après chaque passage."
+      },
+      "9": {
+        "title": "La Gare de triage",
+        "subtitle": "Rien de nouveau : les habitudes de la gare se rencontrent."
+      },
+      "10": {
+        "title": "Le Grand Départ",
+        "subtitle": "Rien de nouveau : les grandes salles de la gare."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "Sens de la marche"
+      },
+      "level_2": {
+        "title": "Sans recul"
+      },
+      "level_3": {
+        "title": "Lignes sécantes"
+      },
+      "level_4": {
+        "title": "Côté couloir"
+      },
+      "level_5": {
+        "title": "Mauvaise direction"
+      },
+      "level_6": {
+        "title": "Derrière le wagon"
+      },
+      "level_7": {
+        "title": "Descente à la cave"
+      },
+      "level_8": {
+        "title": "Tenir le poste"
+      },
+      "level_9": {
+        "title": "Porte coulissante"
+      },
+      "level_10": {
+        "title": "La petite gare"
+      },
+      "level_11": {
+        "title": "Choisir son quai"
+      },
+      "level_12": {
+        "title": "Si loin, si droit"
+      },
+      "level_13": {
+        "title": "Petite manoeuvre"
+      },
+      "level_14": {
+        "title": "Bagage oublié"
+      },
+      "level_15": {
+        "title": "Deux clients, un guichet"
+      },
+      "level_16": {
+        "title": "La gare du lac"
+      },
+      "level_17": {
+        "title": "Série limitée"
+      },
+      "level_18": {
+        "title": "Contrôle des billets"
+      },
+      "level_19": {
+        "title": "Quatre plaques"
+      },
+      "level_20": {
+        "title": "Le dépôt"
+      },
+      "level_21": {
+        "title": "À bout de bras"
+      },
+      "level_22": {
+        "title": "Première classe"
+      },
+      "level_23": {
+        "title": "Deux colis à livrer"
+      },
+      "level_24": {
+        "title": "Attelage fragile"
+      },
+      "level_25": {
+        "title": "Changement de train"
+      },
+      "level_26": {
+        "title": "Service continu"
+      },
+      "level_27": {
+        "title": "Billet de groupe"
+      },
+      "level_28": {
+        "title": "Quelle locomotive ?"
+      },
+      "level_29": {
+        "title": "Tête et queue"
+      },
+      "level_30": {
+        "title": "Composition du train"
+      },
+      "level_31": {
+        "title": "Jusqu'où ira-t-il ?"
+      },
+      "level_32": {
+        "title": "Ligne en travaux"
+      },
+      "level_33": {
+        "title": "La ligne coupe la ville"
+      },
+      "level_34": {
+        "title": "Le chef de gare"
+      },
+      "level_35": {
+        "title": "Quelqu'un doit payer"
+      },
+      "level_36": {
+        "title": "Défense de traverser"
+      },
+      "level_37": {
+        "title": "Croisement gardé"
+      },
+      "level_38": {
+        "title": "Voie unique"
+      },
+      "level_39": {
+        "title": "Voie sans issue"
+      },
+      "level_40": {
+        "title": "Le premier réseau"
+      },
+      "level_41": {
+        "title": "Quelle voie ?"
+      },
+      "level_42": {
+        "title": "Direction : l'eau"
+      },
+      "level_43": {
+        "title": "Compagnon de voyage"
+      },
+      "level_44": {
+        "title": "Passage en gare"
+      },
+      "level_45": {
+        "title": "Deux départs"
+      },
+      "level_46": {
+        "title": "La salle d'attente"
+      },
+      "level_47": {
+        "title": "Trois voies, un bloc"
+      },
+      "level_48": {
+        "title": "Retenu à quai"
+      },
+      "level_49": {
+        "title": "La raquette"
+      },
+      "level_50": {
+        "title": "Le poste d'aiguillage"
+      },
+      "level_51": {
+        "title": "Bottes neuves"
+      },
+      "level_52": {
+        "title": "Face à face"
+      },
+      "level_53": {
+        "title": "Attention au départ"
+      },
+      "level_54": {
+        "title": "Le carrousel"
+      },
+      "level_55": {
+        "title": "Heure de pointe"
+      },
+      "level_56": {
+        "title": "Le quai d'en face"
+      },
+      "level_57": {
+        "title": "Ticket simple"
+      },
+      "level_58": {
+        "title": "Quai sans abri"
+      },
+      "level_59": {
+        "title": "À la source"
+      },
+      "level_60": {
+        "title": "L'escale"
+      },
+      "level_61": {
+        "title": "Au coin de la voie"
+      },
+      "level_62": {
+        "title": "Sortie encombrée"
+      },
+      "level_63": {
+        "title": "Tout droit ou rien"
+      },
+      "level_64": {
+        "title": "Effet de bande"
+      },
+      "level_65": {
+        "title": "Livraison à l'angle"
+      },
+      "level_66": {
+        "title": "À reculons"
+      },
+      "level_67": {
+        "title": "Courbe serrée"
+      },
+      "level_68": {
+        "title": "Virage imposé"
+      },
+      "level_69": {
+        "title": "La bonne flèche"
+      },
+      "level_70": {
+        "title": "Le grand croisement"
+      },
+      "level_71": {
+        "title": "Deux fois le même chemin"
+      },
+      "level_72": {
+        "title": "On se quitte ici"
+      },
+      "level_73": {
+        "title": "Les mains dans les poches"
+      },
+      "level_74": {
+        "title": "Ouvrir la marche"
+      },
+      "level_75": {
+        "title": "Voie réservée"
+      },
+      "level_76": {
+        "title": "La voie d'en face"
+      },
+      "level_77": {
+        "title": "Petit coup de pouce"
+      },
+      "level_78": {
+        "title": "Rappelé au dépôt"
+      },
+      "level_79": {
+        "title": "Pile ou face"
+      },
+      "level_80": {
+        "title": "Le grand compteur"
+      },
+      "level_81": {
+        "title": "Gare maritime"
+      },
+      "level_82": {
+        "title": "Porte à tambour"
+      },
+      "level_83": {
+        "title": "La cour des marchandises"
+      },
+      "level_84": {
+        "title": "Trois métiers"
+      },
+      "level_85": {
+        "title": "Feu de signalisation"
+      },
+      "level_86": {
+        "title": "Voiture couverte"
+      },
+      "level_87": {
+        "title": "Correspondance assurée"
+      },
+      "level_88": {
+        "title": "Ligne secondaire"
+      },
+      "level_89": {
+        "title": "Le transbordeur"
+      },
+      "level_90": {
+        "title": "Le grand triage"
+      },
+      "level_91": {
+        "title": "À l'embarquement"
+      },
+      "level_92": {
+        "title": "Un quai pour deux"
+      },
+      "level_93": {
+        "title": "Priorité à l'express"
+      },
+      "level_94": {
+        "title": "Trois gares"
+      },
+      "level_95": {
+        "title": "La boucle du nord"
+      },
+      "level_96": {
+        "title": "Quatre mains"
+      },
+      "level_97": {
+        "title": "Service réciproque"
+      },
+      "level_98": {
+        "title": "Givre en gare"
+      },
+      "level_99": {
+        "title": "L'aiguilleur"
+      },
+      "level_100": {
+        "title": "Dernier train pour la sortie"
       }
     }
   },
