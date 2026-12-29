@@ -477,6 +477,33 @@
       ],
       "outline": false
     },
+    "slime_native": {
+      "legend": {
+        "a": "acid.0",
+        "s": "acid.1",
+        "b": "acid.2",
+        "h": "acid.3"
+      },
+      "rows": [
+        "bbbbbbbbbbbbbbbb",
+        "bbbbssssbbbbbbbb",
+        "bbbshhhssbbbssbb",
+        "bbshhhhhasbshhab",
+        "bshhhhhhhasbsaab",
+        "bshhhhhhhaabbbbb",
+        "bshhhhhhhaabbbbb",
+        "bshhhhhhaaabbbbb",
+        "bbshhhhaaabbbbbb",
+        "bbbsaaaaabbbbbbb",
+        "bbbbbaaabbsssbbb",
+        "bbbbbbbbbshhhsbb",
+        "bbssbbbbbshhhabb",
+        "bshhabsasbshaabb",
+        "bbsaabbssbbaabbb",
+        "bbbbbbbbbbbbbbbb"
+      ],
+      "outline": false
+    },
     "dirt": {
       "rows": [
         "IJIJLIJJIJJLJJJJ",

@@ -5417,7 +5417,10 @@
       "name": "Fire Pit"
     },
     "slime": {
-      "name": "Toxic Slime"
+      "name": "Toxic Slime",
+      "desc": {
+        "label": "Kills the player and most monsters; a block pushed into it cleans it and disappears."
+      }
     },
     "ice": {
       "name": "Ice"

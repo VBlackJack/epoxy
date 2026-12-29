@@ -5417,7 +5417,10 @@
       "name": "Brasier"
     },
     "slime": {
-      "name": "Slime Toxique"
+      "name": "Slime Toxique",
+      "desc": {
+        "label": "Tue le joueur et la plupart des monstres ; un bloc qu'on y pousse le nettoie et disparaît."
+      }
     },
     "ice": {
       "name": "Glace"

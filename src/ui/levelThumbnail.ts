@@ -60,7 +60,7 @@ const TILE_PALETTE_KEYS: Readonly<Record<string, string>> = {
   hint: 'hintSign',
   water: 'waterDeep',
   fire: 'fireBase',
-  slime: 'slimeBase',
+  slime: 'acidBase',
   thief: 'thiefCloak',
   thief_keys: 'thiefKeysCloak',
   chip: 'chipBody',

@@ -21,7 +21,7 @@ import { BLUE_WALL_FAKE_TILE_ID, CC3D_PUSHED_BLOCK_ENTRY_COOLDOWN_TICKS, STEER_M
 import { turnClockwise } from '../lynx/directions';
 import { Direction, EntityDefinition, RuntimeEntity, TileDefinition } from '../types';
 import { isPushAllowed } from './epoxyArrowBlocks';
-import { padHoldsExit, placeEntity, slowsCountdowns } from './epoxyWorld';
+import { padHoldsExit, placeEntity, slowsCountdowns, slimeSplashColorKey } from './epoxyWorld';
 import { clearCooldown, countDown, raiseCooldown, setCountdown } from './cc3dCountdown';
 import { CC1_CHIP_ONLY_ITEMS, usesCc2Engine } from './ccRules';
 import { forceCycleArrival, rffActive, rffDefer, rffStepStart } from './epoxyForceCycle';
@@ -795,7 +795,7 @@ export function settleBlockArrival(ctx: EpoxyContext, block: RuntimeEntity, dir:
   if (tile.hazard === 'slime') {
     w.terrain[destY][destX] = tile.blockTransformsTo || FLOOR_TILE_ID;
     AudioManager.playSfx('splash');
-    ctx.emitVisual('splash', destX, destY, 'green');
+    ctx.emitVisual('splash', destX, destY, slimeSplashColorKey(tile));
     // A block the slime lists (CC2 slime: dirt and ice blocks; CC3D slime: dirt, ice and colour blocks) clears it and survives;
     // any other block is used up.
     if (tile.clearedByBlocks?.includes(block.type) !== true) {

@@ -20,6 +20,8 @@ import biomesManifest from './assets/biomes.json';
 import biomesUrl from './assets/biomes.webp';
 import heroesManifest from './assets/heroes.json';
 import heroesUrl from './assets/heroes.webp';
+import slimesManifest from './assets/slimes.json';
+import slimesUrl from './assets/slimes.webp';
 import terrainManifest from './assets/terrain.json';
 import terrainUrl from './assets/terrain.webp';
 import type { PaintedAtlas } from '../painted/atlasTypes';
@@ -28,6 +30,7 @@ import { createPaintedAtlasFrom, type PaintedSheets } from '../painted/rasterAtl
 export const DUNGEON_SHEETS: PaintedSheets = {
   terrain: { url: terrainUrl, manifest: terrainManifest },
   biomes: { url: biomesUrl, manifest: biomesManifest },
+  slimes: { url: slimesUrl, manifest: slimesManifest },
   heroes: { url: heroesUrl, manifest: heroesManifest }
 };
 
