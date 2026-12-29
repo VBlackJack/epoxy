@@ -53,6 +53,8 @@ const PARAMECIUM_CILIA = 12;
 const BLOB_LOBES = 8;
 const TEETH_COUNT = 4;
 const TANK_LINK_PITCH = 0.12;
+/** Light outline that keeps a dark body readable on the dark floor of the vector styles, in tiles. */
+const DARK_BODY_OUTLINE_WIDTH = 0.035;
 /** Eyes shift towards where they look by this fraction of their radius; pupils further. */
 const EYE_LOOK_SHIFT = 0.6;
 const EYE_PUPIL_SHIFT = 0.4;
@@ -179,6 +181,15 @@ export function paintArrowBlockArrow(env: PixelArtEnv, ctx: CanvasRenderingConte
   ctx.restore();
 }
 
+/** Strokes the current path as the light outline of a dark body, then puts the limb pen back. */
+function strokeDarkBody(ctx: CanvasRenderingContext2D, pal: Record<string, string>): void {
+  ctx.save();
+  ctx.strokeStyle = pal.eyeWhite;
+  ctx.lineWidth = DARK_BODY_OUTLINE_WIDTH;
+  ctx.stroke();
+  ctx.restore();
+}
+
 /**
  * Monsters are drawn in a unit square centred on the tile: x and y run from -0.5 to
  * 0.5 and "forward" is -y. Monsters that travel head first are rotated to face their
@@ -259,6 +270,7 @@ export function paintEntity(
       ctx.beginPath();
       ctx.ellipse(0, 0.08, 0.2, 0.27, 0, 0, FULL_TURN);
       ctx.fill();
+      if (isModern) strokeDarkBody(ctx, pal);
       ctx.beginPath();
       ctx.arc(0, -0.22, 0.12, 0, FULL_TURN);
       ctx.fill();
@@ -326,6 +338,11 @@ export function paintEntity(
       ctx.roundRect(0.21, -0.34, 0.17, 0.68, 0.04 * radius);
       ctx.fill();
       ctx.fillStyle = pal.monsterHighlight;
+      if (isModern) {
+        // The translucent highlight over the hull colour lightens the tracks without a colour of its own.
+        ctx.fill();
+        strokeDarkBody(ctx, pal);
+      }
       for (let ty = -0.3 + (frame * TANK_LINK_PITCH) / 2; ty < 0.32; ty += TANK_LINK_PITCH) {
         ctx.fillRect(-0.37, ty, 0.15, 0.025);
         ctx.fillRect(0.22, ty, 0.15, 0.025);
@@ -334,6 +351,7 @@ export function paintEntity(
       ctx.beginPath();
       ctx.roundRect(-0.22, -0.28, 0.44, 0.58, 0.08 * radius);
       ctx.fill();
+      if (isModern) strokeDarkBody(ctx, pal);
       ctx.fillStyle = pal.tankHull;
       ctx.fillRect(-0.045, -0.46, 0.09, 0.4);
       ctx.beginPath();

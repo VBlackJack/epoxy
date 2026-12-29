@@ -100,9 +100,9 @@ tile sign_chip_only closed=true shadowMask=128 hash=1 d1a27038b30db047
 tile sign_melinda_only closed=true isolated 0f673a71726a6d6e
 tile sign_melinda_only closed=true shadowMask=65 hash=1 f5fb88efc0c4e359
 tile sign_melinda_only closed=true shadowMask=128 hash=1 806d31c633142981
-tile recessed_wall closed=true isolated 51a6e12fb97fcf03
-tile recessed_wall closed=true shadowMask=65 hash=1 b92f581ba83bffd3
-tile recessed_wall closed=true shadowMask=128 hash=1 0bf9b44460340f81
+tile recessed_wall closed=true isolated 9b3c75c9b92e46e8
+tile recessed_wall closed=true shadowMask=65 hash=1 686ba14d3099f0dd
+tile recessed_wall closed=true shadowMask=128 hash=1 ac72b37ed260ffba
 tile blue_wall_real closed=true isolated 31437b3ae47094fa
 tile blue_wall_real closed=true shadowMask=65 hash=1 159e1895ed93c292
 tile blue_wall_real closed=true shadowMask=128 hash=1 c3270318b3c18342
@@ -506,12 +506,12 @@ tile flame_jet_off closed=true shadowMask=128 hash=1 55904f6662a051bf
 tile flame_jet_on closed=true isolated ea627443780a7c22
 tile flame_jet_on closed=true shadowMask=65 hash=1 db5c57257f62456a
 tile flame_jet_on closed=true shadowMask=128 hash=1 4e538834c3163b3c
-tile toggle_wall_closed closed=true isolated fec46c14a5926911
-tile toggle_wall_closed closed=true shadowMask=65 hash=1 10ba6c3d59942cd8
-tile toggle_wall_closed closed=true shadowMask=128 hash=1 4fd01f49575caf6c
-tile toggle_wall_open closed=true isolated 0dfba4b62de4907b
-tile toggle_wall_open closed=true shadowMask=65 hash=1 9c73663bfff4956c
-tile toggle_wall_open closed=true shadowMask=128 hash=1 cd0ce88e79f1c87e
+tile toggle_wall_closed closed=true isolated 61df20612146a12f
+tile toggle_wall_closed closed=true shadowMask=65 hash=1 92778fe9fde378d5
+tile toggle_wall_closed closed=true shadowMask=128 hash=1 d7115d89ab43309e
+tile toggle_wall_open closed=true isolated 8e90eb5a6e901c69
+tile toggle_wall_open closed=true shadowMask=65 hash=1 e59f15d6a2b1f6ea
+tile toggle_wall_open closed=true shadowMask=128 hash=1 7c50638e2ec24128
 tile teleport closed=true isolated 328fe200598f58cf
 tile teleport closed=true shadowMask=65 hash=1 5a1e5589a4908274
 tile teleport closed=true shadowMask=128 hash=1 65472fb0ea0901b1

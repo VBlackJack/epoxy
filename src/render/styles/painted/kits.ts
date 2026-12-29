@@ -30,7 +30,7 @@ export const PAINTED_KITS: Readonly<Record<RasterAtlasId, PaintedKit>> = {
       wallFront: biomeCell(cells, biome, 'wall_front')
     }),
     sheetCell: 'crypt_floor',
-    extraCells: false,
+    extraCells: true,
     marks: { ironBar: IRON_BAR, ringTone: 'main' },
     exitBreath: { x: 0.62, y: 0.22, radius: 0.6, mean: 0.2, swing: 0.16, color: '#ffd58a' }
   },

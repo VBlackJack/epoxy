@@ -635,14 +635,14 @@ editor entity over floor turret_fixed 27199554ea334e76
 editor entity over floor turret_cw bc7c4e4bfb236c1b
 editor entity over floor turret_ccw 3e2b7bda8d360921
 editor entity over floor turret_multi ac3d645a70ffd7a0
-editor entity over floor bug fadb3798ed5a9e67
+editor entity over floor bug 668b94b519e893a1
 editor entity over floor paramecium 5ca28ad883ddc9da
 editor entity over floor pink_ball 9a4b4e454221a7e6
 editor entity over floor walker 8d67286f432911aa
 editor entity over floor teeth 06a5d09f3d150b64
 editor entity over floor glider 5916cf07cd2d3570
 editor entity over floor fireball 456ceb2d1ee080fe
-editor entity over floor tank 049cf0d913ba7bd4
+editor entity over floor tank a43e20181060eef8
 editor entity over floor blob 25e8958a75499e43
 editor entity over floor color_block_red 8c76f2dad091df4d
 editor entity over floor color_block_green 9f0e8fc4d1282686
