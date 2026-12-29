@@ -480,6 +480,7 @@ export class PixelRenderer {
     pal: () => this.pal(),
     settings: () => this.getSettings(),
     isHdVector: () => this.isHdVector(),
+    closedTrackAlpha: () => this.descriptor().closedTrackAlpha,
     glow: () => this.descriptor().glow,
     railDrawCells: () => this.railDrawCells,
     blockCellsWidth: () => this.blockCellsWidth,

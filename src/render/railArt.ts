@@ -46,8 +46,10 @@ const OUTLINE_WIDTH = 0.035;
 const CAP_LENGTH = 0.46;
 const CAP_WIDTH = 0.08;
 const CAP_INSET = 0.07;
-/** Opacity of the other form of a rail switch. */
+/** Opacity of the closed track of points (the other form of a rail switch, the resting tracks of a track cell). */
 export const RAIL_OTHER_FORM_ALPHA = 0.3;
+/** The same, for the styles whose floor hides the faint form. */
+export const RAIL_OTHER_FORM_CLEAR_ALPHA = 0.5;
 /** Thinnest line drawn, in pixels. */
 const MIN_LINE_PX = 1;
 /** Blur radius of the neon glow, in tiles. */
@@ -66,6 +68,8 @@ export interface RailPaintOptions {
   readonly crisp?: boolean;
   /** Soft glow around the current form (the neon styles). */
   readonly glow?: string;
+  /** Opacity of the closed track; RAIL_OTHER_FORM_ALPHA when the style asks for none. */
+  readonly otherFormAlpha?: number;
 }
 
 const ALL_SIDES: readonly Direction[] = ['N', 'E', 'S', 'W'];
@@ -197,7 +201,7 @@ export function paintRailPiece(
   const differs = otherSides !== undefined && otherSides.some((side) => !sides.includes(side));
   ctx.save();
   if (differs) {
-    ctx.globalAlpha = RAIL_OTHER_FORM_ALPHA;
+    ctx.globalAlpha = options.otherFormAlpha ?? RAIL_OTHER_FORM_ALPHA;
     // Only the track of the other form: its buffers would fight the current form's.
     paintForm(ctx, x, y, size, otherSides, [], colours, crisp);
     ctx.globalAlpha = 1;
@@ -245,7 +249,7 @@ export function paintRailJunction(
   }
   ctx.save();
   if (faded.length > 0) {
-    ctx.globalAlpha = RAIL_OTHER_FORM_ALPHA;
+    ctx.globalAlpha = options.otherFormAlpha ?? RAIL_OTHER_FORM_ALPHA;
     for (const track of faded) paintForm(ctx, x, y, size, RAIL_TRACK_SIDES[track], [], colours, crisp);
     ctx.globalAlpha = 1;
   }

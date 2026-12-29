@@ -344,12 +344,12 @@ tile rail_sw closed=true shadowMask=128 hash=1 bc0884642d739c5f
 tile rail_nw closed=true isolated db8bf468a876c79a
 tile rail_nw closed=true shadowMask=65 hash=1 3df270f892137a45
 tile rail_nw closed=true shadowMask=128 hash=1 2672ba52dd263b91
-tile rail_switch_a closed=true isolated cef6ab22d0a8d90f
-tile rail_switch_a closed=true shadowMask=65 hash=1 d3c8d808f3b5781a
-tile rail_switch_a closed=true shadowMask=128 hash=1 f7383dbaabf7cd6b
-tile rail_switch_b closed=true isolated 7512a321a0feda4b
-tile rail_switch_b closed=true shadowMask=65 hash=1 404d48374a6b98a6
-tile rail_switch_b closed=true shadowMask=128 hash=1 de42b80ef53a885b
+tile rail_switch_a closed=true isolated 7259d9bf29e9f23a
+tile rail_switch_a closed=true shadowMask=65 hash=1 335045cd80b2a40a
+tile rail_switch_a closed=true shadowMask=128 hash=1 e938b185b488ec3a
+tile rail_switch_b closed=true isolated cb3231a55df3d842
+tile rail_switch_b closed=true shadowMask=65 hash=1 1a835442fa1ea666
+tile rail_switch_b closed=true shadowMask=128 hash=1 b1948fb9f8675215
 tile transmogrifier closed=true isolated 974ba69bef6d4ad7
 tile transmogrifier closed=true shadowMask=65 hash=1 38f30ee035e86d8a
 tile transmogrifier closed=true shadowMask=128 hash=1 5cf4f205f3cb7bb5
