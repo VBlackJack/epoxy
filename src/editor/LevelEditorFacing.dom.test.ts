@@ -37,6 +37,7 @@ let editor: LevelEditor;
 let canvas: HTMLCanvasElement;
 let drawEntity: ReturnType<typeof vi.fn>;
 let renderIcon: ReturnType<typeof vi.fn>;
+let look: string;
 
 const noopContext = (): CanvasRenderingContext2D =>
   new Proxy(() => undefined, { get: () => noopContext(), set: () => true, apply: () => undefined }) as unknown as CanvasRenderingContext2D;
@@ -111,10 +112,11 @@ beforeEach(() => {
   canvas = byId<HTMLCanvasElement>('editor-canvas');
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => noopContext()) as unknown as HTMLCanvasElement['getContext']);
   canvas.setPointerCapture = () => undefined;
+  look = 'look';
   drawEntity = vi.fn();
   renderIcon = vi.fn((kind: string, id: string, dir?: string) => `data:,${kind}-${id}-${dir ?? 'default'}`);
   const renderer = {
-    getAppearanceKey: vi.fn(() => 'look'),
+    getAppearanceKey: vi.fn(() => look),
     renderIconToDataUrl: renderIcon,
     drawTile: vi.fn(),
     drawItem: vi.fn(),
@@ -133,6 +135,28 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   await LevelPackStorage.closeConnection();
+});
+
+describe('palette icons and the graphics style', () => {
+  const entityIcons = (): string[] =>
+    Array.from(document.querySelectorAll<HTMLImageElement>('#editor-palette-grid [data-brush-kind="entity"] img'), (img) => img.getAttribute('src') ?? '');
+  const showCreatures = (): void => {
+    const tab = t(ConfigRegistry.getTiles().categories.find((cat) => cat.id === 'entities')!.i18nKey);
+    Array.from(document.querySelectorAll<HTMLButtonElement>('#editor-category-tabs button'))
+      .find((button) => button.textContent === tab)!
+      .click();
+  };
+
+  it('draws the creature icons again when the editor is entered after a style change made in play', () => {
+    renderIcon.mockImplementation((kind: string, id: string) => `data:,${look}-${kind}-${id}`);
+    editor.buildUI();
+    showCreatures();
+    expect(entityIcons().length).toBeGreaterThan(0);
+    look = 'other';
+    editor.onEnter();
+    showCreatures();
+    expect(entityIcons().every((src) => src.startsWith('data:,other-'))).toBe(true);
+  });
 });
 
 describe('facing and clone templates in the editor', () => {

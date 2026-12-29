@@ -417,8 +417,13 @@ function paintGlass(ctx: CanvasRenderingContext2D, size: number, art: Art, segme
   ctx.restore();
 }
 
-/** Fills the stone path already traced with its wash, then with ink hatching when the art has ink. */
-function fillMirrorStone(ctx: CanvasRenderingContext2D, size: number, art: Art): void {
+/**
+ * Fills the stone path traced by `trace` with its wash, then with ink hatching when the art has ink.
+ * The hatching replaces the current path, which save and restore do not keep, so the stone is traced
+ * again for the outline that follows.
+ */
+function fillMirrorStone(ctx: CanvasRenderingContext2D, size: number, art: Art, trace: () => void): void {
+  trace();
   const frame = art.mirror.frame;
   ctx.fillStyle = art.ink ? frame.base : linear(ctx, 0, 0, size, size, [[0, frame.light], [1, frame.base]]);
   ctx.fill();
@@ -427,6 +432,7 @@ function fillMirrorStone(ctx: CanvasRenderingContext2D, size: number, art: Art):
     ctx.clip();
     paintHatching(ctx, size, BLOCK_CELL, { x: 0, y: 0, w: size, h: size }, art.ink.hatch);
     ctx.restore();
+    trace();
   }
 }
 
@@ -449,8 +455,7 @@ function tracePanel(ctx: CanvasRenderingContext2D, size: number): void {
 export function paintMirror(ctx: CanvasRenderingContext2D, size: number, art: Art, axis: MirrorAxis): void {
   const inset = size * MIRROR.inset;
   const side = size - inset * 2;
-  roundRect(ctx, inset, inset, side, side, size * MIRROR.corner);
-  fillMirrorStone(ctx, size, art);
+  fillMirrorStone(ctx, size, art, () => roundRect(ctx, inset, inset, side, side, size * MIRROR.corner));
   strokeMirrorStone(ctx, size, art);
   ctx.save();
   tracePanel(ctx, size);
@@ -467,10 +472,11 @@ export function paintMirror(ctx: CanvasRenderingContext2D, size: number, art: Ar
 
 /** A one-sided mirror: stone backing in the corner opposite its reflecting corner, the glass on the diagonal. */
 export function paintOneSidedMirror(ctx: CanvasRenderingContext2D, size: number, art: Art, front: MirrorCorner): void {
-  ctx.beginPath();
-  mirrorBackingTriangle(front, size).forEach(([px, py], index) => (index === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
-  ctx.closePath();
-  fillMirrorStone(ctx, size, art);
+  fillMirrorStone(ctx, size, art, () => {
+    ctx.beginPath();
+    mirrorBackingTriangle(front, size).forEach(([px, py], index) => (index === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+    ctx.closePath();
+  });
   strokeMirrorStone(ctx, size, art);
   paintGlass(ctx, size, art, mirrorGlassSegment(MIRROR_FRONT_AXIS[front], size, MIRROR.inset));
 }

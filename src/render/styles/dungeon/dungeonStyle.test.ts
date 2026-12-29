@@ -45,6 +45,7 @@ import type { AtlasManifest, PaintedAtlas, RasterCells } from '../painted/atlasT
 import biomes from './assets/biomes.json';
 import heroes from './assets/heroes.json';
 import slimes from './assets/slimes.json';
+import extras from './assets/extras.json';
 import terrain from './assets/terrain.json';
 import { WALL_FRONT_SHARE, WALL_RELIEF, wallLift, wallLight } from '../painted/surface';
 import { createPaintedAtlasFrom, RasterAtlasLoader, RasterCellCache, type AtlasImage, type PaintedSheets } from '../painted/rasterAtlas';
@@ -522,6 +523,11 @@ const dungeonArt = () => ConfigRegistry.getGame().runewardArtVariants!.dungeon;
 const paintEnv = (): RunewardPaintEnv => ({ timeTick: 0, signalPowered: false, reducedMotion: true, cache: new Map(), art: dungeonArt() });
 const FACINGS = ['S', 'N', 'W', 'E'] as const;
 const MIRRORS = ['mirror_chip', 'mirror_melinda'];
+/** Optional cells the painters know but Dungeon has no picture for: each keeps its code drawing. */
+const UNPAINTED_OPTIONAL_CELLS = [
+  'sand', 'steel_wall', 'transmogrifier', 'thief_keys', 'charge', 'charge_lit', 'toll_token',
+  ...['skitter', 'rover'].flatMap((name) => ['S', 'N', 'W', 'E'].map((dir) => `${name}_${dir}`))
+];
 
 type Kind = 'tiles' | 'items' | 'entities';
 
@@ -568,11 +574,33 @@ describe('dungeon objects, items and creatures', () => {
         for (const dir of FACINGS) for (const name of objectCells(painted(tables, kind, id, dir))) names.add(name);
       }
     }
-    for (const name of names) expect([...Object.keys(terrain.cells), ...Object.keys(slimes.cells)]).toContain(name);
+    const known = [...Object.keys(terrain.cells), ...Object.keys(slimes.cells), ...Object.keys(extras.cells), ...UNPAINTED_OPTIONAL_CELLS];
+    for (const name of names) expect(known).toContain(name);
     for (const name of Object.keys(terrain.cells)) {
       const facing = /^(.*)_[SNWE]$/.exec(name);
       if (facing) for (const dir of FACINGS) expect(names).toContain(`${facing[1]}_${dir}`);
     }
+  });
+
+  it('draws no cell that its sheets do not hold', () => {
+    const held = new Set([terrain, biomes, slimes, extras, heroes].flatMap((manifest) => Object.keys(manifest.cells)));
+    const all = stubAtlas().cells;
+    const absent = new Set<string>();
+    const tables = composeDungeonPainters({
+      version: '1',
+      has: (name) => held.has(name),
+      draw: (ctx, name, x, y, size, options) => {
+        if (held.has(name)) return all.draw(ctx, name, x, y, size, options);
+        absent.add(name);
+        return false;
+      }
+    });
+    for (const kind of ['tiles', 'items', 'entities'] as const) {
+      for (const id of Object.keys(tables[kind])) {
+        for (const dir of FACINGS) painted(tables, kind, id, dir);
+      }
+    }
+    expect([...absent]).toEqual([]);
   });
 
   it('paints each id with its cell, look-alikes included', () => {

@@ -1,0 +1,29 @@
+{
+ "cell": 96,
+ "width": 416,
+ "height": 104,
+ "cells": {
+  "turtle": [
+   4,
+   4
+  ],
+  "puppet": [
+   108,
+   4
+  ],
+  "slow_time": [
+   212,
+   4
+  ],
+  "boots_eye": [
+   316,
+   4
+  ]
+ },
+ "luminance": {
+  "turtle": 0.138,
+  "puppet": 0.1676,
+  "slow_time": 0.164,
+  "boots_eye": 0.0678
+ }
+}

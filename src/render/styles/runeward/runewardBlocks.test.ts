@@ -140,6 +140,26 @@ function definitionOf(id: string): NonNullable<ReturnType<typeof ConfigRegistry.
   return def;
 }
 
+/**
+ * Points of the paths stroked while no clip is set that lie outside the cell. A path is not part of the
+ * state that save and restore keep, so a stroke that follows the hatching can paint its lines unclipped.
+ */
+function strokedOutsideCell(lines: readonly string[]): number[] {
+  const outside: number[] = [];
+  const clipped: boolean[] = [false];
+  let path: number[] = [];
+  for (const line of lines) {
+    const [name, args = ''] = line.slice(0, -1).split('(');
+    if (name === 'save') clipped.push(clipped[clipped.length - 1]);
+    else if (name === 'restore') clipped.pop();
+    else if (name === 'clip') clipped[clipped.length - 1] = true;
+    else if (name === 'beginPath') path = [];
+    else if (name === 'moveTo' || name === 'lineTo') path.push(...args.split(', ').map(Number));
+    else if (name === 'stroke' && !clipped[clipped.length - 1]) outside.push(...path.filter((value) => value < 0 || value > TILE));
+  }
+  return outside;
+}
+
 describe('Runeward block painters', () => {
   beforeAll(() => {
     loadTestConfigs();
@@ -334,6 +354,14 @@ describe('Runeward block painters', () => {
           const log = entityLog(`one_sided_mirror_${front.toLowerCase()}`, 'N', art);
           const run = [`moveTo(${printed(segment.x0)}, ${printed(segment.y0)})`, `lineTo(${printed(segment.x1)}, ${printed(segment.y1)})`];
           expect(containsRun(log, run)).toBe(true);
+        }
+      }
+    });
+
+    it('keeps the ink hatching of the stone of every mirror inside its cell', () => {
+      for (const id of [...MIRROR_IDS, ...ONE_SIDED.map((c) => `one_sided_mirror_${c.toLowerCase()}`)]) {
+        for (const [, art] of variants()) {
+          expect(strokedOutsideCell(entityLog(id, 'N', art))).toEqual([]);
         }
       }
     });

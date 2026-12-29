@@ -17,7 +17,9 @@
 /** The painted sheets of the dungeon style. The only module that imports the images: workers must never reach it. */
 
 import biomesManifest from './assets/biomes.json';
+import extrasManifest from './assets/extras.json';
 import biomesUrl from './assets/biomes.webp';
+import extrasUrl from './assets/extras.webp';
 import heroesManifest from './assets/heroes.json';
 import heroesUrl from './assets/heroes.webp';
 import slimesManifest from './assets/slimes.json';
@@ -30,6 +32,7 @@ import { createPaintedAtlasFrom, type PaintedSheets } from '../painted/rasterAtl
 export const DUNGEON_SHEETS: PaintedSheets = {
   terrain: { url: terrainUrl, manifest: terrainManifest },
   biomes: { url: biomesUrl, manifest: biomesManifest },
+  extras: { url: extrasUrl, manifest: extrasManifest },
   slimes: { url: slimesUrl, manifest: slimesManifest },
   heroes: { url: heroesUrl, manifest: heroesManifest }
 };

@@ -1,3 +1,3 @@
-scene lynx_lcd frame 0 6844329c2d5de89a
-scene lynx_lcd frame 1 371fc062faf2bd47
-scene lynx_lcd frame 2 ff6ea9b53a5f1005
+scene lynx_lcd frame 0 396db961a42b40b6
+scene lynx_lcd frame 1 a12fef27f8e8197f
+scene lynx_lcd frame 2 6de04b0e72349d0d

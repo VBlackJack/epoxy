@@ -74,6 +74,8 @@ const CREATURES: Readonly<Record<string, boolean>> = {
 const EXTRA_CREATURES: Readonly<Record<string, boolean>> = { skitter: false };
 /** The monster drawn as a look-alike that has art of its own on a sheet with extra cells. */
 const ROVER_TYPE = 'rover';
+/** The puppet is one picture for its four facings, in the cell of its own name. */
+const PUPPET_TYPE = 'puppet';
 /** The timid teeth has art of its own, so it replaces the dotted look-alike. */
 const TIMID_TEETH = { type: 'timid_teeth', cell: 'teeth_shy' } as const;
 const BLOCKS: readonly string[] = ['dirt_block', 'ice_block'];
@@ -538,7 +540,18 @@ function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
   // Applied after the look-alikes: the ghost stays one, drawn from the wisp; the timid teeth have art of their own.
   allEntities[TIMID_TEETH.type] = creature(TIMID_TEETH.type, TIMID_TEETH.cell, false, allEntities[TIMID_TEETH.type]);
 
-  if (kit.extraCells) allEntities[ROVER_TYPE] = creature(ROVER_TYPE, ROVER_TYPE, false, allEntities[ROVER_TYPE]);
+  if (kit.extraCells) {
+    allEntities[ROVER_TYPE] = creature(ROVER_TYPE, ROVER_TYPE, false, allEntities[ROVER_TYPE]);
+    const puppet = allEntities[PUPPET_TYPE];
+    allEntities[PUPPET_TYPE] = (ctx, dir, x, y, size, env) => {
+      if (!cells.has(PUPPET_TYPE)) return puppet(ctx, dir, x, y, size, env);
+      ctx.save();
+      ctx.translate(x, y);
+      groundShadow(ctx, size, env.art);
+      cells.draw(ctx, PUPPET_TYPE, 0, bob(env, size), size);
+      ctx.restore();
+    };
+  }
 
   // The sleeping lurker stays a code drawing: a crack with two dim embers, readable on every painted floor.
   const crackFallback = base.entities[DORMANT_LURKER_TYPE];

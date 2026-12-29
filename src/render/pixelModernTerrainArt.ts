@@ -82,6 +82,24 @@ const WALL_RIM_ALPHA = 0.55;
 const WALL_PANEL_EVERY = 3;
 /** Block target mark, in tile units: ring inset from the cell edge, ring width, centre dot radius. */
 export const BLOCK_TARGET_MARK = { ringInset: 0.26, ringWidth: 0.08, dotRadius: 0.1 };
+/**
+ * Colour toggle walls, in tile units. Closed: a full plate, its ring and upright bars. Open: a post at
+ * each side edge and the retracted bars as stubs at the top, the middle left to the floor.
+ */
+const TOGGLE_WALL_MARK = {
+  plateInset: 0.04,
+  ringInset: 0.1,
+  ringWidth: 0.07,
+  corner: 0.12,
+  barCentres: [0.3, 0.5, 0.7],
+  barWidth: 0.11,
+  barInset: 0.18,
+  postWidth: 0.14,
+  stubLength: 0.18,
+  glintWidth: 0.04
+} as const;
+/** Wall that rises once left, in tile units: a flat plate with a border and one inward triangle per side. */
+const RECESSED_WALL_MARK = { inset: 0.08, corner: 0.06, borderWidth: 0.06, base: 0.16, halfWidth: 0.16, depth: 0.18 } as const;
 /** Force floor arrows scroll over this span (tile fraction) at this speed (tile fraction per frame). */
 const FORCE_SCROLL_SPAN_TILE = 0.15;
 const FORCE_SCROLL_SPEED_TILE = 0.015;
@@ -130,6 +148,86 @@ function wallCornerRadii(wallMask: number, radius: number): [number, number, num
     openS && openE ? radius : 0,
     openS && openW ? radius : 0
   ];
+}
+
+/** A flat floor plate, not yet a wall: a border and four triangles pointing to the middle. */
+function drawModernRecessedWall(ctx: CanvasRenderingContext2D, pal: Record<string, string>, x: number, y: number, size: number): void {
+  const mark = RECESSED_WALL_MARK;
+  const inset = size * mark.inset;
+  ctx.fillStyle = pal.modernRecessedFill;
+  roundRectPath(ctx, x + inset, y + inset, size - inset * 2, size - inset * 2, size * mark.corner);
+  ctx.fill();
+  ctx.strokeStyle = pal.modernWallAccent;
+  ctx.lineWidth = Math.max(1, size * mark.borderWidth);
+  ctx.stroke();
+
+  const centre = size / 2;
+  const near = size * mark.base;
+  const tip = size * (mark.base + mark.depth);
+  const half = size * mark.halfWidth;
+  // Triangle of the north side, as offsets from the cell corner; the other sides swap or mirror them.
+  const north: readonly (readonly [number, number])[] = [[centre - half, near], [centre + half, near], [centre, tip]];
+  const sides = [
+    north,
+    north.map(([u, v]) => [u, size - v] as const),
+    north.map(([u, v]) => [v, u] as const),
+    north.map(([u, v]) => [size - v, u] as const)
+  ];
+  ctx.fillStyle = pal.modernWallAccent;
+  ctx.beginPath();
+  for (const side of sides) {
+    side.forEach(([u, v], index) => (index === 0 ? ctx.moveTo(x + u, y + v) : ctx.lineTo(x + u, y + v)));
+    ctx.closePath();
+  }
+  ctx.fill();
+}
+
+/** A closed colour toggle wall: a full plate, its ring and three thick upright bars. */
+function drawModernClosedToggleWall(
+  ctx: CanvasRenderingContext2D,
+  pal: Record<string, string>,
+  x: number,
+  y: number,
+  size: number,
+  blur: number
+): void {
+  const mark = TOGGLE_WALL_MARK;
+  const plate = size * mark.plateInset;
+  const ring = size * mark.ringInset;
+  ctx.fillStyle = pal.modernToggleBase;
+  roundRectPath(ctx, x + plate, y + plate, size - plate * 2, size - plate * 2, size * mark.corner);
+  ctx.fill();
+  ctx.save();
+  ctx.strokeStyle = pal.modernToggleRing;
+  ctx.fillStyle = pal.modernToggleRing;
+  ctx.shadowColor = pal.modernToggleRing;
+  ctx.shadowBlur = blur;
+  ctx.lineWidth = Math.max(1, size * mark.ringWidth);
+  roundRectPath(ctx, x + ring, y + ring, size - ring * 2, size - ring * 2, size * mark.corner);
+  ctx.stroke();
+  const top = size * mark.barInset;
+  for (const centre of mark.barCentres) {
+    ctx.fillRect(x + size * (centre - mark.barWidth / 2), y + top, size * mark.barWidth, size - top * 2);
+  }
+  ctx.restore();
+}
+
+/** An open colour toggle wall: the two posts and the stubs of the retracted bars. */
+function drawModernOpenToggleWall(ctx: CanvasRenderingContext2D, pal: Record<string, string>, x: number, y: number, size: number): void {
+  const mark = TOGGLE_WALL_MARK;
+  const plate = size * mark.plateInset;
+  const width = size * mark.postWidth;
+  const glint = size * mark.glintWidth;
+  for (const left of [x + plate, x + size - plate - width]) {
+    ctx.fillStyle = pal.modernToggleBase;
+    ctx.fillRect(left, y + plate, width, size - plate * 2);
+    ctx.fillStyle = pal.modernToggleRing;
+    ctx.fillRect(left + (width - glint) / 2, y + plate * 2, glint, size - plate * 4);
+  }
+  ctx.fillStyle = pal.modernToggleRing;
+  for (const centre of mark.barCentres) {
+    ctx.fillRect(x + size * (centre - mark.barWidth / 2), y + plate, size * mark.barWidth, size * mark.stubLength);
+  }
 }
 
 /** The diagonal gradient of the modern ice over the cell. */
@@ -330,12 +428,7 @@ export function drawModernTile(
       break;
 
     case 'recessed_wall': {
-      ctx.fillStyle = pal.modernRecessedFill;
-      roundRectPath(ctx, x + 5, y + 5, size - 10, size - 10, 4);
-      ctx.fill();
-      ctx.strokeStyle = pal.modernWallAccent;
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
+      drawModernRecessedWall(ctx, pal, x, y, size);
       break;
     }
 
@@ -660,27 +753,12 @@ export function drawModernTile(
     }
 
     case 'toggle_wall_closed': {
-      ctx.fillStyle = pal.modernToggleBase;
-      roundRectPath(ctx, x + 3, y + 3, size - 6, size - 6, 5);
-      ctx.fill();
-      ctx.save();
-      ctx.strokeStyle = pal.modernToggleRing;
-      ctx.shadowColor = pal.modernToggleRing;
-      ctx.shadowBlur = glow.soft;
-      ctx.lineWidth = 2.5;
-      roundRectPath(ctx, x + 5, y + 5, size - 10, size - 10, 4);
-      ctx.stroke();
-      ctx.restore();
+      drawModernClosedToggleWall(ctx, pal, x, y, size, glow.soft);
       break;
     }
 
     case 'toggle_wall_open': {
-      ctx.strokeStyle = pal.modernToggleOpen;
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 4]);
-      roundRectPath(ctx, x + 5, y + 5, size - 10, size - 10, 4);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      drawModernOpenToggleWall(ctx, pal, x, y, size);
       break;
     }
 

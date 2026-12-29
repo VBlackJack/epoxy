@@ -19,6 +19,8 @@ versions follow Semantic Versioning.
 
 ### Changed
 
+- In HD Neon and the styles based on it, toggle walls, the rising wall, guards and bugs are easier to read on a dark floor.
+- Painted pictures in the Dungeon style for the turtle, the puppet, the hourglass and the boots with an eye.
 - In levels made with Epoxy's own rules, the signal wires are now always shown in play, with an arrow at the end they act on, even when a block sits on an end; imported Chip's Challenge levels are unchanged.
 - The slime that swallows the block pushed into it is now drawn as a violet, boiling acid in every graphics style, its craters or bubbles telling it from the green slime of the imported rules, which keeps the block; its thumbnails and its splash are violet too, and the editor describes it.
 - In the Dungeon style, the green slime of the imported rules now has a painted picture.
@@ -32,6 +34,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- Runeward Parchment no longer spills hatching around mirrors, and the editor shows monster icons in the current style after a style change.
 - The closed track of points, on rail switches and track junctions, is seen better against the floor in the HD Neon and 32-Bit Retro styles, and stays weaker than the open one. The track junction description now says how the piece works without naming another game.
 - Hold doors, the doors a pressure plate keeps open, now show the symbol of their colour, open or shut, in HD Neon, the 16-Bit and 32-Bit Retro styles and the Retro HD styles, where only the colour told them apart. In Chuck's Challenge 3D levels that keep their CC3D rules they do so in every style.
 - The unlit flame jet, which nearly vanished into the floor in the Runeward style, now has a light rim.

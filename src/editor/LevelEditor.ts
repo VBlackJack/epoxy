@@ -678,6 +678,8 @@ export class LevelEditor {
   private cleanDocKey: string | null = null;
   private checkTimer: ReturnType<typeof setTimeout> | null = null;
   private playerIconUrl: string = '';
+  /** The look the palette and its icons were last built with. */
+  private builtLook = '';
   private dirty: boolean = false;
   /** Bumped on every write to isDirty, so an async save can tell whether the editor changed meanwhile. */
   private editRevision: number = 0;
@@ -1185,6 +1187,7 @@ export class LevelEditor {
   }
 
   public buildUI(): void {
+    this.builtLook = this.renderer.getAppearanceKey();
     this.palette.clearIconCache();
     this.staticLayer = null;
     this.playerIconUrl = this.renderer.renderIconToDataUrl('player', EDITOR_PLAYER_BRUSH_ID);
@@ -2289,6 +2292,8 @@ export class LevelEditor {
   /** The editor view is shown again: content that was not checked before the view was left is checked now. */
   public onEnter(): void {
     if (this.disposed) return;
+    // The style can be changed, or its painted art can arrive, while play is on screen: nothing rebuilds the hidden editor then.
+    if (this.builtLook !== this.renderer.getAppearanceKey()) this.buildUI();
     // A mouse may have been plugged in or removed since the palette was built.
     this.showSearchPlaceholder();
     if (this.reportCache?.key !== this.currentCheckKey()) this.scheduleCheck();
