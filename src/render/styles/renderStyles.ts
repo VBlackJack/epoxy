@@ -25,6 +25,7 @@
 import type { GraphicsStyle } from '../../core/types';
 import { RETRO16_SPEC, type SpriteStyleSpec } from '../retroSprites';
 import { RETRO32_SPEC } from '../retro32/spriteStyle32';
+import { RAIL_OTHER_FORM_ALPHA, RAIL_OTHER_FORM_CLEAR_ALPHA } from '../railArt';
 
 export type RenderStyleId = GraphicsStyle;
 
@@ -112,6 +113,8 @@ export interface RenderStyleDescriptor {
   readonly interfaceSkin: InterfaceSkinId | null;
   /** False keeps the style out of the choices offered to players (Options list, G key); saved settings may still load it. */
   readonly selectable: boolean;
+  /** Opacity of the closed track of points, for the rails drawn by the shared painter. */
+  readonly closedTrackAlpha: number;
 }
 
 const MODERN_STYLE: RenderStyleDescriptor = {
@@ -138,7 +141,8 @@ const MODERN_STYLE: RenderStyleDescriptor = {
   rasterAtlas: null,
   themedBoard: true,
   interfaceSkin: null,
-  selectable: true
+  selectable: true,
+  closedTrackAlpha: RAIL_OTHER_FORM_CLEAR_ALPHA
 };
 
 const RETRO16_STYLE: RenderStyleDescriptor = {
@@ -165,7 +169,8 @@ const RETRO16_STYLE: RenderStyleDescriptor = {
   rasterAtlas: null,
   themedBoard: true,
   interfaceSkin: null,
-  selectable: true
+  selectable: true,
+  closedTrackAlpha: RAIL_OTHER_FORM_ALPHA
 };
 
 const RETRO32_STYLE: RenderStyleDescriptor = {
@@ -192,7 +197,8 @@ const RETRO32_STYLE: RenderStyleDescriptor = {
   rasterAtlas: null,
   themedBoard: true,
   interfaceSkin: null,
-  selectable: true
+  selectable: true,
+  closedTrackAlpha: RAIL_OTHER_FORM_CLEAR_ALPHA
 };
 
 /** Everything a Retro HD style sets; the rest is shared by all of them. */
@@ -233,7 +239,8 @@ function retroHdStyle(options: RetroHdStyleOptions): RenderStyleDescriptor {
     rasterAtlas: null,
     themedBoard: true,
     interfaceSkin: null,
-    selectable: true
+    selectable: true,
+    closedTrackAlpha: RAIL_OTHER_FORM_ALPHA
   };
 }
 
@@ -281,7 +288,8 @@ const RUNEWARD_STYLE: RenderStyleDescriptor = {
   rasterAtlas: null,
   themedBoard: false,
   interfaceSkin: null,
-  selectable: true
+  selectable: true,
+  closedTrackAlpha: RAIL_OTHER_FORM_ALPHA
 };
 
 /** Id of the Runeward Parchment style and of the art variant it draws with. */

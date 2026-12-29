@@ -44,6 +44,8 @@ const CANOPY_RAFTER_MIN_LINE_PX = 1;
  * asks. The methods that tests spy on or mock stay on the renderer and are routed back to it here.
  */
 export interface CellOverlayEnv extends PixelArtEnv {
+  /** Opacity of the closed track of points in the active style. */
+  closedTrackAlpha(): number;
   /** The Chip's Challenge 2 track cells of the running level by cell index; undefined without any. */
   railDrawCells(): ReadonlyMap<number, { mask: number; active: number }> | undefined;
   blockCellsWidth(): number;
@@ -109,6 +111,7 @@ export function paintJunctionSegments(env: CellOverlayEnv, ctx: CanvasRenderingC
     : { outline: pal.wallShadow, sleeper: pal.wallBase, rail: pal.wallTop, buffer: pal.wallTop };
   paintRailJunction(ctx, x, y, size, mask, active, colours, {
     crisp: art ? false : !neon,
+    otherFormAlpha: env.closedTrackAlpha(),
     glow: !art && neon && env.activeTheme() ? pal.wallTop : undefined
   });
 }
@@ -137,7 +140,7 @@ export function paintRailTrack(
     sides,
     otherSides,
     { outline: pal.wallShadow, sleeper: pal.wallBase, rail: pal.wallTop, buffer: pal.wallTop },
-    { crisp: !neon, glow: neon && env.activeTheme() ? pal.wallTop : undefined }
+    { crisp: !neon, glow: neon && env.activeTheme() ? pal.wallTop : undefined, otherFormAlpha: env.closedTrackAlpha() }
   );
 }
 

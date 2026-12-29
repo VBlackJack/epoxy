@@ -13,6 +13,7 @@ versions follow Semantic Versioning.
 - A new pack, "Campaign Chapter 4: The Works": 100 levels in ten stages of ten, from "The Conveyor Belt" to "Starting It All Up", set among conveyor belts, green buttons, clone machines and swivel doors, with no time limit, each with a solution to watch.
 - A new pack, "Campaign Chapter 5: The Volcano": 100 levels in ten stages of ten, from "The Blaze" to "The Heart of the Volcano", set among fire, flame jets and creatures that each follow one habit, closing the five chapters and their 500 levels, with no time limit, each with a solution to watch.
 - A new pack, "Campaign Chapter 6: The Marsh": 100 levels in ten stages of ten, from "The Slime" to "The Flood", set among slime, flippers, swimmers, turtles, dams of earth and a creature that keeps the wall on its right, with no time limit, each with a solution to watch.
+- A new pack, "Campaign Chapter 7: The Station": 100 levels in ten stages of ten, from "The Wagons" to "The Great Departure", set among wagons that only move the way their arrows point, turntables, couplings, rails and points, suction boots and track junctions, with no time limit, each with a solution to watch.
 - A new pack, "Campaign Chapter 1: The Dungeon": 100 levels in ten stages of ten, each stage built around one mechanism, with no time limit, each with a solution to watch.
 - A new pack, "One Idea at a Time": 15 small levels, one idea each, in rooms that grow along the way, with no time limit, each with a solution to watch.
 
@@ -28,6 +29,7 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- The closed track of points, on rail switches and track junctions, is seen better against the floor in the HD Neon and 32-Bit Retro styles, and stays weaker than the open one. The track junction description now says how the piece works without naming another game.
 - Hold doors, the doors a pressure plate keeps open, now show the symbol of their colour, open or shut, in HD Neon, the 16-Bit and 32-Bit Retro styles and the Retro HD styles, where only the colour told them apart. In Chuck's Challenge 3D levels that keep their CC3D rules they do so in every style.
 - The unlit flame jet, which nearly vanished into the floor in the Runeward style, now has a light rim.
 - The Chip's Challenge 2 and 3D versions of the teleporters and the lit flame jet, in the 16-Bit and 32-Bit Retro styles, HD Neon and the Retro HD styles, no longer lose the moving picture of the tile they stand for, which often left plain floor and a small mark. The same goes for the water of floating blocks in those styles, the 3D ice corners in HD Neon and Retro HD, and the CC2 turtle in the two Retro styles, where floating blocks are also easier to see.

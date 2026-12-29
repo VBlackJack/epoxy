@@ -25,7 +25,11 @@ import type { RunewardArtConfig } from '../core/types';
 import { createRecordedContext } from '../test/runewardTestContext';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { NEIGHBOUR, type TileNeighbours } from './tileNeighbours';
-import { RAIL_OTHER_FORM_ALPHA, paintRailPiece, type RailColours } from './railArt';
+import { RAIL_OTHER_FORM_ALPHA, RAIL_OTHER_FORM_CLEAR_ALPHA, paintRailPiece, type RailColours } from './railArt';
+import { createRetro32SpriteCache, createRetro32ThemeSprites } from './retro32';
+import { resolveRetroRamps } from './retroSprites';
+import { RENDER_STYLES } from './styles/renderStyles';
+import { parseCssColour } from './styles/retroHdPalette';
 import { RUNEWARD_PAINTERS } from './styles/runeward/runewardTiles';
 
 const TILE = 48;
@@ -97,6 +101,93 @@ describe('rail art', () => {
       expect(alphaLines(log('rail_switch_a'))).toContain(`globalAlpha = ${RAIL_OTHER_FORM_ALPHA}`);
       expect(alphaLines(log('rail_ns'))).not.toContain(`globalAlpha = ${RAIL_OTHER_FORM_ALPHA}`);
       expect(new Set(railIds().map((id) => log(id).join('\n'))).size).toBe(8);
+    }
+  });
+});
+
+describe('closed track of points', () => {
+  /** Least contrast of the closed track against the floor, by its best ink. */
+  const CLOSED_ON_FLOOR_MIN = 1.5;
+  const CLEAR_STYLES = ['modern', 'retro32'];
+  const FLOOR_SPRITE = 'floor';
+  const SPRITE_CACHE_ENTRIES = 16;
+
+  beforeEach(() => {
+    loadTestConfigs();
+  });
+
+  type Colour = readonly number[];
+
+  function rgbOf(css: string): Colour {
+    const parsed = parseCssColour(css);
+    if (!parsed) throw new Error(`not a colour: ${css}`);
+    return [...parsed.rgb];
+  }
+
+  function luminance(colour: Colour): number {
+    const [r, g, b] = colour.map((channel) => {
+      const c = channel / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  function contrast(a: Colour, b: Colour): number {
+    const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+    return (high + 0.05) / (low + 0.05);
+  }
+
+  /** Best contrast of a track drawn at `alpha` over the floor, among its rail, sleeper and outline colours. */
+  function trackContrast(floor: Colour, alpha: number): number {
+    const { wallTop, wallBase, wallShadow } = ConfigRegistry.getGame().palette;
+    return Math.max(
+      ...[wallTop, wallBase, wallShadow].map((css) => {
+        const blended = rgbOf(css).map((v, i) => v * alpha + floor[i] * (1 - alpha));
+        return contrast(blended, floor);
+      })
+    );
+  }
+
+  /** The floor colours of each theme: the two ends of the HD Neon gradient, the main tone of the 32-Bit sprite. */
+  function floors(style: string, themeId: string): Colour[] {
+    const game = ConfigRegistry.getGame();
+    if (style === 'modern') {
+      const theme = (game.themes as Record<string, { floorTop: string; floorBottom: string }>)[themeId];
+      return [rgbOf(theme.floorTop), rgbOf(theme.floorBottom)];
+    }
+    const { source } = createRetro32ThemeSprites(
+      themeId,
+      resolveRetroRamps(game.retroPalettes, themeId),
+      game.retro32Palettes,
+      createRetro32SpriteCache(SPRITE_CACHE_ENTRIES)
+    );
+    const pixels = source.pixels(FLOOR_SPRITE);
+    if (!pixels) throw new Error('no floor sprite');
+    const counts = new Map<string, number>();
+    for (let i = 0; i < pixels.length; i += 4) {
+      const tone = `${pixels[i]},${pixels[i + 1]},${pixels[i + 2]}`;
+      counts.set(tone, (counts.get(tone) ?? 0) + 1);
+    }
+    const [main] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+    return [main.split(',').map(Number)];
+  }
+
+  it('is drawn stronger in HD Neon and 32-Bit Retro only', () => {
+    for (const style of RENDER_STYLES) {
+      const expected = CLEAR_STYLES.includes(style.id) ? RAIL_OTHER_FORM_CLEAR_ALPHA : RAIL_OTHER_FORM_ALPHA;
+      expect(style.closedTrackAlpha, style.id).toBe(expected);
+    }
+  });
+
+  it.each(CLEAR_STYLES)('%s: is seen against every floor, and stays clearly weaker than the open track', (style) => {
+    const themeIds = Object.keys(ConfigRegistry.getGame().themes ?? {});
+    expect(themeIds.length).toBeGreaterThan(0);
+    for (const themeId of themeIds) {
+      for (const floor of floors(style, themeId)) {
+        const closed = trackContrast(floor, RAIL_OTHER_FORM_CLEAR_ALPHA);
+        expect(closed, themeId).toBeGreaterThanOrEqual(CLOSED_ON_FLOOR_MIN);
+        expect(closed, themeId).toBeLessThan(trackContrast(floor, 1) * 0.75);
+      }
     }
   });
 });

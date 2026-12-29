@@ -20,8 +20,8 @@
  * two blocks with one push. A solution that chained would have been refused before this rule existed.
  * The ice field pack was written with chain pushing in mind and has its own exact count in
  * src/config/IcefieldCampaign.test.ts, as have the observatory pack in src/config/ObservatoryCampaign.test.ts,
- * the works pack in src/config/WorksCampaign.test.ts, the volcano pack in src/config/VolcanoCampaign.test.ts and the marsh pack
- * in src/config/MarshCampaign.test.ts.
+ * the works pack in src/config/WorksCampaign.test.ts, the volcano pack in src/config/VolcanoCampaign.test.ts, the marsh pack
+ * in src/config/MarshCampaign.test.ts and the station pack in src/config/StationCampaign.test.ts.
  */
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
