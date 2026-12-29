@@ -19,6 +19,7 @@ versions follow Semantic Versioning.
 
 ### Changed
 
+- In levels made with Epoxy's own rules, the signal wires are now always shown in play, with an arrow at the end they act on, even when a block sits on an end; imported Chip's Challenge levels are unchanged.
 - A clone machine now stays visible under the block it copies, shows what it makes and the side its copies come out of, and its link line to the button shows; this includes imported Chip's Challenge 1 and 2 levels.
 - The pack list is now grouped under headings, with the campaign chapters first and in order, then the other Epoxy packs, the community packs and your own packs.
 - After the last level of a campaign chapter, the card now leads to the next chapter once every level is solved (before that, to the first unsolved one), and after the last chapter to the endless mode.
