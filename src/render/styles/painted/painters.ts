@@ -45,6 +45,7 @@ import { NEIGHBOUR, type TileNeighbours } from '../../tileNeighbours';
 import type { RasterCells } from './atlasTypes';
 import type { IronBarColours, PaintedKit } from './kitTypes';
 import { WALL_FRONT_SHARE, paintWallRelief, WALL_RELIEF } from './surface';
+import { NATIVE_SLIME_ART_ID } from '../../../config/constants';
 
 type Art = Readonly<RunewardArtConfig>;
 type Ctx = CanvasRenderingContext2D;
@@ -412,9 +413,12 @@ function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
     }));
   }
 
+  // The slime sheet of the style; without it each slime keeps its code drawing. Set before the look-alikes so these inherit the green one.
+  full('slime', 'slime');
+  full(NATIVE_SLIME_ART_ID, NATIVE_SLIME_ART_ID);
+
   // Cells only some sheets carry; set before the look-alikes so these inherit them.
   if (kit.extraCells) {
-    full('slime', 'slime');
     full('sand', 'sand');
     onFloor('transmogrifier', 'transmogrifier');
     onFloor('thief_keys', 'thief_keys');

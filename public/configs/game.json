@@ -942,6 +942,12 @@
     "modernSlimeTop": "#1b5e20",
     "modernSlimeBottom": "#003300",
     "modernSlimeGlow": "rgba(118, 255, 3, 0.55)",
+    "acidBase": "#7b1fb5",
+    "acidRim": "#ecc4ff",
+    "acidShade": "#b06ae0",
+    "acidHollow": "#2a0348",
+    "modernAcidTop": "#9a2fd6",
+    "modernAcidBottom": "#50107e",
     "forbidSign": "#ff1744",
     "thiefKeysCloak": "#4a148c",
     "turtleShell": "#2e7d32",
@@ -1002,6 +1008,7 @@
     "trapTeeth": "#cfd8dc",
     "fxChip": "#00e676",
     "fxSplash": "#4fc3f7",
+    "fxSplashAcid": "#c25cff",
     "fxExplosion": "#ff6d00",
     "fxTeleport": "#ea80fc",
     "fxWin": "#69f0ae",
@@ -1098,6 +1105,12 @@
   },
   "retroPalettes": {
     "default": {
+      "acid": [
+        "#DBB6FF",
+        "#B66DDB",
+        "#9224B6",
+        "#240049"
+      ],
       "outline": [
         "#000024"
       ],
@@ -1715,7 +1728,7 @@
     },
     "classic90": {
       "quantize": true,
-      "overrides": { "playerHair": "#aa5500", "modernJulienHair": "#aa5500", "iceShine": "#ffffff" },
+      "overrides": { "playerHair": "#aa5500", "modernJulienHair": "#aa5500", "iceShine": "#ffffff", "acidHollow": "#000000" },
       "families": {
         "red": [
           "#aa0000",
@@ -2718,6 +2731,12 @@
         "glow": "#4cd495",
         "core": "#d4fff0"
       },
+      "acid": {
+        "base": "#7b1fb5",
+        "rim": "#ecc4ff",
+        "shade": "#b06ae0",
+        "hollow": "#2a0348"
+      },
       "turtle": {
         "base": "#1e7a52",
         "light": "#4cd495",
@@ -3219,6 +3238,12 @@
           "base": "#3d5426",
           "glow": "#8aa35f",
           "core": "#f1e3bf"
+        },
+        "acid": {
+          "base": "#7b1fb5",
+          "rim": "#ecc4ff",
+          "shade": "#b06ae0",
+          "hollow": "#2a0348"
         },
         "turtle": {
           "base": "#5b7a3a",
@@ -3735,6 +3760,12 @@
           "glow": "#4cd495",
           "core": "#d4fff0"
         },
+        "acid": {
+          "base": "#7b1fb5",
+          "rim": "#ecc4ff",
+          "shade": "#b06ae0",
+          "hollow": "#2a0348"
+        },
         "turtle": {
           "base": "#1e7a52",
           "light": "#4cd495",
@@ -4249,6 +4280,12 @@
           "glow": "#4cd495",
           "core": "#d4fff0"
         },
+        "acid": {
+          "base": "#7b1fb5",
+          "rim": "#ecc4ff",
+          "shade": "#b06ae0",
+          "hollow": "#2a0348"
+        },
         "turtle": {
           "base": "#1e7a52",
           "light": "#4cd495",
@@ -4752,6 +4789,12 @@
           "glow": "#4cd495",
           "core": "#d4fff0"
         },
+        "acid": {
+          "base": "#7b1fb5",
+          "rim": "#ecc4ff",
+          "shade": "#b06ae0",
+          "hollow": "#2a0348"
+        },
         "turtle": {
           "base": "#1e7a52",
           "light": "#4cd495",
@@ -5254,6 +5297,12 @@
           "base": "#144f35",
           "glow": "#4cd495",
           "core": "#d4fff0"
+        },
+        "acid": {
+          "base": "#7b1fb5",
+          "rim": "#ecc4ff",
+          "shade": "#b06ae0",
+          "hollow": "#2a0348"
         },
         "turtle": {
           "base": "#1e7a52",

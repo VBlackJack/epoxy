@@ -205,6 +205,7 @@ import {
 } from './pixelFxArt';
 import { drawMechanismLinksAndObjective, drawPlannedPath, type LinkOverlayEnv } from './pixelLinkOverlays';
 import { StyleOverlayLayer } from './styleOverlayLayer';
+import { NATIVE_SLIME_ART_ID, NATIVE_SLIME_TILE_ID, SPLASH_ACID_COLOR_KEY } from '../config/constants';
 
 export type { BeamCellsDraw } from './pixelLaserArt';
 export { LCD_GAP_RATIO } from './styleOverlayLayer';
@@ -1034,7 +1035,7 @@ export class PixelRenderer {
     const pal = this.pal();
     const settings = this.getSettings();
 
-    const fxKey = FX_COLOR_KEYS[kind];
+    const fxKey = colorKey === SPLASH_ACID_COLOR_KEY ? SPLASH_ACID_COLOR_KEY : FX_COLOR_KEYS[kind];
     const primaryColor = fxKey ? pal[fxKey] : (colorKey && pal[colorKey]) || pal.yellow;
 
     if (kind === 'explosion') {
@@ -1958,6 +1959,22 @@ export class PixelRenderer {
     pass: TilePass = 'all',
     neighbours: Readonly<TileNeighbours> = ISOLATED_TILE
   ): void {
+    const artId = tileId === NATIVE_SLIME_TILE_ID ? NATIVE_SLIME_ART_ID : tileId;
+    this.drawTileArt(ctx, artId, x, y, size, isEditor, isClosedTrap, pass, neighbours);
+  }
+
+  /** Draws the art of an id as it is: a look-alike asks for the art of its model, never for the look of the native tile. */
+  private drawTileArt(
+    ctx: CanvasRenderingContext2D,
+    tileId: string,
+    x: number,
+    y: number,
+    size: number,
+    isEditor: boolean,
+    isClosedTrap: boolean,
+    pass: TilePass,
+    neighbours: Readonly<TileNeighbours>
+  ): void {
     // A reserved Chip's Challenge 2 terrain looks the same in every style.
     if (isCc2Id(tileId)) {
       if (pass !== 'animated') paintCc2Placeholder(ctx, tileId, x, y, size);
@@ -2011,7 +2028,7 @@ export class PixelRenderer {
     // A steel wall and a gender sign are the wall or the floor of the style with a mark over it.
     const terrainVariant = cc2VariantOf(CC2_TERRAIN_VARIANTS, tileId);
     if (terrainVariant) {
-      this.drawTile(ctx, terrainVariant.base, x, y, size, isEditor, isClosedTrap, pass, neighbours);
+      this.drawTileArt(ctx, terrainVariant.base, x, y, size, isEditor, isClosedTrap, pass, neighbours);
       if (this.paintsLast(tileId, pass) && drawsMark(terrainVariant.mark, { isEditor: isEditor || !this.inFrame, importedLevel: this.frameImportedLevel })) {
         paintCc2Mark(ctx, terrainVariant.mark, x, y, size, paletteMarkColours(this.pal() as unknown as MarkPalette, terrainVariant.mark));
       }
@@ -2422,7 +2439,7 @@ export class PixelRenderer {
   ): void {
     const layers = retroTileLayers({
       tileId,
-      def: ConfigRegistry.getTile(tileId),
+      def: ConfigRegistry.getTile(tileId === NATIVE_SLIME_ART_ID ? NATIVE_SLIME_TILE_ID : tileId),
       resolve: this.resolveTile,
       pass,
       hash: neighbours.hash,

@@ -24,6 +24,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { ConfigRegistry } from '../../../config/ConfigRegistry';
 import { loadTestConfigs } from '../../../test/loadTestConfigs';
 import { findRunewardPainter, RUNEWARD_CC3D_IDS, RUNEWARD_FALLBACK, RUNEWARD_PAINTERS } from './runewardTiles';
+import { NATIVE_SLIME_ART_ID } from '../../../config/constants';
 
 const ITEM_LAYER = 'item';
 
@@ -80,7 +81,9 @@ describe('Runeward painter coverage', () => {
     const known = new Set([
       ...Object.keys(ConfigRegistry.getTiles().tiles),
       ...Object.keys(ConfigRegistry.getMonsters().entities),
-      ...Object.keys(ConfigRegistry.getCc3dTiles().tiles)
+      ...Object.keys(ConfigRegistry.getCc3dTiles().tiles),
+      // The native slime is painted under the id of its own art.
+      NATIVE_SLIME_ART_ID
     ]);
     expect([...RUNEWARD_FALLBACK, ...RUNEWARD_CC3D_IDS].filter((id) => !known.has(id))).toEqual([]);
     expect([...painterIds()].filter((id) => !known.has(id))).toEqual([]);

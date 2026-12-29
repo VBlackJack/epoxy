@@ -24,7 +24,7 @@ import { bootsPullBlocks } from '../RulesetFeatures';
 import { Cc2PlayerView, Cc3dPlayerArrival, Direction, PlayerCharacter, PlayerState, RuntimeEntity, TileDefinition } from '../types';
 import { STEP_TICKS } from '../cc3d/cc3dConstants';
 import { isPushAllowed } from './epoxyArrowBlocks';
-import { padHoldsExit } from './epoxyWorld';
+import { padHoldsExit, slimeSplashColorKey } from './epoxyWorld';
 import { attemptPushBlock, isBlockHeldOnPad, isCc3dPush, pushVerdict, queueOnHeldBlock, PUSH_VERDICT_PUSH, PUSH_VERDICT_QUEUE, refusesPrePassEjection, splashBarsPlayer } from './epoxyBlocks';
 import { bribeThief, foilBumpedWall, toggleTimerOnStep } from './epoxyCc2Items';
 import { triggerButton } from './epoxyDevices';
@@ -1326,7 +1326,7 @@ function judgeHazardAtStepEnd(ctx: EpoxyContext, at: { x: number; y: number }): 
     return false;
   }
   if (tile.hazard === 'slime') {
-    ctx.emitVisual('splash', p.x, p.y, 'green');
+    ctx.emitVisual('splash', p.x, p.y, slimeSplashColorKey(tile));
     killPlayer(ctx, 'hud.messages.death_slime', 'death');
     return false;
   }
@@ -1554,7 +1554,7 @@ function resolvePlayerArrival(ctx: EpoxyContext, entryDir: Direction, allowTelep
       w.terrain[y][x] = tile.blockTransformsTo;
       w.gridMutatedByMove = true;
     } else {
-      ctx.emitVisual('splash', x, y, 'green');
+      ctx.emitVisual('splash', x, y, slimeSplashColorKey(tile));
       killPlayer(ctx, 'hud.messages.death_slime', 'death');
       return;
     }

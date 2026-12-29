@@ -205,6 +205,8 @@ export interface PaintedSheets {
   readonly terrain: SheetSource;
   /** Absent for a style whose board is the same in every theme. */
   readonly biomes?: SheetSource;
+  /** The textures of the slimes, kept apart so adding one leaves the pixels of the other sheets alone. */
+  readonly slimes?: SheetSource;
   readonly heroes: SheetSource;
 }
 
@@ -222,8 +224,9 @@ export function createPaintedAtlasFrom(
   const loader = (source: SheetSource): RasterAtlasLoader => new RasterAtlasLoader(source.url, source.manifest, createImage);
   const terrain = loader(sheets.terrain);
   const biomes = sheets.biomes ? loader(sheets.biomes) : null;
+  const slimes = sheets.slimes ? loader(sheets.slimes) : null;
   const heroes = loader(sheets.heroes);
-  const cache = new RasterCellCache(biomes ? [terrain, biomes, heroes] : [terrain, heroes], createCanvas);
+  const cache = new RasterCellCache([terrain, biomes, slimes, heroes].filter((sheet) => sheet !== null), createCanvas);
   let settled = false;
   let announced = '';
   let onArrival: (() => void) | null = null;
@@ -248,10 +251,10 @@ export function createPaintedAtlasFrom(
       return settled && terrain.ready;
     },
     async load() {
-      await Promise.all([terrain.load(), biomes?.load()]);
+      await Promise.all([terrain.load(), biomes?.load(), slimes?.load()]);
       settled = true;
       if (terrain.ready) announce();
-      return terrain.ready && biomes?.ready !== false;
+      return terrain.ready && biomes?.ready !== false && slimes?.ready !== false;
     },
     async loadHeroes() {
       await heroes.load();

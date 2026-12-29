@@ -48,6 +48,7 @@ import type { PaintedAtlas, RasterCells } from './styles/painted/atlasTypes';
 import { PAINTED_KITS } from './styles/painted/kits';
 import { RENDER_STYLES } from './styles/renderStyles';
 import { RUNEWARD_PAINTERS } from './styles/runeward/runewardTiles';
+import { NATIVE_SLIME_TILE_ID } from '../config/constants';
 
 /** The calls the test adds to the recording contexts. */
 type MarkedContext = CanvasRenderingContext2D & {
@@ -193,7 +194,7 @@ describe('look-alikes of an animated tile', () => {
   });
 
   /** The draw logs, over a few frames of a map holding `tileId`, of the board and of every canvas the cell is painted on. */
-  function play(style: GraphicsStyle, tileId: string, levelId: string = NATIVE_ID, openTrap = false): string[][] {
+  function play(style: GraphicsStyle, tileId: string, levelId: string = NATIVE_ID, openTrap = false, modelArt = false): string[][] {
     logs = [];
     let now = 0;
     vi.spyOn(performance, 'now').mockImplementation(() => (now += FRAME_MS));
@@ -214,7 +215,9 @@ describe('look-alikes of an animated tile', () => {
       const outer = depth === 0 && nb?.cx === CELL.x && nb?.cy === CELL.y;
       if (outer) ctx.cellBegin(args[7] ?? 'all');
       depth += 1;
-      paint(...args);
+      // The native slime has a look of its own: its look-alikes are held to the art of the id, not to the native tile.
+      if (outer && modelArt) (renderer as unknown as { drawTileArt: typeof paint }).drawTileArt(...args);
+      else paint(...args);
       depth -= 1;
       if (outer) ctx.cellEnd();
     });
@@ -228,7 +231,7 @@ describe('look-alikes of an animated tile', () => {
 
   /** The look-alike is drawn as its model, its mark ending the pass that paints last. */
   function expectModelWithMark(style: GraphicsStyle, tileId: string, model: string): void {
-    const expected = play(style, model, NATIVE_ID, tileId === OPEN_TRAP);
+    const expected = play(style, model, NATIVE_ID, tileId === OPEN_TRAP, model === NATIVE_SLIME_TILE_ID);
     const actual = play(style, tileId);
     if (OWN_SURROUNDINGS.has(tileId)) {
       const cells = (logs: readonly (readonly string[])[]): string[][] =>

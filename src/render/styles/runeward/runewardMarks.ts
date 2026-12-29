@@ -33,6 +33,8 @@ import { paintButton } from './runewardMechanisms';
 import { linear, paintFloor, paintWater, radial, roundRect, tileHash, wave } from './runewardPainters';
 import { runewardClockMs, type RunewardPaintEnv } from './runewardEnv';
 import type { RunewardTilePainter, RunewardTilePass } from './runewardTiles';
+import { NATIVE_SLIME_ART_ID } from '../../../config/constants';
+import { ACID_PUDDLE_LAYOUT, acidMirror, paintAcidCraters } from '../../acidArt';
 
 type Art = Readonly<RunewardArtConfig>;
 type Neighbours = Readonly<TileNeighbours>;
@@ -450,6 +452,28 @@ function paintSlime(ctx: CanvasRenderingContext2D, size: number, art: Art, nb: N
   }
 }
 
+/** A puddle a little larger than the ooze, so the craters have room. */
+const ACID = {
+  rim: [{ x: 0.5, y: 0.53, rx: 0.43, ry: 0.34 }, { x: 0.31, y: 0.43, rx: 0.26, ry: 0.23 }, { x: 0.7, y: 0.45, rx: 0.23, ry: 0.22 }],
+  rimGrow: 0.03
+} as const;
+
+/** The boiling acid of the native slime: a violet puddle full of craters. */
+function paintNativeSlime(ctx: CanvasRenderingContext2D, size: number, art: Art, nb: Neighbours): void {
+  const { acid } = art.mark;
+  paintFloor(ctx, size, art, nb);
+  for (const [colour, grow] of [[acid.shade, ACID.rimGrow], [acid.base, 0]] as const) {
+    ctx.fillStyle = colour;
+    for (const lobe of ACID.rim) {
+      ellipse(ctx, size, lobe.x, lobe.y, lobe.rx + grow, lobe.ry + grow);
+      ctx.fill();
+    }
+  }
+  // Mirrored from left to right only: the puddle is wider than it is tall.
+  const mirror = { x: acidMirror(nb.hash).x, y: false };
+  paintAcidCraters(ctx, 0, 0, size, { rim: acid.rim, shade: acid.shade, hollow: acid.hollow }, mirror, ACID_PUDDLE_LAYOUT);
+}
+
 // ---- Turtle -----------------------------------------------------------------------------------
 
 const TURTLE = {
@@ -660,6 +684,7 @@ export const TILES: Readonly<Record<string, RunewardTilePainter>> = {
   recessed_wall: staticMark((ctx, size, art, nb) => paintRecessedWall(ctx, size, art, nb)),
   block_target: staticMark((ctx, size, art, nb) => paintBlockTarget(ctx, size, art, nb)),
   slime: staticMark((ctx, size, art, nb) => paintSlime(ctx, size, art, nb)),
+  [NATIVE_SLIME_ART_ID]: staticMark((ctx, size, art, nb) => paintNativeSlime(ctx, size, art, nb)),
   turtle: movingMark((ctx, size, art, nb, _env, timeMs, pass) => paintTurtleOnWater(ctx, size, art, nb, timeMs, pass)),
   thief: staticMark((ctx, size, art, nb) => paintThief(ctx, size, art, nb, false)),
   thief_keys: staticMark((ctx, size, art, nb) => paintThief(ctx, size, art, nb, true)),

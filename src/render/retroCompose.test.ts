@@ -41,6 +41,7 @@ import {
 } from './retroCompose';
 import { resolveRetroRamps, RETRO_SHEET, RETRO_SPRITE_NAMES, RETRO_SPRITE_SIZE } from './retroSprites';
 import { RETRO_SPRITE } from './retroSpriteNames';
+import { NATIVE_SLIME_ART_ID, NATIVE_SLIME_TILE_ID } from '../config/constants';
 
 const bundle = createTestBundle();
 const tiles = bundle.tiles.tiles;
@@ -317,7 +318,9 @@ describe('every in-game id maps to existing sprites', () => {
   it('composes only sprites the sheet defines, for every terrain id and every variant', () => {
     const terrainIds = Object.entries(tiles).filter(([, def]) => def.layer === 'terrain').map(([id]) => id);
     expect(terrainIds.length).toBeGreaterThan(50);
-    for (const tileId of terrainIds) {
+    // The renderer composes the native slime under the id of its art, with the definition of its tile.
+    for (const tileId of [...terrainIds, NATIVE_SLIME_ART_ID]) {
+      const def = tiles[tileId === NATIVE_SLIME_ART_ID ? NATIVE_SLIME_TILE_ID : tileId];
       for (const pass of PASSES) {
         for (const isEditor of [false, true]) {
           for (const isClosedTrap of [false, true]) {
@@ -327,7 +330,7 @@ describe('every in-game id maps to existing sprites', () => {
                   for (const wallMask of WALL_MASKS) {
                     const layers = retroTileLayers({
                       tileId,
-                      def: tiles[tileId],
+                      def,
                       resolve,
                       pass,
                       hash,

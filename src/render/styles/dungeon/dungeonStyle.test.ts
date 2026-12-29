@@ -44,6 +44,7 @@ import { NEIGHBOUR, neighbourMask, type TileNeighbours } from '../../tileNeighbo
 import type { AtlasManifest, PaintedAtlas, RasterCells } from '../painted/atlasTypes';
 import biomes from './assets/biomes.json';
 import heroes from './assets/heroes.json';
+import slimes from './assets/slimes.json';
 import terrain from './assets/terrain.json';
 import { WALL_FRONT_SHARE, WALL_RELIEF, wallLift, wallLight } from '../painted/surface';
 import { createPaintedAtlasFrom, RasterAtlasLoader, RasterCellCache, type AtlasImage, type PaintedSheets } from '../painted/rasterAtlas';
@@ -567,7 +568,7 @@ describe('dungeon objects, items and creatures', () => {
         for (const dir of FACINGS) for (const name of objectCells(painted(tables, kind, id, dir))) names.add(name);
       }
     }
-    for (const name of names) expect(Object.keys(terrain.cells)).toContain(name);
+    for (const name of names) expect([...Object.keys(terrain.cells), ...Object.keys(slimes.cells)]).toContain(name);
     for (const name of Object.keys(terrain.cells)) {
       const facing = /^(.*)_[SNWE]$/.exec(name);
       if (facing) for (const dir of FACINGS) expect(names).toContain(`${facing[1]}_${dir}`);

@@ -100,6 +100,7 @@ export const RETRO_PLAIN_OVERLAY_TILES: readonly string[] = [
   'recessed_wall',
   'dirt',
   'slime',
+  'slime_native',
   'gravel',
   'socket',
   'hint',

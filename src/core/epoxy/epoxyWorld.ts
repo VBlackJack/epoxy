@@ -15,7 +15,7 @@
  */
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
-import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
+import { DIRECTION_VECTORS, ORDERED_DIRECTIONS, NATIVE_SLIME_TILE_ID, SPLASH_ACID_COLOR_KEY } from '../../config/constants';
 import { AudioManager } from '../../audio/AudioManager';
 import { BLOCK_TARGET_TILE_ID, BLUE_REVERSE_ACTION, DEFAULT_PLAYER_CHARACTER, FLOOR_TILE_ID, MELINDA_CHARACTER, toggleParityBitOf, toggleWallOtherForm, RECESSED_WALL_TILE_ID } from '../coreConstants';
 import { cellEdgeMask, isEdgeBlockedAt } from '../EdgeRules';
@@ -71,6 +71,11 @@ export const BASE_LEVEL_SCORE_MULTIPLIER = 1;
 /** A cell of a colour channel: a pressure plate or a hold door, with the colour it belongs to. */
 export interface ChannelCell extends GridPoint {
   color: ChannelColor;
+}
+
+/** Colour key of the splash of a slime: the native one takes the violet of its acid, the others stay green. */
+export function slimeSplashColorKey(tile: TileDefinition): string {
+  return tile.id === NATIVE_SLIME_TILE_ID ? SPLASH_ACID_COLOR_KEY : 'green';
 }
 
 /** Kinds of visual event the engine reports to its renderer. */

@@ -29,6 +29,7 @@ const KEY_COLOUR_CHANNELS: readonly string[] = ['red', 'blue', 'yellow', 'green'
 /** Leaf names of the shared colour groups of the later painter sections. */
 const SOLID_LEAVES: readonly string[] = ['base', 'light', 'dark', 'edge'];
 const GLOW_LEAVES: readonly string[] = ['base', 'glow', 'core'];
+const ACID_LEAVES: readonly string[] = ['base', 'rim', 'shade', 'hollow'];
 const CREATURE_LEAVES: readonly string[] = ['body', 'light', 'dark', 'eye'];
 const CHANNEL_LEAVES: readonly string[] = ['main', 'light'];
 
@@ -71,6 +72,7 @@ const OBJECT_COLOUR_PATHS: readonly string[] = [
   'signal.box', 'signal.idle', 'signal.lit', 'signal.glyph',
   ...groupPaths('mark', ['gravel', 'dirt', 'recessedWall', 'turtle', 'thief'], SOLID_LEAVES),
   ...groupPaths('mark', ['hint', 'blockTarget', 'slime'], GLOW_LEAVES),
+  ...groupPaths('mark', ['acid'], ACID_LEAVES),
   ...groupPaths('mark.button', BUTTON_COLOURS, CHANNEL_LEAVES)
 ];
 
