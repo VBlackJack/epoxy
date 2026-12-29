@@ -287,35 +287,46 @@ export function paintBlueWall(ctx: CanvasRenderingContext2D, size: number, art: 
   ctx.globalAlpha = alpha * BLUE_WALL.cellMarkAlpha;
   ctx.strokeRect(inset, inset, size - inset * 2, size - inset * 2);
   ctx.globalAlpha = alpha;
-  paintBlueOutline(ctx, size, inset, width / 2, neighbours.wallMask);
+  paintMassOutline(ctx, size, inset, width / 2, neighbours.wallMask);
 }
 
 /**
- * The outline of a joined blue mass, as far as one cell carries it: a line along each open side, running to the
- * border where the mass goes on, and an elbow in each inner corner whose diagonal is open.
+ * The outline of a joined wall mass, as far as one cell carries it: a line along each open side, running to the
+ * border where the mass goes on, and an elbow in each inner corner whose diagonal is open. `height` is that of the
+ * top of this cell; `southTop` that of the cell beside a southern inner corner, whose line the elbow has to meet.
  */
-function paintBlueOutline(ctx: CanvasRenderingContext2D, size: number, inset: number, half: number, mask: number): void {
+function paintMassOutline(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  inset: number,
+  half: number,
+  mask: number,
+  height: number = size,
+  southTop: number = size
+): void {
   const open = (side: number): boolean => (mask & side) === 0;
   const far = size - inset;
+  const bottom = height - inset;
+  const elbow = southTop - inset;
   // Where two open sides meet, each line reaches past the other by half its width to fill the corner.
   const start = (side: number): number => (open(side) ? inset - half : 0);
-  const end = (side: number): number => (open(side) ? far + half : size);
+  const end = (side: number, edge: number, span: number): number => (open(side) ? edge + half : span);
   ctx.beginPath();
-  for (const [side, y] of [[NEIGHBOUR.N, inset], [NEIGHBOUR.S, far]] as const) {
+  for (const [side, y] of [[NEIGHBOUR.N, inset], [NEIGHBOUR.S, bottom]] as const) {
     if (!open(side)) continue;
     ctx.moveTo(start(NEIGHBOUR.W), y);
-    ctx.lineTo(end(NEIGHBOUR.E), y);
+    ctx.lineTo(end(NEIGHBOUR.E, far, size), y);
   }
   for (const [side, x] of [[NEIGHBOUR.W, inset], [NEIGHBOUR.E, far]] as const) {
     if (!open(side)) continue;
     ctx.moveTo(x, start(NEIGHBOUR.N));
-    ctx.lineTo(x, end(NEIGHBOUR.S));
+    ctx.lineTo(x, end(NEIGHBOUR.S, bottom, height));
   }
   const corners = [
     [NEIGHBOUR.N | NEIGHBOUR.W, NEIGHBOUR.NW, 0, 0, inset, inset],
     [NEIGHBOUR.N | NEIGHBOUR.E, NEIGHBOUR.NE, size, 0, far, inset],
-    [NEIGHBOUR.S | NEIGHBOUR.E, NEIGHBOUR.SE, size, size, far, far],
-    [NEIGHBOUR.S | NEIGHBOUR.W, NEIGHBOUR.SW, 0, size, inset, far]
+    [NEIGHBOUR.S | NEIGHBOUR.E, NEIGHBOUR.SE, size, size, far, elbow],
+    [NEIGHBOUR.S | NEIGHBOUR.W, NEIGHBOUR.SW, 0, size, inset, elbow]
   ] as const;
   for (const [sides, diagonal, edgeX, edgeY, x, y] of corners) {
     if (!hasAll(mask, sides) || !open(diagonal)) continue;
@@ -334,7 +345,16 @@ const INK_WALL = {
   engravedInner: 0.19,
   /** Reach of the diamond lattice of blue walls: how far its two diamonds stand from the border. */
   latticeOuter: 0.14,
-  latticeInner: 0.3
+  latticeInner: 0.3,
+  /** Courses of stone per cell: a joint on the cell edge and one at mid height. */
+  courses: 2,
+  /**
+   * Places of the vertical joints across a cell, one row per course so that two courses never line up. All stand
+   * inside the engraved lines.
+   */
+  joints: [[0.25, 0.37, 0.3], [0.7, 0.8, 0.75]],
+  /** A joint nearer than this to the engraved line that ends the stone is left to that line. */
+  jointClearance: 0.05
 } as const;
 
 /** Walls in ink: outlined silhouette, engraved double line on the top, hatched front face. */
@@ -350,16 +370,17 @@ function paintInkWall(
   const topHeight = size - frontHeight;
   ctx.fillStyle = linear(ctx, 0, 0, 0, topHeight, [[0, wall.topLight], [1, wall.top]]);
   ctx.fillRect(0, 0, size, topHeight);
-  // Engraved look: two thin lines inset from the border of the top.
+  paintStoneJoints(ctx, size, ink.hatch, neighbours, topHeight);
+  // Engraved look: two thin lines along the outline of the whole wall mass.
   ctx.lineWidth = inkLineWidth(size);
+  const southTop = size - size * WALL.frontHeight;
   const lines: readonly (readonly [number, string])[] = [
     [INK_WALL.engravedOuter, ink.line],
     [INK_WALL.engravedInner, ink.hatch]
   ];
   for (const [fraction, color] of lines) {
-    const inset = size * fraction;
     ctx.strokeStyle = color;
-    ctx.strokeRect(inset, inset, size - inset * 2, topHeight - inset * 2);
+    paintMassOutline(ctx, size, size * fraction, ctx.lineWidth / 2, neighbours.wallMask, topHeight, southTop);
   }
   if (frontHeight > 0) {
     ctx.fillStyle = linear(ctx, 0, topHeight, 0, size, [[0, wall.front], [1, wall.frontDark]]);
@@ -395,6 +416,45 @@ function paintInkWall(
   if ((neighbours.wallMask & NEIGHBOUR.E) === 0) {
     ctx.moveTo(size - edge, 0);
     ctx.lineTo(size - edge, size);
+  }
+  ctx.stroke();
+}
+
+/**
+ * Stone joints of the inside of a wall mass. They run on from cell to cell, stop at the inner engraved line on the
+ * open sides, and each vertical one spans a whole course.
+ */
+function paintStoneJoints(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  color: string,
+  neighbours: Neighbours,
+  topHeight: number
+): void {
+  const inset = size * INK_WALL.engravedInner;
+  const open = (side: number): boolean => (neighbours.wallMask & side) === 0;
+  const left = open(NEIGHBOUR.W) ? inset : 0;
+  const right = open(NEIGHBOUR.E) ? size - inset : size;
+  const top = open(NEIGHBOUR.N) ? inset : 0;
+  const bottom = open(NEIGHBOUR.S) ? topHeight - inset : size;
+  const clearance = size * INK_WALL.jointClearance;
+  const course = size / INK_WALL.courses;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = inkLineWidth(size);
+  ctx.beginPath();
+  for (let row = 0; row < INK_WALL.courses; row += 1) {
+    const y = row * course;
+    if (y >= top && y < bottom - clearance) {
+      ctx.moveTo(left, y);
+      ctx.lineTo(right, y);
+    }
+    const places = INK_WALL.joints[row];
+    const x = size * places[((neighbours.cx ?? 0) + (neighbours.cy ?? 0)) % places.length];
+    const from = Math.max(y, top);
+    const to = Math.min(y + course, bottom);
+    if (to - from <= clearance) continue;
+    ctx.moveTo(x, from);
+    ctx.lineTo(x, to);
   }
   ctx.stroke();
 }

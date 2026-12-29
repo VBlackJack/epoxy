@@ -17,9 +17,21 @@
 /** One row per set of painted sheets. */
 
 import type { RasterAtlasId } from '../renderStyles';
-import type { PaintedKit } from './kitTypes';
+import type { GroundCells, PaintedKit, ReliefColours } from './kitTypes';
 import { IRON_BAR } from './painters';
 import { biomeCell } from './surface';
+
+/** Ground of the styles whose walls have a sheet of their own. */
+const RELIEF_GROUND: GroundCells = { floor: 'floor', wallTop: 'wall_top', wallFront: 'wall_front' };
+
+/** Lights of the open sides shared by the styles without outlines; bevels and lines are in each kit's own tones. */
+const SOFT_LIFTS: Pick<ReliefColours, 'lift' | 'blueLift'> = {
+  lift: 'rgb(48, 44, 36)',
+  blueLift: 'rgb(10, 20, 44)'
+};
+
+/** Blue wall cells and covering rule of the styles whose walls have a sheet of their own. */
+const OWN_WALL_SHEET = { blueWallTop: 'blue_wall_top', blueWallFront: 'blue_wall_front', hidesCoveredWalls: true } as const;
 
 export const PAINTED_KITS: Readonly<Record<RasterAtlasId, PaintedKit>> = {
   dungeon: {
@@ -35,8 +47,8 @@ export const PAINTED_KITS: Readonly<Record<RasterAtlasId, PaintedKit>> = {
     exitBreath: { x: 0.62, y: 0.22, radius: 0.6, mean: 0.2, swing: 0.16, color: '#ffd58a' }
   },
   circuit: {
-    walls: 'block',
-    ground: () => ({ floor: 'floor', wallTop: 'wall', wallFront: 'wall' }),
+    walls: 'relief',
+    ground: () => RELIEF_GROUND,
     sheetCell: 'floor',
     extraCells: true,
     // The floor is light and the plates are dark: bars are dark steel with a light centre, rings take the light tone.
@@ -49,11 +61,19 @@ export const PAINTED_KITS: Readonly<Record<RasterAtlasId, PaintedKit>> = {
       lookAlikeBadge: { fill: '#1b2436', edge: '#10141e', ink: '#eef1f8' },
       wireIdle: '#4f5b75'
     },
-    exitBreath: null
+    exitBreath: null,
+    relief: {
+      ...SOFT_LIFTS,
+      light: 'rgba(178, 255, 186, 0.4)',
+      side: 'rgba(0, 28, 10, 0.35)',
+      front: 'rgba(0, 28, 10, 0.12)',
+      edge: 'rgba(0, 28, 10, 0.4)'
+    },
+    ...OWN_WALL_SHEET
   },
   toy: {
-    walls: 'block',
-    ground: () => ({ floor: 'floor', wallTop: 'wall', wallFront: 'wall' }),
+    walls: 'relief',
+    ground: () => RELIEF_GROUND,
     sheetCell: 'floor',
     extraCells: true,
     // The floor is cream: bars are dark slate with a light centre; rings take the light tone over a dark back.
@@ -66,12 +86,20 @@ export const PAINTED_KITS: Readonly<Record<RasterAtlasId, PaintedKit>> = {
       lookAlikeBadge: { fill: '#3b4a6b', edge: '#2a1c14', ink: '#fff4d6' },
       wireIdle: '#726347'
     },
-    exitBreath: null
+    exitBreath: null,
+    relief: {
+      ...SOFT_LIFTS,
+      light: 'rgba(176, 208, 255, 0.5)',
+      side: 'rgba(16, 28, 60, 0.32)',
+      front: 'rgba(16, 28, 60, 0.10)',
+      edge: 'rgba(16, 28, 60, 0.35)'
+    },
+    ...OWN_WALL_SHEET
   },
   saga: {
     walls: 'relief',
     // One ground whatever the biome: the sheet holds no biome cells.
-    ground: () => ({ floor: 'floor', wallTop: 'wall_top', wallFront: 'wall_front' }),
+    ground: () => ({ floor: 'floor', wallTop: 'hull_top', wallFront: 'wall_front' }),
     sheetCell: 'floor',
     extraCells: true,
     // The floor is light sand: bars are dark steel with a light centre; rings take the light tone over a dark back.

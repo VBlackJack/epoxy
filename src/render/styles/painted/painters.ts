@@ -296,8 +296,9 @@ function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
   });
   for (const colour of CHANNELS) full(`door_${colour}`, `door_${colour}`);
   // Real and fake blue walls share one painter: nothing in it may tell them apart.
+  const blueTop = kit.blueWallTop ?? 'blue_wall';
   const blueWall = still((ctx, size, art, nb) => {
-    whole(ctx, 'blue_wall', size, nb);
+    whole(ctx, blueTop, size, nb);
     if (kit.walls === 'block') return;
     const front = wallHasFront(nb);
     const top = size - size * WALL_FRONT_SHARE;
@@ -327,8 +328,8 @@ function compose(cells: RasterCells, kit: PaintedKit): RunewardPainters {
     ctx.fillStyle = art.blueWall.line;
     ctx.fillRect(0, top, size, lineWidth(size, CHEVRON.edge));
   });
-  tile('blue_wall_real', ['blue_wall'], blueWall);
-  tile('blue_wall_fake', ['blue_wall'], blueWall);
+  tile('blue_wall_real', [blueTop], blueWall);
+  tile('blue_wall_fake', [blueTop], blueWall);
 
   full('toggle_wall_closed', 'gate_closed', badge('green', 'green'));
   onFloor('toggle_wall_open', 'gate_open', badge('green', 'green'));

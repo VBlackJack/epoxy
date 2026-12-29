@@ -38,6 +38,7 @@ import { PixelRenderer } from '../../PixelRenderer';
 import { NEIGHBOUR, type TileNeighbours } from '../../tileNeighbours';
 import type { PaintedAtlas, RasterCells } from './atlasTypes';
 import { PAINTED_KITS } from './kits';
+import type { PaintedKit } from './kitTypes';
 import { composePaintedPainters, FITTING, IRON_BAR } from './painters';
 import { withPaintedSurface } from './surface';
 import { createPaintedAtlasFrom, type AtlasImage, type PaintedSheets } from './rasterAtlas';
@@ -48,22 +49,31 @@ import dungeonTerrain from '../dungeon/assets/terrain.json';
 import { CIRCUIT_SHEETS } from '../circuit/circuitArt';
 import circuitHeroes from '../circuit/assets/heroes.json';
 import circuitTerrain from '../circuit/assets/terrain.json';
+import circuitWalls from '../circuit/assets/walls.json';
 import { TOY_SHEETS } from '../toy/toyArt';
 import toyHeroes from '../toy/assets/heroes.json';
 import toyTerrain from '../toy/assets/terrain.json';
+import toyWalls from '../toy/assets/walls.json';
 import { SAGA_SHEETS } from '../saga/sagaArt';
 import sagaHeroes from '../saga/assets/heroes.json';
 import sagaTerrain from '../saga/assets/terrain.json';
+import sagaWalls from '../saga/assets/walls.json';
 
 const STYLES_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
 const WEIGHT_CAP = 550_000;
 /** One row per painted style with a light floor. */
 const LIGHT_STYLES = [
-  { id: 'circuit', name: 'Circuit', hero: 'hero_explorer', version: 'c1', sheets: CIRCUIT_SHEETS, terrain: circuitTerrain, heroes: circuitHeroes },
-  { id: 'toy', name: 'Toy', hero: 'hero_astronaut', version: 't1', sheets: TOY_SHEETS, terrain: toyTerrain, heroes: toyHeroes },
-  { id: 'saga', name: 'Space Saga', hero: 'hero_pilgrim', version: 's1', sheets: SAGA_SHEETS, terrain: sagaTerrain, heroes: sagaHeroes }
+  { id: 'circuit', name: 'Circuit', hero: 'hero_explorer', version: 'c1', sheets: CIRCUIT_SHEETS, terrain: circuitTerrain, walls: circuitWalls, heroes: circuitHeroes },
+  { id: 'toy', name: 'Toy', hero: 'hero_astronaut', version: 't1', sheets: TOY_SHEETS, terrain: toyTerrain, walls: toyWalls, heroes: toyHeroes },
+  { id: 'saga', name: 'Space Saga', hero: 'hero_pilgrim', version: 's1', sheets: SAGA_SHEETS, terrain: sagaTerrain, walls: sagaWalls, heroes: sagaHeroes }
 ] as const;
 type LightStyle = (typeof LIGHT_STYLES)[number];
+/** Terrain cells the wall sheets replaced: still packed with the terrain, drawn by no painter. */
+const RETIRED_CELLS: Readonly<Record<LightStyle['id'], readonly string[]>> = {
+  circuit: ['wall', 'blue_wall'],
+  toy: ['wall', 'blue_wall'],
+  saga: ['wall_top']
+};
 const TILE = 48;
 const MIN_MARK_CONTRAST = 3;
 const MAX_MARK_LUMINANCE = 0.17;
@@ -108,7 +118,7 @@ function stubAtlas(version: string, ...manifests: readonly { readonly cells: obj
   };
 }
 
-const lightStub = (row: LightStyle): Stub => stubAtlas(row.version, row.terrain, row.heroes);
+const lightStub = (row: LightStyle): Stub => stubAtlas(row.version, row.terrain, row.walls, row.heroes);
 const dungeonStub = (): Stub => stubAtlas('d1', dungeonTerrain, dungeonHeroes);
 const stubs = (): Record<'dungeon' | 'circuit' | 'toy' | 'saga', Stub> => ({ dungeon: dungeonStub(), circuit: lightStub(LIGHT_STYLES[0]), toy: lightStub(LIGHT_STYLES[1]), saga: lightStub(LIGHT_STYLES[2]) });
 
@@ -186,19 +196,13 @@ describe.each(LIGHT_STYLES)('$id sheets and config', (row) => {
 describe.each(LIGHT_STYLES)('$id board', (row) => {
   beforeEach(() => loadTestConfigs());
 
-  it.runIf(PAINTED_KITS[row.id].walls === 'block')('paints walls as their cell alone, without relief', () => {
-    const of = renderer(row.id);
-    for (const wallMask of [0, NEIGHBOUR.S]) {
-      const lines = drawn(of, 'wall', { ...PLAIN, wallMask });
-      expect(cellNames(lines)).toEqual(['wall']);
-      expect(lines.filter((line) => line.startsWith('fillRect'))).toEqual([]);
+  it('holds every wall cell its kit names', () => {
+    const kit = PAINTED_KITS[row.id];
+    const ground = kit.ground(lightStub(row).cells, 'crypt');
+    const sheets = Object.keys({ ...row.terrain.cells, ...row.walls.cells });
+    for (const name of [ground.wallTop, ground.wallFront, kit.blueWallTop ?? 'blue_wall', kit.blueWallFront!]) {
+      expect(sheets).toContain(name);
     }
-    for (const id of ['blue_wall_real', 'blue_wall_fake']) {
-      const lines = drawn(of, id);
-      expect(cellNames(lines)).toEqual(['blue_wall']);
-      expect(lines.filter((line) => line.startsWith('fillRect'))).toEqual([]);
-    }
-    expect(cellNames(drawn(of, 'ice_nw'))).toContain('wall');
   });
 
   it('paints the same board in every theme', () => {
@@ -277,7 +281,10 @@ describe.each(LIGHT_STYLES)('$id board', (row) => {
     const trapShut = createRecordedContext();
     tables.tiles.trap(trapShut.ctx, 0, 0, TILE, 'all', PLAIN, paintEnv(row), false, true);
     for (const name of cellNames(trapShut.lines)) names.add(name);
-    expect([...names].sort()).toEqual(Object.keys(row.terrain.cells).sort());
+    const retired = RETIRED_CELLS[row.id];
+    const held = Object.keys({ ...row.terrain.cells, ...row.walls.cells });
+    expect([...names].filter((name) => retired.includes(name))).toEqual([]);
+    expect([...names].sort()).toEqual(held.filter((name) => !retired.includes(name)).sort());
   });
 
   it('keeps a painter for every id the Runeward tables have, but the mirror players', () => {
@@ -286,6 +293,43 @@ describe.each(LIGHT_STYLES)('$id board', (row) => {
       const expected = Object.keys(RUNEWARD_PAINTERS[kind]).filter((id) => id !== 'mirror_chip' && id !== 'mirror_melinda');
       expect(Object.keys(tables[kind]).sort()).toEqual(expected.sort());
     }
+  });
+});
+
+describe('block walls', () => {
+  const row = LIGHT_STYLES[1];
+  // No shipped kit paints block walls, so the mode is held by a kit made for it.
+  const kit: PaintedKit = {
+    ...PAINTED_KITS.toy,
+    walls: 'block',
+    ground: () => ({ floor: 'floor', wallTop: 'wall', wallFront: 'wall' }),
+    relief: undefined,
+    blueWallTop: undefined,
+    blueWallFront: undefined
+  };
+
+  beforeEach(() => loadTestConfigs());
+
+  it('paints walls as their cell alone, without relief', () => {
+    const { cells } = lightStub(row);
+    const tables = composePaintedPainters(cells, kit);
+    const env: RunewardPaintEnv = { ...paintEnv(row), art: withPaintedSurface(artOf(row), cells, kit, 'crypt') };
+    const of = (id: string, wallMask = 0): string[] => {
+      const { ctx, lines } = createRecordedContext();
+      tables.tiles[id](ctx, 0, 0, TILE, 'all', { ...PLAIN, wallMask }, env, false, false);
+      return lines;
+    };
+    for (const wallMask of [0, NEIGHBOUR.S]) {
+      const lines = of('wall', wallMask);
+      expect(cellNames(lines)).toEqual(['wall']);
+      expect(lines.filter((line) => line.startsWith('fillRect'))).toEqual([]);
+    }
+    for (const id of ['blue_wall_real', 'blue_wall_fake']) {
+      const lines = of(id);
+      expect(cellNames(lines)).toEqual(['blue_wall']);
+      expect(lines.filter((line) => line.startsWith('fillRect'))).toEqual([]);
+    }
+    expect(cellNames(of('ice_nw'))).toContain('wall');
   });
 });
 
@@ -301,12 +345,12 @@ describe('saga raised walls', () => {
   it('paints a grey wall from its top and front cells, lifted and outlined in its own colours', () => {
     const of = renderer('saga');
     const open = drawn(of, 'wall');
-    expect(cellNames(open)).toEqual(['wall_top', 'wall_front']);
+    expect(cellNames(open)).toEqual(['hull_top', 'wall_front']);
     for (const colour of [kit.relief!.lift, kit.relief!.front, kit.relief!.edge!]) expect(open).toContain(fill(colour));
     const joined = drawn(of, 'wall', { ...PLAIN, wallMask: NEIGHBOUR.S });
-    expect(cellNames(joined)).toEqual(['wall_top']);
+    expect(cellNames(joined)).toEqual(['hull_top']);
     expect(joined).not.toContain(fill(kit.relief!.front));
-    expect(cellNames(drawn(of, 'ice_nw'))).toContain('wall_top');
+    expect(cellNames(drawn(of, 'ice_nw'))).toContain('hull_top');
   });
 
   it('keeps the grey walls and the ice corners whatever the theme', () => {
@@ -378,7 +422,8 @@ describe('saga raised walls', () => {
 
   it('paints its ground from cells the sheet holds', () => {
     const ground = kit.ground(lightStub(row).cells, 'crypt');
-    for (const name of [ground.floor, ground.wallTop, ground.wallFront]) expect(Object.keys(row.terrain.cells)).toContain(name);
+    const held = Object.keys({ ...row.terrain.cells, ...row.walls.cells });
+    for (const name of [ground.floor, ground.wallTop, ground.wallFront]) expect(held).toContain(name);
   });
 });
 
