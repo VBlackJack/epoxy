@@ -27,6 +27,8 @@ import { paintLaserTile } from './pixelLaserArt';
 import { bandStops, GradientStop } from './styles/gradientBands';
 import { paintFloe } from './thinIceArt';
 import { hasAll, NEIGHBOUR, TileNeighbours } from './tileNeighbours';
+import { NATIVE_SLIME_ART_ID } from '../config/constants';
+import { acidMirror, paintAcidCraters } from './acidArt';
 
 /** A gradient needs at least this many bands to be cut; offset of the stop that closes a gradient. */
 const MIN_GRADIENT_BANDS = 2;
@@ -423,6 +425,16 @@ export function drawModernTile(
       ctx.arc(x + size * 0.36, y + size * 0.38, size * 0.15, 0, FULL_TURN);
       ctx.arc(x + size * 0.66, y + size * 0.64, size * 0.12, 0, FULL_TURN);
       ctx.fill();
+      break;
+    }
+
+    case NATIVE_SLIME_ART_ID: {
+      const aGrad = ctx.createLinearGradient(x, y, x + size, y + size);
+      aGrad.addColorStop(0, pal.modernAcidTop);
+      aGrad.addColorStop(1, pal.modernAcidBottom);
+      ctx.fillStyle = aGrad;
+      ctx.fillRect(x, y, size, size);
+      paintAcidCraters(ctx, x, y, size, { rim: pal.acidRim, shade: pal.acidShade, hollow: pal.acidHollow }, acidMirror(neighbours.hash));
       break;
     }
 

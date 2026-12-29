@@ -872,6 +872,16 @@ export const CC3D_RULES_VERSION = 6;
  */
 export const CC3D_PACE_VERSION = 15;
 
+/** The native slime tile, whose entering block cleans the cell and disappears. */
+export const NATIVE_SLIME_TILE_ID = 'slime';
+/**
+ * Art of the native slime, told apart from the slime that keeps the block: painter, sprite and painted
+ * cell are named by it, while the `slime` art stays the model of the imported slimes.
+ */
+export const NATIVE_SLIME_ART_ID = 'slime_native';
+/** Palette key of the splash of the native slime, also the colour key of its visual event. */
+export const SPLASH_ACID_COLOR_KEY = 'fxSplashAcid';
+
 /** The CC3D slime tile, which native and classic-rules Epoxy levels may hold too. */
 export const SLIME_3D_TILE_ID = 'slime_3d';
 

@@ -37,6 +37,7 @@ vi.mock('../../colorGlyph', async (importOriginal) => {
 });
 
 import { paintColorGlyph } from '../../colorGlyph';
+import { NATIVE_SLIME_ART_ID } from '../../../config/constants';
 
 const TILE = 48;
 const FAR_TICK = 937;
@@ -152,7 +153,7 @@ beforeEach(() => {
 describe('Runeward marks dispatch', () => {
   it('paints every id of the module, leaves none pending and takes them off the shared drawing', () => {
     expect(marks.PENDING).toEqual([]);
-    expect(MARK_IDS.length).toBe(10 + FLOATING_IDS.length + 2 + SIGNAL_IDS.length);
+    expect(MARK_IDS.length).toBe(11 + FLOATING_IDS.length + 2 + SIGNAL_IDS.length);
     for (const id of MARK_IDS) {
       expect(RUNEWARD_PAINTERS.tiles[id], id).toBe(marks.TILES[id]);
       expect(RUNEWARD_FALLBACK.has(id), id).toBe(false);
@@ -160,7 +161,8 @@ describe('Runeward marks dispatch', () => {
   });
 
   it('knows every id as a tile of the game', () => {
-    const known = new Set(Object.keys(ConfigRegistry.getTiles().tiles));
+    // The native slime is painted under the id of its own art.
+    const known = new Set([...Object.keys(ConfigRegistry.getTiles().tiles), NATIVE_SLIME_ART_ID]);
     expect(MARK_IDS.filter((id) => !known.has(id))).toEqual([]);
   });
 

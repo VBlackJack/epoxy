@@ -1,0 +1,21 @@
+{
+ "cell": 96,
+ "width": 400,
+ "height": 200,
+ "cells": {
+  "slime_native": [
+   4,
+   4,
+   2
+  ],
+  "slime": [
+   204,
+   4,
+   2
+  ]
+ },
+ "luminance": {
+  "slime_native": 0.0971,
+  "slime": 0.1244
+ }
+}

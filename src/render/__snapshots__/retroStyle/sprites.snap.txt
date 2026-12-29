@@ -18,6 +18,7 @@ sprite theme=default name=hidden_wall_marker 2269bebb135f0e11
 sprite theme=default name=appearing_wall_marker 647677923368143e
 sprite theme=default name=dirt eb318d713d96193b
 sprite theme=default name=slime 2c74d2cb5a9df35d
+sprite theme=default name=slime_native 4b6438a94e5a1785
 sprite theme=default name=gravel 000aea16f8b99312
 sprite theme=default name=socket 83fdc7607b32588d
 sprite theme=default name=hint ec482fb40146c413
@@ -290,6 +291,7 @@ sprite theme=cyber_neon name=hidden_wall_marker a060efc43cf825e2
 sprite theme=cyber_neon name=appearing_wall_marker ab3864514a6ef880
 sprite theme=cyber_neon name=dirt f6d59939f5b1d19a
 sprite theme=cyber_neon name=slime a5a153f2156d5d69
+sprite theme=cyber_neon name=slime_native d095211b5105bc9e
 sprite theme=cyber_neon name=gravel cedfc96ace9df44c
 sprite theme=cyber_neon name=socket 23adb044bd8eaf93
 sprite theme=cyber_neon name=hint 61971ee798fe68a6
@@ -562,6 +564,7 @@ sprite theme=arctic_lab name=hidden_wall_marker 9d2cbdc52fda4cd0
 sprite theme=arctic_lab name=appearing_wall_marker b45cdb932bb4dcbc
 sprite theme=arctic_lab name=dirt 7e40fffc2b041732
 sprite theme=arctic_lab name=slime 9e6372d193cd84ee
+sprite theme=arctic_lab name=slime_native b3095a32e0476b3c
 sprite theme=arctic_lab name=gravel cc171c89b9e3ac39
 sprite theme=arctic_lab name=socket 9da2fb6d2989dfdc
 sprite theme=arctic_lab name=hint 7824daedbfbda908
@@ -834,6 +837,7 @@ sprite theme=magma_core name=hidden_wall_marker 61da67efbea0b602
 sprite theme=magma_core name=appearing_wall_marker 16fc06e1576634d9
 sprite theme=magma_core name=dirt 87603372dce9e52e
 sprite theme=magma_core name=slime db0e2000fec376e4
+sprite theme=magma_core name=slime_native 7c81a8915a03faeb
 sprite theme=magma_core name=gravel 516cedd04d072d69
 sprite theme=magma_core name=socket e1bee33671786b3e
 sprite theme=magma_core name=hint 3fa01f8b51bb4702
@@ -1106,6 +1110,7 @@ sprite theme=lynx_lcd name=hidden_wall_marker eb8e3e9b7ffb1ec1
 sprite theme=lynx_lcd name=appearing_wall_marker fa1c0a5c0bca9b55
 sprite theme=lynx_lcd name=dirt f7012dd36d05b2cb
 sprite theme=lynx_lcd name=slime 546ebc43c735ddb6
+sprite theme=lynx_lcd name=slime_native d8c5b0bd137e59ee
 sprite theme=lynx_lcd name=gravel d8ba3a5d1af9814f
 sprite theme=lynx_lcd name=socket b53f35cfe09dec97
 sprite theme=lynx_lcd name=hint 50f3428e130481aa

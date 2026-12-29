@@ -389,9 +389,9 @@ tile water closed=true shadowMask=128 hash=1 0dd3b4a14626fadd
 tile fire closed=true isolated 6fa2d4159a5a8279
 tile fire closed=true shadowMask=65 hash=1 e59c6e52354230c2
 tile fire closed=true shadowMask=128 hash=1 0f2c7bfbcf35238b
-tile slime closed=true isolated 84b9166a522e9129
-tile slime closed=true shadowMask=65 hash=1 44c7fb7bcb0de3ad
-tile slime closed=true shadowMask=128 hash=1 52f91fb5c1008763
+tile slime closed=true isolated 26749c7d70b1221c
+tile slime closed=true shadowMask=65 hash=1 70f8670883c40a9c
+tile slime closed=true shadowMask=128 hash=1 95cf14819a044d83
 tile ice closed=true isolated b617ddcf23104127
 tile ice closed=true shadowMask=65 hash=1 77175e0ec7cc63d9
 tile ice closed=true shadowMask=128 hash=1 3fde7616f229380c

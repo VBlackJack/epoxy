@@ -26,6 +26,8 @@ import { paintLaserTile } from './pixelLaserArt';
 import { APPEARING_WALL_TILE, BLOCK_TARGET_MARK, FLOOR_DETAIL_KINDS, FLOOR_DETAIL_KIND_SHIFT, FLOOR_VENT_SLATS, SIDE_SHADOW_RATIO, TELEPORT_GLYPH_RADIUS_TILE, traceForceCyclePinwheel } from './pixelModernTerrainArt';
 import { paintFloe } from './thinIceArt';
 import { NEIGHBOUR, TileNeighbours } from './tileNeighbours';
+import { NATIVE_SLIME_ART_ID } from '../config/constants';
+import { acidMirror, paintAcidCraters } from './acidArt';
 
 /** Tiles the legacy flat retro drawer animates (HD Neon editor, icons and no-theme fallback). */
 export const RETRO_ANIMATED_TILES: ReadonlySet<string> = new Set([
@@ -186,6 +188,13 @@ export function drawLegacyTile(
       ctx.arc(x + size * 0.35, y + size * 0.38, size * 0.14, 0, FULL_TURN);
       ctx.arc(x + size * 0.68, y + size * 0.62, size * 0.12, 0, FULL_TURN);
       ctx.fill();
+      break;
+    }
+
+    case NATIVE_SLIME_ART_ID: {
+      ctx.fillStyle = pal.acidBase;
+      ctx.fillRect(x, y, size, size);
+      paintAcidCraters(ctx, x, y, size, { rim: pal.acidRim, shade: pal.acidShade, hollow: pal.acidHollow }, acidMirror(neighbours.hash));
       break;
     }
 

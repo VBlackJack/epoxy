@@ -18,6 +18,8 @@
 
 import heroesManifest from './assets/heroes.json';
 import heroesUrl from './assets/heroes.webp';
+import slimesManifest from './assets/slimes.json';
+import slimesUrl from './assets/slimes.webp';
 import terrainManifest from './assets/terrain.json';
 import terrainUrl from './assets/terrain.webp';
 import type { PaintedAtlas } from '../painted/atlasTypes';
@@ -25,6 +27,7 @@ import { createPaintedAtlasFrom, type PaintedSheets } from '../painted/rasterAtl
 
 export const CIRCUIT_SHEETS: PaintedSheets = {
   terrain: { url: terrainUrl, manifest: terrainManifest },
+  slimes: { url: slimesUrl, manifest: slimesManifest },
   heroes: { url: heroesUrl, manifest: heroesManifest }
 };
 

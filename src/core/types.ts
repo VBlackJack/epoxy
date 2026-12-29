@@ -595,6 +595,8 @@ export interface RunewardArtConfig {
     recessedWall: RunewardSolidColours;
     blockTarget: RunewardGlowColours;
     slime: RunewardGlowColours;
+    /** The native slime, a boiling acid: body, lit and shaded crater rim, and hollow. */
+    acid: { base: string; rim: string; shade: string; hollow: string };
     turtle: RunewardSolidColours;
     thief: RunewardSolidColours;
     button: Record<RunewardButtonColour, RunewardChannelColours>;
