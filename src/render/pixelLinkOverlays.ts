@@ -17,7 +17,8 @@
 import { ConfigRegistry } from '../config/ConfigRegistry';
 import { channelOfButtonAction } from '../core/coreConstants';
 import type { PlayEngine } from '../core/PlayEngine';
-import type { GridPoint, ThemePalette } from '../core/types';
+import type { CompiledLevel, GridPoint, SignalLink, ThemePalette } from '../core/types';
+import { isImportedLevel } from './cc2Variants';
 import { strokeCased } from './linkCasing';
 import { FULL_TURN, type PixelArtEnv } from './pixelArtEnv';
 import type { RenderSettings } from './renderSettings';
@@ -37,6 +38,17 @@ const LINK_STYLE = {
   toggleAlpha: 0.65,
   teleportAlpha: 0.72,
   signalAlpha: 0.72,
+  /** The always-drawn wires of a native level: brighter while the signal flows, both quieter than the hover. */
+  signalFlowAlpha: 0.9,
+  signalIdleAlpha: 0.74,
+  /** Width of an always-drawn wire, a little heavier than the hovered links of the other kinds. */
+  signalWidthTile: 0.085,
+  /** Distance from the target's centre to the arrow's tip, in tiles: the arrow stops short of the target's symbol. */
+  signalArrowInsetTile: 0.34,
+  signalArrowLengthTile: 0.26,
+  signalArrowHalfWidthTile: 0.15,
+  /** Extra width of the dark edge under an always-drawn wire in a style that brings no casing of its own. */
+  signalCasingExtraWidthTile: 0.05,
   objectiveAlpha: 0.92,
   objectivePulseBase: 0.36,
   objectivePulseAmplitude: 0.12,
@@ -209,7 +221,72 @@ export function strokeButtonLinks(
   }
 }
 
-/** Strokes the signal links that are shown: those at the hovered cell, or all of them with showAll. */
+/**
+ * True when the level is played with the native Epoxy rules: the Epoxy ruleset, without the classic 'cc' flavour
+ * and not an import (CC2, CC3D, converted CC3D). Such a level always shows its signal wires.
+ */
+export function usesNativeRules(
+  level: Pick<CompiledLevel, 'ruleset' | 'rulesFlavor' | 'cc2' | 'cc3d' | 'cc3dSource'> & { id?: string }
+): boolean {
+  return (level.ruleset ?? 'epoxy') === 'epoxy' && level.rulesFlavor !== 'cc' && !isImportedLevel(level);
+}
+
+/**
+ * One always-drawn wire of a native level, from the centre of its source to an arrow head short of its target's
+ * symbol. A block on an end does not hide it.
+ */
+function drawPermanentSignalWire(
+  env: LinkOverlayEnv,
+  ctx: CanvasRenderingContext2D,
+  link: SignalLink,
+  camX: number,
+  camY: number,
+  tilePixelSize: number
+): void {
+  const ax = (link.fromX + 0.5 - camX) * tilePixelSize;
+  const ay = (link.fromY + 0.5 - camY) * tilePixelSize;
+  const dx = (link.toX - link.fromX) * tilePixelSize;
+  const dy = (link.toY - link.fromY) * tilePixelSize;
+  const length = Math.hypot(dx, dy);
+  // A gate wired to itself has no direction to show.
+  if (length === 0) return;
+  const ux = dx / length;
+  const uy = dy / length;
+  const tip = length - tilePixelSize * LINK_STYLE.signalArrowInsetTile;
+  const base = tip - tilePixelSize * LINK_STYLE.signalArrowLengthTile;
+  const half = tilePixelSize * LINK_STYLE.signalArrowHalfWidthTile;
+  const baseX = ax + ux * base;
+  const baseY = ay + uy * base;
+
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(baseX, baseY);
+  // The wire is there all game long, so it gets a dark edge even where the hover lines need none.
+  const casing = env.linkCasing() ?? { color: env.pal().glyphInk, extraWidthTile: LINK_STYLE.signalCasingExtraWidthTile };
+  strokeCased(ctx, casing, tilePixelSize);
+
+  ctx.beginPath();
+  ctx.moveTo(ax + ux * tip, ay + uy * tip);
+  ctx.lineTo(baseX - uy * half, baseY + ux * half);
+  ctx.lineTo(baseX + uy * half, baseY - ux * half);
+  ctx.closePath();
+  // The arrow head's edge is solid, whatever the wire's dashes.
+  const color = ctx.strokeStyle;
+  const width = ctx.lineWidth;
+  ctx.setLineDash(NO_DASH);
+  ctx.strokeStyle = casing.color;
+  ctx.lineWidth = tilePixelSize * casing.extraWidthTile;
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.fillStyle = env.pal().linkSignal;
+  ctx.fill();
+}
+
+/**
+ * Strokes the signal links that are shown. A native level shows all of them all the time; any other level shows
+ * those at the hovered cell, or all of them with showAll.
+ */
 export function strokeSignalLinks(
   env: LinkOverlayEnv,
   ctx: CanvasRenderingContext2D,
@@ -224,14 +301,27 @@ export function strokeSignalLinks(
   if (links === undefined || links.length === 0) return;
   const powered = env.poweredSignalCells();
   const width = env.blockCellsWidth();
+  const level = engine.getLevel?.();
+  const permanent = level !== undefined && usesNativeRules(level);
   ctx.strokeStyle = env.pal().linkSignal;
+  // The permanent wires stand still: moving dashes all game long would draw the eye away from the board.
+  if (permanent) {
+    ctx.lineDashOffset = 0;
+    ctx.lineWidth = Math.max(LINK_STYLE.minWidthPx, tilePixelSize * LINK_STYLE.signalWidthTile);
+  }
   for (const link of links) {
     const isHovered =
       hov !== null &&
       ((hov.x === link.fromX && hov.y === link.fromY) || (hov.x === link.toX && hov.y === link.toY));
-    if (!showAll && !isHovered) continue;
+    if (!permanent && !showAll && !isHovered) continue;
     const flowing = powered?.has(link.fromY * width + link.fromX) === true;
     ctx.setLineDash(flowing ? NO_DASH : LINK_DASH_PATTERN);
+    if (permanent) {
+      const quiet = flowing ? LINK_STYLE.signalFlowAlpha : LINK_STYLE.signalIdleAlpha;
+      ctx.globalAlpha = isHovered ? LINK_STYLE.hoverAlpha : quiet;
+      drawPermanentSignalWire(env, ctx, link, camX, camY, tilePixelSize);
+      continue;
+    }
     ctx.globalAlpha = isHovered ? LINK_STYLE.hoverAlpha : LINK_STYLE.signalAlpha;
     strokeGridLink(env, ctx, link.fromX, link.fromY, link.toX, link.toY, camX, camY, tilePixelSize);
   }

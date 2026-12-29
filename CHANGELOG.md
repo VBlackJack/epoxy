@@ -19,6 +19,7 @@ versions follow Semantic Versioning.
 
 ### Changed
 
+- In levels made with Epoxy's own rules, the signal wires are now always shown in play, with an arrow at the end they act on, even when a block sits on an end; imported Chip's Challenge levels are unchanged.
 - The slime that swallows the block pushed into it is now drawn as a violet, boiling acid in every graphics style, its craters or bubbles telling it from the green slime of the imported rules, which keeps the block; its thumbnails and its splash are violet too, and the editor describes it.
 - In the Dungeon style, the green slime of the imported rules now has a painted picture.
 - A clone machine now stays visible under the block it copies, shows what it makes and the side its copies come out of, and its link line to the button shows; this includes imported Chip's Challenge 1 and 2 levels.

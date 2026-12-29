@@ -29,6 +29,7 @@ import { ConfigRegistry } from '../config/ConfigRegistry';
 import { GameEngine } from '../core/GameEngine';
 import type { CompiledLevel, GraphicsStyle, SignalLink } from '../core/types';
 import { loadTestConfigs } from '../test/loadTestConfigs';
+import { usesNativeRules } from './pixelLinkOverlays';
 import { PixelRenderer } from './PixelRenderer';
 import { SIGNAL_TILE_KINDS } from './signalTilePainter';
 
@@ -213,8 +214,17 @@ describe('signal tiles and links in the renderer', () => {
     const LINKS: SignalLink[] = [{ fromX: FROM.x, fromY: FROM.y, toX: TO.x, toY: TO.y }];
     const FROM_INDEX = FROM.y * SCENE_SIZE + FROM.x;
 
-    function linkLevel(): CompiledLevel {
+    /** An imported level (classic 'cc' flavour): its wires show on hover or with the mechanism links only. */
+    function imported(level: CompiledLevel): CompiledLevel {
+      return { ...level, rulesFlavor: 'cc' };
+    }
+
+    function nativeLinkLevel(): CompiledLevel {
       return levelWith('signal_gate_and', LINKS, [[FROM.x, FROM.y, 'signal_plate']]);
+    }
+
+    function linkLevel(): CompiledLevel {
+      return imported(nativeLinkLevel());
     }
 
     /** The stroke calls made with the signal link colour, with the line dash in force at each. */
@@ -247,7 +257,7 @@ describe('signal tiles and links in the renderer', () => {
       it(`${drawStyle}: marks a flip tile a signal link ends on, with no hover, and no other target`, () => {
         for (const flipId of ['toggle_wall_closed', 'rail_switch_a']) {
           const engine = new GameEngine();
-          engine.loadLevel(levelWith(flipId, LINKS, [[FROM.x, FROM.y, 'signal_plate']]));
+          engine.loadLevel(imported(levelWith(flipId, LINKS, [[FROM.x, FROM.y, 'signal_plate']])));
           expect(signalFills(frame(drawStyle, style, engine).main), flipId).toBe(1);
         }
         const gate = new GameEngine();
@@ -299,6 +309,90 @@ describe('signal tiles and links in the renderer', () => {
         expect(powered[0].dash).toEqual([]);
       });
     }
+
+    /** The strokes of the signal link colour with the opacity in force at each. */
+    function signalAlphas(canvas: FakeCanvas): number[] {
+      const colour = ConfigRegistry.getGame().palette.linkSignal;
+      const alphas: number[] = [];
+      let strokeStyle: unknown;
+      let alpha = 1;
+      for (const call of canvas.calls) {
+        if (call.name === 'set strokeStyle') strokeStyle = call.args[0];
+        if (call.name === 'set globalAlpha') alpha = call.args[0] as number;
+        if (call.name === 'stroke' && strokeStyle === colour) alphas.push(alpha);
+      }
+      return alphas;
+    }
+
+    function nativeEngine(level: CompiledLevel = nativeLinkLevel()): GameEngine {
+      const engine = new GameEngine();
+      engine.loadLevel(level);
+      return engine;
+    }
+
+    for (const [drawStyle, style] of DRAW_STYLES) {
+      it(`${drawStyle}: a native level draws its link and its arrow without hover or the setting`, () => {
+        const { main } = frame(drawStyle, style, nativeEngine());
+        expect(signalStrokes(main)).toHaveLength(1);
+        expect(signalFills(main)).toBe(1);
+      });
+
+      it(`${drawStyle}: an imported level draws no arrow, whatever shows its link`, () => {
+        const engine = new GameEngine();
+        engine.loadLevel(linkLevel());
+        const { main } = frame(drawStyle, style, engine, (r) => r.setShowMechanismLinks(true));
+        expect(signalFills(main)).toBe(0);
+      });
+
+      it(`${drawStyle}: a native level draws the hovered link brighter`, () => {
+        const idle = signalAlphas(frame(drawStyle, style, nativeEngine()).main);
+        const hovered = signalAlphas(frame(drawStyle, style, nativeEngine(), (r) => r.setHoveredGridPoint(TO)).main);
+        expect(hovered).toHaveLength(1);
+        expect(hovered[0]).toBeGreaterThan(idle[0]);
+      });
+
+      it(`${drawStyle}: a native level still draws the link with a block on either end`, () => {
+        for (const end of [FROM, TO]) {
+          const level = nativeLinkLevel();
+          level.entities = [{ type: 'block', x: end.x, y: end.y }] as CompiledLevel['entities'];
+          const engine = nativeEngine(level);
+          expect(signalStrokes(frame(drawStyle, style, engine).main)).toHaveLength(1);
+        }
+      });
+
+      it(`${drawStyle}: a native link is dashed and dimmer at rest, solid and brighter while the signal flows`, () => {
+        const off = frame(drawStyle, style, nativeEngine()).main;
+        const offStroke = signalStrokes(off)[0];
+        const offAlpha = signalAlphas(off)[0];
+        const engine = nativeEngine();
+        engine.getPoweredSignalCells = () => new Set([FROM_INDEX]);
+        const on = frame(drawStyle, style, engine).main;
+        expect((offStroke.dash as number[]).length).toBeGreaterThan(0);
+        expect(signalStrokes(on)[0].dash).toEqual([]);
+        expect(signalAlphas(on)[0]).toBeGreaterThan(offAlpha);
+      });
+
+      it(`${drawStyle}: a native level marks a flip tile a link ends on once`, () => {
+        const engine = nativeEngine(levelWith('toggle_wall_closed', LINKS, [[FROM.x, FROM.y, 'signal_plate']]));
+        let marks: ReturnType<typeof vi.spyOn> | undefined;
+        frame(drawStyle, style, engine, (r) => {
+          marks = vi.spyOn(r, 'drawWiredMark');
+        });
+        expect(marks).toHaveBeenCalledTimes(1);
+      });
+    }
+
+    it('tells the native rules from the imported ones', () => {
+      const level = nativeLinkLevel();
+      expect(usesNativeRules(level)).toBe(true);
+      expect(usesNativeRules({ ...level, ruleset: 'epoxy' })).toBe(true);
+      expect(usesNativeRules({ ...level, rulesFlavor: 'cc' })).toBe(false);
+      expect(usesNativeRules({ ...level, cc2: {} as CompiledLevel['cc2'] })).toBe(false);
+      expect(usesNativeRules({ ...level, ruleset: 'cc3d', cc3d: {} as CompiledLevel['cc3d'] })).toBe(false);
+      expect(usesNativeRules({ ...level, id: `${level.id}~epoxy` })).toBe(false);
+      expect(usesNativeRules({ ...level, ruleset: 'lynx' })).toBe(false);
+      expect(usesNativeRules({ ...level, ruleset: 'lynx', rulesProfile: 'cclp' } as CompiledLevel)).toBe(false);
+    });
 
     it('draws nothing on a level whose engine has no signal accessors', () => {
       const engine = new GameEngine();
