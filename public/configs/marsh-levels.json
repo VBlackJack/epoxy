@@ -1,0 +1,9406 @@
+{
+  "levels": [
+    {
+      "id": "epoxy_m_1",
+      "number": 1,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_1.title",
+      "password": "REED",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#.......#",
+        "###.....#",
+        "###.....#",
+        "#####.###",
+        "#####W###",
+        "#####E###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "slime"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "slime"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_backslash",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EESSENESEENWNWSSSSS"
+    },
+    {
+      "id": "epoxy_m_2",
+      "number": 2,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_2.title",
+      "password": "MOSS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##.II.####",
+        "#.I.I.IWI#",
+        "#I.##.#E##",
+        "#II...I.I#",
+        "#...######",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 4,
+          "id": "slime"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEWSENNESSNNWSSENEEEN"
+    },
+    {
+      "id": "epoxy_m_3",
+      "number": 3,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_3.title",
+      "password": "FERN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#...W###",
+        "##.#.###",
+        "#.....##",
+        "#.....E#",
+        "#-######",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "slime"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 1,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "W..N..N..S..E..S..E..N..N..S..S..W..W..W..S....N..E..E..E..E..E"
+    },
+    {
+      "id": "epoxy_m_4",
+      "number": 4,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_4.title",
+      "password": "BOGS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#....###",
+        "#...W.##",
+        "###.#.##",
+        "###...##",
+        "########",
+        "#.....E#",
+        "#...####",
+        "#...####",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "slime"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "puppet_control"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "puppet_control"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "id": "puppet_control"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "puppet",
+          "x": 1,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NENWESENWWESENWSWEWESNNEEEE"
+    },
+    {
+      "id": "epoxy_m_5",
+      "number": 5,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_5.title",
+      "password": "MIRE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#...#...#",
+        "#...#...#",
+        "#.......#",
+        "#...#.###",
+        "#...#.###",
+        "#####.###",
+        "#####E###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWSESWWWWWSSENWNEEENEESWNWSSSSS"
+    },
+    {
+      "id": "epoxy_m_6",
+      "number": 6,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_6.title",
+      "password": "SILT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "######.####",
+        "######.####",
+        "#......####",
+        "#........E#",
+        "#.#..######",
+        "##...######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "slime"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "button_green"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENENNWSWWNEEEESWSSWNNWNEEESEEEE"
+    },
+    {
+      "id": "epoxy_m_7",
+      "number": 7,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_7.title",
+      "password": "MARL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "######.##",
+        "#...##.##",
+        "#.......#",
+        "#.....###",
+        "#.#..####",
+        "#.#######",
+        "#.#######",
+        "#E#######",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "laser_gate_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_slash",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_backslash",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNWWSESENWNEEWWNWWSSSSSS"
+    },
+    {
+      "id": "epoxy_m_8",
+      "number": 8,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_8.title",
+      "password": "OOZE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 11,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#.........#",
+        "###########",
+        "#####E#####",
+        "#####.#####",
+        "#.....#####",
+        "###.#..####",
+        "###.##-####",
+        "###....####",
+        "###..######",
+        "##....#####",
+        "#....######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 9,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 6,
+          "y": 8,
+          "id": "slime"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 9,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 1,
+          "dir": "W"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 5,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..N..E..E..N..N..W..S..E..S..S..W..W..N..E..S..E..N..N..W..N..E..E..E..N.............N..W..N..N..N"
+    },
+    {
+      "id": "epoxy_m_9",
+      "number": 9,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_9.title",
+      "password": "NEWT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "########.##",
+        "#...####.##",
+        "#u#.####.##",
+        "#......#.##",
+        "#u........#",
+        "#.......###",
+        "#######.###",
+        "#######E###",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "button_red"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "clone_machine"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "laser_gate_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 1,
+          "buttonY": 3,
+          "clonerX": 2,
+          "clonerY": 3,
+          "templateType": "mirror_backslash",
+          "templateDir": "E"
+        }
+      ],
+      "solution": "NWSWNWWNNNEESSESSWWNEEEEESSS"
+    },
+    {
+      "id": "epoxy_m_10",
+      "number": 10,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_10.title",
+      "password": "TOAD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#...#####",
+        "#...#..##",
+        "#...W..##",
+        "#...##.##",
+        "#...#..##",
+        "#####..W#",
+        "#######E#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 4,
+          "id": "slime"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_slash",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENENSWWNEEWWNNESWSEEENESWWWNNESWSEENESSSWSEES"
+    },
+    {
+      "id": "epoxy_m_11",
+      "number": 11,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_11.title",
+      "password": "EELS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "####.####",
+        "####.####",
+        "#......E#",
+        "#...W####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [
+        {
+          "x": 3,
+          "y": 4,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEESENNSEEE"
+    },
+    {
+      "id": "epoxy_m_12",
+      "number": 12,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_12.title",
+      "password": "CARP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#......E#",
+        "#..#..###",
+        "##.#W####",
+        "##...####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "slime"
+        }
+      ],
+      "items": [
+        {
+          "x": 3,
+          "y": 4,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWWSSSEENNENWEEE"
+    },
+    {
+      "id": "epoxy_m_13",
+      "number": 13,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_13.title",
+      "password": "PIKE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "###...###",
+        "#.....###",
+        "#...W..E#",
+        "#..######",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 3,
+          "id": "slime"
+        }
+      ],
+      "items": [
+        {
+          "x": 1,
+          "y": 3,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ENWNEEENESWSEEE"
+    },
+    {
+      "id": "epoxy_m_14",
+      "number": 14,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_14.title",
+      "password": "LILY",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "#E....#",
+        "##....#",
+        "##...##",
+        "#######"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "fire"
+        }
+      ],
+      "items": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NWSSWWNESENWNWW"
+    },
+    {
+      "id": "epoxy_m_15",
+      "number": 15,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_15.title",
+      "password": "IRIS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#E######",
+        "#.W.-###",
+        "##.#####",
+        "#....W.#",
+        "#....###",
+        "##...###",
+        "########"
+      ],
+      "terrainOverrides": [],
+      "items": [
+        {
+          "x": 6,
+          "y": 4,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 2,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "E..E..S..E..N..W..N..E..E..E..W..W..W..W..N..N..E..E...W..W..W..N"
+    },
+    {
+      "id": "epoxy_m_16",
+      "number": 16,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_16.title",
+      "password": "SWIM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#E...###",
+        "###WWW.#",
+        "###...##",
+        "##....##",
+        "##.....#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 5,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWWWNEESENNNWWSESENWNEWNWWW"
+    },
+    {
+      "id": "epoxy_m_17",
+      "number": 17,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_17.title",
+      "password": "SINK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##WWWWW.##",
+        "##.#W##..#",
+        "#..u.u...#",
+        "#..###...#",
+        "##.###.###",
+        "##E#######",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 7,
+          "y": 1,
+          "id": "thief"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NENNEESSNNEEESSESWNWSNWWWWSSS"
+    },
+    {
+      "id": "epoxy_m_18",
+      "number": 18,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_18.title",
+      "password": "SOAK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#..#WW#E..###",
+        "##...W###...#",
+        "###WWW###...#",
+        "##########..#",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "teleport_red"
+        },
+        {
+          "x": 11,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 11,
+          "y": 2,
+          "id": "boots_water"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 10,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "ESEEEWWSEENNWSENESNWWSENWW"
+    },
+    {
+      "id": "epoxy_m_19",
+      "number": 19,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_19.title",
+      "password": "DAMP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##...####",
+        "##.....W#",
+        "##...u.W#",
+        "####.#.W#",
+        "#E..W.WW#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "forbid_boots_water"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "thief"
+        }
+      ],
+      "items": [
+        {
+          "x": 6,
+          "y": 3,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SENESSSNEEESSWNNENWSSSWWWWW"
+    },
+    {
+      "id": "epoxy_m_20",
+      "number": 20,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_20.title",
+      "password": "RAIN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#....WW##",
+        "#W.W##..#",
+        "##..W#W##",
+        "#WWWWWW##",
+        "#.##.####",
+        "#.##.E###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "slime"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "thief"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "button_green"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [
+        {
+          "x": 6,
+          "y": 3,
+          "id": "boots_water"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNENNWNEEEEESEWSSWWNWSWNNENWESSESSSE"
+    },
+    {
+      "id": "epoxy_m_21",
+      "number": 21,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_21.title",
+      "password": "QUAY",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#####.###",
+        "#####.###",
+        "#..WW.###",
+        "###.#####",
+        "##......#",
+        "##......#",
+        "##......#",
+        "######.##",
+        "######.##",
+        "######E##",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 7,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 8,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 9,
+          "id": "toggle_wall_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..N..N..E..S..W..S..E..E..E..E..........S..S..S"
+    },
+    {
+      "id": "epoxy_m_22",
+      "number": 22,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_22.title",
+      "password": "PUNT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##.######",
+        "##.#.####",
+        "##W#.####",
+        "#.WWW...#",
+        "#####gg##",
+        "###.....#",
+        "###.....#",
+        "###.....#",
+        "###.#####",
+        "###E#####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "button_green"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "slime"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "slime"
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 9,
+          "id": "toggle_wall_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 2,
+          "y": 1,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..E..E..E..S..W..S..W..N..N..N..S..S..S..W..W...........S..S"
+    },
+    {
+      "id": "epoxy_m_23",
+      "number": 23,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_23.title",
+      "password": "KEEL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "####....#",
+        "##.W....#",
+        "##......#",
+        "##.###.##",
+        "#E.WWW..#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 5,
+          "id": "fire"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 5,
+          "id": "bomb"
+        }
+      ],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 7,
+          "y": 5,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 3,
+          "sides": [
+            "W"
+          ]
+        }
+      ],
+      "solution": "..W..W..W..S..N..E..E..S..W..W..W..S..E..E..N..E..S..S........N..N..W..W..W..W..S..S..S..W"
+    },
+    {
+      "id": "epoxy_m_24",
+      "number": 24,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_24.title",
+      "password": "HULL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#....##.#",
+        "###.###.#",
+        "##..###W#",
+        "##......#",
+        "##..###.#",
+        "###.###.#",
+        "###.#####",
+        "###E#####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 1,
+          "dir": "E"
+        },
+        {
+          "type": "glider",
+          "x": 7,
+          "y": 6,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..N..E..N..N..N........S..S..S..E..E..E....W..W..W..S..S..S..S"
+    },
+    {
+      "id": "epoxy_m_25",
+      "number": 25,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_25.title",
+      "password": "BUOY",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#....#W#",
+        "#....#.#",
+        "#......#",
+        "#....#W#",
+        "#.#.##.#",
+        "#.#.##.#",
+        "#.#E##.#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "clone_machine"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "button_red"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "button_green"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 6,
+          "y": 1,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 6,
+          "buttonY": 5,
+          "clonerX": 2,
+          "clonerY": 1,
+          "templateType": "dirt_block",
+          "templateDir": "S"
+        }
+      ],
+      "solution": "..S..W..W..S..E..E..E..W..S..W..W..W..S..S..S..........N..N..N..N..N..E..S..E..E..N..N..W..S..S..S..S..S..S"
+    },
+    {
+      "id": "epoxy_m_26",
+      "number": 26,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_26.title",
+      "password": "FINS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 9,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "####.####",
+        "####.####",
+        "####W..##",
+        "#.....###",
+        "####g####",
+        "#.....###",
+        "#.......#",
+        "#....##.#",
+        "#....##.#",
+        "#######E#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "slime"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 8,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 7,
+          "y": 9,
+          "id": "toggle_wall_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 4,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..N..W..N..W..N..E..E..S..E..N..N..S..E..S..E.......E..S..S..S"
+    },
+    {
+      "id": "epoxy_m_27",
+      "number": 27,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_27.title",
+      "password": "GILL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "####..W....#",
+        "############",
+        "#.....#...##",
+        "#.........##",
+        "#....##...##",
+        "####W#######",
+        "####.#######",
+        "####.#######",
+        "####E#######",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "trap"
+        },
+        {
+          "x": 9,
+          "y": 1,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 10,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "button_brown"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 4,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 3,
+          "buttonY": 5,
+          "trapX": 8,
+          "trapY": 1
+        }
+      ],
+      "cloneLinks": [],
+      "solution": "..E..E..S..W..W.......E..E..E..E..E..N..E..E..S..W..W..W..W..N..W..S..S..W...E..S..S..S..S"
+    },
+    {
+      "id": "epoxy_m_28",
+      "number": 28,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_28.title",
+      "password": "CLAM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "####.#######",
+        "####-##-u.E#",
+        "####W##u####",
+        "##.....g..##",
+        "###.#.##..##",
+        "#####.....##",
+        "#..##.#...##",
+        "#####....###",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "slime"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "hold_door_blue_open"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 2,
+          "y": 4,
+          "dir": "E"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 4,
+          "dir": "W"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 7,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 5,
+          "y": 6,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "..W..S..W..N..S..W..W..N..N..E..E..S..E..N..N..E..N..W..W..N..N...........E..E..E"
+    },
+    {
+      "id": "epoxy_m_29",
+      "number": 29,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_29.title",
+      "password": "SLUG",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##############",
+        "##.###########",
+        "##.#WWW#..##.#",
+        "#.W#W#W#####.#",
+        "#.WWW#WWWWWWW#",
+        "######..#...W#",
+        "#...........W#",
+        "#..###g###g#W#",
+        "#E#..W.WWW.WW#",
+        "#####W#W#WWW.#",
+        "#####W#W######",
+        "#####WWW######",
+        "##############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "clone_machine"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 12,
+          "y": 2,
+          "id": "button_green"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 12,
+          "y": 3,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "button_red"
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 12,
+          "y": 9,
+          "id": "slime"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 2,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 3,
+          "y": 8,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 1,
+          "buttonY": 4,
+          "clonerX": 8,
+          "clonerY": 2,
+          "templateType": "dirt_block",
+          "templateDir": "E"
+        }
+      ],
+      "cellEdges": [
+        {
+          "x": 6,
+          "y": 5,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 10,
+          "y": 5,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 11,
+          "y": 5,
+          "sides": [
+            "N",
+            "E"
+          ]
+        },
+        {
+          "x": 11,
+          "y": 6,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 10,
+          "y": 8,
+          "sides": [
+            "S"
+          ]
+        },
+        {
+          "x": 11,
+          "y": 9,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "..E..E..E..E..E..N..E..E..S..W..W..W..W..N..W..S..S..N..W..W..W..W..S.....................................................W..S"
+    },
+    {
+      "id": "epoxy_m_30",
+      "number": 30,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_30.title",
+      "password": "WORM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#E#...###",
+        "#...#..##",
+        "#..#.#.##",
+        "#.......#",
+        "#...W...#",
+        "###....##",
+        "#...W.W.#",
+        "##.#.####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 2,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "fire"
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "fire"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "fire"
+        },
+        {
+          "x": 7,
+          "y": 7,
+          "id": "slime"
+        },
+        {
+          "x": 2,
+          "y": 8,
+          "id": "slime"
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "id": "slime"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 7,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 4,
+          "y": 4,
+          "sides": [
+            "E",
+            "W"
+          ]
+        }
+      ],
+      "solution": "..E..S..E..S..S..E..S..W..N..W..S..E..S..W..N..N..E..N..N..W..N..W..W..S..W..S..S..W..S..E..N..E..S..S..N..N..W..N..W...........N..N"
+    },
+    {
+      "id": "epoxy_m_31",
+      "number": 31,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_31.title",
+      "password": "GNAT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##..E####",
+        "##..#####",
+        "#..W.W..#",
+        "##.#.####",
+        "##...####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "slime"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "button_green"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 2,
+          "y": 2,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "..E..N..N..S..S..W..W..N..N..N..........N..E..E"
+    },
+    {
+      "id": "epoxy_m_32",
+      "number": 32,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_32.title",
+      "password": "FLEA",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##.....###",
+        "##.#.#.###",
+        "##.#....E#",
+        "#..WW..###",
+        "##......##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "button_green"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "slime"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 4,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "..W..W..S..S..S..S........E..E..E..E..W..N..N..E..E..E"
+    },
+    {
+      "id": "epoxy_m_33",
+      "number": 33,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_33.title",
+      "password": "WASP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "###....##",
+        "###....##",
+        "###.#####",
+        "##..#####",
+        "#...#####",
+        "#...#####",
+        "###....E#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "puppet_control"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "puppet_control"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "puppet_control"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "puppet_control"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "puppet",
+          "x": 1,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEEESWWNEEWSWWSSSSSEEEE"
+    },
+    {
+      "id": "epoxy_m_34",
+      "number": 34,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_34.title",
+      "password": "IBIS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#..W.W..#",
+        "#########",
+        "#.#.#...#",
+        "#.#.....#",
+        "###.....#",
+        "##...####",
+        "###....E#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "teleport_red"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "button_red"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "slime"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "clone_machine"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "teleport_red"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "slime"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 6,
+          "buttonY": 1,
+          "clonerX": 1,
+          "clonerY": 3,
+          "templateType": "dirt_block",
+          "templateDir": "S"
+        }
+      ],
+      "solution": "..S..S..W..W..W..W..N..E..E..N..E..S..E..S..W..W..N..W..S..S..S..E........E..E"
+    },
+    {
+      "id": "epoxy_m_35",
+      "number": 35,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_35.title",
+      "password": "TEAL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#.....-##",
+        "#.....###",
+        "###.....#",
+        "#####.###",
+        "###E.-###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 3,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 3,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "E..E..E...W..W..W..W..W..S..E..E..N..E..E..E..W..S..S..N..N..W..W..S..E..N..E..S..S..S..S......W..W"
+    },
+    {
+      "id": "epoxy_m_36",
+      "number": 36,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_36.title",
+      "password": "COOT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#####..E####",
+        "#####u######",
+        "#........###",
+        "###........#",
+        "###......###",
+        "####u###u###",
+        "####.....###",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "slime"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "turtle"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "glider",
+          "x": 10,
+          "y": 4,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..W..W..W..W..N..N..W..N..N..E..S..E..S..E..E..E..N..N..W..W..W..N..N...................E..E"
+    },
+    {
+      "id": "epoxy_m_37",
+      "number": 37,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_37.title",
+      "password": "LOON",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#...##....E#",
+        "#...g...####",
+        "#...##u.####",
+        "#...##.#####",
+        "#......#####",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 9,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "turtle"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 1,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "teeth",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 6,
+          "y": 2,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "..W..W..S..S..S..S..W..W..W..N..N..N..W..W..S..E..S..E..N..W..N..E..E..E..E..N..E..E..E..E"
+    },
+    {
+      "id": "epoxy_m_38",
+      "number": 38,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_38.title",
+      "password": "DRIP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#######..#",
+        "####.##..#",
+        "#E.......#",
+        "#....W#.##",
+        "####....##",
+        "######..##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "button_green"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "hold_door_blue_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 3,
+          "y": 4,
+          "dir": "E"
+        },
+        {
+          "type": "glider",
+          "x": 5,
+          "y": 4,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 3,
+          "sides": [
+            "S"
+          ]
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "sides": [
+            "N",
+            "S"
+          ]
+        }
+      ],
+      "solution": "..E..N..N..N..E..N..N..W..S..E..S..W..W..W..E..E..S..S..W..W..W..N..N.......W..W..W"
+    },
+    {
+      "id": "epoxy_m_39",
+      "number": 39,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_39.title",
+      "password": "PLOP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "##..########",
+        "#...###W####",
+        "##...#....E#",
+        "#...###.####",
+        "#...###.####",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 2,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "button_green"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..N..N..E..W.....S..S..W..W..N..E..S..E..N..W..N..E..N..N..W..S..S..S..N..E..E..E..E..E"
+    },
+    {
+      "id": "epoxy_m_40",
+      "number": 40,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_40.title",
+      "password": "EBBS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "###....#####",
+        "###uu#######",
+        "###.....####",
+        "###.....####",
+        "#.......####",
+        "###.......##",
+        "###u#u######",
+        "###.......E#",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "slime"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "turtle"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "id": "button_green"
+        },
+        {
+          "x": 7,
+          "y": 8,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 8,
+          "y": 8,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 9,
+          "y": 8,
+          "id": "toggle_wall_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 5,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 2,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "..W..N..N..E..E..N..W..N..W..W..N..N..N..E..W..W..S..S..S..S..E..S..W..S..S..E..E..E..E..E.......................E..E"
+    },
+    {
+      "id": "epoxy_m_41",
+      "number": 41,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_41.title",
+      "password": "TIDE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "#...#E##",
+        "###I#.##",
+        "###uII.#",
+        "###III##",
+        "##.IIWI#",
+        "#.WIIII#",
+        "##IWIWI#",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "button_green"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EESSENWSWENENN"
+    },
+    {
+      "id": "epoxy_m_42",
+      "number": 42,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_42.title",
+      "password": "DAMS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#.###E###",
+        "#..##.###",
+        "#..IIWI.#",
+        "#.I##I###",
+        "#.I##I###",
+        "#..II.###",
+        "#####.###",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 1,
+          "y": 2,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SESWSSSENESNNN"
+    },
+    {
+      "id": "epoxy_m_43",
+      "number": 43,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_43.title",
+      "password": "LOGS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "####..#####",
+        "####...#E##",
+        "####...#.##",
+        "####....W##",
+        "####II##.##",
+        "####W.....#",
+        "####I######",
+        "#....######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 2,
+          "id": "force_s"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "force_s"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "force_e"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "force_e"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "force_e"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "force_e"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "force_e"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "force_e"
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 8,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEENNNNNESSSENN"
+    },
+    {
+      "id": "epoxy_m_44",
+      "number": 44,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_44.title",
+      "password": "BARK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "####E###",
+        "####.###",
+        "#..I.I.#",
+        "#.##I#.#",
+        "#..IWI.#",
+        "#.######",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 6,
+          "y": 4,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NEEESSWWENWWSSEENNN"
+    },
+    {
+      "id": "epoxy_m_45",
+      "number": 45,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_45.title",
+      "password": "TWIG",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#.......#.#",
+        "#.###...#.#",
+        "#.#...WWWW#",
+        "#.###.###W#",
+        "#.....WWWW#",
+        "##.########",
+        "##E########",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 9,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "force_s"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "force_s"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "toggle_wall_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 3,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 7,
+          "y": 3,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "..N..N..E..E..E..E..E..E..S..W..N..W..S..S..W...................W..W..S..S"
+    },
+    {
+      "id": "epoxy_m_46",
+      "number": 46,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_46.title",
+      "password": "LEAF",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##..II.###",
+        "#...II.###",
+        "#..W.#I###",
+        "#....#I###",
+        "###..#..E#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "fire"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 4,
+          "y": 3,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "SEWSWSEESENWNNNESSEE"
+    },
+    {
+      "id": "epoxy_m_47",
+      "number": 47,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_47.title",
+      "password": "SEED",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "####..###",
+        "#..#...##",
+        "#..#I#.##",
+        "#..IWI..#",
+        "####.#..#",
+        "####.#..#",
+        "####E####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 3,
+          "id": "force_n"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "slime"
+        }
+      ],
+      "items": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 5,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WSSWWNNESWSEESSENWNNWNWSSSS"
+    },
+    {
+      "id": "epoxy_m_48",
+      "number": 48,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_48.title",
+      "password": "MUDS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###.I.I..#",
+        "###I#.#I##",
+        "#E..I.I.##",
+        "###I###I##",
+        "###.II..##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 6,
+          "y": 5,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "WWSNWSSEWNENNESWWWW"
+    },
+    {
+      "id": "epoxy_m_49",
+      "number": 49,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_49.title",
+      "password": "GOOP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "######....#",
+        "######..#.#",
+        "###E##....#",
+        "###.##.####",
+        "###.IIWI..#",
+        "###I##I#I##",
+        "#...IIWIW##",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 4,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "thief"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "button_green"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 7,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEENNNNNESNEESSWWNWSSSENEWWNN"
+    },
+    {
+      "id": "epoxy_m_50",
+      "number": 50,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_50.title",
+      "password": "TERN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "##....##",
+        "##....##",
+        "##.I..##",
+        "##I#I###",
+        "##W#W.E#",
+        "##I..###",
+        "#d...###",
+        "#.d.####",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "force_s"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 7,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 2,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "NWNNNNEEESSWNNWWSSENWNWSSESSWSWWNEEWNESEE"
+    },
+    {
+      "id": "epoxy_m_51",
+      "number": 51,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_51.title",
+      "password": "ALGA",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "####....##",
+        "###......#",
+        "###..#..##",
+        "###..#..##",
+        "#..WWWWW.#",
+        "####.#####",
+        "####E#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "toggle_wall_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 5,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 3,
+          "sides": [
+            "N",
+            "E"
+          ]
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "sides": [
+            "N",
+            "E"
+          ]
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "..E..E..S..W..W..N..W..S..S..S..N..N..E..E..E..E.......W..W..W..W..S..S..S..S..S"
+    },
+    {
+      "id": "epoxy_m_52",
+      "number": 52,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_52.title",
+      "password": "KELP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "##############",
+        "####.#########",
+        "####.#########",
+        "#.WWW-WWW..###",
+        "######ggg#####",
+        "######......E#",
+        "######...#####",
+        "######...#####",
+        "##############",
+        "#..........###",
+        "##############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 10,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 10,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 11,
+          "y": 5,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 10,
+          "y": 9,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 4,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 9,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..E..E..N..W..S..W..N..N..N..E..E..S..E.................E..E..E"
+    },
+    {
+      "id": "epoxy_m_53",
+      "number": 53,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_53.title",
+      "password": "GULL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "######...#",
+        "######...#",
+        "####.#...#",
+        "#E..W....#",
+        "##..W##..#",
+        "####.##..#",
+        "####.#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "button_brown"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "button_green"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "trap"
+        },
+        {
+          "x": 7,
+          "y": 6,
+          "id": "button_brown"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 4,
+          "y": 7,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 3,
+          "buttonY": 4,
+          "trapX": 4,
+          "trapY": 6
+        },
+        {
+          "buttonX": 7,
+          "buttonY": 6,
+          "trapX": 4,
+          "trapY": 6
+        }
+      ],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 2,
+          "y": 5,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "....N..N..W..S..S..E..S..W..W..W..E..E..S..S.....N..N..W..W..W..W..W..W"
+    },
+    {
+      "id": "epoxy_m_54",
+      "number": 54,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_54.title",
+      "password": "TARN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 9,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "###WWWWW####",
+        "#..W#.#W####",
+        "###W#.#W####",
+        "###WWWWW####",
+        "###gg.gg####",
+        "###.....####",
+        "###.....##E#",
+        "##......##.#",
+        "##....#.u..#",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "button_green"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 10,
+          "y": 8,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 10,
+          "y": 9,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 8,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 2,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 5,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "sides": [
+            "E",
+            "W",
+            "S"
+          ]
+        }
+      ],
+      "solution": "..W..N..N..W..N..E..E..S..E..N..N..E..S..S..S..S..E..E..E.....................................N..N"
+    },
+    {
+      "id": "epoxy_m_55",
+      "number": 55,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_55.title",
+      "password": "MERE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###...##.#",
+        "##.....#.#",
+        "#E.......#",
+        "#####...W#",
+        "####..WWW#",
+        "########.#",
+        "########.#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 1,
+          "id": "trap"
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "id": "button_green"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 4,
+          "y": 5,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 6,
+          "y": 4,
+          "sides": [
+            "S"
+          ]
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "sides": [
+            "S"
+          ]
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "..S..W..W..S..E..E..N..E..S..W..S..E..E..N..W..N..W..W..W..W..........S..W"
+    },
+    {
+      "id": "epoxy_m_56",
+      "number": 56,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_56.title",
+      "password": "FENS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#####.######",
+        "#####.######",
+        "#.WWWWWW..##",
+        "###gg.gg####",
+        "###.....####",
+        "###.....####",
+        "##........E#",
+        "##.#########",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "trap"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "slime"
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "id": "button_brown"
+        },
+        {
+          "x": 9,
+          "y": 7,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 2,
+          "y": 8,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 9,
+          "y": 3,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 8,
+          "buttonY": 7,
+          "trapX": 1,
+          "trapY": 3
+        }
+      ],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 5,
+          "y": 4,
+          "sides": [
+            "E",
+            "W",
+            "S"
+          ]
+        }
+      ],
+      "solution": "..W..W..W..S.............N..E..N..E..E..S..E..N..N..N..E..S..S..S..E.........E..E"
+    },
+    {
+      "id": "epoxy_m_57",
+      "number": 57,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_57.title",
+      "password": "HOLM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#####E.....#",
+        "#######g##.#",
+        "###..##..#.#",
+        "#..WWWWWW..#",
+        "####.###.#.#",
+        "###........#",
+        "####......##",
+        "####.....###",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "teleport_red"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "force_e"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "force_n"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "teleport_red"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "force_n"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "teleport_blue"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "id": "slime"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "teleport_blue"
+        },
+        {
+          "x": 9,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 9,
+          "y": 4,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "sides": [
+            "S"
+          ]
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "..E..N..E..N..W..W..S..W..N..N..S..E..E..E..E..E..S.....N..W..W..W..W..W..W..N..W"
+    },
+    {
+      "id": "epoxy_m_58",
+      "number": 58,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_58.title",
+      "password": "WETS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "####WW#####",
+        "####WW..###",
+        "#..WWWW.###",
+        "####...####",
+        "#####..####",
+        "##.....####",
+        "#.....W..E#",
+        "###..######",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 2,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "button_green"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "slime"
+        },
+        {
+          "x": 7,
+          "y": 7,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "id": "toggle_wall_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 7,
+          "y": 2,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "..E..N..E..S..S..W..W..S..W..N..W..N..E..E..S..E..N..N..N..E..S..S..S..E..............E..E"
+    },
+    {
+      "id": "epoxy_m_59",
+      "number": 59,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_59.title",
+      "password": "HERN",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "####..######",
+        "####..######",
+        "##..WW.#####",
+        "#####.######",
+        "#......u-.E#",
+        "##..#.######",
+        "##....######",
+        "###..#######",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 1,
+          "dir": "N"
+        },
+        {
+          "type": "glider",
+          "x": 2,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 4,
+          "y": 1,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "..E..E..E..E..S..S..W..S..W..N..N..W..N..E..E..W..S..S..E..E..N..N..N..S..S..S..W..W..W.......N..N..E..E..E..N..N..S..S..E..E..E.........E..E"
+    },
+    {
+      "id": "epoxy_m_60",
+      "number": 60,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_60.title",
+      "password": "VOLE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 9,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "######.###",
+        "######.E##",
+        "##.WW.W..#",
+        "###.W.#.##",
+        "#...W....#",
+        "#...W....#",
+        "#...W...##",
+        "#.###.#..#",
+        "#.......##",
+        "######..##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "slime"
+        },
+        {
+          "x": 8,
+          "y": 8,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 9,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 2,
+          "y": 7,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 6,
+          "y": 2,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "sides": [
+            "W",
+            "N"
+          ]
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "sides": [
+            "N",
+            "E"
+          ]
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "sides": [
+            "W"
+          ]
+        }
+      ],
+      "solution": "..W..W..N..N..N..N..E..S..E..N..N..S..S..W..W..S..S..S..E..E..E..E..E..S..E..N..N..N..N..E..N..W..W..S..W..N..N..S..E..E..S..S..S..E................W..N..N..N..N..N..N"
+    },
+    {
+      "id": "epoxy_m_61",
+      "number": 61,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_61.title",
+      "password": "MINK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##.####",
+        "#...W##",
+        "#....##",
+        "#..#.##",
+        "#..#.##",
+        ".....##",
+        "###..E#",
+        "#######"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 0,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 0,
+          "y": 5,
+          "id": "laser_emitter_e"
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "button_green"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "laser_gate_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 1,
+          "y": 2,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "SWNNNEEESWNWSSSNNEESSSWSEE"
+    },
+    {
+      "id": "epoxy_m_62",
+      "number": 62,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_62.title",
+      "password": "MINT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "####.#..#",
+        "####.####",
+        "####.####",
+        "#..WWW-.#",
+        "##.#..###",
+        "#.....###",
+        "##.#..###",
+        "##.######",
+        "##E######",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "slime"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "clone_machine"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "slime"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "clone_machine"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "button_red"
+        },
+        {
+          "x": 2,
+          "y": 7,
+          "id": "hold_door_blue_open"
+        },
+        {
+          "x": 2,
+          "y": 8,
+          "id": "toggle_wall_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "tank",
+          "x": 7,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 2,
+          "buttonY": 6,
+          "clonerX": 1,
+          "clonerY": 4,
+          "templateType": "glider",
+          "templateDir": "E"
+        },
+        {
+          "buttonX": 2,
+          "buttonY": 6,
+          "clonerX": 4,
+          "clonerY": 5,
+          "templateType": "dirt_block",
+          "templateDir": "S"
+        }
+      ],
+      "solution": "..E..E..E..S..E..N..N..S..W..W..W..N..N..S..S.........S..S..S"
+    },
+    {
+      "id": "epoxy_m_63",
+      "number": 63,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_63.title",
+      "password": "CANE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#######",
+        "###E.##",
+        "####..#",
+        "#.....#",
+        "#.....#",
+        "#.###.#",
+        "#######"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 1,
+          "y": 4,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNEEENESSNWWWSEENNNW"
+    },
+    {
+      "id": "epoxy_m_64",
+      "number": 64,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_64.title",
+      "password": "HUTS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "###.######",
+        "###......#",
+        "###W#...##",
+        "###W.....#",
+        "###W#....#",
+        "###W..####",
+        "#..W.#####",
+        "####E#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [
+        {
+          "x": 4,
+          "y": 6,
+          "id": "bomb"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 6,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 4,
+          "y": 3,
+          "sides": [
+            "W"
+          ]
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "sides": [
+            "W"
+          ]
+        }
+      ],
+      "solution": "..N..E..S..W..S..S..E..E..N..W..S..W..N..N..E..N..W..W..W..E..S..S..W.....E..S..S..W..S..S"
+    },
+    {
+      "id": "epoxy_m_65",
+      "number": 65,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_65.title",
+      "password": "FOGS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "########",
+        "###.####",
+        "###.####",
+        "#......#",
+        "#.....##",
+        "#...#E##",
+        "########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 2,
+          "y": 4,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "EENNNNSSSSWWNESENNSWWNEEEESS"
+    },
+    {
+      "id": "epoxy_m_66",
+      "number": 66,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_66.title",
+      "password": "SEEP",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#####.####",
+        "##......E#",
+        "##..#W####",
+        "#.....####",
+        "#..W#.####",
+        "#.########",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "slime"
+        }
+      ],
+      "items": [
+        {
+          "x": 1,
+          "y": 5,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "NNESENNWNEEWSSEENNEEE"
+    },
+    {
+      "id": "epoxy_m_67",
+      "number": 67,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_67.title",
+      "password": "LEAK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "####....#",
+        "#.....###",
+        "###...###",
+        "#...WW..#",
+        "##..#####",
+        "###.#####",
+        "###E#####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "button_green"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "toggle_wall_closed"
+        }
+      ],
+      "items": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..W..W..W..S..E..S..W..N..W..S..S..N..N..W..W..........E..E..S..S..S..S..S"
+    },
+    {
+      "id": "epoxy_m_68",
+      "number": 68,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_68.title",
+      "password": "POUR",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "####...###",
+        "###....###",
+        "###.##.###",
+        "##...#.###",
+        "#........#",
+        "####.#.###",
+        "#....#E###",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 3,
+          "id": "thief"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "laser_emitter_w"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "forbid_boots_water"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 7,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "mirror_slash",
+          "x": 3,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SSWSEESSWWEENNEEWWNWNNEENESSSSSS"
+    },
+    {
+      "id": "epoxy_m_69",
+      "number": 69,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_69.title",
+      "password": "BASS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#.......###",
+        "##......###",
+        "###.##.####",
+        "###.##...E#",
+        "##..#..####",
+        "##.....####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "forbid_boots_water"
+        },
+        {
+          "x": 8,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "thief"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "EEEEEESWWWNWSSSSWSEEENENEEE"
+    },
+    {
+      "id": "epoxy_m_70",
+      "number": 70,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_70.title",
+      "password": "TUNA",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "####.##.####",
+        "####.##.####",
+        "##.#.#.W####",
+        "##g#.##.#E##",
+        "#.g.W.#W#.##",
+        "#.g.W.#W#.##",
+        "#.g.....g..#",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "forbid_boots_water"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "turtle"
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 7,
+          "id": "turtle"
+        },
+        {
+          "x": 10,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 4,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 7,
+          "y": 1,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..S..S..S..E..E..N..N..S..S..W..W..W..S..E..E..E..E..E..E..N..N..N..S..S..S..E..E..........................N..N..N"
+    },
+    {
+      "id": "epoxy_m_71",
+      "number": 71,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_71.title",
+      "password": "RUDD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "#####...#",
+        "#####.#.#",
+        "#.....#.#",
+        "###.#.#.#",
+        "###.#.#.#",
+        "#E......#",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "turtle"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "button_green"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "paramecium",
+          "x": 1,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 5,
+          "y": 5,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "..E..N..N..E..E..S..S..S..S..S..W..W..W..........W..W..W"
+    },
+    {
+      "id": "epoxy_m_72",
+      "number": 72,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_72.title",
+      "password": "ROOK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#...........#",
+        "##....W##.#.#",
+        "##......#.#.#",
+        "##......#.#.#",
+        "##.#....#E#.#",
+        "##.##########",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "slime"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 11,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "button_green"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "paramecium",
+          "x": 11,
+          "y": 5,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "..N..W..W..S..W..N..N..E..N..W..W..W..N..E..E..E..E..E..E..E..S..S...............................S..S"
+    },
+    {
+      "id": "epoxy_m_73",
+      "number": 73,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_73.title",
+      "password": "KITE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "###E#.#####",
+        "###....####",
+        "####...#..#",
+        "#........##",
+        "###.##.####",
+        "###....####",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "swivel_door_nw"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 6,
+          "y": 5,
+          "id": "turtle"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "paramecium",
+          "x": 1,
+          "y": 4,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..E..E..N..N..W..W..N..E..N..E..S..S..N..N..W..N.................S..W..W..N"
+    },
+    {
+      "id": "epoxy_m_74",
+      "number": 74,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_74.title",
+      "password": "DOVE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "#........##",
+        "####W#..###",
+        "####.#.W###",
+        "####....###",
+        "#####...###",
+        "#####..W###",
+        "#######..E#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "slime"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "swivel_door_nw"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 7,
+          "y": 7,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "boots_water"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "paramecium",
+          "x": 1,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 6,
+          "y": 3,
+          "sides": [
+            "S",
+            "E"
+          ]
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "..E..N..W..N..E..S..E..N..N..N..S..S..S..S..S.................E..E"
+    },
+    {
+      "id": "epoxy_m_75",
+      "number": 75,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_75.title",
+      "password": "CROC",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "##.....W..E#",
+        "###.....####",
+        "#.......####",
+        "###W#W#.#.##",
+        "###.......##",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 9,
+          "y": 1,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "swivel_door_se"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "paramecium",
+          "x": 1,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 7,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "..N..W..N..S..W..W..N..W..S..S..N..N..N..W....................E..E..E..E..E..E..E..E"
+    },
+    {
+      "id": "epoxy_m_76",
+      "number": 76,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_76.title",
+      "password": "ROSE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###.u...##",
+        "##...##.##",
+        "##.#.##.##",
+        "#W...W..##",
+        "##.#.g...#",
+        "##.#..##.#",
+        "#####.##.#",
+        "#####E####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 8,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [
+        {
+          "x": 5,
+          "y": 6,
+          "id": "bomb"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "bug",
+          "x": 2,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "paramecium",
+          "x": 2,
+          "y": 6,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 4,
+          "y": 1,
+          "sides": [
+            "W"
+          ]
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "sides": [
+            "W"
+          ]
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "sides": [
+            "W",
+            "E"
+          ]
+        }
+      ],
+      "solution": "..S..S..W..W..W..N..S..E..E..E..E..S..S...........N..N..W..N..N..N..N..W..W..W..S..S..S..S..E..E..N.............S..W..S..S..S"
+    },
+    {
+      "id": "epoxy_m_77",
+      "number": 77,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_77.title",
+      "password": "GRUB",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 4,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "#########",
+        "##.....E#",
+        "####.#.##",
+        "####.#.##",
+        "######.##",
+        "#.##...##",
+        "#....#u##",
+        "##.#...##",
+        "##...####",
+        "#########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "id": "button_green"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "turtle"
+        }
+      ],
+      "items": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "bomb"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "paramecium",
+          "x": 2,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 4,
+          "y": 5,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "..N..N..W..W..E..E..S..S..W..W..N..N..W..N..S..E..E..E..S..E..E..N..N..W..W.......E..E..N..N..N..N..E"
+    },
+    {
+      "id": "epoxy_m_78",
+      "number": 78,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_78.title",
+      "password": "GLUE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "#...........#",
+        "####.#......#",
+        "####.#.#W#.##",
+        "######.###.##",
+        "####...###.##",
+        "####....##.##",
+        "####....##E##",
+        "#######.#####",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 1,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 3,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 11,
+          "y": 1,
+          "id": "swivel_door_ne"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "turtle"
+        },
+        {
+          "x": 11,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 10,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 10,
+          "y": 6,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 7,
+          "y": 8,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "paramecium",
+          "x": 4,
+          "y": 3,
+          "dir": "N"
+        },
+        {
+          "type": "glider",
+          "x": 8,
+          "y": 3,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 6,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 10,
+          "y": 2,
+          "sides": [
+            "N",
+            "E"
+          ]
+        }
+      ],
+      "solution": "..N..W..N..W..S..W..S..E..E..N..E..S...................N..W..N..N..N..N..E..E..E..............E..S..S..S..S..S"
+    },
+    {
+      "id": "epoxy_m_79",
+      "number": 79,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_79.title",
+      "password": "MOLE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#......#####",
+        "####......##",
+        "####.##.#.##",
+        "####.#....##",
+        "######....##",
+        "########.###",
+        "########W.E#",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 1,
+          "id": "slime"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "fire"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "button_green"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 9,
+          "y": 7,
+          "id": "toggle_wall_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 7,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "paramecium",
+          "x": 1,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 5,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "..S..W..W..N..N..S..S..E..E..N..W..E..N..N..W..W..W..W..E..E..S..S..W..........S..E..N..E..S..S..S..E..E"
+    },
+    {
+      "id": "epoxy_m_80",
+      "number": 80,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_80.title",
+      "password": "SHAD",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 3,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#..........#",
+        "###...W...##",
+        "###...#.#.##",
+        "###.....#E##",
+        "###..##W####",
+        "###..#######",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 9,
+          "y": 1,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 10,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "slime"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "turtle"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "paramecium",
+          "x": 1,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "..N..E..N..W..N..E..E..E..W..W..S..S..E..N..W..N..E..E..E..W..W..S..S..W..W..S..S..E..N..N..N..W..N..E..E..S..S..E..E..N..N..E..E..............S..S"
+    },
+    {
+      "id": "epoxy_m_81",
+      "number": 81,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_81.title",
+      "password": "CHUB",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 2,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#......###",
+        "#.......##",
+        "#.WWWWW..#",
+        "###.######",
+        "###.######",
+        "##########",
+        "###..#####",
+        "##......E#",
+        "###..#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "button_green"
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "id": "puppet_control"
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "id": "puppet_control"
+        },
+        {
+          "x": 5,
+          "y": 8,
+          "id": "puppet_control"
+        },
+        {
+          "x": 7,
+          "y": 8,
+          "id": "toggle_wall_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "puppet",
+          "x": 3,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 8,
+          "y": 3,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 1,
+          "y": 2,
+          "sides": [
+            "S"
+          ]
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "sides": [
+            "S"
+          ]
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "sides": [
+            "S"
+          ]
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "sides": [
+            "S"
+          ]
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "..E..N..E..S..W..S..E..N..W..N..S..E..S..W..N..W..E..E..E...........E..E..E"
+    },
+    {
+      "id": "epoxy_m_82",
+      "number": 82,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_82.title",
+      "password": "TROT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "###...#######",
+        "####.W#######",
+        "#..WWWW.#####",
+        "####W..######",
+        "##..W...#####",
+        "##......#####",
+        "####.#..#####",
+        "####.##....E#",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "slime"
+        },
+        {
+          "x": 4,
+          "y": 1,
+          "id": "button_orange"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "forbid_boots_water"
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "id": "slime"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 10,
+          "y": 8,
+          "id": "flame_jet_on"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 6,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..W..W..W..W..W..N..E..E..N..E..S..E..N..S..S..W..W..S..S.............N..N..E..E..E..S..S..E..E..E..E"
+    },
+    {
+      "id": "epoxy_m_83",
+      "number": 83,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_83.title",
+      "password": "MIDS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##############",
+        "####..WW######",
+        "#######.######",
+        "#...W.W.g...E#",
+        "###.###.######",
+        "#.......######",
+        "#...#...######",
+        "#.############",
+        "#.############",
+        "##############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "slime"
+        },
+        {
+          "x": 5,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 5,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 11,
+          "y": 3,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..N..W..W..W..S..W..W..N..E..S..E..N..N..S..S..W..W..S..S..........N..N..N..E..E..E..E..E..S..E..N..N..N..E..E..E..E..E"
+    },
+    {
+      "id": "epoxy_m_84",
+      "number": 84,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_84.title",
+      "password": "DANK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "###....######",
+        "###....##.###",
+        "###....##.###",
+        "####.#..#W###",
+        "###....##W..#",
+        "#E.W...##.###",
+        "######.##W###",
+        "######.##.###",
+        "######.######",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 9,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 10,
+          "y": 5,
+          "id": "button_orange"
+        },
+        {
+          "x": 11,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "flame_jet_on"
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 9,
+          "y": 8,
+          "id": "slime"
+        },
+        {
+          "x": 6,
+          "y": 9,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 9,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "paramecium",
+          "x": 7,
+          "y": 4,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..W..S..S..S..S..E..E..N..S..S..S..S..S........N..N..N..W..W..W..W..W"
+    },
+    {
+      "id": "epoxy_m_85",
+      "number": 85,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_85.title",
+      "password": "MURK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "########.###",
+        "###.......##",
+        "####..##W###",
+        "#E.W...#W###",
+        "###....#W###",
+        "########W###",
+        "#..WWWWWW..#",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "turtle"
+        },
+        {
+          "x": 9,
+          "y": 1,
+          "id": "laser_receiver_red"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "laser_gate_red_closed"
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 10,
+          "y": 6,
+          "id": "button_green"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 4,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 5,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 6,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..W..W..N..S..E..E..N..W..W..E..N..N..W..S..E..S..S..W..W..N..E..S..E..N..N..W..N..E..E..E..............W..W..S..S..W..W..W..W"
+    },
+    {
+      "id": "epoxy_m_86",
+      "number": 86,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_86.title",
+      "password": "OILS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 7,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "##WWWW...#",
+        "##W###.###",
+        "##......##",
+        "#E.##...##",
+        "##...#..##",
+        "##.#....##",
+        "##.###..##",
+        "##..W...##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "slime"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 2,
+          "y": 4,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "turtle"
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "id": "toggle_wall_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 2,
+          "y": 5,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..N..N..N..W..S..S..S..W..W..N.............S..E..E..S..E..S..W..W..W..W..W..N..N..N..E..W..N..W"
+    },
+    {
+      "id": "epoxy_m_87",
+      "number": 87,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_87.title",
+      "password": "PADS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "####E#####",
+        "####W#####",
+        "####.###-#",
+        "###..###.#",
+        "#......#.#",
+        "###......#",
+        "###.W....#",
+        "####.##.##",
+        "####.##.##",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "slime"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "trap"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "slime"
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 7,
+          "y": 9,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "tank",
+          "x": 1,
+          "y": 5,
+          "dir": "W"
+        },
+        {
+          "type": "glider",
+          "x": 4,
+          "y": 9,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 5,
+          "y": 7,
+          "sides": [
+            "W"
+          ]
+        }
+      ],
+      "solution": "..N..W..W..S..W..N..E..N..W..S..W..N..E..E..S..E..S..S..S........N..N..N..E..N..N..N..S..S..S..W..W..W..W..N..N..N..N..N"
+    },
+    {
+      "id": "epoxy_m_88",
+      "number": 88,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_88.title",
+      "password": "SNAG",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "##.########",
+        "##.##....##",
+        "#WWWWWWWW##",
+        "#.#####..##",
+        "#.####....#",
+        "#E.W......#",
+        "#####.....#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "slime"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "id": "button_green"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 7,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 2,
+          "y": 1,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 5,
+          "y": 7,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "..N..N..W..S..S..W..W..N..E..S..E..N..N..N..W..S..E..S..W..W..W..S..........................N..W..W..W..W"
+    },
+    {
+      "id": "epoxy_m_89",
+      "number": 89,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_89.title",
+      "password": "VINE",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 1,
+        "dir": "S"
+      },
+      "rows": [
+        "###########",
+        "######.#..#",
+        "##.W......#",
+        "##.##.....#",
+        "##.###.####",
+        "##.#WWg####",
+        "#..W.WWW.##",
+        "##.#.######",
+        "##..E##.W.#",
+        "###########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 6,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 6,
+          "id": "button_red"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "trap"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "slime"
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 8,
+          "id": "clone_machine"
+        },
+        {
+          "x": 9,
+          "y": 8,
+          "id": "pressure_plate_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 6,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 6,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 4,
+          "buttonY": 6,
+          "clonerX": 7,
+          "clonerY": 8,
+          "templateType": "ice_block",
+          "templateDir": "E"
+        }
+      ],
+      "solution": "..S..S..W..W..W..N..E..E..S..E..E..N..N..W..S..E..S..W..W..N..W..S..S..S..N..N..N..W..W..W..W..S..S..S..S..S............S..E..E"
+    },
+    {
+      "id": "epoxy_m_90",
+      "number": 90,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_90.title",
+      "password": "BUDS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "###.....#..#",
+        "#E..W.W...##",
+        "#..W.###..##",
+        "####.###..##",
+        "########..##",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 10,
+          "y": 1,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "button_green"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "hold_door_blue_closed"
+        }
+      ],
+      "items": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "bomb"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 2,
+          "dir": "S"
+        },
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "paramecium",
+          "x": 3,
+          "y": 1,
+          "dir": "E"
+        },
+        {
+          "type": "glider",
+          "x": 4,
+          "y": 4,
+          "dir": "N"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 2,
+          "sides": [
+            "N",
+            "S"
+          ]
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 7,
+          "y": 1,
+          "sides": [
+            "S"
+          ]
+        }
+      ],
+      "solution": "..N..N..N..W..W..W..E..E..E..S..S..S..W..N..N..E..N..W..W..W..W..E..E..E..E..N..E.....W..S..W..W..W..N..E.......W..S..W..W..W..W..W"
+    },
+    {
+      "id": "epoxy_m_91",
+      "number": 91,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_91.title",
+      "password": "BUGS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 5,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "###.######",
+        "###.######",
+        "#..W.W.###",
+        "##########",
+        "#....#####",
+        "#.#..###.#",
+        "#.#......#",
+        "#E#####..#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 3,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "flame_jet_off"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 2,
+          "y": 5,
+          "id": "flame_jet_off"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 8,
+          "y": 6,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "button_orange"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 4,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "..E..E..E..S..W..S..E..N..S..E..E..E..S..E..N.......W..W..W..W..N..N..W..W..W..S..S..S"
+    },
+    {
+      "id": "epoxy_m_92",
+      "number": 92,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_92.title",
+      "password": "LEEK",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 4,
+        "dir": "S"
+      },
+      "rows": [
+        "######.###",
+        "######W#.#",
+        "##....W#.#",
+        "#......WW.",
+        "#.##...#W#",
+        "#.###..#W#",
+        "#.####W#W#",
+        "#.####W#W#",
+        "#E#..WWWW#",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 0,
+          "id": "laser_emitter_s"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "slime"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "button_green"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "laser_receiver_blue"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "laser_gate_blue_closed"
+        },
+        {
+          "x": 1,
+          "y": 7,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "id": "hold_door_red_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "mirror_backslash",
+          "x": 2,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 3,
+          "y": 8,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 5,
+          "y": 2,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "..N..E..E..E..N..E..S..W..S..E..N..N..W..W...................E..E..S..S..S..E..N..W..N..W..W..W..W..S..S..S..S..S"
+    },
+    {
+      "id": "epoxy_m_93",
+      "number": 93,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_93.title",
+      "password": "REEL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 10,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "#############",
+        "######.######",
+        "####...#..###",
+        "####.......##",
+        "###..#...####",
+        "###.g#g.g####",
+        "#..WWWWWWW..#",
+        "####g.#.#####",
+        "####..#.#####",
+        "####..E######",
+        "#############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 6,
+          "y": 1,
+          "id": "button_brown"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "slime"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "slime"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "button_green"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "button_green"
+        },
+        {
+          "x": 1,
+          "y": 6,
+          "id": "slime"
+        },
+        {
+          "x": 2,
+          "y": 6,
+          "id": "trap"
+        },
+        {
+          "x": 10,
+          "y": 6,
+          "id": "trap"
+        },
+        {
+          "x": 11,
+          "y": 6,
+          "id": "slime"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "button_orange"
+        },
+        {
+          "x": 7,
+          "y": 7,
+          "id": "button_orange"
+        },
+        {
+          "x": 5,
+          "y": 8,
+          "id": "slime"
+        },
+        {
+          "x": 7,
+          "y": 8,
+          "id": "slime"
+        },
+        {
+          "x": 4,
+          "y": 9,
+          "id": "flame_jet_on"
+        },
+        {
+          "x": 5,
+          "y": 9,
+          "id": "toggle_wall_closed"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 3,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 2,
+          "y": 6,
+          "dir": "E"
+        },
+        {
+          "type": "glider",
+          "x": 10,
+          "y": 6,
+          "dir": "W"
+        }
+      ],
+      "trapLinks": [
+        {
+          "buttonX": 6,
+          "buttonY": 1,
+          "trapX": 2,
+          "trapY": 6
+        },
+        {
+          "buttonX": 6,
+          "buttonY": 1,
+          "trapX": 10,
+          "trapY": 6
+        }
+      ],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 4,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "sides": [
+            "N",
+            "E",
+            "W"
+          ]
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "sides": [
+            "E",
+            "W"
+          ]
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "sides": [
+            "E"
+          ]
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "..W..W..W..W..W..N..W..S..S..S..N..N..N..E..E..N...........S..S..W..W..S..S..S..S..S..S..E..E"
+    },
+    {
+      "id": "epoxy_m_94",
+      "number": 94,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_94.title",
+      "password": "BAIT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 8,
+        "y": 2,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "#E########",
+        "#....#...#",
+        "###......#",
+        "##...#####",
+        "###..#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 2,
+          "id": "slime"
+        },
+        {
+          "x": 3,
+          "y": 2,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "thief"
+        }
+      ],
+      "items": [
+        {
+          "x": 2,
+          "y": 4,
+          "id": "boots_water"
+        }
+      ],
+      "entities": [
+        {
+          "type": "mirror_slash",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "solution": "SWWWWWSSENWNEEENEESWWWWSWWENENWWWN"
+    },
+    {
+      "id": "epoxy_m_95",
+      "number": 95,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_95.title",
+      "password": "TUBS",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 6,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "###############",
+        "#####.#########",
+        "#####..########",
+        "#..W.W...######",
+        "#####E..#######",
+        "######........#",
+        "######...####.#",
+        "######...####.#",
+        "########.u.u..#",
+        "###############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 6,
+          "y": 2,
+          "id": "clone_machine"
+        },
+        {
+          "x": 2,
+          "y": 3,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "button_red"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 8,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "slime"
+        },
+        {
+          "x": 10,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 10,
+          "y": 8,
+          "id": "button_red"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 7,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 1,
+          "y": 3,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 4,
+          "buttonY": 3,
+          "clonerX": 6,
+          "clonerY": 2,
+          "templateType": "dirt_block",
+          "templateDir": "S"
+        },
+        {
+          "buttonX": 10,
+          "buttonY": 8,
+          "clonerX": 6,
+          "clonerY": 2,
+          "templateType": "dirt_block",
+          "templateDir": "S"
+        }
+      ],
+      "cellEdges": [
+        {
+          "x": 5,
+          "y": 4,
+          "sides": [
+            "E"
+          ]
+        }
+      ],
+      "solution": "..E..N..W..N..E..E..S..S..S..E..E..E..E..E..N..N..N..W..W..W..........W..W..W..N..N..W..W..S"
+    },
+    {
+      "id": "epoxy_m_96",
+      "number": 96,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_96.title",
+      "password": "PAIL",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 3,
+        "dir": "S"
+      },
+      "rows": [
+        "##########",
+        "####.#####",
+        "####.#####",
+        "#.......E#",
+        "#.#...####",
+        "#.....####",
+        "####.#####",
+        "##.....###",
+        "###..#####",
+        "####W#####",
+        "##########"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 4,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 6,
+          "y": 3,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "flame_jet_on"
+        },
+        {
+          "x": 1,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 1,
+          "y": 5,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 3,
+          "y": 7,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "fire"
+        },
+        {
+          "x": 5,
+          "y": 7,
+          "id": "button_orange"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "slime"
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "id": "slime"
+        },
+        {
+          "x": 4,
+          "y": 8,
+          "id": "button_green"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "fireball",
+          "x": 4,
+          "y": 1,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 2,
+          "y": 7,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 3,
+          "y": 4,
+          "sides": [
+            "N",
+            "S"
+          ]
+        }
+      ],
+      "solution": "..W..S..E..S..W..N..N..W..W..W..S.............S..E..E..W..W..N..N..E..E..E..S..S..S..N..N..W......E..N..E..E..E..E"
+    },
+    {
+      "id": "epoxy_m_97",
+      "number": 97,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_97.title",
+      "password": "SPIT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 5,
+        "y": 7,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#..........#",
+        "###...#W####",
+        "###gW##g####",
+        "#-........##",
+        "##......#.##",
+        "###.#..##.-#",
+        "###....##.##",
+        "#########E##",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 8,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 9,
+          "y": 1,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 10,
+          "y": 1,
+          "id": "button_green"
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 9,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 9,
+          "y": 5,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 9,
+          "y": 7,
+          "id": "hold_door_blue_open"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 3,
+          "y": 6,
+          "dir": "S"
+        },
+        {
+          "type": "paramecium",
+          "x": 1,
+          "y": 1,
+          "dir": "E"
+        },
+        {
+          "type": "tank",
+          "x": 5,
+          "y": 2,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 4,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 5,
+          "y": 2,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "..W..W..N..N..W..N..W....E..E..E..E..E..S..E..N..N..S..E..E..............S..S..E...W..S..S"
+    },
+    {
+      "id": "epoxy_m_98",
+      "number": 98,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_98.title",
+      "password": "SPAT",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 9,
+        "y": 8,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#####.######",
+        "#####...####",
+        "#.-WW.#...##",
+        "#####W#.####",
+        "#####W#.####",
+        "####.......#",
+        "######gggg##",
+        "######gg#g##",
+        "#########.##",
+        "##.....##E##",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 5,
+          "y": 1,
+          "id": "slime"
+        },
+        {
+          "x": 1,
+          "y": 3,
+          "id": "trap"
+        },
+        {
+          "x": 9,
+          "y": 3,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 7,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 9,
+          "y": 6,
+          "id": "slime"
+        },
+        {
+          "x": 10,
+          "y": 6,
+          "id": "slime"
+        },
+        {
+          "x": 9,
+          "y": 9,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 2,
+          "y": 10,
+          "id": "pressure_plate_blue"
+        }
+      ],
+      "items": [
+        {
+          "x": 5,
+          "y": 2,
+          "id": "pocket_gate"
+        },
+        {
+          "x": 6,
+          "y": 6,
+          "id": "pocket_gate"
+        }
+      ],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 8,
+          "y": 7,
+          "dir": "S"
+        },
+        {
+          "type": "glider",
+          "x": 4,
+          "y": 6,
+          "dir": "E"
+        },
+        {
+          "type": "tank",
+          "x": 6,
+          "y": 10,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 9,
+          "y": 7,
+          "sides": [
+            "N"
+          ]
+        }
+      ],
+      "solution": "..N..W..N..W..W..S..S..E..N..E..N..G..W..N..N..N..E..E...............W..W..N..W..W..S..G..N..S..E..S..S..S"
+    },
+    {
+      "id": "epoxy_m_99",
+      "number": 99,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_99.title",
+      "password": "GUSH",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "#......##E##",
+        "######.##.##",
+        "##...#....##",
+        "#.....W....#",
+        "#......#...#",
+        "#...#.W....#",
+        "######.#####",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 2,
+          "y": 1,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 7,
+          "y": 3,
+          "id": "slime"
+        },
+        {
+          "x": 10,
+          "y": 4,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "button_green"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "toggle_wall_open"
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "id": "slime"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "dirt_block",
+          "x": 2,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 4,
+          "y": 4,
+          "dir": "S"
+        },
+        {
+          "type": "ice_block",
+          "x": 3,
+          "y": 5,
+          "dir": "S"
+        },
+        {
+          "type": "paramecium",
+          "x": 1,
+          "y": 1,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [],
+      "cellEdges": [
+        {
+          "x": 8,
+          "y": 3,
+          "sides": [
+            "W"
+          ]
+        },
+        {
+          "x": 7,
+          "y": 4,
+          "sides": [
+            "N"
+          ]
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "sides": [
+            "N",
+            "E",
+            "W"
+          ]
+        }
+      ],
+      "solution": "..N..E..E..N..E..E..W..W..S..W..W..N..E..E..E..E..E..E..N..E..S..S..E..S..W..W..W..W..E..E..N..N..E..E...................W..N..N..N"
+    },
+    {
+      "id": "epoxy_m_100",
+      "number": 100,
+      "theme": "cyber_neon",
+      "titleKey": "marsh.levels.level_100.title",
+      "password": "FOAM",
+      "timeLimitSeconds": 0,
+      "chipsRequired": 0,
+      "playerStart": {
+        "x": 1,
+        "y": 6,
+        "dir": "S"
+      },
+      "rows": [
+        "############",
+        "########.###",
+        "#.........##",
+        "##g..gg#####",
+        "#.g...g..###",
+        "#.#...#..###",
+        "#.g.#.g..W.#",
+        "#.#..W###E##",
+        "#...#.######",
+        "#.#.#.######",
+        "############"
+      ],
+      "terrainOverrides": [
+        {
+          "x": 8,
+          "y": 1,
+          "id": "slime"
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "id": "hold_door_red_closed"
+        },
+        {
+          "x": 7,
+          "y": 2,
+          "id": "force_e"
+        },
+        {
+          "x": 8,
+          "y": 2,
+          "id": "button_green"
+        },
+        {
+          "x": 9,
+          "y": 2,
+          "id": "trap"
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 3,
+          "id": "turtle"
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 4,
+          "id": "turtle"
+        },
+        {
+          "x": 3,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 4,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 5,
+          "id": "turtle"
+        },
+        {
+          "x": 8,
+          "y": 5,
+          "id": "pressure_plate_red"
+        },
+        {
+          "x": 3,
+          "y": 6,
+          "id": "turtle"
+        },
+        {
+          "x": 5,
+          "y": 6,
+          "id": "turtle"
+        },
+        {
+          "x": 10,
+          "y": 6,
+          "id": "clone_machine"
+        },
+        {
+          "x": 4,
+          "y": 7,
+          "id": "slime"
+        },
+        {
+          "x": 1,
+          "y": 8,
+          "id": "toggle_wall_closed"
+        },
+        {
+          "x": 3,
+          "y": 8,
+          "id": "hold_door_blue_closed"
+        },
+        {
+          "x": 5,
+          "y": 8,
+          "id": "button_red"
+        },
+        {
+          "x": 1,
+          "y": 9,
+          "id": "pressure_plate_blue"
+        },
+        {
+          "x": 3,
+          "y": 9,
+          "id": "slime"
+        },
+        {
+          "x": 5,
+          "y": 9,
+          "id": "trap"
+        }
+      ],
+      "items": [],
+      "entities": [
+        {
+          "type": "paramecium",
+          "x": 1,
+          "y": 2,
+          "dir": "E"
+        },
+        {
+          "type": "glider",
+          "x": 2,
+          "y": 8,
+          "dir": "E"
+        }
+      ],
+      "trapLinks": [],
+      "cloneLinks": [
+        {
+          "buttonX": 5,
+          "buttonY": 8,
+          "clonerX": 10,
+          "clonerY": 6,
+          "templateType": "dirt_block",
+          "templateDir": "W"
+        }
+      ],
+      "cellEdges": [
+        {
+          "x": 2,
+          "y": 8,
+          "sides": [
+            "W"
+          ]
+        }
+      ],
+      "solution": "..N..N..E..E..E..E..E..E..E..S.............S..W..W..W..N..W..W..S..W..W..S..S..S..................N..N..N..N..N..E..N..E..E..E..E..S..E..E..S..S..E..S"
+    }
+  ]
+}

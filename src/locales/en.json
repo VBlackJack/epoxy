@@ -1440,6 +1440,9 @@
       "volcano": {
         "label": "Campaign Chapter 5: The Volcano"
       },
+      "marsh": {
+        "label": "Campaign Chapter 6: The Marsh"
+      },
       "cc2_default_name": {
         "label": "Imported CC2 levels"
       }
@@ -9905,6 +9908,352 @@
       },
       "level_100": {
         "title": "The Last Stone"
+      }
+    }
+  },
+  "marsh": {
+    "chapter": {
+      "1": {
+        "title": "The Slime",
+        "subtitle": "It swallows any block and turns back into floor, but anything alive dissolves in it."
+      },
+      "2": {
+        "title": "The Flippers",
+        "subtitle": "With them on, water holds you up, but it still swallows blocks."
+      },
+      "3": {
+        "title": "The Swimmer",
+        "subtitle": "Straight ahead, then a left turn as soon as something stops it."
+      },
+      "4": {
+        "title": "The Turtles",
+        "subtitle": "A turtle carries you only once, and while it stays afloat, no creature gets across."
+      },
+      "5": {
+        "title": "The Rapids",
+        "subtitle": "Ice and conveyor belts carry you away, but with flippers on, a puddle stops you."
+      },
+      "6": {
+        "title": "The Dams",
+        "subtitle": "A sunken block of earth makes the swimmer turn, until you walk over it."
+      },
+      "7": {
+        "title": "The Rafts",
+        "subtitle": "A turtle also carries a block or a mirror, and sinks as soon as it leaves."
+      },
+      "8": {
+        "title": "The Paramecium",
+        "subtitle": "It walks alone, always with a wall on its right."
+      },
+      "9": {
+        "title": "Mingled Waters",
+        "subtitle": "Every habit of the marsh can help the others or get in their way."
+      },
+      "10": {
+        "title": "The Flood",
+        "subtitle": "Everything the marsh has taught you, in its last rooms."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "Soup of the Day"
+      },
+      "level_2": {
+        "title": "Here or There"
+      },
+      "level_3": {
+        "title": "Two Puddles, One Guard"
+      },
+      "level_4": {
+        "title": "Her Turn to Play"
+      },
+      "level_5": {
+        "title": "Nothing Ventured"
+      },
+      "level_6": {
+        "title": "Full Sun"
+      },
+      "level_7": {
+        "title": "Two Reflections"
+      },
+      "level_8": {
+        "title": "Spring Cleaning"
+      },
+      "level_9": {
+        "title": "A Mouthful"
+      },
+      "level_10": {
+        "title": "The Great Puddle"
+      },
+      "level_11": {
+        "title": "New Shoes"
+      },
+      "level_12": {
+        "title": "The Way Down"
+      },
+      "level_13": {
+        "title": "See You Later"
+      },
+      "level_14": {
+        "title": "Still Warm"
+      },
+      "level_15": {
+        "title": "The Dock Guard"
+      },
+      "level_16": {
+        "title": "The Shallow End"
+      },
+      "level_17": {
+        "title": "Button Island"
+      },
+      "level_18": {
+        "title": "The Jetty"
+      },
+      "level_19": {
+        "title": "No Beach"
+      },
+      "level_20": {
+        "title": "Lifeguard on Duty"
+      },
+      "level_21": {
+        "title": "A Small Errand"
+      },
+      "level_22": {
+        "title": "Land Ahoy"
+      },
+      "level_23": {
+        "title": "Hot Water"
+      },
+      "level_24": {
+        "title": "House Call"
+      },
+      "level_25": {
+        "title": "Troubled Water"
+      },
+      "level_26": {
+        "title": "Let Out Together"
+      },
+      "level_27": {
+        "title": "The Shed"
+      },
+      "level_28": {
+        "title": "Lane Taken"
+      },
+      "level_29": {
+        "title": "Single Bed"
+      },
+      "level_30": {
+        "title": "Three Fires"
+      },
+      "level_31": {
+        "title": "Light Sleeper"
+      },
+      "level_32": {
+        "title": "Two Fords"
+      },
+      "level_33": {
+        "title": "Guardrails"
+      },
+      "level_34": {
+        "title": "The Other Bank"
+      },
+      "level_35": {
+        "title": "Halfway There"
+      },
+      "level_36": {
+        "title": "A Pencil Line"
+      },
+      "level_37": {
+        "title": "Hard to Shake"
+      },
+      "level_38": {
+        "title": "Two Birds, One Stone"
+      },
+      "level_39": {
+        "title": "Splashdown"
+      },
+      "level_40": {
+        "title": "The Delta"
+      },
+      "level_41": {
+        "title": "Rainy Day"
+      },
+      "level_42": {
+        "title": "Cold Snap"
+      },
+      "level_43": {
+        "title": "Between Two Belts"
+      },
+      "level_44": {
+        "title": "The Turtle and the Hare"
+      },
+      "level_45": {
+        "title": "Adrift"
+      },
+      "level_46": {
+        "title": "Steam Bath"
+      },
+      "level_47": {
+        "title": "Slippery Slope"
+      },
+      "level_48": {
+        "title": "Have a Seat"
+      },
+      "level_49": {
+        "title": "The Last Step"
+      },
+      "level_50": {
+        "title": "The Great Rapids"
+      },
+      "level_51": {
+        "title": "The Riverbed"
+      },
+      "level_52": {
+        "title": "False Alarm"
+      },
+      "level_53": {
+        "title": "Such a Lovely Bridge"
+      },
+      "level_54": {
+        "title": "Lake View"
+      },
+      "level_55": {
+        "title": "Dangerous Bend"
+      },
+      "level_56": {
+        "title": "Out on Parole"
+      },
+      "level_57": {
+        "title": "Wrong Address"
+      },
+      "level_58": {
+        "title": "You Again"
+      },
+      "level_59": {
+        "title": "Two Travellers"
+      },
+      "level_60": {
+        "title": "The Meanders"
+      },
+      "level_61": {
+        "title": "One Seat Aboard"
+      },
+      "level_62": {
+        "title": "Combined Order"
+      },
+      "level_63": {
+        "title": "Bunk Beds"
+      },
+      "level_64": {
+        "title": "A Nap in the Sun"
+      },
+      "level_65": {
+        "title": "Single File"
+      },
+      "level_66": {
+        "title": "From Shell to Shell"
+      },
+      "level_67": {
+        "title": "Passing the Baton"
+      },
+      "level_68": {
+        "title": "The Bottleneck"
+      },
+      "level_69": {
+        "title": "Travelling Light"
+      },
+      "level_70": {
+        "title": "The Great Crossing"
+      },
+      "level_71": {
+        "title": "The Right Bank"
+      },
+      "level_72": {
+        "title": "Evening Stroll"
+      },
+      "level_73": {
+        "title": "Checkpoint"
+      },
+      "level_74": {
+        "title": "Lost Property"
+      },
+      "level_75": {
+        "title": "Running Out of Dirt"
+      },
+      "level_76": {
+        "title": "Left Hand, Right Hand"
+      },
+      "level_77": {
+        "title": "Grand Finale"
+      },
+      "level_78": {
+        "title": "Common Ground"
+      },
+      "level_79": {
+        "title": "The Thermostat"
+      },
+      "level_80": {
+        "title": "The Long Bank"
+      },
+      "level_81": {
+        "title": "Subcontracted"
+      },
+      "level_82": {
+        "title": "Against the Current"
+      },
+      "level_83": {
+        "title": "Before and After"
+      },
+      "level_84": {
+        "title": "The Crossing Keeper"
+      },
+      "level_85": {
+        "title": "Green Light"
+      },
+      "level_86": {
+        "title": "Do Not Disturb"
+      },
+      "level_87": {
+        "title": "The Lake Bell"
+      },
+      "level_88": {
+        "title": "Journey's End"
+      },
+      "level_89": {
+        "title": "Out of Stock"
+      },
+      "level_90": {
+        "title": "The Confluence"
+      },
+      "level_91": {
+        "title": "Running Water"
+      },
+      "level_92": {
+        "title": "The Little Lighthouse"
+      },
+      "level_93": {
+        "title": "The Regatta"
+      },
+      "level_94": {
+        "title": "Not a Drop of Water"
+      },
+      "level_95": {
+        "title": "Dam Works"
+      },
+      "level_96": {
+        "title": "Fire and Water"
+      },
+      "level_97": {
+        "title": "Comings and Goings"
+      },
+      "level_98": {
+        "title": "Night Service"
+      },
+      "level_99": {
+        "title": "Good Fences"
+      },
+      "level_100": {
+        "title": "The Seam"
       }
     }
   },
