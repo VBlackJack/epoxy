@@ -35,6 +35,8 @@ import worksCampaign from '../../public/configs/works-campaign.json';
 import worksLevels from '../../public/configs/works-levels.json';
 import volcanoCampaign from '../../public/configs/volcano-campaign.json';
 import volcanoLevels from '../../public/configs/volcano-levels.json';
+import marshCampaign from '../../public/configs/marsh-campaign.json';
+import marshLevels from '../../public/configs/marsh-levels.json';
 import tutorialCampaign from '../../public/configs/tutorial-campaign.json';
 import tutorialLevels from '../../public/configs/tutorial-levels.json';
 import levels from '../../public/configs/levels.json';
@@ -72,6 +74,8 @@ export function createTestBundle(): ConfigBundle {
     worksCampaign,
     volcanoLevels,
     volcanoCampaign,
+    marshLevels,
+    marshCampaign,
     tutorialLevels,
     tutorialCampaign,
     datFormat,

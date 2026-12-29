@@ -78,7 +78,8 @@ describe('getSaveSlotKey', () => {
       BUILTIN_PACK_IDS.ICEFIELD,
       BUILTIN_PACK_IDS.OBSERVATORY,
       BUILTIN_PACK_IDS.WORKS,
-      BUILTIN_PACK_IDS.VOLCANO
+      BUILTIN_PACK_IDS.VOLCANO,
+      BUILTIN_PACK_IDS.MARSH
     ]) {
       expect(ConfigRegistry.getSaveSlotKey(id)).toBe(
         ConfigRegistry.getStorageKey(`${ConfigRegistry.getGame().storage.saveSlotKey}${SAVE_SLOT_PACK_SEPARATOR}${id}`)

@@ -1440,6 +1440,9 @@
       "volcano": {
         "label": "Campagne chapitre 5 : Le Volcan"
       },
+      "marsh": {
+        "label": "Campagne chapitre 6 : Le Marais"
+      },
       "cc2_default_name": {
         "label": "Niveaux CC2 importés"
       }
@@ -9905,6 +9908,352 @@
       },
       "level_100": {
         "title": "La dernière pierre"
+      }
+    }
+  },
+  "marsh": {
+    "chapter": {
+      "1": {
+        "title": "Le Slime",
+        "subtitle": "Il avale n'importe quel bloc et redevient un sol, mais tout ce qui vit s'y dissout."
+      },
+      "2": {
+        "title": "Les Palmes",
+        "subtitle": "Avec elles, l'eau te porte, mais elle avale toujours les blocs."
+      },
+      "3": {
+        "title": "Le Nageur",
+        "subtitle": "Tout droit, et à gauche dès que quelque chose l'arrête."
+      },
+      "4": {
+        "title": "Les Tortues",
+        "subtitle": "Une tortue te porte une seule fois, et tant qu'elle flotte, aucune bête ne passe."
+      },
+      "5": {
+        "title": "Les Rapides",
+        "subtitle": "La glace et les tapis t'emportent, mais avec les palmes, une flaque t'arrête."
+      },
+      "6": {
+        "title": "Les Digues",
+        "subtitle": "Un bloc de terre noyé fait tourner le nageur, jusqu'à ce que tu marches dessus."
+      },
+      "7": {
+        "title": "Les Radeaux",
+        "subtitle": "Une tortue porte aussi un bloc ou un miroir, et coule dès qu'il la quitte."
+      },
+      "8": {
+        "title": "La Paramécie",
+        "subtitle": "Elle marche seule, un mur toujours à sa droite."
+      },
+      "9": {
+        "title": "Les Eaux mêlées",
+        "subtitle": "Chaque habitude du marais peut servir ou gêner les autres."
+      },
+      "10": {
+        "title": "La Crue",
+        "subtitle": "Tout ce que le marais t'a appris, dans ses dernières salles."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "Soupe du jour"
+      },
+      "level_2": {
+        "title": "Ici ou là-bas"
+      },
+      "level_3": {
+        "title": "Deux flaques, un garde"
+      },
+      "level_4": {
+        "title": "À elle de jouer"
+      },
+      "level_5": {
+        "title": "Qui ne risque rien"
+      },
+      "level_6": {
+        "title": "Plein soleil"
+      },
+      "level_7": {
+        "title": "Deux reflets"
+      },
+      "level_8": {
+        "title": "Ménage de printemps"
+      },
+      "level_9": {
+        "title": "Bouche pleine"
+      },
+      "level_10": {
+        "title": "La grande flaque"
+      },
+      "level_11": {
+        "title": "Nouvelles chaussures"
+      },
+      "level_12": {
+        "title": "Par ici la descente"
+      },
+      "level_13": {
+        "title": "À tout à l'heure"
+      },
+      "level_14": {
+        "title": "Encore tiède"
+      },
+      "level_15": {
+        "title": "Le garde du quai"
+      },
+      "level_16": {
+        "title": "Petit bain"
+      },
+      "level_17": {
+        "title": "L'île au bouton"
+      },
+      "level_18": {
+        "title": "Le ponton"
+      },
+      "level_19": {
+        "title": "Pas de plage"
+      },
+      "level_20": {
+        "title": "Baignade surveillée"
+      },
+      "level_21": {
+        "title": "Une commission"
+      },
+      "level_22": {
+        "title": "Terre en vue"
+      },
+      "level_23": {
+        "title": "Eau chaude"
+      },
+      "level_24": {
+        "title": "Service à domicile"
+      },
+      "level_25": {
+        "title": "Eau trouble"
+      },
+      "level_26": {
+        "title": "Partis ensemble"
+      },
+      "level_27": {
+        "title": "La remise"
+      },
+      "level_28": {
+        "title": "Couloir occupé"
+      },
+      "level_29": {
+        "title": "Lit d'une place"
+      },
+      "level_30": {
+        "title": "Trois foyers"
+      },
+      "level_31": {
+        "title": "Sommeil léger"
+      },
+      "level_32": {
+        "title": "Deux gués"
+      },
+      "level_33": {
+        "title": "Garde-fous"
+      },
+      "level_34": {
+        "title": "L'autre rive"
+      },
+      "level_35": {
+        "title": "À mi-chemin"
+      },
+      "level_36": {
+        "title": "Le trait de crayon"
+      },
+      "level_37": {
+        "title": "Pot de colle"
+      },
+      "level_38": {
+        "title": "D'une pierre deux coups"
+      },
+      "level_39": {
+        "title": "Amerrissage"
+      },
+      "level_40": {
+        "title": "Le delta"
+      },
+      "level_41": {
+        "title": "Par temps de pluie"
+      },
+      "level_42": {
+        "title": "Coup de froid"
+      },
+      "level_43": {
+        "title": "Entre deux tapis"
+      },
+      "level_44": {
+        "title": "La tortue et le lièvre"
+      },
+      "level_45": {
+        "title": "À la dérive"
+      },
+      "level_46": {
+        "title": "Bain de vapeur"
+      },
+      "level_47": {
+        "title": "Sur la mauvaise pente"
+      },
+      "level_48": {
+        "title": "Place assise"
+      },
+      "level_49": {
+        "title": "La dernière marche"
+      },
+      "level_50": {
+        "title": "Les grands rapides"
+      },
+      "level_51": {
+        "title": "Le lit de la rivière"
+      },
+      "level_52": {
+        "title": "Fausse alerte"
+      },
+      "level_53": {
+        "title": "Un si joli pont"
+      },
+      "level_54": {
+        "title": "Vue sur le lac"
+      },
+      "level_55": {
+        "title": "Virage dangereux"
+      },
+      "level_56": {
+        "title": "Liberté conditionnelle"
+      },
+      "level_57": {
+        "title": "Mauvaise adresse"
+      },
+      "level_58": {
+        "title": "Encore toi"
+      },
+      "level_59": {
+        "title": "Deux voyageurs"
+      },
+      "level_60": {
+        "title": "Les méandres"
+      },
+      "level_61": {
+        "title": "Une place à bord"
+      },
+      "level_62": {
+        "title": "Commande groupée"
+      },
+      "level_63": {
+        "title": "Lits superposés"
+      },
+      "level_64": {
+        "title": "Sieste au soleil"
+      },
+      "level_65": {
+        "title": "À la file"
+      },
+      "level_66": {
+        "title": "De carapace en carapace"
+      },
+      "level_67": {
+        "title": "Passage de témoin"
+      },
+      "level_68": {
+        "title": "Le goulot"
+      },
+      "level_69": {
+        "title": "Sans bagages"
+      },
+      "level_70": {
+        "title": "La grande traversée"
+      },
+      "level_71": {
+        "title": "La bonne rive"
+      },
+      "level_72": {
+        "title": "Promenade du soir"
+      },
+      "level_73": {
+        "title": "Point de passage"
+      },
+      "level_74": {
+        "title": "Objets trouvés"
+      },
+      "level_75": {
+        "title": "À court de terre"
+      },
+      "level_76": {
+        "title": "Gaucher, droitière"
+      },
+      "level_77": {
+        "title": "Bouquet final"
+      },
+      "level_78": {
+        "title": "Terrain d'entente"
+      },
+      "level_79": {
+        "title": "Le thermostat"
+      },
+      "level_80": {
+        "title": "La longue berge"
+      },
+      "level_81": {
+        "title": "Sous-traitance"
+      },
+      "level_82": {
+        "title": "À contre-courant"
+      },
+      "level_83": {
+        "title": "Avant, après"
+      },
+      "level_84": {
+        "title": "Garde-barrière"
+      },
+      "level_85": {
+        "title": "Feu vert"
+      },
+      "level_86": {
+        "title": "Ne pas déranger"
+      },
+      "level_87": {
+        "title": "La cloche du lac"
+      },
+      "level_88": {
+        "title": "Fin de course"
+      },
+      "level_89": {
+        "title": "En rupture de stock"
+      },
+      "level_90": {
+        "title": "Le confluent"
+      },
+      "level_91": {
+        "title": "Eau courante"
+      },
+      "level_92": {
+        "title": "Le petit phare"
+      },
+      "level_93": {
+        "title": "La régate"
+      },
+      "level_94": {
+        "title": "Pas une goutte d'eau"
+      },
+      "level_95": {
+        "title": "Usine à digues"
+      },
+      "level_96": {
+        "title": "L'eau et le feu"
+      },
+      "level_97": {
+        "title": "Allées et venues"
+      },
+      "level_98": {
+        "title": "Service de nuit"
+      },
+      "level_99": {
+        "title": "Bon voisinage"
+      },
+      "level_100": {
+        "title": "La couture"
       }
     }
   },
