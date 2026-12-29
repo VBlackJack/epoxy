@@ -22,11 +22,14 @@ import slimesManifest from './assets/slimes.json';
 import slimesUrl from './assets/slimes.webp';
 import terrainManifest from './assets/terrain.json';
 import terrainUrl from './assets/terrain.webp';
+import wallsManifest from './assets/walls.json';
+import wallsUrl from './assets/walls.webp';
 import type { PaintedAtlas } from '../painted/atlasTypes';
 import { createPaintedAtlasFrom, type PaintedSheets } from '../painted/rasterAtlas';
 
 export const SAGA_SHEETS: PaintedSheets = {
   terrain: { url: terrainUrl, manifest: terrainManifest },
+  extras: { url: wallsUrl, manifest: wallsManifest },
   slimes: { url: slimesUrl, manifest: slimesManifest },
   heroes: { url: heroesUrl, manifest: heroesManifest }
 };

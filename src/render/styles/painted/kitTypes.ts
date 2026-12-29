@@ -94,6 +94,8 @@ export interface PaintedKit {
   readonly exitBreath: ExitBreath | null;
   /** Relief colours of the kit; the shared ones, lifted by biome, when absent. */
   readonly relief?: ReliefColours;
+  /** Cell of the top of a blue wall; 'blue_wall' when absent. */
+  readonly blueWallTop?: string;
   /** Cell of the front face of a blue wall in relief mode; absent darkens the top cell there. */
   readonly blueWallFront?: string;
   /** True when no neighbour may see a wall that a pushable block covers. */

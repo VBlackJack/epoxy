@@ -263,6 +263,19 @@ describe('ink drawing under the parchment art', () => {
     expect(countCalls(small.lines, 'clip')).toBe(0);
   });
 
+  it('engraves the outline of a wall mass, not of each block', () => {
+    const art = parchmentArt();
+    const engravedSegments = (wallMask: number): number => {
+      const { ctx, lines } = createRecordedContext();
+      paintWall(ctx, TILE, art, { ...OPEN_CELL, wallMask });
+      const from = lines.indexOf(assignment('strokeStyle', art.ink!.line));
+      return countCalls(lines.slice(from, lines.indexOf('stroke()', from)), 'lineTo');
+    };
+    const inside = Object.values(NEIGHBOUR).reduce((mask, bit) => mask | bit, 0);
+    expect(engravedSegments(0)).toBe(4);
+    expect(engravedSegments(inside)).toBe(0);
+  });
+
   it('marks blue walls with a diamond lattice', () => {
     const blue = createRecordedContext();
     paintBlueWall(blue.ctx, TILE, parchmentArt(), OPEN_CELL);
