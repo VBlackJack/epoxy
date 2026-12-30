@@ -16,7 +16,7 @@
 
 import { ConfigRegistry } from '../../config/ConfigRegistry';
 import { DIRECTION_VECTORS, ORDERED_DIRECTIONS } from '../../config/constants';
-import { BeamCell, CloneLink, Direction, RuntimeEntity, TurretBeamDefinition } from '../types';
+import { BeamCell, CloneLink, Direction, GridPoint, RuntimeEntity, TurretBeamDefinition, TurretLane } from '../types';
 import type { Cc3dLevel } from '../cc3d/model';
 import { isCanBlockEnter } from './epoxyBlocks';
 import { shotEdgeBlocked } from './epoxyShots';
@@ -148,43 +148,73 @@ function markAxis(cell: BeamCell, dir: Direction): void {
   else cell.vertical = true;
 }
 
+/** The directions a turret fires in right now: its facing, or all four. */
+function firingDirections(turret: RuntimeEntity, def: TurretBeamDefinition): readonly Direction[] {
+  return def.allSides ? ORDERED_DIRECTIONS : [turretFacing(turret)];
+}
+
 /**
- * Traces the beam of every armed turret. A beam leaves the cell its turret faces and goes on for at
- * most the turret's length. It stops, without covering the cell, at the map edge, a thin wall, a cell
- * a block could not enter (or a cell that is not laser transparent, for opacity 'laser') and any
- * block, mirrors included: a turret beam is never reflected. It covers the first cell holding the
- * player or a monster and ends there. Receivers are not lit by a turret.
+ * The cells one beam of a turret covers, from the muzzle outwards, whether the turret is armed or not. It
+ * leaves the cell the turret faces and goes on for at most the turret's length. It stops, without covering
+ * the cell, at the map edge, a thin wall, a cell a block could not enter (or a cell that is not laser
+ * transparent, for opacity 'laser') and any block, mirrors included: a turret beam is never reflected.
+ * It covers the first cell holding the player or a monster and ends there.
  */
+function traceLane(w: EpoxyWorld, turret: RuntimeEntity, def: TurretBeamDefinition, dir: Direction): GridPoint[] {
+  const cells: GridPoint[] = [];
+  const vec = DIRECTION_VECTORS[dir];
+  let { x, y } = turret;
+  for (let step = 0; step < def.length; step++) {
+    const nx = x + vec.dx;
+    const ny = y + vec.dy;
+    if (!isInBounds(w, nx, ny)) break;
+    // A converted CC3D level: a beam passes the closed sides of a corner of ice, as a shot does (Cc3dSimulation beams).
+    const atCorner = w.cc3dPace && (isIceCorner(w, x, y) || isIceCorner(w, nx, ny));
+    if (atCorner ? shotEdgeBlocked(w, x, y, nx, ny, dir) : isEdgeBlocked(w, x, y, nx, ny, dir, true)) break;
+    if (w.cc3dPace ? blocksCc3dBeam(w, turret, x, y, nx, ny, dir, atCorner) : blocksTurretBeam(w, def, nx, ny)) break;
+    cells.push({ x: nx, y: ny });
+    if (isPlayerOrMonsterAt(w, nx, ny)) break;
+    x = nx;
+    y = ny;
+  }
+  return cells;
+}
+
+/** Traces the beam of every armed turret (see traceLane), merged by cell. Receivers are not lit by a turret. */
 export function traceTurretBeams(w: EpoxyWorld): BeamCell[] {
   const crossed = new Map<number, BeamCell>();
   const width = mapWidth(w);
   for (const turret of w.entities) {
     const def = getTurretDef(turret.type);
     if (!def || !isArmed(w, def)) continue;
-    const facing = turretFacing(turret);
-    const dirs: readonly Direction[] = def.allSides ? ORDERED_DIRECTIONS : [facing];
-    for (const dir of dirs) {
-      const vec = DIRECTION_VECTORS[dir];
-      let { x, y } = turret;
-      for (let step = 0; step < def.length; step++) {
-        const nx = x + vec.dx;
-        const ny = y + vec.dy;
-        if (!isInBounds(w, nx, ny)) break;
-        // A converted CC3D level: a beam passes the closed sides of a corner of ice, as a shot does (Cc3dSimulation beams).
-        const atCorner = w.cc3dPace && (isIceCorner(w, x, y) || isIceCorner(w, nx, ny));
-        if (atCorner ? shotEdgeBlocked(w, x, y, nx, ny, dir) : isEdgeBlocked(w, x, y, nx, ny, dir, true)) break;
-        if (w.cc3dPace ? blocksCc3dBeam(w, turret, x, y, nx, ny, dir, atCorner) : blocksTurretBeam(w, def, nx, ny)) break;
-        const index = ny * width + nx;
-        const cell = crossed.get(index) ?? { x: nx, y: ny, horizontal: false, vertical: false };
+    for (const dir of firingDirections(turret, def)) {
+      for (const { x, y } of traceLane(w, turret, def, dir)) {
+        const index = y * width + x;
+        const cell = crossed.get(index) ?? { x, y, horizontal: false, vertical: false };
         crossed.set(index, cell);
         markAxis(cell, dir);
-        if (isPlayerOrMonsterAt(w, nx, ny)) break;
-        x = nx;
-        y = ny;
       }
     }
   }
   return [...crossed.values()];
+}
+
+/**
+ * The lane of every turret, one for each direction it fires in, armed or not: where its beam goes or will go
+ * once it is armed. A lane stopped at the muzzle is left out. Reads the world only.
+ */
+export function traceTurretLanes(w: EpoxyWorld): TurretLane[] {
+  const lanes: TurretLane[] = [];
+  if (!w.hasTurrets) return lanes;
+  for (const turret of w.entities) {
+    const def = getTurretDef(turret.type);
+    if (!def) continue;
+    for (const dir of firingDirections(turret, def)) {
+      const cells = traceLane(w, turret, def, dir);
+      if (cells.length > 0) lanes.push({ x: turret.x, y: turret.y, dir, cells });
+    }
+  }
+  return lanes;
 }
 
 /** Whether the cell stops a turret beam without being covered by it. */

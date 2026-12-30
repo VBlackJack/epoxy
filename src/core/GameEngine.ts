@@ -112,7 +112,7 @@ import { holdPlayerOnPad } from './epoxy/epoxyPlayer';
 import { refreshBeams, resolveLasers } from './epoxy/epoxyLasers';
 import { droppedActorId, launchRollingBall } from './epoxy/epoxyRollingBall';
 import { advanceShots, canThrowStone, shotsStateKey, throwStone } from './epoxy/epoxyShots';
-import { mergeBeamCells, startCc3dTurrets, turnTurrets, turretPhaseKey } from './epoxy/epoxyTurrets';
+import { mergeBeamCells, startCc3dTurrets, turnTurrets, turretPhaseKey, traceTurretLanes } from './epoxy/epoxyTurrets';
 import { mustStartCc3dAtLoad } from './epoxy/epoxyCc3dStart';
 import {
   EpoxyContext,
@@ -153,6 +153,7 @@ import {
 } from './epoxy/epoxyWorld';
 import {
   BeamCell,
+  TurretLane,
   Cc2MirrorMove,
   Cc2PendingAction,
   Cc2PendingDecision,
@@ -2571,6 +2572,11 @@ export class GameEngine {
   public getEmitterBeamCells(): readonly BeamCell[] {
     refreshBeams(this.w);
     return this.w.beamCells;
+  }
+
+  /** Where each turret fires, or will fire once armed: its shot's own trace, read only. */
+  public getTurretLanes(): readonly TurretLane[] {
+    return traceTurretLanes(this.w);
   }
 
   /** The laser receivers a beam reaches right now. */

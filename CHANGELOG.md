@@ -20,6 +20,7 @@ versions follow Semantic Versioning.
 
 ### Changed
 
+- In levels made with Epoxy's own rules, the cells a turret fires over are now always marked on the floor by a thin dashed red line, before and after your first step.
 - The Grappling Gloves are now drawn as gloves with a small hook, not as boots, in the Circuit, Dungeon, Space Saga and Toy styles.
 - Signal counters are easier to read in play: the digit stays bright above the wires, and a plus or minus on each wire shows which way it counts or which end of the digit it listens to.
 - Lit relay pads now show with an arrow where each one sends you.
