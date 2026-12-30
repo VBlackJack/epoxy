@@ -7059,7 +7059,7 @@
     "turret_fixed": {
       "name": "Fixed Turret",
       "desc": {
-        "label": "A pushable block that fires a 3-cell beam in the way it faces, killing the first player or monster it reaches. It never turns."
+        "label": "A pushable block that fires a 3-cell beam in the way it faces, killing the first player or monster it reaches. It never turns on its own: a push turns it that way."
       }
     },
     "turret_cw": {

@@ -7059,7 +7059,7 @@
     "turret_fixed": {
       "name": "Tourelle fixe",
       "desc": {
-        "label": "Un bloc poussable qui tire un faisceau de 3 cases dans la direction où il regarde et tue le premier joueur ou monstre touché. Elle ne tourne jamais."
+        "label": "Un bloc poussable qui tire un faisceau de 3 cases dans la direction où il regarde et tue le premier joueur ou monstre touché. Elle ne tourne pas d'elle-même : une poussée l'oriente dans son sens."
       }
     },
     "turret_cw": {
