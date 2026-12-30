@@ -19,6 +19,9 @@ versions follow Semantic Versioning.
 
 ### Changed
 
+- Lit relay pads now show with an arrow where each one sends you.
+- The block target is now four bright corner marks, easier to see on the floor.
+- The Dungeon style has painted pictures for the thief of keys, the transmogrifier, the charges and the toll token.
 - In HD Neon and the styles based on it, toggle walls, the rising wall, guards and bugs are easier to read on a dark floor.
 - Painted pictures in the Dungeon style for the turtle, the puppet, the hourglass and the boots with an eye.
 - In levels made with Epoxy's own rules, the signal wires are now always shown in play, with an arrow at the end they act on, even when a block sits on an end; imported Chip's Challenge levels are unchanged.

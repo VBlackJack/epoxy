@@ -20,7 +20,7 @@ import { ThemePalette } from '../core/types';
 import { paintColorGlyph } from './colorGlyph';
 import { ICE_BEND_BAND_WIDTH_TILE, ICE_BEND_RADIUS_TILE, IceBendGeometry, paintIceBend, QUARTER_TURN } from './iceBend';
 import { BLOCK_TARGET_COLOR_KEY, DEFAULT_COLOR_KEY, teleporterGlyphKey } from './paletteKeys';
-import { BLOCK_RADIUS_TILE, FULL_TURN, roundRectPath, type TerrainArtEnv, type TilePass } from './pixelArtEnv';
+import { FULL_TURN, roundRectPath, type TerrainArtEnv, type TilePass } from './pixelArtEnv';
 import { THIN_BAR_MIN_PX_NEON, paintSignalDevice, paintHiddenWallMarker, paintNeonPanelBars, paintRelayTile, paintSwivelPivot, paintTransmogrifier, paintTurnPlate, paintWiredTile } from './pixelDeviceArt';
 import { paintPocketPad, buttonColor, teleportRingColor, drawKeyGlyph, drawForbiddenItem, drawFlameJetNozzle, drawTurtle, drawButtonGlyph, drawHintGlyph } from './pixelItemArt';
 import { paintLaserTile } from './pixelLaserArt';
@@ -80,8 +80,40 @@ export const SIDE_SHADOW_RATIO = 0.6;
 const WALL_RIM_ALPHA = 0.55;
 /** Wall cells whose hash is a multiple of this show an engraved panel in their interior. */
 const WALL_PANEL_EVERY = 3;
-/** Block target mark, in tile units: ring inset from the cell edge, ring width, centre dot radius. */
-export const BLOCK_TARGET_MARK = { ringInset: 0.26, ringWidth: 0.08, dotRadius: 0.1 };
+/**
+ * Block target mark, in tile units: four corner brackets around a hollow centre. Their inset from the cell edge,
+ * the length of each arm, their width, and how much wider the dark casing under them is.
+ */
+export const BLOCK_TARGET_MARK = { inset: 0.17, arm: 0.22, width: 0.1, casingExtra: 0.08 };
+
+/** Strokes the block target brackets in the cell at (x, y): the casing first, then the colour over it. */
+export function strokeBlockTargetBrackets(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  ink: string,
+  casing: string
+): void {
+  const near = size * BLOCK_TARGET_MARK.inset;
+  const far = size - near;
+  const arm = size * BLOCK_TARGET_MARK.arm;
+  const width = Math.max(1, size * BLOCK_TARGET_MARK.width);
+  ctx.beginPath();
+  for (const [cx, cy, dx, dy] of [[near, near, 1, 1], [far, near, -1, 1], [near, far, 1, -1], [far, far, -1, -1]]) {
+    ctx.moveTo(x + cx + dx * arm, y + cy);
+    ctx.lineTo(x + cx, y + cy);
+    ctx.lineTo(x + cx, y + cy + dy * arm);
+  }
+  ctx.lineCap = 'square';
+  ctx.lineJoin = 'miter';
+  ctx.strokeStyle = casing;
+  ctx.lineWidth = width + size * BLOCK_TARGET_MARK.casingExtra;
+  ctx.stroke();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
 /**
  * Colour toggle walls, in tile units. Closed: a full plate, its ring and upright bars. Open: a post at
  * each side edge and the retracted bars as stubs at the top, the middle left to the floor.
@@ -735,19 +767,8 @@ export function drawModernTile(
     }
 
     case 'block_target': {
-      const ink = pal[BLOCK_TARGET_COLOR_KEY];
-      const ring = size * BLOCK_TARGET_MARK.ringInset;
       ctx.save();
-      ctx.strokeStyle = ink;
-      ctx.fillStyle = ink;
-      ctx.shadowColor = ink;
-      ctx.shadowBlur = glow.soft;
-      ctx.lineWidth = Math.max(1, size * BLOCK_TARGET_MARK.ringWidth);
-      roundRectPath(ctx, x + ring, y + ring, size - ring * 2, size - ring * 2, size * BLOCK_RADIUS_TILE);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x + size / 2, y + size / 2, size * BLOCK_TARGET_MARK.dotRadius, 0, FULL_TURN);
-      ctx.fill();
+      strokeBlockTargetBrackets(ctx, x, y, size, pal[BLOCK_TARGET_COLOR_KEY], pal.glyphInk);
       ctx.restore();
       break;
     }

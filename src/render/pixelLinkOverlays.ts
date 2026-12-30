@@ -15,7 +15,8 @@
  */
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
-import { channelOfButtonAction } from '../core/coreConstants';
+import { channelOfButtonAction, RELAY_TELEPORT_GROUP } from '../core/coreConstants';
+import { padBefore } from '../core/epoxy/padOrder';
 import type { PlayEngine } from '../core/PlayEngine';
 import type { CompiledLevel, GridPoint, SignalLink, ThemePalette } from '../core/types';
 import { isImportedLevel } from './cc2Variants';
@@ -49,6 +50,16 @@ const LINK_STYLE = {
   signalArrowHalfWidthTile: 0.15,
   /** Extra width of the dark edge under an always-drawn wire in a style that brings no casing of its own. */
   signalCasingExtraWidthTile: 0.05,
+  /** The thread from a lit relay pad to where it sends first: thinner and quieter than a signal wire. */
+  relayAlpha: 0.7,
+  relayWidthTile: 0.045,
+  relayMinWidthPx: 1.5,
+  relayArrowInsetTile: 0.36,
+  relayArrowLengthTile: 0.22,
+  relayArrowHalfWidthTile: 0.11,
+  relayCasingExtraWidthTile: 0.04,
+  /** How far a relay thread runs to the right of the line between the two centres, so two opposed threads stay apart. */
+  relayLaneTile: 0.11,
   objectiveAlpha: 0.92,
   objectivePulseBase: 0.36,
   objectivePulseAmplitude: 0.12,
@@ -231,20 +242,48 @@ export function usesNativeRules(
   return (level.ruleset ?? 'epoxy') === 'epoxy' && level.rulesFlavor !== 'cc' && !isImportedLevel(level);
 }
 
+/** The shape of an always-drawn wire; the caller sets its colour, width, opacity and dash on the context. */
+interface WireStyle {
+  /** Distances in tiles. */
+  readonly arrowInset: number;
+  readonly arrowLength: number;
+  readonly arrowHalfWidth: number;
+  readonly casingExtraWidth: number;
+  /** Shift of the whole wire to the right of its way. */
+  readonly lane: number;
+  /** Fill of the arrow head. */
+  readonly fill: string;
+}
+
+const SIGNAL_WIRE_SHAPE = {
+  arrowInset: LINK_STYLE.signalArrowInsetTile,
+  arrowLength: LINK_STYLE.signalArrowLengthTile,
+  arrowHalfWidth: LINK_STYLE.signalArrowHalfWidthTile,
+  casingExtraWidth: LINK_STYLE.signalCasingExtraWidthTile,
+  lane: 0
+} as const;
+
+const RELAY_WIRE_SHAPE = {
+  arrowInset: LINK_STYLE.relayArrowInsetTile,
+  arrowLength: LINK_STYLE.relayArrowLengthTile,
+  arrowHalfWidth: LINK_STYLE.relayArrowHalfWidthTile,
+  casingExtraWidth: LINK_STYLE.relayCasingExtraWidthTile,
+  lane: LINK_STYLE.relayLaneTile
+} as const;
+
 /**
  * One always-drawn wire of a native level, from the centre of its source to an arrow head short of its target's
  * symbol. A block on an end does not hide it.
  */
-function drawPermanentSignalWire(
+function drawPermanentWire(
   env: LinkOverlayEnv,
   ctx: CanvasRenderingContext2D,
-  link: SignalLink,
+  link: Pick<SignalLink, 'fromX' | 'fromY' | 'toX' | 'toY'>,
   camX: number,
   camY: number,
-  tilePixelSize: number
+  tilePixelSize: number,
+  style: WireStyle
 ): void {
-  const ax = (link.fromX + 0.5 - camX) * tilePixelSize;
-  const ay = (link.fromY + 0.5 - camY) * tilePixelSize;
   const dx = (link.toX - link.fromX) * tilePixelSize;
   const dy = (link.toY - link.fromY) * tilePixelSize;
   const length = Math.hypot(dx, dy);
@@ -252,9 +291,12 @@ function drawPermanentSignalWire(
   if (length === 0) return;
   const ux = dx / length;
   const uy = dy / length;
-  const tip = length - tilePixelSize * LINK_STYLE.signalArrowInsetTile;
-  const base = tip - tilePixelSize * LINK_STYLE.signalArrowLengthTile;
-  const half = tilePixelSize * LINK_STYLE.signalArrowHalfWidthTile;
+  const lane = tilePixelSize * style.lane;
+  const ax = (link.fromX + 0.5 - camX) * tilePixelSize - uy * lane;
+  const ay = (link.fromY + 0.5 - camY) * tilePixelSize + ux * lane;
+  const tip = length - tilePixelSize * style.arrowInset;
+  const base = tip - tilePixelSize * style.arrowLength;
+  const half = tilePixelSize * style.arrowHalfWidth;
   const baseX = ax + ux * base;
   const baseY = ay + uy * base;
 
@@ -262,7 +304,7 @@ function drawPermanentSignalWire(
   ctx.moveTo(ax, ay);
   ctx.lineTo(baseX, baseY);
   // The wire is there all game long, so it gets a dark edge even where the hover lines need none.
-  const casing = env.linkCasing() ?? { color: env.pal().glyphInk, extraWidthTile: LINK_STYLE.signalCasingExtraWidthTile };
+  const casing = env.linkCasing() ?? { color: env.pal().glyphInk, extraWidthTile: style.casingExtraWidth };
   strokeCased(ctx, casing, tilePixelSize);
 
   ctx.beginPath();
@@ -279,8 +321,36 @@ function drawPermanentSignalWire(
   ctx.stroke();
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
-  ctx.fillStyle = env.pal().linkSignal;
+  ctx.fillStyle = style.fill;
   ctx.fill();
+}
+
+/**
+ * In a native level, a thread from each lit relay pad to the pad a jump from it tries first: the previous lit one in
+ * reading order. Nothing for a lone lit pad. `lit` comes from the terrain features, which list only lit pads.
+ */
+function strokeRelayThreads(
+  env: LinkOverlayEnv,
+  ctx: CanvasRenderingContext2D,
+  lit: readonly GridPoint[],
+  highlighted: boolean,
+  camX: number,
+  camY: number,
+  tilePixelSize: number
+): void {
+  if (lit.length < 2) return;
+  ctx.save();
+  ctx.setLineDash(NO_DASH);
+  const color = env.pal().linkTeleport;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(LINK_STYLE.relayMinWidthPx, tilePixelSize * LINK_STYLE.relayWidthTile);
+  ctx.globalAlpha = highlighted ? LINK_STYLE.hoverAlpha : LINK_STYLE.relayAlpha;
+  const style: WireStyle = { ...RELAY_WIRE_SHAPE, fill: color };
+  lit.forEach((pad, index) => {
+    const target = padBefore(lit, index);
+    drawPermanentWire(env, ctx, { fromX: pad.x, fromY: pad.y, toX: target.x, toY: target.y }, camX, camY, tilePixelSize, style);
+  });
+  ctx.restore();
 }
 
 /**
@@ -319,7 +389,7 @@ export function strokeSignalLinks(
     if (permanent) {
       const quiet = flowing ? LINK_STYLE.signalFlowAlpha : LINK_STYLE.signalIdleAlpha;
       ctx.globalAlpha = isHovered ? LINK_STYLE.hoverAlpha : quiet;
-      drawPermanentSignalWire(env, ctx, link, camX, camY, tilePixelSize);
+      drawPermanentWire(env, ctx, link, camX, camY, tilePixelSize, { ...SIGNAL_WIRE_SHAPE, fill: env.pal().linkSignal });
       continue;
     }
     ctx.globalAlpha = isHovered ? LINK_STYLE.hoverAlpha : LINK_STYLE.signalAlpha;
@@ -424,7 +494,14 @@ export function drawMechanismLinksAndObjective(
   ctx.strokeStyle = pal.linkTeleport;
   ctx.globalAlpha = LINK_STYLE.teleportAlpha;
   const hovGroupKey = hovDef?.isTeleporter ? teleportGroupKey(hovDef) : null;
+  const level = engine.getLevel?.();
+  const relayThreads = level !== undefined && usesNativeRules(level);
   for (const [groupKey, cells] of teleporterGroups) {
+    // The relay pads of a native level always show their threads, brighter when asked for, instead of a plain ring.
+    if (relayThreads && groupKey === RELAY_TELEPORT_GROUP) {
+      strokeRelayThreads(env, ctx, cells, showAll || groupKey === hovGroupKey, camX, camY, tilePixelSize);
+      continue;
+    }
     if (cells.length < 2 || !(showAll || groupKey === hovGroupKey)) continue;
     for (let i = 0; i < cells.length; i++) {
       const a = cells[i];
