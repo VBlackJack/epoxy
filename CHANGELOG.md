@@ -35,6 +35,7 @@ versions follow Semantic Versioning.
 ### Fixed
 
 - Walls of several blocks now join up in the Toy, Circuit, Space Saga and Runeward Parchment styles.
+- The style cards of the Appearance panel show the walls and creatures as they are now drawn.
 - Runeward Parchment no longer spills hatching around mirrors, and the editor shows monster icons in the current style after a style change.
 - The closed track of points, on rail switches and track junctions, is seen better against the floor in the HD Neon and 32-Bit Retro styles, and stays weaker than the open one. The track junction description now says how the piece works without naming another game.
 - Hold doors, the doors a pressure plate keeps open, now show the symbol of their colour, open or shut, in HD Neon, the 16-Bit and 32-Bit Retro styles and the Retro HD styles, where only the colour told them apart. In Chuck's Challenge 3D levels that keep their CC3D rules they do so in every style.
