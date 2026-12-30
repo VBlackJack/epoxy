@@ -258,6 +258,18 @@ function equals(ctx: CanvasRenderingContext2D, m: CellMap, x0: number, x1: numbe
   segment(ctx, m, x0, EQUALS_LOWER_Y, x1, EQUALS_LOWER_Y);
 }
 
+/** Adds the lit segments of a digit (0 to 9) to the path. */
+function digitSegments(ctx: CanvasRenderingContext2D, m: CellMap, digit: number): void {
+  DIGIT_SEGMENTS.forEach((seg, bit) => {
+    if ((DIGIT_SEGMENT_MASKS[digit] & (1 << bit)) !== 0) segment(ctx, m, seg[0], seg[1], seg[2], seg[3]);
+  });
+}
+
+/** Adds the seven-segment shape of a digit to the current path, placed as on a counter tile of the cell at (`x`, `y`). */
+export function traceDigit(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, digit: number): void {
+  digitSegments(ctx, { px: (u) => x + u * size, py: (v) => y + v * size, size }, digit);
+}
+
 /** Strokes the symbol of a gate with the stroke style already set. */
 function paintSymbol(
   ctx: CanvasRenderingContext2D,
@@ -328,9 +340,7 @@ function paintSymbol(
       const startNumber = counterDigitOf(kind);
       if (startNumber === undefined) break;
       const digit = liveCount !== undefined && liveCount >= 0 && liveCount < COUNTER_DIGIT_COUNT ? Math.trunc(liveCount) : startNumber;
-      DIGIT_SEGMENTS.forEach((seg, bit) => {
-        if ((DIGIT_SEGMENT_MASKS[digit] & (1 << bit)) !== 0) segment(ctx, m, seg[0], seg[1], seg[2], seg[3]);
-      });
+      digitSegments(ctx, m, digit);
       break;
     }
   }

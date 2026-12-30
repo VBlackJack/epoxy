@@ -19,6 +19,7 @@ versions follow Semantic Versioning.
 
 ### Changed
 
+- Signal counters are easier to read in play: the digit stays bright above the wires, and a plus or minus on each wire shows which way it counts or which end of the digit it listens to.
 - Lit relay pads now show with an arrow where each one sends you.
 - The block target is now four bright corner marks, easier to see on the floor.
 - The Dungeon style has painted pictures for the thief of keys, the transmogrifier, the charges and the toll token.

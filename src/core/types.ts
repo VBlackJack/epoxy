@@ -2004,7 +2004,7 @@ export interface SignalLink {
   fromY: number;
   toX: number;
   toY: number;
-  /** Reserved for ordered gates, 1 to 16 characters; ignored in v1. */
+  /** The ports a wire of a gate with ordered ports joins, 1 to 16 characters (see signalPorts.ts). */
   port?: string;
 }
 

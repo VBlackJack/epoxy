@@ -20,6 +20,7 @@ import { padBefore } from '../core/epoxy/padOrder';
 import type { PlayEngine } from '../core/PlayEngine';
 import type { CompiledLevel, GridPoint, SignalLink, ThemePalette } from '../core/types';
 import { isImportedLevel } from './cc2Variants';
+import { counterEdgeInset, counterSigns, paintCounterPlate, paintCounterSign, spaceSigns, type PlacedSign } from './counterMarks';
 import { strokeCased } from './linkCasing';
 import { FULL_TURN, type PixelArtEnv } from './pixelArtEnv';
 import type { RenderSettings } from './renderSettings';
@@ -273,7 +274,7 @@ const RELAY_WIRE_SHAPE = {
 
 /**
  * One always-drawn wire of a native level, from the centre of its source to an arrow head short of its target's
- * symbol. A block on an end does not hide it.
+ * symbol. A block on an end does not hide it. At a counter end the wire stops at the counter's edge.
  */
 function drawPermanentWire(
   env: LinkOverlayEnv,
@@ -282,7 +283,9 @@ function drawPermanentWire(
   camX: number,
   camY: number,
   tilePixelSize: number,
-  style: WireStyle
+  style: WireStyle,
+  fromCounter = false,
+  toCounter = false
 ): void {
   const dx = (link.toX - link.fromX) * tilePixelSize;
   const dy = (link.toY - link.fromY) * tilePixelSize;
@@ -294,15 +297,17 @@ function drawPermanentWire(
   const lane = tilePixelSize * style.lane;
   const ax = (link.fromX + 0.5 - camX) * tilePixelSize - uy * lane;
   const ay = (link.fromY + 0.5 - camY) * tilePixelSize + ux * lane;
-  const tip = length - tilePixelSize * style.arrowInset;
+  const start = fromCounter ? tilePixelSize * counterEdgeInset(ux, uy) : 0;
+  const tip = length - tilePixelSize * (toCounter ? counterEdgeInset(ux, uy) : style.arrowInset);
   const base = tip - tilePixelSize * style.arrowLength;
   const half = tilePixelSize * style.arrowHalfWidth;
   const baseX = ax + ux * base;
   const baseY = ay + uy * base;
 
   ctx.beginPath();
-  ctx.moveTo(ax, ay);
-  ctx.lineTo(baseX, baseY);
+  ctx.moveTo(ax + ux * start, ay + uy * start);
+  // Between two neighbouring counters the arrow head fills the whole gap: no shaft, rather than one drawn backwards.
+  ctx.lineTo(ax + ux * Math.max(start, base), ay + uy * Math.max(start, base));
   // The wire is there all game long, so it gets a dark edge even where the hover lines need none.
   const casing = env.linkCasing() ?? { color: env.pal().glyphInk, extraWidthTile: style.casingExtraWidth };
   strokeCased(ctx, casing, tilePixelSize);
@@ -379,6 +384,12 @@ export function strokeSignalLinks(
     ctx.lineDashOffset = 0;
     ctx.lineWidth = Math.max(LINK_STYLE.minWidthPx, tilePixelSize * LINK_STYLE.signalWidthTile);
   }
+  const terrain = permanent ? engine.getTerrain() : undefined;
+  const isCounter = (x: number, y: number): boolean => {
+    const tileId = terrain?.[y]?.[x];
+    return tileId !== undefined && ConfigRegistry.getTile(tileId).signalGate === 'counter';
+  };
+  const signs: PlacedSign[] = [];
   for (const link of links) {
     const isHovered =
       hov !== null &&
@@ -389,13 +400,61 @@ export function strokeSignalLinks(
     if (permanent) {
       const quiet = flowing ? LINK_STYLE.signalFlowAlpha : LINK_STYLE.signalIdleAlpha;
       ctx.globalAlpha = isHovered ? LINK_STYLE.hoverAlpha : quiet;
-      drawPermanentWire(env, ctx, link, camX, camY, tilePixelSize, { ...SIGNAL_WIRE_SHAPE, fill: env.pal().linkSignal });
+      const fromCounter = isCounter(link.fromX, link.fromY);
+      const toCounter = isCounter(link.toX, link.toY);
+      drawPermanentWire(env, ctx, link, camX, camY, tilePixelSize, { ...SIGNAL_WIRE_SHAPE, fill: env.pal().linkSignal }, fromCounter, toCounter);
+      const ends = {
+        fromX: (link.fromX + 0.5 - camX) * tilePixelSize,
+        fromY: (link.fromY + 0.5 - camY) * tilePixelSize,
+        toX: (link.toX + 0.5 - camX) * tilePixelSize,
+        toY: (link.toY + 0.5 - camY) * tilePixelSize,
+        port: link.port
+      };
+      signs.push(...counterSigns(ends, fromCounter, toCounter, tilePixelSize, SIGNAL_WIRE_SHAPE.arrowLength));
       continue;
     }
     ctx.globalAlpha = isHovered ? LINK_STYLE.hoverAlpha : LINK_STYLE.signalAlpha;
     strokeGridLink(env, ctx, link.fromX, link.fromY, link.toX, link.toY, camX, camY, tilePixelSize);
   }
+  if (terrain !== undefined) drawCounterMarks(env, ctx, engine, terrain, signs, camX, camY, tilePixelSize);
   ctx.setLineDash(LINK_DASH_PATTERN);
+}
+
+/** True when the player or a creature stands on the cell (the passable counters of the CC2 form let them). */
+function isOccupied(engine: PlayEngine, x: number, y: number): boolean {
+  const player = engine.getPlayer();
+  return (player.x === x && player.y === y) || engine.getEntities().some((e) => e.x === x && e.y === y);
+}
+
+/** Above every wire of a native level: the digit of each counter on its plate, then the signs of the wires. */
+function drawCounterMarks(
+  env: LinkOverlayEnv,
+  ctx: CanvasRenderingContext2D,
+  engine: PlayEngine,
+  terrain: readonly (readonly string[])[],
+  signs: readonly PlacedSign[],
+  camX: number,
+  camY: number,
+  tilePixelSize: number
+): void {
+  const pal = env.pal();
+  const width = env.blockCellsWidth();
+  const counts = engine.getCounterValues?.();
+  const powered = env.poweredSignalCells();
+  ctx.setLineDash(NO_DASH);
+  ctx.globalAlpha = 1;
+  for (const [cell, count] of counts ?? []) {
+    const x = cell % width;
+    const y = Math.floor(cell / width);
+    if (terrain[y]?.[x] === undefined || env.isBlockCovered(x, y) || isOccupied(engine, x, y)) continue;
+    const lit = powered?.has(cell) === true;
+    paintCounterPlate(ctx, (x - camX) * tilePixelSize, (y - camY) * tilePixelSize, tilePixelSize, count, {
+      plate: pal.counterPlate,
+      rim: lit ? pal.counterDigitLit : pal.linkSignal,
+      digit: lit ? pal.counterDigitLit : pal.counterDigit
+    });
+  }
+  for (const sign of spaceSigns(signs, tilePixelSize)) paintCounterSign(ctx, sign, tilePixelSize, pal.linkSignal, pal.glyphInk);
 }
 
 /** A plug on every flip tile (a green toggle wall, a rail switch or a purple wall) and every wired trap a signal link ends on, shown whether or not the wires are. */

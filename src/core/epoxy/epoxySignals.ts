@@ -644,7 +644,8 @@ export function signalLinksOf(w: EpoxyWorld): readonly SignalLink[] | undefined 
     fromX: link.from % width,
     fromY: Math.floor(link.from / width),
     toX: link.to % width,
-    toY: Math.floor(link.to / width)
+    toY: Math.floor(link.to / width),
+    ...(link.port === undefined ? {} : { port: link.port })
   }));
 }
 
