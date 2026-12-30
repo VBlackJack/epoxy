@@ -525,7 +525,7 @@ const FACINGS = ['S', 'N', 'W', 'E'] as const;
 const MIRRORS = ['mirror_chip', 'mirror_melinda'];
 /** Optional cells the painters know but Dungeon has no picture for: each keeps its code drawing. */
 const UNPAINTED_OPTIONAL_CELLS = [
-  'sand', 'steel_wall', 'transmogrifier', 'thief_keys', 'charge', 'charge_lit', 'toll_token',
+  'sand', 'steel_wall',
   ...['skitter', 'rover'].flatMap((name) => ['S', 'N', 'W', 'E'].map((dir) => `${name}_${dir}`))
 ];
 
@@ -580,6 +580,12 @@ describe('dungeon objects, items and creatures', () => {
       const facing = /^(.*)_[SNWE]$/.exec(name);
       if (facing) for (const dir of FACINGS) expect(names).toContain(`${facing[1]}_${dir}`);
     }
+  });
+
+  it('draws the thief of keys, the transmogrifier, the charges and the toll token from its sheet', () => {
+    const tables = composed();
+    for (const id of ['thief_keys', 'transmogrifier']) expect(objectCells(painted(tables, 'tiles', id)), id).toContain(id);
+    for (const id of ['charge', 'charge_lit', 'toll_token']) expect(objectCells(painted(tables, 'items', id)), id).toContain(id);
   });
 
   it('draws no cell that its sheets do not hold', () => {

@@ -1,3 +1,3 @@
-scene arctic_lab frame 0 d52f53030971b3c5
-scene arctic_lab frame 1 1b793e04824b464b
-scene arctic_lab frame 2 966459551ef55889
+scene arctic_lab frame 0 0f12d021d8b3fab6
+scene arctic_lab frame 1 c54d2d2920644866
+scene arctic_lab frame 2 820d33b0761b8bba

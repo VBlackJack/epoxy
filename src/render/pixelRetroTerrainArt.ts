@@ -23,7 +23,7 @@ import { FULL_TURN, type TerrainArtEnv, type TilePass } from './pixelArtEnv';
 import { THIN_BAR_MIN_PX_FLAT, paintSignalDevice, paintFlatPanelBars, paintHiddenWallMarker, paintRelayTile, paintSwivelPivot, paintTransmogrifier, paintTurnPlate, paintWiredTile } from './pixelDeviceArt';
 import { paintPocketPad, buttonColor, teleportRingColor, drawKeyGlyph, drawForbiddenItem, drawFlameJetNozzle, drawTurtle, drawButtonGlyph, drawHintGlyph } from './pixelItemArt';
 import { paintLaserTile } from './pixelLaserArt';
-import { APPEARING_WALL_TILE, BLOCK_TARGET_MARK, FLOOR_DETAIL_KINDS, FLOOR_DETAIL_KIND_SHIFT, FLOOR_VENT_SLATS, SIDE_SHADOW_RATIO, TELEPORT_GLYPH_RADIUS_TILE, traceForceCyclePinwheel } from './pixelModernTerrainArt';
+import { APPEARING_WALL_TILE, FLOOR_DETAIL_KINDS, FLOOR_DETAIL_KIND_SHIFT, FLOOR_VENT_SLATS, SIDE_SHADOW_RATIO, TELEPORT_GLYPH_RADIUS_TILE, strokeBlockTargetBrackets, traceForceCyclePinwheel } from './pixelModernTerrainArt';
 import { paintFloe } from './thinIceArt';
 import { NEIGHBOUR, TileNeighbours } from './tileNeighbours';
 import { NATIVE_SLIME_ART_ID } from '../config/constants';
@@ -378,18 +378,9 @@ export function drawLegacyTile(
     }
 
     case 'block_target': {
-      const ink = pal[BLOCK_TARGET_COLOR_KEY];
-      const ring = size * BLOCK_TARGET_MARK.ringInset;
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = Math.max(1, size * BLOCK_TARGET_MARK.ringWidth);
-      ctx.strokeRect(x + ring, y + ring, size - ring * 2, size - ring * 2);
-      ctx.fillStyle = ink;
-      ctx.fillRect(
-        x + size / 2 - size * BLOCK_TARGET_MARK.dotRadius,
-        y + size / 2 - size * BLOCK_TARGET_MARK.dotRadius,
-        size * BLOCK_TARGET_MARK.dotRadius * 2,
-        size * BLOCK_TARGET_MARK.dotRadius * 2
-      );
+      ctx.save();
+      strokeBlockTargetBrackets(ctx, x, y, size, pal[BLOCK_TARGET_COLOR_KEY], pal.glyphInk);
+      ctx.restore();
       break;
     }
 

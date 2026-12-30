@@ -491,9 +491,9 @@ tile button_brown closed=true shadowMask=128 hash=1 8e1b43ad56f7d9a2
 tile button_red closed=true isolated 8122431797f7bd17
 tile button_red closed=true shadowMask=65 hash=1 bbf0f6667989b5a1
 tile button_red closed=true shadowMask=128 hash=1 406d7e1ebc635be5
-tile block_target closed=true isolated 35d0a09f85786ffc
-tile block_target closed=true shadowMask=65 hash=1 e7b9b6e981976379
-tile block_target closed=true shadowMask=128 hash=1 18eaf69fa6240ac7
+tile block_target closed=true isolated 4e1fae9b8019849d
+tile block_target closed=true shadowMask=65 hash=1 97cbed213a1ac238
+tile block_target closed=true shadowMask=128 hash=1 415847e5a9b63cb4
 tile button_orange closed=true isolated 33fbd96b64f3c3dc
 tile button_orange closed=true shadowMask=65 hash=1 3e43c43d26fab34b
 tile button_orange closed=true shadowMask=128 hash=1 01f9dbf42a6131a5

@@ -366,46 +366,41 @@ function paintRecessedWall(ctx: CanvasRenderingContext2D, size: number, art: Art
 // ---- Block target -----------------------------------------------------------------------------
 
 const TARGET = {
-  inset: 0.2,
-  corner: 0.04,
-  rimWidth: 0.045,
-  innerInset: 0.34,
-  innerWidth: 0.025,
-  innerAlpha: 0.8,
-  haloRadius: 0.5,
-  haloAlpha: 0.22,
-  tick: 0.07
+  inset: 0.14,
+  arm: 0.24,
+  width: 0.1,
+  casingExtra: 0.09,
+  coreWidth: 0.035
 } as const;
 
-/** The target of a block: a square inlaid in the floor, rimmed with light. */
+/**
+ * The target of a block: four corner brackets around a hollow centre, on a dark casing (`base`) so they read on any
+ * floor, with a light line along each.
+ */
 function paintBlockTarget(ctx: CanvasRenderingContext2D, size: number, art: Art, nb: Neighbours): void {
   const { blockTarget } = art.mark;
   paintFloor(ctx, size, art, nb);
-  const inset = size * TARGET.inset;
-  ctx.fillStyle = blockTarget.base;
-  roundRect(ctx, inset, inset, size - inset * 2, size - inset * 2, size * TARGET.corner);
-  ctx.fill();
-  ctx.strokeStyle = blockTarget.glow;
-  ctx.lineWidth = Math.max(MIN_LINE_PX, size * TARGET.rimWidth);
-  ctx.lineJoin = 'round';
-  ctx.stroke();
-  ctx.fillStyle = radial(ctx, size * HALF, size * HALF, size * TARGET.haloRadius, [[0, blockTarget.glow], [1, art.clear]]);
-  ctx.globalAlpha = TARGET.haloAlpha;
-  ctx.fillRect(inset, inset, size - inset * 2, size - inset * 2);
-  ctx.globalAlpha = TARGET.innerAlpha;
-  ctx.strokeStyle = blockTarget.core;
-  ctx.lineWidth = Math.max(MIN_LINE_PX, size * TARGET.innerWidth);
-  const inner = size * TARGET.innerInset;
-  ctx.strokeRect(inner, inner, size - inner * 2, size - inner * 2);
-  ctx.globalAlpha = 1;
+  const near = size * TARGET.inset;
+  const far = size - near;
+  const arm = size * TARGET.arm;
   ctx.beginPath();
-  const tick = size * TARGET.tick;
-  for (const [cx, cy] of [[inset, inset], [size - inset, inset], [inset, size - inset], [size - inset, size - inset]]) {
-    ctx.moveTo(cx - Math.sign(cx - size * HALF) * tick, cy);
+  for (const [cx, cy, dx, dy] of [[near, near, 1, 1], [far, near, -1, 1], [near, far, 1, -1], [far, far, -1, -1]]) {
+    ctx.moveTo(cx + dx * arm, cy);
     ctx.lineTo(cx, cy);
-    ctx.lineTo(cx, cy - Math.sign(cy - size * HALF) * tick);
+    ctx.lineTo(cx, cy + dy * arm);
   }
-  ctx.stroke();
+  ctx.lineCap = 'square';
+  ctx.lineJoin = 'miter';
+  const strokes: ReadonlyArray<readonly [string, number]> = [
+    [blockTarget.base, TARGET.width + TARGET.casingExtra],
+    [blockTarget.glow, TARGET.width],
+    [blockTarget.core, TARGET.coreWidth]
+  ];
+  for (const [color, width] of strokes) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(MIN_LINE_PX, size * width);
+    ctx.stroke();
+  }
 }
 
 // ---- Slime ------------------------------------------------------------------------------------

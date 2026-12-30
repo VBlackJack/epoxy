@@ -1454,7 +1454,7 @@
   },
   "renderStylePalettes": {
     "pocket": {
-      "overrides": { "playerHair": "#d6e8ac", "modernJulienHair": "#d6e8ac", "bootMark": "#0f380f" },
+      "overrides": { "playerHair": "#d6e8ac", "modernJulienHair": "#d6e8ac", "bootMark": "#0f380f", "blockTarget": "#ffc49a" },
       "families": {
         "red": [
           "#3a181d",
@@ -2722,7 +2722,7 @@
         "edge": "#120d1d"
       },
       "blockTarget": {
-        "base": "#231e35",
+        "base": "#14101f",
         "glow": "#ffd23f",
         "core": "#fff8d6"
       },
@@ -3230,9 +3230,9 @@
           "edge": "#1a1008"
         },
         "blockTarget": {
-          "base": "#dcc795",
-          "glow": "#c99a2e",
-          "core": "#f1e3bf"
+          "base": "#3a2708",
+          "glow": "#e8a81c",
+          "core": "#ffe9a8"
         },
         "slime": {
           "base": "#3d5426",
@@ -3751,7 +3751,7 @@
           "edge": "#14110f"
         },
         "blockTarget": {
-          "base": "#51473d",
+          "base": "#1c150e",
           "glow": "#ffd23f",
           "core": "#fff8d6"
         },
@@ -4271,9 +4271,9 @@
           "edge": "#10141e"
         },
         "blockTarget": {
-          "base": "#aab1c4",
-          "glow": "#7a5000",
-          "core": "#ffd861"
+          "base": "#141a2a",
+          "glow": "#ffb81f",
+          "core": "#ffe7a0"
         },
         "slime": {
           "base": "#144f35",
@@ -4780,9 +4780,9 @@
           "edge": "#3a2416"
         },
         "blockTarget": {
-          "base": "#d8c29a",
-          "glow": "#7a5000",
-          "core": "#ffd861"
+          "base": "#33220a",
+          "glow": "#ffb000",
+          "core": "#ffe7a0"
         },
         "slime": {
           "base": "#144f35",
@@ -5289,9 +5289,9 @@
           "edge": "#2c1e14"
         },
         "blockTarget": {
-          "base": "#b69a72",
-          "glow": "#5e4000",
-          "core": "#ffd861"
+          "base": "#2a1a00",
+          "glow": "#ffc22e",
+          "core": "#ffedb0"
         },
         "slime": {
           "base": "#144f35",

@@ -15,6 +15,7 @@
  */
 
 import { arrivesAtStepEnd } from './epoxyBlocks';
+import { padBefore } from './padOrder';
 import { clearCooldown } from './cc3dCountdown';
 import { holdFrameArrival, PLAIN_STEP_FRAMES } from './epoxyFrames';
 import { playerRailActor } from './epoxyRailsCc2';
@@ -282,7 +283,7 @@ function nativePadPlan(
   const plan: PadAttempt[] = [];
   const candidateCount = candidateCountOf(origin, teleporters.length);
   for (let i = 1; i <= candidateCount; i++) {
-    plan.push({ pad: teleporters[(startIdx - i + teleporters.length) % teleporters.length], dirs });
+    plan.push({ pad: padBefore(teleporters, startIdx, i), dirs });
   }
   return plan;
 }

@@ -22,7 +22,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../audio/AudioManager', () => ({
-  AudioManager: { playSfx: vi.fn() }
+  AudioManager: { playSfx: vi.fn(), playStep: vi.fn() }
 }));
 
 import { ConfigRegistry } from '../config/ConfigRegistry';
@@ -402,5 +402,119 @@ describe('signal tiles and links in the renderer', () => {
       const { main } = frame('neon', 'modern', engine, (r) => r.setShowMechanismLinks(true));
       expect(signalStrokes(main)).toEqual([]);
     });
+  });
+
+  describe('relay threads', () => {
+    const LIT = 'relay_pad_lit';
+    const DARK = 'relay_pad_dark';
+    const PADS = [{ x: 2, y: 2 }, { x: 5, y: 2 }, { x: 2, y: 5 }];
+
+    function relayLevel(pads = PADS, extra: Partial<CompiledLevel> = {}): CompiledLevel {
+      return { ...levelWith(null, undefined, pads.map((p): [number, number, string] => [p.x, p.y, LIT])), ...extra };
+    }
+
+    interface Thread {
+      readonly from: { x: number; y: number };
+      readonly to: { x: number; y: number };
+      readonly width: number;
+    }
+
+    /** The threads of a frame, read from the arrow heads filled in the relay colour and mapped back to cells. */
+    function threads({ renderer, main }: { renderer: PixelRenderer; main: FakeCanvas }): Thread[] {
+      const colour = ConfigRegistry.getGame().palette.linkTeleport;
+      const onScreen = {
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: main.width, height: main.height })
+      } as unknown as HTMLCanvasElement;
+      const cell = (args: unknown[]): { x: number; y: number } =>
+        renderer.screenToGrid(onScreen, args[0] as number, args[1] as number)!;
+      const moves: unknown[][] = [];
+      const found: Thread[] = [];
+      let fillStyle: unknown;
+      let width = 0;
+      for (const call of main.calls) {
+        if (call.name === 'set fillStyle') fillStyle = call.args[0];
+        if (call.name === 'set lineWidth') width = call.args[0] as number;
+        if (call.name === 'moveTo') moves.push(call.args);
+        // The last two moves before a head's fill are the start of its shaft and its tip.
+        if (call.name === 'fill' && fillStyle === colour) {
+          found.push({ from: cell(moves[moves.length - 2]), to: cell(moves[moves.length - 1]), width });
+        }
+      }
+      return found;
+    }
+
+    function engineFor(level: CompiledLevel): GameEngine {
+      const engine = new GameEngine();
+      engine.loadLevel(level);
+      return engine;
+    }
+
+    /** The pad a player who walks east onto `pad` is sent to: the one he stands east of afterwards. */
+    function sentTo(pad: { x: number; y: number }, pads: Array<{ x: number; y: number }>, dark: typeof PADS = []): { x: number; y: number } {
+      const level = relayLevel(pads, { playerStart: { x: pad.x - 1, y: pad.y, dir: 'E' } });
+      for (const p of dark) level.terrain[p.y][p.x] = DARK;
+      const engine = engineFor(level);
+      engine.attemptPlayerMove('E');
+      const { x, y } = engine.getPlayer();
+      return { x: x - 1, y };
+    }
+
+    for (const [drawStyle, style] of DRAW_STYLES) {
+      it(`${drawStyle}: draws where each of three lit pads sends, and follows one going dark`, () => {
+        const engine = engineFor(relayLevel());
+        const { renderer, main } = frame(drawStyle, style, engine);
+        const all = threads({ renderer, main });
+        expect(all.map((t) => t.from)).toEqual(PADS);
+        for (const thread of all) expect(thread.to).toEqual(sentTo(thread.from, PADS));
+
+        engine.getTerrain()[PADS[1].y][PADS[1].x] = DARK;
+        main.calls.length = 0;
+        renderer.renderViewport(main.getContext('2d'), engine);
+        const two = threads({ renderer, main });
+        expect(two.map((t) => t.from)).toEqual([PADS[0], PADS[2]]);
+        for (const thread of two) expect(thread.to).toEqual(sentTo(thread.from, PADS, [PADS[1]]));
+      });
+    }
+
+    it('draws nothing for a lone lit pad or a dark one', () => {
+      const level = relayLevel([PADS[0]]);
+      level.terrain[PADS[1].y][PADS[1].x] = DARK;
+      expect(threads(frame('neon', 'modern', engineFor(level)))).toEqual([]);
+    });
+
+    it('draws each thread once, with the mechanism links or a hover on a pad as without them', () => {
+      for (const setup of [undefined, (r: PixelRenderer) => r.setShowMechanismLinks(true), (r: PixelRenderer) => r.setHoveredGridPoint(PADS[0])]) {
+        expect(threads(frame('neon', 'modern', engineFor(relayLevel()), setup))).toHaveLength(PADS.length);
+      }
+    });
+
+    it('is thinner than a signal wire and draws none on an imported level', () => {
+      const own = frame('neon', 'modern', engineFor(relayLevel()));
+      const signalWidth = own.main.width / SCENE_SIZE * 0.085;
+      expect(threads(own)[0].width).toBeLessThan(signalWidth);
+      expect(threads(frame('neon', 'modern', engineFor(relayLevel(PADS, { rulesFlavor: 'cc' }))))).toEqual([]);
+    });
+  });
+
+  describe('block target mark', () => {
+    for (const [drawStyle, style] of DRAW_STYLES.filter(([name]) => name === 'flat' || name === 'neon')) {
+      it(`${drawStyle}: has four cased corner brackets and no centre dot`, () => {
+        frame(drawStyle, style, (() => {
+          const engine = new GameEngine();
+          engine.loadLevel(levelWith('block_target'));
+          return engine;
+        })());
+        const ink = ConfigRegistry.getGame().palette.blockTarget;
+        const casing = ConfigRegistry.getGame().palette.glyphInk;
+        const strokes = created.flatMap((canvas) => {
+          let strokeStyle: unknown;
+          return canvas.calls.flatMap((call) => {
+            if (call.name === 'set strokeStyle') strokeStyle = call.args[0];
+            return call.name === 'stroke' && (strokeStyle === ink || strokeStyle === casing) ? [strokeStyle] : [];
+          });
+        });
+        expect(strokes.slice(strokes.indexOf(ink) - 1, strokes.indexOf(ink) + 1)).toEqual([casing, ink]);
+      });
+    }
   });
 });

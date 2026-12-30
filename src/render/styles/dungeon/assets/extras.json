@@ -1,29 +1,54 @@
 {
  "cell": 96,
- "width": 416,
- "height": 104,
+ "width": 520,
+ "height": 208,
  "cells": {
   "turtle": [
    4,
    4
   ],
-  "puppet": [
+  "slow_time": [
    108,
    4
   ],
-  "slow_time": [
+  "boots_eye": [
    212,
    4
   ],
-  "boots_eye": [
+  "thief_keys": [
    316,
    4
+  ],
+  "transmogrifier": [
+   420,
+   4
+  ],
+  "charge": [
+   4,
+   108
+  ],
+  "charge_lit": [
+   108,
+   108
+  ],
+  "toll_token": [
+   212,
+   108
+  ],
+  "puppet": [
+   316,
+   108
   ]
  },
  "luminance": {
   "turtle": 0.138,
-  "puppet": 0.1676,
   "slow_time": 0.164,
-  "boots_eye": 0.0678
+  "boots_eye": 0.0678,
+  "thief_keys": 0.0832,
+  "transmogrifier": 0.2421,
+  "charge": 0.1176,
+  "charge_lit": 0.1268,
+  "toll_token": 0.1253,
+  "puppet": 0.1676
  }
 }
