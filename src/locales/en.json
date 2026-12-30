@@ -1446,6 +1446,9 @@
       "station": {
         "label": "Campaign Chapter 7: The Station"
       },
+      "power": {
+        "label": "Campaign Chapter 8: The Power Power"
+      },
       "cc2_default_name": {
         "label": "Imported CC2 levels"
       }
@@ -10606,6 +10609,352 @@
       },
       "level_100": {
         "title": "Last Train Out"
+      }
+    }
+  },
+  "power": {
+    "chapter": {
+      "1": {
+        "title": "Power Cut",
+        "subtitle": "The NOT tile opens its gate when its plate is empty and shuts it as soon as something weighs on it."
+      },
+      "2": {
+        "title": "Memory",
+        "subtitle": "A signal button sends one pulse and the latch keeps its new state even after you leave."
+      },
+      "3": {
+        "title": "High Voltage",
+        "subtitle": "The launcher fires one shot each time its signal starts: it kills, detonates bombs, melts ice blocks into water, and bounces off mirrors."
+      },
+      "4": {
+        "title": "The Grid",
+        "subtitle": "A relay pad lights up while its wire is live and sends to the previous lit pad in reading order."
+      },
+      "5": {
+        "title": "Photocell",
+        "subtitle": "The light eye powers a wire while lit: a shadow cuts its signal or triggers a NOT tile."
+      },
+      "6": {
+        "title": "Wired Line",
+        "subtitle": "The wired clone machine spawns one copy each time its signal starts, with no red button needed."
+      },
+      "7": {
+        "title": "The Burners",
+        "subtitle": "The wired flame grate burns while its wire is live and goes out as soon as it drops."
+      },
+      "8": {
+        "title": "The Meters",
+        "subtitle": "The counter follows your presses: when it goes past nine or below zero, it sends a pulse."
+      },
+      "9": {
+        "title": "Main Switchboard",
+        "subtitle": "Every habit of the power station works together: wires, shots, relays, shadows, burners, and meters."
+      },
+      "10": {
+        "title": "The Core",
+        "subtitle": "The large rooms ask for everything you know: what you take along, what you leave, and what you will not see again."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "No Load"
+      },
+      "level_2": {
+        "title": "Standby Belt"
+      },
+      "level_3": {
+        "title": "Early Shift"
+      },
+      "level_4": {
+        "title": "Electric Buffer"
+      },
+      "level_5": {
+        "title": "Controlled Skid"
+      },
+      "level_6": {
+        "title": "Crossed Wires"
+      },
+      "level_7": {
+        "title": "Self-Locking Cage"
+      },
+      "level_8": {
+        "title": "Cleared Platform"
+      },
+      "level_9": {
+        "title": "Short Leash"
+      },
+      "level_10": {
+        "title": "Short Circuit"
+      },
+      "level_11": {
+        "title": "One Click"
+      },
+      "level_12": {
+        "title": "Double Step"
+      },
+      "level_13": {
+        "title": "On the Way Out"
+      },
+      "level_14": {
+        "title": "Full Refund"
+      },
+      "level_15": {
+        "title": "Bypass Lane"
+      },
+      "level_16": {
+        "title": "Last Call"
+      },
+      "level_17": {
+        "title": "Two-Stage Click"
+      },
+      "level_18": {
+        "title": "Radio Silence"
+      },
+      "level_19": {
+        "title": "Forced Shunt"
+      },
+      "level_20": {
+        "title": "Double or Nothing"
+      },
+      "level_21": {
+        "title": "In Range"
+      },
+      "level_22": {
+        "title": "Ice Bridge"
+      },
+      "level_23": {
+        "title": "Bank Shot"
+      },
+      "level_24": {
+        "title": "Open Fire"
+      },
+      "level_25": {
+        "title": "Twin Salvo"
+      },
+      "level_26": {
+        "title": "Cold Bath"
+      },
+      "level_27": {
+        "title": "Falling Edge"
+      },
+      "level_28": {
+        "title": "Two Cushions"
+      },
+      "level_29": {
+        "title": "Live Bait"
+      },
+      "level_30": {
+        "title": "Crossfire"
+      },
+      "level_31": {
+        "title": "Coming Online"
+      },
+      "level_32": {
+        "title": "Address Change"
+      },
+      "level_33": {
+        "title": "Dead Pad"
+      },
+      "level_34": {
+        "title": "Guard in Transit"
+      },
+      "level_35": {
+        "title": "Temporary Address"
+      },
+      "level_36": {
+        "title": "Inverted Shortcut"
+      },
+      "level_37": {
+        "title": "Auto Relay"
+      },
+      "level_38": {
+        "title": "Double Pulse"
+      },
+      "level_39": {
+        "title": "Two-Hop Transfer"
+      },
+      "level_40": {
+        "title": "Grid Loop"
+      },
+      "level_41": {
+        "title": "Optical Break"
+      },
+      "level_42": {
+        "title": "Ice Flash"
+      },
+      "level_43": {
+        "title": "Sheltered Guard"
+      },
+      "level_44": {
+        "title": "The Mirror and Its Shadow"
+      },
+      "level_45": {
+        "title": "Drawn Curtain"
+      },
+      "level_46": {
+        "title": "Flash Pass"
+      },
+      "level_47": {
+        "title": "Both Eyes Agree"
+      },
+      "level_48": {
+        "title": "Shaded Relay"
+      },
+      "level_49": {
+        "title": "Double Reflection"
+      },
+      "level_50": {
+        "title": "Total Eclipse"
+      },
+      "level_51": {
+        "title": "Auto Stand-In"
+      },
+      "level_52": {
+        "title": "Alternating Shift"
+      },
+      "level_53": {
+        "title": "Fertile Shadow"
+      },
+      "level_54": {
+        "title": "Optics Shop"
+      },
+      "level_55": {
+        "title": "Guard Quota"
+      },
+      "level_56": {
+        "title": "Firing Order"
+      },
+      "level_57": {
+        "title": "Line on Hold"
+      },
+      "level_58": {
+        "title": "Two Notches North"
+      },
+      "level_59": {
+        "title": "Shift Switch"
+      },
+      "level_60": {
+        "title": "Permanent Lock"
+      },
+      "level_61": {
+        "title": "Ignition"
+      },
+      "level_62": {
+        "title": "Hot Trap"
+      },
+      "level_63": {
+        "title": "Ice Fuse"
+      },
+      "level_64": {
+        "title": "Pass-Through Furnace"
+      },
+      "level_65": {
+        "title": "Fireproof Suit"
+      },
+      "level_66": {
+        "title": "Burning Relay"
+      },
+      "level_67": {
+        "title": "Hot Metal"
+      },
+      "level_68": {
+        "title": "Two-Key Ignition"
+      },
+      "level_69": {
+        "title": "Firing Post"
+      },
+      "level_70": {
+        "title": "Last Hearth"
+      },
+      "level_71": {
+        "title": "Short Fuse"
+      },
+      "level_72": {
+        "title": "Backdraft"
+      },
+      "level_73": {
+        "title": "The Watchman"
+      },
+      "level_74": {
+        "title": "The Doorstop"
+      },
+      "level_75": {
+        "title": "The Free Crossing"
+      },
+      "level_76": {
+        "title": "Second Batch"
+      },
+      "level_77": {
+        "title": "Carry the One"
+      },
+      "level_78": {
+        "title": "Changing of the Guard"
+      },
+      "level_79": {
+        "title": "Car Count"
+      },
+      "level_80": {
+        "title": "Last Shift Change"
+      },
+      "level_81": {
+        "title": "Before the Cut"
+      },
+      "level_82": {
+        "title": "The Melting Wedge"
+      },
+      "level_83": {
+        "title": "One Target Each"
+      },
+      "level_84": {
+        "title": "No Way Back"
+      },
+      "level_85": {
+        "title": "Buffer First"
+      },
+      "level_86": {
+        "title": "Shade and Bridge"
+      },
+      "level_87": {
+        "title": "Out of Step"
+      },
+      "level_88": {
+        "title": "Earth Shield"
+      },
+      "level_89": {
+        "title": "The Plug"
+      },
+      "level_90": {
+        "title": "Last Dispatch"
+      },
+      "level_91": {
+        "title": "The Understudy"
+      },
+      "level_92": {
+        "title": "One More Notch"
+      },
+      "level_93": {
+        "title": "The Right Luggage"
+      },
+      "level_94": {
+        "title": "Night Post"
+      },
+      "level_95": {
+        "title": "Double Shift"
+      },
+      "level_96": {
+        "title": "The Saved Ice"
+      },
+      "level_97": {
+        "title": "The Beetle's Road"
+      },
+      "level_98": {
+        "title": "What You Leave"
+      },
+      "level_99": {
+        "title": "The Next Ring"
+      },
+      "level_100": {
+        "title": "The Travelling Mirror"
       }
     }
   },

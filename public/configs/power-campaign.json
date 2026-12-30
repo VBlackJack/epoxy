@@ -1,0 +1,174 @@
+{
+  "chapters": [
+    {
+      "id": "power_chapter_1",
+      "titleKey": "power.chapter.1.title",
+      "subtitleKey": "power.chapter.1.subtitle",
+      "levels": [
+        "epoxy_h_1",
+        "epoxy_h_2",
+        "epoxy_h_3",
+        "epoxy_h_4",
+        "epoxy_h_5",
+        "epoxy_h_6",
+        "epoxy_h_7",
+        "epoxy_h_8",
+        "epoxy_h_9",
+        "epoxy_h_10"
+      ]
+    },
+    {
+      "id": "power_chapter_2",
+      "titleKey": "power.chapter.2.title",
+      "subtitleKey": "power.chapter.2.subtitle",
+      "levels": [
+        "epoxy_h_11",
+        "epoxy_h_12",
+        "epoxy_h_13",
+        "epoxy_h_14",
+        "epoxy_h_15",
+        "epoxy_h_16",
+        "epoxy_h_17",
+        "epoxy_h_18",
+        "epoxy_h_19",
+        "epoxy_h_20"
+      ]
+    },
+    {
+      "id": "power_chapter_3",
+      "titleKey": "power.chapter.3.title",
+      "subtitleKey": "power.chapter.3.subtitle",
+      "levels": [
+        "epoxy_h_21",
+        "epoxy_h_22",
+        "epoxy_h_23",
+        "epoxy_h_24",
+        "epoxy_h_25",
+        "epoxy_h_26",
+        "epoxy_h_27",
+        "epoxy_h_28",
+        "epoxy_h_29",
+        "epoxy_h_30"
+      ]
+    },
+    {
+      "id": "power_chapter_4",
+      "titleKey": "power.chapter.4.title",
+      "subtitleKey": "power.chapter.4.subtitle",
+      "levels": [
+        "epoxy_h_31",
+        "epoxy_h_32",
+        "epoxy_h_33",
+        "epoxy_h_34",
+        "epoxy_h_35",
+        "epoxy_h_36",
+        "epoxy_h_37",
+        "epoxy_h_38",
+        "epoxy_h_39",
+        "epoxy_h_40"
+      ]
+    },
+    {
+      "id": "power_chapter_5",
+      "titleKey": "power.chapter.5.title",
+      "subtitleKey": "power.chapter.5.subtitle",
+      "levels": [
+        "epoxy_h_41",
+        "epoxy_h_42",
+        "epoxy_h_43",
+        "epoxy_h_44",
+        "epoxy_h_45",
+        "epoxy_h_46",
+        "epoxy_h_47",
+        "epoxy_h_48",
+        "epoxy_h_49",
+        "epoxy_h_50"
+      ]
+    },
+    {
+      "id": "power_chapter_6",
+      "titleKey": "power.chapter.6.title",
+      "subtitleKey": "power.chapter.6.subtitle",
+      "levels": [
+        "epoxy_h_51",
+        "epoxy_h_52",
+        "epoxy_h_53",
+        "epoxy_h_54",
+        "epoxy_h_55",
+        "epoxy_h_56",
+        "epoxy_h_57",
+        "epoxy_h_58",
+        "epoxy_h_59",
+        "epoxy_h_60"
+      ]
+    },
+    {
+      "id": "power_chapter_7",
+      "titleKey": "power.chapter.7.title",
+      "subtitleKey": "power.chapter.7.subtitle",
+      "levels": [
+        "epoxy_h_61",
+        "epoxy_h_62",
+        "epoxy_h_63",
+        "epoxy_h_64",
+        "epoxy_h_65",
+        "epoxy_h_66",
+        "epoxy_h_67",
+        "epoxy_h_68",
+        "epoxy_h_69",
+        "epoxy_h_70"
+      ]
+    },
+    {
+      "id": "power_chapter_8",
+      "titleKey": "power.chapter.8.title",
+      "subtitleKey": "power.chapter.8.subtitle",
+      "levels": [
+        "epoxy_h_71",
+        "epoxy_h_72",
+        "epoxy_h_73",
+        "epoxy_h_74",
+        "epoxy_h_75",
+        "epoxy_h_76",
+        "epoxy_h_77",
+        "epoxy_h_78",
+        "epoxy_h_79",
+        "epoxy_h_80"
+      ]
+    },
+    {
+      "id": "power_chapter_9",
+      "titleKey": "power.chapter.9.title",
+      "subtitleKey": "power.chapter.9.subtitle",
+      "levels": [
+        "epoxy_h_81",
+        "epoxy_h_82",
+        "epoxy_h_83",
+        "epoxy_h_84",
+        "epoxy_h_85",
+        "epoxy_h_86",
+        "epoxy_h_87",
+        "epoxy_h_88",
+        "epoxy_h_89",
+        "epoxy_h_90"
+      ]
+    },
+    {
+      "id": "power_chapter_10",
+      "titleKey": "power.chapter.10.title",
+      "subtitleKey": "power.chapter.10.subtitle",
+      "levels": [
+        "epoxy_h_91",
+        "epoxy_h_92",
+        "epoxy_h_93",
+        "epoxy_h_94",
+        "epoxy_h_95",
+        "epoxy_h_96",
+        "epoxy_h_97",
+        "epoxy_h_98",
+        "epoxy_h_99",
+        "epoxy_h_100"
+      ]
+    }
+  ]
+}

@@ -1446,6 +1446,9 @@
       "station": {
         "label": "Campagne chapitre 7 : La Gare"
       },
+      "power": {
+        "label": "Campagne chapitre 8 : La Centrale"
+      },
       "cc2_default_name": {
         "label": "Niveaux CC2 importés"
       }
@@ -10606,6 +10609,352 @@
       },
       "level_100": {
         "title": "Dernier train pour la sortie"
+      }
+    }
+  },
+  "power": {
+    "chapter": {
+      "1": {
+        "title": "Courant coupé",
+        "subtitle": "La case NON ouvre sa herse quand sa plaque est vide et la ferme dès qu'on y pose un poids."
+      },
+      "2": {
+        "title": "La Mémoire",
+        "subtitle": "Un bouton de signal envoie une impulsion et la bascule garde l'état obtenu, même quand tu pars."
+      },
+      "3": {
+        "title": "Haute tension",
+        "subtitle": "Le lanceur envoie un tir à chaque début de signal : il élimine, fait sauter, fond la glace et ricoche sur les miroirs."
+      },
+      "4": {
+        "title": "Le Réseau",
+        "subtitle": "Une plaque relais s'allume tant que son fil est actif et envoie vers la plaque allumée qui la précède dans l'ordre de lecture."
+      },
+      "5": {
+        "title": "Cellule photo",
+        "subtitle": "L'oeil de lumière alimente un fil tant qu'il est éclairé : une ombre coupe son signal ou réveille une case NON."
+      },
+      "6": {
+        "title": "Chaîne câblée",
+        "subtitle": "La machine de clonage câblée sort une copie à chaque début de signal, sans bouton rouge."
+      },
+      "7": {
+        "title": "Les Brûleurs",
+        "subtitle": "La grille de flammes câblée brûle tant que son fil est actif et s'éteint dès qu'il retombe."
+      },
+      "8": {
+        "title": "Les Compteurs",
+        "subtitle": "Le compteur suit tes appuis : quand il dépasse neuf ou passe sous zéro, il envoie une impulsion."
+      },
+      "9": {
+        "title": "Le Tableau général",
+        "subtitle": "Toutes les habitudes de la centrale travaillent ensemble : fils, tirs, relais, ombres, brûleurs et compteurs."
+      },
+      "10": {
+        "title": "Le Coeur de la Centrale",
+        "subtitle": "Les grandes salles demandent tout ce que tu sais : ce que tu emportes, ce que tu laisses et ce que tu ne reverras plus."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "À vide"
+      },
+      "level_2": {
+        "title": "Tapis en veille"
+      },
+      "level_3": {
+        "title": "Réveil matinal"
+      },
+      "level_4": {
+        "title": "Butoir électrique"
+      },
+      "level_5": {
+        "title": "Dérapage contrôlé"
+      },
+      "level_6": {
+        "title": "Fils croisés"
+      },
+      "level_7": {
+        "title": "Cage automatique"
+      },
+      "level_8": {
+        "title": "Quai libéré"
+      },
+      "level_9": {
+        "title": "En laisse courte"
+      },
+      "level_10": {
+        "title": "Court-circuit"
+      },
+      "level_11": {
+        "title": "Un clic suffit"
+      },
+      "level_12": {
+        "title": "Le Double pas"
+      },
+      "level_13": {
+        "title": "En partant"
+      },
+      "level_14": {
+        "title": "Remboursement"
+      },
+      "level_15": {
+        "title": "Voie de contournement"
+      },
+      "level_16": {
+        "title": "Dernier rappel"
+      },
+      "level_17": {
+        "title": "Double détente"
+      },
+      "level_18": {
+        "title": "Silence radio"
+      },
+      "level_19": {
+        "title": "Dérivation forcée"
+      },
+      "level_20": {
+        "title": "Quitte ou double"
+      },
+      "level_21": {
+        "title": "À portée"
+      },
+      "level_22": {
+        "title": "Pont de glace"
+      },
+      "level_23": {
+        "title": "Coup par la bande"
+      },
+      "level_24": {
+        "title": "Ouvre et tire"
+      },
+      "level_25": {
+        "title": "Double salve"
+      },
+      "level_26": {
+        "title": "Bain froid"
+      },
+      "level_27": {
+        "title": "Front descendant"
+      },
+      "level_28": {
+        "title": "Deux bandes"
+      },
+      "level_29": {
+        "title": "Appât vivant"
+      },
+      "level_30": {
+        "title": "Tir croisé"
+      },
+      "level_31": {
+        "title": "Mise en ligne"
+      },
+      "level_32": {
+        "title": "Changement d'adresse"
+      },
+      "level_33": {
+        "title": "Plaque muette"
+      },
+      "level_34": {
+        "title": "Garde en transit"
+      },
+      "level_35": {
+        "title": "Adresse provisoire"
+      },
+      "level_36": {
+        "title": "Raccourci inversé"
+      },
+      "level_37": {
+        "title": "Relais automatique"
+      },
+      "level_38": {
+        "title": "Double impulsion"
+      },
+      "level_39": {
+        "title": "Correspondance en deux sauts"
+      },
+      "level_40": {
+        "title": "Boucle de centrale"
+      },
+      "level_41": {
+        "title": "Coupure optique"
+      },
+      "level_42": {
+        "title": "Éclair de glace"
+      },
+      "level_43": {
+        "title": "Garde à l'abri"
+      },
+      "level_44": {
+        "title": "Le Miroir et son ombre"
+      },
+      "level_45": {
+        "title": "Rideau tiré"
+      },
+      "level_46": {
+        "title": "Passage éclair"
+      },
+      "level_47": {
+        "title": "Deux yeux d'accord"
+      },
+      "level_48": {
+        "title": "Relais dans l'ombre"
+      },
+      "level_49": {
+        "title": "Double reflet"
+      },
+      "level_50": {
+        "title": "Éclipse totale"
+      },
+      "level_51": {
+        "title": "Remplaçant automatique"
+      },
+      "level_52": {
+        "title": "Production alternée"
+      },
+      "level_53": {
+        "title": "Ombre fertile"
+      },
+      "level_54": {
+        "title": "Atelier d'optique"
+      },
+      "level_55": {
+        "title": "Contingent de gardes"
+      },
+      "level_56": {
+        "title": "Ordre d'allumage"
+      },
+      "level_57": {
+        "title": "Chaîne en pause"
+      },
+      "level_58": {
+        "title": "Deux crans au nord"
+      },
+      "level_59": {
+        "title": "Aiguillage d'équipe"
+      },
+      "level_60": {
+        "title": "Verrouillage définitif"
+      },
+      "level_61": {
+        "title": "Mise à feu"
+      },
+      "level_62": {
+        "title": "Piège à chaud"
+      },
+      "level_63": {
+        "title": "Fusible de glace"
+      },
+      "level_64": {
+        "title": "Four de passage"
+      },
+      "level_65": {
+        "title": "Tenue ignifugée"
+      },
+      "level_66": {
+        "title": "Relais ardent"
+      },
+      "level_67": {
+        "title": "Métal chaud"
+      },
+      "level_68": {
+        "title": "Double sécurité"
+      },
+      "level_69": {
+        "title": "Poste de tir"
+      },
+      "level_70": {
+        "title": "Dernier foyer"
+      },
+      "level_71": {
+        "title": "Mèche courte"
+      },
+      "level_72": {
+        "title": "Le Retour de flamme"
+      },
+      "level_73": {
+        "title": "Le Veilleur"
+      },
+      "level_74": {
+        "title": "Le Cale-porte"
+      },
+      "level_75": {
+        "title": "Le Passage gratuit"
+      },
+      "level_76": {
+        "title": "La Seconde Fournée"
+      },
+      "level_77": {
+        "title": "La Retenue"
+      },
+      "level_78": {
+        "title": "La Relève du garde"
+      },
+      "level_79": {
+        "title": "Le Compte des wagons"
+      },
+      "level_80": {
+        "title": "La Dernière Relève"
+      },
+      "level_81": {
+        "title": "Avant la coupure"
+      },
+      "level_82": {
+        "title": "La cale qui fond"
+      },
+      "level_83": {
+        "title": "Chacun sa cible"
+      },
+      "level_84": {
+        "title": "Sans marche arrière"
+      },
+      "level_85": {
+        "title": "La butée d'abord"
+      },
+      "level_86": {
+        "title": "L'ombre et le pont"
+      },
+      "level_87": {
+        "title": "À contretemps"
+      },
+      "level_88": {
+        "title": "Le Bouclier de terre"
+      },
+      "level_89": {
+        "title": "Le Bouchon"
+      },
+      "level_90": {
+        "title": "Le Dernier Envoi"
+      },
+      "level_91": {
+        "title": "La Doublure"
+      },
+      "level_92": {
+        "title": "Encore un Cran"
+      },
+      "level_93": {
+        "title": "Le Bon Bagage"
+      },
+      "level_94": {
+        "title": "Poste de nuit"
+      },
+      "level_95": {
+        "title": "Double service"
+      },
+      "level_96": {
+        "title": "La Glace de réserve"
+      },
+      "level_97": {
+        "title": "La Route du Scarabée"
+      },
+      "level_98": {
+        "title": "Ce que tu laisses"
+      },
+      "level_99": {
+        "title": "Le Prochain Coup"
+      },
+      "level_100": {
+        "title": "Le Miroir Voyageur"
       }
     }
   },
