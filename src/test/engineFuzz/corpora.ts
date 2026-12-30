@@ -31,7 +31,7 @@ import tokenShowcase from '../fixtures/tokenShowcase.json';
 import wispShowcase from '../fixtures/wispShowcase.json';
 
 /** The families of levels the GameEngine fuzz walks. */
-export type CorpusGroup = 'campaign' | 'pilot' | 'citadel' | 'excavation' | 'tutorial' | 'showcase' | 'cc2-lane' | 'ideas' | 'dungeon' | 'icefield' | 'observatory' | 'works' | 'volcano' | 'marsh' | 'station';
+export type CorpusGroup = 'campaign' | 'pilot' | 'citadel' | 'excavation' | 'tutorial' | 'showcase' | 'cc2-lane' | 'ideas' | 'dungeon' | 'icefield' | 'observatory' | 'works' | 'volcano' | 'marsh' | 'station' | 'power';
 
 /** One level of a corpus, loaded on demand (a lane is imported through the real CC2 importer, which is asynchronous). `L` is the engine's level type. */
 export interface CorpusEntry<L = CompiledLevel> {
@@ -63,7 +63,8 @@ export const CI_SAMPLE: Readonly<Record<Exclude<CorpusGroup, 'showcase' | 'cc2-l
   works: ['epoxy_w_3', 'epoxy_w_14', 'epoxy_w_25', 'epoxy_w_53', 'epoxy_w_63', 'epoxy_w_73', 'epoxy_w_88', 'epoxy_w_100'],
   volcano: ['epoxy_v_6', 'epoxy_v_14', 'epoxy_v_23', 'epoxy_v_35', 'epoxy_v_44', 'epoxy_v_55', 'epoxy_v_89', 'epoxy_v_98'],
   marsh: ['epoxy_m_1', 'epoxy_m_14', 'epoxy_m_25', 'epoxy_m_36', 'epoxy_m_47', 'epoxy_m_63', 'epoxy_m_78', 'epoxy_m_98'],
-  station: ['epoxy_g_2', 'epoxy_g_14', 'epoxy_g_25', 'epoxy_g_36', 'epoxy_g_47', 'epoxy_g_63', 'epoxy_g_71', 'epoxy_g_84', 'epoxy_g_100']
+  station: ['epoxy_g_2', 'epoxy_g_14', 'epoxy_g_25', 'epoxy_g_36', 'epoxy_g_47', 'epoxy_g_63', 'epoxy_g_71', 'epoxy_g_84', 'epoxy_g_100'],
+  power: ['epoxy_h_2', 'epoxy_h_14', 'epoxy_h_25', 'epoxy_h_36', 'epoxy_h_47', 'epoxy_h_63', 'epoxy_h_71', 'epoxy_h_84', 'epoxy_h_100']
 };
 
 /** Showcase levels of the CI sample: one per mechanic family. */
@@ -152,6 +153,8 @@ function configLevels(group: Exclude<CorpusGroup, 'showcase' | 'cc2-lane'>): Com
       return ConfigRegistry.getMarshLevels();
     case 'station':
       return ConfigRegistry.getStationLevels();
+    case 'power':
+      return ConfigRegistry.getPowerLevels();
   }
 }
 

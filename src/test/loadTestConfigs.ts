@@ -39,6 +39,8 @@ import marshCampaign from '../../public/configs/marsh-campaign.json';
 import marshLevels from '../../public/configs/marsh-levels.json';
 import stationCampaign from '../../public/configs/station-campaign.json';
 import stationLevels from '../../public/configs/station-levels.json';
+import powerCampaign from '../../public/configs/power-campaign.json';
+import powerLevels from '../../public/configs/power-levels.json';
 import tutorialCampaign from '../../public/configs/tutorial-campaign.json';
 import tutorialLevels from '../../public/configs/tutorial-levels.json';
 import levels from '../../public/configs/levels.json';
@@ -80,6 +82,8 @@ export function createTestBundle(): ConfigBundle {
     marshCampaign,
     stationLevels,
     stationCampaign,
+    powerLevels,
+    powerCampaign,
     tutorialLevels,
     tutorialCampaign,
     datFormat,

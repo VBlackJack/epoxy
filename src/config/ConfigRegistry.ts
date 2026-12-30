@@ -30,6 +30,7 @@ import {
   VOLCANO_LEVEL_ID_PREFIX,
   MARSH_LEVEL_ID_PREFIX,
   STATION_LEVEL_ID_PREFIX,
+  POWER_LEVEL_ID_PREFIX,
   PLAYTEST_ONLY_PACK_IDS,
   RETIRED_PACK_IDS,
   TUTORIAL_LEVEL_ID_PREFIX,
@@ -186,6 +187,8 @@ const REQUIRED_CONFIG_KEYS = {
   MARSH_CAMPAIGN: ['chapters'],
   STATION_LEVELS: ['levels'],
   STATION_CAMPAIGN: ['chapters'],
+  POWER_LEVELS: ['levels'],
+  POWER_CAMPAIGN: ['chapters'],
   TUTORIAL_LEVELS: ['levels'],
   TUTORIAL_CAMPAIGN: ['chapters'],
   DAT_FORMAT: ['magicHeaders', 'rleMarkerByte', 'layerByteLength', 'fieldCodes', 'byteToElement'],
@@ -250,6 +253,10 @@ export interface ConfigBundle {
   stationLevels?: PilotLevelsConfig;
   /** The chapters of the station pack; absent means none. */
   stationCampaign?: CampaignConfig;
+  /** The levels of the power pack; absent means no power pack. */
+  powerLevels?: PilotLevelsConfig;
+  /** The chapters of the power pack; absent means none. */
+  powerCampaign?: CampaignConfig;
   /** The levels of the tutorial pack; absent means no tutorial. */
   tutorialLevels?: PilotLevelsConfig;
   /** The chapters of the tutorial pack; absent means none. */
@@ -393,6 +400,9 @@ class ConfigRegistryService {
   private stationCampaignConfig: CampaignConfig = { chapters: [] };
   private stationBlueprints: LevelBlueprint[] = [];
   private stationLevels: CompiledLevel[] = [];
+  private powerCampaignConfig: CampaignConfig = { chapters: [] };
+  private powerBlueprints: LevelBlueprint[] = [];
+  private powerLevels: CompiledLevel[] = [];
   private tutorialCampaignConfig: CampaignConfig = { chapters: [] };
   private tutorialBlueprints: LevelBlueprint[] = [];
   private tutorialLevels: CompiledLevel[] = [];
@@ -432,7 +442,7 @@ class ConfigRegistryService {
       () => [] as FetchedPack[]
     );
 
-    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, excavation, citadel, ideas, dungeon, icefield, observatory, works, volcano, marsh, station, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
+    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, excavation, citadel, ideas, dungeon, icefield, observatory, works, volcano, marsh, station, power, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
       gamePromise,
       this.fetchJson<TilesConfig>(CONFIG_ENDPOINTS.TILES, REQUIRED_CONFIG_KEYS.TILES),
       this.fetchJson<Pick<TilesConfig, 'tiles'>>(CONFIG_ENDPOINTS.CC3D_TILES, REQUIRED_CONFIG_KEYS.CC3D_TILES),
@@ -451,6 +461,7 @@ class ConfigRegistryService {
       this.fetchOptionalVolcano(),
       this.fetchOptionalMarsh(),
       this.fetchOptionalStation(),
+      this.fetchOptionalPower(),
       this.fetchOptionalTutorial(),
       this.fetchJson<DatFormatConfig>(CONFIG_ENDPOINTS.DAT_FORMAT, REQUIRED_CONFIG_KEYS.DAT_FORMAT),
       this.fetchJson<MotifsConfig>(CONFIG_ENDPOINTS.MOTIFS, REQUIRED_CONFIG_KEYS.MOTIFS),
@@ -486,6 +497,8 @@ class ConfigRegistryService {
       marshCampaign: marsh.campaign,
       stationLevels: station.levels,
       stationCampaign: station.campaign,
+      powerLevels: power.levels,
+      powerCampaign: power.campaign,
       tutorialLevels: tutorial.levels,
       tutorialCampaign: tutorial.campaign,
       datFormat,
@@ -935,6 +948,33 @@ class ConfigRegistryService {
     }
     this.stationCampaignConfig = stationCampaign;
     this.stationBlueprints = stationLevels.levels;
+    let powerLevels = bundle.powerLevels ?? { levels: [] };
+    let powerCampaign = bundle.powerCampaign ?? { chapters: [] };
+    const powerErrors = findPilotConfigErrors(
+      powerLevels.levels,
+      powerCampaign,
+      [
+        ...bundle.levels.levels.map((level) => level.id),
+        ...excavationLevels.levels.map((level) => level.id),
+        ...citadelLevels.levels.map((level) => level.id),
+        ...ideasLevels.levels.map((level) => level.id),
+        ...dungeonLevels.levels.map((level) => level.id),
+        ...icefieldLevels.levels.map((level) => level.id),
+        ...observatoryLevels.levels.map((level) => level.id),
+        ...worksLevels.levels.map((level) => level.id),
+        ...volcanoLevels.levels.map((level) => level.id),
+        ...marshLevels.levels.map((level) => level.id),
+        ...stationLevels.levels.map((level) => level.id)
+      ],
+      POWER_LEVEL_ID_PREFIX
+    );
+    if (powerErrors.length > 0) {
+      console.warn(`Power pack ignored: ${powerErrors.join('; ')}`);
+      powerLevels = { levels: [] };
+      powerCampaign = { chapters: [] };
+    }
+    this.powerCampaignConfig = powerCampaign;
+    this.powerBlueprints = powerLevels.levels;
     let tutorialLevels = bundle.tutorialLevels ?? { levels: [] };
     let tutorialCampaign = bundle.tutorialCampaign ?? { chapters: [] };
     const tutorialErrors = findPilotConfigErrors(
@@ -951,7 +991,8 @@ class ConfigRegistryService {
         ...worksLevels.levels.map((level) => level.id),
         ...volcanoLevels.levels.map((level) => level.id),
         ...marshLevels.levels.map((level) => level.id),
-        ...stationLevels.levels.map((level) => level.id)
+        ...stationLevels.levels.map((level) => level.id),
+        ...powerLevels.levels.map((level) => level.id)
       ],
       TUTORIAL_LEVEL_ID_PREFIX
     );
@@ -977,6 +1018,7 @@ class ConfigRegistryService {
     this.volcanoLevels = this.volcanoBlueprints.map((bp) => this.compileBlueprint(bp));
     this.marshLevels = this.marshBlueprints.map((bp) => this.compileBlueprint(bp));
     this.stationLevels = this.stationBlueprints.map((bp) => this.compileBlueprint(bp));
+    this.powerLevels = this.powerBlueprints.map((bp) => this.compileBlueprint(bp));
     this.tutorialLevels = this.tutorialBlueprints.map((bp) => this.compileBlueprint(bp));
     this.ultimatePacks = [];
     this.proceduralLevels = [];
@@ -1189,6 +1231,20 @@ class ConfigRegistryService {
     }
   }
 
+  /** The power pack is optional: without its files the game loads and the pack is simply absent. */
+  private async fetchOptionalPower(): Promise<{ levels?: PilotLevelsConfig; campaign?: CampaignConfig }> {
+    try {
+      const [levels, campaign] = await Promise.all([
+        this.fetchJson<PilotLevelsConfig>(CONFIG_ENDPOINTS.POWER_LEVELS, REQUIRED_CONFIG_KEYS.POWER_LEVELS),
+        this.fetchJson<CampaignConfig>(CONFIG_ENDPOINTS.POWER_CAMPAIGN, REQUIRED_CONFIG_KEYS.POWER_CAMPAIGN)
+      ]);
+      return { levels, campaign };
+    } catch (err) {
+      console.warn(`Power pack unavailable: ${String(err)}`);
+      return {};
+    }
+  }
+
   /** The tutorial pack is optional: without its files the game loads and the pack is simply absent. */
   private async fetchOptionalTutorial(): Promise<{ levels?: PilotLevelsConfig; campaign?: CampaignConfig }> {
     try {
@@ -1327,6 +1383,7 @@ class ConfigRegistryService {
       ...this.volcanoPacks(),
       ...this.marshPacks(),
       ...this.stationPacks(),
+      ...this.powerPacks(),
       ...this.ultimatePacks,
       ...this.storedPacks
     ];
@@ -1661,6 +1718,35 @@ class ConfigRegistryService {
     return this.stationCampaignConfig.chapters;
   }
 
+  /** The power pack, when it holds at least one level. */
+  private powerPacks(): LevelPack[] {
+    if (this.powerLevels.length === 0) return [];
+    return [
+      {
+        id: BUILTIN_PACK_IDS.POWER,
+        name: 'Campaign Chapter 8: The Power Station',
+        i18nKey: 'app.packs.power.label',
+        builtIn: true,
+        levels: this.powerLevels
+      }
+    ];
+  }
+
+  /** The levels of the power pack, for the authoring tools and tests. */
+  public getPowerLevels(): CompiledLevel[] {
+    return this.powerLevels;
+  }
+
+  /** The blueprints of the power pack as loaded. */
+  public getPowerBlueprints(): LevelBlueprint[] {
+    return this.powerBlueprints;
+  }
+
+  /** The chapters of the power pack, in play order. */
+  public getPowerChapters(): CampaignChapter[] {
+    return this.powerCampaignConfig.chapters;
+  }
+
   /**
    * Shows or hides the playtest-only packs, today the tutorial (they follow Playtest mode). Hiding them while
    * one is the active pack falls back to the campaign. Returns whether the visibility changed.
@@ -1695,6 +1781,7 @@ class ConfigRegistryService {
     if (this.activePackId === BUILTIN_PACK_IDS.VOLCANO) return this.volcanoCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.MARSH) return this.marshCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.STATION) return this.stationCampaignConfig.chapters;
+    if (this.activePackId === BUILTIN_PACK_IDS.POWER) return this.powerCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.TUTORIAL) return this.tutorialCampaignConfig.chapters;
     return [];
   }
