@@ -527,3 +527,81 @@ describe('mirror players: validator, pack format and import', () => {
     expect(ENTITY_MAP.get(0x66)).toEqual({ id: MIRROR_MELINDA, key: MIRROR_MELINDA });
   });
 });
+
+describe('mirror players: a direction held against a wall', () => {
+  /** Against the west wall, with a mirror that has open floor far enough to keep walking west. */
+  const ROW = 3;
+  const MIRROR_ROW = 8;
+  const MIRROR_X = 11;
+  const HELD_TICKS = 5;
+  const blocked = (): CompiledLevel => room({ player: { x: 1, y: ROW }, entities: [mirror(MIRROR_CHIP, MIRROR_X, MIRROR_ROW)] });
+
+  /** The page sends a held direction before every tick. */
+  function hold(engine: GameEngine, dir: Direction, ticks: number): void {
+    for (let i = 0; i < ticks; i++) {
+      engine.attemptPlayerMove(dir);
+      engine.tick();
+    }
+  }
+
+  const mirrorX = (engine: GameEngine): number => Number(cellOf(engine, MIRROR_CHIP).split(',')[0]);
+
+  it('moves the double as far as the player would walk on open floor in the same ticks', () => {
+    for (const boots of [[], ['boots_speed']]) {
+      const walker = load(room({ player: { x: MIRROR_X, y: ROW }, entities: [] }));
+      const bumper = load(blocked());
+      for (const boot of boots) {
+        walker.getPlayer().boots.add(boot);
+        bumper.getPlayer().boots.add(boot);
+      }
+      hold(walker, 'W', HELD_TICKS);
+      hold(bumper, 'W', HELD_TICKS);
+      const walked = MIRROR_X - walker.getPlayer().x;
+      expect(walked, boots.join()).toBeLessThan(HELD_TICKS);
+      expect(MIRROR_X - mirrorX(bumper), boots.join()).toBe(walked);
+    }
+  });
+
+  it('moves the double exactly one cell on a one-tick press', () => {
+    const engine = load(blocked());
+    // The key press itself sends the move, then the held key sends it again before the tick.
+    engine.attemptPlayerMove('W');
+    hold(engine, 'W', 1);
+    run(engine, WALK_WAIT_TICKS);
+    expect(mirrorX(engine)).toBe(MIRROR_X - 1);
+  });
+
+  it('goes on at walking pace while the direction stays held', () => {
+    const engine = load(blocked());
+    const wait = ConfigRegistry.getGame().timing.playerMoveCooldownTicks;
+    const steps = 4;
+    for (let step = 1; step <= steps; step++) {
+      hold(engine, 'W', wait);
+      expect(mirrorX(engine), `step ${step}`).toBe(MIRROR_X - step);
+    }
+  });
+
+  it('costs no wait when no double is on the board', () => {
+    const engine = load(room({ player: { x: 1, y: ROW }, entities: [] }));
+    expect(engine.attemptPlayerMove('W')).toBe(false);
+    expect(engine.getPlayer().moveCooldown).toBe(0);
+    engine.tick();
+    expect(engine.attemptPlayerMove('S')).toBe(true);
+  });
+
+  it('leaves the classic and CC2 rules as they were', () => {
+    // The double's column after each held tick, as measured on both rule sets.
+    const expected: Array<[string, Partial<CompiledLevel>, number[]]> = [
+      ['classic', { rulesFlavor: 'cc' }, [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 1, 1]],
+      ['CC2 engine', { cc2: {} as NonNullable<CompiledLevel['cc2']> }, [11, 10, 10, 10, 10, 9, 9, 9, 9, 8, 8, 8]]
+    ];
+    for (const [name, extra, columns] of expected) {
+      const engine = load({ ...blocked(), ...extra });
+      const seen = columns.map(() => {
+        hold(engine, 'W', 1);
+        return mirrorX(engine);
+      });
+      expect(seen, name).toEqual(columns);
+    }
+  });
+});

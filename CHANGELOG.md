@@ -39,6 +39,8 @@ versions follow Semantic Versioning.
 
 ### Fixed
 
+- With Epoxy's own rules, a direction held against a wall no longer runs a mirror player one cell per tick: a refused move that moves or turns a mirror now takes the time of a step, so the mirror walks at your pace.
+- The fixed turret description no longer says it never turns: a push turns it.
 - Walls of several blocks now join up in the Toy, Circuit, Space Saga and Runeward Parchment styles.
 - The style cards of the Appearance panel show the walls and creatures as they are now drawn.
 - Runeward Parchment no longer spills hatching around mirrors, and the editor shows monster icons in the current style after a style change.

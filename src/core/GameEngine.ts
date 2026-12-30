@@ -2370,6 +2370,11 @@ export class GameEngine {
       if (this.w.gridMutatedByMove || this.w.rejectedPushMovedBlocks || this.w.mirrorsMovedByMove || endedExit || this.w.player.dir !== dirBefore || (!heldAgain && mover.forcePermission !== permissionBefore)) {
         this.timedMoveHistory.push({ tick: tickAtMove, dir });
       }
+      // Epoxy rules: a refused move that steered a mirror takes the time of a step, or a held key would run the mirror a cell a tick.
+      const ownRules = !usesCc2Engine(this.w.level) && !this.w.ccRules && !this.w.cc3dPace;
+      if (ownRules && this.w.mirrorsMovedByMove && mover === this.w.player && mover.alive) {
+        mover.moveCooldown = playerWalkCooldown(this.w);
+      }
     }
     return moved;
   }
