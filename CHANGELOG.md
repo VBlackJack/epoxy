@@ -5,6 +5,8 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.89.0] - 2026-12-31
+
 ### Added
 
 - A new campaign of ten chapters and 1000 levels, meant to be played in order: each chapter leads to the next, no level has a time limit, and each level has a solution to watch.
