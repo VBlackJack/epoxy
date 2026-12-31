@@ -1452,6 +1452,9 @@
       "laboratory": {
         "label": "Campagne chapitre 9 : Le Laboratoire"
       },
+      "treasure": {
+        "label": "Campagne chapitre 10 : Le Trésor"
+      },
       "cc2_default_name": {
         "label": "Niveaux CC2 importés"
       }
@@ -11304,6 +11307,352 @@
       },
       "level_100": {
         "title": "Prix du jury"
+      }
+    }
+  },
+  "treasure": {
+    "chapter": {
+      "1": {
+        "title": "Le Juste Compte",
+        "subtitle": "Le verrou s'ouvre au bon nombre de puces : s'il y en a une de trop, choisis celle que tu laisses."
+      },
+      "2": {
+        "title": "Sous la pierre",
+        "subtitle": "Un bloc peut couvrir une puce : elle est à toi quand tu le pousses plus loin, jamais s'il est contre un mur."
+      },
+      "3": {
+        "title": "Le Garde du trésor",
+        "subtitle": "Une puce arrête le garde comme un mur ; mais si tu la prends quand il s'y appuie, tu es mort."
+      },
+      "4": {
+        "title": "L'Écho",
+        "subtitle": "Le bouton d'impulsion bascule ce qui est à deux cases ou moins de lui, même derrière un mur ; plus loin, rien ne bouge."
+      },
+      "5": {
+        "title": "Le Trésor englouti",
+        "subtitle": "Une puce dans l'eau attend un bloc : la terre te fait un sol, la glace t'emporte plus loin."
+      },
+      "6": {
+        "title": "La Vitrine",
+        "subtitle": "Pousse un bloc dans le rayon, tire-le dehors avec les gants : l'inverse te brûle."
+      },
+      "7": {
+        "title": "Le Trésor maudit",
+        "subtitle": "Le bouton gris échange les puces et les bombes à deux cases ou moins de lui : prends-les au bon moment."
+      },
+      "8": {
+        "title": "À couvert",
+        "subtitle": "Un tir s'arrête sur la première puce : prends-la, et le suivant ira plus loin."
+      },
+      "9": {
+        "title": "Souvenirs de voyage",
+        "subtitle": "Chaque salle vient d'un monde que tu as traversé ; cette fois, c'est le trésor qui commande."
+      },
+      "10": {
+        "title": "La Salle du Trésor",
+        "subtitle": "Les grandes salles du trésor : avant de prendre, regarde ce que chaque puce retient."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "L'appoint"
+      },
+      "level_2": {
+        "title": "Chambre à part"
+      },
+      "level_3": {
+        "title": "Sens de la visite"
+      },
+      "level_4": {
+        "title": "Escalier de service"
+      },
+      "level_5": {
+        "title": "Visite privée"
+      },
+      "level_6": {
+        "title": "Rond-point"
+      },
+      "level_7": {
+        "title": "Jour d'ouverture"
+      },
+      "level_8": {
+        "title": "Hors de prix"
+      },
+      "level_9": {
+        "title": "Portes ouvertes"
+      },
+      "level_10": {
+        "title": "Le compte est bon"
+      },
+      "level_11": {
+        "title": "Sous le tapis"
+      },
+      "level_12": {
+        "title": "Le plongeoir"
+      },
+      "level_13": {
+        "title": "La pelle à tarte"
+      },
+      "level_14": {
+        "title": "Le strapontin"
+      },
+      "level_15": {
+        "title": "Pas de marche arrière"
+      },
+      "level_16": {
+        "title": "Le couvercle"
+      },
+      "level_17": {
+        "title": "En double file"
+      },
+      "level_18": {
+        "title": "Transport de fonds"
+      },
+      "level_19": {
+        "title": "Jeu de paume"
+      },
+      "level_20": {
+        "title": "La tournée des coffres"
+      },
+      "level_21": {
+        "title": "Chien de garde"
+      },
+      "level_22": {
+        "title": "Tête-à-tête"
+      },
+      "level_23": {
+        "title": "Dos à dos"
+      },
+      "level_24": {
+        "title": "Objet fragile"
+      },
+      "level_25": {
+        "title": "La queue au guichet"
+      },
+      "level_26": {
+        "title": "Sous bonne garde"
+      },
+      "level_27": {
+        "title": "Aller et retour"
+      },
+      "level_28": {
+        "title": "Deux postes"
+      },
+      "level_29": {
+        "title": "La visite continue"
+      },
+      "level_30": {
+        "title": "Les joyaux de la couronne"
+      },
+      "level_31": {
+        "title": "À portée de voix"
+      },
+      "level_32": {
+        "title": "Tambour battant"
+      },
+      "level_33": {
+        "title": "Les deux sonnettes"
+      },
+      "level_34": {
+        "title": "Deuxième visite"
+      },
+      "level_35": {
+        "title": "Cloison commune"
+      },
+      "level_36": {
+        "title": "Chacun son cran"
+      },
+      "level_37": {
+        "title": "Coup d'avance"
+      },
+      "level_38": {
+        "title": "De travers"
+      },
+      "level_39": {
+        "title": "Au pas cadencé"
+      },
+      "level_40": {
+        "title": "La combinaison"
+      },
+      "level_41": {
+        "title": "Le bas de laine"
+      },
+      "level_42": {
+        "title": "Deux coffres"
+      },
+      "level_43": {
+        "title": "Coffre givré"
+      },
+      "level_44": {
+        "title": "Le nid de pie"
+      },
+      "level_45": {
+        "title": "Les coulisses"
+      },
+      "level_46": {
+        "title": "Sortie par la boutique"
+      },
+      "level_47": {
+        "title": "Entrée du personnel"
+      },
+      "level_48": {
+        "title": "Mise au rancart"
+      },
+      "level_49": {
+        "title": "Le bon tiroir"
+      },
+      "level_50": {
+        "title": "Le grand casse"
+      },
+      "level_51": {
+        "title": "Heures de visite"
+      },
+      "level_52": {
+        "title": "Veilleuse"
+      },
+      "level_53": {
+        "title": "Clair-obscur"
+      },
+      "level_54": {
+        "title": "Le prêt"
+      },
+      "level_55": {
+        "title": "Sous scellés"
+      },
+      "level_56": {
+        "title": "Accrochage"
+      },
+      "level_57": {
+        "title": "Jeu de reflets"
+      },
+      "level_58": {
+        "title": "Crème solaire"
+      },
+      "level_59": {
+        "title": "Sous l'ombrelle"
+      },
+      "level_60": {
+        "title": "La pièce maîtresse"
+      },
+      "level_61": {
+        "title": "Tour de passe-passe"
+      },
+      "level_62": {
+        "title": "Double tranchant"
+      },
+      "level_63": {
+        "title": "Plaqué or"
+      },
+      "level_64": {
+        "title": "La fouille"
+      },
+      "level_65": {
+        "title": "Pair ou impair"
+      },
+      "level_66": {
+        "title": "Cachet de cire"
+      },
+      "level_67": {
+        "title": "Cale vivante"
+      },
+      "level_68": {
+        "title": "Petite monnaie"
+      },
+      "level_69": {
+        "title": "Objet classé"
+      },
+      "level_70": {
+        "title": "Les tourniquets"
+      },
+      "level_71": {
+        "title": "Une entrée, une sortie"
+      },
+      "level_72": {
+        "title": "Assurance vie"
+      },
+      "level_73": {
+        "title": "Deux poids, deux mesures"
+      },
+      "level_74": {
+        "title": "Protection rapprochée"
+      },
+      "level_75": {
+        "title": "Objet encombrant"
+      },
+      "level_76": {
+        "title": "Coup double"
+      },
+      "level_77": {
+        "title": "En eaux troubles"
+      },
+      "level_78": {
+        "title": "Au frais"
+      },
+      "level_79": {
+        "title": "Miroir de poche"
+      },
+      "level_80": {
+        "title": "La part du lion"
+      },
+      "level_81": {
+        "title": "Tour de guet"
+      },
+      "level_82": {
+        "title": "Navette"
+      },
+      "level_83": {
+        "title": "Longue-vue"
+      },
+      "level_84": {
+        "title": "Frappe de monnaie"
+      },
+      "level_85": {
+        "title": "Filature"
+      },
+      "level_86": {
+        "title": "Trésor à marée basse"
+      },
+      "level_87": {
+        "title": "Fourgon de valeurs"
+      },
+      "level_88": {
+        "title": "Mise en service"
+      },
+      "level_89": {
+        "title": "Chacun son poste"
+      },
+      "level_90": {
+        "title": "Valise diplomatique"
+      },
+      "level_91": {
+        "title": "Entre deux gardes"
+      },
+      "level_92": {
+        "title": "Double surveillance"
+      },
+      "level_93": {
+        "title": "Pêche au trésor"
+      },
+      "level_94": {
+        "title": "Nocturne au musée"
+      },
+      "level_95": {
+        "title": "Faux et usage de faux"
+      },
+      "level_96": {
+        "title": "La ronde du gardien"
+      },
+      "level_97": {
+        "title": "Les deux ailes"
+      },
+      "level_98": {
+        "title": "Casse à deux"
+      },
+      "level_99": {
+        "title": "Visite de sécurité"
+      },
+      "level_100": {
+        "title": "Le clou de la collection"
       }
     }
   },

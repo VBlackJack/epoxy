@@ -1,0 +1,174 @@
+{
+  "chapters": [
+    {
+      "id": "treasure_chapter_1",
+      "titleKey": "treasure.chapter.1.title",
+      "subtitleKey": "treasure.chapter.1.subtitle",
+      "levels": [
+        "epoxy_z_1",
+        "epoxy_z_2",
+        "epoxy_z_3",
+        "epoxy_z_4",
+        "epoxy_z_5",
+        "epoxy_z_6",
+        "epoxy_z_7",
+        "epoxy_z_8",
+        "epoxy_z_9",
+        "epoxy_z_10"
+      ]
+    },
+    {
+      "id": "treasure_chapter_2",
+      "titleKey": "treasure.chapter.2.title",
+      "subtitleKey": "treasure.chapter.2.subtitle",
+      "levels": [
+        "epoxy_z_11",
+        "epoxy_z_12",
+        "epoxy_z_13",
+        "epoxy_z_14",
+        "epoxy_z_15",
+        "epoxy_z_16",
+        "epoxy_z_17",
+        "epoxy_z_18",
+        "epoxy_z_19",
+        "epoxy_z_20"
+      ]
+    },
+    {
+      "id": "treasure_chapter_3",
+      "titleKey": "treasure.chapter.3.title",
+      "subtitleKey": "treasure.chapter.3.subtitle",
+      "levels": [
+        "epoxy_z_21",
+        "epoxy_z_22",
+        "epoxy_z_23",
+        "epoxy_z_24",
+        "epoxy_z_25",
+        "epoxy_z_26",
+        "epoxy_z_27",
+        "epoxy_z_28",
+        "epoxy_z_29",
+        "epoxy_z_30"
+      ]
+    },
+    {
+      "id": "treasure_chapter_4",
+      "titleKey": "treasure.chapter.4.title",
+      "subtitleKey": "treasure.chapter.4.subtitle",
+      "levels": [
+        "epoxy_z_31",
+        "epoxy_z_32",
+        "epoxy_z_33",
+        "epoxy_z_34",
+        "epoxy_z_35",
+        "epoxy_z_36",
+        "epoxy_z_37",
+        "epoxy_z_38",
+        "epoxy_z_39",
+        "epoxy_z_40"
+      ]
+    },
+    {
+      "id": "treasure_chapter_5",
+      "titleKey": "treasure.chapter.5.title",
+      "subtitleKey": "treasure.chapter.5.subtitle",
+      "levels": [
+        "epoxy_z_41",
+        "epoxy_z_42",
+        "epoxy_z_43",
+        "epoxy_z_44",
+        "epoxy_z_45",
+        "epoxy_z_46",
+        "epoxy_z_47",
+        "epoxy_z_48",
+        "epoxy_z_49",
+        "epoxy_z_50"
+      ]
+    },
+    {
+      "id": "treasure_chapter_6",
+      "titleKey": "treasure.chapter.6.title",
+      "subtitleKey": "treasure.chapter.6.subtitle",
+      "levels": [
+        "epoxy_z_51",
+        "epoxy_z_52",
+        "epoxy_z_53",
+        "epoxy_z_54",
+        "epoxy_z_55",
+        "epoxy_z_56",
+        "epoxy_z_57",
+        "epoxy_z_58",
+        "epoxy_z_59",
+        "epoxy_z_60"
+      ]
+    },
+    {
+      "id": "treasure_chapter_7",
+      "titleKey": "treasure.chapter.7.title",
+      "subtitleKey": "treasure.chapter.7.subtitle",
+      "levels": [
+        "epoxy_z_61",
+        "epoxy_z_62",
+        "epoxy_z_63",
+        "epoxy_z_64",
+        "epoxy_z_65",
+        "epoxy_z_66",
+        "epoxy_z_67",
+        "epoxy_z_68",
+        "epoxy_z_69",
+        "epoxy_z_70"
+      ]
+    },
+    {
+      "id": "treasure_chapter_8",
+      "titleKey": "treasure.chapter.8.title",
+      "subtitleKey": "treasure.chapter.8.subtitle",
+      "levels": [
+        "epoxy_z_71",
+        "epoxy_z_72",
+        "epoxy_z_73",
+        "epoxy_z_74",
+        "epoxy_z_75",
+        "epoxy_z_76",
+        "epoxy_z_77",
+        "epoxy_z_78",
+        "epoxy_z_79",
+        "epoxy_z_80"
+      ]
+    },
+    {
+      "id": "treasure_chapter_9",
+      "titleKey": "treasure.chapter.9.title",
+      "subtitleKey": "treasure.chapter.9.subtitle",
+      "levels": [
+        "epoxy_z_81",
+        "epoxy_z_82",
+        "epoxy_z_83",
+        "epoxy_z_84",
+        "epoxy_z_85",
+        "epoxy_z_86",
+        "epoxy_z_87",
+        "epoxy_z_88",
+        "epoxy_z_89",
+        "epoxy_z_90"
+      ]
+    },
+    {
+      "id": "treasure_chapter_10",
+      "titleKey": "treasure.chapter.10.title",
+      "subtitleKey": "treasure.chapter.10.subtitle",
+      "levels": [
+        "epoxy_z_91",
+        "epoxy_z_92",
+        "epoxy_z_93",
+        "epoxy_z_94",
+        "epoxy_z_95",
+        "epoxy_z_96",
+        "epoxy_z_97",
+        "epoxy_z_98",
+        "epoxy_z_99",
+        "epoxy_z_100"
+      ]
+    }
+  ]
+}

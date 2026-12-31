@@ -51,8 +51,8 @@ describe('glossary', () => {
   });
 
   it("speaks to the player with tu in the game's own French voice", () => {
-    // Interface texts keep vous; the levels, tutorial, pilot, excavation, citadel, ideas, dungeon, ice field, observatory, works, volcano, marsh, station, power and laboratory texts say tu.
-    const GAME_VOICE_SECTIONS = ['levels', 'tutorial', 'pilot', 'excavation', 'citadel', 'ideas', 'dungeon', 'icefield', 'observatory', 'works', 'volcano', 'marsh', 'station', 'power', 'laboratory'];
+    // Interface texts keep vous; the levels, tutorial, pilot, excavation, citadel, ideas, dungeon, ice field, observatory, works, volcano, marsh, station, power, laboratory and treasure texts say tu.
+    const GAME_VOICE_SECTIONS = ['levels', 'tutorial', 'pilot', 'excavation', 'citadel', 'ideas', 'dungeon', 'icefield', 'observatory', 'works', 'volcano', 'marsh', 'station', 'power', 'laboratory', 'treasure'];
     const VOUS_FORM = /\b(vous|votre|vos)\b/i;
     // Imperative in -ez ("Prenez", "Évitez"), minus the nouns and adverbs that end the same way.
     const VOUS_IMPERATIVE = /(?<![\p{L}-])(?!chez\b|assez\b|nez\b|rez\b)\p{L}+ez(?![\p{L}])/iu;

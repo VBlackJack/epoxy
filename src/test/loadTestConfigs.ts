@@ -43,6 +43,8 @@ import powerCampaign from '../../public/configs/power-campaign.json';
 import powerLevels from '../../public/configs/power-levels.json';
 import laboratoryCampaign from '../../public/configs/laboratory-campaign.json';
 import laboratoryLevels from '../../public/configs/laboratory-levels.json';
+import treasureCampaign from '../../public/configs/treasure-campaign.json';
+import treasureLevels from '../../public/configs/treasure-levels.json';
 import tutorialCampaign from '../../public/configs/tutorial-campaign.json';
 import tutorialLevels from '../../public/configs/tutorial-levels.json';
 import levels from '../../public/configs/levels.json';
@@ -88,6 +90,8 @@ export function createTestBundle(): ConfigBundle {
     powerCampaign,
     laboratoryLevels,
     laboratoryCampaign,
+    treasureLevels,
+    treasureCampaign,
     tutorialLevels,
     tutorialCampaign,
     datFormat,

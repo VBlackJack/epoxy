@@ -31,7 +31,7 @@ import tokenShowcase from '../fixtures/tokenShowcase.json';
 import wispShowcase from '../fixtures/wispShowcase.json';
 
 /** The families of levels the GameEngine fuzz walks. */
-export type CorpusGroup = 'campaign' | 'pilot' | 'citadel' | 'excavation' | 'tutorial' | 'showcase' | 'cc2-lane' | 'ideas' | 'dungeon' | 'icefield' | 'observatory' | 'works' | 'volcano' | 'marsh' | 'station' | 'power' | 'laboratory';
+export type CorpusGroup = 'campaign' | 'pilot' | 'citadel' | 'excavation' | 'tutorial' | 'showcase' | 'cc2-lane' | 'ideas' | 'dungeon' | 'icefield' | 'observatory' | 'works' | 'volcano' | 'marsh' | 'station' | 'power' | 'laboratory' | 'treasure';
 
 /** One level of a corpus, loaded on demand (a lane is imported through the real CC2 importer, which is asynchronous). `L` is the engine's level type. */
 export interface CorpusEntry<L = CompiledLevel> {
@@ -65,7 +65,8 @@ export const CI_SAMPLE: Readonly<Record<Exclude<CorpusGroup, 'showcase' | 'cc2-l
   marsh: ['epoxy_m_1', 'epoxy_m_14', 'epoxy_m_25', 'epoxy_m_36', 'epoxy_m_47', 'epoxy_m_63', 'epoxy_m_78', 'epoxy_m_98'],
   station: ['epoxy_g_2', 'epoxy_g_14', 'epoxy_g_25', 'epoxy_g_36', 'epoxy_g_47', 'epoxy_g_63', 'epoxy_g_71', 'epoxy_g_84', 'epoxy_g_100'],
   power: ['epoxy_h_2', 'epoxy_h_14', 'epoxy_h_25', 'epoxy_h_36', 'epoxy_h_47', 'epoxy_h_63', 'epoxy_h_71', 'epoxy_h_84', 'epoxy_h_100'],
-  laboratory: ['epoxy_e_2', 'epoxy_e_14', 'epoxy_e_25', 'epoxy_e_36', 'epoxy_e_47', 'epoxy_e_63', 'epoxy_e_71', 'epoxy_e_84', 'epoxy_e_100']
+  laboratory: ['epoxy_e_2', 'epoxy_e_14', 'epoxy_e_25', 'epoxy_e_36', 'epoxy_e_47', 'epoxy_e_63', 'epoxy_e_71', 'epoxy_e_84', 'epoxy_e_100'],
+  treasure: ['epoxy_z_2', 'epoxy_z_14', 'epoxy_z_25', 'epoxy_z_36', 'epoxy_z_47', 'epoxy_z_63', 'epoxy_z_71', 'epoxy_z_84', 'epoxy_z_100']
 };
 
 /** Showcase levels of the CI sample: one per mechanic family. */
@@ -158,6 +159,8 @@ function configLevels(group: Exclude<CorpusGroup, 'showcase' | 'cc2-lane'>): Com
       return ConfigRegistry.getPowerLevels();
     case 'laboratory':
       return ConfigRegistry.getLaboratoryLevels();
+    case 'treasure':
+      return ConfigRegistry.getTreasureLevels();
   }
 }
 
