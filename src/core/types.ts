@@ -2055,6 +2055,17 @@ export type TeleportExitOrder = 'forward_only' | 'forward_right_left_back' | 'ra
 /** The character a level is played with (Epoxy ruleset only); absent on a level means Chip. */
 export type PlayerCharacter = 'chip' | 'melinda';
 
+/** The cells one beam of a turret covers, from its muzzle outwards. */
+export interface TurretLane {
+  /** The turret's cell. */
+  readonly x: number;
+  readonly y: number;
+  /** Direction the beam leaves the turret in. */
+  readonly dir: Direction;
+  /** The cells covered, nearest first; never empty. */
+  readonly cells: readonly GridPoint[];
+}
+
 /**
  * One cell crossed by a laser beam. `horizontal` and `vertical` tell which
  * axes the beam travels along in the cell: both are set where a mirror turns it.

@@ -41,6 +41,8 @@ import stationCampaign from '../../public/configs/station-campaign.json';
 import stationLevels from '../../public/configs/station-levels.json';
 import powerCampaign from '../../public/configs/power-campaign.json';
 import powerLevels from '../../public/configs/power-levels.json';
+import laboratoryCampaign from '../../public/configs/laboratory-campaign.json';
+import laboratoryLevels from '../../public/configs/laboratory-levels.json';
 import tutorialCampaign from '../../public/configs/tutorial-campaign.json';
 import tutorialLevels from '../../public/configs/tutorial-levels.json';
 import levels from '../../public/configs/levels.json';
@@ -84,6 +86,8 @@ export function createTestBundle(): ConfigBundle {
     stationCampaign,
     powerLevels,
     powerCampaign,
+    laboratoryLevels,
+    laboratoryCampaign,
     tutorialLevels,
     tutorialCampaign,
     datFormat,

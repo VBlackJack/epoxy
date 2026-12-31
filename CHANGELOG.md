@@ -15,11 +15,13 @@ versions follow Semantic Versioning.
 - A new pack, "Campaign Chapter 6: The Marsh": 100 levels in ten stages of ten, from "The Slime" to "The Flood", set among slime, flippers, swimmers, turtles, dams of earth and a creature that keeps the wall on its right, with no time limit, each with a solution to watch.
 - A new pack, "Campaign Chapter 7: The Station": 100 levels in ten stages of ten, from "The Wagons" to "The Great Departure", set among wagons that only move the way their arrows point, turntables, couplings, rails and points, suction boots and track junctions, with no time limit, each with a solution to watch.
 - A new pack, "Campaign Chapter 8: The Power Station": 100 levels in ten stages of ten, from "Power Cut" to "The Core", about signal wires: plates and buttons, NOT, AND and OR tiles, latches, shot launchers, wired relay pads, light beams and eyes, wired clone machines, wired flame grates and counters, with no time limit, each with a solution to watch.
+- A new pack, "Campaign Chapter 9: The Laboratory": 100 levels in ten stages of ten, from "The Double" to "The Heart of the Laboratory", about a double that copies your steps, the Grappling Gloves, colour blocks, green chips and bombs, the transmogrifier that turns one character into the other, the turret, two players and the charge, with no time limit, each with a solution to watch.
 - A new pack, "Campaign Chapter 1: The Dungeon": 100 levels in ten stages of ten, each stage built around one mechanism, with no time limit, each with a solution to watch.
 - A new pack, "One Idea at a Time": 15 small levels, one idea each, in rooms that grow along the way, with no time limit, each with a solution to watch.
 
 ### Changed
 
+- In levels made with Epoxy's own rules, the cells a turret fires over are now always marked on the floor by a thin dashed red line, before and after your first step.
 - The Grappling Gloves are now drawn as gloves with a small hook, not as boots, in the Circuit, Dungeon, Space Saga and Toy styles.
 - Signal counters are easier to read in play: the digit stays bright above the wires, and a plus or minus on each wire shows which way it counts or which end of the digit it listens to.
 - Lit relay pads now show with an arrow where each one sends you.

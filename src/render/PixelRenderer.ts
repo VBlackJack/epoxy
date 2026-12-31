@@ -172,6 +172,7 @@ import { paintHiddenWallMarker } from './pixelDeviceArt';
 import { paintEntity } from './pixelEntityArt';
 import { paintPlayer, drawControlledRing, drawAimChevron } from './pixelPlayerArt';
 import { drawBeamCells, type BeamCellsDraw } from './pixelLaserArt';
+import { paintTurretLanes } from './turretLaneArt';
 import { APPEARING_WALL_TILE, HIDDEN_WALL_LINE_PX_MODERN, HIDDEN_WALL_TILES, MODERN_ANIMATED_TILES, drawModernTile } from './pixelModernTerrainArt';
 import { RETRO_ANIMATED_TILES, drawLegacyTile } from './pixelRetroTerrainArt';
 import {
@@ -203,7 +204,7 @@ import {
   type Particle,
   type ShockwaveRing
 } from './pixelFxArt';
-import { drawMechanismLinksAndObjective, drawPlannedPath, type LinkOverlayEnv } from './pixelLinkOverlays';
+import { drawMechanismLinksAndObjective, drawPlannedPath, type LinkOverlayEnv, usesNativeRules } from './pixelLinkOverlays';
 import { StyleOverlayLayer } from './styleOverlayLayer';
 import { NATIVE_SLIME_ART_ID, NATIVE_SLIME_TILE_ID, SPLASH_ACID_COLOR_KEY } from '../config/constants';
 
@@ -1373,7 +1374,14 @@ export class PixelRenderer {
 
     drawCellOverlays(this.cellOverlayEnv, sceneCtx, engine, mapWidth, startTileX, endTileX, startTileY, endTileY, originX, originY, region, unit, drawSize);
 
-    this.drawLaserBeams(sceneCtx, engine, entities, terrain, originX, originY, region, unit, !lowRes);
+    // A native level shows where its turrets fire at all times, under the beams and everything that stands on the floor.
+    const level = engine.getLevel?.();
+    const showLanes = level !== undefined && usesNativeRules(level);
+    if (showLanes) {
+      const lanes = engine.getTurretLanes?.();
+      if (lanes !== undefined && lanes.length > 0) paintTurretLanes(this.art, sceneCtx, lanes, originX, originY, region, unit, this.linkCasing());
+    }
+    this.drawLaserBeams(sceneCtx, engine, entities, terrain, originX, originY, region, unit, !lowRes, showLanes);
 
     // Lights are gathered while the scene is drawn and applied once it is complete.
     const lit = this.lightingActive() && settings.lightingEnabled;
@@ -2678,10 +2686,12 @@ export class PixelRenderer {
     originY: number,
     region: { x0: number; y0: number },
     unit: number,
-    round: boolean
+    round: boolean,
+    lanesShown: boolean
   ): void {
     const laser = engine as PlayEngine & { getLitReceivers?(): readonly GridPoint[] };
-    const cells = laser.getBeamCells?.() ?? [];
+    // Where the lanes are shown, a turret beam is that lane and is not painted a second time as a light beam.
+    const cells = (lanesShown ? laser.getEmitterBeamCells?.() : undefined) ?? laser.getBeamCells?.() ?? [];
     const litReceivers = laser.getLitReceivers?.() ?? [];
     this.drawBeamCells(ctx, {
       cells,
