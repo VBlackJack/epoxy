@@ -5,54 +5,54 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.89.0] - 2026-12-31
+
 ### Added
 
-- A new terrain tile, thin ice: it carries the player or a block once, then turns to water behind whoever leaves it; monsters stay off it (pack format 22).
-- A new pack, "Campaign Chapter 2: The Ice Field": 100 levels in ten stages of ten, from "The Ice Rink" to "The Great Thaw", with no time limit, each with a solution to watch.
-- A new pack, "Campaign Chapter 3: The Observatory": 100 levels in ten stages of ten, from "The Passages" to "The Alignment", set among teleporters, beams and mirrors, with no time limit, each with a solution to watch.
-- A new pack, "Campaign Chapter 4: The Works": 100 levels in ten stages of ten, from "The Conveyor Belt" to "Starting It All Up", set among conveyor belts, green buttons, clone machines and swivel doors, with no time limit, each with a solution to watch.
-- A new pack, "Campaign Chapter 5: The Volcano": 100 levels in ten stages of ten, from "The Blaze" to "The Heart of the Volcano", set among fire, flame jets and creatures that each follow one habit, closing the five chapters and their 500 levels, with no time limit, each with a solution to watch.
-- A new pack, "Campaign Chapter 6: The Marsh": 100 levels in ten stages of ten, from "The Slime" to "The Flood", set among slime, flippers, swimmers, turtles, dams of earth and a creature that keeps the wall on its right, with no time limit, each with a solution to watch.
-- A new pack, "Campaign Chapter 7: The Station": 100 levels in ten stages of ten, from "The Wagons" to "The Great Departure", set among wagons that only move the way their arrows point, turntables, couplings, rails and points, suction boots and track junctions, with no time limit, each with a solution to watch.
-- A new pack, "Campaign Chapter 8: The Power Station": 100 levels in ten stages of ten, from "Power Cut" to "The Core", about signal wires: plates and buttons, NOT, AND and OR tiles, latches, shot launchers, wired relay pads, light beams and eyes, wired clone machines, wired flame grates and counters, with no time limit, each with a solution to watch.
-- A new pack, "Campaign Chapter 9: The Laboratory": 100 levels in ten stages of ten, from "The Double" to "The Heart of the Laboratory", about a double that copies your steps, the Grappling Gloves, colour blocks, green chips and bombs, the transmogrifier that turns one character into the other, the turret, two players and the charge, with no time limit, each with a solution to watch.
-- A new pack, "Campaign Chapter 10: The Treasure": 100 levels in ten stages of ten, from "The Right Count" to "The Treasure Room", about chips that are puzzles themselves: counting them for the lock, burying them under blocks, leaving one to stop a guard or a shot, fetching them from deep water, cursed ones, and large treasure rooms that call back the earlier chapters, with no time limit, each with a solution to watch.
-- A new pack, "Campaign Chapter 1: The Dungeon": 100 levels in ten stages of ten, each stage built around one mechanism, with no time limit, each with a solution to watch.
+- A new campaign of ten chapters and 1000 levels, meant to be played in order: each chapter leads to the next, no level has a time limit, and each level has a solution to watch.
+- A new pack, "Campaign Chapter 1: The Dungeon": 100 levels, each stage built around one mechanism.
+- A new pack, "Campaign Chapter 2: The Ice Field": 100 levels set on the ice, from skating to thin ice.
+- A new pack, "Campaign Chapter 3: The Observatory": 100 levels set among teleporters, beams and mirrors.
+- A new pack, "Campaign Chapter 4: The Works": 100 levels set among conveyor belts, green buttons, clone machines and swivel doors.
+- A new pack, "Campaign Chapter 5: The Volcano": 100 levels set among fire, flame jets and creatures that each follow one habit.
+- A new pack, "Campaign Chapter 6: The Marsh": 100 levels set among slime, flippers, swimmers, turtles and dams of earth.
+- A new pack, "Campaign Chapter 7: The Station": 100 levels set among wagons, turntables, rails and points, and track junctions.
+- A new pack, "Campaign Chapter 8: The Power Station": 100 levels about signal wires, gates, latches, light beams and counters.
+- A new pack, "Campaign Chapter 9: The Laboratory": 100 levels about doubles, gloves, colour blocks, the transmogrifier, turrets, two players and charges.
+- A new pack, "Campaign Chapter 10: The Treasure": 100 levels about chips that are puzzles themselves.
+- A new terrain tile, thin ice: it carries the player or a block once, then turns to water behind whoever leaves it; most monsters stay off it. A pack or share link holding it is written in pack format 22, which older versions refuse.
 - A new pack, "One Idea at a Time": 15 small levels, one idea each, in rooms that grow along the way, with no time limit, each with a solution to watch.
 
 ### Changed
 
 - In levels made with Epoxy's own rules, the cells a turret fires over are now always marked on the floor by a thin dashed red line, before and after your first step.
 - The Grappling Gloves are now drawn as gloves with a small hook, not as boots, in the Circuit, Dungeon, Space Saga and Toy styles.
-- Signal counters are easier to read in play: the digit stays bright above the wires, and a plus or minus on each wire shows which way it counts or which end of the digit it listens to.
-- Lit relay pads now show with an arrow where each one sends you.
-- The block target is now four bright corner marks, easier to see on the floor.
-- The Dungeon style has painted pictures for the thief of keys, the transmogrifier, the charges and the toll token.
+- In levels made with Epoxy's own rules, signal counters are easier to read in play: the digit stays bright above the wires, and a plus or minus on each wire shows which way it counts or which end of the digit it listens to.
+- In levels made with Epoxy's own rules, each lit relay pad now shows with an arrow where it sends you.
+- The block target is now four bright corner marks, easier to see on the floor, in every graphics style except 16-Bit and 32-Bit Retro.
+- The Dungeon style has new painted pictures for the thief of keys, the transmogrifier, the charges, the toll token, the turtle, the puppet, the hourglass, the boots with an eye and the green slime of the imported rules.
 - In HD Neon and the styles based on it, toggle walls, the rising wall, guards and bugs are easier to read on a dark floor.
-- Painted pictures in the Dungeon style for the turtle, the puppet, the hourglass and the boots with an eye.
 - In levels made with Epoxy's own rules, the signal wires are now always shown in play, with an arrow at the end they act on, even when a block sits on an end; imported Chip's Challenge levels are unchanged.
-- The slime that swallows the block pushed into it is now drawn as a violet, boiling acid in every graphics style, its craters or bubbles telling it from the green slime of the imported rules, which keeps the block; its thumbnails and its splash are violet too, and the editor describes it.
-- In the Dungeon style, the green slime of the imported rules now has a painted picture.
+- The slime that swallows the block pushed into it is now drawn as a violet, boiling acid in every graphics style, its craters or bubbles telling it from the green slime of the imported rules, which keeps dirt and ice blocks; its thumbnails and its splash are violet too, and the editor describes it.
 - A clone machine now stays visible under the block it copies, shows what it makes and the side its copies come out of, and its link line to the button shows; this includes imported Chip's Challenge 1 and 2 levels.
 - The pack list is now grouped under headings, with the campaign chapters first and in order, then the other Epoxy packs, the community packs and your own packs.
 - After the last level of a campaign chapter, the card now leads to the next chapter once every level is solved (before that, to the first unsolved one), and after the last chapter to the endless mode.
 
 ### Removed
 
-- The "Epoxy pilot" pack, listed only in Playtest mode, is gone: the five campaign chapters replace it. Its scores stay stored on the device, and levels copied from it into your own packs keep working.
+- The "Epoxy pilot" pack, listed only in Playtest mode, is gone: the ten campaign chapters replace it. Its scores stay stored on the device, and levels copied from it into your own packs keep working.
 
 ### Fixed
 
-- With Epoxy's own rules, a direction held against a wall no longer runs a mirror player one cell per tick: a refused move that moves or turns a mirror now takes the time of a step, so the mirror walks at your pace.
+- With Epoxy's own rules, a direction held against a wall no longer runs a mirror player one cell per tick: a refused move that moves or turns a mirror now takes the time of a step, so the mirror walks at your pace. A replay recorded before on a home-made level where a direction was held that way may no longer reach the exit; scores are kept.
 - The fixed turret description no longer says it never turns: a push turns it.
 - Walls of several blocks now join up in the Toy, Circuit, Space Saga and Runeward Parchment styles.
-- The style cards of the Appearance panel show the walls and creatures as they are now drawn.
 - Runeward Parchment no longer spills hatching around mirrors, and the editor shows monster icons in the current style after a style change.
 - The closed track of points, on rail switches and track junctions, is seen better against the floor in the HD Neon and 32-Bit Retro styles, and stays weaker than the open one. The track junction description now says how the piece works without naming another game.
 - Hold doors, the doors a pressure plate keeps open, now show the symbol of their colour, open or shut, in HD Neon, the 16-Bit and 32-Bit Retro styles and the Retro HD styles, where only the colour told them apart. In Chuck's Challenge 3D levels that keep their CC3D rules they do so in every style.
 - The unlit flame jet, which nearly vanished into the floor in the Runeward style, now has a light rim.
 - The Chip's Challenge 2 and 3D versions of the teleporters and the lit flame jet, in the 16-Bit and 32-Bit Retro styles, HD Neon and the Retro HD styles, no longer lose the moving picture of the tile they stand for, which often left plain floor and a small mark. The same goes for the water of floating blocks in those styles, the 3D ice corners in HD Neon and Retro HD, and the CC2 turtle in the two Retro styles, where floating blocks are also easier to see.
-- The same teleporters and the CC2 turtle now move like the tile they stand for in the Runeward, Runeward Parchment and painted styles, where they stood still, and the lit CC2 flame jet shows its flame in Runeward and Runeward Parchment.
+- The same teleporters and the CC2 turtle now move like the tile they stand for in the Runeward, Runeward Parchment, Dungeon, Circuit, Toy and Space Saga styles, where they stood still, and the lit CC2 flame jet shows its flame in Runeward and Runeward Parchment.
 - After a win, playing a Tile World solution to its end, or leaving a stored replay or a Tile World solution for another level, no longer takes the points of that win away. Restarting the level still does, and so does replaying it from the Levels window.
 - With no time limit, picking up a stopwatch or a time penalty no longer says that time was added or removed.
 - A converted Chuck's Challenge 3D level keeps its CC3D rules (pace, exit, replays) when it gets a new id: imported again from a file or a link, duplicated, copied to another pack, saved as a new level, or made with "Convert to Epoxy". Pack files and links now also keep them for levels converted by an older version; such a level still loses them when it is saved from the editor. Copies already made without these rules stay as they are.

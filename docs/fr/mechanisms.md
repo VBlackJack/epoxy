@@ -77,6 +77,7 @@ L'import CC2 (fichiers `.c2m`, scripts de jeu `.c2g` ou dossier entier) converti
 - **Porte NON-ET.** Envoie un signal sauf si tous les signaux qui y sont liés sont émis.
 - **Verrou de données.** Mémorise le signal de sa liaison de données (port `in0`) tant que sa liaison d'horloge (port `in1`) émet, et envoie ce qu'il a mémorisé. Les deux verrous CC2 se jouent comme un verrou de données ; le verrou à bascule est inchangé.
 - **Compteur (0 à 9).** Compte à chaque début d'émission de sa première entrée (`in0`) et décompte à chaque début d'émission de la seconde (`in1`), de 0 à 9. Dépasser 9 envoie une courte impulsion sur `out0` ; passer sous 0 émet sur `out1` jusqu'au comptage suivant. Une entrée de palette ; `R` fait défiler la valeur de départ.
+- **Compteur en jeu.** Sur les niveaux Epoxy natifs, le chiffre reste lumineux au-dessus des fils. Un plus ou un moins près de chaque bouton câblé au compteur dit dans quel sens il compte, et un sur chaque fil sortant dit s'il réagit quand le chiffre dépasse neuf ou passe sous zéro.
 - **Ports.** Les ports des portes (`in0`/`in1`, `out0`/`out1`) sont portés par les liaisons de signal. Voir la section 3.3 pour les voir et les échanger dans l'éditeur.
 - **Rythme des portes CC2.** Sur les imports CC2 (et les imports CC1 Steam .c2m), une porte ET, OU, NON, OU exclusif ou NON-ET prend une étape de câblage, comme dans CC2 : une porte, une trappe ou une machine à cloner derrière une porte logique réagit une étape après le bouton qui l'alimente, et les portes alimentées par des boutons tenus dès le départ réagissent avant le premier déplacement. Les niveaux Epoxy natifs et les imports CC1 .DAT gardent des portes qui suivent leurs entrées tout de suite.
 - **Portes CC2 reliées à elles-mêmes.** Une porte OU ou NON CC2 dont le fil de sortie revient sur sa propre entrée garde ce fil à l'import : la porte OU garde son signal comme un verrou, la porte NON bat comme une horloge. Le fil est rangé avec les données CC2 du niveau, si bien que le vérificateur de niveau accepte la boucle ; un niveau importé avant Epoxy 2.36.0 la reçoit quand on l'importe de nouveau. L'éditeur n'a pas de données CC2 : un niveau CC2 modifié puis enregistré devient un niveau natif et perd ce fil. Sur un niveau natif, une porte reliée à elle-même reste un cycle.
@@ -92,6 +93,7 @@ L'import CC2 (fichiers `.c2m`, scripts de jeu `.c2g` ou dossier entier) converti
 ### 1.12 Joueurs miroirs
 
 - **Ce qu'ils font.** Chip miroir et Melinda miroir copient chaque mouvement que tente le joueur de leur personnage (mouvements bloqués compris) et ne font rien quand l'autre personnage est le joueur. Avec les règles Epoxy, un joueur retenu dans un piège ne les entraîne pas : ses tentatives refusées ne sont pas copiées (les imports CC2 avec miroirs les copient). Ils suivent les règles de terrain de ce personnage, ouvrent les portes de leur propre couleur de clé (verte pour Chip, jaune pour Melinda) sans utiliser la clé, ramassent clés et outils mais pas les puces, poussent un bloc, pressent les boutons et meurent sur les dangers sans mettre fin au niveau. Les toucher tue le joueur. Un miroir sur un sol de force aléatoire tire une nouvelle direction à chaque pas où le sol le porte, contrairement au joueur contrôlé, qui tire une seule fois à l'arrivée.
+- **Cadence.** Aux règles Epoxy, un coup refusé qui déplace ou tourne un miroir prend le temps d'un pas : une direction maintenue contre un mur fait marcher le miroir à la vitesse du joueur.
 - **Placement.** Entrées de palette `Chip miroir` et `Melinda miroir` ; `Maj+R` tourne la créature sous le curseur.
 
 ### 1.13 Plusieurs joueurs dans un niveau
@@ -192,6 +194,7 @@ Des liaisons de signal pilotent ces dispositifs ; le validateur et la fiche "Com
 - **Piège mécanique à signal.** Retient ce qui y entre ; s'ouvre tant que son signal est actif ou qu'un bouton brun est maintenu.
 - **Jet de flammes à signal.** S'allume à chaque changement de son signal ; le bouton orange n'y touche pas.
 - **Placement et liaison.** Entrées de palette. Reliez chaque source à ses dispositifs avec `K` (ou le bouton Relier de la section Connexions). L'import CC2 y convertit ses murs et sols violets, ses interrupteurs, ses boutons noirs, ses boutons gris, ainsi que les pièges qu'une liaison atteint, et ses jets de flammes (à signal ou non) vers les jets de flammes CC2 de la section 1.14 ; le piège à signal, le jet de flammes CC2 à signal et le bouton gris sont rapportés comme approximatifs.
+- **En jeu.** Sur les niveaux Epoxy natifs, les fils de signal sont toujours dessinés (pleins tant que le signal passe, en tirets sinon), avec une flèche au bout sur lequel ils agissent, même sous un bloc. Chaque plaque relais allumée montre une flèche vers la plaque où elle envoie. Les niveaux importés ne changent pas.
 
 ### 3.2 Plusieurs joueurs
 
@@ -212,6 +215,11 @@ Les familles de variantes occupent une entrée chacune : panneaux interdits, com
 
 - **Ce que ça fait.** Porte le joueur ou un bloc une seule fois, puis cède et se change en eau derrière ce qui la quitte. Elle ne glisse pas : une glissade s'y arrête, et un bloc poussé dessus y reste sans la combler.
 - **Monstres.** La plupart n'y vont pas, fantômes et créatures CC3D qui traversent les tortues compris. Une créature CC3D qui coule les tortues qu'elle traverse brise aussi la glace mince sur laquelle elle démarre ; les blinkies la laissent intacte. Le feu follet passe au-dessus sans la briser.
+
+### 3.6 Tourelles et slime en jeu
+
+- **Ligne de tir.** Sur les niveaux Epoxy natifs, une fine ligne en tirets marque les cases sur lesquelles tire une tourelle, jusqu'au premier obstacle qui arrête le tir, avant comme après le premier pas.
+- **Slime.** Le slime natif avale le bloc qu'on y pousse et devient du sol. Il est dessiné comme un acide violet en ébullition, distinct des slimes verts des règles importées.
 
 ## 4. Tableau récapitulatif
 
