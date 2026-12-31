@@ -1019,6 +1019,8 @@
     "linkToggle": "#00e676",
     "linkTeleport": "#ea80fc",
     "linkSignal": "#64ffda",
+    "cableCoreIdle": "#96a7ad",
+    "cableCoreLive": "#ffc247",
     "counterPlate": "#11151c",
     "counterDigit": "#ffffff",
     "counterDigitLit": "#ffd600",
@@ -1457,7 +1459,7 @@
   },
   "renderStylePalettes": {
     "pocket": {
-      "overrides": { "playerHair": "#d6e8ac", "modernJulienHair": "#d6e8ac", "bootMark": "#0f380f", "blockTarget": "#ffc49a" },
+      "overrides": { "cableCoreIdle": "#a6c04a", "playerHair": "#d6e8ac", "modernJulienHair": "#d6e8ac", "bootMark": "#0f380f", "blockTarget": "#ffc49a" },
       "families": {
         "red": [
           "#3a181d",
@@ -1593,7 +1595,7 @@
       }
     },
     "blueprint": {
-      "overrides": { "playerHair": "#e6efff", "modernJulienHair": "#e6efff" },
+      "overrides": { "cableCoreIdle": "#8cb0ee", "playerHair": "#e6efff", "modernJulienHair": "#e6efff" },
       "families": {
         "red": [
           "#a31427",
@@ -1774,7 +1776,7 @@
       }
     },
     "runeward": {
-      "overrides": { "modernJulienHair": "#9a7a6a" },
+      "overrides": { "cableCoreLive": "#ffc247", "cableCoreIdle": "#a596cc", "modernJulienHair": "#9a7a6a" },
       "families": {
         "red": [
           "#3a0c18",
@@ -1852,6 +1854,7 @@
     },
     "runeward_parchment": {
       "lighting": { "ambient": "#2b1a0c", "ambientAlpha": 0.12 },
+      "overrides": { "cableSheath": "#1c1008", "cableCoreIdle": "#837259", "cableCoreLive": "#ff9514" },
       "families": {
         "red": [
           "#3a1410",
@@ -1925,6 +1928,8 @@
         "ambientAlpha": 0.22
       },
       "overrides": {
+        "cableCoreLive": "#ffc247",
+        "cableCoreIdle": "#8b7e6b",
         "modernJulienHair": "#9a7a6a"
       },
       "families": {
@@ -2004,6 +2009,7 @@
     },
     "circuit": {
       "overrides": {
+        "cableCoreLive": "#ffc247",
         "modernJulienHair": "#8a5a44",
         "yellow": "#7a5000",
         "wallBase": "#1f6b2c",
@@ -2091,6 +2097,7 @@
     },
     "toy": {
       "overrides": {
+        "cableCoreLive": "#ffc247",
         "modernJulienHair": "#8a5a44",
         "yellow": "#7a5000",
         "wallBase": "#61719a",
@@ -2179,6 +2186,7 @@
     },
     "saga": {
       "overrides": {
+        "cableCoreLive": "#ffc247",
         "modernJulienHair": "#5e3a28",
         "yellow": "#5e4000",
         "wallBase": "#4a515d",
@@ -5766,6 +5774,14 @@
       "linkSignal": {
         "family": "cyan",
         "tone": 0.85
+      },
+      "cableCoreIdle": {
+        "family": "neutral",
+        "tone": 0.7
+      },
+      "cableCoreLive": {
+        "family": "yellow",
+        "tone": 1
       },
       "modernClonerBase": {
         "family": "purple",

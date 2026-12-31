@@ -31,6 +31,7 @@ import type { CompiledLevel, GraphicsStyle, SignalLink } from '../core/types';
 import { loadTestConfigs } from '../test/loadTestConfigs';
 import { usesNativeRules } from './pixelLinkOverlays';
 import { PixelRenderer } from './PixelRenderer';
+import { CABLE_STYLE } from './signalCableArt';
 import { SIGNAL_TILE_KINDS } from './signalTilePainter';
 
 const SCENE_SIZE = 8;
@@ -310,18 +311,29 @@ describe('signal tiles and links in the renderer', () => {
       });
     }
 
-    /** The strokes of the signal link colour with the opacity in force at each. */
-    function signalAlphas(canvas: FakeCanvas): number[] {
-      const colour = ConfigRegistry.getGame().palette.linkSignal;
-      const alphas: number[] = [];
-      let strokeStyle: unknown;
-      let alpha = 1;
-      for (const call of canvas.calls) {
-        if (call.name === 'set strokeStyle') strokeStyle = call.args[0];
-        if (call.name === 'set globalAlpha') alpha = call.args[0] as number;
-        if (call.name === 'stroke' && strokeStyle === colour) alphas.push(alpha);
+    /**
+     * The opaque paints of a floor cable colour on the given canvases, each with its width: the line width of a
+     * stroke, the thickness of the rectangles of a low resolution fill, and 0 for a single mark.
+     */
+    function cablePaints(canvases: readonly FakeCanvas[], key: 'cableCoreIdle' | 'cableCoreLive'): number[] {
+      const colour = ConfigRegistry.getGame().palette[key];
+      const widths: number[] = [];
+      for (const canvas of canvases) {
+        const state: Record<string, unknown> = {};
+        let rects: number[] = [];
+        for (const call of canvas.calls) {
+          if (call.name.startsWith('set ')) state[call.name.slice(4)] = call.args[0];
+          if (call.name === 'beginPath') rects = [];
+          if (call.name === 'rect') rects.push(Math.min(call.args[2] as number, call.args[3] as number));
+          if (state.globalAlpha !== 1) continue;
+          if (call.name === 'stroke' && state.strokeStyle === colour) widths.push(state.lineWidth as number);
+          if (call.name === 'fill' && state.fillStyle === colour) widths.push(Math.max(0, ...rects));
+          if (call.name === 'fillRect' && state.fillStyle === colour) {
+            widths.push(0);
+          }
+        }
       }
-      return alphas;
+      return widths;
     }
 
     function nativeEngine(level: CompiledLevel = nativeLinkLevel()): GameEngine {
@@ -330,11 +342,64 @@ describe('signal tiles and links in the renderer', () => {
       return engine;
     }
 
+    /** Where each opaque stroke of the dead core starts, with its width. */
+    function coreStarts(canvas: FakeCanvas): Array<{ x: number; y: number; width: number }> {
+      const colour = ConfigRegistry.getGame().palette.cableCoreIdle;
+      const state: Record<string, unknown> = {};
+      const starts: Array<{ x: number; y: number; width: number }> = [];
+      let start: unknown[] | undefined;
+      for (const call of canvas.calls) {
+        if (call.name.startsWith('set ')) state[call.name.slice(4)] = call.args[0];
+        if (call.name === 'beginPath') start = undefined;
+        if (call.name === 'moveTo') start ??= call.args;
+        if (call.name === 'stroke' && state.strokeStyle === colour && state.globalAlpha === 1 && start !== undefined) {
+          starts.push({ x: start[0] as number, y: start[1] as number, width: state.lineWidth as number });
+        }
+      }
+      return starts;
+    }
+
+    // The sprite styles paint the scene on a canvas of their own, in its own pixels.
+    for (const drawStyle of ['flat', 'neon'] as const) {
+      it(`${drawStyle}: the scene and the hover paint a cable at its source on a scrolled map`, () => {
+        const side = 64;
+        const source = { x: 38, y: 37 };
+        const terrain = Array.from({ length: side }, () => Array.from({ length: side }, () => 'floor'));
+        terrain[source.y][source.x] = 'signal_plate';
+        terrain[source.y][source.x + 3] = 'signal_gate_and';
+        const level: CompiledLevel = {
+          ...levelWith(null),
+          playerStart: { x: 40, y: 40, dir: 'S' },
+          terrain,
+          items: terrain.map((row) => row.map(() => null)),
+          signalLinks: [{ fromX: source.x, fromY: source.y, toX: source.x + 3, toY: source.y }]
+        };
+        const { renderer, main } = frame(drawStyle, 'modern', nativeEngine(level), (r) => r.setHoveredGridPoint(source));
+        const { camX, camY, tilePixelSize } = (renderer as unknown as { lastFrame: Record<'camX' | 'camY' | 'tilePixelSize', number> }).lastFrame;
+        expect(camX).toBeGreaterThan(0);
+        expect(camY).toBeGreaterThan(0);
+        const starts = coreStarts(main);
+        const thin = Math.min(...starts.map((s) => s.width));
+        const scene = starts.find((s) => s.width === thin)!;
+        const hover = starts.find((s) => s.width > thin * 1.2)!;
+        // The cable leaves the plate eastwards, its stud off the centre of the cell.
+        const x = (source.x + 0.5 + CABLE_STYLE.endInset - camX) * tilePixelSize;
+        const y = (source.y + 0.5 - camY) * tilePixelSize;
+        for (const start of [scene, hover]) {
+          // The scene is placed on whole pixels.
+          expect(Math.abs(start.x - x)).toBeLessThanOrEqual(1);
+          expect(Math.abs(start.y - y)).toBeLessThanOrEqual(1);
+        }
+      });
+    }
+
     for (const [drawStyle, style] of DRAW_STYLES) {
       it(`${drawStyle}: a native level draws its link and its arrow without hover or the setting`, () => {
         const { main } = frame(drawStyle, style, nativeEngine());
-        expect(signalStrokes(main)).toHaveLength(1);
-        expect(signalFills(main)).toBe(1);
+        // The floor cable, its stud and its chevron, and none of the straight wire.
+        expect(cablePaints(created, 'cableCoreIdle').length).toBeGreaterThan(2);
+        expect(signalStrokes(main)).toEqual([]);
+        expect(signalFills(main)).toBe(0);
       });
 
       it(`${drawStyle}: an imported level draws no arrow, whatever shows its link`, () => {
@@ -345,31 +410,46 @@ describe('signal tiles and links in the renderer', () => {
       });
 
       it(`${drawStyle}: a native level draws the hovered link brighter`, () => {
-        const idle = signalAlphas(frame(drawStyle, style, nativeEngine()).main);
-        const hovered = signalAlphas(frame(drawStyle, style, nativeEngine(), (r) => r.setHoveredGridPoint(TO)).main);
-        expect(hovered).toHaveLength(1);
-        expect(hovered[0]).toBeGreaterThan(idle[0]);
+        frame(drawStyle, style, nativeEngine());
+        const idle = Math.max(...cablePaints(created, 'cableCoreIdle'));
+        const { main } = frame(drawStyle, style, nativeEngine(), (r) => r.setHoveredGridPoint(TO));
+        expect(Math.max(...cablePaints([main], 'cableCoreIdle'))).toBeGreaterThan(idle);
       });
 
       it(`${drawStyle}: a native level still draws the link with a block on either end`, () => {
+        // A block on the plate powers it, so both states of the cable count.
+        const painted = (): number => cablePaints(created, 'cableCoreIdle').length + cablePaints(created, 'cableCoreLive').length;
+        frame(drawStyle, style, nativeEngine());
+        const clear = painted();
         for (const end of [FROM, TO]) {
           const level = nativeLinkLevel();
-          level.entities = [{ type: 'block', x: end.x, y: end.y }] as CompiledLevel['entities'];
-          const engine = nativeEngine(level);
-          expect(signalStrokes(frame(drawStyle, style, engine).main)).toHaveLength(1);
+          level.entities = [{ type: 'dirt_block', x: end.x, y: end.y }] as CompiledLevel['entities'];
+          frame(drawStyle, style, nativeEngine(level));
+          // The mark of the covered end is painted again, over the block.
+          expect(painted()).toBeGreaterThan(clear);
         }
       });
 
-      it(`${drawStyle}: a native link is dashed and dimmer at rest, solid and brighter while the signal flows`, () => {
-        const off = frame(drawStyle, style, nativeEngine()).main;
-        const offStroke = signalStrokes(off)[0];
-        const offAlpha = signalAlphas(off)[0];
+      it(`${drawStyle}: hovering an end covered by a block draws its whole cable brighter`, () => {
+        const level = nativeLinkLevel();
+        level.entities = [{ type: 'dirt_block', x: FROM.x, y: FROM.y }] as CompiledLevel['entities'];
+        // The block presses the plate, so the cable is live.
+        const widest = (canvas: FakeCanvas): number => Math.max(0, ...cablePaints([canvas], 'cableCoreLive'));
+        const idle = widest(frame(drawStyle, style, nativeEngine(level)).main);
+        const { main } = frame(drawStyle, style, nativeEngine(level), (r) => r.setHoveredGridPoint(FROM));
+        expect(widest(main)).toBeGreaterThan(idle);
+      });
+
+      it(`${drawStyle}: a native link is grey and thin at rest, warm and thicker while the signal flows`, () => {
+        frame(drawStyle, style, nativeEngine());
+        const idle = cablePaints(created, 'cableCoreIdle');
+        expect(idle.length).toBeGreaterThan(0);
+        expect(cablePaints(created, 'cableCoreLive')).toEqual([]);
         const engine = nativeEngine();
         engine.getPoweredSignalCells = () => new Set([FROM_INDEX]);
-        const on = frame(drawStyle, style, engine).main;
-        expect((offStroke.dash as number[]).length).toBeGreaterThan(0);
-        expect(signalStrokes(on)[0].dash).toEqual([]);
-        expect(signalAlphas(on)[0]).toBeGreaterThan(offAlpha);
+        frame(drawStyle, style, engine);
+        expect(cablePaints(created, 'cableCoreIdle')).toEqual([]);
+        expect(Math.max(...cablePaints(created, 'cableCoreLive'))).toBeGreaterThan(Math.max(...idle));
       });
 
       it(`${drawStyle}: a native level marks a flip tile a link ends on once`, () => {

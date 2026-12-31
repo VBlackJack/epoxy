@@ -204,7 +204,7 @@ import {
   type Particle,
   type ShockwaveRing
 } from './pixelFxArt';
-import { drawMechanismLinksAndObjective, drawPlannedPath, type LinkOverlayEnv, usesNativeRules } from './pixelLinkOverlays';
+import { drawMechanismLinksAndObjective, drawPlannedPath, type LinkOverlayEnv, paintFloorCables, usesNativeRules } from './pixelLinkOverlays';
 import { StyleOverlayLayer } from './styleOverlayLayer';
 import { NATIVE_SLIME_ART_ID, NATIVE_SLIME_TILE_ID, SPLASH_ACID_COLOR_KEY } from '../config/constants';
 
@@ -515,6 +515,7 @@ export class PixelRenderer {
     terrainFeatures: () => this.terrainFeatures,
     poweredSignalCells: () => this.poweredSignalCells,
     blockCellsWidth: () => this.blockCellsWidth,
+    pixelCables: () => this.descriptor().lowResScene,
     timeTick: () => this.timeTick,
     isBlockCovered: (x, y) => this.isBlockCovered(x, y),
     // A board with cased lines ignores the theme, and so does its path: theme accents are not made for the casing.
@@ -1378,6 +1379,7 @@ export class PixelRenderer {
     const level = engine.getLevel?.();
     const showLanes = level !== undefined && usesNativeRules(level);
     if (showLanes) {
+      paintFloorCables(this.linkEnv, sceneCtx, engine, originX - region.x0 * unit, originY - region.y0 * unit, unit);
       const lanes = engine.getTurretLanes?.();
       if (lanes !== undefined && lanes.length > 0) paintTurretLanes(this.art, sceneCtx, lanes, originX, originY, region, unit, this.linkCasing());
     }
