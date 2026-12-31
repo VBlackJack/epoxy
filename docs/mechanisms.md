@@ -77,6 +77,7 @@ The CC2 import (`.c2m` files, `.c2g` game scripts or a whole folder) maps these 
 - **NAND gate.** Sends a signal unless every signal linked into it is sending.
 - **Data latch.** Remembers the signal on its data link (port `in0`) while its clock link (port `in1`) is sending, and sends what it remembers. Both CC2 latches play as a data latch; the toggle latch is unchanged.
 - **Counter (0 to 9).** Counts up on each start of its first input (`in0`) and down on each start of its second (`in1`), from 0 to 9. Wrapping past 9 sends a short pulse on `out0`; wrapping below 0 sends on `out1` until the next count. One palette entry; `R` cycles the starting value.
+- **Counter in play.** On native Epoxy levels the digit stays bright above the wires. A plus or a minus next to each button wired to the counter says which way it counts, and one on each outgoing wire says whether it reacts when the digit passes above nine or falls below zero.
 - **Ports.** Gate ports (`in0`/`in1`, `out0`/`out1`) are carried by the signal links. See section 3.3 for how to see and swap them in the editor.
 - **CC2 gate timing.** On CC2 imports (and CC1 Steam .c2m imports) an AND, OR, NOT, XOR or NAND gate takes one wire step, as in CC2: a door, trap or clone machine behind a gate reacts one step after the button that feeds it, and gates fed by buttons held at the start react before the first move. Native Epoxy levels and CC1 .DAT imports keep gates that follow their inputs at once.
 - **CC2 self-wired gates.** A CC2 OR or NOT gate whose output wire comes back to its own input keeps that wire on import: the OR holds its signal as a latch, the NOT runs as a clock. The wire is stored with the CC2 data of the level, so the level checker accepts the loop; a level imported before Epoxy 2.36.0 gets it when imported again. The editor has no CC2 data: a CC2 level edited and saved becomes a native level and loses the self wire. On native levels a gate wired to itself is still a cycle.
@@ -92,6 +93,7 @@ The CC2 import (`.c2m` files, `.c2g` game scripts or a whole folder) maps these 
 ### 1.12 Mirror players
 
 - **What they do.** Mirror Chip and mirror Melinda copy every move the player of their character attempts (blocked moves included) and do nothing while the other character is the player. On Epoxy rules a player held in a trap does not move them: its refused attempts are not copied (CC2 imports with mirrors do copy them). They follow that character's terrain rules, open the doors of their own key colour (green for Chip's, yellow for Melinda's) without using the key, pick up keys and tools but not chips, push one block, press buttons, and die on hazards without ending the level. Touching one kills the player. A mirror on a random force floor draws a new direction on every step the floor carries it, unlike the controlled player, who draws once on arrival.
+- **Pace.** On Epoxy rules a refused move that moves or turns a mirror takes the time of a step, so a direction held against a wall walks the mirror at the player's pace.
 - **Placing.** Palette entries `Mirror Chip` and `Mirror Melinda`; `Shift+R` turns the creature under the cursor.
 
 ### 1.13 Several players in one level
@@ -191,6 +193,7 @@ Signal links drive these devices; the validator and the "How mechanisms work" ca
 - **Linked clone machines.** On Epoxy rules, a clone machine joined to a button spawns the creature type and facing recorded in its link when the level loads, even if the creature standing on the machine has since been turned or destroyed. Only unlinked machines clone what stands on them. On CC2 imports a linked machine clones its actual occupant instead, and does nothing when empty. On the board a machine is held by four corner clamps, shows the piece it makes at a reduced size and has an arrow on each side its copies come out of. A machine that can never fire (an unlinked one on a Lynx-ruleset or CC1 .DAT level) shows no arrow.
 - **Signal bear trap.** Holds whatever steps in; opens while its signal is on or while a brown button is held.
 - **Signal flame jet.** Lights each time its signal changes; the orange button does not touch it.
+- **In play.** On native Epoxy levels the signal wires are always drawn (solid while the signal flows, dashed while it does not), with an arrow at the end they act on, even under a block. Each lit relay pad shows an arrow toward the pad it sends to. Imported levels are unchanged.
 - **Placing and linking.** Palette entries. Link each source to its devices with `K` (or the Link button of the Connections section). The CC2 import maps its purple walls and floors, toggle switches, black buttons, gray buttons and traps reached by a wire to these, and its flame jets (wired or not) to the CC2 flame jets of section 1.14; the wired trap, wired CC2 flame jet and gray button are reported as approximate.
 
 ### 3.2 Several players
@@ -212,6 +215,11 @@ Variant families take one entry each: no-signs, counters, swivel doors, CC2 swiv
 
 - **What it does.** Carries the player or a block once, then breaks and turns to water behind whoever leaves it. It is not slippery: a slide ends on it, and a block pushed onto it stops there without filling it.
 - **Monsters.** Most stay off it, ghosts and the CC3D creatures that cross turtles included. A CC3D creature that sinks the turtles it crosses also breaks thin ice it starts on; the blinkies leave it whole. The wisp drifts over it without breaking it.
+
+### 3.6 Turrets and slime in play
+
+- **Turret lane.** On native Epoxy levels a thin dashed line marks the cells a turret fires over, up to the first thing that stops the shot, before and after the first step.
+- **Slime.** The native slime swallows the block pushed into it and turns into floor. It is drawn as a violet boiling acid, apart from the green slimes of the imported rules.
 
 ## 4. Quick table
 
