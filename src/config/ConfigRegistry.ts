@@ -32,6 +32,7 @@ import {
   STATION_LEVEL_ID_PREFIX,
   POWER_LEVEL_ID_PREFIX,
   LABORATORY_LEVEL_ID_PREFIX,
+  TREASURE_LEVEL_ID_PREFIX,
   PLAYTEST_ONLY_PACK_IDS,
   RETIRED_PACK_IDS,
   TUTORIAL_LEVEL_ID_PREFIX,
@@ -192,6 +193,8 @@ const REQUIRED_CONFIG_KEYS = {
   POWER_CAMPAIGN: ['chapters'],
   LABORATORY_LEVELS: ['levels'],
   LABORATORY_CAMPAIGN: ['chapters'],
+  TREASURE_LEVELS: ['levels'],
+  TREASURE_CAMPAIGN: ['chapters'],
   TUTORIAL_LEVELS: ['levels'],
   TUTORIAL_CAMPAIGN: ['chapters'],
   DAT_FORMAT: ['magicHeaders', 'rleMarkerByte', 'layerByteLength', 'fieldCodes', 'byteToElement'],
@@ -264,6 +267,10 @@ export interface ConfigBundle {
   laboratoryLevels?: PilotLevelsConfig;
   /** The chapters of the laboratory pack; absent means none. */
   laboratoryCampaign?: CampaignConfig;
+  /** The levels of the treasure pack; absent means no treasure pack. */
+  treasureLevels?: PilotLevelsConfig;
+  /** The chapters of the treasure pack; absent means none. */
+  treasureCampaign?: CampaignConfig;
   /** The levels of the tutorial pack; absent means no tutorial. */
   tutorialLevels?: PilotLevelsConfig;
   /** The chapters of the tutorial pack; absent means none. */
@@ -413,6 +420,9 @@ class ConfigRegistryService {
   private laboratoryCampaignConfig: CampaignConfig = { chapters: [] };
   private laboratoryBlueprints: LevelBlueprint[] = [];
   private laboratoryLevels: CompiledLevel[] = [];
+  private treasureCampaignConfig: CampaignConfig = { chapters: [] };
+  private treasureBlueprints: LevelBlueprint[] = [];
+  private treasureLevels: CompiledLevel[] = [];
   private tutorialCampaignConfig: CampaignConfig = { chapters: [] };
   private tutorialBlueprints: LevelBlueprint[] = [];
   private tutorialLevels: CompiledLevel[] = [];
@@ -452,7 +462,7 @@ class ConfigRegistryService {
       () => [] as FetchedPack[]
     );
 
-    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, excavation, citadel, ideas, dungeon, icefield, observatory, works, volcano, marsh, station, power, laboratory, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
+    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, excavation, citadel, ideas, dungeon, icefield, observatory, works, volcano, marsh, station, power, laboratory, treasure, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
       gamePromise,
       this.fetchJson<TilesConfig>(CONFIG_ENDPOINTS.TILES, REQUIRED_CONFIG_KEYS.TILES),
       this.fetchJson<Pick<TilesConfig, 'tiles'>>(CONFIG_ENDPOINTS.CC3D_TILES, REQUIRED_CONFIG_KEYS.CC3D_TILES),
@@ -473,6 +483,7 @@ class ConfigRegistryService {
       this.fetchOptionalStation(),
       this.fetchOptionalPower(),
       this.fetchOptionalLaboratory(),
+      this.fetchOptionalTreasure(),
       this.fetchOptionalTutorial(),
       this.fetchJson<DatFormatConfig>(CONFIG_ENDPOINTS.DAT_FORMAT, REQUIRED_CONFIG_KEYS.DAT_FORMAT),
       this.fetchJson<MotifsConfig>(CONFIG_ENDPOINTS.MOTIFS, REQUIRED_CONFIG_KEYS.MOTIFS),
@@ -512,6 +523,8 @@ class ConfigRegistryService {
       powerCampaign: power.campaign,
       laboratoryLevels: laboratory.levels,
       laboratoryCampaign: laboratory.campaign,
+      treasureLevels: treasure.levels,
+      treasureCampaign: treasure.campaign,
       tutorialLevels: tutorial.levels,
       tutorialCampaign: tutorial.campaign,
       datFormat,
@@ -1016,6 +1029,35 @@ class ConfigRegistryService {
     }
     this.laboratoryCampaignConfig = laboratoryCampaign;
     this.laboratoryBlueprints = laboratoryLevels.levels;
+    let treasureLevels = bundle.treasureLevels ?? { levels: [] };
+    let treasureCampaign = bundle.treasureCampaign ?? { chapters: [] };
+    const treasureErrors = findPilotConfigErrors(
+      treasureLevels.levels,
+      treasureCampaign,
+      [
+        ...bundle.levels.levels.map((level) => level.id),
+        ...excavationLevels.levels.map((level) => level.id),
+        ...citadelLevels.levels.map((level) => level.id),
+        ...ideasLevels.levels.map((level) => level.id),
+        ...dungeonLevels.levels.map((level) => level.id),
+        ...icefieldLevels.levels.map((level) => level.id),
+        ...observatoryLevels.levels.map((level) => level.id),
+        ...worksLevels.levels.map((level) => level.id),
+        ...volcanoLevels.levels.map((level) => level.id),
+        ...marshLevels.levels.map((level) => level.id),
+        ...stationLevels.levels.map((level) => level.id),
+        ...powerLevels.levels.map((level) => level.id),
+        ...laboratoryLevels.levels.map((level) => level.id)
+      ],
+      TREASURE_LEVEL_ID_PREFIX
+    );
+    if (treasureErrors.length > 0) {
+      console.warn(`Treasure pack ignored: ${treasureErrors.join('; ')}`);
+      treasureLevels = { levels: [] };
+      treasureCampaign = { chapters: [] };
+    }
+    this.treasureCampaignConfig = treasureCampaign;
+    this.treasureBlueprints = treasureLevels.levels;
     let tutorialLevels = bundle.tutorialLevels ?? { levels: [] };
     let tutorialCampaign = bundle.tutorialCampaign ?? { chapters: [] };
     const tutorialErrors = findPilotConfigErrors(
@@ -1034,7 +1076,8 @@ class ConfigRegistryService {
         ...marshLevels.levels.map((level) => level.id),
         ...stationLevels.levels.map((level) => level.id),
         ...powerLevels.levels.map((level) => level.id),
-        ...laboratoryLevels.levels.map((level) => level.id)
+        ...laboratoryLevels.levels.map((level) => level.id),
+        ...treasureLevels.levels.map((level) => level.id)
       ],
       TUTORIAL_LEVEL_ID_PREFIX
     );
@@ -1062,6 +1105,7 @@ class ConfigRegistryService {
     this.stationLevels = this.stationBlueprints.map((bp) => this.compileBlueprint(bp));
     this.powerLevels = this.powerBlueprints.map((bp) => this.compileBlueprint(bp));
     this.laboratoryLevels = this.laboratoryBlueprints.map((bp) => this.compileBlueprint(bp));
+    this.treasureLevels = this.treasureBlueprints.map((bp) => this.compileBlueprint(bp));
     this.tutorialLevels = this.tutorialBlueprints.map((bp) => this.compileBlueprint(bp));
     this.ultimatePacks = [];
     this.proceduralLevels = [];
@@ -1302,6 +1346,20 @@ class ConfigRegistryService {
     }
   }
 
+  /** The treasure pack is optional: without its files the game loads and the pack is simply absent. */
+  private async fetchOptionalTreasure(): Promise<{ levels?: PilotLevelsConfig; campaign?: CampaignConfig }> {
+    try {
+      const [levels, campaign] = await Promise.all([
+        this.fetchJson<PilotLevelsConfig>(CONFIG_ENDPOINTS.TREASURE_LEVELS, REQUIRED_CONFIG_KEYS.TREASURE_LEVELS),
+        this.fetchJson<CampaignConfig>(CONFIG_ENDPOINTS.TREASURE_CAMPAIGN, REQUIRED_CONFIG_KEYS.TREASURE_CAMPAIGN)
+      ]);
+      return { levels, campaign };
+    } catch (err) {
+      console.warn(`Treasure pack unavailable: ${String(err)}`);
+      return {};
+    }
+  }
+
   /** The tutorial pack is optional: without its files the game loads and the pack is simply absent. */
   private async fetchOptionalTutorial(): Promise<{ levels?: PilotLevelsConfig; campaign?: CampaignConfig }> {
     try {
@@ -1442,6 +1500,7 @@ class ConfigRegistryService {
       ...this.stationPacks(),
       ...this.powerPacks(),
       ...this.laboratoryPacks(),
+      ...this.treasurePacks(),
       ...this.ultimatePacks,
       ...this.storedPacks
     ];
@@ -1834,6 +1893,35 @@ class ConfigRegistryService {
     return this.laboratoryCampaignConfig.chapters;
   }
 
+  /** The treasure pack, when it holds at least one level. */
+  private treasurePacks(): LevelPack[] {
+    if (this.treasureLevels.length === 0) return [];
+    return [
+      {
+        id: BUILTIN_PACK_IDS.TREASURE,
+        name: 'Campaign Chapter 10: The Treasure',
+        i18nKey: 'app.packs.treasure.label',
+        builtIn: true,
+        levels: this.treasureLevels
+      }
+    ];
+  }
+
+  /** The levels of the treasure pack, for the authoring tools and tests. */
+  public getTreasureLevels(): CompiledLevel[] {
+    return this.treasureLevels;
+  }
+
+  /** The blueprints of the treasure pack as loaded. */
+  public getTreasureBlueprints(): LevelBlueprint[] {
+    return this.treasureBlueprints;
+  }
+
+  /** The chapters of the treasure pack, in play order. */
+  public getTreasureChapters(): CampaignChapter[] {
+    return this.treasureCampaignConfig.chapters;
+  }
+
   /**
    * Shows or hides the playtest-only packs, today the tutorial (they follow Playtest mode). Hiding them while
    * one is the active pack falls back to the campaign. Returns whether the visibility changed.
@@ -1870,6 +1958,7 @@ class ConfigRegistryService {
     if (this.activePackId === BUILTIN_PACK_IDS.STATION) return this.stationCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.POWER) return this.powerCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.LABORATORY) return this.laboratoryCampaignConfig.chapters;
+    if (this.activePackId === BUILTIN_PACK_IDS.TREASURE) return this.treasureCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.TUTORIAL) return this.tutorialCampaignConfig.chapters;
     return [];
   }

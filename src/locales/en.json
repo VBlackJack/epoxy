@@ -1452,6 +1452,9 @@
       "laboratory": {
         "label": "Campaign Chapter 9: The Laboratory"
       },
+      "treasure": {
+        "label": "Campaign Chapter 10: The Treasure"
+      },
       "cc2_default_name": {
         "label": "Imported CC2 levels"
       }
@@ -11304,6 +11307,352 @@
       },
       "level_100": {
         "title": "Jury Prize"
+      }
+    }
+  },
+  "treasure": {
+    "chapter": {
+      "1": {
+        "title": "The Right Count",
+        "subtitle": "The lock opens at the right number of chips: if there is one too many, choose the one you leave."
+      },
+      "2": {
+        "title": "Under the Stone",
+        "subtitle": "A block can cover a chip: it is yours when you push the block on, never if it stands against a wall."
+      },
+      "3": {
+        "title": "The Treasure's Guard",
+        "subtitle": "A chip stops the guard like a wall; but take it while he leans on it and you are dead."
+      },
+      "4": {
+        "title": "The Echo",
+        "subtitle": "The pulse button flips whatever is within two cells of it, even behind a wall; farther away, nothing moves."
+      },
+      "5": {
+        "title": "The Sunken Treasure",
+        "subtitle": "A chip in the water waits for a block: dirt makes you a floor, ice carries you on."
+      },
+      "6": {
+        "title": "The Display Case",
+        "subtitle": "Push a block into the beam, pull it out with the gloves: the other way round burns you."
+      },
+      "7": {
+        "title": "The Cursed Treasure",
+        "subtitle": "The gray button swaps the chips and the bombs within two cells of it: take them at the right moment."
+      },
+      "8": {
+        "title": "Under Cover",
+        "subtitle": "A shot stops at the first chip: take it, and the next one will fly farther."
+      },
+      "9": {
+        "title": "Travel Souvenirs",
+        "subtitle": "Every room comes from a world you have crossed; this time the treasure gives the orders."
+      },
+      "10": {
+        "title": "The Treasure Room",
+        "subtitle": "The great treasure rooms: before you take, look at what each chip holds back."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "Exact Change"
+      },
+      "level_2": {
+        "title": "Separate Room"
+      },
+      "level_3": {
+        "title": "This Way Round"
+      },
+      "level_4": {
+        "title": "Service Stairs"
+      },
+      "level_5": {
+        "title": "Private Tour"
+      },
+      "level_6": {
+        "title": "Roundabout"
+      },
+      "level_7": {
+        "title": "Opening Day"
+      },
+      "level_8": {
+        "title": "Priceless"
+      },
+      "level_9": {
+        "title": "Open House"
+      },
+      "level_10": {
+        "title": "All Accounted For"
+      },
+      "level_11": {
+        "title": "Under the Rug"
+      },
+      "level_12": {
+        "title": "The Diving Board"
+      },
+      "level_13": {
+        "title": "The Cake Slice"
+      },
+      "level_14": {
+        "title": "The Folding Seat"
+      },
+      "level_15": {
+        "title": "No Reverse Gear"
+      },
+      "level_16": {
+        "title": "Keep the Lid On"
+      },
+      "level_17": {
+        "title": "Double Parked"
+      },
+      "level_18": {
+        "title": "Cash in Transit"
+      },
+      "level_19": {
+        "title": "Hand to Hand"
+      },
+      "level_20": {
+        "title": "The Collection Round"
+      },
+      "level_21": {
+        "title": "Guard Dog"
+      },
+      "level_22": {
+        "title": "Face to Face"
+      },
+      "level_23": {
+        "title": "Back to Back"
+      },
+      "level_24": {
+        "title": "Handle With Care"
+      },
+      "level_25": {
+        "title": "Ticket Queue"
+      },
+      "level_26": {
+        "title": "Under Guard"
+      },
+      "level_27": {
+        "title": "Return Trip"
+      },
+      "level_28": {
+        "title": "Two Posts"
+      },
+      "level_29": {
+        "title": "The Tour Goes On"
+      },
+      "level_30": {
+        "title": "The Crown Jewels"
+      },
+      "level_31": {
+        "title": "Within Earshot"
+      },
+      "level_32": {
+        "title": "Revolving Entrance"
+      },
+      "level_33": {
+        "title": "Two Doorbells"
+      },
+      "level_34": {
+        "title": "Second Visit"
+      },
+      "level_35": {
+        "title": "Shared Partition"
+      },
+      "level_36": {
+        "title": "One Notch Each"
+      },
+      "level_37": {
+        "title": "One Shot Ahead"
+      },
+      "level_38": {
+        "title": "Askew"
+      },
+      "level_39": {
+        "title": "Marching Orders"
+      },
+      "level_40": {
+        "title": "The Combination"
+      },
+      "level_41": {
+        "title": "Nest Egg"
+      },
+      "level_42": {
+        "title": "Two Vaults"
+      },
+      "level_43": {
+        "title": "Frozen Assets"
+      },
+      "level_44": {
+        "title": "Magpie's Nest"
+      },
+      "level_45": {
+        "title": "Backstage"
+      },
+      "level_46": {
+        "title": "Via the Gift Shop"
+      },
+      "level_47": {
+        "title": "Employees Only"
+      },
+      "level_48": {
+        "title": "Mothballed"
+      },
+      "level_49": {
+        "title": "The Right Drawer"
+      },
+      "level_50": {
+        "title": "The Big Heist"
+      },
+      "level_51": {
+        "title": "Visiting Hours"
+      },
+      "level_52": {
+        "title": "Night Light"
+      },
+      "level_53": {
+        "title": "Chiaroscuro"
+      },
+      "level_54": {
+        "title": "On Loan"
+      },
+      "level_55": {
+        "title": "Under Seal"
+      },
+      "level_56": {
+        "title": "Picture Hanging"
+      },
+      "level_57": {
+        "title": "Play of Reflections"
+      },
+      "level_58": {
+        "title": "Sunscreen"
+      },
+      "level_59": {
+        "title": "Under the Parasol"
+      },
+      "level_60": {
+        "title": "The Centrepiece"
+      },
+      "level_61": {
+        "title": "Sleight of Hand"
+      },
+      "level_62": {
+        "title": "Double Edge"
+      },
+      "level_63": {
+        "title": "Gold Plated"
+      },
+      "level_64": {
+        "title": "Bag Search"
+      },
+      "level_65": {
+        "title": "Odds and Evens"
+      },
+      "level_66": {
+        "title": "Wax Seal"
+      },
+      "level_67": {
+        "title": "Living Wedge"
+      },
+      "level_68": {
+        "title": "Small Change"
+      },
+      "level_69": {
+        "title": "Cold Case"
+      },
+      "level_70": {
+        "title": "Turnstiles"
+      },
+      "level_71": {
+        "title": "One Way In"
+      },
+      "level_72": {
+        "title": "Life Insurance"
+      },
+      "level_73": {
+        "title": "Double Standard"
+      },
+      "level_74": {
+        "title": "Close Protection"
+      },
+      "level_75": {
+        "title": "Bulky Item"
+      },
+      "level_76": {
+        "title": "Two Birds"
+      },
+      "level_77": {
+        "title": "Murky Waters"
+      },
+      "level_78": {
+        "title": "On Ice"
+      },
+      "level_79": {
+        "title": "Pocket Mirror"
+      },
+      "level_80": {
+        "title": "The Lion's Share"
+      },
+      "level_81": {
+        "title": "Watchtower"
+      },
+      "level_82": {
+        "title": "Shuttle Run"
+      },
+      "level_83": {
+        "title": "Spyglass"
+      },
+      "level_84": {
+        "title": "Freshly Minted"
+      },
+      "level_85": {
+        "title": "Tailed"
+      },
+      "level_86": {
+        "title": "Treasure at Low Tide"
+      },
+      "level_87": {
+        "title": "Armoured Car"
+      },
+      "level_88": {
+        "title": "Commissioning"
+      },
+      "level_89": {
+        "title": "Each to His Post"
+      },
+      "level_90": {
+        "title": "Diplomatic Bag"
+      },
+      "level_91": {
+        "title": "Between Two Guards"
+      },
+      "level_92": {
+        "title": "Double Watch"
+      },
+      "level_93": {
+        "title": "Treasure Fishing"
+      },
+      "level_94": {
+        "title": "Museum Late Night"
+      },
+      "level_95": {
+        "title": "Fakes and Forgeries"
+      },
+      "level_96": {
+        "title": "The Night Round"
+      },
+      "level_97": {
+        "title": "Two Wings"
+      },
+      "level_98": {
+        "title": "Two-Person Job"
+      },
+      "level_99": {
+        "title": "Security Round"
+      },
+      "level_100": {
+        "title": "Pride of the Collection"
       }
     }
   },

@@ -87,6 +87,8 @@ export const CONFIG_ENDPOINTS = {
   POWER_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/power-campaign.json`,
   LABORATORY_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/laboratory-levels.json`,
   LABORATORY_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/laboratory-campaign.json`,
+  TREASURE_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/treasure-levels.json`,
+  TREASURE_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/treasure-campaign.json`,
   TUTORIAL_LEVELS: `${ENV_CONFIG.CONFIG_BASE_URL}/tutorial-levels.json`,
   TUTORIAL_CAMPAIGN: `${ENV_CONFIG.CONFIG_BASE_URL}/tutorial-campaign.json`,
   TEMPLATES: `${ENV_CONFIG.CONFIG_BASE_URL}/templates.json`
@@ -165,6 +167,8 @@ export const BUILTIN_PACK_IDS = {
   POWER: 'epoxy_power',
   /** Ninth campaign chapter, set in a laboratory: a double that copies your steps, the Grappling Gloves, colour blocks, green chips and bombs, the transmogrifier, the turret, two players and the charge. */
   LABORATORY: 'epoxy_laboratory',
+  /** Tenth campaign chapter, set in a treasure house: chips to count, bury, drown and leave where they stop a guard or a shot. */
+  TREASURE: 'epoxy_treasure',
   /** The tutorial, a room per mechanic: listed only while Playtest mode is on, until it is shown to everyone. */
   TUTORIAL: 'epoxy_tutorial',
   CUSTOM: 'epoxy_custom',
@@ -210,6 +214,9 @@ export const POWER_LEVEL_ID_PREFIX = 'epoxy_h_';
 /** Prefix every level id of the laboratory pack carries, so its records never collide with other packs. */
 export const LABORATORY_LEVEL_ID_PREFIX = 'epoxy_e_';
 
+/** Prefix every level id of the treasure pack carries, so its records never collide with other packs. */
+export const TREASURE_LEVEL_ID_PREFIX = 'epoxy_z_';
+
 /** Prefix every tutorial level id carries, so its records never collide with other packs. */
 export const TUTORIAL_LEVEL_ID_PREFIX = 'epoxy_t_';
 
@@ -223,7 +230,8 @@ export const CAMPAIGN_CHAPTER_PACK_IDS: readonly string[] = [
   BUILTIN_PACK_IDS.MARSH,
   BUILTIN_PACK_IDS.STATION,
   BUILTIN_PACK_IDS.POWER,
-  BUILTIN_PACK_IDS.LABORATORY
+  BUILTIN_PACK_IDS.LABORATORY,
+  BUILTIN_PACK_IDS.TREASURE
 ];
 
 /** Packs listed and playable only while Playtest mode is on. */

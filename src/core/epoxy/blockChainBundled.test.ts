@@ -22,8 +22,9 @@
  * src/config/IcefieldCampaign.test.ts, as have the observatory pack in src/config/ObservatoryCampaign.test.ts,
  * the works pack in src/config/WorksCampaign.test.ts, the volcano pack in src/config/VolcanoCampaign.test.ts, the marsh pack
  * in src/config/MarshCampaign.test.ts, the station pack in src/config/StationCampaign.test.ts, the power pack in
- * src/config/PowerCampaign.test.ts and the laboratory pack in
- * src/config/LaboratoryCampaign.test.ts.
+ * src/config/PowerCampaign.test.ts, the laboratory pack in
+ * src/config/LaboratoryCampaign.test.ts and the treasure pack in
+ * src/config/TreasureCampaign.test.ts.
  */
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
