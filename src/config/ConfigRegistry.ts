@@ -31,6 +31,7 @@ import {
   MARSH_LEVEL_ID_PREFIX,
   STATION_LEVEL_ID_PREFIX,
   POWER_LEVEL_ID_PREFIX,
+  LABORATORY_LEVEL_ID_PREFIX,
   PLAYTEST_ONLY_PACK_IDS,
   RETIRED_PACK_IDS,
   TUTORIAL_LEVEL_ID_PREFIX,
@@ -189,6 +190,8 @@ const REQUIRED_CONFIG_KEYS = {
   STATION_CAMPAIGN: ['chapters'],
   POWER_LEVELS: ['levels'],
   POWER_CAMPAIGN: ['chapters'],
+  LABORATORY_LEVELS: ['levels'],
+  LABORATORY_CAMPAIGN: ['chapters'],
   TUTORIAL_LEVELS: ['levels'],
   TUTORIAL_CAMPAIGN: ['chapters'],
   DAT_FORMAT: ['magicHeaders', 'rleMarkerByte', 'layerByteLength', 'fieldCodes', 'byteToElement'],
@@ -257,6 +260,10 @@ export interface ConfigBundle {
   powerLevels?: PilotLevelsConfig;
   /** The chapters of the power pack; absent means none. */
   powerCampaign?: CampaignConfig;
+  /** The levels of the laboratory pack; absent means no laboratory pack. */
+  laboratoryLevels?: PilotLevelsConfig;
+  /** The chapters of the laboratory pack; absent means none. */
+  laboratoryCampaign?: CampaignConfig;
   /** The levels of the tutorial pack; absent means no tutorial. */
   tutorialLevels?: PilotLevelsConfig;
   /** The chapters of the tutorial pack; absent means none. */
@@ -403,6 +410,9 @@ class ConfigRegistryService {
   private powerCampaignConfig: CampaignConfig = { chapters: [] };
   private powerBlueprints: LevelBlueprint[] = [];
   private powerLevels: CompiledLevel[] = [];
+  private laboratoryCampaignConfig: CampaignConfig = { chapters: [] };
+  private laboratoryBlueprints: LevelBlueprint[] = [];
+  private laboratoryLevels: CompiledLevel[] = [];
   private tutorialCampaignConfig: CampaignConfig = { chapters: [] };
   private tutorialBlueprints: LevelBlueprint[] = [];
   private tutorialLevels: CompiledLevel[] = [];
@@ -442,7 +452,7 @@ class ConfigRegistryService {
       () => [] as FetchedPack[]
     );
 
-    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, excavation, citadel, ideas, dungeon, icefield, observatory, works, volcano, marsh, station, power, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
+    const [game, tiles, cc3dTiles, cc2Tiles, monsters, audio, levels, campaign, excavation, citadel, ideas, dungeon, icefield, observatory, works, volcano, marsh, station, power, laboratory, tutorial, datFormat, motifs, motifAnnotations] = await Promise.all([
       gamePromise,
       this.fetchJson<TilesConfig>(CONFIG_ENDPOINTS.TILES, REQUIRED_CONFIG_KEYS.TILES),
       this.fetchJson<Pick<TilesConfig, 'tiles'>>(CONFIG_ENDPOINTS.CC3D_TILES, REQUIRED_CONFIG_KEYS.CC3D_TILES),
@@ -462,6 +472,7 @@ class ConfigRegistryService {
       this.fetchOptionalMarsh(),
       this.fetchOptionalStation(),
       this.fetchOptionalPower(),
+      this.fetchOptionalLaboratory(),
       this.fetchOptionalTutorial(),
       this.fetchJson<DatFormatConfig>(CONFIG_ENDPOINTS.DAT_FORMAT, REQUIRED_CONFIG_KEYS.DAT_FORMAT),
       this.fetchJson<MotifsConfig>(CONFIG_ENDPOINTS.MOTIFS, REQUIRED_CONFIG_KEYS.MOTIFS),
@@ -499,6 +510,8 @@ class ConfigRegistryService {
       stationCampaign: station.campaign,
       powerLevels: power.levels,
       powerCampaign: power.campaign,
+      laboratoryLevels: laboratory.levels,
+      laboratoryCampaign: laboratory.campaign,
       tutorialLevels: tutorial.levels,
       tutorialCampaign: tutorial.campaign,
       datFormat,
@@ -975,6 +988,34 @@ class ConfigRegistryService {
     }
     this.powerCampaignConfig = powerCampaign;
     this.powerBlueprints = powerLevels.levels;
+    let laboratoryLevels = bundle.laboratoryLevels ?? { levels: [] };
+    let laboratoryCampaign = bundle.laboratoryCampaign ?? { chapters: [] };
+    const laboratoryErrors = findPilotConfigErrors(
+      laboratoryLevels.levels,
+      laboratoryCampaign,
+      [
+        ...bundle.levels.levels.map((level) => level.id),
+        ...excavationLevels.levels.map((level) => level.id),
+        ...citadelLevels.levels.map((level) => level.id),
+        ...ideasLevels.levels.map((level) => level.id),
+        ...dungeonLevels.levels.map((level) => level.id),
+        ...icefieldLevels.levels.map((level) => level.id),
+        ...observatoryLevels.levels.map((level) => level.id),
+        ...worksLevels.levels.map((level) => level.id),
+        ...volcanoLevels.levels.map((level) => level.id),
+        ...marshLevels.levels.map((level) => level.id),
+        ...stationLevels.levels.map((level) => level.id),
+        ...powerLevels.levels.map((level) => level.id)
+      ],
+      LABORATORY_LEVEL_ID_PREFIX
+    );
+    if (laboratoryErrors.length > 0) {
+      console.warn(`Laboratory pack ignored: ${laboratoryErrors.join('; ')}`);
+      laboratoryLevels = { levels: [] };
+      laboratoryCampaign = { chapters: [] };
+    }
+    this.laboratoryCampaignConfig = laboratoryCampaign;
+    this.laboratoryBlueprints = laboratoryLevels.levels;
     let tutorialLevels = bundle.tutorialLevels ?? { levels: [] };
     let tutorialCampaign = bundle.tutorialCampaign ?? { chapters: [] };
     const tutorialErrors = findPilotConfigErrors(
@@ -992,7 +1033,8 @@ class ConfigRegistryService {
         ...volcanoLevels.levels.map((level) => level.id),
         ...marshLevels.levels.map((level) => level.id),
         ...stationLevels.levels.map((level) => level.id),
-        ...powerLevels.levels.map((level) => level.id)
+        ...powerLevels.levels.map((level) => level.id),
+        ...laboratoryLevels.levels.map((level) => level.id)
       ],
       TUTORIAL_LEVEL_ID_PREFIX
     );
@@ -1019,6 +1061,7 @@ class ConfigRegistryService {
     this.marshLevels = this.marshBlueprints.map((bp) => this.compileBlueprint(bp));
     this.stationLevels = this.stationBlueprints.map((bp) => this.compileBlueprint(bp));
     this.powerLevels = this.powerBlueprints.map((bp) => this.compileBlueprint(bp));
+    this.laboratoryLevels = this.laboratoryBlueprints.map((bp) => this.compileBlueprint(bp));
     this.tutorialLevels = this.tutorialBlueprints.map((bp) => this.compileBlueprint(bp));
     this.ultimatePacks = [];
     this.proceduralLevels = [];
@@ -1245,6 +1288,20 @@ class ConfigRegistryService {
     }
   }
 
+  /** The laboratory pack is optional: without its files the game loads and the pack is simply absent. */
+  private async fetchOptionalLaboratory(): Promise<{ levels?: PilotLevelsConfig; campaign?: CampaignConfig }> {
+    try {
+      const [levels, campaign] = await Promise.all([
+        this.fetchJson<PilotLevelsConfig>(CONFIG_ENDPOINTS.LABORATORY_LEVELS, REQUIRED_CONFIG_KEYS.LABORATORY_LEVELS),
+        this.fetchJson<CampaignConfig>(CONFIG_ENDPOINTS.LABORATORY_CAMPAIGN, REQUIRED_CONFIG_KEYS.LABORATORY_CAMPAIGN)
+      ]);
+      return { levels, campaign };
+    } catch (err) {
+      console.warn(`Laboratory pack unavailable: ${String(err)}`);
+      return {};
+    }
+  }
+
   /** The tutorial pack is optional: without its files the game loads and the pack is simply absent. */
   private async fetchOptionalTutorial(): Promise<{ levels?: PilotLevelsConfig; campaign?: CampaignConfig }> {
     try {
@@ -1384,6 +1441,7 @@ class ConfigRegistryService {
       ...this.marshPacks(),
       ...this.stationPacks(),
       ...this.powerPacks(),
+      ...this.laboratoryPacks(),
       ...this.ultimatePacks,
       ...this.storedPacks
     ];
@@ -1747,6 +1805,35 @@ class ConfigRegistryService {
     return this.powerCampaignConfig.chapters;
   }
 
+  /** The laboratory pack, when it holds at least one level. */
+  private laboratoryPacks(): LevelPack[] {
+    if (this.laboratoryLevels.length === 0) return [];
+    return [
+      {
+        id: BUILTIN_PACK_IDS.LABORATORY,
+        name: 'Campaign Chapter 9: The Laboratory',
+        i18nKey: 'app.packs.laboratory.label',
+        builtIn: true,
+        levels: this.laboratoryLevels
+      }
+    ];
+  }
+
+  /** The levels of the laboratory pack, for the authoring tools and tests. */
+  public getLaboratoryLevels(): CompiledLevel[] {
+    return this.laboratoryLevels;
+  }
+
+  /** The blueprints of the laboratory pack as loaded. */
+  public getLaboratoryBlueprints(): LevelBlueprint[] {
+    return this.laboratoryBlueprints;
+  }
+
+  /** The chapters of the laboratory pack, in play order. */
+  public getLaboratoryChapters(): CampaignChapter[] {
+    return this.laboratoryCampaignConfig.chapters;
+  }
+
   /**
    * Shows or hides the playtest-only packs, today the tutorial (they follow Playtest mode). Hiding them while
    * one is the active pack falls back to the campaign. Returns whether the visibility changed.
@@ -1782,6 +1869,7 @@ class ConfigRegistryService {
     if (this.activePackId === BUILTIN_PACK_IDS.MARSH) return this.marshCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.STATION) return this.stationCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.POWER) return this.powerCampaignConfig.chapters;
+    if (this.activePackId === BUILTIN_PACK_IDS.LABORATORY) return this.laboratoryCampaignConfig.chapters;
     if (this.activePackId === BUILTIN_PACK_IDS.TUTORIAL) return this.tutorialCampaignConfig.chapters;
     return [];
   }

@@ -1449,6 +1449,9 @@
       "power": {
         "label": "Campagne chapitre 8 : La Centrale"
       },
+      "laboratory": {
+        "label": "Campagne chapitre 9 : Le Laboratoire"
+      },
       "cc2_default_name": {
         "label": "Niveaux CC2 importés"
       }
@@ -10955,6 +10958,352 @@
       },
       "level_100": {
         "title": "Le Miroir Voyageur"
+      }
+    }
+  },
+  "laboratory": {
+    "chapter": {
+      "1": {
+        "title": "Le Sosie",
+        "subtitle": "Ton sosie copie chaque pas que tu tentes, même contre un mur : ne le touche jamais."
+      },
+      "2": {
+        "title": "Les Gants",
+        "subtitle": "Avec les gants, le bloc que tu quittes te suit : tourne, et il s'arrête."
+      },
+      "3": {
+        "title": "Les Échantillons",
+        "subtitle": "Un bloc de couleur n'appuie que sur la plaque de sa couleur ; dans l'eau, il flotte."
+      },
+      "4": {
+        "title": "Réaction verte",
+        "subtitle": "Chaque appui sur le bouton vert change les puces vertes en bombes, et les bombes en puces."
+      },
+      "5": {
+        "title": "La Mutation",
+        "subtitle": "Le transmogrificateur transforme tous ceux qui marchent dessus : sous ton autre forme, tu ne glisses plus sur la glace, mais la terre t'arrête."
+      },
+      "6": {
+        "title": "La Tourelle",
+        "subtitle": "La tourelle tire sur les trois cases devant elle : chaque poussée la tourne dans le sens où tu pousses."
+      },
+      "7": {
+        "title": "Le Binôme",
+        "subtitle": "Tu as deux personnages : passe de l'un à l'autre, et fais sortir les deux."
+      },
+      "8": {
+        "title": "La Charge",
+        "subtitle": "Pose la charge et éloigne-toi de deux cases : elle détruit les blocs et les créatures voisins, même derrière un mur."
+      },
+      "9": {
+        "title": "Expériences croisées",
+        "subtitle": "Les pièces du laboratoire se rencontrent deux par deux."
+      },
+      "10": {
+        "title": "Le Coeur du Laboratoire",
+        "subtitle": "Les grandes salles demandent tout ce que tu as appris ici."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "Copie conforme"
+      },
+      "level_2": {
+        "title": "Calibrage"
+      },
+      "level_3": {
+        "title": "Double vitrage"
+      },
+      "level_4": {
+        "title": "Le cobaye"
+      },
+      "level_5": {
+        "title": "Paillasse"
+      },
+      "level_6": {
+        "title": "Double emploi"
+      },
+      "level_7": {
+        "title": "À tes frais"
+      },
+      "level_8": {
+        "title": "L'intérimaire"
+      },
+      "level_9": {
+        "title": "Faux jumeaux"
+      },
+      "level_10": {
+        "title": "La grande manip"
+      },
+      "level_11": {
+        "title": "Prise en main"
+      },
+      "level_12": {
+        "title": "Suis-moi de près"
+      },
+      "level_13": {
+        "title": "Le tiroir du fond"
+      },
+      "level_14": {
+        "title": "Les deux éviers"
+      },
+      "level_15": {
+        "title": "Les deux balances"
+      },
+      "level_16": {
+        "title": "À mains nues"
+      },
+      "level_17": {
+        "title": "Pause café"
+      },
+      "level_18": {
+        "title": "La hotte"
+      },
+      "level_19": {
+        "title": "La chambre froide"
+      },
+      "level_20": {
+        "title": "Grand ménage"
+      },
+      "level_21": {
+        "title": "Bonne étiquette"
+      },
+      "level_22": {
+        "title": "Bain-marie"
+      },
+      "level_23": {
+        "title": "Reconversion"
+      },
+      "level_24": {
+        "title": "Laisser-passer"
+      },
+      "level_25": {
+        "title": "Contrôle qualité"
+      },
+      "level_26": {
+        "title": "Échange de paillasses"
+      },
+      "level_27": {
+        "title": "Veilleur de nuit"
+      },
+      "level_28": {
+        "title": "Deux flacons rouges"
+      },
+      "level_29": {
+        "title": "Double casquette"
+      },
+      "level_30": {
+        "title": "Passage de relais"
+      },
+      "level_31": {
+        "title": "Première analyse"
+      },
+      "level_32": {
+        "title": "Changement d'état"
+      },
+      "level_33": {
+        "title": "Pause déjeuner"
+      },
+      "level_34": {
+        "title": "Le protocole"
+      },
+      "level_35": {
+        "title": "Garde de nuit"
+      },
+      "level_36": {
+        "title": "Couloirs à sens unique"
+      },
+      "level_37": {
+        "title": "Cobaye affamé"
+      },
+      "level_38": {
+        "title": "Porte à côté"
+      },
+      "level_39": {
+        "title": "Double aveugle"
+      },
+      "level_40": {
+        "title": "Travaux pratiques"
+      },
+      "level_41": {
+        "title": "Tête froide"
+      },
+      "level_42": {
+        "title": "Rappel de vaccin"
+      },
+      "level_43": {
+        "title": "Salle blanche"
+      },
+      "level_44": {
+        "title": "Quarantaine"
+      },
+      "level_45": {
+        "title": "La mue"
+      },
+      "level_46": {
+        "title": "Changement de semelles"
+      },
+      "level_47": {
+        "title": "Allergie"
+      },
+      "level_48": {
+        "title": "Double vie"
+      },
+      "level_49": {
+        "title": "Effet secondaire"
+      },
+      "level_50": {
+        "title": "Dose complète"
+      },
+      "level_51": {
+        "title": "Coup de pouce"
+      },
+      "level_52": {
+        "title": "Tourner le dos"
+      },
+      "level_53": {
+        "title": "Presse-papiers"
+      },
+      "level_54": {
+        "title": "Travail de nuit"
+      },
+      "level_55": {
+        "title": "Sol mouillé"
+      },
+      "level_56": {
+        "title": "Rempotage"
+      },
+      "level_57": {
+        "title": "Chacun son métier"
+      },
+      "level_58": {
+        "title": "Vitre de protection"
+      },
+      "level_59": {
+        "title": "Au grenier"
+      },
+      "level_60": {
+        "title": "Soutenance"
+      },
+      "level_61": {
+        "title": "Politesses"
+      },
+      "level_62": {
+        "title": "Portillon"
+      },
+      "level_63": {
+        "title": "Piano à quatre mains"
+      },
+      "level_64": {
+        "title": "Service après-vente"
+      },
+      "level_65": {
+        "title": "Télécommande partagée"
+      },
+      "level_66": {
+        "title": "Renvoi d'ascenseur"
+      },
+      "level_67": {
+        "title": "Jour de déménagement"
+      },
+      "level_68": {
+        "title": "Chacun sa part"
+      },
+      "level_69": {
+        "title": "Billet unique"
+      },
+      "level_70": {
+        "title": "Fermeture du labo"
+      },
+      "level_71": {
+        "title": "Débouchage"
+      },
+      "level_72": {
+        "title": "Mur mitoyen"
+      },
+      "level_73": {
+        "title": "Tri sélectif"
+      },
+      "level_74": {
+        "title": "Tir groupé"
+      },
+      "level_75": {
+        "title": "Colis suspect"
+      },
+      "level_76": {
+        "title": "Zone tampon"
+      },
+      "level_77": {
+        "title": "Périmètre de sécurité"
+      },
+      "level_78": {
+        "title": "Deuxième couche"
+      },
+      "level_79": {
+        "title": "Préchauffage"
+      },
+      "level_80": {
+        "title": "Les grands moyens"
+      },
+      "level_81": {
+        "title": "Blouse de rechange"
+      },
+      "level_82": {
+        "title": "Le goûteur"
+      },
+      "level_83": {
+        "title": "Changement d'équipe"
+      },
+      "level_84": {
+        "title": "La remorque"
+      },
+      "level_85": {
+        "title": "Sous surveillance"
+      },
+      "level_86": {
+        "title": "Travail en binôme"
+      },
+      "level_87": {
+        "title": "Pinces de labo"
+      },
+      "level_88": {
+        "title": "Dose unique"
+      },
+      "level_89": {
+        "title": "Carreaux glissants"
+      },
+      "level_90": {
+        "title": "Manip à trois"
+      },
+      "level_91": {
+        "title": "Jumelles"
+      },
+      "level_92": {
+        "title": "Binôme confiné"
+      },
+      "level_93": {
+        "title": "Seconde nature"
+      },
+      "level_94": {
+        "title": "Chambres communicantes"
+      },
+      "level_95": {
+        "title": "Chimie verte"
+      },
+      "level_96": {
+        "title": "Tir de sommation"
+      },
+      "level_97": {
+        "title": "Écho de laboratoire"
+      },
+      "level_98": {
+        "title": "Fausse couleur"
+      },
+      "level_99": {
+        "title": "Le remplaçant"
+      },
+      "level_100": {
+        "title": "Prix du jury"
       }
     }
   },

@@ -1,0 +1,174 @@
+{
+  "chapters": [
+    {
+      "id": "laboratory_chapter_1",
+      "titleKey": "laboratory.chapter.1.title",
+      "subtitleKey": "laboratory.chapter.1.subtitle",
+      "levels": [
+        "epoxy_e_1",
+        "epoxy_e_2",
+        "epoxy_e_3",
+        "epoxy_e_4",
+        "epoxy_e_5",
+        "epoxy_e_6",
+        "epoxy_e_7",
+        "epoxy_e_8",
+        "epoxy_e_9",
+        "epoxy_e_10"
+      ]
+    },
+    {
+      "id": "laboratory_chapter_2",
+      "titleKey": "laboratory.chapter.2.title",
+      "subtitleKey": "laboratory.chapter.2.subtitle",
+      "levels": [
+        "epoxy_e_11",
+        "epoxy_e_12",
+        "epoxy_e_13",
+        "epoxy_e_14",
+        "epoxy_e_15",
+        "epoxy_e_16",
+        "epoxy_e_17",
+        "epoxy_e_18",
+        "epoxy_e_19",
+        "epoxy_e_20"
+      ]
+    },
+    {
+      "id": "laboratory_chapter_3",
+      "titleKey": "laboratory.chapter.3.title",
+      "subtitleKey": "laboratory.chapter.3.subtitle",
+      "levels": [
+        "epoxy_e_21",
+        "epoxy_e_22",
+        "epoxy_e_23",
+        "epoxy_e_24",
+        "epoxy_e_25",
+        "epoxy_e_26",
+        "epoxy_e_27",
+        "epoxy_e_28",
+        "epoxy_e_29",
+        "epoxy_e_30"
+      ]
+    },
+    {
+      "id": "laboratory_chapter_4",
+      "titleKey": "laboratory.chapter.4.title",
+      "subtitleKey": "laboratory.chapter.4.subtitle",
+      "levels": [
+        "epoxy_e_31",
+        "epoxy_e_32",
+        "epoxy_e_33",
+        "epoxy_e_34",
+        "epoxy_e_35",
+        "epoxy_e_36",
+        "epoxy_e_37",
+        "epoxy_e_38",
+        "epoxy_e_39",
+        "epoxy_e_40"
+      ]
+    },
+    {
+      "id": "laboratory_chapter_5",
+      "titleKey": "laboratory.chapter.5.title",
+      "subtitleKey": "laboratory.chapter.5.subtitle",
+      "levels": [
+        "epoxy_e_41",
+        "epoxy_e_42",
+        "epoxy_e_43",
+        "epoxy_e_44",
+        "epoxy_e_45",
+        "epoxy_e_46",
+        "epoxy_e_47",
+        "epoxy_e_48",
+        "epoxy_e_49",
+        "epoxy_e_50"
+      ]
+    },
+    {
+      "id": "laboratory_chapter_6",
+      "titleKey": "laboratory.chapter.6.title",
+      "subtitleKey": "laboratory.chapter.6.subtitle",
+      "levels": [
+        "epoxy_e_51",
+        "epoxy_e_52",
+        "epoxy_e_53",
+        "epoxy_e_54",
+        "epoxy_e_55",
+        "epoxy_e_56",
+        "epoxy_e_57",
+        "epoxy_e_58",
+        "epoxy_e_59",
+        "epoxy_e_60"
+      ]
+    },
+    {
+      "id": "laboratory_chapter_7",
+      "titleKey": "laboratory.chapter.7.title",
+      "subtitleKey": "laboratory.chapter.7.subtitle",
+      "levels": [
+        "epoxy_e_61",
+        "epoxy_e_62",
+        "epoxy_e_63",
+        "epoxy_e_64",
+        "epoxy_e_65",
+        "epoxy_e_66",
+        "epoxy_e_67",
+        "epoxy_e_68",
+        "epoxy_e_69",
+        "epoxy_e_70"
+      ]
+    },
+    {
+      "id": "laboratory_chapter_8",
+      "titleKey": "laboratory.chapter.8.title",
+      "subtitleKey": "laboratory.chapter.8.subtitle",
+      "levels": [
+        "epoxy_e_71",
+        "epoxy_e_72",
+        "epoxy_e_73",
+        "epoxy_e_74",
+        "epoxy_e_75",
+        "epoxy_e_76",
+        "epoxy_e_77",
+        "epoxy_e_78",
+        "epoxy_e_79",
+        "epoxy_e_80"
+      ]
+    },
+    {
+      "id": "laboratory_chapter_9",
+      "titleKey": "laboratory.chapter.9.title",
+      "subtitleKey": "laboratory.chapter.9.subtitle",
+      "levels": [
+        "epoxy_e_81",
+        "epoxy_e_82",
+        "epoxy_e_83",
+        "epoxy_e_84",
+        "epoxy_e_85",
+        "epoxy_e_86",
+        "epoxy_e_87",
+        "epoxy_e_88",
+        "epoxy_e_89",
+        "epoxy_e_90"
+      ]
+    },
+    {
+      "id": "laboratory_chapter_10",
+      "titleKey": "laboratory.chapter.10.title",
+      "subtitleKey": "laboratory.chapter.10.subtitle",
+      "levels": [
+        "epoxy_e_91",
+        "epoxy_e_92",
+        "epoxy_e_93",
+        "epoxy_e_94",
+        "epoxy_e_95",
+        "epoxy_e_96",
+        "epoxy_e_97",
+        "epoxy_e_98",
+        "epoxy_e_99",
+        "epoxy_e_100"
+      ]
+    }
+  ]
+}

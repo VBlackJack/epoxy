@@ -1449,6 +1449,9 @@
       "power": {
         "label": "Campaign Chapter 8: The Power Station"
       },
+      "laboratory": {
+        "label": "Campaign Chapter 9: The Laboratory"
+      },
       "cc2_default_name": {
         "label": "Imported CC2 levels"
       }
@@ -10955,6 +10958,352 @@
       },
       "level_100": {
         "title": "The Travelling Mirror"
+      }
+    }
+  },
+  "laboratory": {
+    "chapter": {
+      "1": {
+        "title": "The Double",
+        "subtitle": "Your double copies every step you try, even against a wall: never touch it."
+      },
+      "2": {
+        "title": "The Gloves",
+        "subtitle": "With the gloves, the block you step away from follows you: turn, and it stops."
+      },
+      "3": {
+        "title": "The Samples",
+        "subtitle": "A colour block only presses the plate of its own colour; in water, it floats."
+      },
+      "4": {
+        "title": "Green Reaction",
+        "subtitle": "Every press of the green button turns the green chips into bombs, and the bombs into chips."
+      },
+      "5": {
+        "title": "The Mutation",
+        "subtitle": "The transmogrifier changes whoever steps on it: in your other form you no longer slide on ice, but dirt stops you."
+      },
+      "6": {
+        "title": "The Turret",
+        "subtitle": "The turret fires over the three cells ahead of it: every push turns it the way you push."
+      },
+      "7": {
+        "title": "The Partners",
+        "subtitle": "There are two of you: switch from one to the other, and get both out."
+      },
+      "8": {
+        "title": "The Charge",
+        "subtitle": "Set the charge down and move two cells away: it destroys the blocks and creatures around it, even behind a wall."
+      },
+      "9": {
+        "title": "Crossed Experiments",
+        "subtitle": "The pieces of the laboratory meet two by two."
+      },
+      "10": {
+        "title": "The Heart of the Laboratory",
+        "subtitle": "The large rooms ask for everything you have learned here."
+      }
+    },
+    "levels": {
+      "level_1": {
+        "title": "Carbon Copy"
+      },
+      "level_2": {
+        "title": "Calibration"
+      },
+      "level_3": {
+        "title": "Double Glazing"
+      },
+      "level_4": {
+        "title": "The Guinea Pig"
+      },
+      "level_5": {
+        "title": "Lab Bench"
+      },
+      "level_6": {
+        "title": "Two Jobs"
+      },
+      "level_7": {
+        "title": "At Your Expense"
+      },
+      "level_8": {
+        "title": "The Temp"
+      },
+      "level_9": {
+        "title": "Uneven Twins"
+      },
+      "level_10": {
+        "title": "The Big Experiment"
+      },
+      "level_11": {
+        "title": "Getting a Grip"
+      },
+      "level_12": {
+        "title": "Follow Me Closely"
+      },
+      "level_13": {
+        "title": "Back Drawer"
+      },
+      "level_14": {
+        "title": "Double Sink"
+      },
+      "level_15": {
+        "title": "Two Scales"
+      },
+      "level_16": {
+        "title": "Bare Hands First"
+      },
+      "level_17": {
+        "title": "Coffee Break"
+      },
+      "level_18": {
+        "title": "The Fume Hood"
+      },
+      "level_19": {
+        "title": "The Cold Room"
+      },
+      "level_20": {
+        "title": "The Big Tidy-Up"
+      },
+      "level_21": {
+        "title": "Right Label"
+      },
+      "level_22": {
+        "title": "Water Bath"
+      },
+      "level_23": {
+        "title": "Second Career"
+      },
+      "level_24": {
+        "title": "Gate Pass"
+      },
+      "level_25": {
+        "title": "Quality Control"
+      },
+      "level_26": {
+        "title": "Swapped Benches"
+      },
+      "level_27": {
+        "title": "Night Porter"
+      },
+      "level_28": {
+        "title": "Two Red Flasks"
+      },
+      "level_29": {
+        "title": "Two Hats"
+      },
+      "level_30": {
+        "title": "The Handover"
+      },
+      "level_31": {
+        "title": "First Analysis"
+      },
+      "level_32": {
+        "title": "Change of State"
+      },
+      "level_33": {
+        "title": "Lunch Break"
+      },
+      "level_34": {
+        "title": "The Protocol"
+      },
+      "level_35": {
+        "title": "Guard Duty"
+      },
+      "level_36": {
+        "title": "One-Way Corridors"
+      },
+      "level_37": {
+        "title": "Hungry Guinea Pig"
+      },
+      "level_38": {
+        "title": "Next Door"
+      },
+      "level_39": {
+        "title": "Double Blind"
+      },
+      "level_40": {
+        "title": "Lab Work"
+      },
+      "level_41": {
+        "title": "Level-Headed"
+      },
+      "level_42": {
+        "title": "Booster Shot"
+      },
+      "level_43": {
+        "title": "Clean Room"
+      },
+      "level_44": {
+        "title": "Quarantine"
+      },
+      "level_45": {
+        "title": "Moulting Season"
+      },
+      "level_46": {
+        "title": "A Change of Soles"
+      },
+      "level_47": {
+        "title": "Allergic Reaction"
+      },
+      "level_48": {
+        "title": "Double Life"
+      },
+      "level_49": {
+        "title": "Side Effect"
+      },
+      "level_50": {
+        "title": "Full Dose"
+      },
+      "level_51": {
+        "title": "A Little Nudge"
+      },
+      "level_52": {
+        "title": "Turned Away"
+      },
+      "level_53": {
+        "title": "Paperweight"
+      },
+      "level_54": {
+        "title": "Moonlighting"
+      },
+      "level_55": {
+        "title": "Wet Floor"
+      },
+      "level_56": {
+        "title": "Repotting"
+      },
+      "level_57": {
+        "title": "Horses for Courses"
+      },
+      "level_58": {
+        "title": "Safety Screen"
+      },
+      "level_59": {
+        "title": "Up to the Loft"
+      },
+      "level_60": {
+        "title": "Thesis Defence"
+      },
+      "level_61": {
+        "title": "Manners"
+      },
+      "level_62": {
+        "title": "Turnstile"
+      },
+      "level_63": {
+        "title": "Piano Duet"
+      },
+      "level_64": {
+        "title": "After-Sales Service"
+      },
+      "level_65": {
+        "title": "Shared Remote"
+      },
+      "level_66": {
+        "title": "Returning the Favour"
+      },
+      "level_67": {
+        "title": "Moving Day"
+      },
+      "level_68": {
+        "title": "Fair Shares"
+      },
+      "level_69": {
+        "title": "One Fare Only"
+      },
+      "level_70": {
+        "title": "Closing Time"
+      },
+      "level_71": {
+        "title": "Unblocking"
+      },
+      "level_72": {
+        "title": "Party Wall"
+      },
+      "level_73": {
+        "title": "Sorting the Waste"
+      },
+      "level_74": {
+        "title": "Huddle Up"
+      },
+      "level_75": {
+        "title": "Suspicious Parcel"
+      },
+      "level_76": {
+        "title": "Buffer Zone"
+      },
+      "level_77": {
+        "title": "Safety Cordon"
+      },
+      "level_78": {
+        "title": "Second Coat"
+      },
+      "level_79": {
+        "title": "Preheating"
+      },
+      "level_80": {
+        "title": "Drastic Measures"
+      },
+      "level_81": {
+        "title": "Spare Lab Coat"
+      },
+      "level_82": {
+        "title": "The Food Taster"
+      },
+      "level_83": {
+        "title": "Shift Change"
+      },
+      "level_84": {
+        "title": "The Trailer"
+      },
+      "level_85": {
+        "title": "Under Watch"
+      },
+      "level_86": {
+        "title": "Teamwork"
+      },
+      "level_87": {
+        "title": "Lab Tongs"
+      },
+      "level_88": {
+        "title": "Single Dose"
+      },
+      "level_89": {
+        "title": "Slippery Tiles"
+      },
+      "level_90": {
+        "title": "Three-Way Test"
+      },
+      "level_91": {
+        "title": "Twin Lenses"
+      },
+      "level_92": {
+        "title": "Confined Partner"
+      },
+      "level_93": {
+        "title": "Second Nature"
+      },
+      "level_94": {
+        "title": "Adjoining Rooms"
+      },
+      "level_95": {
+        "title": "Green Chemistry"
+      },
+      "level_96": {
+        "title": "Warning Shot"
+      },
+      "level_97": {
+        "title": "Lab Echo"
+      },
+      "level_98": {
+        "title": "False Colour"
+      },
+      "level_99": {
+        "title": "Stand-In"
+      },
+      "level_100": {
+        "title": "Jury Prize"
       }
     }
   },
