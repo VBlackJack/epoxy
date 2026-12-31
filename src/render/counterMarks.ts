@@ -68,7 +68,7 @@ export interface PlacedSign {
   /** Half the length of its strokes, in tiles. */
   readonly half: number;
   /** The unit way of its wire, for a sign that may move along it to stay clear of another; absent on a fixed one. */
-  readonly slide?: { readonly x: number; readonly y: number };
+  readonly slide?: { readonly x: number; readonly y: number; readonly max?: number };
 }
 
 /** Distance in tiles from a counter's centre to its edge for a wire going in the unit direction (`ux`, `uy`). */
@@ -89,41 +89,56 @@ export interface WireEnds {
  * The signs of one wire, given which of its ends are counters. An input's sign sits by its source, or by the arrow
  * head when the source is a counter too, so two signs never share one place; an output's sits by its counter. Each is
  * to the right of the wire's way, except the leaving sign between two counters, which takes the left, clear of the
- * arriving one. `arrowLength` is the length of the arrow head in tiles.
+ * arriving one. `arrowLength` is the length of the arrow head in tiles. A wire that turns gives its first and last
+ * straight `runs`: each sign then follows the run it sits on, and may slide only as far as that run goes.
  */
 export function counterSigns(
   wire: WireEnds,
   fromCounter: boolean,
   toCounter: boolean,
   tilePixelSize: number,
-  arrowLength: number
+  arrowLength: number,
+  runs?: { readonly source: WireEnds; readonly target: WireEnds }
 ): PlacedSign[] {
-  const length = Math.hypot(wire.toX - wire.fromX, wire.toY - wire.fromY);
-  if (length === 0) return [];
-  const ux = (wire.toX - wire.fromX) / length;
-  const uy = (wire.toY - wire.fromY) / length;
+  if (Math.hypot(wire.toX - wire.fromX, wire.toY - wire.fromY) === 0) return [];
+  const heading = (run: WireEnds): { x: number; y: number; length: number } => {
+    const length = Math.hypot(run.toX - run.fromX, run.toY - run.fromY);
+    return { x: (run.toX - run.fromX) / length, y: (run.toY - run.fromY) / length, length };
+  };
+  const out = heading(runs?.source ?? wire);
+  const into = heading(runs?.target ?? wire);
   const ports = parseSignalPort(wire.port);
-  const inset = counterEdgeInset(ux, uy);
-  const place = (sign: CounterSign, baseX: number, baseY: number, along: number, right: number, half: number): PlacedSign => ({
+  const place = (
+    sign: CounterSign,
+    baseX: number,
+    baseY: number,
+    way: { x: number; y: number },
+    along: number,
+    right: number,
+    half: number
+  ): PlacedSign => ({
     sign,
-    x: baseX + (ux * along - uy * right) * tilePixelSize,
-    y: baseY + (uy * along + ux * right) * tilePixelSize,
+    x: baseX + (way.x * along - way.y * right) * tilePixelSize,
+    y: baseY + (way.y * along + way.x * right) * tilePixelSize,
     half
   });
   const signs: PlacedSign[] = [];
   if (toCounter) {
     const sign = ports.in === 1 ? 'minus' : 'plus';
     if (fromCounter) {
-      signs.push(place(sign, wire.toX, wire.toY, -(inset + arrowLength / 2), COUNTER_MARK.inputSignOffset, COUNTER_MARK.signHalf));
+      const back = -(counterEdgeInset(into.x, into.y) + arrowLength / 2);
+      signs.push(place(sign, wire.toX, wire.toY, into, back, COUNTER_MARK.inputSignOffset, COUNTER_MARK.signHalf));
     } else {
-      const placed = place(sign, wire.fromX, wire.fromY, COUNTER_MARK.sourceSignAlong, COUNTER_MARK.sourceSignOffset, COUNTER_MARK.sourceSignHalf);
-      signs.push({ ...placed, slide: { x: ux, y: uy } });
+      const along = runs ? Math.min(COUNTER_MARK.sourceSignAlong, out.length / tilePixelSize) : COUNTER_MARK.sourceSignAlong;
+      const placed = place(sign, wire.fromX, wire.fromY, out, along, COUNTER_MARK.sourceSignOffset, COUNTER_MARK.sourceSignHalf);
+      const room = runs ? { max: Math.max(0, out.length - along * tilePixelSize) } : {};
+      signs.push({ ...placed, slide: { x: out.x, y: out.y, ...room } });
     }
   }
   if (fromCounter) {
-    const along = inset + COUNTER_MARK.outputSignAlong;
+    const along = counterEdgeInset(out.x, out.y) + COUNTER_MARK.outputSignAlong;
     const side = toCounter ? -COUNTER_MARK.outputSignOffset : COUNTER_MARK.outputSignOffset;
-    signs.push(place(ports.out === 1 ? 'minus' : 'plus', wire.fromX, wire.fromY, along, side, COUNTER_MARK.signHalf));
+    signs.push(place(ports.out === 1 ? 'minus' : 'plus', wire.fromX, wire.fromY, out, along, side, COUNTER_MARK.signHalf));
   }
   return signs;
 }
@@ -145,6 +160,7 @@ export function spaceSigns(signs: readonly PlacedSign[], tilePixelSize: number):
     const { slide } = sign;
     for (let step = 1; slide !== undefined && step <= COUNTER_MARK.sourceSignMaxSteps && placed.some((o) => signsOverlap(next, o, tilePixelSize)); step++) {
       const along = step * COUNTER_MARK.sourceSignStep * tilePixelSize;
+      if (along > (slide.max ?? Infinity)) break;
       next = { ...sign, x: sign.x + slide.x * along, y: sign.y + slide.y * along };
     }
     placed.push(next);

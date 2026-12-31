@@ -24,6 +24,8 @@ import { counterEdgeInset, counterSigns, paintCounterPlate, paintCounterSign, sp
 import { strokeCased } from './linkCasing';
 import { FULL_TURN, type PixelArtEnv } from './pixelArtEnv';
 import type { RenderSettings } from './renderSettings';
+import { cableCells, cableRuns, paintCableEnds, paintCableGhost, paintCables, type Cable, type CableBrush } from './signalCableArt';
+import { signalCablesOf } from './signalCableRoute';
 import type { LinkCasing } from './styles/painted/kitTypes';
 import { teleportGroupKey, type TerrainFeatures } from './terrainState';
 
@@ -94,6 +96,8 @@ export interface LinkOverlayEnv extends PixelArtEnv {
   /** The cells whose signal node is on; undefined without signals. */
   poweredSignalCells(): ReadonlySet<number> | undefined;
   blockCellsWidth(): number;
+  /** True in the low resolution styles, whose floor cables are whole-pixel rectangles. */
+  pixelCables?(): boolean;
   /** Animation clock in reference frames (fractional). */
   timeTick(): number;
   /** True when a pushable block currently sits on the cell. */
@@ -358,9 +362,89 @@ function strokeRelayThreads(
   ctx.restore();
 }
 
+/** The brush of the floor cables on a canvas whose cell (0, 0) has its top left corner at (`originX`, `originY`). */
+function cableBrush(env: LinkOverlayEnv, ctx: CanvasRenderingContext2D, originX: number, originY: number, unit: number): CableBrush {
+  const pal = env.pal();
+  return {
+    ctx,
+    originX,
+    originY,
+    unit,
+    pixel: env.pixelCables?.() === true,
+    colours: { sheath: env.linkCasing()?.color ?? pal.cableSheath ?? pal.glyphInk, idle: pal.cableCoreIdle, live: pal.cableCoreLive }
+  };
+}
+
+const isPowered = (env: LinkOverlayEnv, link: SignalLink): boolean =>
+  env.poweredSignalCells()?.has(link.fromY * env.blockCellsWidth() + link.fromX) === true;
+
+/** The floor cables of a native level, painted on the ground of the scene before anything that stands on it. */
+export function paintFloorCables(
+  env: LinkOverlayEnv,
+  ctx: CanvasRenderingContext2D,
+  engine: PlayEngine,
+  originX: number,
+  originY: number,
+  unit: number
+): void {
+  const links = engine.getSignalLinks?.();
+  if (links === undefined || links.length === 0) return;
+  const layout = signalCablesOf(engine.getLevel(), links);
+  if (layout === undefined) return;
+  const cables: Cable[] = [];
+  links.forEach((link, index) => {
+    const route = layout.routes[index];
+    if (route !== undefined) cables.push({ route, lit: isPowered(env, link) });
+  });
+  paintCables(cableBrush(env, ctx, originX, originY, unit), cables);
+}
+
+/** The cells under a block that carries a sign, mirrors and arrow blocks, by cell key. */
+function signedBlockCells(env: LinkOverlayEnv, engine: PlayEngine): Set<number> {
+  const cells = new Set<number>();
+  for (const entity of engine.getEntities()) {
+    const definition = ConfigRegistry.getEntityDef(entity.type);
+    if (definition?.mirrorAxis !== undefined || definition?.pushArrows !== undefined) {
+      cells.add(entity.y * env.blockCellsWidth() + entity.x);
+    }
+  }
+  return cells;
+}
+
 /**
- * Strokes the signal links that are shown. A native level shows all of them all the time; any other level shows
- * those at the hovered cell, or all of them with showAll.
+ * What shows of the floor cables above the scene: the whole cable for a hovered end or with the mechanism links on,
+ * else only the end marks under a block and a faint core across the blocks that stand on the way.
+ */
+function paintCablesOverScene(
+  env: LinkOverlayEnv,
+  brush: CableBrush,
+  cables: readonly Cable[],
+  showAll: boolean,
+  signed: ReadonlySet<number>
+): void {
+  const whole: Cable[] = [];
+  for (const cable of cables) {
+    if (showAll || cable.hovered === true) {
+      whole.push(cable);
+      continue;
+    }
+    const { link } = cable.route;
+    // A block with a sign keeps it clean; a beam is painted over the floor, so the core is shown again above it.
+    const hidden = cableCells(cable.route).filter(
+      (c) => env.isBlockCovered(c.x, c.y) && !signed.has(c.y * env.blockCellsWidth() + c.x)
+    );
+    paintCableGhost(brush, cable, [...hidden, ...(cable.route.beamed ?? [])]);
+    const source = env.isBlockCovered(link.fromX, link.fromY);
+    const target = env.isBlockCovered(link.toX, link.toY);
+    if (source || target) paintCableEnds(brush, cable, source, target);
+  }
+  paintCables(brush, whole);
+}
+
+/**
+ * Strokes the signal links that are shown. A native level shows all of them all the time, as floor cables painted
+ * with the scene and completed here, or as straight arrows where a cable has no route; any other level shows those
+ * at the hovered cell, or all of them with showAll.
  */
 export function strokeSignalLinks(
   env: LinkOverlayEnv,
@@ -390,7 +474,10 @@ export function strokeSignalLinks(
     return tileId !== undefined && ConfigRegistry.getTile(tileId).signalGate === 'counter';
   };
   const signs: PlacedSign[] = [];
-  for (const link of links) {
+  const layout = permanent ? signalCablesOf(level, links) : undefined;
+  const brush = cableBrush(env, ctx, -camX * tilePixelSize, -camY * tilePixelSize, tilePixelSize);
+  const cables: Cable[] = [];
+  for (const [index, link] of links.entries()) {
     const isHovered =
       hov !== null &&
       ((hov.x === link.fromX && hov.y === link.fromY) || (hov.x === link.toX && hov.y === link.toY));
@@ -402,7 +489,12 @@ export function strokeSignalLinks(
       ctx.globalAlpha = isHovered ? LINK_STYLE.hoverAlpha : quiet;
       const fromCounter = isCounter(link.fromX, link.fromY);
       const toCounter = isCounter(link.toX, link.toY);
-      drawPermanentWire(env, ctx, link, camX, camY, tilePixelSize, { ...SIGNAL_WIRE_SHAPE, fill: env.pal().linkSignal }, fromCounter, toCounter);
+      const route = layout?.routes[index];
+      if (route === undefined) {
+        drawPermanentWire(env, ctx, link, camX, camY, tilePixelSize, { ...SIGNAL_WIRE_SHAPE, fill: env.pal().linkSignal }, fromCounter, toCounter);
+      } else {
+        cables.push({ route, lit: flowing, hovered: isHovered });
+      }
       const ends = {
         fromX: (link.fromX + 0.5 - camX) * tilePixelSize,
         fromY: (link.fromY + 0.5 - camY) * tilePixelSize,
@@ -410,12 +502,14 @@ export function strokeSignalLinks(
         toY: (link.toY + 0.5 - camY) * tilePixelSize,
         port: link.port
       };
-      signs.push(...counterSigns(ends, fromCounter, toCounter, tilePixelSize, SIGNAL_WIRE_SHAPE.arrowLength));
+      const runs = route === undefined ? undefined : cableRuns(brush, route);
+      signs.push(...counterSigns(ends, fromCounter, toCounter, tilePixelSize, SIGNAL_WIRE_SHAPE.arrowLength, runs));
       continue;
     }
     ctx.globalAlpha = isHovered ? LINK_STYLE.hoverAlpha : LINK_STYLE.signalAlpha;
     strokeGridLink(env, ctx, link.fromX, link.fromY, link.toX, link.toY, camX, camY, tilePixelSize);
   }
+  paintCablesOverScene(env, brush, cables, showAll, permanent ? signedBlockCells(env, engine) : new Set());
   if (terrain !== undefined) drawCounterMarks(env, ctx, engine, terrain, signs, camX, camY, tilePixelSize);
   ctx.setLineDash(LINK_DASH_PATTERN);
 }
@@ -570,7 +664,8 @@ export function drawMechanismLinksAndObjective(
   }
 
   // 3b. Signal links: solid while the signal flows, dashed while it does not
-  strokeSignalLinks(env, ctx, engine, hov, showAll, camX, camY, tilePixelSize);
+  // A native level takes the hovered cell even under a block: a floor cable ends there all the same.
+  strokeSignalLinks(env, ctx, engine, relayThreads ? hovered : hov, showAll, camX, camY, tilePixelSize);
   drawWiredFlipMarks(env, ctx, engine, terrain, camX, camY, tilePixelSize);
 
   // 4. Objective Beacon Reticle

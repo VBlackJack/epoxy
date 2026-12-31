@@ -5,6 +5,12 @@ versions follow Semantic Versioning.
 
 ## [Unreleased]
 
+## [2.90.0] - 2026-12-31
+
+### Changed
+
+- In levels made with Epoxy's own rules, signal wires are now cables that lie on the floor and go around the board in right angles, instead of straight arrows across it; a cable that carries a signal is thicker and glows. A home-made level with too many or too long wires to lay out keeps the straight arrows.
+
 ## [2.89.0] - 2026-12-31
 
 ### Added

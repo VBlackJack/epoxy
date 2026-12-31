@@ -114,9 +114,11 @@ describe('counter marks in a native level', () => {
 
   it('stops a wire at the edge of the counter it enters, and only there', () => {
     const calls = draw(level([wire(PLATE, COUNTER)]));
-    expect(points(calls, 'moveTo')[0]).toEqual([centre(PLATE.x), centre(PLATE.y)]);
-    const tip = points(calls, 'moveTo')[1];
-    expect(tip[0]).toBeCloseTo(centre(COUNTER.x) - COUNTER_MARK.edgeInset * TILE);
+    // The floor cable, everything painted before the counter's plate.
+    const cable = calls.slice(0, calls.findIndex((c) => c.name === 'arcTo') - 2);
+    const along = [...points(cable, 'moveTo'), ...points(cable, 'lineTo')].map((p) => p[0]);
+    expect(points(cable, 'moveTo')[0]).toEqual([centre(PLATE.x) + COUNTER_MARK.edgeInset * TILE, centre(PLATE.y)]);
+    expect(Math.max(...along)).toBeCloseTo(centre(COUNTER.x) - COUNTER_MARK.edgeInset * TILE);
   });
 
   it('starts a wire at the edge of the counter it leaves', () => {
@@ -192,7 +194,9 @@ describe('counter marks in a native level', () => {
     const crossingAt = calls.findIndex((c) => c.name === 'lineTo' && (c.args[0] as number) > centre(COUNTER.x));
     expect(crossingAt).toBeGreaterThan(-1);
     expect(digitAt).toBeGreaterThan(crossingAt);
-    expect(calls.slice(digitAt).filter((c) => c.name === 'lineTo' && (c.args[0] as number) === centre(DOOR.x))).toEqual([]);
+    const core = ConfigRegistry.getGame().palette.cableCoreIdle;
+    expect(calls.findIndex((c) => c.name === 'set strokeStyle' && c.args[0] === core)).toBeGreaterThan(-1);
+    expect(calls.slice(digitAt).filter((c) => c.args[0] === core)).toEqual([]);
   });
 
   it('draws no plate, sign or trimmed wire under an imported rule set', () => {
